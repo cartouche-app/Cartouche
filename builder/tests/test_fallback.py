@@ -751,6 +751,27 @@ class SplitTables(Base):
         ctx.engine.update()
         self.assertEqual(fallback.split_back(ctx.engine, MKW, ctx.engine.head()), [undone, fourth] + befores[::-1][:-1] + [self.older])
 
+    def test_no_older_commit_once_the_profile_has_no_tables(self):
+        # nxnative's fa07c09f (28 November 2026) took the split tables out of
+        # every profile: a build keeps the tables its split makes, compared
+        # with nothing. A change of the splitter after it is no reason to
+        # build a game from before that change.
+        removed = commit(self.remote, "games/profiles: generate shader split tables at build time instead of committing them",
+                         {f"dm/games/{MKW}/shader_map.tsv": None, f"dm/games/{WELCOME}/shader_map.tsv": None})
+        changed = commit(self.remote, "packing/shader_split: read Vector Unit APF packages (#3223)", {SPLITTER: "reads: apf\n"})
+        ctx = batch.context()
+        ctx.engine.update()
+        head = ctx.engine.head()
+        self.assertEqual(head, changed)
+        self.assertEqual(fallback.split_back(ctx.engine, MKW, head), [])
+        self.assertEqual(fallback.split_order(ctx.engine, MKW, head, [removed, self.older], None, "files"), ([], None))
+        # At a commit before, the profile's tables still count.
+        self.assertEqual(fallback.split_back(ctx.engine, MKW, self.newest), [self.older])
+        # The game builds from the newest, at once.
+        plan, summary = self.run_due(only={MKW})
+        self.assertEqual((summary.failed, self.runs(MKW)), ([], 1))
+        self.assertEqual(batch.context().store.get(MKW).build.commit, changed[:12])
+
     def test_the_cause_is_named(self):
         said = ("the split shader tables differ from game profile 0400C3F00006E000's:\nshader_map.tsv: 36 row(s) only in the profile, 36 only in the split\n"
                 "Either these game files are not the versions the profile registers, or shader_split.py now reads them differently")

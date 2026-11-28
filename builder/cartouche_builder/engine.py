@@ -183,6 +183,11 @@ class Engine:
         out = self.git("log", "-1", "--format=%H", at, "--", *paths, timeout=600).strip()
         return out or None
 
+    def holds(self, at: str, path: str) -> bool:
+        """Whether AT's tree has PATH. The partial clone has every tree: no
+        file is fetched."""
+        return bool(self.git("ls-tree", "--name-only", at, "--", path, check=False).strip())
+
     def revisions(self, since: str, at: str, path: str) -> list[tuple[str, str | None, str | None, str | None]]:
         """The commits after SINCE up to AT that changed PATH, newest first:
         (its full SHA, its first parent's, PATH's blob before it and after
