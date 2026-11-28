@@ -1808,8 +1808,9 @@ final class CartoucheGameActions: ObservableObject {
 
     /// nxnative's switch for its settings screen, in the data folder the
     /// game starts with, the mods the player turned on in its sheet, the
-    /// game's language, other apps' sound and nxnative's texts in
-    /// Cartouche's language.
+    /// game's language, other apps' sound, nxnative's texts in Cartouche's
+    /// language and its sending of the game's shader list, as the
+    /// measurements switch says.
     private static func prepareStart(of app: LCAppModel, showingSettings: Bool) throws {
         let container = dataFolder(of: app)
         // Only an nxnative game reads it.
@@ -1829,6 +1830,43 @@ final class CartoucheGameActions: ObservableObject {
         chooseLanguage(of: app, bundle: URL(fileURLWithPath: bundle, isDirectory: true), container: container)
         keepOtherAudio(of: app, container: container)
         giveTexts(of: app, container: container)
+        followMeasures(of: app, container: container)
+    }
+
+    /// Whether the games may send what leaves the iPhone with them: the
+    /// player's switch, System › Game measurements. Without measurements
+    /// (before iOS 17), nothing goes.
+    private static var measuresOn: Bool {
+        guard #available(iOS 17.0, *) else { return false }
+        return CartoucheTelemetry.shared.isOn
+    }
+
+    /// Makes each installed game's own sending of its shader list follow
+    /// the measurements switch, which the player just turned: a game paused
+    /// behind the console sends as it comes to the front again
+    /// (CartouchePrewarmUpload).
+    func followMeasures() {
+        for app in DataManager.shared.model.apps {
+            guard let container = app.uiSelectedContainer ?? app.uiContainers.first else { continue }
+            Self.followMeasures(of: app, container: container)
+        }
+    }
+
+    /// nxnative's sending of the list of the shaders the game prepared,
+    /// pso_user.tsv, to nxnative's inbox, as the measurements switch says
+    /// (CartouchePrewarmUpload): in the game's preferences, where nxnative
+    /// reads it. Only an nxnative game has it; preferences that cannot be
+    /// opened leave it as it is.
+    private static func followMeasures(of app: LCAppModel, container: LCContainer) {
+        guard let bundle = app.appInfo.bundlePath(),
+              FileManager.default.fileExists(atPath: (bundle as NSString).appendingPathComponent("dm")),
+              let domain = app.appInfo.bundleIdentifier(),
+              let choices = CartoucheGamePreferences(domain: domain, home: guestHome(of: container)) else { return }
+        switch CartouchePrewarmUpload.follow(allowed: measuresOn, in: choices) {
+        case .none: break
+        case .turnedOff: CartoucheReports.note(app.displayName + ": nxnative's sending of its shader list turned off, as the measurements are")
+        case .givenBack: CartoucheReports.note(app.displayName + ": nxnative's sending of its shader list given back, the measurements on again")
+        }
     }
 
     /// nxnative's prompt that waits for more players and its menu over the
@@ -2301,7 +2339,7 @@ enum CartoucheStartSwitch {
 /// in its data folder, through cfprefsd, where the game's standard defaults
 /// point (LiveContainer's NSUserDefaults.m). Going through cfprefsd as the
 /// game does, neither side reads a stale copy.
-final class CartoucheGamePreferences: CartoucheGameChoices {
+final class CartoucheGamePreferences: CartoucheGameChoices, CartouchePrewarmChoices {
     private let defaults: UserDefaults
 
     init?(domain: String, home: URL) {
@@ -2325,6 +2363,19 @@ final class CartoucheGamePreferences: CartoucheGameChoices {
         defaults.set(value, forKey: key)
         // Play quits Cartouche for the game at once: the change reaches
         // cfprefsd first.
+        defaults.synchronize()
+    }
+
+    func flag(forKey key: String) -> Bool? {
+        defaults.object(forKey: key) as? Bool
+    }
+
+    func setFlag(_ value: Bool?, forKey key: String) {
+        if let value {
+            defaults.set(value, forKey: key)
+        } else {
+            defaults.removeObject(forKey: key)
+        }
         defaults.synchronize()
     }
 }

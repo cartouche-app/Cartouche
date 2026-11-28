@@ -35642,6 +35642,35 @@
         }
       }
     },
+    "telemetry.what.shaders" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Liste der Shader, die jedes Spiel vorbereitet hat, geht vom Spiel an nxnative, mit Nummer und Version des Spiels, damit die erste Partie aller weniger ruckelt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The list of the shaders each game prepared goes from the game to nxnative, with the game’s number and version, so that everyone’s first game stutters less."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lista de los shaders que preparó cada juego va del juego a nxnative, con el número y la versión del juego, para que la primera partida de todos tenga menos tirones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La liste des shaders que chaque jeu a préparés part du jeu vers nxnative, avec le numéro et la version du jeu, pour que la première partie de chacun saccade moins."
+          }
+        }
+      }
+    },
     "tv.captured" : {
       "extractionState" : "manual",
       "localizations" : {

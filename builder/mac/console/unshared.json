@@ -122,6 +122,11 @@
       "kind": "iphone",
       "why": "What Cartouche can measure of iOS's Files picker."
     },
+    "CartouchePrewarmUpload.swift": {
+      "kind": "mac",
+      "why": "The rule by which nxnative's own sending of a game's shader list follows the measurements switch: on the iPhone, Play and the switch apply it in the games' containers; on the Mac, the Builder applies it in each game's preferences, through CartoucheCore (BuilderKit/MacGames.swift), not the console.",
+      "mac": "BuilderKit/MacGames.swift"
+    },
     "CartoucheRelease.swift": {
       "kind": "mac",
       "why": "Cartouche's versions as the built-in SideStore's source lists them: the Mac's app updates itself from its own releases.",
