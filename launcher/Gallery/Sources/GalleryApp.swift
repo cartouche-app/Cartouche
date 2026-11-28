@@ -231,6 +231,14 @@
 //        iphone-step                     a sign-in Apple accepted that
 //                                        stopped at the step that registers
 //                                        this iPhone, LocalDevVPN being off
+//        languages-from-files            the settings of a game nxnative
+//                                        found no list of languages for, its
+//                                        files listing four, an edition for
+//                                        Asia's (decision 184,
+//                                        GalleryLanguages)
+//        languages-unlisted              the same game, its files listing
+//                                        none: nxnative's eighteen and its
+//                                        note
 //        log                             the logs of the sheet's game's last
 //                                        two sessions, the last ended in a
 //                                        crash (GalleryLogs.swift)
@@ -963,6 +971,9 @@ struct GalleryScenario {
                 // The sheet at its mods, just below its saves.
                 GallerySaves.toMods = work == "mods"
                 CartoucheGameSheetView.galleryToMods = work == "mods"
+            }
+            if work == "languages-from-files" || work == "languages-unlisted" {
+                GalleryLanguages.prepare(fromFiles: work == "languages-from-files")
             }
             if work == "log", let titleId = sheet ?? ownedTitles.first {
                 GalleryLogs.prepare(titleId: titleId)

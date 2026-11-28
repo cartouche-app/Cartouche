@@ -283,6 +283,46 @@ final class MacPlayTests: XCTestCase {
         XCTAssertEqual(saved["com.example.mk8 launcher.DM_LANG"], "th")
     }
 
+    /// A game nxnative found no list of languages for, as a Switch 2 game
+    /// packed as a NUP (decision 184): nxnative offers its eighteen, with a
+    /// note; the Mac starts it in one its files list, as the iPhone does.
+    func testAGameNxnativeFoundNoListForStartsInALanguageItsFilesList() throws {
+        let all = ["en-US", "en-GB", "ja", "fr", "de", "es-419", "es", "it", "nl", "fr-CA", "pt", "ru", "ko", "zh-Hant", "zh-Hans",
+                   "pt-BR", "pl", "th"]
+        let url = try app("Ocarina", ["DMTitleID": "0400486024DEC000", "CFBundleIdentifier": "org.nxnative.0400486024dec000"])
+        let resources = url.appendingPathComponent("Contents/Resources", isDirectory: true)
+        let dm = resources.appendingPathComponent("dm", isDirectory: true)
+        try FileManager.default.createDirectory(at: dm, withIntermediateDirectories: true)
+        let options = all.map { "[\"\($0)\", \"\($0)\"]" }.joined(separator: ", ")
+        let list = """
+        {"schema": 1, "settings": [
+          {"env": "DM_LANG", "kind": "choice", "section": "Game", "label": "Game language", "default": "en-US",
+           "note": "This game's files do not list its languages, so some of these may not be in the game. It may then show another one.",
+           "options": [\(options)]}
+        ]}
+        """
+        try Data(list.utf8).write(to: dm.appendingPathComponent("launcher.json"))
+        let game = try XCTUnwrap(MacGameApp(url: url))
+        let documents = root.appendingPathComponent("0400486024DEC000", isDirectory: true)
+        var saved: [String: String] = [:]
+        let read: (String, String) -> String? = { key, domain in saved[domain + " " + key] }
+        let write: (String, String?, String) -> Void = { key, value, domain in saved[domain + " " + key] = value }
+        func prepare(_ preferred: [String]) -> String? {
+            MacGameLanguage.prepare(game, documents: documents, preferred: preferred, read: read, write: write)
+        }
+        // Its files list none: nxnative's eighteen, Polish among them.
+        XCTAssertEqual(prepare(["pl-PL", "fr-FR"]), "pl")
+        // Its files list Japanese, Korean, French and English, not Polish.
+        let system = resources.appendingPathComponent("romfs/System", isDirectory: true)
+        try FileManager.default.createDirectory(at: system, withIntermediateDirectories: true)
+        try Data("USen JPja EUfr KRko\n".utf8).write(to: system.appendingPathComponent("RegionLangMask.txt"))
+        saved = [:]
+        XCTAssertEqual(prepare(["pl-PL", "fr-FR"]), "fr")
+        XCTAssertEqual(saved["org.nxnative.0400486024dec000 launcher.DM_LANG"], "fr")
+        XCTAssertEqual(prepare(["ko-KR"]), "ko")
+        XCTAssertEqual(prepare(["de-DE"]), "en-US")
+    }
+
     func testALanguageAnEnvFileOrTheStartSetsIsLeftAlone() throws {
         let game = try appWithLanguages(["en-US", "fr"])
         let documents = root.appendingPathComponent("0100152000022000", isDirectory: true)

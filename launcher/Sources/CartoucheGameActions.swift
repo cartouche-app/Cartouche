@@ -1871,7 +1871,8 @@ final class CartoucheGameActions: ObservableObject {
     /// where nxnative keeps the player's choice, so that its screen shows
     /// it too. A game of one language has nothing to choose.
     private static func chooseLanguage(of app: LCAppModel, bundle: URL, container: LCContainer) {
-        guard let row = CartoucheGameSetting.rows(inBundle: bundle)?.first(where: { $0.env == CartoucheGameLanguage.variable }),
+        guard let row = CartoucheGameSetting.rows(inBundle: bundle, home: container.containerURL)?
+                .first(where: { $0.env == CartoucheGameLanguage.variable }),
               row.kind == "choice",
               CartoucheGameSetting.fixedValues(home: container.containerURL, bundle: bundle)[row.env] == nil,
               let domain = app.appInfo.bundleIdentifier(),
@@ -1890,7 +1891,10 @@ final class CartoucheGameActions: ObservableObject {
         } else {
             source = "the iPhone's"
         }
-        CartoucheReports.note(app.displayName + ": starts in " + language + ", " + source)
+        // A game nxnative found no list of languages for: those its files
+        // list (CartoucheGameFileLanguages).
+        let listed = row.fromGameFiles ? "; its languages, as its files list them: " + offered.joined(separator: " ") : ""
+        CartoucheReports.note(app.displayName + ": starts in " + language + ", " + source + listed)
     }
 
     /// nxnative's Rotation the game starts with behind the console, where
@@ -2046,7 +2050,7 @@ final class CartoucheGameActions: ObservableObject {
         return CartoucheGameSettingsModel(
             name: app.displayName,
             tileKey: tileKey,
-            settings: bundle.flatMap { CartoucheGameSetting.rows(inBundle: $0) } ?? [],
+            settings: bundle.flatMap { CartoucheGameSetting.rows(inBundle: $0, home: container?.containerURL) } ?? [],
             fixed: bundle.map { CartoucheGameSetting.fixedValues(home: container?.containerURL, bundle: $0) } ?? [:],
             choices: choices)
     }

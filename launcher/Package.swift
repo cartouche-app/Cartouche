@@ -44,6 +44,7 @@ let package = Package(
                 "CartoucheFreeSpace.swift",
                 "CartoucheGameBuild.swift",
                 "CartoucheGameCopies.swift",
+                "CartoucheGameFileLanguages.swift",
                 "CartoucheGameFit.swift",
                 "CartoucheGameLanguage.swift",
                 "CartoucheGameLog.swift",

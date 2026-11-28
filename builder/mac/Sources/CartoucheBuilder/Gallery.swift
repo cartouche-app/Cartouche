@@ -55,8 +55,13 @@ enum Gallery {
         // first game on this Mac, and its card on the home, for a player
         // who has built games and played none yet; the home's offer of a
         // saves folder once the first game is over, the saves in the
-        // builder's own folder, on this Mac alone (decision 178).
+        // builder's own folder, on this Mac alone (decision 178). A game's
+        // settings page, for a game nxnative found no list of languages
+        // for: its files listing four, an edition for Asia's, and none, as
+        // the console showed every such game before it read them (decision
+        // 184).
         case console, consoleLibrary = "console-library", consoleSettings = "console-settings", consoleInfo = "console-info"
+        case consoleSettingsLanguages = "console-settings-languages", consoleSettingsUnlisted = "console-settings-languages-unlisted"
         case consoleSheet = "console-sheet", consoleSheetNewer = "console-sheet-newer"
         case consoleSaves = "console-saves", consoleSwitchSave = "console-switch-save", consoleGameLog = "console-game-log"
         case consoleMods = "console-mods"
@@ -118,7 +123,8 @@ enum Gallery {
 
         /// Whether the page is the console's, which is always dark.
         var isConsole: Bool {
-            [.console, .consoleLibrary, .consoleSettings, .consoleInfo, .consoleSheet, .consoleSheetNewer, .consoleSaves,
+            [.console, .consoleLibrary, .consoleSettings, .consoleSettingsLanguages, .consoleSettingsUnlisted, .consoleInfo,
+             .consoleSheet, .consoleSheetNewer, .consoleSaves,
              .consoleSwitchSave, .consoleGameLog, .consoleMods, .consoleSystem, .consoleStorage, .consoleMeasures, .consoleReport,
              .consoleGuide, .consoleFirstGame, .consoleSavesOffer].contains(self)
         }
@@ -299,15 +305,19 @@ enum Gallery {
             controller = settings(model, open: .folders)
         case .settings, .settingsBuilds, .settingsBuildsNoBC:
             controller = settings(model, open: page == .settings ? .general : .builds)
-        case .console, .consoleLibrary, .consoleSettings, .consoleInfo, .consoleSheet, .consoleSheetNewer, .consoleSaves, .consoleSwitchSave,
+        case .console, .consoleLibrary, .consoleSettings, .consoleSettingsLanguages, .consoleSettingsUnlisted, .consoleInfo,
+             .consoleSheet, .consoleSheetNewer, .consoleSaves, .consoleSwitchSave,
              .consoleGameLog, .consoleMods, .consoleSystem, .consoleStorage, .consoleMeasures, .consoleReport, .consoleGuide,
              .consoleFirstGame, .consoleSavesOffer:
             ConsoleGallery.prepare(language: L10n.code, newer: page == .consoleSheetNewer,
                                    firstGame: page == .consoleGuide || page == .consoleFirstGame,
-                                   savesOffer: page == .consoleSavesOffer)
+                                   savesOffer: page == .consoleSavesOffer,
+                                   languages: page == .consoleSettingsLanguages ? .fromFiles
+                                       : page == .consoleSettingsUnlisted ? .unlisted : nil)
             model.show(.console)
             let sheet = page.isWholeSheet || page.savesPage != nil
-            controller = hosted(MainView(showingLibrary: page == .consoleLibrary, showingSettings: page == .consoleSettings,
+            let settings = [.consoleSettings, .consoleSettingsLanguages, .consoleSettingsUnlisted].contains(page)
+            controller = hosted(MainView(showingLibrary: page == .consoleLibrary, showingSettings: settings,
                                          showingInfo: page == .consoleInfo,
                                          showingSheetOf: sheet ? ConsoleGallery.sheetGame : nil,
                                          showingSaves: page.savesPage,
