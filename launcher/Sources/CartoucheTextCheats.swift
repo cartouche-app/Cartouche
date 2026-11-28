@@ -21,7 +21,7 @@ extension CartoucheText {
     }
     static var cheatsIntro: String { s("cheats.intro", "A cheat changes values in the game’s memory as it plays: lives, money, items. Cartouche reads Atmosphère’s cheat files, as they are shared for a Switch: add the game’s from Files, as its .txt, its folder or its ZIP, then tick the cheats you want.") }
     static var cheatsAdd: String { s("cheats.add", "Add cheats") }
-    static var cheatsDataOnly: String { s("cheats.dataOnly", "On an iPhone, only cheats that change the game’s data work: those that change its code stay off.") }
+    static var cheatsDataOnly: String { s("cheats.dataOnly", "On this iPhone, only cheats that change the game’s data work: those that change its code stay off.") }
     static var cheatsRunning: String { s("cheats.running", "Quit the game to change its cheats.") }
     static var cheatsInstalledHeader: String { s("cheats.installed.header", "For the version installed") }
     static func cheatsVersionHeader(_ version: String) -> String { f("cheats.version.header", "For version %@ of the game", version) }
@@ -55,7 +55,7 @@ extension CartoucheText {
 
     static var cheatsUnsupported: String { s("cheats.problem.unsupported", "It uses an instruction that cannot run here: it stays off.") }
     static var cheatsMalformed: String { s("cheats.problem.malformed", "A line of it is not code: it stays off.") }
-    static var cheatsCode: String { s("cheats.problem.code", "It changes the game’s code, and iOS runs only the code signed with the game: it stays off on an iPhone.") }
+    static var cheatsCode: String { s("cheats.problem.code", "It changes the game’s code, and iOS runs only the code signed with the game: it stays off on this iPhone.") }
 
     // MARK: What stops a file
 

@@ -1022,25 +1022,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Auf einem iPhone funktionieren nur Cheats, die die Daten des Spiels ändern: Die, die seinen Code ändern, bleiben aus."
+            "value" : "Auf diesem iPhone funktionieren nur Cheats, die die Daten des Spiels ändern: Die, die seinen Code ändern, bleiben aus."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On an iPhone, only cheats that change the game’s data work: those that change its code stay off."
+            "value" : "On this iPhone, only cheats that change the game’s data work: those that change its code stay off."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En un iPhone solo funcionan los trucos que cambian los datos del juego: los que cambian su código se quedan desactivados."
+            "value" : "En este iPhone solo funcionan los trucos que cambian los datos del juego: los que cambian su código se quedan desactivados."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sur un iPhone, seules les triches qui changent les données du jeu marchent : celles qui changent son code restent désactivées."
+            "value" : "Sur cet iPhone, seules les triches qui changent les données du jeu marchent : celles qui changent son code restent désactivées."
           }
         }
       }
@@ -1544,25 +1544,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Er ändert den Code des Spiels, und iOS führt nur Code aus, der mit dem Spiel signiert ist: Er bleibt auf einem iPhone aus."
+            "value" : "Er ändert den Code des Spiels, und iOS führt nur Code aus, der mit dem Spiel signiert ist: Er bleibt auf diesem iPhone aus."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It changes the game’s code, and iOS runs only the code signed with the game: it stays off on an iPhone."
+            "value" : "It changes the game’s code, and iOS runs only the code signed with the game: it stays off on this iPhone."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cambia el código del juego, e iOS solo ejecuta el código firmado con el juego: se queda desactivado en un iPhone."
+            "value" : "Cambia el código del juego, e iOS solo ejecuta el código firmado con el juego: se queda desactivado en este iPhone."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elle change le code du jeu, et iOS n’exécute que le code signé avec le jeu : elle reste désactivée sur un iPhone."
+            "value" : "Elle change le code du jeu, et iOS n’exécute que le code signé avec le jeu : elle reste désactivée sur cet iPhone."
           }
         }
       }
