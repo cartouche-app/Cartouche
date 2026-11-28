@@ -120,6 +120,12 @@ for LPROJ in "$APP"/*.lproj; do
   LOCALIZATIONS=$((LOCALIZATIONS + 1))
 done
 echo "named $NAME in $LOCALIZATIONS localizations, LiveContainer for iloader"
+# The question iOS asks before a game first reaches the player's Switch 2
+# controllers over Bluetooth (nxnative's DM_SW2), in Cartouche's words in
+# place of LiveContainer's, which speak of a guest app, in English: the app's
+# and LiveProcess's, where a game runs behind the console, in French, Spanish
+# and German in their languages (app/scripts/bluetooth_question.py).
+python3 "$HERE/bluetooth_question.py" "$APP"
 
 # Cartouche's own version in place of LiveContainer's: Cartouche offers an
 # update, which the built-in SideStore installs, when its source lists a

@@ -1011,6 +1011,7 @@ enum CartoucheText {
         case "Texture filtering": return s("setting.textureFiltering", "Texture filtering")
         case "Microphone": return s("setting.microphone", "Microphone")
         case "Microphone gain": return s("setting.microphoneGain", "Microphone gain")
+        case "HDR": return s("setting.hdr", "HDR")
 
         case "Docked": return modeName("docked")
         case "Handheld": return modeName("handheld")
@@ -1028,6 +1029,11 @@ enum CartoucheText {
         case "Game default": return s("setting.option.gameDefault", "Game default")
         case "MacBook (16:10)": return s("setting.option.macBook", "MacBook (16:10)")
         case "16:9 (Switch)": return s("setting.option.switchShape", "16:9 (Switch)")
+        case "Off": return s("setting.option.off", "Off")
+        // HDR's two ways: the standard's name, which nxnative's menu on the
+        // Mac shows too, and the game's own HDR.
+        case "BT.2446": return s("setting.option.bt2446", "BT.2446")
+        case "Game's HDR": return s("setting.option.gameHDR", "Game’s HDR")
 
         case "Adjusts resolution between 70% and 100% under load. Turn off to keep full resolution for the selected console mode.":
             let low = percent(0.7), high = percent(1)
@@ -1035,7 +1041,18 @@ enum CartoucheText {
         case "Lets the game lower its resolution under load. Turn off to keep full resolution for the selected console mode.":
             return s("setting.note.dynamicResolutionLoad", "Lets the game lower its resolution under load. Turn off to keep full resolution for the selected console mode.")
         case "Plays Joy-Con 2 and Pro Controller 2 over Bluetooth: hold Sync on one during the game to pair it. macOS asks once for Bluetooth access.":
-            return s("setting.note.switch2", "Plays Joy-Con 2 and Pro Controller 2 over Bluetooth: hold Sync on one during the game to pair it. macOS asks once for Bluetooth access.")
+            return switch2NoteMac
+        case "Plays Joy-Con 2 and Pro Controller 2 over Bluetooth: hold Sync on one during the game to pair it (on iPhone and iPad, after each start). The system asks once for Bluetooth access.":
+            // nxnative's note since its commit 479e440b (27 November 2026),
+            // which offers the setting on the iPhone and the iPad too: each
+            // says its own part.
+            #if os(macOS)
+            return switch2NoteMac
+            #else
+            return s("setting.note.switch2.iPhone", "Plays Joy-Con 2 and Pro Controller 2 over Bluetooth: hold Sync on one during the game, after each start, to connect it. The iPhone asks once for Bluetooth access.")
+            #endif
+        case "Brighter picture on an HDR (EDR) screen. A brighter screen uses more power.":
+            return s("setting.note.hdr", "Brighter picture on an HDR (EDR) screen. A brighter screen uses more power.")
         case "Uses more GPU time and can increase heat.":
             return s("setting.note.upscaling", "Uses more GPU time and can increase heat.")
         case "Fill crops the game's 16:9 picture to cover the screen. Health bars, subtitles or maps near the edges can be cut off. A full-screen picture without cropping needs a patch for each game.":
@@ -1065,6 +1082,12 @@ enum CartoucheText {
             }
             return text
         }
+    }
+
+    /// Switch 2 controllers on the Mac, where a controller paired once
+    /// connects again with a press of a button.
+    private static var switch2NoteMac: String {
+        s("setting.note.switch2", "Plays Joy-Con 2 and Pro Controller 2 over Bluetooth: hold Sync on one during the game to pair it. macOS asks once for Bluetooth access.")
     }
 
     /// One of the game's languages, by its code (nxnative's nacp.py), in the

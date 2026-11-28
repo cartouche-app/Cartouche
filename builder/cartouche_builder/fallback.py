@@ -67,6 +67,14 @@ nxnative's c9b12271 of 21 November read their shaders as before). Now:
 The game is held where it built (nxnative.json's "split") until nxnative has
 a newer commit, which is tried in turn (the planner, held_split), and not
 built again from it while its IPA is from there already.
+
+Since nxnative's fa07c09f of 28 November 2026, no profile holds its split
+tables: each build splits the game's shaders and keeps the tables it makes,
+in the build folder, compared with nothing, so a split no longer differs
+from its profile. The walk is for a commit whose profile still has them
+(shader_map.tsv, as the build script reads it), one the batch went back to:
+at a newer one, a change of the splitter after the tables were taken out is
+no reason to build from before it (_tables).
 """
 
 from __future__ import annotations
@@ -86,6 +94,9 @@ DEPTH = 3  # the newest changes of the splitter a game's split goes back through
 # against (scripts/build_ipa_from_nsp.py: SPLIT_TABLES, split_shaders).
 SPLITTER = "dm/gfx/tools/shader_split.py"
 SPLIT_TABLES = ("shader_facts_manual.tsv", "shader_map.tsv", "shader_facts.tsv", "shader_pairs.tsv", "pso_pairs.tsv")
+# The table whose presence makes the build compare the split with the
+# profile's (build_ipa_from_nsp.py: write_tables without it, since fa07c09f).
+PROFILE_TABLE = "shader_map.tsv"
 
 
 def _load(paths: Paths) -> dict:
@@ -148,6 +159,12 @@ def good(engine: Engine, store: Store, paths: Paths, before: str) -> str | None:
 
 
 def _tables(engine: Engine, title_id: str, at: str) -> str | None:
+    """The newest commit up to AT that changed TITLE_ID's split tables, while
+    its profile has them at AT; None when it has none: never had, or since
+    nxnative took them out of every profile (fa07c09f), whose removal is the
+    last change git sees."""
+    if not engine.holds(at, f"dm/games/{title_id}/{PROFILE_TABLE}"):
+        return None
     return engine.last_change(at, *(f"dm/games/{title_id}/{name}" for name in SPLIT_TABLES))
 
 

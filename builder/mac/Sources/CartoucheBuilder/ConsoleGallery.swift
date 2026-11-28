@@ -61,8 +61,8 @@ enum ConsoleGallery {
     ]
 
     /// The settings nxnative lists for a game built for the Mac
-    /// (dm/games/settings.tsv, its rows for the Mac at its commit 2f959ede
-    /// of 27 November 2026; the app's Contents/Resources/dm/launcher.json),
+    /// (dm/games/settings.tsv, its rows for the Mac at its commit 2caac44f
+    /// of 28 November 2026; the app's Contents/Resources/dm/launcher.json),
     /// with a game's defaults.
     static func settings(of titleID: String) -> String {
         """
@@ -73,6 +73,9 @@ enum ConsoleGallery {
            "level": "basic", "options": [["1", "Docked"], ["0", "Handheld"]]},
           {"env": "DM_PRESENT_UPSCALE", "kind": "choice", "section": "Game", "label": "Upscaling",
            "note": "Uses more GPU time and can increase heat.", "default": "off", "options": [["off", "Standard"], ["metalfx", "MetalFX"]]},
+          {"env": "DM_HDR", "kind": "choice", "section": "Game", "label": "HDR",
+           "note": "Brighter picture on an HDR (EDR) screen. A brighter screen uses more power.", "default": "0",
+           "options": [["0", "Off"], ["1", "BT.2446"], ["2", "Game's HDR"]]},
           {"env": "DM_NVN_ANISO", "kind": "choice", "section": "Game", "label": "Texture filtering",
            "note": "Sharper ground and walls seen at an angle. 16x costs little on a Mac.", "default": "0",
            "options": [["0", "Game default"], ["2", "2x"], ["4", "4x"], ["8", "8x"], ["16", "16x"]]},
@@ -93,7 +96,7 @@ enum ConsoleGallery {
           {"env": "DM_PAD_PRESS_TO_JOIN", "kind": "toggle", "section": "Controls", "label": "Press a button to join", "note": "",
            "default": "0", "on": "1", "off": "0"},
           {"env": "DM_SW2", "kind": "toggle", "section": "Controls", "label": "Switch 2 controllers",
-           "note": "Plays Joy-Con 2 and Pro Controller 2 over Bluetooth: hold Sync on one during the game to pair it. macOS asks once for Bluetooth access.",
+           "note": "Plays Joy-Con 2 and Pro Controller 2 over Bluetooth: hold Sync on one during the game to pair it (on iPhone and iPad, after each start). The system asks once for Bluetooth access.",
            "default": "0", "on": "1", "off": "0"},
           {"env": "DM_MIC", "kind": "toggle", "section": "Controls", "label": "Microphone",
            "note": "Lets the game hear your microphone. macOS asks for access when you launch with this enabled.",

@@ -276,7 +276,7 @@ final class CartoucheTelemetry: ObservableObject {
 }
 
 /// A settings list as nxnative writes one into a game (dm/launcher.json,
-/// from its settings.tsv, at its commit 2f959ede of 27 November 2026), for
+/// from its settings.tsv, at its commit 2caac44f of 28 November 2026), for
 /// a game played in handheld mode, and a player's choice: a lower render
 /// scale.
 enum GallerySettings {
@@ -292,6 +292,9 @@ enum GallerySettings {
        "options": [["1", "Docked"], ["0", "Handheld"]], "level": "basic"},
       {"env": "DM_PRESENT_UPSCALE", "kind": "choice", "section": "Game", "label": "Upscaling",
        "note": "Uses more GPU time and can increase heat.", "default": "off", "options": [["off", "Standard"], ["metalfx", "MetalFX"]]},
+      {"env": "DM_HDR", "kind": "choice", "section": "Game", "label": "HDR",
+       "note": "Brighter picture on an HDR (EDR) screen. A brighter screen uses more power.", "default": "0",
+       "options": [["0", "Off"], ["1", "BT.2446"], ["2", "Game's HDR"]]},
       {"env": "DM_LANG", "kind": "choice", "section": "Game", "label": "Game language", "note": "", "default": "fr",
        "options": [["en-US", "American English"], ["en-GB", "British English"], ["ja", "Japanese"], ["fr", "French"],
                    ["de", "German"], ["es", "Spanish"], ["it", "Italian"], ["fr-CA", "Canadian French"]], "level": "basic"},
@@ -307,6 +310,9 @@ enum GallerySettings {
        "min": 0, "max": 3, "step": 0.1, "needs": "DM_RUMBLE=1"},
       {"env": "DM_RUMBLE_MIN", "kind": "range", "section": "Controls", "label": "Rumble cutoff", "note": "", "default": "0",
        "min": 0, "max": 0.9, "step": 0.05},
+      {"env": "DM_SW2", "kind": "toggle", "section": "Controls", "label": "Switch 2 controllers",
+       "note": "Plays Joy-Con 2 and Pro Controller 2 over Bluetooth: hold Sync on one during the game to pair it (on iPhone and iPad, after each start). The system asks once for Bluetooth access.",
+       "default": "0", "on": "1", "off": "0"},
       {"env": "DM_SCREEN_ASPECT", "kind": "choice", "section": "Game", "label": "Picture shape",
        "note": "Taller shapes render more pixels and can increase GPU time and heat.", "default": "auto",
        "options": [["auto", "Match screen"], ["1.43", "iPhone Duo screen (1.43:1)"], ["0", "16:9 (Switch)"]]},

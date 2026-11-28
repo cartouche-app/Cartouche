@@ -16763,6 +16763,35 @@
         }
       }
     },
+    "setting.hdr" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR"
+          }
+        }
+      }
+    },
     "setting.holdFrames" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17111,6 +17140,35 @@
         }
       }
     },
+    "setting.note.hdr" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Helleres Bild auf einem HDR-Bildschirm (EDR). Ein hellerer Bildschirm verbraucht mehr Strom."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brighter picture on an HDR (EDR) screen. A brighter screen uses more power."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imagen más luminosa en una pantalla HDR (EDR). Una pantalla más luminosa consume más energía."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image plus lumineuse sur un écran HDR (EDR). Un écran plus lumineux consomme plus d’énergie."
+          }
+        }
+      }
+    },
     "setting.note.languages" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17343,6 +17401,35 @@
         }
       }
     },
+    "setting.note.switch2.iPhone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielt mit Joy-Con 2 und Pro Controller 2 über Bluetooth: Halte nach jedem Start während des Spiels die Sync-Taste eines Controllers gedrückt, um ihn zu verbinden. Das iPhone fragt einmal nach Bluetooth-Zugriff."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plays Joy-Con 2 and Pro Controller 2 over Bluetooth: hold Sync on one during the game, after each start, to connect it. The iPhone asks once for Bluetooth access."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Juega con los Joy-Con 2 y el Pro Controller 2 por Bluetooth: mantén pulsado el botón de sincronización de uno de ellos durante la partida, cada vez que inicies el juego, para conectarlo. El iPhone pide una vez acceso al Bluetooth."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joue avec les Joy-Con 2 et la manette Pro 2 en Bluetooth : maintenez le bouton de synchronisation de l’une d’elles pendant la partie, à chaque lancement du jeu, pour la connecter. L’iPhone demande une fois l’accès au Bluetooth."
+          }
+        }
+      }
+    },
     "setting.note.textureFiltering" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17426,6 +17513,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Automatique"
+          }
+        }
+      }
+    },
+    "setting.option.bt2446" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BT.2446"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BT.2446"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BT.2446"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BT.2446"
           }
         }
       }
@@ -17604,6 +17720,35 @@
         }
       }
     },
+    "setting.option.gameHDR" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR des Spiels"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Game’s HDR"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR del juego"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR du jeu"
+          }
+        }
+      }
+    },
     "setting.option.gameOwn" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17716,6 +17861,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Celui de l’écran"
+          }
+        }
+      }
+    },
+    "setting.option.off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivé"
           }
         }
       }
