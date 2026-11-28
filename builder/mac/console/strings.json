@@ -6,6 +6,24 @@
       "es": "Quitar de este Mac",
       "fr": "Retirer de ce Mac"
     },
+    "album.delete.message": {
+      "de": "Es kommt in den Papierkorb dieses Mac. Eine in Fotos gesicherte Kopie bleibt dort.",
+      "en": "It goes to the Trash of this Mac. A copy saved to Photos stays there.",
+      "es": "Va a la Papelera de este Mac. Una copia guardada en Fotos se queda allí.",
+      "fr": "Elle va dans la corbeille de ce Mac. Une copie enregistrée dans Photos y reste."
+    },
+    "album.denied": {
+      "de": "Cartouche darf keine Bilder zu Fotos hinzufügen: Erlaube es unter Systemeinstellungen › Datenschutz & Sicherheit › Fotos › Cartouche.",
+      "en": "Cartouche may not add pictures to Photos: allow it in System Settings › Privacy & Security › Photos › Cartouche.",
+      "es": "Cartouche no tiene permiso para añadir capturas a Fotos: permítelo en Ajustes del Sistema › Privacidad y seguridad › Fotos › Cartouche.",
+      "fr": "Cartouche n’a pas le droit d’ajouter des captures à Photos : autorisez-le dans Réglages Système › Confidentialité et sécurité › Photos › Cartouche."
+    },
+    "album.intro": {
+      "de": "Die Bilder, die das Spiel in seinem Album gesichert hat, aus seinem Fotomodus oder seiner Kamera, im Ordner „Bilder“ dieses Mac, unter nxnative: Sichere sie auch in Fotos, oder teile sie.",
+      "en": "The pictures the game saved to its album, from its photo mode or its camera, in the Pictures folder of this Mac, under nxnative: save them to Photos too, or share them.",
+      "es": "Las capturas que el juego guardó en su álbum, desde su modo foto o su cámara, en la carpeta Imágenes de este Mac, en nxnative: guárdalas también en Fotos, o compártelas.",
+      "fr": "Les captures que le jeu a enregistrées dans son album, depuis son mode photo ou son appareil photo, dans le dossier Images de ce Mac, sous nxnative : enregistrez-les aussi dans Photos, ou partagez-les."
+    },
     "errorReport.hint": {
       "de": "Kopiert, was schiefgelaufen ist, mit den Versionen von Cartouche und macOS, ohne Passwort oder Serveradresse.",
       "en": "Copies what went wrong, with the versions of Cartouche and macOS, without any password or server address.",
@@ -458,6 +476,12 @@
     }
   },
   "strings": {
+    "mac.album.finder": {
+      "de": "Im Finder zeigen",
+      "en": "Show in Finder",
+      "es": "Mostrar en el Finder",
+      "fr": "Afficher dans le Finder"
+    },
     "mac.current": {
       "de": "Dieser Mac: %1$@, macOS %2$@",
       "en": "This Mac: %1$@, macOS %2$@",

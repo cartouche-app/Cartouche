@@ -234,6 +234,9 @@ final class CartoucheGameActions: ObservableObject {
     /// Nor any log, but for the game whose logs a scenario shares (work:
     /// log, GalleryLogs).
     func logs(of app: LCAppModel) -> CartoucheGameLogFolder? { GalleryLogs.folder(of: app) }
+    /// Nor any album, but for the game whose pictures a scenario shows
+    /// (work: album, GalleryAlbum).
+    func album(of app: LCAppModel) -> URL? { GalleryAlbum.folder(of: app) }
     func copySaves(of apps: [LCAppModel]) {}
     /// Nor any folder to measure: the scenario gives each game its size and
     /// play time (CartoucheGameStats.showForGallery).

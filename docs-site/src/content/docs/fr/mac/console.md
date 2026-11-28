@@ -33,6 +33,10 @@ Sans dossier des sauvegardes de votre choix, Cartouche Builder garde les sauvega
 
 La fiche d'un jeu a aussi **Mods** sur le Mac, comme sur l'iPhone ([La fiche d'un jeu](/fr/iphone/game-sheet/#mods)) : ajoutez un mod depuis un dossier ou un ZIP de ce Mac, activez-le ou désactivez-le et réglez l'ordre. Un mod qui change aussi le code du jeu, avec un dossier `exefs`, ne marche pas encore sur le Mac : Cartouche le dit et le laisse de côté. Les mods du Mac restent sur ce Mac.
 
+## Album
+
+La fiche d'un jeu montre aussi son **Album** sur le Mac, comme sur l'iPhone ([La fiche d'un jeu](/fr/iphone/game-sheet/#album)) : les captures que le jeu a enregistrées depuis son mode photo, que nxnative garde dans le dossier Images de ce Mac, sous `nxnative`, dans un dossier pour chaque jeu. **Enregistrer dans Photos**, **Partager** et **Afficher dans le Finder** pour chaque capture ou pour toutes ; **Supprimer** met une capture dans la corbeille.
+
 ## Système
 
 **Système**, dans le dock de la console, ouvre la page Système de l'iPhone avec les sections propres à ce Mac :

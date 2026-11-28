@@ -16,6 +16,9 @@
 //
 //      -GalleryScreen <screen>           the screen, one of these, the home
 //                                        when none:
+//        album                           the album of the sheet's game, from
+//                                        its sheet (work: album)
+//        album-picture                   its newest picture, open
 //        cloud                           Cartouche Cloud, as System opens
 //                                        it: for an iPhone not linked yet,
 //                                        or with a work cloud-* below
@@ -118,6 +121,12 @@
 //      -GallerySheet <title ID>          the game of the sheet, of its
 //                                        settings, or being installed
 //      -GalleryWork <work>               what goes on, one of these:
+//        album                           the saves and the mods of the
+//                                        sheet's game, as for mods, and its
+//                                        album: 11 pictures saved over four
+//                                        days, two in the same second,
+//                                        landscapes drawn by the gallery
+//                                        (GalleryAlbum.swift)
 //        build-skipped                   No thanks said to the guide's Mac
 //                                        step
 //        cannot-complete                 a sign-in Apple refused without
@@ -948,6 +957,11 @@ struct GalleryScenario {
                     CartoucheSwitchSaveView.galleryPick = { await GallerySaves.switchExport() }
                 }
             }
+            if work == "album", let titleId = sheet ?? ownedTitles.first {
+                GallerySaves.prepare(titleId: titleId)
+                GalleryMods.prepare()
+                GalleryAlbum.prepare(titleId: titleId)
+            }
             if work == "mods", let titleId = sheet ?? ownedTitles.first {
                 GallerySaves.prepare(titleId: titleId)
                 GalleryMods.prepare()
@@ -963,6 +977,9 @@ struct GalleryScenario {
                 // The sheet at its mods, just below its saves.
                 GallerySaves.toMods = work == "mods"
                 CartoucheGameSheetView.galleryToMods = work == "mods"
+                // Or at its album, below its mods.
+                GallerySaves.toAlbum = work == "album"
+                CartoucheGameSheetView.galleryToAlbum = work == "album"
             }
             if work == "log", let titleId = sheet ?? ownedTitles.first {
                 GalleryLogs.prepare(titleId: titleId)
@@ -1539,6 +1556,12 @@ struct CartoucheGalleryApp: App {
                                             isRunning: false)
                 }
             }
+        case "album", "album-picture":
+            // The game's album, from its sheet, or its newest picture open
+            // (work: album, GalleryAlbum).
+            if let entry = entries.owned.first(where: { $0.titleId == (scenario.sheet ?? scenario.ownedTitles.first) }) {
+                GalleryAlbumScreen(game: entry.name, opensPicture: scenario.screen == "album-picture")
+            }
         case "mods":
             // The game's mods, from its sheet: with work: mods, two on, one
             // off made for an older version, one copied in by hand, and a
@@ -1723,11 +1746,14 @@ enum GallerySaves {
     /// Whether the sheet goes down to the row of its mods, below its saves,
     /// instead of the row of the Switch saves.
     @MainActor static var toMods = false
+    /// Whether it goes down to the row of its album, below its mods.
+    @MainActor static var toAlbum = false
 
     /// Where the row the sheet goes down to is in the window.
     @MainActor
     private static var rowFrame: CGRect? {
-        toMods ? CartoucheModsSection.galleryRowFrame : CartoucheSavesSection.galleryRowFrame
+        toAlbum ? CartoucheAlbumSection.galleryRowFrame
+            : toMods ? CartoucheModsSection.galleryRowFrame : CartoucheSavesSection.galleryRowFrame
     }
 
     /// Brings the sheet down to the row of the Switch saves, in the middle
@@ -1755,7 +1781,7 @@ enum GallerySaves {
         }
         try? await Task.sleep(for: .milliseconds(300))
         if !rowInTheMiddle {
-            NSLog("[Gallery] the sheet did not come down to the row of the %@", toMods ? "mods" : "Switch saves")
+            NSLog("[Gallery] the sheet did not come down to the row of the %@", toAlbum ? "album" : toMods ? "mods" : "Switch saves")
         }
     }
 

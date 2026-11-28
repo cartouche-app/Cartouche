@@ -30,6 +30,7 @@ Auf einem iPhone, dessen Grafikchip keine BC-Texturen liest (iPhone 15 und älte
 - **[Spieleinstellungen](/de/iphone/game-settings/):** Bildrate, Renderskalierung, Handheld oder Dock, Sprache des Spiels und mehr.
 - **[Spielstände](/de/iphone/saves/):** wo sie aufbewahrt werden, eine ältere Kopie zurückspielen oder einen Spielstand von deiner Konsole holen.
 - **[Mods](#mods):** Dateien, die Texturen, Texte, Musik oder Level des Spiels ändern, eingeschaltet in der Reihenfolge, die du wählst.
+- **[Album](#album):** die Bilder, die das Spiel aus seinem Fotomodus gesichert hat, zum Behalten in Fotos oder zum Teilen.
 - **Infos des Spiels bearbeiten:** Gib deinem Spiel einen eigenen Namen, eine Plattform, ein Genre, eine Beschreibung und ein Cover, aus Fotos oder „Dateien“. Sie bleiben auf diesem iPhone. **Zu den Infos von Cartouche zurück** macht sie rückgängig. Ein Spiel außerhalb der Liste von nxnative, etwa mit einem Fork erstellt, findet sein Cover und sein Genre auf IGDB über seinen Namen.
 - **Siri und Home-Bildschirm:** was du Siri sagst, *„Spiele Stardew Valley in Cartouche“*, und wie du dem Spiel mit der Kurzbefehle-Aktion **Spiel starten** ein eigenes Symbol auf dem Home-Bildschirm gibst.
 - **Protokoll teilen:** das Protokoll des Spiels, für die Person, die dir hilft, per Nachrichten, Mail oder AirDrop, oder **An Cartouche senden**, das vorher deine Pfade, Adressen und Namen entfernt. Du siehst, was gesendet wird, bevor es gesendet wird.
@@ -57,6 +58,17 @@ Ein Mod ändert Texturen, Texte, Musik oder Level eines Spiels: Das Spiel liest 
 - Mods bleiben auf diesem iPhone: Sie gehen nicht in deinen Spielstand-Ordner. **Löschen** entfernt einen Mod und seine Dateien.
 
 Cartouche lädt keinen Mod herunter: Du bringst deine eigenen mit.
+
+## Album
+
+Ein Spiel mit Fotomodus oder eigener Kamera sichert seine Bilder in seinem Album, wie auf einer Konsole. Ab seinem ersten Bild zeigt die Infoseite die neuesten in einer Reihe; **Album** öffnet sie alle, die neuesten zuerst, und ein Bild groß, das nächste ein Wischen entfernt.
+
+- **In Fotos sichern** behält ein Bild in deiner Mediathek, mit dem Datum, an dem das Spiel es gesichert hat; **Alle in Fotos sichern** behält sie alle. Beim ersten Mal fragt iOS, ob Cartouche zu Fotos hinzufügen darf: Es fügt nur Bilder hinzu und liest deine Mediathek nie.
+- **Teilen** schickt ein Bild per Nachrichten, Mail oder AirDrop oder an eine andere App; **Alle teilen** schickt sie alle.
+- **Löschen** entfernt ein Bild von diesem iPhone, nach einer Rückfrage. Eine in Fotos gesicherte Kopie bleibt dort.
+- Die Bilder liegen bei den Spielständen des Spiels auf diesem iPhone und werden mit ihnen gelöscht: Sichere sie in Fotos, um sie zu behalten.
+
+Ein Spiel, das mit einem nxnative von vor dem 23. November 2026 gebaut wurde, sichert kein Bild: **Sichern** in seinem Fotomodus schlägt fehl. Baue es mit einem neueren nxnative neu, um sie zu sichern.
 
 ## Spiele außerhalb der Liste von nxnative
 

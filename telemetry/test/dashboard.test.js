@@ -720,6 +720,19 @@ test("the Duo's fold counts only from the reading of the log that ties it to the
   assert.equal(build([before]).fluidity.fold, null);
 });
 
+test("the sessions whose game saved a picture to its album count from the reading of the log that counts them", () => {
+  assert.equal(M.ALBUM_READER, 8);
+  const saved = sessionOf(1, { reader: 8, album: { saved: 3, failed: 1 } });
+  const none = sessionOf(2, { reader: 8, album: undefined });
+  const notSaved = sessionOf(3, { reader: 8, album: { saved: 0, failed: 2 } });
+  // Read before, a session said no picture, whatever the game saved.
+  const before = sessionOf(4, { reader: 7, album: undefined });
+  const model = build([saved, none, notSaved, before]);
+  assert.deepEqual(model.fluidity.album, { share: 1 / 3, yes: 1, known: 3 });
+  assert.equal(model.fluidity.albumFailed, 3);
+  assert.equal(build([before]).fluidity.album, null);
+});
+
 test("a lost GPU is a crash of its own, counted from the reading of the log that tells it", () => {
   assert.equal(M.GPU_LOST_READER, 4);
   const abort = { kind: "crash", signal: 6, pc: "__pthread_kill+0x8", lr: "pthread_kill+0x10c" };

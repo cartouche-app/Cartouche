@@ -421,6 +421,29 @@ final class CartoucheGameLogTests: XCTestCase {
         XCTAssertNil(measures(session).mods)
     }
 
+    /// The pictures the game saved to its album, from the line nxnative
+    /// writes for each (hle_album.c), and those it asked for that nxnative
+    /// did not save: their number, never their names or their folder.
+    func testThePicturesTheGameSavedToItsAlbumAreCounted() throws {
+        let iPhone = """
+        [dm] album::SaveScreenshot 1920x1080 (orient=0) -> /var/mobile/Containers/Data/Application/0F1E/Documents/Data/Application/5A3C/Documents/album/20261128_214502_0100F2C0115B6000.png
+        [dm] album::SaveScreenshot 1920x1080 (orient=0) -> /var/mobile/Containers/Data/Application/0F1E/Documents/Data/Application/5A3C/Documents/album/20261128_214502_0100F2C0115B6000_01.png
+        [dm] [RED] album::SaveScreenshot cannot create temp file in /var/mobile/x/album (errno=28: No space left on device)
+        """
+        let measures = measures(iPhone + "\n" + session)
+        XCTAssertEqual(measures.album, CartoucheGameMeasures.Album(saved: 2, failed: 1))
+        let json = String(decoding: try JSONEncoder().encode(measures), as: UTF8.self)
+        XCTAssertFalse(json.contains("album/"), json)
+        XCTAssertFalse(json.contains(".png"), json)
+        let mac = "[dm] album::SaveScreenshot 1280x720 (orient=0) -> /Users/player/Pictures/nxnative/0100F2C0115B6000/20261128_214502_0100F2C0115B6000.png"
+        XCTAssertEqual(self.measures(mac).album, CartoucheGameMeasures.Album(saved: 1, failed: 0))
+        // A picture of the screen itself, which nxnative does not take.
+        XCTAssertEqual(self.measures("[dm] album::SaveCurrentScreenshot (not implemented)").album,
+                       CartoucheGameMeasures.Album(saved: 0, failed: 1))
+        XCTAssertNil(self.measures(session).album)
+        XCTAssertGreaterThanOrEqual(CartoucheGameLogReader.version, 8, "before 8, the album was absent whatever the game saved")
+    }
+
     func testAnEmptyLogMeasuresNothing() {
         let measures = measures("", seconds: nil, limitMiB: nil)
         XCTAssertEqual(measures, CartoucheGameMeasures(dlc: false, end: CartoucheGameMeasures.End(kind: "unknown")))

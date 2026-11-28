@@ -94,6 +94,8 @@ struct CartoucheReport: Codable, Equatable, Sendable {
         case saves
         /// Adding a game's mods, or changing them.
         case mods
+        /// Saving a game's album pictures to Photos, or deleting one.
+        case album
         /// A game's saves on the player's storage.
         case cloud
         /// Erasing Cartouche, from System › Reset Cartouche.

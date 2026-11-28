@@ -187,7 +187,15 @@ struct CartoucheGameMeasures: Codable, Equatable {
     /// How many mods the game took (DM_ROMFS_OVERLAY, CartoucheMods): none
     /// without one.
     var mods: Int?
+    /// The pictures the game saved to its album (CartoucheGameAlbum), and
+    /// those it asked for that nxnative did not save: none without one.
+    var album: Album?
     var end: End?
+
+    struct Album: Codable, Equatable {
+        var saved: Int
+        var failed: Int
+    }
 }
 
 /// Reads an nxnative log, line by line, into a session's measures.
@@ -215,7 +223,10 @@ struct CartoucheGameLogReader {
     /// 7 reads the pipeline archive bundled with the game and the bases
     /// the device built itself (pipelineArchive, prebuild): before it,
     /// they were absent, whatever the game found (decision 174).
-    static let version = 7
+    /// 8 counts the pictures the game saved to its album, and those
+    /// nxnative did not save (album): before it, absent, whatever the game
+    /// saved (decision 184).
+    static let version = 8
     /// A frame this long is a pause, not a slow frame: the game left behind
     /// the console, Cartouche in the background, or a freeze. nxnative
     /// times each stretch of 300 frames by the clock (power_line,
@@ -301,6 +312,7 @@ struct CartoucheGameLogReader {
     private var layout: Layout?
     private var dlc = false
     private var mods: Int?
+    private var album = CartoucheGameAlbum.LogCount()
     private var thermalStart: Int?
     private var thermalChanges: [(seconds: Double, state: Int)] = []
     private var lowPowerStart: Bool?
@@ -390,6 +402,9 @@ struct CartoucheGameLogReader {
         } else if line.contains(" env " + CartoucheModsLine.key + "=") {
             // The mods the game took, as nxnative read them in its env.txt.
             mods = CartoucheModsLine.count(inLogLine: line)
+        } else if line.contains("album::Save") {
+            // A picture the game saved to its album, or asked for.
+            album.read(Substring(line))
         } else if line.contains("[RED] boot: ") {
             bootProblem = true
         }
@@ -720,6 +735,9 @@ struct CartoucheGameLogReader {
         }
         measures.dlc = dlc
         measures.mods = mods
+        if album != CartoucheGameAlbum.LogCount() {
+            measures.album = CartoucheGameMeasures.Album(saved: album.saved, failed: album.failed)
+        }
         // The limit as the game last had it: the one Cartouche read later
         // may be another.
         measures.end = end(limitMiB: lastLimit ?? limitMiB)

@@ -9,11 +9,13 @@ sidebar:
 
 Cartouche n'envoie vos jeux et vos sauvegardes nulle part ailleurs que sur le stockage que vous avez mis en place vous-même, avec votre propre compte. Les mots de passe restent dans le trousseau de votre iPhone, et ne vont qu'à votre Mac associé, chiffrés. Votre compte Apple ne va qu'à Apple, pour signer Cartouche et vos jeux. Pour renouveler Cartouche depuis votre Mac, Cartouche pour Mac envoie votre mot de passe à Apple seul, et ne garde que la session qu'Apple donne en retour, lisible par votre seul compte du Mac, jamais le mot de passe. Quand il réinstalle Cartouche par-dessus lui-même, il télécharge Cartouche depuis ses versions sur GitHub seulement. Cartouche ne télécharge aucun jeu, sauf ceux que Cartouche Cloud a construits pour le compte auquel vous l'avez lié.
 
+Les captures que vos jeux enregistrent dans leur album restent sur votre appareil : Cartouche n'en ajoute une à Photos que quand vous le demandez, avec l'accès qui ne fait qu'ajouter à votre photothèque, et ne la lit jamais.
+
 ## Les mesures de jeu
 
 Après chaque partie, Cartouche envoie ce que nxnative a mesuré pendant que le jeu tournait, pour que les jeux tournent mieux sur iPhone, iPad et Mac :
 
-- **Pour chaque partie :** fréquence d'images, temps des images et du rendu, saccades, préparation des shaders, mémoire, chaleur et énergie, le nombre de mods activés, et la façon dont la partie s'est terminée.
+- **Pour chaque partie :** fréquence d'images, temps des images et du rendu, saccades, préparation des shaders, mémoire, chaleur et énergie, le nombre de mods activés, le nombre de captures que le jeu a enregistrées dans son album, et la façon dont la partie s'est terminée.
 - **Sur votre appareil :** son modèle, sa version d'iOS, sa langue et sa limite de mémoire, la version de Cartouche, et un numéro aléatoire de cette copie de Cartouche.
 - **Les événements de Cartouche :** lancements, installations, mises à jour, renouvellements et connexions, en nombres et en résultats.
 

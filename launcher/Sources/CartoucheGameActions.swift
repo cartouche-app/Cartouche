@@ -1979,6 +1979,17 @@ final class CartoucheGameActions: ObservableObject {
                                       documents: container.containerURL.appendingPathComponent("Documents", isDirectory: true))
     }
 
+    /// Where nxnative saves the pictures an nxnative game saves to its
+    /// album: Documents/album of the data folder it plays with, made at
+    /// the first one (CartoucheGameAlbum), for its sheet; nil for any other
+    /// app, or a game that has no data folder yet.
+    func album(of app: LCAppModel) -> URL? {
+        guard CartoucheCatalog.shared.gameTitle(of: app) != nil,
+              let container = app.uiSelectedContainer ?? app.uiContainers.first else { return nil }
+        return container.containerURL.appendingPathComponent("Documents", isDirectory: true)
+            .appendingPathComponent(CartoucheGameAlbum.folderName, isDirectory: true)
+    }
+
     /// Sends the saves of the nxnative games among APPS that changed since
     /// they were last in step with the player's saves folder, if they chose
     /// one (CartoucheSaveBackups).

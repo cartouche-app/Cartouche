@@ -127,6 +127,8 @@ export const SESSION = [
   "dlc",
   "otherAudio",
   "mods",
+  "album.saved",
+  "album.failed",
   "end.kind",
   "end.signal",
   "end.pc",

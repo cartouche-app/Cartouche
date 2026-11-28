@@ -33,6 +33,10 @@ Ohne einen von dir gewählten Spielstandordner bewahrt Cartouche Builder die Spi
 
 Die Infoseite eines Spiels hat **Mods** auch auf dem Mac, wie auf dem iPhone ([Die Infoseite eines Spiels](/de/iphone/game-sheet/#mods)): Füge einen Mod aus einem Ordner oder einem ZIP auf diesem Mac hinzu, schalte ihn ein oder aus und lege die Reihenfolge fest. Ein Mod, der auch den Code des Spiels ändert, mit einem `exefs`-Ordner, funktioniert auf dem Mac noch nicht: Cartouche sagt es und lässt ihn weg. Die Mods des Mac bleiben auf diesem Mac.
 
+## Album
+
+Die Infoseite eines Spiels zeigt sein **Album** auch auf dem Mac, wie auf dem iPhone ([Die Infoseite eines Spiels](/de/iphone/game-sheet/#album)): die Bilder, die das Spiel aus seinem Fotomodus gesichert hat und die nxnative im Ordner Bilder dieses Mac aufbewahrt, unter `nxnative`, in einem Ordner für jedes Spiel. **In Fotos sichern**, **Teilen** und **Im Finder zeigen** für jedes Bild oder für alle; **Löschen** legt ein Bild in den Papierkorb.
+
 ## System
 
 **System** im Dock der Konsole öffnet die Seite „System“ des iPhones mit den eigenen Abschnitten dieses Mac:

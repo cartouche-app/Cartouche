@@ -9,11 +9,13 @@ sidebar:
 
 Cartouche sendet deine Spiele und Spielstände nirgendwohin außer in den Speicher, den du selbst eingerichtet hast, mit deinem eigenen Konto. Passwörter bleiben im Schlüsselbund deines iPhones und gehen nur verschlüsselt an deinen gekoppelten Mac. Dein Apple Account geht nur an Apple, um Cartouche und deine Spiele zu signieren. Um Cartouche von deinem Mac aus zu erneuern, sendet Cartouche für Mac dein Passwort nur an Apple und behält nur die Sitzung, die Apple dafür gibt, lesbar nur für deinen Account auf dem Mac, nie das Passwort. Wenn er Cartouche darüber neu installiert, lädt er Cartouche nur aus seinen Versionen auf GitHub. Cartouche lädt kein Spiel außer denen, die Cartouche Cloud für den Account erstellt hat, mit dem du es verknüpft hast.
 
+Die Bilder, die deine Spiele in ihrem Album sichern, bleiben auf deinem Gerät: Cartouche fügt eines nur dann zu Fotos hinzu, wenn du darum bittest, mit dem Zugriff, der nur zu deiner Mediathek hinzufügt, und liest sie nie.
+
 ## Spielmessungen
 
 Nach jedem Spiel sendet Cartouche, was nxnative während des Spiels gemessen hat, damit Spiele auf iPhone, iPad und Mac besser laufen:
 
-- **Für jede Spielsitzung:** Bildrate, Frame- und Grafikzeiten, Ruckler, Shader-Vorbereitung, Arbeitsspeicher, Wärme und Energie, wie viele Mods eingeschaltet waren, und wie die Sitzung endete.
+- **Für jede Spielsitzung:** Bildrate, Frame- und Grafikzeiten, Ruckler, Shader-Vorbereitung, Arbeitsspeicher, Wärme und Energie, wie viele Mods eingeschaltet waren, wie viele Bilder das Spiel in seinem Album gesichert hat, und wie die Sitzung endete.
 - **Über dein Gerät:** sein Modell, seine iOS-Version, Sprache und Speichergrenze, die Version von Cartouche und eine Zufallsnummer dieser Kopie von Cartouche.
 - **Die eigenen Ereignisse von Cartouche:** Starts, Installationen, Updates, Erneuerungen und Anmeldungen, als Zählungen und Ergebnisse.
 

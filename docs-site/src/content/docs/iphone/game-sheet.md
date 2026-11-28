@@ -30,6 +30,7 @@ On an iPhone whose graphics chip reads no BC textures (iPhone 15 and earlier), t
 - **[Game settings](/iphone/game-settings/):** frame rate, render scale, handheld or docked, game language, and more.
 - **[Saves](/iphone/saves/):** where they are kept, put back an older copy, or bring in a save from your console.
 - **[Mods](#mods):** files that change the game's textures, texts, music or levels, turned on in the order you choose.
+- **[Album](#album):** the pictures the game saved from its photo mode, to keep in Photos or share.
 - **Edit the game's info:** give your game a name, platform, genre, description and cover of your own, from Photos or Files. They stay on this iPhone. **Back to Cartouche's info** undoes them. A game outside nxnative's list, built with a fork for instance, finds its cover and genre on IGDB by its name.
 - **Siri and Home Screen:** what to say to Siri, *"Play Stardew Valley in Cartouche"*, and how to give the game its own icon on the Home Screen with the Shortcuts action **Play a Game**.
 - **Share the log:** the game's log, for whoever helps you, by Messages, Mail or AirDrop, or **Send to Cartouche**, which removes your paths, addresses and names first. You see what goes before it goes.
@@ -57,6 +58,17 @@ A mod changes a game's textures, texts, music or levels: the game reads its file
 - Mods stay on this iPhone: they do not go to your saves folder. **Delete** removes a mod and its files.
 
 Cartouche downloads no mod: you bring your own.
+
+## Album
+
+A game with a photo mode, or a camera of its own, saves its pictures to its album, as on a console. From its first picture, the sheet shows the newest in a row; **Album** opens them all, the newest first, and a picture in full, the next one a swipe away.
+
+- **Save to Photos** keeps a picture in your library, dated when the game saved it; **Save all to Photos** keeps them all. The first time, iOS asks whether Cartouche may add to Photos: it only adds pictures, and never reads your library.
+- **Share** sends a picture by Messages, Mail or AirDrop, or to another app; **Share all** sends them all.
+- **Delete** erases a picture from this iPhone, after asking. A copy saved to Photos stays there.
+- The pictures are kept with the game's saves on this iPhone, and erased with them: save them to Photos to keep them.
+
+A game built with nxnative from before 23 November 2026 saves no picture: its photo mode's **Save** fails. Build it again with a newer nxnative to save them.
 
 ## Games outside nxnative's list
 
