@@ -15023,64 +15023,6 @@
         }
       }
     },
-    "running.homeHint" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Home-Taste des Controllers bringt dich zurück zu Cartouche."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The controller’s Home button brings you back to Cartouche."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El botón de inicio del mando te lleva de vuelta a Cartouche."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le bouton Home de la manette vous ramène à Cartouche."
-          }
-        }
-      }
-    },
-    "running.homeKept" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hier öffnet die Home-Taste des Controllers Apples Spiele, solange Cartouche nicht in ihren Überschreibungen ist: siehe System, Während ein Spiel läuft."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The controller’s Home button opens Apple’s Games here, as long as Cartouche is not in its Home Button Overrides: see System, While a game runs."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aquí, el botón de inicio del mando abre Juegos de Apple mientras Cartouche no esté en sus anulaciones: consulta Sistema, Mientras funciona un juego."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ici, le bouton Home de la manette ouvre Jeux d’Apple tant que Cartouche n’est pas dans ses substitutions : voir Système, Pendant une partie."
-          }
-        }
-      }
-    },
     "running.paused" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15251,6 +15193,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ tourne derrière Cartouche : quittez-le d’abord."
+          }
+        }
+      }
+    },
+    "running.sticksHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um zu Cartouche zurückzukehren, drücke beide Sticks des Controllers hinein und halte sie eine Sekunde."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To come back to Cartouche, press both sticks of the controller in and hold them for a second."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para volver a Cartouche, presiona los dos joysticks del mando y mantenlos un segundo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour revenir à Cartouche, enfoncez les deux sticks de la manette et tenez-les une seconde."
           }
         }
       }
@@ -33966,25 +33937,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Home-Taste über dem Spiel oder die des Controllers holt die Konsole zurück und pausiert das Spiel. Ein Spiel, das mehr Arbeitsspeicher braucht, als es hier hat, startet anstelle von Cartouche, wenn Cartouche mehr hat."
+            "value" : "Die Home-Taste über dem Spiel oder beide Sticks des Controllers, eine Sekunde hineingedrückt, holen die Konsole zurück und pausieren das Spiel. Ein Spiel, das mehr Arbeitsspeicher braucht, als es hier hat, startet anstelle von Cartouche, wenn Cartouche mehr hat."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The Home button over the game, or the controller’s, brings back the console and pauses the game. A game that needs more memory than it has here starts in Cartouche’s place, when Cartouche has more."
+            "value" : "The Home button over the game, or both sticks of the controller held in for a second, bring back the console and pause the game. A game that needs more memory than it has here starts in Cartouche’s place, when Cartouche has more."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El botón de inicio sobre el juego, o el del mando, trae de vuelta la consola y pone el juego en pausa. Un juego que necesita más memoria de la que tiene aquí se inicia en lugar de Cartouche, cuando Cartouche tiene más."
+            "value" : "El botón de inicio sobre el juego, o los dos joysticks del mando presionados un segundo, traen de vuelta la consola y ponen el juego en pausa. Un juego que necesita más memoria de la que tiene aquí se inicia en lugar de Cartouche, cuando Cartouche tiene más."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le bouton Home sur le jeu, ou celui de la manette, ramène la console et met le jeu en pause. Un jeu qui demande plus de mémoire qu’il n’en a ici démarre à la place de Cartouche, si Cartouche en a plus."
+            "value" : "Le bouton Home sur le jeu, ou les deux sticks de la manette enfoncés une seconde, ramènent la console et mettent le jeu en pause. Un jeu qui demande plus de mémoire qu’il n’en a ici démarre à la place de Cartouche, si Cartouche en a plus."
           }
         }
       }

@@ -1,1 +1,0 @@
-../../../../../launcher/Sources/CartoucheHomeButton.swift

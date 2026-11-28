@@ -19,6 +19,8 @@ El botón de **inicio**, abajo en la pantalla del juego o en el mando, vuelve a 
 
 El botón de inicio en pantalla se oculta tras unos segundos: toca justo debajo de donde estaba para que vuelva.
 
+Desde iOS 27, iOS puede reservar el botón de inicio del mando para Juegos de Apple, que se abre entonces sobre el juego: presiona a la vez los dos joysticks del mando y mantenlos un segundo. Una línea lo recuerda al iniciar el juego.
+
 ## Si el mando se desconecta
 
 Cuando el último mando se desconecta durante una partida, porque se le acabó la batería o se cortó su Bluetooth, el juego se pone en pausa 3 segundos después y vuelve la consola, que dice que el mando se desconectó. Vuelve a conectarlo y el juego vuelve solo. **Reanudar** vuelve al juego sin mando, con los controles táctiles.

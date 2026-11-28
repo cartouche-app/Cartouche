@@ -148,7 +148,6 @@ class HarnessCase: XCTestCase {
         // the pause for a lost controller on, as the player finds it
         // (ControllerPauseTests).
         CartoucheGamepad.shared.harnessControllers = 0
-        CartoucheGamepad.shared.standInHomeButton = nil
         UserDefaults.standard.removeObject(forKey: CartoucheControllerLoss.settingKey)
         try? FileManager.default.removeItem(at: HarnessStorage.root)
         // No TV left by the test before (TVTests).

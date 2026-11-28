@@ -661,10 +661,9 @@ enum CartoucheText {
         s("running.paused.controller", "Paused: the controller disconnected. Connect it again to play on.")
     }
     static var backToCartouche: String { s("running.back", "Back to Cartouche") }
-    static var homeButtonHint: String { s("running.homeHint", "The controller’s Home button brings you back to Cartouche.") }
-    /// From iOS 27, while Cartouche is not in Home Button Overrides
-    /// (CartoucheHomeButton, docs/decisions/180.md).
-    static var homeButtonKeptHint: String { s("running.homeKept", "The controller’s Home button opens Apple’s Games here, as long as Cartouche is not in its Home Button Overrides: see System, While a game runs.") }
+    /// The controller’s way back to the console: from iOS 27, its Home
+    /// button opens Apple’s Games (CartoucheHomeHold, docs/decisions/180.md).
+    static var sticksHoldHint: String { s("running.sticksHint", "To come back to Cartouche, press both sticks of the controller in and hold them for a second.") }
     static var homeFadesHint: String { s("running.homeFades", "The Home button hides after a few seconds: touch just below to bring it back.") }
     static var turnIPadSideways: String { s("running.turnIPadSideways", "Turn your iPad sideways to play.") }
     static func quitQuestion(_ name: String) -> String { f("running.quit.question", "Quit %@?", name) }
@@ -718,7 +717,7 @@ enum CartoucheText {
     static var behindLimit: String { s("system.playing.limit", "Memory for a game behind Cartouche") }
     static var behindLimitUnknown: String { s("system.playing.limit.unknown", "Measured at the next game") }
     static var behindWithoutIML: String { s("system.playing.noIML", "Behind Cartouche, games run without Increased Memory Limit here: they start in Cartouche’s place, with all of its memory, unless their sheet shows they need less.") }
-    static var playingFooter: String { s("system.playing.footer", "The Home button over the game, or the controller’s, brings back the console and pauses the game. A game that needs more memory than it has here starts in Cartouche’s place, when Cartouche has more.") }
+    static var playingFooter: String { s("system.playing.footer", "The Home button over the game, or both sticks of the controller held in for a second, bring back the console and pause the game. A game that needs more memory than it has here starts in Cartouche’s place, when Cartouche has more.") }
     static var keepOtherAudio: String { s("system.playing.otherAudio", "Keep other apps’ sound") }
     static var otherAudioFooter: String { s("system.playing.otherAudio.footer", "On, the music or podcast you play in another app goes on under the game’s sound, from the game’s next start. Off, the game stops it as it starts.") }
     static var memoryFooterBehind: String { s("system.memory.footer.behind", "Games that start in Cartouche’s place share this limit; behind Cartouche, a game has its own, below. With Increased Memory Limit, an iPhone with 12 GB allows Cartouche about 8 GiB.") }

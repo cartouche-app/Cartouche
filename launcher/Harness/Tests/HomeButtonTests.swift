@@ -8,7 +8,9 @@
 //  invisible, so that a touch on its place brings it back rather than go to
 //  the game; a touch on it then shows the console. It shows again as the
 //  game comes back from the console, and stays over the cover that hides
-//  the game from a copy of the iPhone's screen, and for VoiceOver.
+//  the game from a copy of the iPhone's screen, and for VoiceOver. With a
+//  controller, a line says to hold both its sticks in to come back, as its
+//  Home button opens Apple's Games from iOS 27.
 //
 
 import UIKit
@@ -101,6 +103,23 @@ final class HomeButtonTests: HarnessCase {
         try await waitUntil("it fades away again", timeout: fadeTimeout) { !screen.showsHome }
         try await pause(0.3)
         XCTAssertFalse(shows(CartoucheText.homeFadesHint, in: screen.view), "once only")
+    }
+
+    func testWithAControllerALineSaysToHoldBothSticksInToComeBack() async throws {
+        // From iOS 27, the controller's Home button opens Apple's Games
+        // over a game behind the console (docs/decisions/180.md): the line
+        // said to press it, which brought nothing.
+        CartoucheGamepad.shared.harnessControllers = 1
+        let (_, scene) = try await started(.plain())
+        let screen = try gameScreen(of: scene)
+        XCTAssertTrue(shows(CartoucheText.sticksHoldHint, in: screen.view), "as the game starts")
+        XCTAssertTrue(CartoucheText.sticksHoldHint.contains("sticks"))
+    }
+
+    func testWithoutAControllerNoLineSaysToHoldTheSticks() async throws {
+        let (_, scene) = try await started(.plain())
+        let screen = try gameScreen(of: scene)
+        XCTAssertFalse(shows(CartoucheText.sticksHoldHint, in: screen.view))
     }
 
     func testItStaysForVoiceOverAndFadesOnceVoiceOverStops() async throws {

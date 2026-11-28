@@ -19,6 +19,8 @@ Le bouton **Home**, en bas de l'écran du jeu ou sur la manette, ramène la cons
 
 Le bouton Home à l'écran se cache après quelques secondes : touchez juste en dessous de là où il était pour le faire revenir.
 
+Depuis iOS 27, iOS peut garder le bouton Home de la manette pour Jeux d'Apple, qui s'ouvre alors sur le jeu : enfoncez plutôt les deux sticks de la manette ensemble et tenez-les une seconde. Une ligne le rappelle au lancement du jeu.
+
 ## Si la manette se déconnecte
 
 Quand la dernière manette se déconnecte en pleine partie, parce que sa batterie est vide ou que son Bluetooth a décroché, le jeu se met en pause 3 secondes plus tard et la console revient, en disant que la manette s'est déconnectée. Reconnectez-la et le jeu revient de lui-même. **Reprendre** retourne au jeu sans manette, sur les commandes tactiles.

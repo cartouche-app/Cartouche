@@ -83,6 +83,10 @@
       "why": "The first game's guide over the iPhone's console, its steps the iPhone's: the Mac's is a page of the console, of its own steps; the card on the home is the iPhone's (CartoucheGuideCard).",
       "mac": "CartoucheConsole/Mac/ConsoleGuide.swift"
     },
+    "CartoucheHomeHold.swift": {
+      "kind": "iphone",
+      "why": "Both sticks held in bring back the console over a game behind it in LiveProcess, a process iOS 27 keeps the controller's Home button from: a Mac game is an app of its own, whose Home button goes to the game."
+    },
     "CartoucheImportPicker.swift": {
       "kind": "mac",
       "why": "The Files picker an IPA or a signing certificate is imported with: on the Mac, Import opens the Builder, which adds games, and nxnative's build signs them.",

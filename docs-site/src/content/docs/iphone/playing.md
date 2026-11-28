@@ -19,6 +19,8 @@ The **Home** button, at the bottom of the game's screen or on the controller, br
 
 The on-screen Home button hides after a few seconds: touch just below where it was to bring it back.
 
+From iOS 27, iOS may keep the controller's Home button for Apple's Games, which then opens over the game: press both sticks of the controller in together and hold them for a second instead. A line says so as the game starts.
+
 ## If the controller disconnects
 
 When the last controller disconnects during a game, because its battery ran out or its Bluetooth link dropped, the game pauses 3 seconds later and the console comes back, saying that the controller disconnected. Connect it again and the game comes back by itself. **Resume** goes back to the game without one, on the touch controls.

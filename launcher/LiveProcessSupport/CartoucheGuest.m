@@ -62,7 +62,18 @@
 //    without a use (DmGamepad.m). A press shows Cartouche's console, as the
 //    Home button over the game does: this process posts the Darwin
 //    notification CartoucheGameHome.<data folder>, which Cartouche listens
-//    to while the game runs.
+//    to while the game runs. From iOS 27, iOS keeps it for Apple's Games:
+//    it gives it only to an app the player has put in Home Button
+//    Overrides, which cannot hold this extension, and this process, which
+//    has the controllers, never hears of it.
+//
+//  - Both sticks pressed in together, L3 and R3, which iOS keeps none of:
+//    as both come down, this process posts CartoucheGameHomeHold.<data
+//    folder>, and as one comes up, CartoucheGameHomeHoldEnd.<data folder>.
+//    Held a second, they show the console, as the Home button does
+//    (CartoucheHomeHold.swift, docs/decisions/180.md). − and + would have
+//    been nearer the Home button, but iOS records a video of the screen
+//    for them on a DualSense.
 //
 //  - Whether the game has controllers: as one connects, and as the game's
 //    scene activates with one, this process posts the Darwin notification
@@ -92,6 +103,8 @@ static dispatch_queue_t measureQueue;
 static dispatch_source_t measureTimer;
 static NSString *memoryFile;
 static NSString *homeNotification;
+static NSString *holdNotification;
+static NSString *holdEndNotification;
 static NSString *controllersNotification;
 static NSString *noControllersNotification;
 static NSMutableDictionary *reading;
@@ -101,6 +114,9 @@ static uint64_t highestPeak;
 /// The last press of a controller's button that reached this process, in
 /// seconds since the reference date of NSDate, 0 before the first.
 static _Atomic double lastPress;
+/// Whether both sticks are pressed in together on a controller, as this
+/// process last said it to Cartouche.
+static _Atomic bool holdingSticks;
 
 /// The memory the game uses and the most it has used, as iOS counts them.
 static BOOL CartoucheGuestFootprint(uint64_t *footprint, uint64_t *peak) {
@@ -289,6 +305,44 @@ static void CartoucheGuestWatchHomeButton(GCController *controller) {
     };
 }
 
+/// Says to Cartouche when both sticks of CONTROLLER come down, pressed in,
+/// and when one of them comes up: held a second, they show the console, as
+/// the Home button does, which iOS 27 keeps for Apple's Games
+/// (CartoucheHomeHold.swift). On the buttons alone, whose handlers
+/// nxnative leaves alone, as CartoucheGuestWatchPresses does, whose note
+/// of the last press this keeps for them.
+static void CartoucheGuestWatchHomeHold(GCController *controller) {
+    GCExtendedGamepad *pad = controller.extendedGamepad;
+    GCControllerButtonInput *left = pad.leftThumbstickButton;
+    GCControllerButtonInput *right = pad.rightThumbstickButton;
+    if (!left || !right) return;
+    __weak GCControllerButtonInput *weakLeft = left;
+    __weak GCControllerButtonInput *weakRight = right;
+    void (^changed)(GCControllerButtonInput *, float, BOOL) = ^(GCControllerButtonInput *button, float value, BOOL pressed) {
+        if (pressed) atomic_store(&lastPress, NSDate.timeIntervalSinceReferenceDate);
+        // The button that changed as its handler says; the other as it is.
+        BOOL leftDown = button == weakLeft ? pressed : weakLeft.isPressed;
+        BOOL rightDown = button == weakRight ? pressed : weakRight.isPressed;
+        bool both = leftDown && rightDown;
+        if (atomic_exchange(&holdingSticks, both) == both) return;
+        NSString *name = both ? holdNotification : holdEndNotification;
+        if (!name) return;
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+                                             (__bridge CFStringRef)name, NULL, NULL, true);
+    };
+    left.pressedChangedHandler = changed;
+    right.pressedChangedHandler = changed;
+}
+
+/// The sticks are no longer known to be in: the game's scene resigns active,
+/// and the presses go to Cartouche's console, or a controller goes. Says
+/// so to Cartouche if they were, so that the next hold counts anew.
+static void CartoucheGuestEndHomeHold(void) {
+    if (!atomic_exchange(&holdingSticks, false) || !holdEndNotification) return;
+    CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+                                         (__bridge CFStringRef)holdEndNotification, NULL, NULL, true);
+}
+
 /// Says to Cartouche whether the game has controllers now, GONE, one that
 /// has just disconnected, left out; with SOMEONLY, only if it has.
 static void CartoucheGuestSayControllers(GCController *gone, BOOL someOnly) {
@@ -342,26 +396,34 @@ void CartoucheGuestStart(NSDictionary *appInfo) {
     [NSNotificationCenter.defaultCenter addObserverForName:UISceneWillDeactivateNotification object:nil
                                                      queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
         UIWindowScene *scene = gameScene;
-        if (scene && note.object == scene) CartoucheGuestLeaveControllers(scene);
+        if (scene && note.object == scene) {
+            CartoucheGuestLeaveControllers(scene);
+            CartoucheGuestEndHomeHold();
+        }
     }];
 
     homeNotification = [@"CartoucheGameHome." stringByAppendingString:container];
+    holdNotification = [@"CartoucheGameHomeHold." stringByAppendingString:container];
+    holdEndNotification = [@"CartoucheGameHomeHoldEnd." stringByAppendingString:container];
     controllersNotification = [@"CartoucheGameControllers." stringByAppendingString:container];
     noControllersNotification = [@"CartoucheGameNoControllers." stringByAppendingString:container];
     for (GCController *controller in GCController.controllers) {
         CartoucheGuestWatchHomeButton(controller);
+        CartoucheGuestWatchHomeHold(controller);
         CartoucheGuestWatchPresses(controller);
     }
     [NSNotificationCenter.defaultCenter addObserverForName:GCControllerDidConnectNotification object:nil
                                                      queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
         if ([note.object isKindOfClass:GCController.class]) {
             CartoucheGuestWatchHomeButton(note.object);
+            CartoucheGuestWatchHomeHold(note.object);
             CartoucheGuestWatchPresses(note.object);
         }
         CartoucheGuestSayControllers(nil, YES);
     }];
     [NSNotificationCenter.defaultCenter addObserverForName:GCControllerDidDisconnectNotification object:nil
                                                      queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+        CartoucheGuestEndHomeHold();
         CartoucheGuestSayControllers([note.object isKindOfClass:GCController.class] ? note.object : nil, NO);
     }];
 

@@ -70,7 +70,6 @@ on:
       - "launcher/Sources/CartoucheGameWorkView.swift"
       - "launcher/Sources/CartoucheGamepad.swift"
       - "launcher/Sources/CartoucheGuideCard.swift"
-      - "launcher/Sources/CartoucheHomeButton.swift"
       - "launcher/Sources/CartoucheHomeFilter.swift"
       - "launcher/Sources/CartoucheHomeView.swift"
       - "launcher/Sources/CartoucheLibraryView.swift"

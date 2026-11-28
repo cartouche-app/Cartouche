@@ -13,10 +13,10 @@
 //  there, while the game is on screen, the console takes none of the
 //  controller's buttons, and the Home button, which comes to Cartouche
 //  rather than to iOS, shows the console, then the game again. From iOS 27,
-//  iOS gives Cartouche the Home button only once the player has put it in
-//  Home Button Overrides, and opens Apple's Games otherwise: this reads
-//  which (homeButton, CartoucheHomeButton, docs/decisions/180.md), for the
-//  game's screen and the System page to say what to do.
+//  iOS keeps the Home button of a game behind the console for Apple's
+//  Games: both sticks pressed in together for a second show the console
+//  instead, which the game's own process hears (CartoucheHomeHold,
+//  docs/decisions/180.md).
 //
 //  A game that loses its last controller while the player plays pauses,
 //  behind the console, and a controller that connects again brings it back
@@ -27,9 +27,6 @@
 
 import Combine
 import GameController
-#if canImport(UIKit)
-import UIKit
-#endif
 
 @available(iOS 17.0, *)
 @MainActor
@@ -55,22 +52,6 @@ final class CartoucheGamepad: ObservableObject {
     /// ones, which a Simulator may have from its Mac.
     var harnessControllers: Int? {
         didSet { update() }
-    }
-    #endif
-
-    /// Where a press of the controller's Home button goes while Cartouche
-    /// is in front: from iOS 27, to Cartouche only once the player has put
-    /// it in Home Button Overrides (CartoucheHomeButton,
-    /// docs/decisions/180.md). Read as a controller connects, as Cartouche
-    /// comes back on screen, from Settings among others, and as a game
-    /// starts; unknown before iOS 27, on the Mac and without a controller.
-    @Published private(set) var homeButton: CartoucheHomeButton = .unknown
-
-    #if CARTOUCHE_HARNESS || CARTOUCHE_GALLERY
-    /// What iOS says of the Home button, in the harness's tests and the
-    /// gallery's screenshots, which have no controller.
-    var standInHomeButton: CartoucheHomeButton? {
-        didSet { readHomeButton() }
     }
     #endif
 
@@ -102,11 +83,6 @@ final class CartoucheGamepad: ObservableObject {
     private var held: Input?
     private var repeating: Task<Void, Never>?
     private var observers: [NSObjectProtocol] = []
-    #if os(iOS)
-    /// iOS's Home button settings of the controllers, from iOS 27, made
-    /// once a controller is connected, as iOS lets them be read only then.
-    private var homeSettings: AnyObject?
-    #endif
 
     private init() {
         let center = NotificationCenter.default
@@ -118,83 +94,25 @@ final class CartoucheGamepad: ObservableObject {
             let controller = note.object as? GCController
             MainActor.assumeIsolated { self?.update(without: controller) }
         })
-        #if os(iOS)
-        // Back from Settings, where the player may have put Cartouche in
-        // Home Button Overrides.
-        observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.readHomeButton() }
-        })
-        #endif
         for controller in GCController.controllers() {
             attach(controller)
         }
         update()
     }
 
-    /// Whether a connected controller has a Home button: the console then
-    /// says what it does as a game starts.
-    var hasHomeButton: Bool {
+    /// Whether a connected controller has two sticks to press in, which,
+    /// held in together a second, bring back the console over a game behind
+    /// it (CartoucheHomeHold): the game's screen says so as it starts.
+    var hasSticksToHold: Bool {
         #if CARTOUCHE_HARNESS
         if let harnessControllers {
             return harnessControllers > 0
         }
         #endif
-        return GCController.controllers().contains { $0.extendedGamepad?.buttonHome != nil }
-    }
-
-    /// Reads again where a press of the Home button goes (homeButton).
-    func readHomeButton() {
-        #if CARTOUCHE_HARNESS || CARTOUCHE_GALLERY
-        if let standInHomeButton {
-            setHomeButton(standInHomeButton)
-            return
-        }
-        #endif
-        #if os(iOS)
-        guard #available(iOS 27.0, *), !GCController.controllers().isEmpty else {
-            setHomeButton(.unknown)
-            return
-        }
-        do {
-            let action = try homeButtonSettings().controllerHomeButtonInAppAction.action
-            setHomeButton(CartoucheHomeButton(inAppAction: action.rawValue))
-        } catch {
-            setHomeButton(.unknown)
-        }
-        #endif
-    }
-
-    /// Opens the screen of Settings where the player puts Cartouche in Home
-    /// Button Overrides; Cartouche's own page of Settings when iOS cannot.
-    func openHomeButtonSettings() {
-        #if os(iOS)
-        if #available(iOS 27.0, *), !GCController.controllers().isEmpty,
-           (try? homeButtonSettings().openControllerHomeButtonSettings(for: .customizeInAppAction)) != nil {
-            return
-        }
-        if let url = URL(string: UIApplication.openSettingsURLString) {
-            UIApplication.shared.open(url)
-        }
-        #endif
-    }
-
-    private func setHomeButton(_ place: CartoucheHomeButton) {
-        if place != homeButton {
-            homeButton = place
+        return GCController.controllers().contains {
+            $0.extendedGamepad?.leftThumbstickButton != nil && $0.extendedGamepad?.rightThumbstickButton != nil
         }
     }
-
-    #if os(iOS)
-    @available(iOS 27.0, *)
-    private func homeButtonSettings() -> GCControllerHomeButtonSettingsManager {
-        if let settings = homeSettings as? GCControllerHomeButtonSettingsManager {
-            return settings
-        }
-        let settings = GCControllerHomeButtonSettingsManager()
-        homeSettings = settings
-        return settings
-    }
-    #endif
 
     /// Shows the button hints without a controller (the launcher's
     /// screenshots).
@@ -236,7 +154,6 @@ final class CartoucheGamepad: ObservableObject {
             held = nil
             repeating?.cancel()
         }
-        readHomeButton()
     }
 
     private func attach(_ controller: GCController?) {
