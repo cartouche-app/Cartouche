@@ -90,6 +90,7 @@ let package = Package(
                 "CartoucheTransferSpeed.swift",
                 "CartoucheTranslations.swift",
                 "CartoucheVPN.swift",
+                "CartoucheWithoutInstaller.swift",
                 "CartoucheZip.swift",
             ]
         ),

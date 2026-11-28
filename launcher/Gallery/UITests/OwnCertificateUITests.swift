@@ -11,7 +11,8 @@
 //  install from the Installer. The IPA for an Apple ID, signed by a signing
 //  app without its app group, which cannot sign in: the guide and the setup
 //  offer the IPA for the player's own certificate in the place of the
-//  Apple ID.
+//  Apple ID, step by step. Signed by a signing app, the first step says
+//  what to do without a .p12: the Cartouche Installer (decision 183).
 //
 
 import XCTest
@@ -36,6 +37,12 @@ extension Words {
     static let signedElsewhereStep = "Sign the IPA for your own certificate" // signing.elsewhere.title
     static let signedElsewhere = "A signing app signed the IPA of Cartouche made for an Apple ID" // signing.elsewhere
     static let signedElsewhereSideStore = "The IPA of Cartouche made for SideStore was installed without the app group" // signing.elsewhere.sideStore
+    static let otherIPA = "Your signing app signed the IPA of Cartouche made for an Apple ID" // start.otherIPA
+    static let otherIPASideStore = "The IPA of Cartouche made for SideStore was installed without the app group its sign-in needs. With a signing app" // start.otherIPA.sideStore
+    static let signOwnCertificateIPA = "Sign it in your signing app, then install it over this one." // start.otherIPA.sign
+    static let noP12 = "I have no .p12 file"               // start.noP12
+    static let noP12How = "The .p12 is your certificate’s file" // start.noP12.how
+    static let getInstaller = "Get the Cartouche Installer" // start.getInstaller
     static let memoryStep = "Increased Memory Limit" // sideStore.memory.title
     static let downloadVersion = "Download Cartouche %@"    // system.updates.download
     static let profileFile = "This file is a profile (.mobileprovision), not the certificate" // signing.profileFile
@@ -70,6 +77,10 @@ final class OwnCertificateUITests: ConsoleTestCase {
         for step in [Words.vpnStep, Words.accountStep] {
             expect(!element(labelled: step, in: app).exists, "The guide shows \(step), which only an Apple ID needs", in: app)
         }
+
+        // Without a .p12, the step says what one is and offers the
+        // Cartouche Installer in its place (decision 183).
+        expectNoP12OpensTheInstallersOffer("in the guide", in: app)
 
         tap(app.buttons[Words.importCertificate], "Import signing certificate, in the guide", in: app)
         expect(app.navigationBars[Words.importCertificate].waitForExistence(timeout: 15),
@@ -107,6 +118,7 @@ final class OwnCertificateUITests: ConsoleTestCase {
         expect(app.buttons[Words.importCertificate].waitForExistence(timeout: 10), "The setup has no import of the certificate",
                in: app)
         expect(!app.buttons[Words.signIn].exists, "Signed with the player's own certificate, the setup asks for an Apple ID", in: app)
+        expect(app.buttons[Words.noP12].exists, "The setup's certificate step does not say what to do without a .p12", in: app)
         for words in [Words.signature, Words.memoryLeftOut, Words.keychainsLeftOut] {
             let shown = element(beginningWith: words, in: app)
             _ = shown.waitForExistence(timeout: 5)
@@ -233,8 +245,11 @@ final class OwnCertificateUITests: ConsoleTestCase {
         let download = String(format: Words.downloadVersion, "0.3.0")
         expect(app.buttons[download].waitForExistence(timeout: 10),
                "The guide's first step does not offer the IPA for the player's own certificate", in: app)
-        expect(element(beginningWith: Words.signedElsewhere, in: app).exists,
+        expect(element(beginningWith: Words.otherIPA, in: app).exists,
                "The guide's first step does not say why the Apple ID cannot sign in", in: app)
+        expect(element(beginningWith: Words.signOwnCertificateIPA, in: app).exists,
+               "The guide's first step does not say what to do with the IPA for the player's own certificate", in: app)
+        expectNoP12OpensTheInstallersOffer("in the guide", in: app)
         for step in [Words.signedElsewhereStep, Words.buildStep, Words.folderStep, Words.playStep] {
             expect(element(labelled: step, in: app).exists, "The guide shows no step \(step)", in: app)
         }
@@ -260,6 +275,7 @@ final class OwnCertificateUITests: ConsoleTestCase {
                "The setup does not offer the IPA for the player's own certificate", in: app)
         expect(!app.buttons[Words.signIn].exists, "The setup asks for an Apple ID this IPA cannot sign in with", in: app)
         expect(!app.buttons[Words.importCertificate].exists, "The setup asks for a certificate this IPA cannot use", in: app)
+        expect(app.buttons[Words.noP12].exists, "The setup does not say what to do without a .p12", in: app)
         back(from: Words.setup, in: app)
         tap(app.buttons[Words.done], "Done of the System page", in: app)
         expect(waitUntil(10) { isOnConsole(app) }, "Done did not bring the console back", in: app)
@@ -283,9 +299,9 @@ final class OwnCertificateUITests: ConsoleTestCase {
         let download = String(format: Words.downloadVersion, "0.3.0")
         expect(app.buttons[download].waitForExistence(timeout: 10),
                "The guide's first step does not offer the IPA for the player's own certificate", in: app)
-        expect(element(beginningWith: Words.signedElsewhereSideStore, in: app).exists,
+        expect(element(beginningWith: Words.otherIPASideStore, in: app).exists,
                "The guide's first step does not say why the IPA for SideStore cannot sign in", in: app)
-        expect(!element(beginningWith: Words.signedElsewhere, in: app).exists,
+        expect(!element(beginningWith: Words.otherIPA, in: app).exists,
                "The guide speaks of the IPA for an Apple ID to the IPA for SideStore", in: app)
         for step in [Words.vpnStep, Words.accountStep, Words.certificateStep] {
             expect(!element(labelled: step, in: app).exists, "The guide shows \(step), which this IPA cannot take", in: app)
@@ -327,5 +343,22 @@ final class OwnCertificateUITests: ConsoleTestCase {
         expect(waitForGone(offer), "Done did not put the update off", in: app)
         expect(waitUntil(10) { isOnConsole(app) }, "The console did not come back once the update was put off", in: app)
         expectMainThreadAnswered(app)
+    }
+
+    /// I have no .p12 file, under the first step at PLACE: a tap opens, in its
+    /// place, what a .p12 is and the Cartouche Installer's page, which the
+    /// tests do not open, the browser being another app.
+    @MainActor
+    private func expectNoP12OpensTheInstallersOffer(_ place: String, in app: XCUIApplication,
+                                                    file: StaticString = #filePath, line: UInt = #line) {
+        let noP12 = app.buttons[Words.noP12]
+        scrollTo(noP12, "\(Words.noP12), \(place)", in: app, file: file, line: line)
+        tap(noP12, "\(Words.noP12), \(place)", in: app, file: file, line: line)
+        let installer = app.buttons[Words.getInstaller]
+        expect(installer.waitForExistence(timeout: 10), "\(Words.noP12) did not offer the Cartouche Installer, \(place)",
+               in: app, file: file, line: line)
+        expect(element(beginningWith: Words.noP12How, in: app).exists,
+               "\(Words.noP12) did not say what a .p12 is, \(place)", in: app, file: file, line: line)
+        expect(!noP12.exists, "\(Words.noP12) stayed a button once open, \(place)", in: app, file: file, line: line)
     }
 }

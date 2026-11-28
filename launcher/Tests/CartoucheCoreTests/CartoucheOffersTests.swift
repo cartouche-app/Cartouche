@@ -35,6 +35,14 @@ final class CartoucheOffersTests: XCTestCase {
         XCTAssertEqual(CartoucheOffer.howToGetGame.fields(at: .sheet), ["offer": .text("howToGetGame"), "place": .text("sheet")])
         XCTAssertEqual(CartoucheOffer.nightlyHidden.fields(at: .home), ["offer": .text("nightlyHidden"), "place": .text("home")])
         XCTAssertEqual(CartoucheOffer.buildCloud.fields(at: .guide), ["offer": .text("buildCloud"), "place": .text("guide")])
+        // The first step of a copy a signing app signed (decision 183), in
+        // the guide and in the setup.
+        XCTAssertEqual(CartoucheOffer.importCertificate.fields(at: .setup),
+                       ["offer": .text("importCertificate"), "place": .text("setup")])
+        XCTAssertEqual(CartoucheOffer.ownCertificateIPA.fields(at: .guide),
+                       ["offer": .text("ownCertificateIPA"), "place": .text("guide")])
+        XCTAssertEqual(CartoucheOffer.noP12.fields(at: .guide), ["offer": .text("noP12"), "place": .text("guide")])
+        XCTAssertEqual(CartoucheOffer.getInstaller.fields(at: .setup), ["offer": .text("getInstaller"), "place": .text("setup")])
         for offer in CartoucheOffer.allCases {
             for place in CartoucheOffer.Place.allCases {
                 let fields = offer.fields(at: place)

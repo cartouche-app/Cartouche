@@ -2703,6 +2703,24 @@
       ]
     },
     {
+      "name": "iphone-guide-own-certificate-no-p12",
+      "comment": "Your first game in a Cartouche signed by a signing app on the iPhone (signing: iphone), after I have no .p12 file (work: no-p12): what a .p12 is and, for a player whose signing app signed with a certificate of its own, the Cartouche Installer's page (decision 183).",
+      "screen": "guide",
+      "signing": "iphone",
+      "work": "no-p12",
+      "owned": [],
+      "setup": false,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-system",
       "screen": "system",
       "owned": [

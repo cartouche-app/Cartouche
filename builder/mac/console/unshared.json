@@ -254,6 +254,14 @@
     "CartoucheWhatsNewView.swift": {
       "kind": "iphone",
       "why": "What's new over the iPhone's console after an update of Cartouche on the iPhone, and System › What's new: the Mac's app updates itself from its own releases."
+    },
+    "CartoucheWithoutInstaller.swift": {
+      "kind": "iphone",
+      "why": "What a copy of Cartouche that a signing app signed on the iPhone, without the Cartouche Installer, asks first (decision 183): the console on the Mac comes with Cartouche for Mac, which no signing app signs."
+    },
+    "CartoucheWithoutInstallerView.swift": {
+      "kind": "iphone",
+      "why": "The first step of that copy, in the iPhone's guide and setup: the Mac's console has neither a certificate to import nor an IPA to sign."
     }
   }
 }
