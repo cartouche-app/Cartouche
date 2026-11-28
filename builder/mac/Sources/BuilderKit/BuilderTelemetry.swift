@@ -467,13 +467,21 @@ public final class BuilderTelemetry: ObservableObject {
     }
 
     /// What the telemetry may say of why the engine failed: the exception's
-    /// class, where and errno, each checked again, since the engine wrote
-    /// them.
+    /// class, where and errno, and for a git command of nxnative's
+    /// checkout, which, how it ended, its exit status, why, as a word, and
+    /// its seconds; each checked again, since the engine wrote them.
     public nonisolated static func fields(of details: FailureDetails) -> [String: TelemetryValue] {
         var fields: [String: TelemetryValue] = [:]
         if let exception = details.exception.flatMap(FailureDetails.name) { fields["exception"] = .text(exception) }
         if let place = details.place.flatMap(FailureDetails.place) { fields["where"] = .text(place) }
         if let number = details.errorNumber, (1..<10_000).contains(number) { fields["errno"] = .count(number) }
+        if let git = details.git, let command = FailureDetails.gitCommand(git.command), GitFailure.endings.contains(git.ended) {
+            fields["git"] = .text(command)
+            fields["gitEnded"] = .text(git.ended)
+            if let exit = git.exit, (-1_000...1_000).contains(exit) { fields["gitExit"] = .count(exit) }
+            if let reason = git.reason.flatMap(FailureDetails.name) { fields["gitReason"] = .text(reason) }
+            if let seconds = git.seconds, seconds.isFinite, (0...86_400).contains(seconds) { fields["gitSeconds"] = .number(seconds.rounded()) }
+        }
         return fields
     }
 

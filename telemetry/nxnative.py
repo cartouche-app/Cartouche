@@ -813,7 +813,7 @@ def builds(events: list[dict], forks: set[str], kind: Builds) -> list[str]:
 # A game's own failures, as Cartouche Builder names their causes
 # (builder/cartouche_builder/causes.py), and those of a builder older than
 # 0.5.0, which named none: not the player's files (damaged, zip, keys), nor
-# the Mac's (no_space, no_room, metal), nor a commit of nxnative that breaks
+# the Mac's (no_space, no_room, metal, disk), nor a commit of nxnative that breaks
 # every game's app build (app_build) or splits a game's shaders otherwise than
 # its profile says (tables), nor a stop or the builder's own code.
 GAMES_OWN = (None, "", "nxnative", "crashed", "signal", "no_ipa")

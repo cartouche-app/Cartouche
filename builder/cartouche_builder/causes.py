@@ -26,6 +26,9 @@ the builder words for the causes the player can act on (words):
   nxnative    another error nxnative said
   zip         a zipped dump that could not be unpacked, or of another game
   no_room     less room for the build folders than the settings keep
+  disk        a disk that did not read or write (an input/output error, a
+              drive or a share gone: disks.is_failing), not the builder's
+              code
   keys        packages, and no prod.keys
   stopped     stopped by the player
   builder     an error in the builder's own code

@@ -1362,7 +1362,7 @@
                 .sort((a, b) => b.count - a.count),
             cleaned: { count: cleaned.length, freedMB: sum(cleaned.map((event) => event.fields.freedMB)) },
             paired: { count: paired.length, allowed: share(paired, (event) => event.fields.allowed) },
-            errors: countBy(mac("builder.error"), (event) => [text(event.fields.origin), text(event.fields.kind) ?? text(event.fields.error), text(event.fields.exception), text(event.fields.where)].filter(Boolean).join(" · ") || "?").slice(0, 8),
+            errors: countBy(mac("builder.error"), (event) => [text(event.fields.origin), text(event.fields.kind) ?? text(event.fields.error), text(event.fields.exception), text(event.fields.where), text(event.fields.git), text(event.fields.gitEnded), text(event.fields.gitReason)].filter(Boolean).join(" · ") || "?").slice(0, 8),
             // The errors Cartouche's console on the Mac showed, as the
             // iPhone's (error), from the version that sends them.
             console: countBy(mac("error"), (event) => (text(event.fields.origin) ?? "?") + "|" + (text(event.fields.cause) ?? "unknown")).map((row) => ({ ...row, origin: row.key.split("|")[0], cause: row.key.split("|")[1] })).slice(0, 8),
@@ -2397,7 +2397,8 @@
         no_space: "un disque plein", metal: "le compilateur Metal de ce Mac", damaged: "des fichiers du jeu abîmés", app_build: "l'app iOS ne se construit pas",
         tables: "tables de shaders différentes de son profil", crashed: "une exception de nxnative", signal: "nxnative arrêté par un signal", refused: "options refusées par nxnative",
         no_start: "nxnative n'a pas démarré", no_ipa: "pas d'IPA à la fin", nxnative: "une erreur de nxnative", zip: "un ZIP illisible ou d'un autre jeu",
-        no_room: "moins de place que les réglages n'en gardent", keys: "pas de prod.keys", stopped: "arrêtée", builder: "une erreur du Builder",
+        no_room: "moins de place que les réglages n'en gardent", keys: "pas de prod.keys", stopped: "arrêtée", disk: "un disque qui ne lit ou n'écrit plus",
+        builder: "une erreur du Builder",
     };
     // Where a Mac of Cartouche Cloud stopped (the platform's causes).
     const CLOUD_STEPS = {
