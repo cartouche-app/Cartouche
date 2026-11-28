@@ -248,6 +248,10 @@ const session = object(
     // How many mods the game took (launcher/Sources/CartoucheMods.swift),
     // never their names.
     mods: integer(1, 64),
+    // The Miis of a game that asked for them: whose heads it drew, the
+    // player's own console files or nxnative's blank stand-in, and how many
+    // of the console's own Miis it listed (launcher/Sources/CartoucheConsoleFiles.swift).
+    mii: object({ heads: oneOf("console", "blank"), miis: integer(0, 100) }),
     end: object(
       {
         kind: oneOf("crash", "boot-failed", "memory-likely", "quit", "unknown"),

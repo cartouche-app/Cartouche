@@ -1,6 +1,6 @@
 ---
 title: Die Seite „System“
-description: Die Signatur von Cartouche und wie sie sich erneuert, die nächtliche Automation, Updates, Arbeitsspeicher, Spielmessungen, ein Problem melden, andere Apps und Cartouche zurücksetzen.
+description: Die Signatur von Cartouche und wie sie sich erneuert, die nächtliche Automation, Updates, Arbeitsspeicher, die Dateien deiner Konsole, Spielmessungen, ein Problem melden, andere Apps und Cartouche zurücksetzen.
 sidebar:
   order: 7
 ---
@@ -54,6 +54,15 @@ Nach einem Update öffnet sich Cartouche mit **Neuigkeiten**, in deiner Sprache.
 ## Arbeitsspeicher
 
 Cartouche bekommt das **erhöhte Speicherlimit**, auch mit einem kostenlosen Apple Account. **Arbeitsspeicher** zeigt die Grenze, die iOS Cartouche hier gibt, die, die es dem letzten Spiel hinter der Konsole gab, und ob das erhöhte Speicherlimit aktiv ist. **Während ein Spiel läuft** enthält **Cartouche hinter dem Spiel geöffnet lassen** ([Spielen](/de/iphone/playing/#ein-spiel-das-mehr-arbeitsspeicher-braucht)), **Pausieren, wenn der Controller getrennt wird** ([Spielen](/de/iphone/playing/#wenn-der-controller-getrennt-wird)) und **Ton anderer Apps beibehalten**, das deine Musik oder deinen Podcast unter dem Ton des Spiels weiterlaufen lässt ([Spielen](/de/iphone/playing/#deine-musik-oder-dein-podcast)).
+
+## Die Dateien deiner Konsole
+
+Mii-Köpfe und die Miis, die du erstellt hast, kommen von deiner eigenen Konsole: Cartouche hat sie nicht, und ohne sie haben die Miis eines Spiels keinen Kopf. **System › Dateien deiner Konsole** fügt sie einmal hinzu, und jedes Spiel findet sie bei seinem nächsten Start:
+
+- **Die Mii-Köpfe:** der Ordner der Systemdaten `0100000000000802` (MiiModel), auf einer Switch 2 `0400000000000849`, so wie die Werkzeuge deiner Konsole ihn herausholen.
+- **Deine Miis:** `MiiDatabase.dat`, im Spielstand des Mii-Dienstes, `8000000000000030`.
+
+Tippe auf **Dateien hinzufügen** und wähle den Ordner oder das ZIP, das du kopiert hast, oder `MiiDatabase.dat` allein. Cartouche sagt, was gekommen ist und was fehlt oder warum es eine Datei weglässt, etwa die verschlüsselten `.nca`-Dateien deiner Konsole. Sie bleiben auf diesem iPhone, und Cartouche schickt sie nirgendwohin. **Diese Dateien entfernen** nimmt sie jedem Spiel bei seinem nächsten Start wieder weg. Ein Spiel, das vor dem 13. November 2026 erstellt wurde, liest sie nicht: Erstelle es neu.
 
 ## Speicher, Builds und Cartouche Cloud
 

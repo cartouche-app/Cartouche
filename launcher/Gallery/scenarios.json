@@ -2743,6 +2743,48 @@
       "category": "controller"
     },
     {
+      "name": "iphone-system-console-files",
+      "comment": "The System page down to the files of the player's console: the Mii heads of the Switch and 12 Miis kept (decision 182).",
+      "screen": "system",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ],
+      "work": "console-files",
+      "category": "consoleFiles"
+    },
+    {
+      "name": "iphone-console-files",
+      "comment": "The files of the player's console, from the System page, Cartouche keeping none yet: a ZIP copied from a Switch, picked as the page opens, its Mii heads and 12 Miis added (decision 182).",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ],
+      "screen": "console-files"
+    },
+    {
       "name": "iphone-system-german",
       "comment": "The System page in German (decision 152).",
       "language": "de",

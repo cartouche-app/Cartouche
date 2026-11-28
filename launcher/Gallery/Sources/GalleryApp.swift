@@ -20,6 +20,10 @@
 //                                        it: for an iPhone not linked yet,
 //                                        or with a work cloud-* below
 //                                        (GalleryCloud)
+//        console-files                   the files of the player's console,
+//                                        from the System page: a ZIP copied
+//                                        from a Switch, picked as the page
+//                                        opens (GalleryConsoleFiles)
 //        gameinfo                        what the player says of the sheet's
 //                                        game
 //        gamelog                         the log of the sheet's game, with
@@ -150,6 +154,9 @@
 //        confirm                         on Reset Cartouche's page, its
 //                                        confirmation, at the page's end,
 //                                        from its button
+//        console-files                   the Mii heads of the Switch and 12
+//                                        Miis, which Cartouche keeps from the
+//                                        player's console (GalleryConsoleFiles)
 //        device-handshake                a sign-in that stopped at the check
 //                                        of this iPhone, LocalDevVPN
 //                                        connected: a pairing file this
@@ -447,6 +454,8 @@
 //                                        saves
 //        cloud                           on the System page, the page
 //                                        scrolled down to Cartouche Cloud
+//        consoleFiles                    on the System page, the page
+//                                        scrolled down to the console's files
 //        controller                      on the System page, the page
 //                                        scrolled down to While a game runs,
 //                                        on its pause for the controller
@@ -947,6 +956,17 @@ struct GalleryScenario {
                     // The save JKSV exported, picked as the page opens.
                     CartoucheSwitchSaveView.galleryPick = { await GallerySaves.switchExport() }
                 }
+            }
+            // What Cartouche keeps of the player's console: nothing, as
+            // an earlier scenario may have left some, or the scenario's.
+            GalleryConsoleFiles.clear()
+            if work == "console-files" {
+                GalleryConsoleFiles.prepare()
+            }
+            if screen == "console-files" {
+                // A ZIP copied from a Switch, picked as the page opens.
+                GalleryConsoleFiles.preparePick()
+                CartoucheConsoleFilesView.galleryPick = { await GalleryConsoleFiles.pick() }
             }
             if work == "mods", let titleId = sheet ?? ownedTitles.first {
                 GallerySaves.prepare(titleId: titleId)
@@ -1454,6 +1474,11 @@ struct CartoucheGalleryApp: App {
             }
         case "system", "mac-builds":
             CartoucheSystemView()
+        case "console-files":
+            // As System opens it.
+            NavigationStack {
+                CartoucheConsoleFilesView()
+            }
         case "cloud":
             // As System opens it.
             NavigationStack {

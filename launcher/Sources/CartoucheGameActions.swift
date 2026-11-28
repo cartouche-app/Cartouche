@@ -1808,8 +1808,8 @@ final class CartoucheGameActions: ObservableObject {
 
     /// nxnative's switch for its settings screen, in the data folder the
     /// game starts with, the mods the player turned on in its sheet, the
-    /// game's language, other apps' sound and nxnative's texts in
-    /// Cartouche's language.
+    /// game's language, other apps' sound, nxnative's texts in Cartouche's
+    /// language and the player's console files.
     private static func prepareStart(of app: LCAppModel, showingSettings: Bool) throws {
         let container = dataFolder(of: app)
         // Only an nxnative game reads it.
@@ -1829,6 +1829,27 @@ final class CartoucheGameActions: ObservableObject {
         chooseLanguage(of: app, bundle: URL(fileURLWithPath: bundle, isDirectory: true), container: container)
         keepOtherAudio(of: app, container: container)
         giveTexts(of: app, container: container)
+        giveConsoleFiles(of: app, container: container)
+    }
+
+    /// The player's console files, the Miis' heads and their Miis, which
+    /// Cartouche keeps (CartoucheConsoleFilesView), in the game's own
+    /// system folder, Documents/system, which nxnative's app reads on an
+    /// iPhone (DM_SYSTEM_DIR): copied again only when they changed since
+    /// its last start. Files that cannot be copied leave the game as
+    /// nxnative starts it without them: the game starts all the same.
+    private static func giveConsoleFiles(of app: LCAppModel, container: LCContainer) {
+        let folder = container.containerURL.appendingPathComponent("Documents", isDirectory: true)
+            .appendingPathComponent(CartoucheConsoleFiles.gameFolder, isDirectory: true)
+        do {
+            if case .placed(let parts) = try CartoucheConsoleFiles.place(from: CartoucheConsoleFilesPlace.store, into: folder) {
+                CartoucheReports.note(app.displayName + ": "
+                    + (parts.isEmpty ? "the console's files taken out" : "starts with " + parts.map(\.note).joined(separator: ", ")))
+            }
+        } catch {
+            CartoucheReports.note(app.displayName + ": the console's files not given, they could not be copied: "
+                + error.localizedDescription)
+        }
     }
 
     /// nxnative's prompt that waits for more players and its menu over the

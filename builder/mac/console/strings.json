@@ -6,6 +6,12 @@
       "es": "Quitar de este Mac",
       "fr": "Retirer de ce Mac"
     },
+    "consoleFiles.what.footer": {
+      "de": "Cartouche behält sie auf diesem Mac, im Ordner, den jedes Spiel liest, und schickt sie nirgendwohin. Ein Spiel, das vor dem 13. November 2026 erstellt wurde, liest sie nicht: Erstelle es neu.",
+      "en": "Cartouche keeps them on this Mac, in the folder every game reads, and sends them nowhere. A game built before 13 November 2026 does not read them: build it again.",
+      "es": "Cartouche los guarda en este Mac, en la carpeta que lee cada juego, y no los envía a ninguna parte. Un juego compilado antes del 13 de noviembre de 2026 no los lee: vuelve a compilarlo.",
+      "fr": "Cartouche les garde sur ce Mac, dans le dossier que lit chaque jeu, et ne les envoie nulle part. Un jeu construit avant le 13 novembre 2026 ne les lit pas : construisez-le à nouveau."
+    },
     "errorReport.hint": {
       "de": "Kopiert, was schiefgelaufen ist, mit den Versionen von Cartouche und macOS, ohne Passwort oder Serveradresse.",
       "en": "Copies what went wrong, with the versions of Cartouche and macOS, without any password or server address.",

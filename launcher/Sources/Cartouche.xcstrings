@@ -3481,6 +3481,1108 @@
         }
       }
     },
+    "consoleFiles.add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien hinzufügen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add files"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir archivos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter des fichiers"
+          }
+        }
+      }
+    },
+    "consoleFiles.added" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinzugefügt: %@. Die Spiele finden sie bei ihrem nächsten Start."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added: %@. Games find them at their next start."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadido: %@. Los juegos los encontrarán en su próximo inicio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouté : %@. Les jeux les trouvent à leur prochain lancement."
+          }
+        }
+      }
+    },
+    "consoleFiles.failed.add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Dateien wurden nicht hinzugefügt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The files were not added"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se añadieron los archivos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les fichiers n’ont pas été ajoutés"
+          }
+        }
+      }
+    },
+    "consoleFiles.failed.remove" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Dateien wurden nicht entfernt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The files were not removed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se quitaron los archivos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les fichiers n’ont pas été retirés"
+          }
+        }
+      }
+    },
+    "consoleFiles.heads.added" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinzugefügt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadidas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutées"
+          }
+        }
+      }
+    },
+    "consoleFiles.heads.missing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fehlen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Missing"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faltan"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manquantes"
+          }
+        }
+      }
+    },
+    "consoleFiles.heads.switch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mii-Köpfe (Switch)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mii heads (Switch)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caras de los Mii (Switch)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Têtes des Mii (Switch)"
+          }
+        }
+      }
+    },
+    "consoleFiles.heads.switch2" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mii-Köpfe (Switch 2)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mii heads (Switch 2)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caras de los Mii (Switch 2)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Têtes des Mii (Switch 2)"
+          }
+        }
+      }
+    },
+    "consoleFiles.intro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mii-Köpfe und die Miis, die du erstellt hast, kommen von deiner eigenen Konsole: Cartouche hat sie nicht, und ohne sie haben Miis keinen Kopf. Füge sie einmal hinzu, als den Ordner oder das ZIP, das du kopiert hast, und jedes Spiel findet sie bei seinem nächsten Start."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mii heads, and the Miis you made, come from your own console: Cartouche does not have them, and without them Miis have no head. Add them once, as the folder or the ZIP you copied, and every game finds them at its next start."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las caras de los Mii, y los Mii que creaste, vienen de tu propia consola: Cartouche no las tiene, y sin ellas los Mii no tienen cara. Añádelas una vez, como la carpeta o el ZIP que copiaste, y cada juego las encontrará en su próximo inicio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les têtes des Mii, et les Mii que vous avez créés, viennent de votre propre console : Cartouche ne les a pas, et sans elles les Mii n’ont pas de tête. Ajoutez-les une fois, en dossier ou en ZIP tels que vous les avez copiés, et chaque jeu les trouve à son prochain lancement."
+          }
+        }
+      }
+    },
+    "consoleFiles.miis" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Miis"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Miis"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus Mii"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos Mii"
+          }
+        }
+      }
+    },
+    "consoleFiles.miis.many" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Miis"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Miis"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Mii"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Mii"
+          }
+        }
+      }
+    },
+    "consoleFiles.miis.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguno"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun"
+          }
+        }
+      }
+    },
+    "consoleFiles.miis.one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Mii"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Mii"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Mii"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Mii"
+          }
+        }
+      }
+    },
+    "consoleFiles.other" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere Systemdaten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other system data"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otros datos del sistema"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autres données système"
+          }
+        }
+      }
+    },
+    "consoleFiles.other.many" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Archive"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld archives"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld archivos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld archives"
+          }
+        }
+      }
+    },
+    "consoleFiles.other.one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Archiv"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 archive"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 archivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 archive"
+          }
+        }
+      }
+    },
+    "consoleFiles.problem.damaged" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MiiDatabase.dat ist beschädigt: Kopiere sie erneut von deiner Konsole."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MiiDatabase.dat is damaged: copy it again from your console."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MiiDatabase.dat está dañado: vuelve a copiarlo de tu consola."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MiiDatabase.dat est abîmé : copiez-le à nouveau depuis votre console."
+          }
+        }
+      }
+    },
+    "consoleFiles.problem.encrypted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das sind die verschlüsselten Dateien deiner Konsole (.nca): Cartouche liest die daraus geholten Dateien, etwa den Ordner der Systemdaten 0100000000000802."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These are your console’s encrypted files (.nca): Cartouche reads the files taken out of them, such as the folder of the system data 0100000000000802."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son los archivos cifrados de tu consola (.nca): Cartouche lee los archivos extraídos de ellos, como la carpeta de los datos del sistema 0100000000000802."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce sont les fichiers chiffrés de votre console (.nca) : Cartouche lit les fichiers qu’on en sort, comme le dossier des données système 0100000000000802."
+          }
+        }
+      }
+    },
+    "consoleFiles.problem.incomplete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@ fehlt oder ist leer. Kopiere ihren Ordner vollständig."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@ missing or empty. Copy their folder whole."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: falta %2$@ o está vacío. Copia su carpeta entera."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ : %2$@ manquant ou vide. Copiez leur dossier en entier."
+          }
+        }
+      }
+    },
+    "consoleFiles.problem.mixed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Mii-Köpfe der Switch und der Switch 2 liegen in einem Ordner: Lege jede in einen eigenen Ordner."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Mii heads of the Switch and of the Switch 2 are in one folder: put each in a folder of its own."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las caras de los Mii de la Switch y de la Switch 2 están en una misma carpeta: pon cada una en su propia carpeta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les têtes des Mii de la Switch et de la Switch 2 sont dans un même dossier : mettez chacune dans un dossier à elle."
+          }
+        }
+      }
+    },
+    "consoleFiles.problem.notADatabase" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MiiDatabase.dat ist keine Mii-Datenbank."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MiiDatabase.dat is not a Mii database."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MiiDatabase.dat no es una base de datos de Mii."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MiiDatabase.dat n’est pas une base de Mii."
+          }
+        }
+      }
+    },
+    "consoleFiles.problem.nothing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Darin ist keine Datei deiner Konsole: Wähle den Ordner, den du von deiner Konsole kopiert hast, oder sein ZIP."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None of your console’s files is in it: pick the folder you copied from your console, or its ZIP."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No contiene ningún archivo de tu consola: elige la carpeta que copiaste de tu consola, o su ZIP."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun fichier de votre console ne s’y trouve : choisissez le dossier que vous avez copié depuis votre console, ou son ZIP."
+          }
+        }
+      }
+    },
+    "consoleFiles.problem.several" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Darin sind mehrere MiiDatabase.dat-Dateien: Wähle den Ordner einer davon."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There are several MiiDatabase.dat files in it: pick the folder of one of them."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contiene varios archivos MiiDatabase.dat: elige la carpeta de uno de ellos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il contient plusieurs fichiers MiiDatabase.dat : choisissez le dossier de l’un d’eux."
+          }
+        }
+      }
+    },
+    "consoleFiles.problem.unsafe" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Darin ist ein Link, ein Pfad, der hinausführt, oder zu viele Dateien: Cartouche kopiert es nicht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It holds a link, a path that leads out of it, or too many files: Cartouche does not copy it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contiene un enlace, una ruta que sale de él o demasiados archivos: Cartouche no lo copia."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il contient un lien, un chemin qui en sort, ou trop de fichiers : Cartouche ne le copie pas."
+          }
+        }
+      }
+    },
+    "consoleFiles.problem.version" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MiiDatabase.dat hat eine Version, die die Spiele nicht lesen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MiiDatabase.dat is of a version games do not read."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MiiDatabase.dat es de una versión que los juegos no leen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MiiDatabase.dat est d’une version que les jeux ne lisent pas."
+          }
+        }
+      }
+    },
+    "consoleFiles.remove" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Dateien entfernen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove these files"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar estos archivos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer ces fichiers"
+          }
+        }
+      }
+    },
+    "consoleFiles.remove.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Spiele verlieren sie bei ihrem nächsten Start, und Miis haben wieder keinen Kopf. Was du ausgewählt hast, bleibt, wo es ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Games lose them at their next start, and Miis have no head again. What you picked stays where it is."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los juegos los pierden en su próximo inicio, y los Mii vuelven a no tener cara. Lo que elegiste se queda donde está."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les jeux les perdent à leur prochain lancement, et les Mii n’ont plus de tête. Ce que vous aviez choisi reste où il est."
+          }
+        }
+      }
+    },
+    "consoleFiles.remove.question" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Dateien deiner Konsole entfernen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove your console’s files?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Quitar los archivos de tu consola?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer les fichiers de votre console ?"
+          }
+        }
+      }
+    },
+    "consoleFiles.removed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernt: Die Spiele verlieren sie bei ihrem nächsten Start."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removed: games lose them at their next start."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitados: los juegos los pierden en su próximo inicio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirés : les jeux les perdent à leur prochain lancement."
+          }
+        }
+      }
+    },
+    "consoleFiles.section" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miis"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miis"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mii"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mii"
+          }
+        }
+      }
+    },
+    "consoleFiles.section.footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mii-Köpfe und deine eigenen Miis kommen von deiner Konsole: Füge ihre Dateien einmal hinzu, und jedes Spiel findet sie."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mii heads and your own Miis come from your console: add its files once, and every game finds them."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las caras de los Mii y tus propios Mii vienen de tu consola: añade sus archivos una vez y todos los juegos los encontrarán."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les têtes des Mii et vos propres Mii viennent de votre console : ajoutez ses fichiers une fois, et chaque jeu les trouve."
+          }
+        }
+      }
+    },
+    "consoleFiles.summary.heads" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mii-Köpfe"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mii heads"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caras de los Mii"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Têtes des Mii"
+          }
+        }
+      }
+    },
+    "consoleFiles.summary.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguno"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun"
+          }
+        }
+      }
+    },
+    "consoleFiles.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien deiner Konsole"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your console’s files"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivos de tu consola"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichiers de votre console"
+          }
+        }
+      }
+    },
+    "consoleFiles.what.footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche behält sie auf diesem iPhone und schickt sie nirgendwohin. Ein Spiel, das vor dem 13. November 2026 erstellt wurde, liest sie nicht: Erstelle es neu."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche keeps them on this iPhone and sends them nowhere. A game built before 13 November 2026 does not read them: build it again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche los guarda en este iPhone y no los envía a ninguna parte. Un juego compilado antes del 13 de noviembre de 2026 no los lee: vuelve a compilarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche les garde sur cet iPhone et ne les envoie nulle part. Un jeu construit avant le 13 novembre 2026 ne les lit pas : construisez-le à nouveau."
+          }
+        }
+      }
+    },
+    "consoleFiles.what.heads" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Mii-Köpfe: der Ordner der Systemdaten 0100000000000802 (MiiModel), auf einer Switch 2 0400000000000849, so wie die Werkzeuge deiner Konsole ihn herausholen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Mii heads: the folder of the system data 0100000000000802 (MiiModel), or 0400000000000849 on a Switch 2, as your console’s tools take it out."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las caras de los Mii: la carpeta de los datos del sistema 0100000000000802 (MiiModel), o 0400000000000849 en una Switch 2, tal como la extraen las herramientas de tu consola."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les têtes des Mii : le dossier des données système 0100000000000802 (MiiModel), ou 0400000000000849 sur une Switch 2, tel que les outils de votre console le sortent."
+          }
+        }
+      }
+    },
+    "consoleFiles.what.miis" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Miis: MiiDatabase.dat, im Spielstand des Mii-Dienstes, 8000000000000030."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Miis: MiiDatabase.dat, in the save of the Mii service, 8000000000000030."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus Mii: MiiDatabase.dat, en la partida guardada del servicio de los Mii, 8000000000000030."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos Mii : MiiDatabase.dat, dans la sauvegarde du service des Mii, 8000000000000030."
+          }
+        }
+      }
+    },
+    "consoleFiles.what.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was du von deiner Konsole kopierst"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What to copy from your console"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué copiar de tu consola"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quoi copier depuis votre console"
+          }
+        }
+      }
+    },
     "daily.action.fix" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -187,7 +187,23 @@ struct CartoucheGameMeasures: Codable, Equatable {
     /// How many mods the game took (DM_ROMFS_OVERLAY, CartoucheMods): none
     /// without one.
     var mods: Int?
+    /// The Miis of a game that asked for them: whose model data drew their
+    /// heads, and how many of the console's own Miis it listed
+    /// (CartoucheConsoleFiles). Absent for a game that never did.
+    var mii: Mii?
     var end: End?
+
+    struct Mii: Codable, Equatable {
+        /// "console", the player's own console files (sysdata/0100000000000802,
+        /// or 0400000000000849 for a Switch 2 game), or "blank", nxnative's
+        /// stand-in, whose heads draw nothing. Absent when the game read no
+        /// Mii heads.
+        var heads: String?
+        /// The Miis of the console's database the game listed, before the
+        /// six default ones: 0 without the player's MiiDatabase.dat. Absent
+        /// when the game never opened the Mii database.
+        var miis: Int?
+    }
 }
 
 /// Reads an nxnative log, line by line, into a session's measures.
@@ -301,6 +317,13 @@ struct CartoucheGameLogReader {
     private var layout: Layout?
     private var dlc = false
     private var mods: Int?
+    /// The Mii heads' model data the game mounted: the player's own, or
+    /// nxnative's stand-in; and the Mii database it opened, with the
+    /// console's own Miis it read.
+    private var miiHeadsOwn = false
+    private var miiHeadsBlank = false
+    private var miiDatabaseOpened = false
+    private var consoleMiis: Int?
     private var thermalStart: Int?
     private var thermalChanges: [(seconds: Double, state: Int)] = []
     private var lowPowerStart: Bool?
@@ -390,8 +413,31 @@ struct CartoucheGameLogReader {
         } else if line.contains(" env " + CartoucheModsLine.key + "=") {
             // The mods the game took, as nxnative read them in its env.txt.
             mods = CartoucheModsLine.count(inLogLine: line)
+        } else if line.contains("mii: ") || line.contains("fs mount system data ") {
+            readMii(line)
         } else if line.contains("[RED] boot: ") {
             bootProblem = true
+        }
+    }
+
+    /// nxnative's lines of a game's Miis (hle_mii.c, hle_fs.c): "fs mount
+    /// system data MiiResource: 0100000000000802 from …", the player's own
+    /// heads; "mii: Mii model system data is the host's stand-in …", none;
+    /// "mii: 12 Miis of the console's database from …"; and "mii:
+    /// Database::Initialize (…)", the database opened.
+    private mutating func readMii(_ line: String) {
+        if let range = line.range(of: "fs mount system data ") {
+            let rest = line[range.upperBound...]
+            guard let colon = rest.range(of: ": "), rest[colon.upperBound...].contains(" from ") else { return }
+            let id = String(rest[colon.upperBound...].prefix(16)).lowercased()
+            if id == CartoucheConsoleFiles.switchMiiModel || id == CartoucheConsoleFiles.switch2MiiModel { miiHeadsOwn = true }
+        } else if line.contains("mii: Mii model system data is the host's stand-in") {
+            miiHeadsBlank = true
+        } else if let range = line.range(of: " Miis of the console's database from ") {
+            let before = line[..<range.lowerBound]
+            if let count = before.split(separator: " ").last.flatMap({ Int($0) }) { consoleMiis = count }
+        } else if line.contains("mii: Database::Initialize") {
+            miiDatabaseOpened = true
         }
     }
 
@@ -720,6 +766,11 @@ struct CartoucheGameLogReader {
         }
         measures.dlc = dlc
         measures.mods = mods
+        let heads = miiHeadsOwn ? "console" : miiHeadsBlank ? "blank" : nil
+        let miis = consoleMiis ?? (miiDatabaseOpened ? 0 : nil)
+        if heads != nil || miis != nil {
+            measures.mii = CartoucheGameMeasures.Mii(heads: heads, miis: miis)
+        }
         // The limit as the game last had it: the one Cartouche read later
         // may be another.
         measures.end = end(limitMiB: lastLimit ?? limitMiB)

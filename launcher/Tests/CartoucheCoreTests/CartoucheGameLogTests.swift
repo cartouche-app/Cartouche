@@ -421,6 +421,26 @@ final class CartoucheGameLogTests: XCTestCase {
         XCTAssertNil(measures(session).mods)
     }
 
+    /// The Miis of a game, from nxnative's lines (hle_mii.c, hle_fs.c):
+    /// heads from the player's own console files, or from nxnative's blank
+    /// stand-in; the console's Miis it listed, 0 without them; nothing for a
+    /// game that never asked for a Mii.
+    func testTheMiisOfAGameSayWhoseHeadsTheyHad() {
+        let own = "fs mount system data MiiResource: 0100000000000802 from /var/mobile/Containers/Data/Application/0F1E/Documents/system/sysdata/0100000000000802\n"
+            + "mii: 12 Miis of the console's database from /var/mobile/Containers/Data/Application/0F1E/Documents/system/save/8000000000000030/MiiDatabase.dat\n"
+            + "mii: Database::Initialize (the six default Miis, 12 of the console's own, 0 made in the host's editor)"
+        XCTAssertEqual(measures(own + "\n" + session).mii, CartoucheGameMeasures.Mii(heads: "console", miis: 12))
+        let blank = "mii: Mii model system data is the host's stand-in (every texture part one blank 8x4 texture, every shape one degenerate triangle: Mii heads draw nothing) in /tmp/x_sysdata/mii\n"
+            + "mii: Database::Initialize (the six default Miis, 0 of the console's own, 0 made in the host's editor)"
+        XCTAssertEqual(measures(blank).mii, CartoucheGameMeasures.Mii(heads: "blank", miis: 0))
+        // A Switch 2 game's own heads, on the Mac; another system data is not the Miis'.
+        XCTAssertEqual(measures("fs mount system data MiiResource: 0400000000000849 from /Users/player/Library/Application Support/nxnative/system/sysdata/0400000000000849").mii,
+                       CartoucheGameMeasures.Mii(heads: "console", miis: nil))
+        XCTAssertNil(measures("fs mount system data NgWord: 0100000000000806 from /x/sysdata/0100000000000806").mii)
+        XCTAssertNil(measures("[RED] fs mount system data MiiResource: the host has no 0400000000000849 (a console's own goes in <DM_SYSTEM_DIR>/sysdata/0400000000000849)").mii)
+        XCTAssertNil(measures(session).mii)
+    }
+
     func testAnEmptyLogMeasuresNothing() {
         let measures = measures("", seconds: nil, limitMiB: nil)
         XCTAssertEqual(measures, CartoucheGameMeasures(dlc: false, end: CartoucheGameMeasures.End(kind: "unknown")))

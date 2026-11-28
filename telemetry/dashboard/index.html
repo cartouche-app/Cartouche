@@ -470,7 +470,7 @@
         "prebuild.built", "prebuild.archived", "cpu.watts", "cpu.percent", "cpu.performanceCoresPercent", "gpuBusyMsPerSecond", "thermal.nominal", "thermal.fair", "thermal.serious",
         "thermal.critical", "thermal.seriousAfterMinutes", "lowPowerMinutes", "memory.peakMiB", "memory.exactPeak",
         "memory.gpuPeakMiB", "memory.lowestHeadroomMiB", "guestFile", "upscaler.kind", "upscaler.gpuMs",
-        "audioUnderrunsPerMinute", "display.tv", "display.foldSplit", "dlc", "otherAudio", "mods", "end.kind", "end.signal",
+        "audioUnderrunsPerMinute", "display.tv", "display.foldSplit", "dlc", "otherAudio", "mods", "mii.heads", "mii.miis", "end.kind", "end.signal",
         "end.pc", "end.lr", "end.cause", "process.limitMiB", "process.peakMiB", "process.lastAvailableMiB", "process.quit",
         "process.screens",
     ];
@@ -936,6 +936,9 @@
             // The sessions whose game took mods (CartoucheMods.swift):
             // their number only.
             mods: share(sessions, (session) => (num(session.mods) ?? 0) > 0),
+            // Of the sessions whose game drew Mii heads, those that drew the
+            // player's own, from their console's files (CartoucheConsoleFiles.swift).
+            miiHeads: share(sessions, (session) => (session["mii.heads"] ? session["mii.heads"] === "console" : null)),
             gameVersions: countBy(sessions, (session) => (session.gameVersion ? (gameOf(catalog, session.game).name ?? session.game) + " " + session.gameVersion : null)).slice(0, 8),
         };
 
@@ -1989,6 +1992,8 @@
                         "display.foldSplit": phone.device === "iPhone19,2" && rand() < 0.7,
                         dlc: profile.id === titles[2] && rand() < 0.6,
                         mods: rand() < 0.06 ? Math.ceil(between(0, 3)) : null,
+                        // Without a draw of its own, which would change every other one.
+                        "mii.heads": profile.id === titles[0] ? (minutes > 40 ? "console" : "blank") : null,
                     };
                     if (end) {
                         item["end.kind"] = end.kind;
@@ -3213,6 +3218,7 @@
                     ["Autour du pli d'un Duo", shareText(f.fold)],
                     ["Avec contenu additionnel", shareText(f.dlc)],
                     ["Avec des mods", shareText(f.mods)],
+                    ["Têtes des Mii de la console du joueur", shareText(f.miiHeads)],
                     ["Build nxnative modifié", shareText(f.changed)],
                     ["GPU sans BC : textures converties", shareText(f.bcConverted)],
                     ["Converties : parties avec une image", shareText(f.bcConvertedPlayed)],

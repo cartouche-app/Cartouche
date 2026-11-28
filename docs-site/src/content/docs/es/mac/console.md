@@ -41,6 +41,7 @@ La ficha de un juego también tiene **Mods** en el Mac, como en el iPhone ([La f
 - **Almacenamiento:** tus conexiones, las mismas que las de tus iPhone emparejados, y las carpetas de juegos y de partidas guardadas del Mac ([más abajo](#el-mismo-almacenamiento-que-tu-iphone)).
 - **Abrir el Builder**, con sus ajustes.
 - **Mientras funciona un juego:** **Pausar si el mando se desconecta** ([arriba](#jugar-en-el-mac)).
+- **Archivos de tu consola:** las caras de los Mii y tus Mii, añadidos una vez desde tu consola como en el iPhone ([La página Sistema](/es/iphone/system/#los-archivos-de-tu-consola)), en la carpeta propia de nxnative en este Mac, que lee cada juego.
 - **Este Mac:** su modelo, su chip y su macOS, y si su chip gráfico tiene lo que necesita nxnative.
 - **Actualizaciones:** las de Cartouche para Mac, con **Buscar una actualización** e **Instalar las actualizaciones automáticamente**.
 - **Mediciones de juego** e **Informar de un problema**, como en el iPhone.
