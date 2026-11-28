@@ -6,6 +6,18 @@
       "es": "Quitar de este Mac",
       "fr": "Retirer de ce Mac"
     },
+    "cheats.delete.message": {
+      "de": "Ihre Datei wird von diesem Mac gelöscht.",
+      "en": "Their file is deleted from this Mac.",
+      "es": "Su archivo se elimina de este Mac.",
+      "fr": "Leur fichier est supprimé de ce Mac."
+    },
+    "cheats.intro": {
+      "de": "Ein Cheat ändert Werte im Speicher des Spiels, während es läuft: Leben, Geld, Gegenstände. Cartouche liest die Cheat-Dateien von Atmosphère, wie sie für eine Switch geteilt werden: Füge die des Spiels von diesem Mac hinzu, als .txt, als Ordner oder als ZIP, und hake dann die Cheats an, die du willst.",
+      "en": "A cheat changes values in the game’s memory as it plays: lives, money, items. Cartouche reads Atmosphère’s cheat files, as they are shared for a Switch: add the game’s from this Mac, as its .txt, its folder or its ZIP, then tick the cheats you want.",
+      "es": "Un truco cambia valores en la memoria del juego mientras se juega: vidas, dinero, objetos. Cartouche lee los archivos de trucos de Atmosphère, tal como se comparten para una Switch: añade el del juego desde este Mac, como .txt, como carpeta o como ZIP, y marca los trucos que quieras.",
+      "fr": "Une triche change des valeurs dans la mémoire du jeu pendant qu’il tourne : vies, argent, objets. Cartouche lit les fichiers de triches d’Atmosphère, tels qu’on les partage pour une Switch : ajoutez celui du jeu depuis ce Mac, en .txt, en dossier ou en ZIP, puis cochez les triches que vous voulez."
+    },
     "errorReport.hint": {
       "de": "Kopiert, was schiefgelaufen ist, mit den Versionen von Cartouche und macOS, ohne Passwort oder Serveradresse.",
       "en": "Copies what went wrong, with the versions of Cartouche and macOS, without any password or server address.",

@@ -248,6 +248,9 @@ const session = object(
     // How many mods the game took (launcher/Sources/CartoucheMods.swift),
     // never their names.
     mods: integer(1, 64),
+    // How many of the cheats the player ticked the game ran
+    // (launcher/Sources/CartoucheCheats.swift), never their names.
+    cheats: integer(1, 256),
     end: object(
       {
         kind: oneOf("crash", "boot-failed", "memory-likely", "quit", "unknown"),

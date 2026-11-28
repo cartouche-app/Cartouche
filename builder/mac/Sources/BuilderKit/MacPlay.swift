@@ -166,9 +166,12 @@ public enum MacPlayEnvironment {
     /// game fills the screen from its start (fullscreen(settings:of:));
     /// DOCUMENTS, the game's folder when it is not nxnative's own, for the
     /// tests (its saves are DOCUMENTS/save and save_device: nxnative adds
-    /// _device).
+    /// _device); CHEATS, the folder of the cheats ticked in its sheet
+    /// (CartoucheCheats), named here as well as in the env.txt of the
+    /// game's folder, which nxnative's launcher reads in its own folder
+    /// alone.
     public static func make(app: MacGameApp, keepsSaves: Bool, language: String, fullscreen: Bool = false,
-                            documents: URL? = nil) -> [String: String] {
+                            documents: URL? = nil, cheats: URL? = nil) -> [String: String] {
         var environment = texts(game: app.name, language: language)
         if keepsSaves {
             environment["DM_SAVE_SYNC"] = "0"
@@ -178,6 +181,9 @@ public enum MacPlayEnvironment {
         }
         if let documents {
             environment["DM_SAVE"] = documents.appendingPathComponent("save", isDirectory: true).path
+        }
+        if let cheats {
+            environment[CartoucheCheatsLine.key] = cheats.path
         }
         return environment
     }

@@ -97,6 +97,19 @@ final class CartoucheGameLogShareTests: XCTestCase {
                        "[RED] exl: <container>/Documents/Data/Application/<id>/Documents/mods/<mod>/exefs/subsdk9 left out: mod code plugins are not supported on iOS (signed code pages)")
     }
 
+    /// A cheat's name is its file's; the line still says what went wrong,
+    /// and how many cheats the game ran.
+    func testTheCheatsNamesGo() {
+        XCTAssertEqual(cleaning.clean("[dm] [RED] cheat \"Lou's 999 coins\": unsupported opcode 0xF, turning it off"),
+                       "[dm] [RED] cheat \"<cheat>\": unsupported opcode 0xF, turning it off")
+        XCTAssertEqual(cleaning.clean("[dm] cheats: \"Max HP\" waits for the game's heap (region 1 has no span opened yet)"),
+                       "[dm] cheats: \"<cheat>\" waits for the game's heap (region 1 has no span opened yet)")
+        let line = "[dm] cheats: /x/cheats/DF154E1D08E39646.txt: build DF154E1D08E39646: 4 cheats (1 master, 2 on, 0 broken, 4 runnable)"
+        XCTAssertEqual(CartoucheCheatsLine.count(inLogLine: cleaning.clean(line)), 2)
+        // Quotes elsewhere stay.
+        XCTAssertEqual(cleaning.clean("[dm] audio: device \"Speaker\" opened"), "[dm] audio: device \"Speaker\" opened")
+    }
+
     func testThePlayersOwnNamesAndAnyAddressGo() {
         let player = CartoucheLogCleaning(redaction: CartoucheRedaction(servers: ["nas.local"], names: ["NAS d'Élodie"],
                                                                         accounts: ["player@icloud.com"]))

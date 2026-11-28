@@ -137,6 +137,8 @@ public enum CartoucheMacSavesPage: Sendable {
     case log
     /// Its mods (CartoucheModsView).
     case mods
+    /// Its cheats (CartoucheCheatsView).
+    case cheats
 }
 
 extension CartoucheMacConsole {

@@ -470,7 +470,7 @@
         "prebuild.built", "prebuild.archived", "cpu.watts", "cpu.percent", "cpu.performanceCoresPercent", "gpuBusyMsPerSecond", "thermal.nominal", "thermal.fair", "thermal.serious",
         "thermal.critical", "thermal.seriousAfterMinutes", "lowPowerMinutes", "memory.peakMiB", "memory.exactPeak",
         "memory.gpuPeakMiB", "memory.lowestHeadroomMiB", "guestFile", "upscaler.kind", "upscaler.gpuMs",
-        "audioUnderrunsPerMinute", "display.tv", "display.foldSplit", "dlc", "otherAudio", "mods", "end.kind", "end.signal",
+        "audioUnderrunsPerMinute", "display.tv", "display.foldSplit", "dlc", "otherAudio", "mods", "cheats", "end.kind", "end.signal",
         "end.pc", "end.lr", "end.cause", "process.limitMiB", "process.peakMiB", "process.lastAvailableMiB", "process.quit",
         "process.screens",
     ];
@@ -936,6 +936,9 @@
             // The sessions whose game took mods (CartoucheMods.swift):
             // their number only.
             mods: share(sessions, (session) => (num(session.mods) ?? 0) > 0),
+            // The sessions whose game ran cheats (CartoucheCheats.swift):
+            // their number only.
+            cheats: share(sessions, (session) => (num(session.cheats) ?? 0) > 0),
             gameVersions: countBy(sessions, (session) => (session.gameVersion ? (gameOf(catalog, session.game).name ?? session.game) + " " + session.gameVersion : null)).slice(0, 8),
         };
 
@@ -1989,6 +1992,9 @@
                         "display.foldSplit": phone.device === "iPhone19,2" && rand() < 0.7,
                         dlc: profile.id === titles[2] && rand() < 0.6,
                         mods: rand() < 0.06 ? Math.ceil(between(0, 3)) : null,
+                        // Without a draw of its own, which would change every
+                        // sample after it.
+                        cheats: stutters % 29 === 0 ? 1 + (stutters % 4) : null,
                     };
                     if (end) {
                         item["end.kind"] = end.kind;
@@ -2298,8 +2304,8 @@
     const ORIGINS = {
         install: "Installer un jeu", export: "Envoyer un jeu", start: "Lancer un jeu", uninstall: "Supprimer un jeu",
         update: "Mettre à jour Cartouche", renewal: "Renouveler la signature", pairing: "Fichier de jumelage",
-        signIn: "Connexion Apple", storage: "Stockage", saves: "Sauvegardes", cloud: "Sauvegardes sur le stockage",
-        reset: "Réinitialiser Cartouche",
+        signIn: "Connexion Apple", storage: "Stockage", saves: "Sauvegardes", mods: "Mods", cheats: "Triches",
+        cloud: "Sauvegardes sur le stockage", reset: "Réinitialiser Cartouche",
     };
     const CAUSES = { shaders: "Shaders", textures: "Textures", other: "Autre" };
     // The causes an error of the app gives (CartoucheFailure.Cause).
@@ -3213,6 +3219,7 @@
                     ["Autour du pli d'un Duo", shareText(f.fold)],
                     ["Avec contenu additionnel", shareText(f.dlc)],
                     ["Avec des mods", shareText(f.mods)],
+                    ["Avec des triches", shareText(f.cheats)],
                     ["Build nxnative modifié", shareText(f.changed)],
                     ["GPU sans BC : textures converties", shareText(f.bcConverted)],
                     ["Converties : parties avec une image", shareText(f.bcConvertedPlayed)],

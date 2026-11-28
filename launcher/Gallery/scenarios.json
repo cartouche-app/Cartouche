@@ -1401,6 +1401,50 @@
       ]
     },
     {
+      "name": "iphone-sheet-cheats",
+      "comment": "The sheet of the player's game brought down to its saves and, under them and its mods, its cheats: two on.",
+      "screen": "sheet-saves",
+      "sheet": "0400C3F00006E000",
+      "work": "cheats",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-cheats",
+      "comment": "A game's cheats, from its sheet: the list of the version installed, the master code always on, a section of two, three ticked, one of which writes the game's code and stays off on an iPhone, and a file of an older build of the game.",
+      "screen": "cheats",
+      "sheet": "0400C3F00006E000",
+      "work": "cheats",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-game-shortcuts",
       "screen": "shortcuts",
       "sheet": "0400C3F00006E000",

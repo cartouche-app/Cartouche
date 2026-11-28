@@ -30,6 +30,7 @@ Auf einem iPhone, dessen Grafikchip keine BC-Texturen liest (iPhone 15 und älte
 - **[Spieleinstellungen](/de/iphone/game-settings/):** Bildrate, Renderskalierung, Handheld oder Dock, Sprache des Spiels und mehr.
 - **[Spielstände](/de/iphone/saves/):** wo sie aufbewahrt werden, eine ältere Kopie zurückspielen oder einen Spielstand von deiner Konsole holen.
 - **[Mods](#mods):** Dateien, die Texturen, Texte, Musik oder Level des Spiels ändern, eingeschaltet in der Reihenfolge, die du wählst.
+- **[Cheats](#cheats):** die Cheat-Datei von Atmosphère für das Spiel, mit den Cheats angehakt, die du willst.
 - **Infos des Spiels bearbeiten:** Gib deinem Spiel einen eigenen Namen, eine Plattform, ein Genre, eine Beschreibung und ein Cover, aus Fotos oder „Dateien“. Sie bleiben auf diesem iPhone. **Zu den Infos von Cartouche zurück** macht sie rückgängig. Ein Spiel außerhalb der Liste von nxnative, etwa mit einem Fork erstellt, findet sein Cover und sein Genre auf IGDB über seinen Namen.
 - **Siri und Home-Bildschirm:** was du Siri sagst, *„Spiele Stardew Valley in Cartouche“*, und wie du dem Spiel mit der Kurzbefehle-Aktion **Spiel starten** ein eigenes Symbol auf dem Home-Bildschirm gibst.
 - **Protokoll teilen:** das Protokoll des Spiels, für die Person, die dir hilft, per Nachrichten, Mail oder AirDrop, oder **An Cartouche senden**, das vorher deine Pfade, Adressen und Namen entfernt. Du siehst, was gesendet wird, bevor es gesendet wird.
@@ -57,6 +58,18 @@ Ein Mod ändert Texturen, Texte, Musik oder Level eines Spiels: Das Spiel liest 
 - Mods bleiben auf diesem iPhone: Sie gehen nicht in deinen Spielstand-Ordner. **Löschen** entfernt einen Mod und seine Dateien.
 
 Cartouche lädt keinen Mod herunter: Du bringst deine eigenen mit.
+
+## Cheats
+
+Ein Cheat ändert Werte im Speicher des Spiels, während es läuft: Leben, Geld, Gegenstände. Cartouche liest die Cheat-Dateien von Atmosphère, die Textdateien, die für eine Switch geteilt werden, jede nach dem Build des Spiels benannt, für den sie gemacht ist, etwa `0123456789ABCDEF.txt`. **Cheats** auf der Infoseite sagt, wie viele angehakt sind. **Cheats hinzufügen** holt die Datei des Spiels aus Dateien, als `.txt`, oder einen Ordner oder ein ZIP, das sie enthält, an seiner Wurzel oder unter `atmosphere/contents/<title ID>/cheats/`, wie auf der microSD-Karte einer Switch.
+
+- Hake die Cheats an, die du willst. Der Master-Code einer Datei ist immer an: Die anderen Cheats brauchen ihn vielleicht. Eine Datei mit Abschnitten zeigt die Cheats jedes Abschnitts unter seinem Namen.
+- Angehakte Cheats gelten ab dem nächsten Start des Spiels. Beende das Spiel vorher, wenn es hinter der Konsole pausiert. Ein Cheat kann ein Spiel seltsam reagieren lassen: Dann nimm seinen Haken weg, oder **Alle Haken entfernen**.
+- Eine Cheat-Datei ist für eine Version des Spiels gemacht: Die Infoseite listet die Cheats der installierten Version und hält die Dateien anderer Versionen getrennt, die nur mit ihrer funktionieren. Eine `.txt`, deren Name ihre Version nicht sagt, gilt für die installierte Version.
+- Auf einem iPhone oder iPad funktionieren nur Cheats, die die Daten des Spiels ändern: Einer, der seinen Code ändert, bleibt aus, denn iOS führt nur Code aus, der mit dem Spiel signiert ist. Ein Cheat mit einem Befehl, den nxnative nicht ausführt, oder einer Zeile, die kein Code ist, bleibt auch aus und sagt, warum.
+- Cheats bleiben auf diesem iPhone: Sie gehen nicht in deinen Spielstand-Ordner. **Diese Cheats löschen** entfernt die Datei.
+
+Cartouche lädt keinen Cheat herunter: Du bringst deine eigenen mit.
 
 ## Spiele außerhalb der Liste von nxnative
 

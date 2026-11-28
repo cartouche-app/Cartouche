@@ -30,6 +30,7 @@ On an iPhone whose graphics chip reads no BC textures (iPhone 15 and earlier), t
 - **[Game settings](/iphone/game-settings/):** frame rate, render scale, handheld or docked, game language, and more.
 - **[Saves](/iphone/saves/):** where they are kept, put back an older copy, or bring in a save from your console.
 - **[Mods](#mods):** files that change the game's textures, texts, music or levels, turned on in the order you choose.
+- **[Cheats](#cheats):** Atmosphère's cheat file for the game, with the cheats you want ticked.
 - **Edit the game's info:** give your game a name, platform, genre, description and cover of your own, from Photos or Files. They stay on this iPhone. **Back to Cartouche's info** undoes them. A game outside nxnative's list, built with a fork for instance, finds its cover and genre on IGDB by its name.
 - **Siri and Home Screen:** what to say to Siri, *"Play Stardew Valley in Cartouche"*, and how to give the game its own icon on the Home Screen with the Shortcuts action **Play a Game**.
 - **Share the log:** the game's log, for whoever helps you, by Messages, Mail or AirDrop, or **Send to Cartouche**, which removes your paths, addresses and names first. You see what goes before it goes.
@@ -57,6 +58,18 @@ A mod changes a game's textures, texts, music or levels: the game reads its file
 - Mods stay on this iPhone: they do not go to your saves folder. **Delete** removes a mod and its files.
 
 Cartouche downloads no mod: you bring your own.
+
+## Cheats
+
+A cheat changes values in the game's memory as it plays: lives, money, items. Cartouche reads Atmosphère's cheat files, the text files shared for a Switch, each named after the build of the game it is made for, such as `0123456789ABCDEF.txt`. **Cheats**, on the sheet, says how many are ticked. **Add cheats** takes the game's file from Files, as its `.txt`, or a folder or a ZIP that holds it, at its root or under `atmosphere/contents/<title ID>/cheats/`, as on a Switch's microSD card.
+
+- Tick the cheats you want. A file's master code is always on: the other cheats may need it. A file with sections shows each section's cheats under its name.
+- Ticked cheats run from the game's next start. Quit the game first if it is paused behind the console. A cheat can make a game behave strangely: if it does, untick it, or **Untick them all**.
+- A cheat file is made for one version of the game: the sheet lists the cheats of the version installed, and keeps the files of other versions apart, which work only with theirs. A `.txt` whose name does not say its version is taken for the version installed.
+- On an iPhone or an iPad, only cheats that change the game's data work: one that changes its code stays off, as iOS runs only the code signed with the game. A cheat with an instruction nxnative does not run, or a line that is not code, stays off too, and says why.
+- Cheats stay on this iPhone: they do not go to your saves folder. **Delete these cheats** removes the file.
+
+Cartouche downloads no cheat: you bring your own.
 
 ## Games outside nxnative's list
 

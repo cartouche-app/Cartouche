@@ -40,6 +40,9 @@ struct CartoucheSwitchSaveGame {
     /// Whether the game runs behind the console now: the player may start
     /// it while a save comes, from the console under the sheet.
     let isRunningNow: @MainActor () -> Bool
+    /// The game's app, whose dm folder says the build of its code, which
+    /// its cheats are made for (CartoucheCheats.module(ofBundle:)).
+    var bundle: URL? = nil
 }
 
 @available(iOS 17.0, *)

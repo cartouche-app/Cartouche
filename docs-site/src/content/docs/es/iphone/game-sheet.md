@@ -30,6 +30,7 @@ En un iPhone cuyo chip gráfico no lee texturas BC (iPhone 15 y anteriores), la 
 - **[Ajustes del juego](/es/iphone/game-settings/):** fotogramas por segundo, escala de renderizado, portátil o en la base, idioma del juego, y más.
 - **[Partidas guardadas](/es/iphone/saves/):** dónde se guardan, restaurar una copia anterior o traer una partida de tu consola.
 - **[Mods](#mods):** archivos que cambian las texturas, los textos, la música o los niveles del juego, activados en el orden que elijas.
+- **[Trucos](#trucos):** el archivo de trucos de Atmosphère del juego, con los trucos que quieras marcados.
 - **Editar la información del juego:** da a tu juego un nombre, una plataforma, un género, una descripción y una portada propios, desde Fotos o Archivos. Se quedan en este iPhone. **Volver a la información de Cartouche** los deshace. Un juego fuera de la lista de nxnative, compilado con una bifurcación por ejemplo, encuentra su portada y su género en IGDB por su nombre.
 - **Siri y pantalla de inicio:** qué decirle a Siri, *«Juega a Stardew Valley en Cartouche»*, y cómo dar al juego su propio icono en la pantalla de inicio con la acción de Atajos **Jugar a un juego**.
 - **Compartir el registro:** el registro del juego, para quien te ayuda, por Mensajes, Mail o AirDrop, o **Enviar a Cartouche**, que primero quita tus rutas, direcciones y nombres. Ves lo que se envía antes de que se envíe.
@@ -57,6 +58,18 @@ Un mod cambia las texturas, los textos, la música o los niveles de un juego: el
 - Los mods se quedan en este iPhone: no van a tu carpeta de partidas guardadas. **Eliminar** quita un mod y sus archivos.
 
 Cartouche no descarga ningún mod: traes los tuyos.
+
+## Trucos
+
+Un truco cambia valores en la memoria del juego mientras se juega: vidas, dinero, objetos. Cartouche lee los archivos de trucos de Atmosphère, los archivos de texto que se comparten para una Switch, cada uno con el nombre de la build del juego para la que está hecho, como `0123456789ABCDEF.txt`. **Trucos**, en la ficha, dice cuántos están marcados. **Añadir trucos** toma el archivo del juego de Archivos, como `.txt`, o una carpeta o un ZIP que lo contiene, en su raíz o en `atmosphere/contents/<title ID>/cheats/`, como en la tarjeta microSD de una Switch.
+
+- Marca los trucos que quieras. El código maestro de un archivo siempre está activo: los otros trucos pueden necesitarlo. Un archivo con secciones muestra los trucos de cada una bajo su nombre.
+- Los trucos marcados se aplican la próxima vez que inicies el juego. Sal antes del juego si está en pausa detrás de la consola. Un truco puede hacer que un juego se comporte de forma extraña: si pasa, desmárcalo, o **Desmarcarlos todos**.
+- Un archivo de trucos está hecho para una versión del juego: la ficha muestra los trucos de la versión instalada y guarda aparte los archivos de otras versiones, que solo funcionan con la suya. Un `.txt` cuyo nombre no dice su versión se toma para la versión instalada.
+- En un iPhone o un iPad solo funcionan los trucos que cambian los datos del juego: uno que cambia su código se queda desactivado, ya que iOS solo ejecuta el código firmado con el juego. Un truco con una instrucción que nxnative no ejecuta, o una línea que no es código, también se queda desactivado, y dice por qué.
+- Los trucos se quedan en este iPhone: no van a tu carpeta de partidas guardadas. **Eliminar estos trucos** quita el archivo.
+
+Cartouche no descarga ningún truco: traes los tuyos.
 
 ## Juegos fuera de la lista de nxnative
 

@@ -33,6 +33,10 @@ Without a saves folder of your choice, Cartouche Builder keeps the saves in its 
 
 A game's sheet has **Mods** on the Mac too, as on the iPhone ([A game's sheet](/iphone/game-sheet/#mods)): add a mod from a folder or a ZIP on this Mac, turn it on or off and set the order. A mod that changes the game's code too, with an `exefs` folder, does not work on the Mac yet: Cartouche says so and leaves it out. The Mac's mods stay on this Mac.
 
+## Cheats
+
+A game's sheet has **Cheats** on the Mac too, as on the iPhone ([A game's sheet](/iphone/game-sheet/#cheats)): add the game's cheat file from this Mac, as its `.txt`, its folder or its ZIP, and tick the cheats you want. On the Mac, a cheat that changes the game's code works too. The Mac's cheats stay on this Mac.
+
 ## System
 
 **System**, on the console's dock, opens the iPhone's System page with this Mac's own sections:

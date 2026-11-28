@@ -171,6 +171,12 @@ final class MacPlayTests: XCTestCase {
         let documents = root.appendingPathComponent("nxnative/0100152000022000", isDirectory: true)
         XCTAssertEqual(MacPlayEnvironment.make(app: app, keepsSaves: true, language: "en", documents: documents)["DM_SAVE"],
                        documents.appendingPathComponent("save").path)
+        // The folder of its cheats, once one came: nxnative reads the
+        // env.txt of its own folder alone.
+        let cheats = documents.appendingPathComponent("cheats", isDirectory: true)
+        XCTAssertEqual(MacPlayEnvironment.make(app: app, keepsSaves: true, language: "en", documents: documents, cheats: cheats)["DM_CHEATS"],
+                       cheats.path)
+        XCTAssertNil(MacPlayEnvironment.make(app: app, keepsSaves: true, language: "en", documents: documents)["DM_CHEATS"])
     }
 
     /// The iPhone's prompt that waits for more players says the Mac's words,

@@ -610,20 +610,23 @@ public struct CartoucheMacConsoleView: View {
                 CartoucheSwitchSaveView(game: sheetGame(entry, app), isRunning: actions.isRunning(app))
             case .mods:
                 CartoucheModsView(game: sheetGame(entry, app), isRunning: actions.isRunning(app))
+            case .cheats:
+                CartoucheCheatsView(game: sheetGame(entry, app), isRunning: actions.isRunning(app))
             case nil:
                 EmptyView()
             }
         }
     }
 
-    /// The game, for the pages of its saves and of its mods, as the sheet
-    /// has it (CartoucheGameSheetView.switchGame).
+    /// The game, for the pages of its saves, of its mods and of its cheats,
+    /// as the sheet has it (CartoucheGameSheetView.switchGame).
     private func sheetGame(_ entry: CartoucheEntry, _ app: LCAppModel) -> CartoucheSwitchSaveGame {
         CartoucheSwitchSaveGame(name: entry.name, titleId: entry.titleId,
                                 version: CartoucheInstalledBuilds.installedBuild(of: app).version,
                                 isSwitch2: entry.platform == "switch2", target: actions.saves(of: app),
                                 makeTarget: { actions.savesToImport(of: app) },
-                                isRunningNow: { actions.isRunning(app) })
+                                isRunningNow: { actions.isRunning(app) },
+                                bundle: app.appInfo.bundlePath().map { URL(fileURLWithPath: $0, isDirectory: true) })
     }
 
     private func openSettings(_ app: LCAppModel, of entry: CartoucheEntry) {

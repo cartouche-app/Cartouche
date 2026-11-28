@@ -309,6 +309,11 @@ enum ConsoleGallery {
                 try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
                     .write(to: contents.appendingPathComponent("Info.plist"))
                 try Data(settings(of: game.titleID).utf8).write(to: dm.appendingPathComponent("launcher.json"))
+                // The build of its code, as nxnative's rewriter writes it,
+                // which its cheats are made for.
+                if game.titleID == sheetGame {
+                    try Data(cheatsFixups.utf8).write(to: dm.appendingPathComponent("main.fixups.tsv"))
+                }
                 apps.append(app)
             } catch {
                 FileHandle.standardError.write(Data("gallery: the console's game \(game.name): \(error)\n".utf8))
@@ -327,6 +332,8 @@ enum ConsoleGallery {
         try? Data(repeating: 0x2A, count: 4_096).write(to: saves.appendingPathComponent("save.dat"))
         // Its mods, two on, for its sheet's row and its page.
         writeMods(in: console.dataFolder.appendingPathComponent(sheetGame, isDirectory: true))
+        // Its cheats, three ticked, for its sheet's row and its page.
+        writeCheats(in: console.dataFolder.appendingPathComponent(sheetGame, isDirectory: true))
         writeStartCopies(in: console.dataFolder.appendingPathComponent(sheetGame, isDirectory: true))
         console.onSaveCopies = { _ in copies }
         console.showForGallery(playTimes: playTimes, sizes: sizes)
@@ -368,6 +375,51 @@ enum ConsoleGallery {
             }
         }
         try? CartoucheMods.save(mods, in: documents)
+    }
+
+    /// The build of the sheet's game, in its main.fixups.tsv: made up.
+    private static let cheatsFixups = "# BUILD_ID F3B1A6E2C49D08571E2A3B4C5D6E7F80\n# TEXT_END 0x6a3c10\n"
+
+    /// The cheats of the sheet's game in DOCUMENTS, its folder, made up as
+    /// a cheat file is shared (CartoucheCheats): the master code, a section
+    /// of two, a cheat that writes the game's code, which a Mac runs, and
+    /// three ticked; a file of an older build beside it. Their names and
+    /// their code are made up.
+    private static func writeCheats(in documents: URL) {
+        let folder = CartoucheCheats.folder(in: documents)
+        let installed = """
+            {Master code}
+            04100000 00000F00 00000001
+
+            [Max coins]
+            04100000 0012A4F0 000003E7
+
+            [Every character]
+            04100000 0012B000 FFFFFFFF
+
+            [--SectionStart:Items--]
+
+            [Always three items]
+            04100000 00230A18 00000003
+
+            [Endless boost]
+            04100000 00230A40 00000063
+
+            [--SectionEnd:Items--]
+
+            [Faster karts]
+            04000000 00412A30 52800020
+
+            """
+        let older = "[Max coins]\n04100000 0012A3B0 000003E7\n\n[Every character]\n04100000 0012AF00 FFFFFFFF\n"
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try Data(installed.utf8).write(to: folder.appendingPathComponent("F3B1A6E2C49D0857.txt"))
+            try Data("Max coins\nAlways three items\nFaster karts\n".utf8).write(to: folder.appendingPathComponent("F3B1A6E2C49D0857.enabled"))
+            try Data(older.utf8).write(to: folder.appendingPathComponent("8A41C2F09B3D7E15.txt"))
+        } catch {
+            FileHandle.standardError.write(Data("gallery: the sheet's game's cheats: \(error)\n".utf8))
+        }
     }
 
     /// The logs of the sheet's game's last two sessions in FOLDER, made up

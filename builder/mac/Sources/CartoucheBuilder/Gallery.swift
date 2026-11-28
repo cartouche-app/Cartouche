@@ -48,8 +48,9 @@ enum Gallery {
         // window as tall as it, again with the newest copy of its saves
         // waiting for the game's update, a newer version having written it,
         // with the copies of its saves and its Switch saves, the pages its
-        // saves open, its log, and its mods, one of them made for an older
-        // version of the game; its System page, and the Storage page
+        // saves open, its log, its mods, one of them made for an older
+        // version of the game, and its cheats, a few ticked, one of them
+        // writing the game's code, which a Mac runs; its System page, and the Storage page
         // that one opens, with the player's connections, its Game
         // measurements page and its Report a problem page; the guide to a
         // first game on this Mac, and its card on the home, for a player
@@ -59,7 +60,7 @@ enum Gallery {
         case console, consoleLibrary = "console-library", consoleSettings = "console-settings", consoleInfo = "console-info"
         case consoleSheet = "console-sheet", consoleSheetNewer = "console-sheet-newer"
         case consoleSaves = "console-saves", consoleSwitchSave = "console-switch-save", consoleGameLog = "console-game-log"
-        case consoleMods = "console-mods"
+        case consoleMods = "console-mods", consoleCheats = "console-cheats"
         case consoleSystem = "console-system", consoleStorage = "console-storage", consoleMeasures = "console-measures"
         case consoleReport = "console-report", consoleGuide = "console-guide", consoleFirstGame = "console-first-game"
         case consoleSavesOffer = "console-saves-offer"
@@ -119,7 +120,7 @@ enum Gallery {
         /// Whether the page is the console's, which is always dark.
         var isConsole: Bool {
             [.console, .consoleLibrary, .consoleSettings, .consoleInfo, .consoleSheet, .consoleSheetNewer, .consoleSaves,
-             .consoleSwitchSave, .consoleGameLog, .consoleMods, .consoleSystem, .consoleStorage, .consoleMeasures, .consoleReport,
+             .consoleSwitchSave, .consoleGameLog, .consoleMods, .consoleCheats, .consoleSystem, .consoleStorage, .consoleMeasures, .consoleReport,
              .consoleGuide, .consoleFirstGame, .consoleSavesOffer].contains(self)
         }
 
@@ -140,6 +141,7 @@ enum Gallery {
             case .consoleSwitchSave: return .switchSaves
             case .consoleGameLog: return .log
             case .consoleMods: return .mods
+            case .consoleCheats: return .cheats
             default: return nil
             }
         }
@@ -300,7 +302,7 @@ enum Gallery {
         case .settings, .settingsBuilds, .settingsBuildsNoBC:
             controller = settings(model, open: page == .settings ? .general : .builds)
         case .console, .consoleLibrary, .consoleSettings, .consoleInfo, .consoleSheet, .consoleSheetNewer, .consoleSaves, .consoleSwitchSave,
-             .consoleGameLog, .consoleMods, .consoleSystem, .consoleStorage, .consoleMeasures, .consoleReport, .consoleGuide,
+             .consoleGameLog, .consoleMods, .consoleCheats, .consoleSystem, .consoleStorage, .consoleMeasures, .consoleReport, .consoleGuide,
              .consoleFirstGame, .consoleSavesOffer:
             ConsoleGallery.prepare(language: L10n.code, newer: page == .consoleSheetNewer,
                                    firstGame: page == .consoleGuide || page == .consoleFirstGame,

@@ -187,6 +187,9 @@ struct CartoucheGameMeasures: Codable, Equatable {
     /// How many mods the game took (DM_ROMFS_OVERLAY, CartoucheMods): none
     /// without one.
     var mods: Int?
+    /// How many of the cheats the player ticked the game ran (DM_CHEATS,
+    /// CartoucheCheats): none without one.
+    var cheats: Int?
     var end: End?
 }
 
@@ -301,6 +304,7 @@ struct CartoucheGameLogReader {
     private var layout: Layout?
     private var dlc = false
     private var mods: Int?
+    private var cheats: Int?
     private var thermalStart: Int?
     private var thermalChanges: [(seconds: Double, state: Int)] = []
     private var lowPowerStart: Bool?
@@ -390,6 +394,10 @@ struct CartoucheGameLogReader {
         } else if line.contains(" env " + CartoucheModsLine.key + "=") {
             // The mods the game took, as nxnative read them in its env.txt.
             mods = CartoucheModsLine.count(inLogLine: line)
+        } else if line.hasPrefix("cheats: ") || line.contains(" cheats: ") {
+            // The cheats the game ran, as nxnative counted them once it read
+            // the file of its build; again after "Reload cheats" on the Mac.
+            if let count = CartoucheCheatsLine.count(inLogLine: line) { cheats = count }
         } else if line.contains("[RED] boot: ") {
             bootProblem = true
         }
@@ -720,6 +728,7 @@ struct CartoucheGameLogReader {
         }
         measures.dlc = dlc
         measures.mods = mods
+        measures.cheats = cheats
         // The limit as the game last had it: the one Cartouche read later
         // may be another.
         measures.end = end(limitMiB: lastLimit ?? limitMiB)

@@ -537,12 +537,20 @@ public final class MacGames: ObservableObject {
         // (CartoucheMods); the game sees the folder as the console does.
         // A line not written leaves the game without them.
         try? CartoucheMods.prepareStart(documents: documents, gameDocuments: documents)
+        // Its cheats, those ticked in its sheet, from its folder
+        // (CartoucheCheats): named in its env.txt, for a start from the
+        // Dock, and in this start's environment, which reaches the game in
+        // a games folder of the player's too. A cheat of the game's code
+        // runs on a Mac.
+        try? CartoucheCheats.prepareStart(documents: documents, gameDocuments: documents, module: nil, refusesCode: false)
+        let cheats = CartoucheCheats.hasFiles(in: documents) ? CartoucheCheats.folder(in: documents) : nil
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.arguments = MacPlayEnvironment.arguments(settings: settings)
         let own = games.standardizedFileURL.path == MacSavesFolder.nxnativeFolder.standardizedFileURL.path
         var environment = MacPlayEnvironment.make(app: app, keepsSaves: keeps, language: language,
                                                   fullscreen: MacPlayEnvironment.fullscreen(settings: settings, of: app, preference: preference),
-                                                  documents: own ? nil : games.appendingPathComponent(titleID, isDirectory: true))
+                                                  documents: own ? nil : games.appendingPathComponent(titleID, isDirectory: true),
+                                                  cheats: cheats)
         environment.merge(self.environment) { _, extra in extra }
         configuration.environment = environment
         configuration.activates = true

@@ -1807,9 +1807,9 @@ final class CartoucheGameActions: ObservableObject {
     }
 
     /// nxnative's switch for its settings screen, in the data folder the
-    /// game starts with, the mods the player turned on in its sheet, the
-    /// game's language, other apps' sound and nxnative's texts in
-    /// Cartouche's language.
+    /// game starts with, the mods the player turned on in its sheet and the
+    /// cheats ticked there, the game's language, other apps' sound and
+    /// nxnative's texts in Cartouche's language.
     private static func prepareStart(of app: LCAppModel, showingSettings: Bool) throws {
         let container = dataFolder(of: app)
         // Only an nxnative game reads it.
@@ -1820,11 +1820,20 @@ final class CartoucheGameActions: ObservableObject {
         // In their order, by the paths the game sees, its home as
         // LiveContainer sets it: Cartouche's folders may have moved since
         // the last start, as after Cartouche was installed again.
-        let taken = try CartoucheMods.prepareStart(
-            documents: container.containerURL.appendingPathComponent("Documents", isDirectory: true),
-            gameDocuments: guestHome(of: container).appendingPathComponent("Documents", isDirectory: true))
+        let documents = container.containerURL.appendingPathComponent("Documents", isDirectory: true)
+        let gameDocuments = guestHome(of: container).appendingPathComponent("Documents", isDirectory: true)
+        let taken = try CartoucheMods.prepareStart(documents: documents, gameDocuments: gameDocuments)
         if taken > 0 {
             CartoucheReports.note(app.displayName + ": starts with " + String(taken) + (taken == 1 ? " mod" : " mods"))
+        }
+        // The cheats ticked in its sheet, for the build installed: those
+        // that write the game's code stay off, as nxnative turns them off on
+        // an iPhone.
+        let cheats = try CartoucheCheats.prepareStart(
+            documents: documents, gameDocuments: gameDocuments,
+            module: CartoucheCheats.module(ofBundle: URL(fileURLWithPath: bundle, isDirectory: true)), refusesCode: true)
+        if cheats > 0 {
+            CartoucheReports.note(app.displayName + ": starts with " + String(cheats) + (cheats == 1 ? " cheat" : " cheats"))
         }
         chooseLanguage(of: app, bundle: URL(fileURLWithPath: bundle, isDirectory: true), container: container)
         keepOtherAudio(of: app, container: container)

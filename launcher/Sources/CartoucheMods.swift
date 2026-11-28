@@ -529,6 +529,28 @@ public enum CartoucheModsLine {
     static let note = "# Cartouche: the mods turned on in the game's sheet, in their order."
 
     public static func write(_ value: String?, documents: URL) throws {
+        try CartoucheEnvLine.write(value, key: key, note: note, documents: documents)
+    }
+
+    /// How many mods the game took, from the line nxnative writes in its log
+    /// as it reads an env file: "boot: env DM_ROMFS_OVERLAY=<paths> (env.txt)"
+    /// on the iPhone, "launcher: env DM_ROMFS_OVERLAY=<paths> (<file>)" on
+    /// the Mac; nil for another line.
+    static func count(inLogLine line: String) -> Int? {
+        guard let start = line.range(of: " env " + key + "=") else { return nil }
+        var value = line[start.upperBound...]
+        if let source = value.range(of: " (", options: .backwards) { value = value[..<source.lowerBound] }
+        let count = value.split(separator: ":", omittingEmptySubsequences: true).count
+        return count > 0 ? count : nil
+    }
+}
+
+/// A line Cartouche owns in a game's env.txt, under its note, as for its
+/// mods and its cheats (CartoucheCheatsLine): written again before each
+/// start, gone with its note when there is nothing to say. Every other
+/// line of the file stays.
+enum CartoucheEnvLine {
+    static func write(_ value: String?, key: String, note: String, documents: URL) throws {
         let file = documents.appendingPathComponent("env.txt")
         let old = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
         var lines = old.components(separatedBy: .newlines).filter { line in
@@ -549,18 +571,6 @@ public enum CartoucheModsLine {
         }
         try FileManager.default.createDirectory(at: documents, withIntermediateDirectories: true)
         try text.write(to: file, atomically: true, encoding: .utf8)
-    }
-
-    /// How many mods the game took, from the line nxnative writes in its log
-    /// as it reads an env file: "boot: env DM_ROMFS_OVERLAY=<paths> (env.txt)"
-    /// on the iPhone, "launcher: env DM_ROMFS_OVERLAY=<paths> (<file>)" on
-    /// the Mac; nil for another line.
-    static func count(inLogLine line: String) -> Int? {
-        guard let start = line.range(of: " env " + key + "=") else { return nil }
-        var value = line[start.upperBound...]
-        if let source = value.range(of: " (", options: .backwards) { value = value[..<source.lowerBound] }
-        let count = value.split(separator: ":", omittingEmptySubsequences: true).count
-        return count > 0 ? count : nil
     }
 }
 

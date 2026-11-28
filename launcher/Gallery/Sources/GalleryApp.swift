@@ -16,6 +16,8 @@
 //
 //      -GalleryScreen <screen>           the screen, one of these, the home
 //                                        when none:
+//        cheats                          the cheats of the sheet's game,
+//                                        from its sheet, with work: cheats
 //        cloud                           Cartouche Cloud, as System opens
 //                                        it: for an iPhone not linked yet,
 //                                        or with a work cloud-* below
@@ -125,6 +127,12 @@
 //                                        LocalDevVPN connected
 //                                        (GalleryAppleAnswer)
 //        certificate                     a certificate iOS no longer accepts
+//        cheats                          the saves of the sheet's game, as
+//                                        for saves, and its cheats: the
+//                                        master code, a section of two,
+//                                        three ticked, one that writes the
+//                                        game's code, kept off, and a file
+//                                        of an older build (GalleryCheats)
 //        cloud-games                     this iPhone linked to a Cartouche
 //                                        Cloud account, a game of it built,
 //                                        one being built, one waiting for it
@@ -963,6 +971,13 @@ struct GalleryScenario {
                 // The sheet at its mods, just below its saves.
                 GallerySaves.toMods = work == "mods"
                 CartoucheGameSheetView.galleryToMods = work == "mods"
+                // Or at its cheats, below its mods.
+                GallerySaves.toCheats = work == "cheats"
+                CartoucheGameSheetView.galleryToCheats = work == "cheats"
+            }
+            if work == "cheats", let titleId = sheet ?? ownedTitles.first {
+                GallerySaves.prepare(titleId: titleId)
+                GalleryCheats.prepare()
             }
             if work == "log", let titleId = sheet ?? ownedTitles.first {
                 GalleryLogs.prepare(titleId: titleId)
@@ -1312,7 +1327,10 @@ struct GalleryScenario {
             guard let name = name(of: titleId) else { return nil }
             let info = LCAppInfo(name: name, identifier: "org.nxnative." + titleId.lowercased(),
                                  folder: titleId + ".app", icon: GalleryIcon.make(name: name, key: titleId))
-            if titleId == sheet { GalleryBCConversion.install(info, work: work) }
+            if titleId == sheet {
+                GalleryBCConversion.install(info, work: work)
+                GalleryCheats.install(info, work: work)
+            }
             if titleId == updatedTitle {
                 // Installed four days ago, from an older commit of nxnative.
                 info.infoPlist = NSMutableDictionary(dictionary: ["CFBundleShortVersionString": "1.0.0", "DMCommit": "52124866a1b2",
@@ -1555,6 +1573,24 @@ struct CartoucheGalleryApp: App {
                                       isRunning: false)
                 }
             }
+        case "cheats":
+            // The game's cheats, from its sheet: with work: cheats, the
+            // master code, a section of two, three ticked, one that writes
+            // the game's code, which an iPhone keeps off, and a file of an
+            // older build (GalleryCheats).
+            if let entry = entries.owned.first(where: { $0.titleId == (scenario.sheet ?? scenario.ownedTitles.first) }),
+               let app = entry.app {
+                NavigationStack {
+                    CartoucheCheatsView(game: CartoucheSwitchSaveGame(name: entry.name, titleId: entry.titleId,
+                                                                      version: GalleryCheats.gameVersion,
+                                                                      isSwitch2: entry.platform == "switch2",
+                                                                      target: GallerySaves.target(of: app),
+                                                                      makeTarget: { GallerySaves.target(of: app) },
+                                                                      isRunningNow: { false },
+                                                                      bundle: app.appInfo.bundlePath().map { URL(fileURLWithPath: $0, isDirectory: true) }),
+                                        isRunning: false)
+                }
+            }
         case "root":
             CartoucheRootView()
         case "tv":
@@ -1723,11 +1759,14 @@ enum GallerySaves {
     /// Whether the sheet goes down to the row of its mods, below its saves,
     /// instead of the row of the Switch saves.
     @MainActor static var toMods = false
+    /// Whether it goes down to the row of its cheats, below its mods.
+    @MainActor static var toCheats = false
 
     /// Where the row the sheet goes down to is in the window.
     @MainActor
     private static var rowFrame: CGRect? {
-        toMods ? CartoucheModsSection.galleryRowFrame : CartoucheSavesSection.galleryRowFrame
+        toCheats ? CartoucheCheatsSection.galleryRowFrame
+            : toMods ? CartoucheModsSection.galleryRowFrame : CartoucheSavesSection.galleryRowFrame
     }
 
     /// Brings the sheet down to the row of the Switch saves, in the middle
@@ -1755,7 +1794,8 @@ enum GallerySaves {
         }
         try? await Task.sleep(for: .milliseconds(300))
         if !rowInTheMiddle {
-            NSLog("[Gallery] the sheet did not come down to the row of the %@", toMods ? "mods" : "Switch saves")
+            NSLog("[Gallery] the sheet did not come down to the row of the %@",
+                  toCheats ? "cheats" : toMods ? "mods" : "Switch saves")
         }
     }
 
