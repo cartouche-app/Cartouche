@@ -201,11 +201,6 @@ DATA="$(xcrun simctl get_app_container "$UDID" io.github.clabeuhtegrite.cartouch
 if [ -n "$DATA" ] && [ -f "$DATA/Library/Logs/console.txt" ]; then
   cp "$DATA/Library/Logs/console.txt" "$OUT/console.txt"
 fi
-# TEMPORARY, removed before the merge: SticksHintCaptureTests's captures.
-if [ -n "$DATA" ] && [ -d "$DATA/Library/Logs/Screens" ]; then
-  rm -rf "$OUT/screens"
-  cp -R "$DATA/Library/Logs/Screens" "$OUT/screens"
-fi
 
 # The simulator off, as uitests.sh and capture.sh leave theirs: the iPad's
 # tests run next on the same Mac, which would otherwise hold this iPhone's

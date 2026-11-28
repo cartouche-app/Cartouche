@@ -5,7 +5,7 @@
 //  TEMPORARY, removed before the merge: captures of the line over a game's
 //  screen as it starts with a controller, before (the controller's Home
 //  button) and after (both sticks held in), in French, for the pull
-//  request's review. harness.sh copies them to OUT/screens.
+//  request's review, kept in the results (CartoucheHarness.xcresult).
 //
 
 import UIKit
@@ -40,9 +40,9 @@ final class SticksHintCaptureTests: HarnessCase {
         let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
             window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
         }
-        let folder = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Logs/Screens", isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try XCTUnwrap(image.pngData()).write(to: folder.appendingPathComponent(name + ".png"))
+        let attachment = XCTAttachment(data: try XCTUnwrap(image.pngData()), uniformTypeIdentifier: "public.png")
+        attachment.name = name + ".png"
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 }
