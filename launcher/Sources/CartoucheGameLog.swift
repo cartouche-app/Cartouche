@@ -225,7 +225,7 @@ struct CartoucheGameLogReader {
     /// they were absent, whatever the game found (decision 174).
     /// 8 counts the pictures the game saved to its album, and those
     /// nxnative did not save (album): before it, absent, whatever the game
-    /// saved (decision 184).
+    /// saved (decision 186).
     static let version = 8
     /// A frame this long is a pause, not a slow frame: the game left behind
     /// the console, Cartouche in the background, or a freeze. nxnative

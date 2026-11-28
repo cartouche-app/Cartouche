@@ -1,5 +1,5 @@
 """The question iOS and macOS ask before Cartouche first adds the pictures of
-a game's album to Photos (decision 184): NSPhotoLibraryAddUsageDescription,
+a game's album to Photos (decision 186): NSPhotoLibraryAddUsageDescription,
 in Cartouche's words in place of LiveContainer's on the iPhone
 (app/scripts/package.sh), and in the console's app on the Mac
 (builder/mac/bundle.sh), in English, French, Spanish and German alike; and
