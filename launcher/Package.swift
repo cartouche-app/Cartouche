@@ -57,6 +57,7 @@ let package = Package(
                 "CartoucheGameSettingList.swift",
                 "CartoucheGameSigning.swift",
                 "CartoucheGameTexts.swift",
+                "CartoucheHomeButton.swift",
                 "CartoucheHomeFilter.swift",
                 "CartoucheInstallQuestions.swift",
                 "CartoucheMeasuredNote.swift",

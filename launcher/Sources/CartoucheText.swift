@@ -662,6 +662,9 @@ enum CartoucheText {
     }
     static var backToCartouche: String { s("running.back", "Back to Cartouche") }
     static var homeButtonHint: String { s("running.homeHint", "The controller’s Home button brings you back to Cartouche.") }
+    /// From iOS 27, while Cartouche is not in Home Button Overrides
+    /// (CartoucheHomeButton, docs/decisions/180.md).
+    static var homeButtonKeptHint: String { s("running.homeKept", "The controller’s Home button opens Apple’s Games here, as long as Cartouche is not in its Home Button Overrides: see System, While a game runs.") }
     static var homeFadesHint: String { s("running.homeFades", "The Home button hides after a few seconds: touch just below to bring it back.") }
     static var turnIPadSideways: String { s("running.turnIPadSideways", "Turn your iPad sideways to play.") }
     static func quitQuestion(_ name: String) -> String { f("running.quit.question", "Quit %@?", name) }

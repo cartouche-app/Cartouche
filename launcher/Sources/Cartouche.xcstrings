@@ -15052,6 +15052,35 @@
         }
       }
     },
+    "running.homeKept" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier öffnet die Home-Taste des Controllers Apples Spiele, solange Cartouche nicht in ihren Überschreibungen ist: siehe System, Während ein Spiel läuft."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The controller’s Home button opens Apple’s Games here, as long as Cartouche is not in its Home Button Overrides: see System, While a game runs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquí, el botón de inicio del mando abre Juegos de Apple mientras Cartouche no esté en sus anulaciones: consulta Sistema, Mientras funciona un juego."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ici, le bouton Home de la manette ouvre Jeux d’Apple tant que Cartouche n’est pas dans ses substitutions : voir Système, Pendant une partie."
+          }
+        }
+      }
+    },
     "running.paused" : {
       "extractionState" : "manual",
       "localizations" : {

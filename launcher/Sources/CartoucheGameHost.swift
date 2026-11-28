@@ -10,7 +10,10 @@
 //  the console, so that the console stays open under the game:
 //
 //  - the Home button at the bottom of the screen, and the Home button of a
-//    controller, show the console and pause the game: its scene goes to the
+//    controller, show the console and pause the game (the controller's, from
+//    iOS 27, once the player has put Cartouche in Home Button Overrides,
+//    which the game's screen says as it starts when iOS keeps it, as the
+//    System page does: CartoucheHomeButton): its scene goes to the
 //    background, as when the player leaves an app, where nxnative pauses
 //    the game, its sound and its GPU work (front_ios.m); the controller's
 //    Home button again, or Resume on the console, brings it back. The Home
@@ -152,8 +155,17 @@ final class CartoucheGameHost {
             tearDown()
             throw error
         }
-        if GCController.controllers().contains(where: { $0.extendedGamepad?.buttonHome != nil }) {
-            screen.showHint(CartoucheText.homeButtonHint)
+        // What the controller's Home button does here: from iOS 27, it
+        // shows the console only once the player has put Cartouche in Home
+        // Button Overrides, and opens Apple's Games otherwise
+        // (CartoucheHomeButton, docs/decisions/180.md).
+        let gamepad = CartoucheGamepad.shared
+        if gamepad.hasHomeButton {
+            gamepad.readHomeButton()
+            if let line = gamepad.homeButton.journal(of: app.displayName) {
+                CartoucheReports.note(line)
+            }
+            screen.showHint(gamepad.homeButton == .apple ? CartoucheText.homeButtonKeptHint : CartoucheText.homeButtonHint)
         }
         followControllers(of: app)
     }
