@@ -50,7 +50,7 @@ struct CartoucheConsoleFilesSection: View {
         CartoucheSection {
             #if os(iOS)
             NavigationLink {
-                CartoucheConsoleFilesView(kept: $kept)
+                CartoucheConsoleFilesView(row: $kept)
             } label: {
                 label
             }
@@ -85,8 +85,11 @@ struct CartoucheConsoleFilesSection: View {
 
 @available(iOS 17.0, *)
 struct CartoucheConsoleFilesView: View {
-    /// What Cartouche keeps, for the System page's row.
-    @Binding var kept: CartoucheConsoleFilesKept?
+    /// What Cartouche keeps, as the page shows it: its own, as the page
+    /// opens alone too, from the Mac's System page or the gallery.
+    @State private var kept: CartoucheConsoleFilesKept?
+    /// The same, for the System page's row on the iPhone.
+    @Binding private var row: CartoucheConsoleFilesKept?
 
     @State private var choosing = false
     @State private var working = false
@@ -103,8 +106,8 @@ struct CartoucheConsoleFilesView: View {
     static var galleryPick: (() async -> URL?)?
     #endif
 
-    init(kept: Binding<CartoucheConsoleFilesKept?> = .constant(nil)) {
-        self._kept = kept
+    init(row: Binding<CartoucheConsoleFilesKept?> = .constant(nil)) {
+        self._row = row
     }
 
     var body: some View {
@@ -239,7 +242,9 @@ struct CartoucheConsoleFilesView: View {
     /// Reads again what Cartouche keeps, off the main thread.
     private func look() async {
         let store = CartoucheConsoleFilesPlace.store
-        kept = await Task.detached(priority: .userInitiated) { CartoucheConsoleFiles.look(in: store) }.value
+        let read = await Task.detached(priority: .userInitiated) { CartoucheConsoleFiles.look(in: store) }.value
+        kept = read
+        row = read
     }
 
     private func clear() {
