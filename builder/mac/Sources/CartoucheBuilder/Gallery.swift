@@ -56,8 +56,13 @@ enum Gallery {
         // first game on this Mac, and its card on the home, for a player
         // who has built games and played none yet; the home's offer of a
         // saves folder once the first game is over, the saves in the
-        // builder's own folder, on this Mac alone (decision 178).
+        // builder's own folder, on this Mac alone (decision 178). A game's
+        // settings page, for a game nxnative found no list of languages
+        // for: its files listing four, an edition for Asia's, and none, as
+        // the console showed every such game before it read them (decision
+        // 184).
         case console, consoleLibrary = "console-library", consoleSettings = "console-settings", consoleInfo = "console-info"
+        case consoleSettingsLanguages = "console-settings-languages", consoleSettingsUnlisted = "console-settings-languages-unlisted"
         case consoleSheet = "console-sheet", consoleSheetNewer = "console-sheet-newer"
         case consoleSaves = "console-saves", consoleSwitchSave = "console-switch-save", consoleGameLog = "console-game-log"
         case consoleMods = "console-mods", consoleCheats = "console-cheats"
@@ -103,6 +108,12 @@ enum Gallery {
         // still opens and its last install found the account full.
         case iphoneRenewal = "iphone-renewal", iphoneRenewalSignIn = "iphone-renewal-sign-in"
         case iphoneRenewalInstall = "iphone-renewal-install"
+        // Signed in, the iPhone 17 Pro with Cartouche under its own
+        // identifier, no team after it and no profile on the iPhone that
+        // runs it, as another tool may install it, which says no account
+        // (cartouche-signer's team-unknown), after a try of this Mac's; and
+        // the iPhone Duo in its last two days.
+        case iphoneRenewalTeam = "iphone-renewal-team"
         // The game page of the builder in the window that showed the
         // console just before, the player back from it with the switch at
         // the top of the window: as the game page, whatever the Mac's
@@ -119,7 +130,8 @@ enum Gallery {
 
         /// Whether the page is the console's, which is always dark.
         var isConsole: Bool {
-            [.console, .consoleLibrary, .consoleSettings, .consoleInfo, .consoleSheet, .consoleSheetNewer, .consoleSaves,
+            [.console, .consoleLibrary, .consoleSettings, .consoleSettingsLanguages, .consoleSettingsUnlisted, .consoleInfo,
+             .consoleSheet, .consoleSheetNewer, .consoleSaves,
              .consoleSwitchSave, .consoleGameLog, .consoleMods, .consoleCheats, .consoleSystem, .consoleStorage, .consoleMeasures, .consoleReport,
              .consoleGuide, .consoleFirstGame, .consoleSavesOffer].contains(self)
         }
@@ -301,15 +313,19 @@ enum Gallery {
             controller = settings(model, open: .folders)
         case .settings, .settingsBuilds, .settingsBuildsNoBC:
             controller = settings(model, open: page == .settings ? .general : .builds)
-        case .console, .consoleLibrary, .consoleSettings, .consoleInfo, .consoleSheet, .consoleSheetNewer, .consoleSaves, .consoleSwitchSave,
+        case .console, .consoleLibrary, .consoleSettings, .consoleSettingsLanguages, .consoleSettingsUnlisted, .consoleInfo,
+             .consoleSheet, .consoleSheetNewer, .consoleSaves, .consoleSwitchSave,
              .consoleGameLog, .consoleMods, .consoleCheats, .consoleSystem, .consoleStorage, .consoleMeasures, .consoleReport, .consoleGuide,
              .consoleFirstGame, .consoleSavesOffer:
             ConsoleGallery.prepare(language: L10n.code, newer: page == .consoleSheetNewer,
                                    firstGame: page == .consoleGuide || page == .consoleFirstGame,
-                                   savesOffer: page == .consoleSavesOffer)
+                                   savesOffer: page == .consoleSavesOffer,
+                                   languages: page == .consoleSettingsLanguages ? .fromFiles
+                                       : page == .consoleSettingsUnlisted ? .unlisted : nil)
             model.show(.console)
             let sheet = page.isWholeSheet || page.savesPage != nil
-            controller = hosted(MainView(showingLibrary: page == .consoleLibrary, showingSettings: page == .consoleSettings,
+            let settings = [.consoleSettings, .consoleSettingsLanguages, .consoleSettingsUnlisted].contains(page)
+            controller = hosted(MainView(showingLibrary: page == .consoleLibrary, showingSettings: settings,
                                          showingInfo: page == .consoleInfo,
                                          showingSheetOf: sheet ? ConsoleGallery.sheetGame : nil,
                                          showingSaves: page.savesPage,
@@ -591,7 +607,8 @@ enum Gallery {
             case .library, .activity, .storage, .iphone: model.section = AppSection(rawValue: page.rawValue) ?? .library
             case .storageMac, .storageNAS: model.section = .storage
             case .activitySplit: model.section = .activity
-            case .iphoneTailscale, .iphoneGames, .iphoneCable, .iphoneSending, .iphoneRenewal, .iphoneRenewalSignIn, .iphoneRenewalInstall:
+            case .iphoneTailscale, .iphoneGames, .iphoneCable, .iphoneSending, .iphoneRenewal, .iphoneRenewalSignIn, .iphoneRenewalInstall,
+                 .iphoneRenewalTeam:
                 model.section = .iphone
             case .libraryRoom, .game, .gameNarrow, .gameNewer, .gameQueue, .gameXcode, .gameUnbuilt, .gameAfterConsole, .gameSplit:
                 model.section = .library
@@ -695,6 +712,16 @@ enum Gallery {
                                                                                                             kind: "no-certificate-left",
                                                                                                             expires: duoExpires, install: true)],
                                        installing: [proKey: SignerProgress(step: "install", fraction: 0.6)])
+            case .iphoneRenewalTeam:
+                let own = "io.github.clabeuhtegrite.cartouche"
+                let unknownPro = SignerIphone(udid: pro.udid, name: pro.name, ios: pro.ios, link: pro.link, cartouche: [
+                    SignerCartouche(bundleId: own, version: "0.17.0", teamId: nil, expires: nil, due: nil),
+                ])
+                model.renewals.preview(session: SignerSession(signedIn: true, email: "camille@example.com", teamId: team, teamName: "Camille Testeur",
+                                                              since: now.addingTimeInterval(-3 * 86_400)),
+                                       iphones: [unknownPro, duo],
+                                       attempts: [RenewalController.key(pro.udid, own): SignerAttempt(at: now.addingTimeInterval(-25 * 60), kind: "other-team",
+                                                                                                      expires: nil)])
             case .iphoneRenewalSignIn:
                 model.renewals.preview(session: nil, iphones: [pro, duo],
                                        signIn: .code(SignerCodeRequest(bySms: false, numbers: [SignerCodeRequest.Number(id: 1, number: "+33 •• •• •• •• 42", lastTwoDigits: "42")])))

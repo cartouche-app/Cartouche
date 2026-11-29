@@ -242,3 +242,79 @@ async fn an_ended_xcode_token_is_no_reason_to_ask_for_the_password() {
     assert!(renewal.refreshed_session);
     assert_eq!(h.sign_ins(), sign_ins);
 }
+
+/// Cartouche on the iPhone under its own identifier, without a team after
+/// it, as another tool that keeps an app's identifier installs it: its
+/// profiles for TEAM instead, by the team that made them, or none
+/// (telemetry of 28 November 2026: such a copy was "another Apple
+/// Account's" for the Mac, as no team read was the Mac's).
+fn under_its_own_identifier(h: &Harness, team: Option<&str>) {
+    let profiles = h.iphone.profiles_for(&h.app_id());
+    assert!(!profiles.is_empty(), "no profile of Cartouche on the iPhone");
+    let mut state = h.iphone.state();
+    let mut app = state.apps.remove(&h.bundle_id()).expect("Cartouche on the iPhone");
+    app.bundle_id = CARTOUCHE.to_string();
+    state.apps.insert(CARTOUCHE.to_string(), app);
+    let app_id = h.app_id();
+    state.profiles.retain(|p| p.application_identifier() != Some(app_id.as_str()));
+    drop(state);
+    let Some(team) = team else { return };
+    for held in profiles {
+        let mut plist = held.plist.clone();
+        plist.insert("TeamIdentifier".into(), plist::Value::Array(vec![team.into()]));
+        let mut entitlements = plist.get("Entitlements").and_then(|v| v.as_dictionary()).cloned().unwrap_or_default();
+        entitlements.insert("application-identifier".into(), format!("{team}.{CARTOUCHE}").into());
+        plist.insert("Entitlements".into(), plist::Value::Dictionary(entitlements));
+        plist.insert("UUID".into(), format!("{}-own", held.uuid).into());
+        h.iphone.hold_profile(HeldProfile::read(&h.apple.ca().profile(&plist)).expect("its profile"));
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_copy_that_does_not_say_whose_it_is_is_said_so() {
+    let h = installed().await;
+    h.age_cartouche(HOUR, false);
+    under_its_own_identifier(&h, None);
+    let asked = h.developer_requests().len();
+
+    let error = renew::renew(&h.env, &h.udid(), now()).await.expect_err("renewed a copy of no known team");
+    assert_eq!(error.kind, Kind::TeamUnknown, "{error}");
+    assert_eq!(h.developer_requests().len(), asked, "Apple was asked");
+    let listed = cartouche_signer::iphone::list(&h.env).await.unwrap();
+    assert_eq!(listed[0].cartouche[0].bundle_id, CARTOUCHE);
+    assert_eq!(listed[0].cartouche[0].team_id, None);
+    let error =
+        cartouche_signer::reinstall::reinstall(&h.env, &h.udid(), &|_, _| {}).await.expect_err("installed over it");
+    assert_eq!(error.kind, Kind::TeamUnknown, "{error}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_copy_under_cartouches_own_identifier_is_its_profiles_team() {
+    let h = installed().await;
+    h.age_cartouche(HOUR, false);
+    under_its_own_identifier(&h, Some("ZZZZZ99999"));
+    let asked = h.developer_requests().len();
+
+    let listed = cartouche_signer::iphone::list(&h.env).await.unwrap();
+    assert_eq!(listed[0].cartouche[0].team_id.as_deref(), Some("ZZZZZ99999"));
+    // Another account's profile: another Apple Account's copy.
+    let error = renew::renew(&h.env, &h.udid(), now()).await.expect_err("renewed another account's Cartouche");
+    assert_eq!(error.kind, Kind::OtherTeam, "{error}");
+    assert_eq!(h.developer_requests().len(), asked, "Apple was asked");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_copy_of_this_account_under_cartouches_own_identifier_is_renewed() {
+    let h = installed().await;
+    h.age_cartouche(HOUR, false);
+    let team = h.team_id.clone();
+    under_its_own_identifier(&h, Some(&team));
+    let before = h.iphone.runs_until(CARTOUCHE);
+    assert!(before.is_some(), "Cartouche does not open under its own identifier");
+
+    let renewal = renew::renew(&h.env, &h.udid(), due()).await.unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    assert!(renewal.renewed);
+    assert_eq!(renewal.bundle_id, CARTOUCHE);
+    let after = h.iphone.runs_until(CARTOUCHE);
+    assert!(about(after, SystemTime::now() + 7 * DAY), "runs until {after:?}");
+}

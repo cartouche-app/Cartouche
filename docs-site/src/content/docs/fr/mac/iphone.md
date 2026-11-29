@@ -41,7 +41,7 @@ Cartouche s'ouvre sept jours d'affilée sur votre iPhone, puis doit être renouv
 
 Dès lors, le Mac regarde toutes les demi-heures les iPhone qu'il atteint tant qu'il est ouvert, sa fenêtre ou sa barre des menus, et renouvelle Cartouche dans ses deux derniers jours, ou une fois expiré. **Renouveler** le fait tout de suite. Un renouvellement ne réinstalle rien : Cartouche garde ses jeux, ses sauvegardes et sa mémoire augmentée, et montre sa nouvelle date à son lancement suivant.
 
-Votre mot de passe va à Apple seul, une fois : le Mac ne garde que la session qu'Apple donne en retour, et ne vous demande donc jamais votre mot de passe quand il s'ouvre, construit ou joue. Une fois qu'Apple a fermé cette session (une connexion ailleurs, un nouveau mot de passe, ou les jours qu'Apple lui donne) et qu'un renouvellement est dû, une notification, une par jour au plus, dit de se reconnecter dans la page **iPhone**. Le Mac ne touche pas à un Cartouche installé avec un autre compte Apple.
+Votre mot de passe va à Apple seul, une fois : le Mac ne garde que la session qu'Apple donne en retour, et ne vous demande donc jamais votre mot de passe quand il s'ouvre, construit ou joue. Une fois qu'Apple a fermé cette session (une connexion ailleurs, un nouveau mot de passe, ou les jours qu'Apple lui donne) et qu'un renouvellement est dû, une notification, une par jour au plus, dit de se reconnecter dans la page **iPhone**. Le Mac ne touche pas à un Cartouche installé avec un autre compte Apple, ni à un Cartouche qui ne dit pas avec quel compte Apple il a été installé, comme un autre outil peut l'installer sous l'identifiant de Cartouche lui-même.
 
 ### Quand son certificat a disparu
 

@@ -104,7 +104,7 @@ pub async fn renew(env: &Environment, udid: &str, options: Options) -> Result<Re
 
     let mut resumed = session::resume(env).await?;
     renewal.refreshed_session = resumed.refreshed;
-    if resumed.team.team_id != copy.team_id.clone().unwrap_or_default() {
+    if copy.team_id.as_deref() != Some(resumed.team.team_id.as_str()) {
         return Err(other_team());
     }
     let (name, _) = iphone::describe(&provider).await.unwrap_or((None, None));
@@ -147,12 +147,24 @@ pub(crate) fn other_team() -> Failure {
     )
 }
 
-/// The copy of Cartouche the session's team signed.
+pub(crate) fn team_unknown() -> Failure {
+    Failure::new(
+        Kind::TeamUnknown,
+        Stage::Iphone,
+        "Cartouche on this iPhone does not say which Apple Account installed it: no team in its identifier, nor a profile that runs it",
+    )
+}
+
+/// The copy of Cartouche the session's team signed. None of them: another
+/// Apple Account's, unless one does not say whose it is.
 pub(crate) fn choose<'a>(copies: &'a [Cartouche], team_id: &str) -> Result<&'a Cartouche> {
     if copies.is_empty() {
         return Err(Failure::new(Kind::NoCartouche, Stage::Iphone, "Cartouche is not on this iPhone"));
     }
-    copies.iter().find(|c| c.team_id.as_deref() == Some(team_id)).ok_or_else(other_team)
+    if let Some(copy) = copies.iter().find(|c| c.team_id.as_deref() == Some(team_id)) {
+        return Ok(copy);
+    }
+    Err(if copies.iter().any(|c| c.team_id.is_none()) { team_unknown() } else { other_team() })
 }
 
 /// A new profile for COPY that opens it where CURRENT does, and whether its

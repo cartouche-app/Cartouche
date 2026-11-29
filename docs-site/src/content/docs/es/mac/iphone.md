@@ -41,7 +41,7 @@ Cartouche se abre siete días seguidos en tu iPhone, y luego hay que renovarlo. 
 
 A partir de ahí, el Mac mira cada media hora los iPhone a su alcance mientras está abierto, su ventana o su barra de menús, y renueva Cartouche en sus dos últimos días, o una vez caducado. **Renovar** lo hace al momento. Una renovación no reinstala nada: Cartouche conserva sus juegos, sus partidas guardadas y su memoria ampliada, y muestra su nueva fecha en su siguiente inicio.
 
-Tu contraseña va solo a Apple, una vez: el Mac guarda solo la sesión que Apple da a cambio, así que nunca te pide la contraseña al abrirse, compilar o jugar. Cuando Apple cierra esa sesión (un inicio de sesión en otro sitio, una contraseña nueva o los días que Apple le da) y toca una renovación, una notificación, una al día como mucho, pide volver a iniciar sesión en la página **iPhone**. El Mac no toca un Cartouche instalado con otra cuenta de Apple.
+Tu contraseña va solo a Apple, una vez: el Mac guarda solo la sesión que Apple da a cambio, así que nunca te pide la contraseña al abrirse, compilar o jugar. Cuando Apple cierra esa sesión (un inicio de sesión en otro sitio, una contraseña nueva o los días que Apple le da) y toca una renovación, una notificación, una al día como mucho, pide volver a iniciar sesión en la página **iPhone**. El Mac no toca un Cartouche instalado con otra cuenta de Apple, ni uno que no dice con qué cuenta de Apple se instaló, como puede instalarlo otra herramienta con el identificador propio de Cartouche.
 
 ### Cuando su certificado ya no está
 

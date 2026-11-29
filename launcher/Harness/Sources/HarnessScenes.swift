@@ -273,6 +273,15 @@ class AppSceneViewController: UIViewController {
                                              nil, nil, true)
     }
 
+    /// Both sticks of a controller the game has come down, pressed in
+    /// together (HELD), or one of them comes up, which the game's process
+    /// posts (CartoucheGuest.m).
+    func holdSticks(_ held: Bool) {
+        let name = (held ? "CartoucheGameHomeHold." : "CartoucheGameHomeHoldEnd.") + (dataUUID ?? "")
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(name as CFString),
+                                             nil, nil, true)
+    }
+
     /// The game's process says whether it has controllers (SOME), as it
     /// posts it as one connects or goes, and as its scene activates
     /// (CartoucheGuest.m).

@@ -56,7 +56,8 @@ pub struct Cartouche {
     /// As the iPhone lists it: "io.github.clabeuhtegrite.cartouche.TEAM".
     pub bundle_id: String,
     pub version: Option<String>,
-    /// The team that signed it, from its identifier.
+    /// The team that signed it, from its identifier, or else from the
+    /// profile it runs under; none when neither says.
     pub team_id: Option<String>,
     /// Until when it opens, from the profiles the iPhone holds for it.
     #[serde(with = "time::option")]
@@ -209,14 +210,14 @@ pub async fn cartouches(
     let copies = installed
         .into_iter()
         .map(|(bundle_id, version)| {
-            let expires = profile::latest_for(&held, &bundle_id, udid).map(|p| p.expires);
-            Cartouche {
-                team_id: team_of(&bundle_id),
-                due: expires.map(|e| rules::due(e, now)),
-                expires,
-                version,
-                bundle_id,
-            }
+            let runs = profile::latest_for(&held, &bundle_id, udid);
+            let expires = runs.map(|p| p.expires);
+            // A copy whose identifier has no team (installed by another
+            // tool that kept Cartouche's own): the team of its profile,
+            // which only that team can make for its App ID.
+            let team_id =
+                team_of(&bundle_id).or_else(|| runs.map(|p| p.team_id.clone()).filter(|team| !team.is_empty()));
+            Cartouche { team_id, due: expires.map(|e| rules::due(e, now)), expires, version, bundle_id }
         })
         .collect();
     Ok((copies, held))

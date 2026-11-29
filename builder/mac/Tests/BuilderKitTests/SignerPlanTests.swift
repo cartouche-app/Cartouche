@@ -155,6 +155,28 @@ final class SignerPlanTests: XCTestCase {
 
     /// A copy another Apple Account installed: the Mac leaves it alone,
     /// before any try.
+    /// A copy that does not say which team signed it (cartouche-signer's
+    /// team-unknown: no team in its identifier, nor a profile that runs
+    /// it) is left alone, signed in or not, due or not, whatever its last
+    /// try said: never "another Apple Account's", never "sign in to renew
+    /// it" (telemetry of 28 November 2026).
+    func testACopyThatDoesNotSayItsTeamIsLeftAlone() {
+        let unknown = SignerCartouche(bundleId: "io.github.clabeuhtegrite.cartouche", version: "0.17.0", teamId: nil, expires: nil, due: nil)
+        XCTAssertEqual(SignerPlan.next(for: unknown, signedIn: true, team: "ABCDE12345", last: nil, now: now), .teamUnknown)
+        XCTAssertEqual(SignerPlan.next(for: unknown, signedIn: false, last: nil, now: now), .teamUnknown)
+        let other = SignerAttempt(at: now.addingTimeInterval(-60), kind: "other-team", expires: nil)
+        XCTAssertEqual(SignerPlan.next(for: unknown, signedIn: true, team: "ABCDE12345", last: other, now: now), .teamUnknown)
+        let notYet = SignerCartouche(bundleId: "io.github.clabeuhtegrite.cartouche", teamId: "", expires: expires, due: "not-yet", from: expires)
+        XCTAssertEqual(SignerPlan.next(for: notYet, signedIn: true, team: "ABCDE12345", last: nil, now: now), .teamUnknown)
+        L10n.use("fr")
+        defer { L10n.use("") }
+        XCTAssertEqual(SignerWords.lines(for: unknown, plan: .teamUnknown, last: other, working: false, now: now).map(\.text),
+                       ["Il ne dit pas avec quel compte Apple il a été installé : ce Mac n’y touche pas."])
+        // Its team known, from its profile: renewed as any other.
+        let known = SignerCartouche(bundleId: "io.github.clabeuhtegrite.cartouche", teamId: "ABCDE12345", expires: expires, due: "now")
+        XCTAssertEqual(SignerPlan.next(for: known, signedIn: true, team: "ABCDE12345", last: nil, now: now), .renew)
+    }
+
     func testACopyOfAnotherTeamIsLeftAlone() {
         XCTAssertEqual(SignerPlan.next(for: copy(due: "now"), signedIn: true, team: "ZZZZZ99999", last: nil, now: now), .otherTeam)
         XCTAssertEqual(SignerPlan.next(for: copy(due: "now"), signedIn: true, team: "ABCDE12345", last: nil, now: now), .renew)
@@ -293,7 +315,7 @@ final class SignerPlanTests: XCTestCase {
     /// checks the list against the helper's).
     func testEveryKindOfFailureHasItsWordsInEachLanguage() {
         let kinds = ["no-session", "session-ended", "wrong-password", "wrong-code", "cancelled", "account-refused", "too-many-requests",
-                     "anisette", "apple", "network", "no-iphone", "iphone-refused", "no-cartouche", "other-team", "certificate-gone",
+                     "anisette", "apple", "network", "no-iphone", "iphone-refused", "no-cartouche", "other-team", "team-unknown", "certificate-gone",
                      "no-app-ids", "no-certificate-left", "download", "profile-refused", "iphone"]
         defer { L10n.use("") }
         for language in L10n.languages {

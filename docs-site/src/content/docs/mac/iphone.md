@@ -41,7 +41,7 @@ Cartouche opens for seven days at a time on your iPhone, then needs renewing. Ca
 
 From then on, the Mac looks at the iPhones it reaches every half hour while it is open, its window or its menu bar, and renews Cartouche in its last two days, or once it has expired. **Renew** does it at once. A renewal installs nothing again: Cartouche keeps its games, its saves and its increased memory, and shows its new date at its next start.
 
-Your password goes to Apple alone, once: the Mac keeps only the session Apple gives in return, so it never asks for your password when it opens, builds or plays. Once Apple ends that session (a sign-in elsewhere, a new password, or the days Apple gives it) and a renewal is due, a notification, one a day at most, says to sign in again on the **iPhone** page. The Mac leaves alone a Cartouche installed with another Apple Account.
+Your password goes to Apple alone, once: the Mac keeps only the session Apple gives in return, so it never asks for your password when it opens, builds or plays. Once Apple ends that session (a sign-in elsewhere, a new password, or the days Apple gives it) and a renewal is due, a notification, one a day at most, says to sign in again on the **iPhone** page. The Mac leaves alone a Cartouche installed with another Apple Account, and one that does not say which Apple Account installed it, as another tool may install it under Cartouche's own identifier.
 
 ### When its certificate is gone
 

@@ -6,7 +6,9 @@
 //  from a new install to a game on the iPhone, four with the player's own
 //  certificate, or with the IPA for an Apple ID that a signing app signed,
 //  whose first step is the IPA for the player's own certificate, each
-//  ticked from what Cartouche sees. The step left first
+//  ticked from what Cartouche sees. Signed by a signing app, the first
+//  step also says what to do without a .p12 (decision 183,
+//  CartoucheWithoutInstallerView.swift). The step left first
 //  is open, with its action; a later one opens with a tap, for a player
 //  who takes them in another order.
 //  Each action is one Cartouche already has: LocalDevVPN connects and
@@ -493,18 +495,25 @@ struct CartoucheGuideView: View {
     /// the iPhone, asks for the certificate and its password alone. The IPA
     /// for an Apple ID that a signing app signed has no certificate to
     /// import: the IPA for the player's own certificate, to download and
-    /// sign, takes its place.
+    /// sign with the same certificate, takes its place, step by step. Both,
+    /// signed by a signing app, say what to do without a .p12, and the
+    /// game measurements hear where the player stops (decision 183).
     @ViewBuilder
     private var certificateContent: some View {
         let onIPhone = CartoucheImportedSigning.isSignedOnIPhone
+        let withoutInstaller = CartoucheWithoutInstaller.current
         if CartoucheImportedSigning.isSignedElsewhere {
             let version = CartoucheImportedSigning.cartoucheVersion
-            detail(CartoucheText.signedElsewhere(version))
+            detail(CartoucheText.withoutInstallerOtherIPA)
+            CartoucheOwnCertificateSteps(version: version, onStage: true)
             if let ipa = CartoucheImportedSigning.ownCertificateIPA {
                 action(CartoucheText.updateDownloadVersion(version), systemImage: "arrow.down.circle", primary: true) {
+                    CartoucheOffer.ownCertificateIPA.tapped(at: .guide)
                     openURL(ipa)
                 }
             }
+            CartoucheNoP12(place: .guide, onStage: true)
+                .onAppear { withoutInstaller?.noteShown(at: .guide) }
         } else if setup.isImportingSigning || (setup.hasCertificate && setup.certificateWorks == nil) {
             HStack(spacing: 10) {
                 ProgressView()
@@ -521,7 +530,12 @@ struct CartoucheGuideView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             action(CartoucheText.signingTitle, systemImage: "signature", primary: true) {
+                if withoutInstaller == .ownCertificate { CartoucheOffer.importCertificate.tapped(at: .guide) }
                 showingSigning = true
+            }
+            if withoutInstaller == .ownCertificate {
+                CartoucheNoP12(place: .guide, onStage: true)
+                    .onAppear { withoutInstaller?.noteShown(at: .guide) }
             }
         }
     }

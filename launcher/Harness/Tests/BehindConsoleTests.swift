@@ -8,8 +8,8 @@
 //  Quit ends it, iOS may end it, and a game short of memory there starts
 //  in Cartouche's place. The harness's AppSceneViewController goes through
 //  LiveContainer's steps, on its threads; the tests press the controller's
-//  Home button as the game's process posts it, write the game's memory as
-//  it does, and kill it as iOS does.
+//  Home button and hold both its sticks in as the game's process posts it,
+//  write the game's memory as it does, and kill it as iOS does.
 //
 
 import UIKit
@@ -86,6 +86,62 @@ final class BehindConsoleTests: HarnessCase {
         try await pause(0.2)
         XCTAssertEqual(scene.presenter?.scene?.foregroundUpdates.last, false)
         XCTAssertEqual(actions.running?.isInFront, false)
+    }
+
+    // MARK: Both sticks held in
+
+    // From iOS 27, iOS keeps the controller's Home button of a game behind
+    // the console for Apple's Games (docs/decisions/180.md): both sticks
+    // pressed in together, held a second, show the console instead.
+    // Without it, the game stayed on screen.
+
+    func testBothSticksHeldInASecondShowTheConsoleAndPauseTheGame() async throws {
+        let (app, scene) = try await started(.plain())
+        let paused = try await notifications(.cartoucheGameDidPause) {
+            scene.holdSticks(true)
+            try await pause(0.5)
+            XCTAssertEqual(actions.running?.isInFront, true, "not before a second")
+            try await waitUntil("the console shows") { actions.running?.isInFront == false }
+        }
+        XCTAssertEqual(paused.count, 1)
+        XCTAssertTrue(paused.first?.object as AnyObject? === app)
+        XCTAssertEqual(scene.presenter?.scene?.settings.foreground, false, "the game's scene goes to the background")
+        XCTAssertTrue(scene.isAppRunning)
+
+        // Held in again on the console, they bring nothing: Resume does.
+        scene.holdSticks(false)
+        scene.holdSticks(true)
+        try await pause(1.4)
+        XCTAssertEqual(actions.running?.isInFront, false)
+        scene.holdSticks(false)
+        actions.resumeRunningGame()
+        try await waitUntil("the game shows again") { actions.running?.isInFront == true }
+    }
+
+    func testBothSticksPressedInForAMomentShowNothing() async throws {
+        let (_, scene) = try await started(.plain())
+        scene.holdSticks(true)
+        try await pause(0.3)
+        scene.holdSticks(false)
+        try await pause(1.4)
+        XCTAssertEqual(actions.running?.isInFront, true, "a game may ask for both at once")
+        XCTAssertEqual(scene.presenter?.scene?.settings.foreground, true)
+    }
+
+    func testBothSticksHeldOnShowTheConsoleOnceOnly() async throws {
+        let (_, scene) = try await started(.plain())
+        scene.holdSticks(true)
+        try await waitUntil("the console shows") { actions.running?.isInFront == false }
+        actions.resumeRunningGame()
+        try await waitUntil("the game shows again") { actions.running?.isInFront == true }
+        // Still held from before, they bring no console again.
+        scene.holdSticks(true)
+        try await pause(1.4)
+        XCTAssertEqual(actions.running?.isInFront, true, "one hold, one console")
+        // Let go, then held in anew: the console again.
+        scene.holdSticks(false)
+        scene.holdSticks(true)
+        try await waitUntil("the console shows") { actions.running?.isInFront == false }
     }
 
     // MARK: Its end
