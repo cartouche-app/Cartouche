@@ -774,6 +774,11 @@ class Runner:
                 how, cause = "stopped", "stopped"
             elif isinstance(error, OSError) and disks.is_full(error):
                 how, message, cause = "skipped", disks.describe(error, writing), "no_space"
+            elif disks.is_failing(error):
+                # A disk that stopped reading or writing (EIO in
+                # workspace.link_sources, a NAS gone): the disk's, not
+                # the builder's own code.
+                cause = "disk"
         else:
             return False
         # "failed" first: the attempt then says how it was recorded, and a

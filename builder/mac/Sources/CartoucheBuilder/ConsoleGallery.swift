@@ -64,8 +64,8 @@ enum ConsoleGallery {
     /// (dm/games/settings.tsv, its rows for the Mac at its commit 2caac44f
     /// of 28 November 2026; the app's Contents/Resources/dm/launcher.json),
     /// with a game's defaults.
-    static func settings(of titleID: String) -> String {
-        """
+    static func settings(of titleID: String, languages: Languages? = nil) -> String {
+        let list = """
         {"schema": 1, "game": "\(titleID)", "settings": [
           {"env": "DM_FPS_TARGET", "kind": "choice", "section": "Game", "label": "Frame rate", "note": "", "default": "60",
            "level": "basic", "options": [["30", "30 fps"], ["60", "60 fps"]]},
@@ -120,6 +120,53 @@ enum ConsoleGallery {
            "default": "0", "on": "1", "off": "0"}
         ]}
         """
+        return languages == nil ? list : list.replacingOccurrences(of: languageRow, with: unlistedRow)
+    }
+
+    /// The games' languages for the pages of a game's settings that show
+    /// them (decision 184): nxnative's list for a game whose control data
+    /// lists none, eighteen languages and a note, with the game's files
+    /// listing four (FROMFILES: Japanese, Korean and Chinese, as an edition
+    /// for Asia), or none (UNLISTED), as the console showed every such game
+    /// before it read them.
+    enum Languages {
+        case fromFiles, unlisted
+    }
+
+    /// The game's files' own line of languages (System/RegionLangMask.txt).
+    static let languagesMask = "JPja KRko TWzh CNzh\n"
+
+    private static let languageRow = """
+          {"env": "DM_LANG", "kind": "choice", "section": "Game", "label": "Game language", "note": "", "default": "en-US", "level": "basic",
+           "options": [["en-US", "American English"], ["en-GB", "British English"], ["ja", "Japanese"], ["fr", "French"], ["de", "German"],
+                       ["es-419", "Latin American Spanish"], ["es", "Spanish"], ["it", "Italian"], ["nl", "Dutch"], ["fr-CA", "Canadian French"]]},
+        """
+
+    /// As nxnative's settings.py lists the game's language for a game
+    /// whose control data lists none (UNKNOWN_LANGUAGES).
+    private static let unlistedRow = """
+          {"env": "DM_LANG", "kind": "choice", "section": "Game", "label": "Game language", "default": "en-US", "level": "basic",
+           "note": "This game's files do not list its languages, so some of these may not be in the game. It may then show another one.",
+           "options": [["en-US", "American English"], ["en-GB", "British English"], ["ja", "Japanese"], ["fr", "French"], ["de", "German"],
+                       ["es-419", "Latin American Spanish"], ["es", "Spanish"], ["it", "Italian"], ["nl", "Dutch"], ["fr-CA", "Canadian French"],
+                       ["pt", "Portuguese"], ["ru", "Russian"], ["ko", "Korean"], ["zh-Hant", "Traditional Chinese"],
+                       ["zh-Hans", "Simplified Chinese"], ["pt-BR", "Brazilian Portuguese"], ["pl", "Polish"], ["th", "Thai"]]},
+        """
+
+    /// Each game's settings list, and its files' list of languages, for
+    /// the page about to be drawn: LANGUAGES's, else the gallery's own.
+    private static func writeLanguages(_ languages: Languages?) {
+        for (game, app) in zip(games, apps) {
+            let resources = app.appendingPathComponent("Contents/Resources", isDirectory: true)
+            let romfs = resources.appendingPathComponent("romfs", isDirectory: true)
+            try? Data(settings(of: game.titleID, languages: languages).utf8)
+                .write(to: resources.appendingPathComponent("dm/launcher.json"))
+            try? FileManager.default.removeItem(at: romfs)
+            guard languages == .fromFiles else { continue }
+            let system = romfs.appendingPathComponent("System", isDirectory: true)
+            try? FileManager.default.createDirectory(at: system, withIntermediateDirectories: true)
+            try? Data(languagesMask.utf8).write(to: system.appendingPathComponent("RegionLangMask.txt"))
+        }
     }
 
     private static var folder: URL?
@@ -178,8 +225,10 @@ enum ConsoleGallery {
     /// With SAVESOFFER, the saves are in the builder's own folder, on this
     /// Mac alone, and the home offers a saves folder (decision 178), which
     /// no other page shows.
-    static func prepare(language: String, newer: Bool = false, firstGame: Bool = false, savesOffer: Bool = false) {
+    static func prepare(language: String, newer: Bool = false, firstGame: Bool = false, savesOffer: Bool = false,
+                        languages: Languages? = nil) {
         let covers = makeGames() ?? loadCovers()
+        writeLanguages(languages)
         let deadline = Date().addingTimeInterval(60)
         while !covers.loaded && Date() < deadline {
             RunLoop.main.run(until: Date().addingTimeInterval(0.05))

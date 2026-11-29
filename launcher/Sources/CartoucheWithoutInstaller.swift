@@ -1,0 +1,81 @@
+//
+//  CartoucheWithoutInstaller.swift
+//  Cartouche
+//
+//  A copy of Cartouche that a signing app signed on the iPhone, without
+//  the Cartouche Installer, as it reads itself at its first launch, and
+//  what its first step asks of the player (decision 183): the guide opens
+//  on it by itself, and the setup has it at its top.
+//
+//  The IPA for the player's own certificate needs the certificate the
+//  signing app signed it with, its .p12 and its password. The IPA for an
+//  Apple ID, which a signing app signs without the app group its sign-in
+//  needs, cannot sign in: the IPA for the player's own certificate, signed
+//  with the same certificate, takes its place. Both say what to do without
+//  a .p12, which a signing app with a certificate of its own never gives:
+//  the Cartouche Installer, on a computer, with an Apple ID.
+//
+//  The game measurements hear where the player stops on the way, never a
+//  file, a certificate nor a password (telemetry/README.md): the step came
+//  on screen (`offer.shown`, once for each copy), then each of its buttons
+//  (`offer.tapped`), before the Files picker of the certificate
+//  (`import.picker`), the import (`signing.imported`) and the certificate
+//  that works (`app.opened`). On 28 November 2026, 58 of the 186 copies new
+//  since 17 November had neither a pairing file nor a certificate that
+//  worked, 51 of them seen on one day only. Of the copies new in that
+//  time, 37 were the IPA for the player's own certificate, 10 of them set
+//  up; 20 the IPA for an Apple ID signed for a year without a pairing file,
+//  as a signing app signs it, 3 of them set up. Nothing measured where the
+//  others stopped.
+//
+
+import Foundation
+
+enum CartoucheWithoutInstaller: String, CaseIterable, Sendable {
+    /// The IPA for the player's own certificate, signed on the iPhone by a
+    /// signing app, its certificate not imported yet: that certificate's
+    /// .p12 and its password.
+    case ownCertificate
+    /// The IPA for an Apple ID, or for the player's own SideStore, signed
+    /// by a signing app without its app group: the IPA for the player's own
+    /// certificate, signed with the same certificate, then that certificate
+    /// imported.
+    case otherIPA
+
+    /// What a copy of MODE reads of itself: whether it HASAPPGROUP, the
+    /// built-in SideStore's, and whether LiveContainer HASCERTIFICATE to
+    /// sign games with. nil for a copy the Cartouche Installer installed,
+    /// the built-in SideStore signed, or the player's own SideStore with its
+    /// app group, and for the IPA for the player's own certificate once its
+    /// certificate is in.
+    init?(mode: CartoucheSigningMode, hasAppGroup: Bool, hasCertificate: Bool) {
+        if mode.isSignedElsewhere(hasAppGroup: hasAppGroup) {
+            self = .otherIPA
+        } else if mode == .iPhone && !hasCertificate {
+            self = .ownCertificate
+        } else {
+            return nil
+        }
+    }
+
+    /// The button the step leads with: Import signing certificate, or
+    /// Download Cartouche <version>, the IPA for the player's own
+    /// certificate. Its `offer.shown` says the step came on screen.
+    var offer: CartoucheOffer {
+        switch self {
+        case .ownCertificate: return .importCertificate
+        case .otherIPA: return .ownCertificateIPA
+        }
+    }
+
+    /// Where the Cartouche Installer is, for a player with no .p12 of their
+    /// own: the Install section of Cartouche's site, which gives it for the
+    /// Mac and for Windows, in the language of the iPhone's browser.
+    static let installerPage = URL(string: "https://cartouche.cloud/#install")!
+
+    /// The key that keeps that OFFER came on screen once, so that its
+    /// `offer.shown` is told once for each copy of Cartouche.
+    static func shownKey(_ offer: CartoucheOffer) -> String {
+        "Cartouche.offer.shown." + offer.rawValue
+    }
+}

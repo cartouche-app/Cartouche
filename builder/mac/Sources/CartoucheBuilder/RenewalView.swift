@@ -205,7 +205,7 @@ struct RenewalSection: View {
             lines = [SignerLine(SignerWords.failure(kind: "no-cartouche"))]
         }
         let ready = renewals.signedIn && !renewals.sessionEnded
-        let renewable = ready && !installs && plan.map { $0 != .otherTeam } == true
+        let renewable = ready && !installs && plan.map { $0 != .otherTeam && $0 != .teamUnknown } == true
         return HStack(alignment: .top, spacing: 14) {
             Image(systemName: "iphone")
                 .font(.title3)

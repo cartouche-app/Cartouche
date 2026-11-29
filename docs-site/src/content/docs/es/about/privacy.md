@@ -19,6 +19,8 @@ Después de cada juego, Cartouche envía lo que nxnative midió mientras funcion
 
 Nunca tu cuenta de Apple, el nombre de tu iPhone, tus archivos, las direcciones de tu almacenamiento ni el registro de un juego.
 
+Cada juego también envía por sí mismo a nxnative la lista de los shaders que preparó, con el número y la versión del juego, para que la primera partida de todos tenga menos tirones: va al buzón de nxnative, nunca a Cartouche, y no dice nada de ti ni de tu dispositivo. Desactivar las mediciones de juego también la detiene.
+
 **Sistema › Mediciones de juego** muestra lo que se envía y cuándo, lo desactiva, y **Borrar lo que envió este iPhone** elimina todos los informes de esta copia de Cartouche. En el Mac, la página Sistema de la consola tiene lo mismo.
 
 Los informes se eliminan a los 25 meses. Solo se publican como cifras de al menos tres iPhone, o tres Mac, cada semana: en las fichas de los juegos, y para los desarrolladores de nxnative, para que vean qué juegos funcionan bien y dónde.

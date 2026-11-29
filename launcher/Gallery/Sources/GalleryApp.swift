@@ -238,6 +238,14 @@
 //        iphone-step                     a sign-in Apple accepted that
 //                                        stopped at the step that registers
 //                                        this iPhone, LocalDevVPN being off
+//        languages-from-files            the settings of a game nxnative
+//                                        found no list of languages for, its
+//                                        files listing four, an edition for
+//                                        Asia's (decision 184,
+//                                        GalleryLanguages)
+//        languages-unlisted              the same game, its files listing
+//                                        none: nxnative's eighteen and its
+//                                        note
 //        log                             the logs of the sheet's game's last
 //                                        two sessions, the last ended in a
 //                                        crash (GalleryLogs.swift)
@@ -295,6 +303,9 @@
 //                                        found no app group, as when a
 //                                        signing app signed the IPA for an
 //                                        Apple ID, LocalDevVPN connected
+//        no-p12                          the first step of a copy a signing
+//                                        app signed, I have no .p12 file
+//                                        open (CartoucheNoP12, decision 183)
 //        not-signed-install              the sheet's game installed but not
 //                                        signed whole, with Sign again and
 //                                        play
@@ -733,6 +744,7 @@ struct GalleryScenario {
             CartoucheStorageView.opensOnTailscale = screen == "storage" && category == "tailscale"
             CartoucheNightlyRenewalView.opensOnTailscale = screen == "nightly" && category == "tailscale"
             CartoucheSetupView.opensAtEnd = screen == "setup" && category == "nightly"
+            CartoucheNoP12.opensOpen = work == "no-p12"
             // Tailscale as the scenario has it, never as the Mac the
             // simulator runs on does.
             CartoucheStorageReach.shared.showTailscaleForGallery(["mac-tailscale", "tailscale"].contains(work))
@@ -983,6 +995,9 @@ struct GalleryScenario {
                 // The sheet at its mods, just below its saves.
                 GallerySaves.toMods = work == "mods"
                 CartoucheGameSheetView.galleryToMods = work == "mods"
+            }
+            if work == "languages-from-files" || work == "languages-unlisted" {
+                GalleryLanguages.prepare(fromFiles: work == "languages-from-files")
             }
             if work == "log", let titleId = sheet ?? ownedTitles.first {
                 GalleryLogs.prepare(titleId: titleId)

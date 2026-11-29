@@ -244,7 +244,7 @@ final class CartoucheGameActions: ObservableObject {
 
     func settings(for app: LCAppModel, tileKey: String) -> CartoucheGameSettingsModel {
         CartoucheGameSettingsModel(name: app.displayName, tileKey: tileKey,
-                                   settings: CartoucheGameSetting.rows(in: Data(GallerySettings.list.utf8)) ?? [],
+                                   settings: GalleryLanguages.rows ?? CartoucheGameSetting.rows(in: Data(GallerySettings.list.utf8)) ?? [],
                                    fixed: [:], choices: GallerySettings.choices)
     }
 }

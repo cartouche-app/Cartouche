@@ -37,6 +37,8 @@ Un juego habla el idioma de tu iPhone cuando lo tiene. Antes de cada inicio, Car
 
 Un idioma que eliges se queda como el del juego hasta que vuelvas a elegir **Idioma del iPhone**, o **Volver a los ajustes probados**.
 
+Un juego cuyos datos de control no listan ningún idioma, como suele pasar con un juego de Switch 2 empaquetado como NUP, ofrece los idiomas que listan sus propios archivos, que Cartouche lee en el juego instalado, en el iPhone y en el Mac. Solo cuando esos archivos tampoco listan ninguno ofrece el ajuste todos los idiomas que conoce nxnative, con una nota: algunos pueden faltar en el juego.
+
 ## Partidas en la nube
 
 Las partidas en la nube propias de nxnative, a través de una carpeta de iCloud Drive, están en la sección **Partidas guardadas**. Cartouche mantiene tus partidas guardadas al día por su cuenta, con la carpeta de partidas guardadas de tu [almacenamiento](/es/iphone/saves/): solo necesitas una de las dos.

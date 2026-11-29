@@ -148,7 +148,7 @@ final class RenewalController: ObservableObject {
                 case .reinstall: await reinstall(iphone, copy, asked: false)
                 case .askPassword: askPassword(for: copy)
                 case .needsInstall: tellInstall(iphone, copy)
-                case .wait, .otherTeam: break
+                case .wait, .otherTeam, .teamUnknown: break
                 }
             }
         }

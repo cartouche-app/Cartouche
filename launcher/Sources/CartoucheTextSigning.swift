@@ -75,5 +75,23 @@ extension CartoucheText {
     // group: by a signing app, or by a SideStore that did not give it.
     static func signedElsewhereSideStore(_ version: String) -> String { f("signing.elsewhere.sideStore", "The IPA of Cartouche made for SideStore was installed without the app group its sign-in needs: signing in cannot work here. With a signing app, sign Cartouche-%@-Own-Certificate.ipa instead, from Cartouche’s releases on GitHub, or install Cartouche with the Cartouche Installer on a computer.", version) }
     static var setupIntroSignedElsewhere: String { s("setup.intro.signedElsewhere", "One step: the IPA made for your own certificate.") }
+
+    // The first step of a copy that a signing app signed, without the
+    // Cartouche Installer (CartoucheWithoutInstaller, decision 183): for the
+    // IPA for an Apple ID, or for SideStore, the IPA for the player's own
+    // certificate, step by step; for either, what to do without a .p12.
+    static var withoutInstallerOtherIPA: String {
+        #if os(iOS)
+        if CartoucheImportedSigning.mode == .sideStore { return withoutInstallerOtherIPASideStore }
+        #endif
+        return s("start.otherIPA", "Your signing app signed the IPA of Cartouche made for an Apple ID, which cannot sign in here. With the same certificate:")
+    }
+    static var withoutInstallerOtherIPASideStore: String { s("start.otherIPA.sideStore", "The IPA of Cartouche made for SideStore was installed without the app group its sign-in needs. With a signing app and your certificate:") }
+    static func withoutInstallerDownload(_ version: String) -> String { f("start.otherIPA.download", "Download Cartouche-%@-Own-Certificate.ipa.", version) }
+    static var withoutInstallerSign: String { s("start.otherIPA.sign", "Sign it in your signing app, then install it over this one.") }
+    static var withoutInstallerImport: String { s("start.otherIPA.import", "Open Cartouche again and import that certificate’s .p12, with its password.") }
+    static var withoutInstallerNoP12: String { s("start.noP12", "I have no .p12 file") }
+    static var withoutInstallerNoP12How: String { s("start.noP12.how", "The .p12 is your certificate’s file, which you added to your signing app with its password. If your signing app signed with a certificate of its own, you have none, and Cartouche cannot sign your games without one: install Cartouche with the Cartouche Installer instead, on a Mac or a Windows PC, with an Apple ID, a free one too.") }
+    static var withoutInstallerGetInstaller: String { s("start.getInstaller", "Get the Cartouche Installer") }
     static var setupBannerSignedElsewhere: String { s("setup.banner.signedElsewhere", "This IPA cannot sign in with an Apple ID.") }
 }

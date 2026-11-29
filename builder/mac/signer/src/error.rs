@@ -41,6 +41,10 @@ pub enum Kind {
     NoCartouche,
     /// Cartouche on the iPhone is another Apple Account's.
     OtherTeam,
+    /// Cartouche on the iPhone does not say which Apple Account installed
+    /// it: no team in its identifier, and no profile on the iPhone that
+    /// runs it.
+    TeamUnknown,
     /// The certificate Cartouche was signed with is gone from the account:
     /// a new profile would not open it. Only an install over it does.
     CertificateGone,
@@ -78,6 +82,7 @@ impl Kind {
             Kind::IphoneRefused => "iphone-refused",
             Kind::NoCartouche => "no-cartouche",
             Kind::OtherTeam => "other-team",
+            Kind::TeamUnknown => "team-unknown",
             Kind::CertificateGone => "certificate-gone",
             Kind::NoAppIds => "no-app-ids",
             Kind::NoCertificateLeft => "no-certificate-left",

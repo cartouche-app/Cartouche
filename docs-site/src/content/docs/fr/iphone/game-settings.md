@@ -37,6 +37,8 @@ Un jeu parle la langue de votre iPhone quand il l'a. Avant chaque lancement, Car
 
 Une langue que vous choisissez reste celle du jeu jusqu'à ce que vous choisissiez de nouveau **Langue de l'iPhone**, ou **Revenir aux réglages testés**.
 
+Un jeu dont les données de contrôle ne listent aucune langue, comme souvent un jeu Switch 2 empaqueté en NUP, propose les langues que ses propres fichiers listent, que Cartouche lit dans le jeu installé, sur l'iPhone et sur le Mac. C'est seulement quand ces fichiers n'en listent aucune non plus que le réglage propose toutes les langues que nxnative connaît, avec une note : certaines peuvent manquer au jeu.
+
 ## Les sauvegardes dans le nuage
 
 Les sauvegardes dans le nuage de nxnative, par un dossier d'iCloud Drive, sont dans la section **Sauvegardes**. Cartouche garde déjà vos sauvegardes à jour tout seul, avec le dossier des sauvegardes de votre [stockage](/fr/iphone/saves/) : l'un des deux suffit.

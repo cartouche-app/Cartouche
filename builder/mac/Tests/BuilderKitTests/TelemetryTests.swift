@@ -36,7 +36,10 @@ final class TelemetryTests: XCTestCase {
         let batch: [String: TelemetryValue] = ["built": .count(1), "failed": .count(1), "fallback": .flag(true), "games": .count(3), "jobs": .count(1),
                                                "minutes": .number(112.5), "nxnative": .text(head), "scheduled": .flag(true),
                                                "skipped": .count(1), "state": .text("done"), "stopped": .count(0)]
-        let engineError: [String: TelemetryValue] = ["background": .flag(true), "kind": .text("engine"), "origin": .text("check")]
+        let engineError: [String: TelemetryValue] = ["background": .flag(true), "exception": .text("EngineError"), "git": .text("fetch"),
+                                                     "gitEnded": .text("failed"), "gitExit": .count(128), "gitReason": .text("dns"),
+                                                     "gitSeconds": .number(1), "kind": .text("engine"), "origin": .text("check"),
+                                                     "where": .text("engine.git")]
         let error: [String: TelemetryValue] = ["background": .flag(false), "error": .text("NSCocoaErrorDomain 640 < NSPOSIXErrorDomain 28"),
                                                "origin": .text("clean")]
         let updated: [String: TelemetryValue] = ["from": .text("0.2.0"), "to": .text("0.2.1")]

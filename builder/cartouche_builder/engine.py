@@ -14,6 +14,7 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -27,8 +28,62 @@ FRONT_ENDS = re.compile(r"^Front-ends:\s*(break|interface|new)\s*:\s*(.+)$", re.
 COMMIT_IN_PLIST = re.compile(r"^([0-9a-fA-F]{7,40})(\+dirty)?$")
 
 
+# The git commands the builder runs: the only words of a command the
+# measurements send (failure.py), any other being "other".
+GIT_COMMANDS = frozenset({"clone", "fetch", "checkout", "log", "rev-parse", "rev-list", "remote", "show", "merge-base"})
+# Why git failed, as one word, from what it said (in English: LC_ALL=C),
+# never its words, which name the checkout's path, the remote and commits
+# (docs/privacy.md): the first that matches, in this order. A lazy fetch of
+# the partial clone that fails ends on "could not fetch ... from promisor
+# remote", after the network's own words, which come first.
+GIT_REASONS = (
+    ("lock", re.compile(r"\.lock'?: File exists|Unable to create '[^'\n]*\.lock'|cannot lock ref|another git process seems to be running", re.IGNORECASE)),
+    ("disk", re.compile(r"No space left on device|Disk quota exceeded", re.IGNORECASE)),
+    ("io", re.compile(r"Input/output error", re.IGNORECASE)),
+    ("memory", re.compile(r"Out of memory|Cannot allocate memory|mmap failed", re.IGNORECASE)),
+    ("limited", re.compile(r"returned error: 429|HTTP 429|rate limit", re.IGNORECASE)),
+    ("server", re.compile(r"returned error: 5\d\d|HTTP 5\d\d|Internal Server Error|Service Unavailable|Bad Gateway|Gateway Time-?out", re.IGNORECASE)),
+    ("refused", re.compile(r"returned error: 4(?:0[0-9]|1[0-9])|Authentication failed|could not read Username|terminal prompts disabled|Repository not found", re.IGNORECASE)),
+    ("dns", re.compile(r"Could not resolve host|nodename nor servname|Name or service not known|Temporary failure in name resolution", re.IGNORECASE)),
+    ("connect", re.compile(r"Failed to connect|Couldn't connect to server|Connection refused|Network is unreachable|No route to host", re.IGNORECASE)),
+    ("transfer", re.compile(
+        r"RPC failed|early EOF|remote end hung up|unexpected disconnect|transfer closed|SSL_read|SSL_ERROR|SSL routines|Connection reset"
+        r"|HTTP/2 stream|stream was not closed|timed out|Timeout was reached|index-pack failed|fetch-pack: invalid|unable to access",
+        re.IGNORECASE)),
+    ("promisor", re.compile(r"promisor remote", re.IGNORECASE)),
+    ("worktree", re.compile(r"would be overwritten|untracked working tree files|would lose untracked files|Updating the following directories", re.IGNORECASE)),
+    ("revision", re.compile(r"bad revision|unknown revision|ambiguous argument|not a valid object name|invalid reference|is not a commit|fatal: bad object", re.IGNORECASE)),
+    ("corrupt", re.compile(
+        r"corrupt|bad tree object|unable to read|missing (?:blob|tree|commit)|packfile .* cannot be accessed|index file smaller than expected"
+        r"|bad signature|not a git repository|unknown index entry format",
+        re.IGNORECASE)),
+    ("permission", re.compile(r"Permission denied|Operation not permitted|Read-only file system", re.IGNORECASE)),
+)
+
+
+def git_reason(said: str) -> str:
+    """Why git failed, by what it said: a word of GIT_REASONS, else "other"."""
+    for reason, pattern in GIT_REASONS:
+        if pattern.search(said or ""):
+            return reason
+    return "other"
+
+
 class EngineError(Exception):
-    pass
+    """An error of nxnative's checkout. For a git command that did not end
+    well, what the measurements may say of it (failure.py): the command
+    (GIT_COMMANDS), how it ended ("timeout", its time up; "failed", its
+    exit status not 0; "missing", no git), its exit status, why, as a word
+    of GIT_REASONS, and how many seconds it ran. Never what git said."""
+
+    def __init__(self, message: str = "", *, git: str | None = None, ended: str | None = None, exit: int | None = None,
+                 reason: str | None = None, seconds: float | None = None):
+        super().__init__(message)
+        self.git = git
+        self.ended = ended
+        self.exit = exit
+        self.reason = reason
+        self.seconds = seconds
 
 
 @dataclass
@@ -72,6 +127,12 @@ class Engine:
 
     def git(self, *args: str, timeout: float = 600, check: bool = True, cwd: Path | None = None) -> str:
         env = dict(os.environ, GIT_TERMINAL_PROMPT="0", LC_ALL="C")
+        command = args[0] if args and args[0] in GIT_COMMANDS else "other"
+        started = time.monotonic()
+
+        def ran() -> float:
+            return round(time.monotonic() - started, 1)
+
         try:
             done = subprocess.run(
                 ["git", *args],
@@ -84,12 +145,13 @@ class Engine:
                 env=env,
             )
         except FileNotFoundError as error:
-            raise EngineError(t("engine.no_git")) from error
+            raise EngineError(t("engine.no_git"), git=command, ended="missing") from error
         except subprocess.TimeoutExpired as error:
-            raise EngineError(t("engine.git_timeout", command=" ".join(args[:2]))) from error
+            raise EngineError(t("engine.git_timeout", command=" ".join(args[:2])), git=command, ended="timeout", seconds=ran()) from error
         if check and done.returncode != 0:
             message = (done.stderr.strip() or done.stdout.strip()).splitlines()
-            raise EngineError(t("engine.git_failed", command=" ".join(args[:2]), error=message[-1] if message else done.returncode))
+            raise EngineError(t("engine.git_failed", command=" ".join(args[:2]), error=message[-1] if message else done.returncode),
+                              git=command, ended="failed", exit=done.returncode, reason=git_reason(done.stderr or done.stdout), seconds=ran())
         return done.stdout
 
     @property

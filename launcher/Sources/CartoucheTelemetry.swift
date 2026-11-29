@@ -250,6 +250,8 @@ final class CartoucheTelemetry: ObservableObject {
             launch.clear()
         }
         save()
+        // The games' own sending of their shader lists follows.
+        CartoucheGameActions.shared.followMeasures()
     }
 
     /// Has the server delete every report of this copy of Cartouche, which

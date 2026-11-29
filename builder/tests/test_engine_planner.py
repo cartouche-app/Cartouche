@@ -1,11 +1,14 @@
 import plistlib
 import shutil
+import subprocess
 import time
 import unittest
+from unittest import mock
 
 from cartouche_builder import config as configs
 from cartouche_builder import library, macapps
-from cartouche_builder.engine import Engine
+from cartouche_builder import failure
+from cartouche_builder.engine import GIT_REASONS, Engine, EngineError, git_reason
 from cartouche_builder.paths import Paths
 from cartouche_builder.planner import plan
 from cartouche_builder.state import Build, MacBuild, Store, attempt_now
@@ -39,6 +42,63 @@ class EngineTests(Home):
         self.assertIsNone(self.engine.resolve("0123456789ab"))
         self.assertTrue(self.engine.is_ancestor(first, second))
         self.assertFalse(self.engine.is_ancestor(second, first))
+
+
+    def test_a_git_command_out_of_time(self):
+        self.engine.update()
+        with mock.patch("subprocess.run", side_effect=subprocess.TimeoutExpired(["git", "fetch"], 600)):
+            with self.assertRaises(EngineError) as raised:
+                self.engine.git("fetch", "--prune", "origin")
+        error = raised.exception
+        self.assertEqual((error.git, error.ended, error.exit, error.reason), ("fetch", "timeout", None, None))
+        self.assertEqual(failure.describe(error) | {"where": None}, {"exception": "EngineError", "where": None, "git": "fetch", "git_ended": "timeout",
+                                                                      "git_seconds": error.seconds})
+
+    def test_a_git_command_that_fails_says_why_in_a_word(self):
+        self.engine.update()
+        with self.assertRaises(EngineError) as raised:
+            self.engine.git("log", "-1", "0123456789abcdef0123456789abcdef01234567")
+        error = raised.exception
+        self.assertEqual((error.git, error.ended, error.exit, error.reason), ("log", "failed", 128, "revision"))
+        # A command the builder does not run is never named.
+        with self.assertRaises(EngineError) as raised:
+            self.engine.git("frobnicate")
+        self.assertEqual((raised.exception.git, raised.exception.ended), ("other", "failed"))
+        with mock.patch("subprocess.run", side_effect=FileNotFoundError("git")):
+            with self.assertRaises(EngineError) as raised:
+                self.engine.git("fetch")
+        self.assertEqual((raised.exception.git, raised.exception.ended), ("fetch", "missing"))
+
+    def test_why_git_failed_as_a_word(self):
+        """What git says (LC_ALL=C) of the failures a Mac may meet, each as
+        one word: never its words, which name the path and the remote."""
+        said = {
+            "lock": "fatal: Unable to create '/Users/player/Library/Application Support/Cartouche Builder/nxnative/.git/index.lock': File exists.\n\n"
+                    "Another git process seems to be running in this repository",
+            "dns": "fatal: unable to access 'https://github.com/seedds/nxnative.git/': Could not resolve host: github.com",
+            "connect": "fatal: unable to access 'https://github.com/seedds/nxnative.git/': Failed to connect to github.com port 443 after 75004 ms: Couldn't connect to server",
+            "transfer": "error: RPC failed; curl 92 HTTP/2 stream 5 was not closed cleanly: CANCEL (err 8)\nerror: 4096 bytes of body are still expected\n"
+                        "fetch-pack: unexpected disconnect while reading sideband packet\nfatal: early EOF\nfatal: fetch-pack: invalid index-pack output",
+            "server": "error: RPC failed; HTTP 500 curl 22 The requested URL returned error: 500\nfatal: the remote end hung up unexpectedly",
+            "limited": "fatal: unable to access 'https://github.com/seedds/nxnative.git/': The requested URL returned error: 429",
+            "refused": "remote: Repository not found.\nfatal: repository 'https://github.com/someone/nxnative.git/' not found",
+            "promisor": "fatal: could not fetch 4b825dc642cb6eb9a060e54bf8d69288fbee4904 from promisor remote",
+            "disk": "error: unable to write file dm/games/0100152000022000/pso_manifest.tsv: No space left on device",
+            "worktree": "error: The following untracked working tree files would be overwritten by checkout:\n\tdm/x\nPlease move or remove them",
+            "revision": "fatal: bad revision '0123456789ab..4b825dc642cb'",
+            "corrupt": "error: object file .git/objects/4b/825dc6 is empty\nfatal: loose object 4b825dc642cb6eb9a060e54bf8d69288fbee4904 is corrupt",
+            "permission": "error: unable to unlink old 'dm/x' (Permission denied)",
+            "io": "fatal: unable to read tree 4b825dc6: Input/output error",
+            "other": "fatal: something git never said before",
+        }
+        for reason, text in said.items():
+            self.assertEqual(git_reason(text), reason, text)
+        self.assertEqual(git_reason(""), "other")
+        # The lazy fetch of a partial clone says the network's words first.
+        self.assertEqual(git_reason("fatal: unable to access 'https://github.com/x/': Could not resolve host: github.com\n"
+                                    "fatal: could not fetch 4b825dc6 from promisor remote"), "dns")
+        for reason, _ in GIT_REASONS:
+            self.assertEqual(failure.name(reason), reason)
 
 
 class PlanHome(Home):

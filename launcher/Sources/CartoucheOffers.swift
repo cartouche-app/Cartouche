@@ -21,6 +21,13 @@
 //  takes it up or takes it off, and the kind of storage they then chose
 //  are measured, never a folder's name or an address.
 //
+//  A copy that a signing app signed, without the Cartouche Installer, says
+//  in its first step what to do with what the player has, the certificate
+//  the signing app signed with or none (decision 183,
+//  CartoucheWithoutInstaller.swift): when the step first shows, and each
+//  of its buttons, are measured, never a file, a certificate nor a
+//  password.
+//
 
 import Foundation
 
@@ -46,10 +53,25 @@ enum CartoucheOffer: String, CaseIterable, Sendable {
     case savesBanner
     /// Its ×, which takes it off the home for good.
     case savesHidden
+    /// Signed on the iPhone by a signing app, from the IPA for the
+    /// player's own certificate, the first step's Import signing
+    /// certificate: the import's screen (decision 183).
+    case importCertificate
+    /// The IPA for an Apple ID that a signing app signed, the first step's
+    /// Download Cartouche <version>: the IPA for the player's own
+    /// certificate, to sign with the same certificate.
+    case ownCertificateIPA
+    /// Either one's I have no .p12 file: what to do without one.
+    case noP12
+    /// Then Get the Cartouche Installer: the Install section of
+    /// Cartouche's site.
+    case getInstaller
 
     /// Where the player tapped it.
     enum Place: String, CaseIterable, Sendable {
         case home, sheet, guide
+        /// System › Setup.
+        case setup
     }
 
     static let event = "offer.tapped"
