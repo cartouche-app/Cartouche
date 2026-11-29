@@ -8,8 +8,8 @@
 //  how many. Its page: what the album is, Save all to Photos, Share all
 //  and, on the Mac, Show in Finder, then every picture, the newest first,
 //  each with Save to Photos, Share and Delete when touched and held. A
-//  picture opens over the page, large, the others beside it, with the same
-//  three buttons. Save to Photos asks iOS to add them to the library only
+//  picture opens over the page, large, the others beside it, with Save to
+//  Photos across the screen, then Share and Delete. Save to Photos asks iOS to add them to the library only
 //  (NSPhotoLibraryAddUsageDescription, app/scripts/package.sh): Cartouche
 //  never reads Photos. The same pages in the console on the Mac, its words
 //  of a Mac (builder/mac/console/strings.json), where macOS asks the same
@@ -122,6 +122,9 @@ struct CartoucheAlbumView: View {
     @State private var working = false
     @State private var outcome: CartoucheAlbumOutcome?
     @State private var deleting: CartoucheAlbumPicture?
+    /// The picture opened over the page, by its name: a button rather than
+    /// a link in the grid, which a list would give a chevron each.
+    @State private var opened: String?
 
     // Written out: the private state above would make the synthesized
     // initializer private.
@@ -167,8 +170,8 @@ struct CartoucheAlbumView: View {
             Section {
                 LazyVGrid(columns: Self.columns, spacing: 8) {
                     ForEach(album.pictures) { picture in
-                        NavigationLink {
-                            CartoucheAlbumPictureView(game: game, album: album, shown: picture.id)
+                        Button {
+                            opened = picture.id
                         } label: {
                             CartoucheAlbumThumbnail(picture: picture)
                         }
@@ -200,6 +203,9 @@ struct CartoucheAlbumView: View {
         #else
         .cartoucheConsolePage(CartoucheText.albumTitle)
         #endif
+        .navigationDestination(item: $opened) { shown in
+            CartoucheAlbumPictureView(game: game, album: album, shown: shown)
+        }
         .overlay {
             if working {
                 CartoucheAlbumWorking()
@@ -322,17 +328,11 @@ struct CartoucheAlbumPictureView: View {
         #endif
     }
 
+    /// Save to Photos across the screen, then the way to the picture
+    /// before, Share, Delete and the way to the next: a row of five with
+    /// their names was too wide for an iPhone.
     private func actions(_ picture: CartoucheAlbumPicture) -> some View {
-        HStack(spacing: 10) {
-            Button {
-                step(by: -1)
-            } label: {
-                Label(CartoucheText.albumPrevious, systemImage: "chevron.left")
-                    .labelStyle(.iconOnly)
-            }
-            .disabled((index ?? 0) == 0)
-            .keyboardShortcut(.leftArrow, modifiers: [])
-            Spacer(minLength: 0)
+        VStack(spacing: 10) {
             Button {
                 Task {
                     working = true
@@ -341,34 +341,48 @@ struct CartoucheAlbumPictureView: View {
                 }
             } label: {
                 Label(CartoucheText.albumSave, systemImage: "square.and.arrow.down")
+                    .frame(maxWidth: .infinity)
             }
+            .buttonStyle(.borderedProminent)
             .disabled(working)
-            ShareLink(item: picture.url) {
-                Label(CartoucheText.albumShare, systemImage: "square.and.arrow.up")
+            HStack(spacing: 10) {
+                Button {
+                    step(by: -1)
+                } label: {
+                    Label(CartoucheText.albumPrevious, systemImage: "chevron.left")
+                        .labelStyle(.iconOnly)
+                }
+                .disabled((index ?? 0) == 0)
+                .keyboardShortcut(.leftArrow, modifiers: [])
+                Spacer(minLength: 0)
+                ShareLink(item: picture.url) {
+                    Label(CartoucheText.albumShare, systemImage: "square.and.arrow.up")
+                }
+                #if os(macOS)
+                Button {
+                    CartoucheAlbumFinder.show(picture.url)
+                } label: {
+                    Label(CartoucheText.albumShowInFinder, systemImage: "folder")
+                        .labelStyle(.iconOnly)
+                }
+                #endif
+                Button(role: .destructive) {
+                    deleting = picture
+                } label: {
+                    Label(CartoucheText.albumDelete, systemImage: "trash")
+                        .labelStyle(.iconOnly)
+                }
+                Spacer(minLength: 0)
+                Button {
+                    step(by: 1)
+                } label: {
+                    Label(CartoucheText.albumNext, systemImage: "chevron.right")
+                        .labelStyle(.iconOnly)
+                }
+                .disabled((index ?? 0) >= album.pictures.count - 1)
+                .keyboardShortcut(.rightArrow, modifiers: [])
             }
-            #if os(macOS)
-            Button {
-                CartoucheAlbumFinder.show(picture.url)
-            } label: {
-                Label(CartoucheText.albumShowInFinder, systemImage: "folder")
-                    .labelStyle(.iconOnly)
-            }
-            #endif
-            Button(role: .destructive) {
-                deleting = picture
-            } label: {
-                Label(CartoucheText.albumDelete, systemImage: "trash")
-                    .labelStyle(.iconOnly)
-            }
-            Spacer(minLength: 0)
-            Button {
-                step(by: 1)
-            } label: {
-                Label(CartoucheText.albumNext, systemImage: "chevron.right")
-                    .labelStyle(.iconOnly)
-            }
-            .disabled((index ?? 0) >= album.pictures.count - 1)
-            .keyboardShortcut(.rightArrow, modifiers: [])
+            .lineLimit(1)
         }
         .buttonStyle(.bordered)
         .controlSize(.large)
