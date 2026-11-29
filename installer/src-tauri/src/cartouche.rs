@@ -256,11 +256,40 @@ fn is_cartouche(bundle_id: &str) -> bool {
             .is_some_and(|team| !team.is_empty() && team.chars().all(|c| c.is_ascii_alphanumeric()))
 }
 
-/// Cartouche as the iPhone lists it, if it is installed.
-pub async fn find_installed(
+/// Whether an installed app is Cartouche: by its identifier (`is_cartouche`),
+/// or, under the identifier of the one app a player's profile is made for,
+/// by the identifier its Info.plist keeps for Cartouche's source
+/// (CartoucheBundleIdentifier, app/scripts/package.sh), which the iPhone
+/// lists with the rest of it.
+fn is_cartouche_app(bundle_id: &str, app: &plist::Value) -> bool {
+    is_cartouche(bundle_id)
+        || app
+            .as_dictionary()
+            .and_then(|d| d.get("CartoucheBundleIdentifier"))
+            .and_then(plist::Value::as_string)
+            == Some(BUNDLE_ID)
+}
+
+/// The name an installed app shows on the Home Screen.
+fn app_name(bundle_id: &str, app: &plist::Value) -> String {
+    let info = app.as_dictionary();
+    ["CFBundleDisplayName", "CFBundleName"]
+        .iter()
+        .find_map(|key| {
+            info.and_then(|d| d.get(*key))
+                .and_then(plist::Value::as_string)
+                .filter(|name| !name.trim().is_empty())
+        })
+        .unwrap_or(bundle_id)
+        .to_string()
+}
+
+/// The apps the player installed on the iPhone, by identifier, each with
+/// what the iPhone lists of it.
+async fn user_apps(
     env: &Environment,
     device: &DeviceInfo,
-) -> Result<Option<InstalledCartouche>, AppError> {
+) -> Result<std::collections::HashMap<String, plist::Value>, AppError> {
     let provider = get_provider(env, device).await?;
     let mut installation_proxy = InstallationProxyClient::connect(&provider)
         .await
@@ -270,16 +299,33 @@ pub async fn find_installed(
                 e.to_string(),
             )
         })?;
-    let apps = installation_proxy
+    installation_proxy
         .get_apps(Some("User"), None)
         .await
         .map_err(|e| {
             AppError::DeviceComsWithMessage("Failed to get installed apps".into(), e.to_string())
-        })?;
+        })
+}
+
+/// Cartouche as the iPhone lists it, if it is installed.
+pub async fn find_installed(
+    env: &Environment,
+    device: &DeviceInfo,
+) -> Result<Option<InstalledCartouche>, AppError> {
+    find_installed_where(env, device, is_cartouche_app).await
+}
+
+/// The newest Cartouche on the iPhone of the apps `is_it` takes for it.
+async fn find_installed_where(
+    env: &Environment,
+    device: &DeviceInfo,
+    is_it: fn(&str, &plist::Value) -> bool,
+) -> Result<Option<InstalledCartouche>, AppError> {
+    let apps = user_apps(env, device).await?;
     // More than one when two Apple IDs installed it: the iPhone runs either.
     let mut found: Vec<InstalledCartouche> = apps
         .into_iter()
-        .filter(|(bundle_id, _)| is_cartouche(bundle_id))
+        .filter(|(bundle_id, app)| is_it(bundle_id, app))
         .map(|(bundle_id, app)| InstalledCartouche {
             version: app
                 .as_dictionary()
@@ -315,9 +361,14 @@ async fn place_pairing(
     device_state: &State<'_, DeviceInfoMutex>,
 ) -> Result<(), AppError> {
     let device = selected_device(device_state)?;
-    let installed = find_installed(env, &device.info).await?.ok_or_else(|| {
-        AppError::CartoucheMissing("The iPhone does not list Cartouche among its apps".into())
-    })?;
+    // An Apple ID installs Cartouche under its own identifier: never the
+    // copy a player's profile signed under another app's (no pairing file
+    // renews it).
+    let installed = find_installed_where(env, &device.info, |bundle_id, _| is_cartouche(bundle_id))
+        .await?
+        .ok_or_else(|| {
+            AppError::CartoucheMissing("The iPhone does not list Cartouche among its apps".into())
+        })?;
     info!("Placing the pairing file in {}", installed.bundle_id);
     let provider = get_provider(env, &device.info).await?;
     place_file(device.pairing, &provider, installed.bundle_id, PAIRING_PATH.into()).await
@@ -399,6 +450,17 @@ pub async fn install_cartouche_operation<R: Runtime>(
         let signed = tokio::task::spawn_blocking(move || signing.sign(&signing_path, &udid)).await;
         if downloaded { let _ = tokio::fs::remove_file(&path).await; }
         let signed = op.fail_if_err("install", signed.map_err(|_| AppError::Misc("Local signing stopped unexpectedly.".into())).and_then(|result| result))?;
+        if signed.bundle_id != BUNDLE_ID {
+            // Under the one app the profile is made for, Cartouche would
+            // take the place of that app if the iPhone has it: iOS keeps
+            // one app per identifier, and its data goes with it.
+            let apps = op.fail_if_err("install", user_apps(&env, &device.info).await)?;
+            if let Some(app) = apps.get(&signed.bundle_id).filter(|app| !is_cartouche_app(&signed.bundle_id, app)) {
+                let name = app_name(&signed.bundle_id, app);
+                return op.fail("install", AppError::ProfileAppInstalled(signed.bundle_id.clone(), name));
+            }
+            info!("Installing Cartouche as {}, the App ID of the profile", signed.bundle_id);
+        }
         let provider = op.fail_if_err("install", get_provider(&env, &device.info).await)?;
         let progress = op.progress_reporter("install");
         // Keep the private temporary workspace alive until upload completes.
@@ -406,7 +468,7 @@ pub async fn install_cartouche_operation<R: Runtime>(
         op.fail_if_err("install", installed.map_err(AppError::from))?;
         progress(1.0).await;
         op.move_on("install", "pairing")?;
-        op.fail_if_err("pairing", place_file(signed.handoff, &provider, BUNDLE_ID.into(), HANDOFF_FILE.into()).await)?;
+        op.fail_if_err("pairing", place_file(signed.handoff, &provider, signed.bundle_id.clone(), HANDOFF_FILE.into()).await)?;
         drop(signed.workspace);
         op.complete("pairing")?;
         return Ok(());
@@ -533,6 +595,27 @@ mod tests {
         assert!(!is_cartouche("io.github.clabeuhtegrite.cartouchex"));
         assert!(!is_cartouche("io.github.clabeuhtegrite.cartouche."));
         assert!(!is_cartouche("com.kdt.livecontainer"));
+    }
+
+    #[test]
+    fn knows_cartouche_under_the_identifier_of_a_players_profile() {
+        let listed = |keys: &[(&str, &str)]| {
+            let mut info = plist::Dictionary::new();
+            for (key, value) in keys {
+                info.insert((*key).into(), (*value).into());
+            }
+            plist::Value::Dictionary(info)
+        };
+        let cartouche = listed(&[("CFBundleName", "Cartouche"), ("CartoucheBundleIdentifier", BUNDLE_ID)]);
+        assert!(is_cartouche_app("app.walnut8211.radish6181", &cartouche));
+        assert!(is_cartouche_app(BUNDLE_ID, &listed(&[])));
+        let other = listed(&[("CFBundleDisplayName", "Signer"), ("CFBundleName", "SignerApp")]);
+        assert!(!is_cartouche_app("app.walnut8211.radish6181", &other));
+        assert!(!is_cartouche_app("app.walnut8211.radish6181", &listed(&[("CartoucheBundleIdentifier", "com.example")])));
+        // The name it shows on the Home Screen, else its identifier.
+        assert_eq!(app_name("app.walnut8211.radish6181", &other), "Signer");
+        assert_eq!(app_name("com.example.game", &listed(&[("CFBundleName", "Game")])), "Game");
+        assert_eq!(app_name("com.example.game", &listed(&[("CFBundleDisplayName", " ")])), "com.example.game");
     }
 
     #[test]

@@ -44,17 +44,76 @@ pub struct ImportedSigning {
 pub struct SigningProfileSummary {
     increased_memory_limit: bool,
     sha256: String,
-    /// The app the profile is for, when it is not Cartouche.
+    /// The apps the profile is for, when Cartouche can take none of their
+    /// identifiers: a wildcard of other apps.
     other_app: Option<String>,
+    /// The identifier Cartouche is installed under in place of its own,
+    /// when the profile is made for one other app alone.
+    installs_as: Option<String>,
 }
 
-/// The app a profile is for, when it is not Cartouche: its App ID, fixed
-/// or wildcard, does not cover Cartouche's identifier, and iOS installs an
-/// app only under an App ID its profile covers.
-fn other_app(entitlements: &Dictionary) -> Option<String> {
+/// Whether `id` can be an app's bundle identifier: letters, digits,
+/// hyphens and dots, as Apple allows in an App ID.
+fn is_bundle_identifier(id: &str) -> bool {
+    !id.is_empty()
+        && !id.starts_with('.')
+        && !id.ends_with('.')
+        && !id.contains("..")
+        && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.')
+}
+
+/// The identifier Cartouche is installed under with a profile whose
+/// entitlements are `entitlements`. Its own when the profile's App ID
+/// covers it: a wildcard of the team's apps, or Cartouche's own App ID.
+/// Else the one app a fixed App ID is made for: iOS installs an app only
+/// under an App ID its profile covers, so Cartouche takes that identifier,
+/// as signing apps do (decision 188). None for a wildcard of other apps,
+/// which leaves Cartouche no identifier to take.
+fn bundle_for(entitlements: &Dictionary) -> Option<String> {
     let pattern = entitlements.get("application-identifier")?.as_string()?;
     let (prefix, app) = pattern.split_once('.')?;
-    (!identifier_matches(pattern, &format!("{prefix}.{BUNDLE_ID}"))).then(|| app.to_string())
+    if identifier_matches(pattern, &format!("{prefix}.{BUNDLE_ID}")) {
+        Some(BUNDLE_ID.to_string())
+    } else if !app.contains('*') && is_bundle_identifier(app) {
+        Some(app.to_string())
+    } else {
+        None
+    }
+}
+
+/// The apps a profile is for, when Cartouche can take none of their
+/// identifiers (`bundle_for`).
+fn other_app(entitlements: &Dictionary) -> Option<String> {
+    let pattern = entitlements.get("application-identifier")?.as_string()?;
+    let (_, app) = pattern.split_once('.')?;
+    bundle_for(entitlements).is_none().then(|| app.to_string())
+}
+
+/// The identifier Cartouche takes in place of its own, with a profile made
+/// for one other app alone.
+fn installs_as(entitlements: &Dictionary) -> Option<String> {
+    bundle_for(entitlements).filter(|bundle| bundle != BUNDLE_ID)
+}
+
+/// Gives Cartouche's Info.plist the identifier `bundle` in place of its own,
+/// with the background tasks iOS permits it under that identifier
+/// (CartoucheContinuedWork.swift reads them under the one it runs as).
+/// CartoucheBundleIdentifier keeps Cartouche's own: its source names it by
+/// it, and the installer finds it by it on the iPhone.
+fn install_as(info: &mut Dictionary, bundle: &str) {
+    info.insert("CFBundleIdentifier".into(), bundle.into());
+    if let Some(Value::Array(tasks)) = info.get_mut("BGTaskSchedulerPermittedIdentifiers") {
+        for task in tasks.iter_mut() {
+            let renamed = task
+                .as_string()
+                .and_then(|id| id.strip_prefix(BUNDLE_ID))
+                .filter(|rest| rest.starts_with('.'))
+                .map(|rest| format!("{bundle}{rest}"));
+            if let Some(renamed) = renamed {
+                *task = renamed.into();
+            }
+        }
+    }
 }
 
 fn has_increased_memory_limit(entitlements: &Dictionary) -> bool {
@@ -86,6 +145,7 @@ pub fn inspect_signing_profile(profile_path: PathBuf) -> Result<SigningProfileSu
         increased_memory_limit: has_increased_memory_limit(profile.entitlements()),
         sha256: profile_digest(&data),
         other_app: other_app(profile.entitlements()),
+        installs_as: installs_as(profile.entitlements()),
     })
 }
 
@@ -117,6 +177,9 @@ pub struct SignedImport {
     pub workspace: tempfile::TempDir,
     pub app_path: PathBuf,
     pub handoff: Vec<u8>,
+    /// The identifier Cartouche was signed under: its own, or the one app
+    /// the profile is made for.
+    pub bundle_id: String,
 }
 
 fn invalid(message: impl Into<String>) -> AppError {
@@ -211,8 +274,9 @@ fn entitlements_for(
         }
         expanded
     } else {
-        // A fixed identifier is Cartouche's own here: sign() refuses the
-        // others first (other_app), which iOS would not install.
+        // A fixed identifier is the one Cartouche is signed under:
+        // Cartouche's own, or the one app the profile is made for, whose
+        // identifier sign() gives Cartouche (bundle_for).
         pattern.to_string()
     };
     if allowed
@@ -337,8 +401,10 @@ impl ImportedSigning {
         if let Some(app) = other_app(profile.entitlements()) {
             return Err(AppError::ProfileForAnotherApp(app));
         }
+        let bundle = bundle_for(profile.entitlements())
+            .ok_or_else(|| invalid("Invalid profile application identifier."))?;
         validate_game_keychain(profile.entitlements(), profile.team_id())?;
-        let entitlements = entitlements_for(profile.entitlements(), profile.team_id(), BUNDLE_ID)?;
+        let entitlements = entitlements_for(profile.entitlements(), profile.team_id(), &bundle)?;
         let workspace = tempfile::tempdir()
             .map_err(|_| invalid("Cannot create a private signing workspace."))?;
         let file =
@@ -376,6 +442,9 @@ impl ImportedSigning {
             }
         }
         info.insert("CartoucheImportedSigning".into(), true.into());
+        if bundle != BUNDLE_ID {
+            install_as(&mut info, &bundle);
+        }
         let mut handoff = Dictionary::new();
         handoff.insert("certificate".into(), Value::Data(p12));
         handoff.insert("password".into(), self.password.clone().into());
@@ -403,6 +472,7 @@ impl ImportedSigning {
             workspace,
             app_path,
             handoff,
+            bundle_id: bundle,
         })
     }
 }
@@ -571,18 +641,55 @@ mod tests {
     }
 
     #[test]
-    fn names_the_app_a_profile_is_for_when_it_is_not_cartouche() {
+    fn takes_the_identifier_of_the_one_app_a_profile_is_made_for() {
         let profile = |app_id: &str| {
             let mut entitlements = Dictionary::new();
             entitlements.insert("application-identifier".into(), app_id.into());
             entitlements
         };
-        assert_eq!(other_app(&profile("TEAM.*")), None);
-        assert_eq!(other_app(&profile(&format!("TEAM.{BUNDLE_ID}"))), None);
-        assert_eq!(other_app(&profile("TEAM.io.github.*")), None);
-        assert_eq!(other_app(&profile("TEAM.com.example.game")), Some("com.example.game".into()));
+        // Cartouche's own identifier, which the App ID covers.
+        for app_id in ["TEAM.*".to_string(), format!("TEAM.{BUNDLE_ID}"), "TEAM.io.github.*".into()] {
+            assert_eq!(bundle_for(&profile(&app_id)), Some(BUNDLE_ID.into()), "{app_id}");
+            assert_eq!(other_app(&profile(&app_id)), None, "{app_id}");
+            assert_eq!(installs_as(&profile(&app_id)), None, "{app_id}");
+        }
+        // The one app a fixed App ID is made for: Cartouche takes its
+        // identifier, as iOS installs an app under no other.
+        for app in ["app.walnut8211.radish6181", "com.example.game", &format!("{BUNDLE_ID}.extension")] {
+            let app_id = format!("TEAM.{app}");
+            assert_eq!(bundle_for(&profile(&app_id)), Some(app.into()), "{app_id}");
+            assert_eq!(installs_as(&profile(&app_id)), Some(app.into()), "{app_id}");
+            assert_eq!(other_app(&profile(&app_id)), None, "{app_id}");
+        }
+        // A wildcard of other apps leaves Cartouche no identifier to take.
+        assert_eq!(bundle_for(&profile("TEAM.com.example.*")), None);
         assert_eq!(other_app(&profile("TEAM.com.example.*")), Some("com.example.*".into()));
-        assert_eq!(other_app(&profile(&format!("TEAM.{BUNDLE_ID}.extension"))), Some(format!("{BUNDLE_ID}.extension")));
+        assert_eq!(installs_as(&profile("TEAM.com.example.*")), None);
+        // Nor does an App ID no app can have.
+        for app in ["com..game", "com.example.", "com.example/game"] {
+            assert_eq!(bundle_for(&profile(&format!("TEAM.{app}"))), None, "{app}");
+            assert_eq!(other_app(&profile(&format!("TEAM.{app}"))), Some(app.into()), "{app}");
+        }
+    }
+
+    #[test]
+    fn cartouche_under_another_identifier_keeps_its_own_for_its_source_and_its_tasks() {
+        let mut info = Dictionary::new();
+        info.insert("CFBundleIdentifier".into(), BUNDLE_ID.into());
+        info.insert("CartoucheBundleIdentifier".into(), BUNDLE_ID.into());
+        info.insert(
+            "BGTaskSchedulerPermittedIdentifiers".into(),
+            vec![Value::from(format!("{BUNDLE_ID}.transfer.*")), Value::from("com.example.other")].into(),
+        );
+        install_as(&mut info, "app.walnut8211.radish6181");
+        assert_eq!(info["CFBundleIdentifier"].as_string(), Some("app.walnut8211.radish6181"));
+        // Its source and the installer still know it by its own.
+        assert_eq!(info["CartoucheBundleIdentifier"].as_string(), Some(BUNDLE_ID));
+        // iOS runs a continued task only under the identifier the app has.
+        assert_eq!(
+            info["BGTaskSchedulerPermittedIdentifiers"],
+            Value::from(vec![Value::from("app.walnut8211.radish6181.transfer.*"), Value::from("com.example.other")])
+        );
     }
 
     #[test]

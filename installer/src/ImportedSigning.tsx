@@ -13,8 +13,12 @@ export type SigningProfileSummary = {
   profilePath: string;
   increasedMemoryLimit: boolean;
   sha256: string;
-  // The app the profile is for, when it is not Cartouche.
+  // The apps the profile is for, when Cartouche can take none of their
+  // identifiers: a wildcard of other apps.
   otherApp: string | null;
+  // The identifier Cartouche is installed under in place of its own, when
+  // the profile is made for one other app alone.
+  installsAs: string | null;
 };
 
 export function ImportedSigning({ value, onChange, summary, onProfileChecked }: {
@@ -60,6 +64,8 @@ export function ImportedSigning({ value, onChange, summary, onProfileChecked }: 
     {profileError && <p role="alert" className="signing-alert">{t("signing.profile_invalid")}</p>}
     {summary?.profilePath === value.profilePath && summary.otherApp &&
       <p role="alert" className="signing-alert">{t("signing.profile_other_app", { app: summary.otherApp })}</p>}
+    {summary?.profilePath === value.profilePath && summary.installsAs &&
+      <p role="status" className="signing-note">{t("signing.profile_installs_as", { app: summary.installsAs })}</p>}
     {summary?.profilePath === value.profilePath && !summary.otherApp && !summary.increasedMemoryLimit &&
       <p role="alert" className="signing-alert warning">{t("signing.no_memory_limit")}</p>}
     <label className="signing-password">

@@ -52,7 +52,12 @@ fn last_failure(h: &Harness) -> (String, Value) {
 /// its Documents, opened with the key of its signed Info.plist, as
 /// Cartouche opens it (launcher/Sources/CartoucheSigningMaterial.swift).
 fn handoff(h: &Harness) -> Option<plist::Dictionary> {
-    let app = h.iphone.app(BUNDLE_ID)?;
+    handoff_in(h, BUNDLE_ID)
+}
+
+/// The same, in Cartouche installed as `bundle_id`.
+fn handoff_in(h: &Harness, bundle_id: &str) -> Option<plist::Dictionary> {
+    let app = h.iphone.app(bundle_id)?;
     let sealed = h.iphone.container_file(&app.bundle_id, HANDOFF)?;
     let key = app.info.get("CartoucheSigningHandoffKey")?.as_data()?.to_vec();
     let cipher = Aes256Gcm::new_from_slice(&key).expect("a 256-bit key");
@@ -351,28 +356,139 @@ fn installs_with_an_enterprise_profile_or_one_made_for_cartouche_alone() {
 }
 
 #[test]
-fn says_a_profile_is_for_another_app_as_soon_as_it_is_chosen() {
+fn says_a_profile_is_for_other_apps_as_soon_as_it_is_chosen() {
     let h = Harness::new();
     let version = h.publish_cartouche();
     h.select_device().unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
-    // The App ID of another app, and a wildcard of other apps: iOS would
-    // install Cartouche under neither.
-    for app in ["com.example.othergame", "com.example.*"] {
-        let mut own = h.own_signing();
-        let app_id = format!("{}.{app}", own.team_id);
-        own.entitlements().insert("application-identifier".into(), app_id.into());
-        let files = own.write(&h.dir);
-        let checked = h.check_profile(&files).expect("checked");
-        assert_eq!(checked["otherApp"], app, "{checked}");
-        let error = h.install_checked(&files, &checked, None).expect_err("installed with another app's profile");
-        assert_eq!(error_type(&error), "profile_for_another_app", "{error}");
-        assert_eq!(error["message"], format!("This provisioning profile is for {app}, not Cartouche"));
-        assert_eq!(last_failure(&h).0, "install");
-    }
+    // A wildcard of other apps: iOS would install Cartouche under none of
+    // its identifiers.
+    let app = "com.example.*";
+    let mut own = h.own_signing();
+    let app_id = format!("{}.{app}", own.team_id);
+    own.entitlements().insert("application-identifier".into(), app_id.into());
+    let files = own.write(&h.dir);
+    let checked = h.check_profile(&files).expect("checked");
+    assert_eq!(checked["otherApp"], app, "{checked}");
+    assert_eq!(checked["installsAs"], Value::Null, "{checked}");
+    let error = h.install_checked(&files, &checked, None).expect_err("installed with other apps' profile");
+    assert_eq!(error_type(&error), "profile_for_another_app", "{error}");
+    assert_eq!(error["message"], format!("This provisioning profile is for {app}, not Cartouche"));
+    assert_eq!(last_failure(&h).0, "install");
     // Refused before anything reached the iPhone, and nothing left behind.
     let log = h.iphone.log();
     assert!(!log.iter().any(|line| line.starts_with("installation_proxy: install")), "{log:#?}");
+    assert!(h.iphone.state().apps.is_empty(), "{:?}", h.iphone.state().apps.keys().collect::<Vec<_>>());
+    assert_eq!(leftovers(&version), Vec::<PathBuf>::new());
+}
+
+/// The App ID of the one app the profile is made for, as a certificate
+/// bought for one App ID gives it (decision 188).
+const ONE_APP: &str = "app.walnut8211.radish6181";
+
+#[test]
+fn installs_under_the_app_id_of_a_profile_made_for_one_other_app() {
+    let h = Harness::new();
+    let first = h.publish_cartouche();
+    h.select_device().unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    let mut own = h.own_signing();
+    let team = own.team_id.clone();
+    own.entitlements().insert("application-identifier".into(), format!("{team}.{ONE_APP}").into());
+    let files = own.write(&h.dir);
+
+    // The window says, as soon as the profile is chosen, the identifier
+    // Cartouche takes, and lets it install.
+    let checked = h.check_profile(&files).expect("checked");
+    assert_eq!(checked["otherApp"], Value::Null, "{checked}");
+    assert_eq!(checked["installsAs"], ONE_APP, "{checked}");
+    assert_eq!(checked["increasedMemoryLimit"], true, "{checked}");
+    h.install_checked(&files, &checked, None).unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    assert_eq!(h.steps("install_cartouche"), all_steps(&["download", "install", "pairing"]));
+
+    // On the iPhone, as iOS checks it: Cartouche under that identifier,
+    // with the profile's App ID and permissions, and nothing else.
+    let app = h.iphone.app(ONE_APP).unwrap_or_else(|| panic!("Cartouche not installed\n{}", h.report()));
+    assert_eq!(app.bundle_id, ONE_APP);
+    assert_eq!(app.info.get("CFBundleShortVersionString"), Some(&first.clone().into()));
+    assert_eq!(app.info.get("CartoucheImportedSigning"), Some(&true.into()));
+    let entitlements = &app.signature.entitlements;
+    assert_eq!(entitlements.get("application-identifier"), Some(&format!("{team}.{ONE_APP}").into()));
+    assert_eq!(entitlements.get("com.apple.developer.kernel.increased-memory-limit"), Some(&true.into()));
+    let groups = entitlements["keychain-access-groups"].as_array().expect("keychain groups");
+    for group in [format!("{team}.com.kdt.livecontainer.shared"), format!("{team}.com.kdt.livecontainer.shared.127")] {
+        assert!(groups.contains(&group.clone().into()), "{group} not in {groups:?}");
+    }
+    assert!(app.files.keys().all(|path| !path.starts_with("PlugIns/")), "{:?}", app.files.keys());
+    // Cartouche's source still names it by its own identifier, and iOS
+    // lets it go on with a transfer under the one it has.
+    assert_eq!(app.info.get("CartoucheBundleIdentifier"), Some(&BUNDLE_ID.into()));
+    assert_eq!(
+        app.info.get("BGTaskSchedulerPermittedIdentifiers"),
+        Some(&vec![plist::Value::from(format!("{ONE_APP}.transfer.*"))].into())
+    );
     assert!(h.iphone.app(BUNDLE_ID).is_none());
+    // Its certificate, in its own Documents.
+    let handoff = handoff_in(&h, ONE_APP).unwrap_or_else(|| panic!("no certificate for Cartouche\n{}", h.report()));
+    assert_eq!(handoff.get("password").and_then(|v| v.as_string()), Some(files.password.as_str()));
+    assert_eq!(h.apple.log(), Vec::<String>::new());
+
+    // The window finds it installed, under that identifier.
+    assert_eq!(
+        h.invoke("installed_cartouche", json!({})),
+        Ok(json!({ "bundleId": ONE_APP, "version": first }))
+    );
+
+    // Updated with the same profile: in its place, its games kept.
+    {
+        let mut state = h.iphone.state();
+        let container = &mut state.apps.get_mut(ONE_APP).expect("installed").container;
+        container.remove(HANDOFF, false).expect("the certificate's file");
+        container.mkdir_p("Documents/Games").expect("folder");
+        container.write("Documents/Games/save.dat", b"chapter 3".to_vec()).expect("save");
+    }
+    let second = h.publish_cartouche();
+    h.install_own(&files).unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    let app = h.iphone.app(ONE_APP).expect("installed");
+    assert_eq!(app.info.get("CFBundleShortVersionString"), Some(&second.clone().into()));
+    assert_eq!(h.iphone.container_file(ONE_APP, "Documents/Games/save.dat"), Some(b"chapter 3".to_vec()));
+    assert!(handoff_in(&h, ONE_APP).is_some(), "no certificate for Cartouche\n{}", h.report());
+    assert_eq!(h.iphone.state().apps.len(), 1, "{:?}", h.iphone.state().apps.keys().collect::<Vec<_>>());
+    assert_eq!(h.invoke("installed_cartouche", json!({})).expect("installed")["version"], second);
+    assert_eq!(leftovers(&first), Vec::<PathBuf>::new());
+    assert_eq!(leftovers(&second), Vec::<PathBuf>::new());
+}
+
+#[test]
+fn never_takes_the_place_of_the_app_a_profile_is_made_for() {
+    let h = Harness::new();
+    let version = h.publish_cartouche();
+    h.select_device().unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    // The app the profile was bought for, on the iPhone already.
+    h.iphone.preinstall(ONE_APP, "2.1", false);
+    {
+        let mut state = h.iphone.state();
+        let signer = state.apps.get_mut(ONE_APP).expect("preinstalled");
+        signer.info.insert("CFBundleDisplayName".into(), "Signer".into());
+        signer.container.write("Documents/apps.db", b"its apps".to_vec()).expect("data");
+    }
+    let mut own = h.own_signing();
+    let app_id = format!("{}.{ONE_APP}", own.team_id);
+    own.entitlements().insert("application-identifier".into(), app_id.into());
+    let files = own.write(&h.dir);
+
+    let error = h.install_own(&files).expect_err("installed over the profile's app");
+    assert_eq!(error_type(&error), "profile_app_installed", "{error}");
+    assert_eq!(
+        error["message"],
+        format!("Signer already uses {ONE_APP}, the App ID of this provisioning profile: Cartouche would replace it")
+    );
+    assert_eq!(last_failure(&h).0, "install");
+    // That app as it was, and nothing installed.
+    let log = h.iphone.log();
+    assert!(!log.iter().any(|line| line.starts_with("installation_proxy: install")), "{log:#?}");
+    let signer = h.iphone.app(ONE_APP).expect("the profile's app");
+    assert_eq!(signer.info.get("CFBundleShortVersionString"), Some(&"2.1".into()));
+    assert_eq!(h.iphone.container_file(ONE_APP, "Documents/apps.db"), Some(b"its apps".to_vec()));
+    assert_eq!(h.invoke("installed_cartouche", json!({})), Ok(Value::Null));
     assert_eq!(leftovers(&version), Vec::<PathBuf>::new());
 }
 

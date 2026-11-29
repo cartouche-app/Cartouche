@@ -23,7 +23,7 @@ Cartouche ne recommande ni vendeurs de certificats, ni apps ou services de signa
 
 - **La Mémoire augmentée.** Sans elle, Cartouche et vos jeux ont bien trop peu de mémoire pour la plupart des jeux. L'Installeur vous prévient quand le profil ne l'a pas : la signature ne peut pas l'ajouter.
 - **Les groupes de trousseau des jeux.** Un profil générique avec le droit de trousseau `*` de votre équipe les couvre.
-- **L'identifiant d'app de Cartouche**, ou un identifiant générique qui le couvre.
+- **L'identifiant d'app de Cartouche**, un identifiant générique qui le couvre, ou celui d'une seule autre app. Dans ce dernier cas, Cartouche s'installe sous l'identifiant de cette app, comme le font les apps de signature, et ses mises à jour demandent le même profil. L'Installeur s'arrête si votre iPhone a déjà cette app : Cartouche la remplacerait.
 
 ## Ce qui change
 

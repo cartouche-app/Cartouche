@@ -23,7 +23,7 @@ Cartouche empfiehlt keine Zertifikatsverkäufer, Signatur-Apps oder Signaturdien
 
 - **Das erhöhte Speicherlimit.** Ohne es haben Cartouche und deine Spiele für die meisten Spiele viel zu wenig Arbeitsspeicher. Der Installer warnt dich, wenn es dem Profil fehlt: Das Signieren kann es nicht hinzufügen.
 - **Die Schlüsselbundgruppen der Spiele.** Ein Platzhalterprofil mit der Schlüsselbundberechtigung `*` deines Teams deckt sie ab.
-- **Die App-ID von Cartouche** oder eine Platzhalter-ID, die sie abdeckt.
+- **Die App-ID von Cartouche**, eine Platzhalter-ID, die sie abdeckt, oder die einer einzigen anderen App. Mit Letzterer wird Cartouche unter der Kennung dieser App installiert, wie es Signier-Apps tun, und seine Updates brauchen dasselbe Profil. Der Installer hält an, wenn dein iPhone diese App schon hat: Cartouche würde sie ersetzen.
 
 ## Was sich ändert
 

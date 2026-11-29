@@ -23,7 +23,7 @@ Cartouche no recomienda vendedores de certificados, apps de firma ni servicios d
 
 - **La memoria ampliada.** Sin ella, Cartouche y tus juegos tienen demasiado poca memoria para la mayoría de los juegos. El Instalador te avisa cuando el perfil no la tiene: la firma no puede añadirla.
 - **Los grupos de llavero de los juegos.** Un perfil comodín con el permiso de llavero `*` de tu equipo los cubre.
-- **El App ID de Cartouche**, o uno comodín que lo cubra.
+- **El App ID de Cartouche**, uno comodín que lo cubra, o el de una sola app distinta. Con este último, Cartouche se instala con el identificador de esa app, como hacen las apps de firma, y sus actualizaciones necesitan el mismo perfil. El Instalador se detiene si tu iPhone ya tiene esa app: Cartouche la reemplazaría.
 
 ## Lo que cambia
 

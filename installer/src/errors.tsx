@@ -48,6 +48,7 @@ export const errorSuggestionKeys = {
   not_cartouche: ["error.suggestions.not_cartouche"],
   cartouche_missing: ["error.suggestions.cartouche_missing"],
   profile_for_another_app: ["error.suggestions.profile_for_another_app"],
+  profile_app_installed: ["error.suggestions.profile_app_installed"],
 } as const;
 
 export type ErrorVariant = keyof typeof errorSuggestionKeys;
