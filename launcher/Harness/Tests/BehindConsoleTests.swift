@@ -144,6 +144,62 @@ final class BehindConsoleTests: HarnessCase {
         try await waitUntil("the console shows") { actions.running?.isInFront == false }
     }
 
+    // MARK: The controllers on the console
+
+    // iOS hands a controller's presses to the process that has the
+    // keyboard, which the game's process asks for while the game is on
+    // screen (docs/decisions/123.md) and lets go of as it pauses: nothing
+    // in Cartouche asked for it back, and the controller drove nothing on
+    // the console over the paused game, neither its pages nor Resume, until
+    // the player touched the screen (Ad, 0.18.0, docs/decisions/189.md).
+
+    func testTheConsoleAsksForTheKeyboardAsTheGamePausesAndLetsItGoAsTheGameComesBack() async throws {
+        let (_, scene) = try await started(.plain())
+        XCTAssertFalse(CartoucheConsoleKeyboard.holds, "the game's process has it while the game plays")
+
+        scene.holdSticks(true)
+        try await waitUntil("the console shows") { actions.running?.isInFront == false }
+        scene.holdSticks(false)
+        XCTAssertTrue(CartoucheConsoleKeyboard.holds, "the console asks for it, and the controllers with it")
+        let view = try XCTUnwrap(consoleKeyboard(), "a view of the console's asks for the keyboard")
+        XCTAssertTrue(view.isFirstResponder)
+        XCTAssertTrue(view.window?.isKeyWindow == true, "in the console's window")
+        // No keyboard shows, nothing on the console, no touch taken from
+        // it, nothing for VoiceOver.
+        XCTAssertEqual(view.inputView?.bounds.height, 0)
+        XCTAssertNil(view.inputAccessoryView)
+        XCTAssertEqual(view.alpha, 0)
+        XCTAssertFalse(view.isAccessibilityElement)
+        XCTAssertTrue(view.accessibilityElementsHidden)
+        try await pause(0.4)
+        XCTAssertTrue(CartoucheConsoleKeyboard.holds, "still, once the game's window has gone")
+
+        // Resume: the game's process asks for it again as the game shows.
+        actions.resumeRunningGame()
+        try await waitUntil("the game shows again") { actions.running?.isInFront == true }
+        XCTAssertFalse(CartoucheConsoleKeyboard.holds)
+
+        // The Home button as well.
+        try await pause(0.7)
+        scene.pressControllerHome()
+        try await waitUntil("the console shows") { actions.running?.isInFront == false }
+        XCTAssertTrue(CartoucheConsoleKeyboard.holds)
+        try await pause(0.7)
+        scene.pressControllerHome()
+        try await waitUntil("the game shows again") { actions.running?.isInFront == true }
+        XCTAssertFalse(CartoucheConsoleKeyboard.holds)
+
+        // Quit from the console: no game left to hand it to, nothing left
+        // of it in the console.
+        try await pause(0.7)
+        scene.pressControllerHome()
+        try await waitUntil("the console shows") { actions.running?.isInFront == false }
+        actions.quitRunningGame()
+        try await waitUntil("the game has ended") { actions.running == nil }
+        XCTAssertFalse(CartoucheConsoleKeyboard.holds)
+        XCTAssertNil(consoleKeyboard())
+    }
+
     // MARK: Its end
 
     func testQuitEndsTheGameWithoutAWord() async throws {
@@ -513,5 +569,13 @@ final class BehindConsoleTests: HarnessCase {
         XCTAssertEqual(actions.notice?.title, CartoucheText.uninstallFailed)
         XCTAssertEqual(actions.notice?.message, CartoucheText.quitFirst(app.displayName))
         XCTAssertTrue(model.apps.contains(app))
+    }
+
+    /// The view of the console's that asks for the keyboard, in a window
+    /// of Cartouche's.
+    private func consoleKeyboard() -> UIView? {
+        UIApplication.shared.connectedScenes.lazy.compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows).flatMap(\.subviews)
+            .first { $0.accessibilityIdentifier == CartoucheConsoleKeyboard.identifier }
     }
 }

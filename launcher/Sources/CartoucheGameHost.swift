@@ -15,7 +15,9 @@
 //    controller's Home button of a game behind the console for Apple's
 //    Games: CartoucheHomeHold, docs/decisions/180.md): its scene goes to the
 //    background, as when the player leaves an app, where nxnative pauses
-//    the game, its sound and its GPU work (front_ios.m); the controller's
+//    the game, its sound and its GPU work (front_ios.m), and the console
+//    asks for the keyboard, which brings it the controllers back
+//    (CartoucheConsoleKeyboard, docs/decisions/189.md); the controller's
 //    Home button again, or Resume on the console, brings it back. The Home
 //    button on screen fades away a few seconds after the game shows, and a
 //    touch on its place brings it back (CartoucheGameScreen);
@@ -105,6 +107,8 @@ final class CartoucheGameHost {
         self.app = app
         quitting = false
         consoleWindow = host.keyWindow
+        // The game's process asks for the keyboard as it comes on screen.
+        CartoucheConsoleKeyboard.leave()
 
         let isPad = UIDevice.current.userInterfaceIdiom == .pad
         let screen = CartoucheGameScreen(allowed: Self.orientations(of: app, isPad: isPad),
@@ -275,11 +279,21 @@ final class CartoucheGameHost {
             try? await Task.sleep(for: .milliseconds(220))
             guard let self, !self.isInFront, self.window === window else { return }
             window.isHidden = true
+            // Again, once the game's window has gone.
+            if let consoleWindow = self.consoleWindow {
+                CartoucheConsoleKeyboard.take(in: consoleWindow, from: window)
+            }
             // The console turns as the iPhone is held, now that the game's
             // window, which turns as the game allows, has gone.
             self.consoleWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
         }
         backToConsole()
+        // The keyboard, and the controllers with it, back to the console,
+        // which the game's process lets go of as its scene resigns active
+        // (CartoucheConsoleKeyboard).
+        if let consoleWindow {
+            CartoucheConsoleKeyboard.take(in: consoleWindow, from: window)
+        }
         CartoucheControllerPause.shared.gameMoved(inFront: false)
         CartoucheGameActions.shared.gameDidMove(inFront: false, forController: forController)
     }
@@ -291,6 +305,9 @@ final class CartoucheGameHost {
               // shows on the console until it ends.
               CartoucheGameActions.shared.work == nil else { return }
         isInFront = true
+        // The game's process asks for the keyboard again as its scene
+        // activates.
+        CartoucheConsoleKeyboard.leave()
         // Before the game shows again: hidden from a TV that mirrors the
         // iPhone, until iOS hands Cartouche that TV again.
         guardTheTV()
@@ -591,6 +608,8 @@ final class CartoucheGameHost {
         notedControllerPresses = false
         notedPictureOnTV = nil
         backToConsole()
+        // No game's process left to hand the keyboard to: the console has it.
+        CartoucheConsoleKeyboard.leave()
     }
 
     /// Says once in the journal, as the game pauses or ends, that the

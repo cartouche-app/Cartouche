@@ -30,6 +30,10 @@
       "kind": "iphone",
       "why": "Cartouche Cloud, which builds a player's game without a Mac, is the iPhone's alone (Ad, 18 November): its page in System, to link this iPhone, follow the account's games and install those built."
     },
+    "CartoucheConsoleKeyboard.swift": {
+      "kind": "iphone",
+      "why": "The keyboard, and the controllers with it, taken back by the console over a game paused behind it in LiveProcess, a process of its own that had them: on the Mac, a game is an app of its own, and macOS hands the controllers to the app in front."
+    },
     "CartoucheContinuedWork.swift": {
       "kind": "iphone",
       "why": "iOS's background transfers (BGContinuedProcessingTask): the Mac's app goes on in the background on its own."
