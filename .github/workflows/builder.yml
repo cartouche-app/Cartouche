@@ -35,6 +35,7 @@ on:
       # builds for the Mac (builder/mac/Sources/CartoucheConsole/Shared links
       # them; app/tests/test_mac_console.py checks this list against it), and
       # its words.
+      - "launcher/Sources/CartoucheAlbumView.swift"
       - "launcher/Sources/CartoucheBCConversion.swift"
       - "launcher/Sources/CartoucheBridge.swift"
       - "launcher/Sources/CartoucheBridgeBuilds.swift"
@@ -50,6 +51,7 @@ on:
       - "launcher/Sources/CartoucheFTP.swift"
       - "launcher/Sources/CartoucheFailure.swift"
       - "launcher/Sources/CartoucheFreeSpace.swift"
+      - "launcher/Sources/CartoucheGameAlbum.swift"
       - "launcher/Sources/CartoucheGameBuild.swift"
       - "launcher/Sources/CartoucheGameCopies.swift"
       - "launcher/Sources/CartoucheGameFileLanguages.swift"
@@ -116,6 +118,7 @@ on:
       - "launcher/Sources/CartoucheTelemetryReport.swift"
       - "launcher/Sources/CartoucheTelemetryView.swift"
       - "launcher/Sources/CartoucheText.swift"
+      - "launcher/Sources/CartoucheTextAlbum.swift"
       - "launcher/Sources/CartoucheTextConsoleFiles.swift"
       - "launcher/Sources/CartoucheTextDrive.swift"
       - "launcher/Sources/CartoucheTextGameInfo.swift"

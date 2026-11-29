@@ -73,6 +73,11 @@ final class CartoucheGameActions: ObservableObject {
     /// Where nxnative's apps for the Mac write each game's logs, which its
     /// sheet's Share the log reads.
     var logsRoot = CartoucheMacSessions.nxnativeLogs
+    /// Where nxnative's apps for the Mac save the pictures each game saves
+    /// to its album, by its title ID: in the player's Pictures
+    /// (dm/mac/launcher.c in nxnative).
+    var albumRoot = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent(CartoucheGameAlbum.macFolder, isDirectory: true)
 
     /// The game's saves on this Mac, in nxnative's folder of the game's,
     /// dataRoot/<title ID>, whose save and save_device hold them, as the
@@ -109,6 +114,15 @@ final class CartoucheGameActions: ObservableObject {
         return CartoucheGameLogFolder(game: app.displayName, titleId: titleId,
                                       build: CartoucheInstalledBuilds.installedBuild(of: app),
                                       documents: logsRoot, names: [titleId + ".log", titleId + ".prev.log"])
+    }
+
+    /// Where the game's app saves the pictures the game saves to its album,
+    /// for its sheet (CartoucheAlbumView): albumRoot/<title ID>, which
+    /// nxnative's launcher makes at the first one. Nil for an app that is
+    /// not an nxnative game.
+    func album(of app: LCAppModel) -> URL? {
+        guard let titleId = titleId(of: app) else { return nil }
+        return albumRoot.appendingPathComponent(titleId, isDirectory: true)
     }
 
     /// The game's app and its data folder, for its size and its play time
@@ -386,4 +400,18 @@ enum CartoucheFit: Hashable {
         case .doesNotRun: return CartoucheText.reasonDoesNotRun
         }
     }
+}
+
+// MARK: A game's album
+
+/// The Finder, which shows the album's pictures where they are, in the
+/// Mac's Pictures (CartoucheAlbumView): the iPhone has no Finder.
+enum CartoucheAlbumFinder {
+    static func show(_ url: URL) {
+        NSWorkspace.shared.activateFileViewerSelecting([url])
+    }
+}
+
+extension CartoucheText {
+    static var albumShowInFinder: String { s("mac.album.finder", "Show in Finder") }
 }

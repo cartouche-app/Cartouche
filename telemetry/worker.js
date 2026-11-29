@@ -252,6 +252,10 @@ const session = object(
     // player's own console files or nxnative's blank stand-in, and how many
     // of the console's own Miis it listed (launcher/Sources/CartoucheConsoleFiles.swift).
     mii: object({ heads: oneOf("console", "blank"), miis: integer(0, 100) }),
+    // The pictures the game saved to its album, and those it asked for that
+    // nxnative did not save (launcher/Sources/CartoucheGameAlbum.swift, from
+    // reader 8): their number only, never a picture, its name or its folder.
+    album: object({ saved: integer(0, 999), failed: integer(0, 999) }, ["saved", "failed"]),
     end: object(
       {
         kind: oneOf("crash", "boot-failed", "memory-likely", "quit", "unknown"),

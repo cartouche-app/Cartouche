@@ -129,6 +129,8 @@ export const SESSION = [
   "mods",
   "mii.heads",
   "mii.miis",
+  "album.saved",
+  "album.failed",
   "end.kind",
   "end.signal",
   "end.pc",

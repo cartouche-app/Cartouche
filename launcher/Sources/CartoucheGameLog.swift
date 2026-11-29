@@ -191,6 +191,9 @@ struct CartoucheGameMeasures: Codable, Equatable {
     /// heads, and how many of the console's own Miis it listed
     /// (CartoucheConsoleFiles). Absent for a game that never did.
     var mii: Mii?
+    /// The pictures the game saved to its album (CartoucheGameAlbum), and
+    /// those it asked for that nxnative did not save: none without one.
+    var album: Album?
     var end: End?
 
     struct Mii: Codable, Equatable {
@@ -203,6 +206,11 @@ struct CartoucheGameMeasures: Codable, Equatable {
         /// six default ones: 0 without the player's MiiDatabase.dat. Absent
         /// when the game never opened the Mii database.
         var miis: Int?
+    }
+
+    struct Album: Codable, Equatable {
+        var saved: Int
+        var failed: Int
     }
 }
 
@@ -231,7 +239,10 @@ struct CartoucheGameLogReader {
     /// 7 reads the pipeline archive bundled with the game and the bases
     /// the device built itself (pipelineArchive, prebuild): before it,
     /// they were absent, whatever the game found (decision 174).
-    static let version = 7
+    /// 8 counts the pictures the game saved to its album, and those
+    /// nxnative did not save (album): before it, absent, whatever the game
+    /// saved (decision 186).
+    static let version = 8
     /// A frame this long is a pause, not a slow frame: the game left behind
     /// the console, Cartouche in the background, or a freeze. nxnative
     /// times each stretch of 300 frames by the clock (power_line,
@@ -324,6 +335,7 @@ struct CartoucheGameLogReader {
     private var miiHeadsBlank = false
     private var miiDatabaseOpened = false
     private var consoleMiis: Int?
+    private var album = CartoucheGameAlbum.LogCount()
     private var thermalStart: Int?
     private var thermalChanges: [(seconds: Double, state: Int)] = []
     private var lowPowerStart: Bool?
@@ -415,6 +427,9 @@ struct CartoucheGameLogReader {
             mods = CartoucheModsLine.count(inLogLine: line)
         } else if line.contains("mii: ") || line.contains("fs mount system data ") {
             readMii(line)
+        } else if line.contains("album::Save") {
+            // A picture the game saved to its album, or asked for.
+            album.read(Substring(line))
         } else if line.contains("[RED] boot: ") {
             bootProblem = true
         }
@@ -770,6 +785,9 @@ struct CartoucheGameLogReader {
         let miis = consoleMiis ?? (miiDatabaseOpened ? 0 : nil)
         if heads != nil || miis != nil {
             measures.mii = CartoucheGameMeasures.Mii(heads: heads, miis: miis)
+        }
+        if album != CartoucheGameAlbum.LogCount() {
+            measures.album = CartoucheGameMeasures.Album(saved: album.saved, failed: album.failed)
         }
         // The limit as the game last had it: the one Cartouche read later
         // may be another.

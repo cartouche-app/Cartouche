@@ -541,6 +541,11 @@ h4 {
   color: #ff9f0a;
 }
 
+.signing-note {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
 .credits {
   margin: 0 2rem 1.5rem;
   font-size: 0.8rem;

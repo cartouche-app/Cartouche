@@ -30,6 +30,7 @@ Sur un iPhone dont la puce graphique ne lit pas les textures BC (iPhone 15 et pl
 - **[Réglages du jeu](/fr/iphone/game-settings/) :** fréquence d'images, échelle de rendu, portable ou TV, langue du jeu, et plus encore.
 - **[Sauvegardes](/fr/iphone/saves/) :** où elles sont gardées, remettre une copie plus ancienne, ou faire venir une sauvegarde de votre console.
 - **[Mods](#mods) :** des fichiers qui changent les textures, les textes, la musique ou les niveaux du jeu, activés dans l'ordre que vous choisissez.
+- **[Album](#album) :** les captures que le jeu a enregistrées depuis son mode photo, à garder dans Photos ou à partager.
 - **Modifier les infos du jeu :** donnez à votre jeu un nom, une plateforme, un genre, une description et une jaquette à vous, depuis Photos ou Fichiers. Ils restent sur cet iPhone. **Revenir aux infos de Cartouche** les annule. Un jeu hors de la liste de nxnative, construit avec une fourche par exemple, trouve sa jaquette et son genre sur IGDB par son nom.
 - **Siri et écran d'accueil :** ce qu'il faut dire à Siri, *« Lance Stardew Valley dans Cartouche »*, et comment donner au jeu sa propre icône sur l'écran d'accueil avec l'action Raccourcis **Lancer un jeu**.
 - **Partager le journal :** le journal du jeu, pour qui vous aide, par Messages, Mail ou AirDrop, ou **Envoyer à Cartouche**, qui retire d'abord vos chemins, adresses et noms. Vous voyez ce qui part avant que ça parte.
@@ -57,6 +58,17 @@ Un mod change les textures, les textes, la musique ou les niveaux d'un jeu : le 
 - Les mods restent sur cet iPhone : ils ne vont pas dans votre dossier de sauvegardes. **Supprimer** retire un mod et ses fichiers.
 
 Cartouche ne télécharge aucun mod : vous apportez les vôtres.
+
+## Album
+
+Un jeu qui a un mode photo, ou un appareil photo à lui, enregistre ses captures dans son album, comme sur une console. Dès sa première capture, la fiche montre les plus récentes à la suite ; **Album** les ouvre toutes, les plus récentes d'abord, et une capture en grand, la suivante d'un glissement.
+
+- **Enregistrer dans Photos** garde une capture dans votre photothèque, datée du moment où le jeu l'a enregistrée ; **Tout enregistrer dans Photos** les garde toutes. La première fois, iOS demande si Cartouche peut ajouter à Photos : il ne fait qu'ajouter des captures, et ne lit jamais votre photothèque.
+- **Partager** envoie une capture par Messages, Mail ou AirDrop, ou à une autre app ; **Tout partager** les envoie toutes.
+- **Supprimer** efface une capture de cet iPhone, après vous l'avoir demandé. Une copie enregistrée dans Photos y reste.
+- Les captures sont gardées avec les sauvegardes du jeu sur cet iPhone, et effacées avec elles : enregistrez-les dans Photos pour les garder.
+
+Un jeu construit avec un nxnative d'avant le 23 novembre 2026 n'enregistre aucune capture : **Enregistrer** dans son mode photo échoue. Construisez-le à nouveau avec un nxnative plus récent pour les enregistrer.
 
 ## Les jeux hors de la liste de nxnative
 

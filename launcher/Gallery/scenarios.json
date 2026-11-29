@@ -1445,6 +1445,88 @@
       ]
     },
     {
+      "name": "iphone-sheet-album",
+      "comment": "The sheet of the player's game brought down under its saves and its mods to its album: its newest pictures in a row, and the way to all 11.",
+      "screen": "sheet-saves",
+      "sheet": "0400C3F00006E000",
+      "work": "album",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-album",
+      "comment": "A game's album, from its sheet: what it is, Save all to Photos, Share all, and its 11 pictures, the newest first. Landscapes the gallery draws, never a picture of a game.",
+      "screen": "album",
+      "sheet": "0400C3F00006E000",
+      "work": "album",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-album-picture",
+      "comment": "The newest picture of a game's album, open, with Save to Photos, Share, Delete, and the pictures before and after it.",
+      "screen": "album-picture",
+      "sheet": "0400C3F00006E000",
+      "work": "album",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "ipad-album",
+      "comment": "A game's album on an iPad, which calls itself the iPad: its 11 pictures in more columns.",
+      "model": "iPad15,3",
+      "device": "iPad Pro 13-inch (M5)",
+      "screen": "album",
+      "sheet": "0400C3F00006E000",
+      "work": "album",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
       "name": "iphone-game-shortcuts",
       "screen": "shortcuts",
       "sheet": "0400C3F00006E000",

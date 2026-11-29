@@ -16,7 +16,8 @@
 //  with the button that asks the Mac for one, the one that stops it, and
 //  the way to all the Mac's builds, once Cartouche reaches the Mac and its
 //  Cartouche Builder knows the game (CartoucheMacBuildsView),
-//  the copies of its saves, its mods (CartoucheModsView), Edit
+//  the copies of its saves, its mods (CartoucheModsView), the pictures the
+//  game saved to its album, once it saved one (CartoucheAlbumView), Edit
 //  the game's info for the player's own game (CartoucheGameInfoView), with
 //  what IGDB has of a game Cartouche does not know, after which the sheet
 //  goes back to its top, where the name and cover show; for a game installed
@@ -62,6 +63,11 @@ struct CartoucheGameSheetView: View {
     @ObservedObject private var actions = CartoucheGameActions.shared
     @ObservedObject private var keeping = CartoucheGameKeeping.shared
     @ObservedObject private var reach = CartoucheStorageReach.shared
+    /// The pictures the game saved to its album, read as the sheet shows
+    /// and as Cartouche comes back to the front: the game behind the
+    /// console may have saved one meanwhile.
+    @StateObject private var album = CartoucheAlbumWatch()
+    @Environment(\.scenePhase) private var scenePhase
     #if os(iOS)
     /// The player's Mac, asked its builds while the sheet shows: on the
     /// Mac, the console is the app that builds, and its window shows them.
@@ -174,6 +180,8 @@ struct CartoucheGameSheetView: View {
     static var galleryToSaves: ((@escaping @MainActor () -> Void) async -> Void)?
     /// Whether it goes to the row of its mods, just below, instead.
     static var galleryToMods = false
+    /// Whether it goes to the row of its album, below its mods, instead.
+    static var galleryToAlbum = false
     #endif
 
     var body: some View {
@@ -237,6 +245,12 @@ struct CartoucheGameSheetView: View {
                     CartoucheModsSection(game: game, isRunning: actions.isRunning(app))
                 }
 
+                // The pictures the game saved to its album, once it saved
+                // one (CartoucheAlbumView).
+                if entry.app != nil, !album.pictures.isEmpty {
+                    CartoucheAlbumSection(game: entry.name, album: album)
+                }
+
                 if entry.isOwned {
                     infoSection
                 }
@@ -263,6 +277,13 @@ struct CartoucheGameSheetView: View {
             }
             .scrollContentBackground(.hidden)
             .background(CartoucheStage(key: entry.tileKey, art: entry.backdrop))
+            .task(id: entry.app.flatMap { actions.album(of: $0) }) {
+                await album.look(entry.app.flatMap { actions.album(of: $0) })
+            }
+            .onChange(of: scenePhase) { _, phase in
+                guard phase == .active else { return }
+                Task { await album.lookAgain() }
+            }
             #if os(iOS)
             .onAppear { macBuilds.start() }
             .onDisappear { macBuilds.stop() }
@@ -321,7 +342,8 @@ struct CartoucheGameSheetView: View {
             // once the game's saves are on the sheet.
             .task(id: entry.app != nil) {
                 guard entry.app != nil, let toSaves = Self.galleryToSaves else { return }
-                let row = Self.galleryToMods ? CartoucheModsSection.row : CartoucheSavesSection.switchRow
+                let row = Self.galleryToAlbum ? CartoucheAlbumSection.row
+                    : Self.galleryToMods ? CartoucheModsSection.row : CartoucheSavesSection.switchRow
                 await toSaves { reader.scrollTo(row, anchor: .center) }
             }
             #endif

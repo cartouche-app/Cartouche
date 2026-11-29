@@ -293,6 +293,16 @@ test("a session nxnative stopped for lack of room on the disk keeps why", () => 
   assert.deepEqual(kept.end, { kind: "unknown", cause: "diskFull" });
 });
 
+test("a session's album keeps how many pictures the game saved, and nothing else", () => {
+  assert.deepEqual(clean(sessionReport({ album: { saved: 3, failed: 1 } })).album, { saved: 3, failed: 1 });
+  assert.deepEqual(clean(sessionReport({ album: { saved: 0, failed: 2 } })).album, { saved: 0, failed: 2 });
+  // Never a picture's name or its folder, and both numbers or none.
+  assert.deepEqual(clean(sessionReport({ album: { saved: 1, failed: 0, name: "20261128_214502_0100F2C0115B6000.png" } })).album, { saved: 1, failed: 0 });
+  for (const album of [{ saved: 3 }, { saved: -1, failed: 0 }, { saved: 1000, failed: 0 }, { saved: 1.5, failed: 0 }, "3", 3]) {
+    assert.equal(clean(sessionReport({ album })).album, undefined, JSON.stringify(album));
+  }
+});
+
 test("the device's language comes without its region", () => {
   assert.equal(clean(sessionReport({ deviceLanguage: "es" })).deviceLanguage, "es");
   assert.equal(clean(sessionReport({ deviceLanguage: "zh-Hant" })).deviceLanguage, "zh-Hant");

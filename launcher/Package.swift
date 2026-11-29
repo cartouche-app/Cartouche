@@ -43,6 +43,7 @@ let package = Package(
                 "CartoucheFTP.swift",
                 "CartoucheFailure.swift",
                 "CartoucheFreeSpace.swift",
+                "CartoucheGameAlbum.swift",
                 "CartoucheGameBuild.swift",
                 "CartoucheGameCopies.swift",
                 "CartoucheGameFileLanguages.swift",

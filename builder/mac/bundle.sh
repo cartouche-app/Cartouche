@@ -76,19 +76,24 @@ done
 iconutil -c icns "$icons/AppIcon.iconset" -o "$app/Contents/Resources/AppIcon.icns"
 
 # What macOS says when the bridge first listens on the network, or the
-# console first reaches the player's NAS or server, in French, Spanish or
-# German for a Mac in one of them.
+# console first reaches the player's NAS or server, and when the console
+# first adds the pictures of a game's album to Photos (CartoucheAlbumView),
+# in French, Spanish or German for a Mac in one of them.
 cat >"$app/Contents/Resources/en.lproj/InfoPlist.strings" <<'STRINGS'
 "NSLocalNetworkUsageDescription" = "Cartouche on your iPhone finds this Mac on your Wi-Fi to install your games from it and keep your saves here, and Cartouche’s console reaches your NAS and your servers there.";
+"NSPhotoLibraryAddUsageDescription" = "Cartouche adds the pictures of a game’s album to Photos when you ask it to.";
 STRINGS
 cat >"$app/Contents/Resources/fr.lproj/InfoPlist.strings" <<'STRINGS'
 "NSLocalNetworkUsageDescription" = "Cartouche sur votre iPhone trouve ce Mac sur votre Wi-Fi pour y installer vos jeux et y garder vos sauvegardes, et la console de Cartouche y atteint votre NAS et vos serveurs.";
+"NSPhotoLibraryAddUsageDescription" = "Cartouche ajoute à Photos les captures de l’album d’un jeu quand vous le lui demandez.";
 STRINGS
 cat >"$app/Contents/Resources/es.lproj/InfoPlist.strings" <<'STRINGS'
 "NSLocalNetworkUsageDescription" = "Cartouche en tu iPhone encuentra este Mac en tu Wi-Fi para instalar tus juegos desde él y guardar aquí tus partidas guardadas, y la consola de Cartouche llega allí a tu NAS y a tus servidores.";
+"NSPhotoLibraryAddUsageDescription" = "Cartouche añade a Fotos las capturas del álbum de un juego cuando se lo pides.";
 STRINGS
 cat >"$app/Contents/Resources/de.lproj/InfoPlist.strings" <<'STRINGS'
 "NSLocalNetworkUsageDescription" = "Cartouche auf deinem iPhone findet diesen Mac in deinem WLAN, um deine Spiele von ihm zu installieren und deine Spielstände hier aufzubewahren, und die Konsole von Cartouche erreicht dort dein NAS und deine Server.";
+"NSPhotoLibraryAddUsageDescription" = "Cartouche fügt die Bilder aus dem Album eines Spiels zu Fotos hinzu, wenn du darum bittest.";
 STRINGS
 
 cat >"$app/Contents/Info.plist" <<PLIST
@@ -135,6 +140,8 @@ cat >"$app/Contents/Info.plist" <<PLIST
   <string>Cartouche, AGPL-3.0</string>
   <key>NSLocalNetworkUsageDescription</key>
   <string>Cartouche on your iPhone finds this Mac on your Wi-Fi to install your games from it and keep your saves here, and Cartouche’s console reaches your NAS and your servers there.</string>
+  <key>NSPhotoLibraryAddUsageDescription</key>
+  <string>Cartouche adds the pictures of a game’s album to Photos when you ask it to.</string>
   <key>NSBonjourServices</key>
   <array>
     <string>_cartouche._tcp</string>
