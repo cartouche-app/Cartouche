@@ -37,6 +37,10 @@ La fiche d'un jeu a aussi **Mods** sur le Mac, comme sur l'iPhone ([La fiche d'u
 
 La fiche d'un jeu a aussi **Triches** sur le Mac, comme sur l'iPhone ([La fiche d'un jeu](/fr/iphone/game-sheet/#triches)) : ajoutez le fichier de triches du jeu depuis ce Mac, en `.txt`, en dossier ou en ZIP, et cochez les triches que vous voulez. Sur le Mac, une triche qui change le code du jeu marche aussi. Les triches du Mac restent sur ce Mac.
 
+## Album
+
+La fiche d'un jeu montre aussi son **Album** sur le Mac, comme sur l'iPhone ([La fiche d'un jeu](/fr/iphone/game-sheet/#album)) : les captures que le jeu a enregistrées depuis son mode photo, que nxnative garde dans le dossier Images de ce Mac, sous `nxnative`, dans un dossier pour chaque jeu. **Enregistrer dans Photos**, **Partager** et **Afficher dans le Finder** pour chaque capture ou pour toutes ; **Supprimer** met une capture dans la corbeille.
+
 ## Système
 
 **Système**, dans le dock de la console, ouvre la page Système de l'iPhone avec les sections propres à ce Mac :

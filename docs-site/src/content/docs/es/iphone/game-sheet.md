@@ -31,6 +31,7 @@ En un iPhone cuyo chip gráfico no lee texturas BC (iPhone 15 y anteriores), la 
 - **[Partidas guardadas](/es/iphone/saves/):** dónde se guardan, restaurar una copia anterior o traer una partida de tu consola.
 - **[Mods](#mods):** archivos que cambian las texturas, los textos, la música o los niveles del juego, activados en el orden que elijas.
 - **[Trucos](#trucos):** el archivo de trucos de Atmosphère del juego, con los trucos que quieras marcados.
+- **[Álbum](#álbum):** las capturas que el juego guardó desde su modo foto, para conservarlas en Fotos o compartirlas.
 - **Editar la información del juego:** da a tu juego un nombre, una plataforma, un género, una descripción y una portada propios, desde Fotos o Archivos. Se quedan en este iPhone. **Volver a la información de Cartouche** los deshace. Un juego fuera de la lista de nxnative, compilado con una bifurcación por ejemplo, encuentra su portada y su género en IGDB por su nombre.
 - **Siri y pantalla de inicio:** qué decirle a Siri, *«Juega a Stardew Valley en Cartouche»*, y cómo dar al juego su propio icono en la pantalla de inicio con la acción de Atajos **Jugar a un juego**.
 - **Compartir el registro:** el registro del juego, para quien te ayuda, por Mensajes, Mail o AirDrop, o **Enviar a Cartouche**, que primero quita tus rutas, direcciones y nombres. Ves lo que se envía antes de que se envíe.
@@ -70,6 +71,17 @@ Un truco cambia valores en la memoria del juego mientras se juega: vidas, dinero
 - Los trucos se quedan en este iPhone: no van a tu carpeta de partidas guardadas. **Eliminar estos trucos** quita el archivo.
 
 Cartouche no descarga ningún truco: traes los tuyos.
+
+## Álbum
+
+Un juego con modo foto, o con una cámara propia, guarda sus capturas en su álbum, como en una consola. Desde su primera captura, la ficha muestra las más recientes en fila; **Álbum** las abre todas, las más recientes primero, y una captura en grande, la siguiente a un deslizamiento.
+
+- **Guardar en Fotos** conserva una captura en tu fototeca, con la fecha en que el juego la guardó; **Guardar todas en Fotos** las conserva todas. La primera vez, iOS pregunta si Cartouche puede añadir a Fotos: solo añade capturas, y nunca lee tu fototeca.
+- **Compartir** envía una captura por Mensajes, Mail o AirDrop, o a otra app; **Compartir todas** las envía todas.
+- **Eliminar** borra una captura de este iPhone, tras preguntarte. Una copia guardada en Fotos se queda allí.
+- Las capturas se guardan con las partidas del juego en este iPhone, y se borran con ellas: guárdalas en Fotos para conservarlas.
+
+Un juego construido con un nxnative anterior al 23 de noviembre de 2026 no guarda ninguna captura: **Guardar** en su modo foto falla. Vuelve a construirlo con un nxnative más reciente para guardarlas.
 
 ## Juegos fuera de la lista de nxnative
 

@@ -134,6 +134,13 @@ public final class CartoucheMacConsole: ObservableObject {
         set { CartoucheGameActions.shared.logsRoot = newValue }
     }
 
+    /// Where nxnative's apps save the pictures each game saves to its album
+    /// on this Mac, which its sheet shows: ~/Pictures/nxnative/<title ID>.
+    public var albumFolder: URL {
+        get { CartoucheGameActions.shared.albumRoot }
+        set { CartoucheGameActions.shared.albumRoot = newValue }
+    }
+
     /// The guide to a first game on this Mac as the app's gallery shows it:
     /// this Mac ready, its games built, and one played (PLAYED) or none yet,
     /// the guide's card then on the home (ConsoleGuide.swift).
@@ -612,6 +619,8 @@ public struct CartoucheMacConsoleView: View {
                 CartoucheModsView(game: sheetGame(entry, app), isRunning: actions.isRunning(app))
             case .cheats:
                 CartoucheCheatsView(game: sheetGame(entry, app), isRunning: actions.isRunning(app))
+            case .album:
+                CartoucheAlbumFolderView(game: entry.name, folder: actions.album(of: app))
             case nil:
                 EmptyView()
             }

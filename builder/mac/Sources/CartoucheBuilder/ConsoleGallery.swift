@@ -12,8 +12,9 @@
 //  console shows them; their apps are the gallery's own, empty but for
 //  their Info.plist and the list of settings nxnative gives a game on the
 //  Mac, in a temporary folder, their play time and their sizes made up, as
-//  are the saves of the sheet's game and their copies, and the logs of its
-//  last two sessions; the NAS's file is only a name, and nothing of the
+//  are the saves of the sheet's game and their copies, the logs of its
+//  last two sessions, and its album's pictures, landscapes drawn here,
+//  never a game's; the NAS's file is only a name, and nothing of the
 //  player's is read or kept: no data folder or log of nxnative's, no saves
 //  folder, no game's preferences, no play time, no journal or report, no
 //  question to Cartouche's server.
@@ -23,6 +24,7 @@
 
 import AppKit
 import CartoucheConsole
+import ImageIO
 
 @MainActor
 enum ConsoleGallery {
@@ -377,6 +379,9 @@ enum ConsoleGallery {
         console.keepsChoicesInMemory = true
         console.dataFolder = folder.appendingPathComponent("nxnative", isDirectory: true)
         console.logsFolder = writeLogs(in: folder.appendingPathComponent("Logs/nxnative", isDirectory: true))
+        // The sheet's game's album, for its sheet's row and its page.
+        console.albumFolder = folder.appendingPathComponent("Pictures/nxnative", isDirectory: true)
+        writeAlbum(in: console.albumFolder.appendingPathComponent(sheetGame, isDirectory: true))
         // The sheet's game's saves, a file of made-up bytes, for its saves
         // section and its Switch saves; their copies, without a saves folder.
         let saves = console.dataFolder.appendingPathComponent(sheetGame + "/save", isDirectory: true)
@@ -472,6 +477,76 @@ enum ConsoleGallery {
         } catch {
             FileHandle.standardError.write(Data("gallery: the sheet's game's cheats: \(error)\n".utf8))
         }
+    }
+
+    /// The album of the sheet's game in FOLDER, as nxnative's app for the
+    /// Mac saves it: 11 pictures named after the moment each was saved,
+    /// over four days, two in the same second; landscapes, each in colours
+    /// of its own.
+    private static func writeAlbum(in folder: URL) {
+        try? FileManager.default.removeItem(at: folder)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let names = DateFormatter()
+        names.locale = Locale(identifier: "en_US_POSIX")
+        names.dateFormat = "yyyyMMdd_HHmmss"
+        let now = Date()
+        for index in 0..<11 {
+            let taken = now.addingTimeInterval(-3_600 - Double(index) * 31_000 - Double(index * index) * 900)
+            let stamp = names.string(from: index == 1 ? now.addingTimeInterval(-3_600) : taken)
+            let name = stamp + "_" + sheetGame + (index == 1 ? "_01" : "") + ".png"
+            try? landscape(index, width: 1920, height: 1080)?.write(to: folder.appendingPathComponent(name))
+        }
+    }
+
+    /// A landscape of hills under a sky, in colours of INDEX, as a PNG.
+    private static func landscape(_ index: Int, width: Int, height: Int) -> Data? {
+        let palettes: [(sky: (UInt32, UInt32), sun: UInt32, hills: [UInt32])] = [
+            ((0x2B3A67, 0xF6A15F), 0xFFE29A, [0x4E3D6B, 0x2D2447, 0x18142B]),
+            ((0x6EC6F0, 0xD9F2FB), 0xFFFFFF, [0x7CC47F, 0x3F8F5A, 0x1F5C3D]),
+            ((0x0F1A3A, 0x3E2C68), 0xF2F0FF, [0x29315C, 0x1B2244, 0x0D1128]),
+            ((0xF7C873, 0xFBE9C4), 0xFFF6DA, [0xD88B4A, 0xA65A33, 0x6B3523]),
+            ((0x8FD3E8, 0xF4D3E8), 0xFFFFFF, [0xB5D99C, 0x6FAE7B, 0x3E7A5E]),
+            ((0x1B4F72, 0x5DADE2), 0xFDFEFE, [0x1F618D, 0x154360, 0x0B2638]),
+        ]
+        let palette = palettes[index % palettes.count]
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        func color(_ rgb: UInt32, alpha: CGFloat = 1) -> CGColor {
+            CGColor(srgbRed: CGFloat((rgb >> 16) & 0xFF) / 255, green: CGFloat((rgb >> 8) & 0xFF) / 255,
+                    blue: CGFloat(rgb & 0xFF) / 255, alpha: alpha)
+        }
+        let w = CGFloat(width), h = CGFloat(height)
+        if let sky = CGGradient(colorsSpace: space, colors: [color(palette.sky.0), color(palette.sky.1)] as CFArray, locations: [0, 1]) {
+            context.drawLinearGradient(sky, start: CGPoint(x: 0, y: h), end: CGPoint(x: 0, y: h * 0.3), options: [.drawsAfterEndLocation])
+        }
+        let sunX = w * (0.2 + 0.6 * CGFloat((index * 37) % 11) / 10), sunY = h * (0.6 + 0.08 * CGFloat(index % 3))
+        context.setFillColor(color(palette.sun, alpha: 0.9))
+        context.fillEllipse(in: CGRect(x: sunX - h * 0.08, y: sunY - h * 0.08, width: h * 0.16, height: h * 0.16))
+        for (row, hill) in palette.hills.enumerated() {
+            let base = h * (0.52 - 0.14 * CGFloat(row))
+            let path = CGMutablePath()
+            path.move(to: CGPoint(x: 0, y: 0))
+            for step in 0...48 {
+                let x = w * CGFloat(step) / 48
+                let phase = CGFloat(index * 3 + row * 5)
+                let y = base + h * 0.06 * sin(x / w * .pi * CGFloat(2 + row) + phase)
+                    + h * 0.025 * sin(x / w * .pi * CGFloat(7 + row * 2) + phase * 1.7)
+                path.addLine(to: CGPoint(x: x, y: y))
+            }
+            path.addLine(to: CGPoint(x: w, y: 0))
+            path.closeSubpath()
+            context.addPath(path)
+            context.setFillColor(color(hill))
+            context.fillPath()
+        }
+        guard let image = context.makeImage() else { return nil }
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(data as CFMutableData, "public.png" as CFString, 1, nil) else {
+            return nil
+        }
+        CGImageDestinationAddImage(destination, image, nil)
+        return CGImageDestinationFinalize(destination) ? data as Data : nil
     }
 
     /// The logs of the sheet's game's last two sessions in FOLDER, made up

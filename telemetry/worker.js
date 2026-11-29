@@ -251,6 +251,10 @@ const session = object(
     // How many of the cheats the player ticked the game ran
     // (launcher/Sources/CartoucheCheats.swift), never their names.
     cheats: integer(1, 256),
+    // The pictures the game saved to its album, and those it asked for that
+    // nxnative did not save (launcher/Sources/CartoucheGameAlbum.swift, from
+    // reader 8): their number only, never a picture, its name or its folder.
+    album: object({ saved: integer(0, 999), failed: integer(0, 999) }, ["saved", "failed"]),
     end: object(
       {
         kind: oneOf("crash", "boot-failed", "memory-likely", "quit", "unknown"),

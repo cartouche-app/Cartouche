@@ -726,6 +726,10 @@
       "seq": 33
     },
     {
+      "album": {
+        "failed": 0,
+        "saved": 1
+      },
       "audioUnderrunsPerMinute": 0,
       "cartouche": "0.2.1",
       "chain": "844bf1a5ea8f",
@@ -781,7 +785,7 @@
         "lines": 4210,
         "seconds": 6.2
       },
-      "reader": 7,
+      "reader": 8,
       "schema": 1,
       "seq": 34,
       "session": "c4d1b8e0-7a2f-4e19-8c3d-2f6a9b0e1d7c",

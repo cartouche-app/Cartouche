@@ -38,6 +38,7 @@ private let sampleRun = """
     [dm] [nvn] on-screen up to frame 600: 300 frames, dropped 0 (discarded 0), p99 17.50 ms; footprint 4020 MiB; brightness -1.00; thermal -1
     [dm] [nvn-mtl] present command buffer GPU time over 600 presents through MetalFX: p50 0.800 ms, p95 1.000 ms, max 1.300 ms
     [dm] audio #1 device callbacks 4000: 512–512 frames each, 2.5 blocks queued on average at callback; in these 2000, 0 underruns, 0.0 ms zero-padded
+    [dm] album::SaveScreenshot 1920x1080 (orient=0) -> /Users/lou/Pictures/nxnative/0100152000022000/20261128_214502_0100152000022000.png
     launcher: the save did not reach the cloud; it goes at the next start
 
     """

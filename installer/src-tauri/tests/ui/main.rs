@@ -825,20 +825,29 @@ fn without_a_keychain(ui: &Ui, f: &Fakes) {
 }
 
 /// A player with a signing certificate of their own: picks the iPhone, then
-/// "Certificate (.p12)" over the Apple Account, the .p12 and a profile made for
-/// another app, which the window names at once, then the right profile,
-/// which it says has no Increased Memory Limit, types its password, and
-/// installs, without an Apple ID.
+/// "Certificate (.p12)" over the Apple Account, the .p12 and a profile made
+/// for one other app, whose identifier the window says Cartouche takes,
+/// then a profile for other apps alone, which it names at once, then the
+/// right profile, which it says has no Increased Memory Limit, types its
+/// password, and installs, without an Apple ID.
 fn own_certificate(ui: &Ui, f: &Fakes) {
     let version = VERSION;
     let name = f.iphone.config().name.clone();
-    let mut own = f.apple.own_signing(&[f.iphone.udid()]);
-    own.entitlements().remove("com.apple.developer.kernel.increased-memory-limit");
     // In the installer's data folder, which goes once the scenario ends.
     let dir = ui.handle.path().app_data_dir().expect("data folder").join("own-certificate");
     std::fs::create_dir_all(&dir).expect("folder");
+    let mut own = f.apple.own_signing(&[f.iphone.udid()]);
+    // The same certificate with a profile made for one other app, as some
+    // certificates are sold.
+    let one_app = "app.walnut8211.radish6181";
+    let wildcard = own.entitlements()["application-identifier"].clone();
+    let app_id = format!("{}.{one_app}", own.team_id);
+    own.entitlements().insert("application-identifier".into(), app_id.into());
+    let one = own.write(&dir);
+    own.entitlements().insert("application-identifier".into(), wildcard);
+    own.entitlements().remove("com.apple.developer.kernel.increased-memory-limit");
     let files = own.write(&dir);
-    let other_app = "com.example.othergame";
+    let other_app = "com.example.*";
     let mut other = f.apple.own_signing(&[f.iphone.udid()]);
     let app_id = format!("{}.{other_app}", other.team_id);
     other.entitlements().insert("application-identifier".into(), app_id.into());
@@ -854,15 +863,35 @@ fn own_certificate(ui: &Ui, f: &Fakes) {
     ui.wait_text(&ui.t("signing.needs_ready"));
     // The certificate's step, as it opens.
     ui.capture("own-certificate", ".steps > .step:nth-child(2)");
-    ui.choose_files(&[&files.p12, &other.profile, &files.profile]);
+    ui.choose_files(&[&files.p12, &one.profile, &other.profile, &files.profile]);
     ui.click(&ui.t("signing.choose_p12"));
     ui.wait_text(&file_name(&files.p12));
-    // Another app's profile: named at once, and Install stays off.
+    // A profile made for one other app: the window says Cartouche takes
+    // its identifier, and lets it install.
+    ui.click(&ui.t("signing.choose_profile"));
+    ui.wait_text(&ui.t_with("signing.profile_installs_as", &[("app", one_app)]));
+    assert!(!ui.has_text(&ui.t("signing.needs_ready")), "not ready with a profile made for one app");
+    ui.capture("own-certificate-one-app", ".steps > .step:nth-child(2)");
+    // With that app on the iPhone, the installer stops before Cartouche
+    // replaces it, and says what to do.
+    f.iphone.preinstall(one_app, "2.1", false);
+    f.iphone.state().apps.get_mut(one_app).expect("preinstalled").info.insert("CFBundleDisplayName".into(), "Signer".into());
+    ui.type_into("password", &files.password);
+    ui.click(&ui.t_with("install.button", &[("version", version)]));
+    ui.wait_text(&ui.suggestion("profile_app_installed"));
+    ui.wait_text(&format!("Signer already uses {one_app}"));
+    ui.capture("own-certificate-one-app-installed", ".modal");
+    ui.no_raw_keys();
+    ui.close_dialog();
+    assert_eq!(f.installed(), None, "installed over the profile's app");
+    f.iphone.state().apps.remove(one_app);
+    // Other apps' profile: named at once, and Install stays off.
     ui.click(&ui.t("signing.choose_profile"));
     ui.wait_text(&file_name(&other.profile));
     let named = ui.t_with("signing.profile_other_app", &[("app", other_app)]);
     ui.wait_text(&named);
     ui.wait_text(&ui.t("signing.needs_ready"));
+    assert!(!ui.has_text(&ui.t_with("signing.profile_installs_as", &[("app", one_app)])), "one app's profile still named");
     ui.click(&ui.t("signing.choose_profile"));
     ui.wait_text(&file_name(&files.profile));
     assert!(!ui.has_text(&named), "another app's profile still named");

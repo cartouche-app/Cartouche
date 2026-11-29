@@ -128,6 +128,8 @@ export const SESSION = [
   "otherAudio",
   "mods",
   "cheats",
+  "album.saved",
+  "album.failed",
   "end.kind",
   "end.signal",
   "end.pc",

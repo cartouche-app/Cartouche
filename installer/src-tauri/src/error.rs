@@ -59,6 +59,10 @@ pub enum AppError {
     CartoucheMissing(String),
     #[error("This provisioning profile is for {0}, not Cartouche")]
     ProfileForAnotherApp(String),
+    /// The profile's one app, `{0}`, is on the iPhone already as `{1}`:
+    /// Cartouche signed under its identifier would replace it.
+    #[error("{1} already uses {0}, the App ID of this provisioning profile: Cartouche would replace it")]
+    ProfileAppInstalled(String, String),
 }
 
 impl Serialize for AppError {

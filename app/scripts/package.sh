@@ -96,6 +96,15 @@ LOCAL_NETWORK_FR="Cartouche se connecte à Cartouche sur votre Mac et aux dossie
 LOCAL_NETWORK_ES="Cartouche se conecta a Cartouche en tu Mac y a las carpetas compartidas de tu Mac, PC o NAS en esta red para guardar allí tus juegos y partidas guardadas."
 LOCAL_NETWORK_DE="Cartouche verbindet sich mit Cartouche auf deinem Mac und mit den freigegebenen Ordnern deines Mac, PC oder NAS in diesem Netzwerk, um dort deine Spiele und Spielstände aufzubewahren."
 plutil -replace NSLocalNetworkUsageDescription -string "$LOCAL_NETWORK_EN" "$APP/Info.plist"
+# The question iOS asks before Cartouche first adds the pictures of a game's
+# album to Photos, which Save to Photos asks for, and the share sheet's Save
+# Image too (launcher/Sources/CartoucheAlbumView.swift), in place of
+# LiveContainer's: Cartouche only adds to the library, and never reads it.
+PHOTOS_ADD_EN="Cartouche adds the pictures of a game’s album to Photos when you ask it to."
+PHOTOS_ADD_FR="Cartouche ajoute à Photos les captures de l’album d’un jeu quand vous le lui demandez."
+PHOTOS_ADD_ES="Cartouche añade a Fotos las capturas del álbum de un juego cuando se lo pides."
+PHOTOS_ADD_DE="Cartouche fügt die Bilder aus dem Album eines Spiels zu Fotos hinzu, wenn du darum bittest."
+plutil -replace NSPhotoLibraryAddUsageDescription -string "$PHOTOS_ADD_EN" "$APP/Info.plist"
 # iOS lets an app look only for the Bonjour types it names: LiveContainer's
 # list has _smb._tcp, not the bridge's to Cartouche Builder.
 BONJOUR="$($PB -c "Print :NSBonjourServices" "$APP/Info.plist" 2>/dev/null)" \
@@ -111,12 +120,13 @@ for LPROJ in "$APP"/*.lproj; do
       || $PB -c "Add :$KEY string $NAME" "$STRINGS" >/dev/null
   done
   case "$(basename "$LPROJ")" in
-    fr.lproj) LOCAL_NETWORK="$LOCAL_NETWORK_FR" ;;
-    es.lproj) LOCAL_NETWORK="$LOCAL_NETWORK_ES" ;;
-    de.lproj) LOCAL_NETWORK="$LOCAL_NETWORK_DE" ;;
-    *) LOCAL_NETWORK="$LOCAL_NETWORK_EN" ;;
+    fr.lproj) LOCAL_NETWORK="$LOCAL_NETWORK_FR"; PHOTOS_ADD="$PHOTOS_ADD_FR" ;;
+    es.lproj) LOCAL_NETWORK="$LOCAL_NETWORK_ES"; PHOTOS_ADD="$PHOTOS_ADD_ES" ;;
+    de.lproj) LOCAL_NETWORK="$LOCAL_NETWORK_DE"; PHOTOS_ADD="$PHOTOS_ADD_DE" ;;
+    *) LOCAL_NETWORK="$LOCAL_NETWORK_EN"; PHOTOS_ADD="$PHOTOS_ADD_EN" ;;
   esac
   plutil -replace NSLocalNetworkUsageDescription -string "$LOCAL_NETWORK" "$STRINGS"
+  plutil -replace NSPhotoLibraryAddUsageDescription -string "$PHOTOS_ADD" "$STRINGS"
   LOCALIZATIONS=$((LOCALIZATIONS + 1))
 done
 echo "named $NAME in $LOCALIZATIONS localizations, LiveContainer for iloader"

@@ -210,7 +210,11 @@
         "Installiere zuerst Cartouche, mit der Taste von Schritt 3."
       ],
       "profile_for_another_app": [
-        "Wähle ein Platzhalterprofil (seine App-ID endet auf *) oder eines für io.github.clabeuhtegrite.cartouche und installiere dann erneut."
+        "Wähle ein Platzhalterprofil für alle Apps (seine App-ID ist nur *) oder eines für eine einzelne App und installiere dann erneut."
+      ],
+      "profile_app_installed": [
+        "Wähle ein Platzhalterprofil für alle Apps (seine App-ID ist nur *) oder eines für eine andere App.",
+        "Oder lösche diese App zuerst vom iPhone, wenn du sie nicht mehr brauchst: Ihre Daten gehen mit ihr."
       ],
       "house_arrest": [
         "[ios::26.3]Prüfe, dass das iPhone keine Entwickler-Beta von iOS 26.3 hat, die einen Fehler mit house arrest hat."
@@ -280,7 +284,8 @@
     "profile_checking": "Bereitstellungsprofil wird geprüft …",
     "profile_invalid": "Dieses Bereitstellungsprofil lässt sich nicht lesen. Wähle eine gültige .mobileprovision-Datei.",
     "no_memory_limit": "Dieses Profil hat kein erhöhtes Speicherlimit: Die meisten Spiele starten nicht. Ohne es hat die App etwa 3 GB Arbeitsspeicher.",
-    "profile_other_app": "Dieses Profil ist für {{app}}, nicht für Cartouche: iOS würde es nicht installieren. Wähle ein Platzhalterprofil (seine App-ID endet auf *) oder eines für io.github.clabeuhtegrite.cartouche.",
+    "profile_other_app": "Dieses Profil ist für {{app}}, nicht für Cartouche: iOS würde es nicht installieren. Wähle ein Platzhalterprofil für alle Apps (seine App-ID ist nur *) oder eines für eine einzelne App.",
+    "profile_installs_as": "Dieses Profil ist für eine einzige App gemacht, {{app}}: Cartouche wird unter dieser Kennung installiert, statt unter seiner eigenen. Installiere seine Updates mit demselben Profil.",
     "install_hint": "Cartouche, signiert mit deinem Zertifikat und den Berechtigungen, die dein Bereitstellungsprofil gewährt.",
     "step_install": "Mit deinem Zertifikat signieren und installieren",
     "step_handoff": "Dein Zertifikat verschlüsselt in Cartouche ablegen",

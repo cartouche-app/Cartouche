@@ -210,7 +210,11 @@
         "Primero instala Cartouche, con el botón del paso 3."
       ],
       "profile_for_another_app": [
-        "Elige un perfil comodín (su App ID termina en *), o uno hecho para io.github.clabeuhtegrite.cartouche, y vuelve a instalar."
+        "Elige un perfil comodín para todas las apps (su App ID es solo *), o uno hecho para una sola app, y vuelve a instalar."
+      ],
+      "profile_app_installed": [
+        "Elige un perfil comodín para todas las apps (su App ID es solo *), o uno hecho para otra app.",
+        "O elimina primero esa app del iPhone si ya no la necesitas: sus datos se van con ella."
       ],
       "house_arrest": [
         "[ios::26.3]Comprueba que el iPhone no tenga una beta para desarrolladores de iOS 26.3, que tiene un fallo con house arrest."
@@ -280,7 +284,8 @@
     "profile_checking": "Comprobando el perfil de aprovisionamiento…",
     "profile_invalid": "No se puede leer este perfil de aprovisionamiento. Elige un archivo .mobileprovision válido.",
     "no_memory_limit": "Este perfil no tiene la memoria ampliada: la mayoría de los juegos no arrancarán. Sin ella, la app tiene unos 3 GB de memoria.",
-    "profile_other_app": "Este perfil es para {{app}}, no para Cartouche: iOS no lo instalaría. Elige un perfil comodín (su App ID termina en *), o uno hecho para io.github.clabeuhtegrite.cartouche.",
+    "profile_other_app": "Este perfil es para {{app}}, no para Cartouche: iOS no lo instalaría. Elige un perfil comodín para todas las apps (su App ID es solo *), o uno hecho para una sola app.",
+    "profile_installs_as": "Este perfil está hecho para una sola app, {{app}}: Cartouche se instalará con ese identificador, en lugar del suyo. Instala sus actualizaciones con este mismo perfil.",
     "install_hint": "Cartouche firmado con tu certificado y los permisos que da tu perfil de aprovisionamiento.",
     "step_install": "Firmarlo con tu certificado e instalarlo",
     "step_handoff": "Poner tu certificado, cifrado, en Cartouche",

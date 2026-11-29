@@ -430,6 +430,10 @@
     // before it, that was a crash like any other abort, or an end the log of
     // a Mac did not tell.
     const GPU_LOST_READER = 4;
+    // The pictures a game saved to its album count only from the eighth
+    // reading (reader 8): before it, a session said none, whatever the game
+    // saved.
+    const ALBUM_READER = 8;
     // A crash in the game's own code says where it happened, as nxnative's log
     // names the game's modules and the offset in them (main+0x8903c8): the same
     // address on several iPhones is the same bug. An abort stops in the
@@ -470,7 +474,7 @@
         "prebuild.built", "prebuild.archived", "cpu.watts", "cpu.percent", "cpu.performanceCoresPercent", "gpuBusyMsPerSecond", "thermal.nominal", "thermal.fair", "thermal.serious",
         "thermal.critical", "thermal.seriousAfterMinutes", "lowPowerMinutes", "memory.peakMiB", "memory.exactPeak",
         "memory.gpuPeakMiB", "memory.lowestHeadroomMiB", "guestFile", "upscaler.kind", "upscaler.gpuMs",
-        "audioUnderrunsPerMinute", "display.tv", "display.foldSplit", "dlc", "otherAudio", "mods", "cheats", "end.kind", "end.signal",
+        "audioUnderrunsPerMinute", "display.tv", "display.foldSplit", "dlc", "otherAudio", "mods", "cheats", "album.saved", "album.failed", "end.kind", "end.signal",
         "end.pc", "end.lr", "end.cause", "process.limitMiB", "process.peakMiB", "process.lastAvailableMiB", "process.quit",
         "process.screens",
     ];
@@ -939,6 +943,11 @@
             // The sessions whose game ran cheats (CartoucheCheats.swift):
             // their number only.
             cheats: share(sessions, (session) => (num(session.cheats) ?? 0) > 0),
+            // The sessions whose game saved a picture to its album
+            // (CartoucheGameAlbum.swift), and the pictures it asked for that
+            // nxnative did not save: their number only.
+            album: share(sessions.filter((session) => (num(session.reader) ?? 1) >= ALBUM_READER), (session) => (num(session["album.saved"]) ?? 0) > 0),
+            albumFailed: sum(sessions.map((session) => session["album.failed"])),
             gameVersions: countBy(sessions, (session) => (session.gameVersion ? (gameOf(catalog, session.game).name ?? session.game) + " " + session.gameVersion : null)).slice(0, 8),
         };
 
@@ -1927,7 +1936,11 @@
                     const limit = phone.increased ? 6143 : 3376;
                     const peak = Math.round(Math.min(profile.peak * between(0.92, 1.08), limit * between(0.9, 0.99)));
                     let end = null;
-                    const reader = phone.version === "0.10.0" ? GPU_LOST_READER : 1;
+                    const reader = phone.version === "0.10.0" ? ALBUM_READER : 1;
+                    // Pictures in one session in twelve or so, from the length
+                    // of the session: the other sample data stays as it was.
+                    const tenths = Math.round(minutes * 10);
+                    const album = reader >= ALBUM_READER && tenths % 12 === 0 ? { saved: 1 + (tenths % 5), failed: tenths % 7 === 0 ? 1 : 0 } : null;
                     if (crashRoll < profile.risk * (memoryTight ? 3 : 1) + 0.02) end = memoryTight || (profile.peak > 5000 && rand() < 0.6) ? { kind: "memory-likely" } : rand() < 0.15 ? { kind: "boot-failed" } : reader >= GPU_LOST_READER && rand() < 0.15 ? { kind: "crash", signal: 6, pc: "__pthread_kill+0x8", lr: "pthread_kill+0x10c", cause: "gpuLost" } : codeCrash(pick([11, 11, 11, 10, 6]), "main+0x" + pick(["1a2b3c", "4f00a8", "1a2b3c", "2c9e14"]), "main+0x" + pick(["1a2b00", "4f0010", "1a2b00"]));
                     else if (rand() < 0.12) end = { kind: "unknown" };
                     const heat = rand() < profile.heat * 2.2 ? profile.heat * between(0.6, 1.4) : 0;
@@ -1995,6 +2008,8 @@
                         // Without a draw of its own, which would change every
                         // sample after it.
                         cheats: stutters % 29 === 0 ? 1 + (stutters % 4) : null,
+                        "album.saved": album ? album.saved : null,
+                        "album.failed": album ? album.failed : null,
                     };
                     if (end) {
                         item["end.kind"] = end.kind;
@@ -2200,7 +2215,7 @@
         };
     }
 
-    root.CartoucheModel = { ENDS, THERMAL, SHOWN, STATUSES, SLOWEST_READER, FOLD_READER, GPU_LOST_READER, GAME_CODE, HOT_MINUTES, GONE_COPIES, UNCOUNTED_MINUTES, ATTENTION, expand, compact, build, demo, median, dayList, gameOf, newestFirst, verdict, shownDays };
+    root.CartoucheModel = { ENDS, THERMAL, SHOWN, STATUSES, SLOWEST_READER, FOLD_READER, GPU_LOST_READER, ALBUM_READER, GAME_CODE, HOT_MINUTES, GONE_COPIES, UNCOUNTED_MINUTES, ATTENTION, expand, compact, build, demo, median, dayList, gameOf, newestFirst, verdict, shownDays };
 })(typeof window !== "undefined" ? window : globalThis);
 </script>
 
@@ -3221,6 +3236,8 @@
                     ["Avec contenu additionnel", shareText(f.dlc)],
                     ["Avec des mods", shareText(f.mods)],
                     ["Avec des triches", shareText(f.cheats)],
+                    ["Avec des captures dans l'album", shareText(f.album)],
+                    ["Captures non enregistrées", count(f.albumFailed)],
                     ["Build nxnative modifié", shareText(f.changed)],
                     ["GPU sans BC : textures converties", shareText(f.bcConverted)],
                     ["Converties : parties avec une image", shareText(f.bcConvertedPlayed)],

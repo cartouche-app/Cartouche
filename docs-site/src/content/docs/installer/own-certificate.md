@@ -23,7 +23,7 @@ Cartouche does not recommend certificate sellers, signing apps or signing servic
 
 - **Increased Memory Limit.** Without it, Cartouche and your games have far too little memory for most games. The Installer warns you when the profile lacks it: signing cannot add it.
 - **The games' keychain groups.** A wildcard profile with your team's `*` keychain permission covers them.
-- **Cartouche's App ID**, or a wildcard one that covers it.
+- **Cartouche's App ID**, a wildcard one that covers it, or one made for a single other app. With the last, Cartouche is installed under that app's identifier, as signing apps do, and its updates need the same profile. The Installer stops if your iPhone already has that app: Cartouche would replace it.
 
 ## What changes
 
