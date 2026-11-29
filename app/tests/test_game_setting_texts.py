@@ -43,6 +43,16 @@ NXNATIVE_2F959EDE = [
     "Performance HUD",
 ]
 
+# What its list at its commit 2caac44f (28 November 2026) adds: HDR, its
+# line and its choices (b78f3da0), and the newer line of Switch 2
+# controllers, offered on the iPhone and the iPad too (479e440b). Up to
+# Cartouche 0.17.0, they showed in English.
+NXNATIVE_2CAAC44F = [text for text in NXNATIVE_2F959EDE if not text.startswith("Plays Joy-Con 2")] + [
+    "HDR", "Brighter picture on an HDR (EDR) screen. A brighter screen uses more power.", "Off", "BT.2446", "Game's HDR",
+    "Plays Joy-Con 2 and Pro Controller 2 over Bluetooth: hold Sync on one during the game to pair it "
+    "(on iPhone and iPad, after each start). The system asks once for Bluetooth access.",
+]
+
 # Texts of older games' lists, which their builds still show.
 OLDER = [
     "Adjusts resolution between 70% and 100% under load. Turn off to keep full resolution for the selected console mode.",
@@ -58,6 +68,9 @@ class GameSettingTextsTest(unittest.TestCase):
 
     def test_every_text_of_nxnatives_list_is_translated(self):
         self.assertEqual(texts_module.untranslated(NXNATIVE_2F959EDE, self.known), [])
+
+    def test_every_text_of_nxnatives_newer_list_is_translated(self):
+        self.assertEqual(texts_module.untranslated(NXNATIVE_2CAAC44F, self.known), [])
 
     def test_the_texts_of_older_lists_stay_translated(self):
         self.assertEqual(texts_module.untranslated(OLDER, self.known), [])

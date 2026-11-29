@@ -597,6 +597,39 @@ final class EngineAnswerTests: XCTestCase {
         XCTAssertEqual(status.failure, FailureDetails(exception: "OSError", errorNumber: 28))
     }
 
+    /// A look at nxnative whose git command failed (engine.py): which
+    /// command, how it ended, its exit status, why, as a word, and its
+    /// seconds, never what git said (telemetry of 28 November 2026: 16
+    /// checks on 7 Macs that said "engine.git" alone).
+    func testAGitCommandThatFailedSaysWhichAndWhy() throws {
+        let answer = #"{"error": {"kind": "engine", "message": "git checkout failed: fatal: Unable to create '/Users/player/nxnative/.git/index.lock': File exists.", "#
+            + #""exception": "EngineError", "where": "engine.git", "git": "checkout", "git_ended": "failed", "git_exit": 128, "git_reason": "lock", "#
+            + #""git_seconds": 0.4}}"#
+        XCTAssertThrowsError(try Engine.decode(Library.self, from: RunResult(status: 3, output: Data((answer + "\n").utf8)))) { error in
+            let failure = error as? EngineFailure
+            XCTAssertEqual(failure?.details, FailureDetails(exception: "EngineError", place: "engine.git",
+                                                            git: GitFailure(command: "checkout", ended: "failed", exit: 128, reason: "lock", seconds: 0.4)))
+            XCTAssertEqual(failure.map { BuilderTelemetry.fields(of: $0.details) },
+                           ["exception": .text("EngineError"), "where": .text("engine.git"), "git": .text("checkout"), "gitEnded": .text("failed"),
+                            "gitExit": .count(128), "gitReason": .text("lock"), "gitSeconds": .number(0)])
+        }
+        // Its time up: no exit status, nor reason.
+        let late = try JSONDecoder().decode(FailureDetails.self, from: Data(#"{"git": "fetch", "git_ended": "timeout", "git_seconds": 600.2}"#.utf8))
+        XCTAssertEqual(BuilderTelemetry.fields(of: late), ["git": .text("fetch"), "gitEnded": .text("timeout"), "gitSeconds": .number(600)])
+        // Whatever is not a command's name, an ending, a number or a word stays out.
+        let odd = FailureDetails(git: GitFailure(command: "fetch /Users/player", ended: "failed", exit: 128, reason: "dns"))
+        XCTAssertEqual(BuilderTelemetry.fields(of: odd), [:])
+        let words = FailureDetails(git: GitFailure(command: "fetch", ended: "gone", exit: 128))
+        XCTAssertEqual(BuilderTelemetry.fields(of: words), [:])
+        let said = FailureDetails(git: GitFailure(command: "fetch", ended: "failed", exit: 99_999, reason: "Could not resolve host: github.com", seconds: -3))
+        XCTAssertEqual(BuilderTelemetry.fields(of: said), ["git": .text("fetch"), "gitEnded": .text("failed")])
+        // A batch that failed on git says it in status.json too; it goes back as the engine wrote it.
+        let status = try JSONDecoder().decode(BatchStatus.self, from: Data(#"{"state": "failed", "failure": {"exception": "EngineError", "git": "fetch", "git_ended": "failed", "git_exit": 128, "git_reason": "dns"}}"#.utf8))
+        XCTAssertEqual(status.failure?.git, GitFailure(command: "fetch", ended: "failed", exit: 128, reason: "dns"))
+        let again = try JSONDecoder().decode(FailureDetails.self, from: JSONEncoder().encode(status.failure))
+        XCTAssertEqual(again, status.failure)
+    }
+
     func testTheExceptionATracebackEndsOn() {
         let chained = """
             Traceback (most recent call last):

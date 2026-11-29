@@ -37,6 +37,8 @@ A game speaks your iPhone's language when it has it. Before each start, Cartouch
 
 A language you pick stays the game's until you choose **iPhone language** again, or **Reset to tested defaults**.
 
+A game whose control data lists no languages, as a Switch 2 game packed as a NUP often is, offers the languages its own files list, which Cartouche reads in the installed game, on the iPhone and on the Mac. Only when those files list none either does the setting offer every language nxnative knows, with a note that some of them may not be in the game.
+
 ## Cloud saves
 
 nxnative's own cloud saves, through a folder of iCloud Drive, are in the **Saves** section. Cartouche keeps your saves in step on its own, with the saves folder of your [storage](/iphone/saves/): you need only one of the two.

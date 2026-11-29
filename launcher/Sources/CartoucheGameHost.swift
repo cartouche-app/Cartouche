@@ -9,8 +9,11 @@
 //  windows do. Cartouche shows it full screen, in a window of its own over
 //  the console, so that the console stays open under the game:
 //
-//  - the Home button at the bottom of the screen, and the Home button of a
-//    controller, show the console and pause the game: its scene goes to the
+//  - the Home button at the bottom of the screen, the Home button of a
+//    controller, and both its sticks pressed in together for a second,
+//    show the console and pause the game (from iOS 27, iOS keeps the
+//    controller's Home button of a game behind the console for Apple's
+//    Games: CartoucheHomeHold, docs/decisions/180.md): its scene goes to the
 //    background, as when the player leaves an app, where nxnative pauses
 //    the game, its sound and its GPU work (front_ios.m); the controller's
 //    Home button again, or Resume on the console, brings it back. The Home
@@ -41,7 +44,6 @@
 
 import AVFAudio
 import Combine
-import GameController
 import UIKit
 
 @available(iOS 18.0, *)
@@ -59,6 +61,11 @@ final class CartoucheGameHost {
     private var starting: CheckedContinuation<Void, Error>?
     private var quitting = false
     private var lastHome = Date.distantPast
+    /// Both sticks of a controller pressed in together, as the game's
+    /// process says (CartoucheGuest.m): held a second, they show the
+    /// console, as the Home button does (CartoucheHomeHold).
+    private var sticksHold = CartoucheHomeHold()
+    private var sticksHoldWait: Task<Void, Never>?
     private var listensToHome = false
     private var homePresses: AnyCancellable?
     private var activation: NSObjectProtocol?
@@ -152,8 +159,10 @@ final class CartoucheGameHost {
             tearDown()
             throw error
         }
-        if GCController.controllers().contains(where: { $0.extendedGamepad?.buttonHome != nil }) {
-            screen.showHint(CartoucheText.homeButtonHint)
+        // The controller's way back: its Home button opens Apple's Games
+        // from iOS 27, both its sticks held in bring the console.
+        if CartoucheGamepad.shared.hasSticksToHold {
+            screen.showHint(CartoucheText.sticksHoldHint)
         }
         followControllers(of: app)
     }
@@ -313,6 +322,26 @@ final class CartoucheGameHost {
         }
     }
 
+    /// The game's process says that both sticks of a controller came down,
+    /// pressed in (HELD), or that one came up: held a second while the game
+    /// is on screen, they show the console.
+    func sticksHeld(_ held: Bool) {
+        guard app != nil else { return }
+        sticksHold.changed(held: held, now: Date())
+        sticksHoldWait?.cancel()
+        sticksHoldWait = nil
+        guard held, isInFront else { return }
+        sticksHoldWait = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(CartoucheHomeHold.delay + 0.05))
+            guard let self, !Task.isCancelled, self.isInFront, self.sticksHold.check(now: Date()) else { return }
+            self.lastHome = Date()
+            if let app = self.app {
+                CartoucheReports.note(app.displayName + ": both sticks held in, the console shows")
+            }
+            self.showConsole()
+        }
+    }
+
     /// Stops the game's process. LiveContainer says when it has gone; if it
     /// does not, Cartouche cleans up after six seconds.
     func quit() {
@@ -373,6 +402,25 @@ final class CartoucheGameHost {
                 Task { @MainActor in CartoucheGameHost.shared.homePressed() }
             },
             "CartoucheGameHome.\(dataFolder)" as CFString,
+            nil,
+            .deliverImmediately)
+        // Both sticks of a controller pressed in together, and one let go.
+        CFNotificationCenterAddObserver(
+            CFNotificationCenterGetDarwinNotifyCenter(),
+            Unmanaged.passUnretained(self).toOpaque(),
+            { _, _, _, _, _ in
+                Task { @MainActor in CartoucheGameHost.shared.sticksHeld(true) }
+            },
+            (Self.sticksHoldNotification + dataFolder) as CFString,
+            nil,
+            .deliverImmediately)
+        CFNotificationCenterAddObserver(
+            CFNotificationCenterGetDarwinNotifyCenter(),
+            Unmanaged.passUnretained(self).toOpaque(),
+            { _, _, _, _, _ in
+                Task { @MainActor in CartoucheGameHost.shared.sticksHeld(false) }
+            },
+            (Self.sticksHoldEndNotification + dataFolder) as CFString,
             nil,
             .deliverImmediately)
         // What the game's process says of its controllers.
@@ -445,6 +493,11 @@ final class CartoucheGameHost {
     /// data folder, as it has controllers or none (CartoucheGuest.m).
     static let controllersNotification = "CartoucheGameControllers."
     static let noControllersNotification = "CartoucheGameNoControllers."
+    /// The Darwin notifications the game's process posts, followed by its
+    /// data folder, as both sticks of a controller come down, pressed in,
+    /// and as one comes up (CartoucheGuest.m).
+    static let sticksHoldNotification = "CartoucheGameHomeHold."
+    static let sticksHoldEndNotification = "CartoucheGameHomeHoldEnd."
 
     /// From now on, until APP ends: should it lose its last controller on
     /// screen, the console over it, which says so; a controller that
@@ -499,6 +552,9 @@ final class CartoucheGameHost {
 
     private func tearDown() {
         CartoucheControllerPause.shared.gameEnded(quit: quitting)
+        sticksHoldWait?.cancel()
+        sticksHoldWait = nil
+        sticksHold = CartoucheHomeHold()
         rotationWatch?.cancel()
         rotationWatch = nil
         followsRotation = false
@@ -1324,7 +1380,9 @@ final class CartoucheGameScreen: UIViewController {
         label.text = text
         label.font = .preferredFont(forTextStyle: .subheadline)
         label.textColor = .white
-        label.numberOfLines = 2
+        // Three lines for the way back with a controller, over a game held
+        // upright.
+        label.numberOfLines = 3
         label.textAlignment = .center
         label.translatesAutoresizingMaskIntoConstraints = false
         hint.addSubview(label)

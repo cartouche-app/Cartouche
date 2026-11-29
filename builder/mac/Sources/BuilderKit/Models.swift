@@ -50,19 +50,28 @@ public struct EngineFailure: Codable, Error, LocalizedError, Equatable {
 }
 
 /// Why the engine failed, as names and numbers (cartouche_builder/failure.py):
-/// {"exception": "FileNotFoundError", "where": "library.scan", "errno": 2}.
+/// {"exception": "FileNotFoundError", "where": "library.scan", "errno": 2},
+/// and, for a git command of nxnative's checkout, {"git": "fetch",
+/// "git_ended": "failed", "git_exit": 128, "git_reason": "dns",
+/// "git_seconds": 0.4}.
 public struct FailureDetails: Codable, Equatable, Sendable {
     public var exception: String?
     /// The module and the function of the engine's code: "library.scan".
     public var place: String?
     public var errorNumber: Int?
+    /// The git command of nxnative's checkout that did not end well.
+    public var git: GitFailure?
 
-    private enum CodingKeys: String, CodingKey { case exception, place = "where", errorNumber = "errno" }
+    private enum CodingKeys: String, CodingKey {
+        case exception, place = "where", errorNumber = "errno"
+        case git, gitEnded = "git_ended", gitExit = "git_exit", gitReason = "git_reason", gitSeconds = "git_seconds"
+    }
 
-    public init(exception: String? = nil, place: String? = nil, errorNumber: Int? = nil) {
+    public init(exception: String? = nil, place: String? = nil, errorNumber: Int? = nil, git: GitFailure? = nil) {
         self.exception = exception
         self.place = place
         self.errorNumber = errorNumber
+        self.git = git
     }
 
     public init(from decoder: Decoder) throws {
@@ -70,9 +79,36 @@ public struct FailureDetails: Codable, Equatable, Sendable {
         exception = try? c.decodeIfPresent(String.self, forKey: .exception)
         place = try? c.decodeIfPresent(String.self, forKey: .place)
         errorNumber = try? c.decodeIfPresent(Int.self, forKey: .errorNumber)
+        if let command = try? c.decodeIfPresent(String.self, forKey: .git), let ended = try? c.decodeIfPresent(String.self, forKey: .gitEnded) {
+            git = GitFailure(command: command, ended: ended, exit: try? c.decodeIfPresent(Int.self, forKey: .gitExit),
+                             reason: try? c.decodeIfPresent(String.self, forKey: .gitReason),
+                             seconds: try? c.decodeIfPresent(Double.self, forKey: .gitSeconds))
+        }
     }
 
-    public var isEmpty: Bool { exception == nil && place == nil && errorNumber == nil }
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(exception, forKey: .exception)
+        try c.encodeIfPresent(place, forKey: .place)
+        try c.encodeIfPresent(errorNumber, forKey: .errorNumber)
+        if let git {
+            try c.encode(git.command, forKey: .git)
+            try c.encode(git.ended, forKey: .gitEnded)
+            try c.encodeIfPresent(git.exit, forKey: .gitExit)
+            try c.encodeIfPresent(git.reason, forKey: .gitReason)
+            try c.encodeIfPresent(git.seconds, forKey: .gitSeconds)
+        }
+    }
+
+    public var isEmpty: Bool { exception == nil && place == nil && errorNumber == nil && git == nil }
+
+    /// "rev-parse" when it is a git command's name, nothing else.
+    public static func gitCommand(_ text: String) -> String? {
+        guard (1...24).contains(text.count), let first = text.unicodeScalars.first, ("a"..."z").contains(first),
+              text.unicodeScalars.allSatisfy({ $0 == "-" || ("a"..."z").contains($0) })
+        else { return nil }
+        return text
+    }
 
     /// The class of the exception Python ended on, from the last traceback
     /// in TEXT ("KeyError"), never its words.
@@ -100,6 +136,28 @@ public struct FailureDetails: Codable, Equatable, Sendable {
     public static func place(_ text: String) -> String? {
         let parts = text.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
         return parts.count == 2 && parts.allSatisfy({ name($0) != nil }) ? text : nil
+    }
+}
+
+/// A git command of nxnative's checkout that did not end well
+/// (cartouche_builder/engine.py): which ("fetch"), how it ended
+/// ("timeout", "failed" or "missing"), its exit status, why, as a word
+/// ("dns", "lock"...), and how many seconds it ran. Never what git said.
+public struct GitFailure: Equatable, Sendable {
+    public var command: String
+    public var ended: String
+    public var exit: Int?
+    public var reason: String?
+    public var seconds: Double?
+
+    public static let endings: Set<String> = ["timeout", "failed", "missing"]
+
+    public init(command: String, ended: String, exit: Int? = nil, reason: String? = nil, seconds: Double? = nil) {
+        self.command = command
+        self.ended = ended
+        self.exit = exit
+        self.reason = reason
+        self.seconds = seconds
     }
 }
 

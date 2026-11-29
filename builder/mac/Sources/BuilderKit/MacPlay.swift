@@ -262,6 +262,24 @@ final class MacGameChoices: CartoucheGameChoices {
     func set(_ value: Any?, forKey key: String) { write(key, value as? String, domain) }
 }
 
+/// A game's preferences, as the sending of its shader list reads them
+/// (CartouchePrewarmUpload): through its closures, cfprefsd's
+/// (MacGames.flag, MacGames.keepFlag), or the tests' own.
+final class MacPrewarmChoices: CartouchePrewarmChoices {
+    let domain: String
+    private let read: (String, String) -> Bool?
+    private let write: (String, Bool?, String) -> Void
+
+    init(domain: String, read: @escaping (String, String) -> Bool?, write: @escaping (String, Bool?, String) -> Void) {
+        self.domain = domain
+        self.read = read
+        self.write = write
+    }
+
+    func flag(forKey key: String) -> Bool? { read(key, domain) }
+    func setFlag(_ value: Bool?, forKey key: String) { write(key, value, domain) }
+}
+
 /// nxnative's own cloud saves: a folder the player chose in a game's
 /// settings window (cloudSaves.folder in the app's preferences), or wrote
 /// in its env.txt (DM_SAVE_SYNC), syncs its save at each start and quit.

@@ -120,6 +120,8 @@ public enum SignerWords {
                                        "Dieser Mac installiert es jetzt neu, mit seinen Spielen und Spielständen")))
         case .otherTeam:
             lines.append(SignerLine(failure(kind: "other-team")))
+        case .teamUnknown:
+            lines.append(SignerLine(failure(kind: "team-unknown")))
         }
         return lines
     }
@@ -162,6 +164,11 @@ public enum SignerWords {
         case "other-team":
             return tr("Installed with another Apple Account: this Mac leaves it alone.", "Installé avec un autre compte Apple : ce Mac n’y touche pas.",
                       "Instalado con otra cuenta de Apple: este Mac no lo toca.", "Mit einem anderen Apple Account installiert: Dieser Mac lässt es in Ruhe.")
+        case "team-unknown":
+            return tr("It does not say which Apple Account installed it: this Mac leaves it alone.",
+                      "Il ne dit pas avec quel compte Apple il a été installé : ce Mac n’y touche pas.",
+                      "No dice con qué cuenta de Apple se instaló: este Mac no lo toca.",
+                      "Es sagt nicht, mit welchem Apple Account es installiert wurde: Dieser Mac lässt es in Ruhe.")
         case "certificate-gone":
             return tr("Its certificate is no longer on your Apple Account: only an install over it opens it again.",
                       "Son certificat n’est plus sur votre compte Apple : seule une installation par-dessus le rouvre.",

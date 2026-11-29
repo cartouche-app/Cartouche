@@ -28,6 +28,17 @@ class Disks(unittest.TestCase):
         self.assertFalse(disks.is_full("the fake build failed on purpose"))
         self.assertFalse(disks.is_full(None))
 
+    def test_what_a_failing_disk_looks_like(self):
+        # A share or a drive that stops answering, or is gone: not full.
+        for number in (errno.EIO, errno.ENXIO, errno.ENODEV):
+            self.assertTrue(disks.is_failing(OSError(number, "Input/output error", "/Volumes/NAS/Builds")), number)
+            self.assertFalse(disks.is_full(OSError(number, "Input/output error")), number)
+        self.assertFalse(disks.is_failing(OSError(errno.ENOSPC, "No space left on device")))
+        self.assertFalse(disks.is_failing(OSError(errno.ENOENT, "No such file or directory")))
+        self.assertFalse(disks.is_failing(PermissionError(errno.EACCES, "Permission denied")))
+        self.assertFalse(disks.is_failing(ValueError("Input/output error")))
+        self.assertFalse(disks.is_failing(None))
+
     def test_the_disk_a_message_names(self):
         self.assertEqual(disks.path_in("[Errno 28] No space left on device: '/Volumes/NAS/Games/x.ipa'"), Path("/Volumes/NAS/Games/x.ipa"))
         self.assertEqual(disks.path_in("less than 5 GB free on the volume of /Users/player/out"), Path("/Users/player/out"))

@@ -58,6 +58,10 @@ public enum SignerPlan: Equatable, Sendable {
     case reinstall
     /// Another Apple Account installed it: the Mac leaves it alone.
     case otherTeam
+    /// It does not say which Apple Account installed it: no team in its
+    /// identifier, nor a profile on the iPhone that runs it. The Mac
+    /// leaves it alone too, signed in or not: no renewal can reach it.
+    case teamUnknown
 
     /// How long after a failed try the next one comes.
     public static let retry: TimeInterval = 6 * 3_600
@@ -71,7 +75,8 @@ public enum SignerPlan: Equatable, Sendable {
 
     /// The plan for COPY, the session signed in or not, since SINCE, with
     /// TEAM's account, after LAST. A copy another team signed is left
-    /// alone. A failure counts only for the copy it was tried for: once
+    /// alone, and so is one that does not say which team signed it. A
+    /// failure counts only for the copy it was tried for: once
     /// Cartouche opens until another date, renewed or installed again
     /// elsewhere, it no longer holds; nor does an ended session once the
     /// player signed in again. Once a renewal found its certificate gone,
@@ -79,7 +84,8 @@ public enum SignerPlan: Equatable, Sendable {
     /// time before it is due too.
     public static func next(for copy: SignerCartouche, signedIn: Bool, since: Date? = nil, team: String? = nil, last: SignerAttempt?,
                             now: Date = Date()) -> SignerPlan {
-        if signedIn, let team, let copyTeam = copy.teamId, copyTeam != team { return .otherTeam }
+        guard let copyTeam = copy.teamId, !copyTeam.isEmpty else { return .teamUnknown }
+        if signedIn, let team, copyTeam != team { return .otherTeam }
         let failure = last.flatMap { attempt -> (kind: String, at: Date, install: Bool)? in
             guard let kind = attempt.kind, attempt.expires == copy.expires else { return nil }
             return (kind, attempt.at, attempt.wasInstall)

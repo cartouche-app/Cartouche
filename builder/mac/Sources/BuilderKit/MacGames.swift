@@ -31,6 +31,13 @@
 //  again: Resume or Play, a controller that connects again, its app
 //  brought to the front from the Dock, Quit.
 //
+//  nxnative's own sending of the list of the shaders a game prepared, to
+//  nxnative's inbox, follows the console's measurements switch
+//  (sendsShaderLists, CartouchePrewarmUpload; docs/decisions/185.md): in
+//  each game's preferences, as the builder learns of the games' apps, as the
+//  switch turns, and before each start, so that a start from the Dock
+//  follows it too.
+//
 
 import AppKit
 import CartoucheCore
@@ -122,6 +129,13 @@ public final class MacGames: ObservableObject {
     public var language = "en"
     /// More environment for each start: the tests' own.
     public var environment: [String: String] = [:]
+    /// Whether the games may send nxnative the list of the shaders they
+    /// prepared: the console's measurements switch.
+    public var sendsShaderLists = true {
+        didSet {
+            if sendsShaderLists != oldValue { followShaderLists(Array(apps.values)) }
+        }
+    }
     public let store: MacSaveStore
     public let keeper: MacSaveKeeper
     /// nxnative's folder of the games' own (their saves) and of their logs.
@@ -130,6 +144,8 @@ public final class MacGames: ObservableObject {
     private let scratch: URL
     private let preference: (String, String) -> String?
     private let keep: (String, String?, String) -> Void
+    private let flag: (String, String) -> Bool?
+    private let keepFlag: (String, Bool?, String) -> Void
     private let sample: Bool
     private var watchers: [pid_t: any DispatchSourceProcess] = [:]
     private var observers: [any NSObjectProtocol] = []
@@ -151,10 +167,13 @@ public final class MacGames: ObservableObject {
 
     /// STORE, the file of what the Mac knows of each game's saves; SCRATCH,
     /// a folder of the builder's for the copies that come. PREFERENCE and
-    /// KEEP read and write the games' preferences.
+    /// KEEP read and write the games' preferences, strings, FLAG and
+    /// KEEPFLAG their Bools.
     public init(store: URL, scratch: URL, games: URL = MacSavesFolder.nxnativeFolder, logs: URL = MacGames.nxnativeLogs,
                 sample: Bool = false, preference: @escaping (String, String) -> String? = MacGames.preference,
-                keep: @escaping (String, String?, String) -> Void = MacGames.keep) {
+                keep: @escaping (String, String?, String) -> Void = MacGames.keep,
+                flag: @escaping (String, String) -> Bool? = MacGames.flag,
+                keepFlag: @escaping (String, Bool?, String) -> Void = MacGames.keepFlag) {
         self.store = MacSaveStore(url: store)
         keeper = MacSaveKeeper(store: self.store)
         self.scratch = scratch
@@ -163,6 +182,8 @@ public final class MacGames: ObservableObject {
         self.sample = sample
         self.preference = preference
         self.keep = keep
+        self.flag = flag
+        self.keepFlag = keepFlag
     }
 
     /// A string of another app's preferences: KEY in DOMAIN, as the app
@@ -179,6 +200,31 @@ public final class MacGames: ObservableObject {
         CFPreferencesAppSynchronize(domain as CFString)
     }
 
+    /// A Bool of another app's preferences: KEY in DOMAIN.
+    public nonisolated static func flag(_ key: String, _ domain: String) -> Bool? {
+        CFPreferencesAppSynchronize(domain as CFString)
+        return CFPreferencesCopyAppValue(key as CFString, domain as CFString) as? Bool
+    }
+
+    /// Keeps VALUE, a Bool, as KEY in another app's preferences, DOMAIN, at
+    /// once: nil removes it.
+    public nonisolated static func keepFlag(_ key: String, _ value: Bool?, _ domain: String) {
+        // NSNumber(value:) of a Bool is a CFBoolean: <true/> or <false/>.
+        CFPreferencesSetAppValue(key as CFString, value.map { NSNumber(value: $0) as CFPropertyList }, domain as CFString)
+        CFPreferencesAppSynchronize(domain as CFString)
+    }
+
+    /// Makes the sending of each of APPS' shader lists follow the
+    /// measurements switch (CartouchePrewarmUpload), in its preferences,
+    /// where its launcher reads it.
+    func followShaderLists(_ apps: [MacGameApp]) {
+        guard !sample else { return }
+        for app in apps {
+            let choices = MacPrewarmChoices(domain: app.bundleID, read: flag, write: keepFlag)
+            CartouchePrewarmUpload.follow(allowed: sendsShaderLists, in: choices)
+        }
+    }
+
     // MARK: What the builder tells
 
     /// The library's games that have an app on this Mac.
@@ -186,6 +232,7 @@ public final class MacGames: ObservableObject {
         var apps: [String: MacGameApp] = [:]
         for app in list { apps[app.titleID] = app }
         self.apps = apps
+        followShaderLists(list)
         var last: [String: MacSaveEvent] = [:]
         for titleID in apps.keys {
             if let event = store.record(titleID).last { last[titleID] = event }
@@ -537,6 +584,8 @@ public final class MacGames: ObservableObject {
         // (CartoucheMods); the game sees the folder as the console does.
         // A line not written leaves the game without them.
         try? CartoucheMods.prepareStart(documents: documents, gameDocuments: documents)
+        // Its sending of its shader list, as the measurements switch says.
+        followShaderLists([app])
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.arguments = MacPlayEnvironment.arguments(settings: settings)
         let own = games.standardizedFileURL.path == MacSavesFolder.nxnativeFolder.standardizedFileURL.path

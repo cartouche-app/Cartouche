@@ -15545,35 +15545,6 @@
         }
       }
     },
-    "running.homeHint" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Home-Taste des Controllers bringt dich zurück zu Cartouche."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The controller’s Home button brings you back to Cartouche."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El botón de inicio del mando te lleva de vuelta a Cartouche."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le bouton Home de la manette vous ramène à Cartouche."
-          }
-        }
-      }
-    },
     "running.paused" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15744,6 +15715,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ tourne derrière Cartouche : quittez-le d’abord."
+          }
+        }
+      }
+    },
+    "running.sticksHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um zu Cartouche zurückzukehren, drücke beide Sticks des Controllers hinein und halte sie eine Sekunde."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To come back to Cartouche, press both sticks of the controller in and hold them for a second."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para volver a Cartouche, presiona los dos joysticks del mando y mantenlos un segundo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour revenir à Cartouche, enfoncez les deux sticks de la manette et tenez-les une seconde."
           }
         }
       }
@@ -17285,6 +17285,35 @@
         }
       }
     },
+    "setting.hdr" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR"
+          }
+        }
+      }
+    },
     "setting.holdFrames" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17633,6 +17662,35 @@
         }
       }
     },
+    "setting.note.hdr" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Helleres Bild auf einem HDR-Bildschirm (EDR). Ein hellerer Bildschirm verbraucht mehr Strom."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brighter picture on an HDR (EDR) screen. A brighter screen uses more power."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imagen más luminosa en una pantalla HDR (EDR). Una pantalla más luminosa consume más energía."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image plus lumineuse sur un écran HDR (EDR). Un écran plus lumineux consomme plus d’énergie."
+          }
+        }
+      }
+    },
     "setting.note.languages" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17865,6 +17923,35 @@
         }
       }
     },
+    "setting.note.switch2.iPhone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielt mit Joy-Con 2 und Pro Controller 2 über Bluetooth: Halte nach jedem Start während des Spiels die Sync-Taste eines Controllers gedrückt, um ihn zu verbinden. Das iPhone fragt einmal nach Bluetooth-Zugriff."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plays Joy-Con 2 and Pro Controller 2 over Bluetooth: hold Sync on one during the game, after each start, to connect it. The iPhone asks once for Bluetooth access."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Juega con los Joy-Con 2 y el Pro Controller 2 por Bluetooth: mantén pulsado el botón de sincronización de uno de ellos durante la partida, cada vez que inicies el juego, para conectarlo. El iPhone pide una vez acceso al Bluetooth."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joue avec les Joy-Con 2 et la manette Pro 2 en Bluetooth : maintenez le bouton de synchronisation de l’une d’elles pendant la partie, à chaque lancement du jeu, pour la connecter. L’iPhone demande une fois l’accès au Bluetooth."
+          }
+        }
+      }
+    },
     "setting.note.textureFiltering" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17948,6 +18035,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Automatique"
+          }
+        }
+      }
+    },
+    "setting.option.bt2446" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BT.2446"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BT.2446"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BT.2446"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BT.2446"
           }
         }
       }
@@ -18126,6 +18242,35 @@
         }
       }
     },
+    "setting.option.gameHDR" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR des Spiels"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Game’s HDR"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR del juego"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR du jeu"
+          }
+        }
+      }
+    },
     "setting.option.gameOwn" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18238,6 +18383,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Celui de l’écran"
+          }
+        }
+      }
+    },
+    "setting.option.off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivé"
           }
         }
       }
@@ -25401,6 +25575,238 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce fichier est un .zip. Touchez-le d’abord dans l’app Fichiers, qui l’ouvre en dossier, puis choisissez le fichier .p12 de ce dossier."
+          }
+        }
+      }
+    },
+    "start.getInstaller" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche-Installer holen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get the Cartouche Installer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtener el Instalador de Cartouche"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir l’Installeur Cartouche"
+          }
+        }
+      }
+    },
+    "start.noP12" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ich habe keine .p12-Datei"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I have no .p12 file"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No tengo archivo .p12"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je n’ai pas de fichier .p12"
+          }
+        }
+      }
+    },
+    "start.noP12.how" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die .p12 ist die Datei deines Zertifikats, die du deiner Signier-App mit ihrem Passwort hinzugefügt hast. Hat deine Signier-App mit einem eigenen Zertifikat signiert, hast du keine, und ohne sie kann Cartouche deine Spiele nicht signieren: Installiere Cartouche stattdessen mit dem Cartouche-Installer, auf einem Mac oder Windows-PC, mit einer Apple-ID, auch einer kostenlosen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The .p12 is your certificate’s file, which you added to your signing app with its password. If your signing app signed with a certificate of its own, you have none, and Cartouche cannot sign your games without one: install Cartouche with the Cartouche Installer instead, on a Mac or a Windows PC, with an Apple ID, a free one too."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El .p12 es el archivo de tu certificado, que añadiste a tu app de firma con su contraseña. Si tu app de firma firmó con un certificado propio, no tienes ninguno, y Cartouche no puede firmar tus juegos sin él: instala Cartouche con el Instalador de Cartouche, en un Mac o un PC con Windows, con un ID de Apple, aunque sea gratuito."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le .p12 est le fichier de votre certificat, que vous avez ajouté à votre app de signature avec son mot de passe. Si votre app de signature a signé avec un certificat à elle, vous n’en avez pas, et Cartouche ne peut pas signer vos jeux sans lui : installez plutôt Cartouche avec l’Installeur Cartouche, sur un Mac ou un PC Windows, avec un identifiant Apple, même gratuit."
+          }
+        }
+      }
+    },
+    "start.otherIPA" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Signier-App hat die für eine Apple-ID gemachte IPA von Cartouche signiert, die sich hier nicht anmelden kann. Mit demselben Zertifikat:"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your signing app signed the IPA of Cartouche made for an Apple ID, which cannot sign in here. With the same certificate:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu app de firma firmó la IPA de Cartouche hecha para un ID de Apple, que no puede iniciar sesión aquí. Con el mismo certificado:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre app de signature a signé l’IPA de Cartouche faite pour un identifiant Apple, qui ne peut pas se connecter ici. Avec le même certificat :"
+          }
+        }
+      }
+    },
+    "start.otherIPA.download" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lade Cartouche-%@-Own-Certificate.ipa herunter."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download Cartouche-%@-Own-Certificate.ipa."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descarga Cartouche-%@-Own-Certificate.ipa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargez Cartouche-%@-Own-Certificate.ipa."
+          }
+        }
+      }
+    },
+    "start.otherIPA.import" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne Cartouche erneut und importiere die .p12 dieses Zertifikats mit ihrem Passwort."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Cartouche again and import that certificate’s .p12, with its password."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve a abrir Cartouche e importa el .p12 de ese certificado, con su contraseña."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rouvrez Cartouche et importez le .p12 de ce certificat, avec son mot de passe."
+          }
+        }
+      }
+    },
+    "start.otherIPA.sideStore" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die für SideStore gemachte IPA von Cartouche wurde ohne die App-Gruppe installiert, die ihre Anmeldung braucht. Mit einer Signier-App und deinem Zertifikat:"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The IPA of Cartouche made for SideStore was installed without the app group its sign-in needs. With a signing app and your certificate:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La IPA de Cartouche hecha para SideStore se instaló sin el grupo de apps que necesita su inicio de sesión. Con una app de firma y tu certificado:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’IPA de Cartouche faite pour SideStore a été installée sans le groupe d’apps dont sa connexion a besoin. Avec une app de signature et votre certificat :"
+          }
+        }
+      }
+    },
+    "start.otherIPA.sign" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signiere sie in deiner Signier-App und installiere sie dann über diese."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign it in your signing app, then install it over this one."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fírmala en tu app de firma y luego instálala encima de esta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signez-la dans votre app de signature, puis installez-la par-dessus celle-ci."
           }
         }
       }
@@ -34459,25 +34865,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Home-Taste über dem Spiel oder die des Controllers holt die Konsole zurück und pausiert das Spiel. Ein Spiel, das mehr Arbeitsspeicher braucht, als es hier hat, startet anstelle von Cartouche, wenn Cartouche mehr hat."
+            "value" : "Die Home-Taste über dem Spiel oder beide Sticks des Controllers, eine Sekunde hineingedrückt, holen die Konsole zurück und pausieren das Spiel. Ein Spiel, das mehr Arbeitsspeicher braucht, als es hier hat, startet anstelle von Cartouche, wenn Cartouche mehr hat."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The Home button over the game, or the controller’s, brings back the console and pauses the game. A game that needs more memory than it has here starts in Cartouche’s place, when Cartouche has more."
+            "value" : "The Home button over the game, or both sticks of the controller held in for a second, bring back the console and pause the game. A game that needs more memory than it has here starts in Cartouche’s place, when Cartouche has more."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El botón de inicio sobre el juego, o el del mando, trae de vuelta la consola y pone el juego en pausa. Un juego que necesita más memoria de la que tiene aquí se inicia en lugar de Cartouche, cuando Cartouche tiene más."
+            "value" : "El botón de inicio sobre el juego, o los dos joysticks del mando presionados un segundo, traen de vuelta la consola y ponen el juego en pausa. Un juego que necesita más memoria de la que tiene aquí se inicia en lugar de Cartouche, cuando Cartouche tiene más."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le bouton Home sur le jeu, ou celui de la manette, ramène la console et met le jeu en pause. Un jeu qui demande plus de mémoire qu’il n’en a ici démarre à la place de Cartouche, si Cartouche en a plus."
+            "value" : "Le bouton Home sur le jeu, ou les deux sticks de la manette enfoncés une seconde, ramènent la console et mettent le jeu en pause. Un jeu qui demande plus de mémoire qu’il n’en a ici démarre à la place de Cartouche, si Cartouche en a plus."
           }
         }
       }
@@ -36160,6 +36566,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jamais votre identifiant Apple, le nom de votre iPhone, vos fichiers, les adresses de votre stockage ni le journal du jeu lui-même."
+          }
+        }
+      }
+    },
+    "telemetry.what.shaders" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Liste der Shader, die jedes Spiel vorbereitet hat, geht vom Spiel an nxnative, mit Nummer und Version des Spiels, damit die erste Partie aller weniger ruckelt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The list of the shaders each game prepared goes from the game to nxnative, with the game’s number and version, so that everyone’s first game stutters less."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lista de los shaders que preparó cada juego va del juego a nxnative, con el número y la versión del juego, para que la primera partida de todos tenga menos tirones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La liste des shaders que chaque jeu a préparés part du jeu vers nxnative, avec le numéro et la version du jeu, pour que la première partie de chacun saccade moins."
           }
         }
       }

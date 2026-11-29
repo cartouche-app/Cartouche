@@ -37,6 +37,8 @@ Ein Spiel spricht die Sprache deines iPhones, wenn es sie hat. Vor jedem Start w
 
 Eine Sprache, die du wählst, bleibt die des Spiels, bis du wieder **Sprache des iPhones** oder **Auf getestete Einstellungen zurücksetzen** wählst.
 
+Ein Spiel, dessen Steuerdaten keine Sprache auflisten, wie oft ein als NUP gepacktes Switch-2-Spiel, bietet die Sprachen an, die seine eigenen Dateien auflisten; Cartouche liest sie im installierten Spiel, auf dem iPhone und auf dem Mac. Erst wenn auch diese Dateien keine auflisten, bietet die Einstellung alle Sprachen an, die nxnative kennt, mit einem Hinweis, dass einige davon im Spiel fehlen können.
+
 ## Cloud-Spielstände
 
 Die eigenen Cloud-Spielstände von nxnative, über einen Ordner in iCloud Drive, sind im Abschnitt **Spielstände**. Cartouche hält deine Spielstände selbst mit dem Spielstandordner deines [Speichers](/de/iphone/saves/) synchron: Du brauchst nur eines von beiden.

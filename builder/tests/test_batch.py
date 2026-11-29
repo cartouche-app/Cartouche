@@ -1,3 +1,4 @@
+import errno
 import json
 import os
 import plistlib
@@ -180,6 +181,21 @@ class Batches(BatchHome):
         game = next(g for g in status["games"] if g["title_id"] == MKW)
         self.assertEqual((game["state"], game["cause"], game["room"]), ("skipped", "no_room", {"free_gb": 13, "needed_gb": 20}))
         self.assertIn(("cause", MKW), [(kind, title_id) for kind, title_id, value in self.events if kind == "cause" and value.get("free_gb") == 13])
+
+    def test_a_disk_that_stops_reading_is_the_disks_cause(self):
+        """An input/output error (EIO) where the builder lays out the game's
+        packages, a NAS or a drive that stops answering, is the disk's: its
+        attempt says "disk", never "builder", the cause of the builder's own
+        code (telemetry of 28 November 2026: OSError errno 5 at
+        workspace.link_sources, counted "builder")."""
+        broken = OSError(errno.EIO, "Input/output error", "/Volumes/NAS/Builds/.cartouche-builder/sources/X")
+        with mock.patch("cartouche_builder.workspace.Workspace.build_folder", side_effect=broken):
+            plan, summary = self.run_due(only={MKW})
+        self.assertEqual([entry.title_id for entry, _, _ in summary.failed], [MKW])
+        status = json.loads(Paths.default().status.read_text())
+        game = next(g for g in status["games"] if g["title_id"] == MKW)
+        self.assertEqual((game["state"], game["cause"]), ("failed", "disk"), game)
+        self.assertEqual((game["failure"]["exception"], game["failure"]["errno"]), ("OSError", errno.EIO), game)
 
     def test_a_nightly_run_leaves_aside_the_games_no_mac_built(self):
         """A game no Mac built (the app's copy of the weekly list) waits for

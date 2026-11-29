@@ -46,6 +46,9 @@ public struct CartoucheGameSetting: Decodable, Identifiable, Hashable {
     /// A toggle's two values, 1 and 0 when not given.
     let on: String?
     let off: String?
+    /// Whether the game's languages come from its own files, nxnative
+    /// having found no list of them (CartoucheGameFileLanguages).
+    public private(set) var fromGameFiles = false
 
     public var id: String { env }
     var sectionTitle: String { section ?? "Game" }
@@ -104,20 +107,27 @@ public struct CartoucheGameSetting: Decodable, Identifiable, Hashable {
     /// on the Mac fills the screen with a game where nxnative opens a
     /// window.
     public init(_ setting: CartoucheGameSetting, default value: String) {
+        self.init(setting, default: value, options: setting.options, note: setting.note, fromGameFiles: setting.fromGameFiles)
+    }
+
+    /// SETTING with another default, other options and another note: the
+    /// game's languages its own files list (CartoucheGameFileLanguages).
+    init(_ setting: CartoucheGameSetting, default value: String, options: [[String]]?, note: String, fromGameFiles: Bool) {
         env = setting.env
         kind = setting.kind
         label = setting.label
-        note = setting.note
+        self.note = note
         def = value
         section = setting.section
         needs = setting.needs
         base = setting.base
-        options = setting.options
+        self.options = options
         min = setting.min
         max = setting.max
         step = setting.step
         on = setting.on
         off = setting.off
+        self.fromGameFiles = fromGameFiles
     }
 
     /// The rows of a settings list such as dm/launcher.json.
@@ -127,12 +137,18 @@ public struct CartoucheGameSetting: Decodable, Identifiable, Hashable {
     }
 
     /// The rows of a game's dm/launcher.json; a game of several programs
-    /// keeps the first program's in dm/p0.
-    public static func rows(inBundle bundle: URL) -> [CartoucheGameSetting]? {
+    /// keeps the first program's in dm/p0. For a game nxnative found no
+    /// list of languages for, the game's language offers those its own
+    /// files list (CartoucheGameFileLanguages): its files beside the list,
+    /// in the app (p0 for a game of several programs), or in its
+    /// Documents, in HOME, the iPhone's data folder of the game.
+    public static func rows(inBundle bundle: URL, home: URL? = nil) -> [CartoucheGameSetting]? {
         let dm = bundle.appendingPathComponent("dm", isDirectory: true)
-        for file in [dm.appendingPathComponent("launcher.json"), dm.appendingPathComponent("p0/launcher.json")] {
+        let lists = [(dm.appendingPathComponent("launcher.json"), bundle, home),
+                     (dm.appendingPathComponent("p0/launcher.json"), bundle.appendingPathComponent("p0", isDirectory: true), nil)]
+        for (file, files, home) in lists {
             if let data = try? Data(contentsOf: file), let rows = rows(in: data) {
-                return rows
+                return CartoucheGameFileLanguages.listing(rows, gameFiles: files, home: home)
             }
         }
         return nil

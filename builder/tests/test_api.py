@@ -33,6 +33,25 @@ class Api(Home):
             code = api.main(list(args))
         return code, json.loads(out.getvalue())
 
+    def test_a_check_whose_git_fails_says_which_command_and_why(self):
+        """A look at nxnative (the app's background check, library --update)
+        whose git command fails: the answer says which command, how it
+        ended, its exit status and why, as a word, for the measurements;
+        never what git said, which names the checkout's path (telemetry of
+        28 November 2026: 16 checks on 7 Macs, "engine.git" alone)."""
+        code, data = self.call("library", "--update")
+        self.assertEqual(code, 0, data)
+        # A git killed in the middle of a checkout leaves its lock.
+        (Paths.default().engine / ".git" / "index.lock").write_text("")
+        commit(self.remote, "Mario Kart World: the menus (PR #3)", {"dm/host/menu.c": "x"})
+        code, data = self.call("library", "--update")
+        self.assertEqual((code, data["error"]["kind"]), (3, "engine"), data)
+        error = data["error"]
+        self.assertEqual({k: error[k] for k in ("exception", "where", "git", "git_ended", "git_exit", "git_reason")},
+                         {"exception": "EngineError", "where": "engine.git", "git": "checkout", "git_ended": "failed", "git_exit": 128, "git_reason": "lock"})
+        self.assertGreaterEqual(error["git_seconds"], 0)
+        self.assertNotIn(str(Paths.default().engine), json.dumps({k: v for k, v in error.items() if k != "message"}))
+
     def build(self, *ids):
         ctx = batch.context()
         return batch.run_due(ctx, python=PYTHON, check_tools=False, only=set(ids) or None)

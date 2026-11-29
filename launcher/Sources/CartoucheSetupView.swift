@@ -13,7 +13,9 @@
 //  (CartoucheSideStoreInstall), the pairing file is asked of that SideStore,
 //  the sign-in takes the certificate it signed Cartouche with, and a fourth
 //  step has Cartouche install itself again, once, for Increased Memory
-//  Limit (CartoucheUpdates.reinstallForMemory).
+//  Limit (CartoucheUpdates.reinstallForMemory). Signed by a signing app,
+//  without the Cartouche Installer, the first step also says what to do
+//  without a .p12 (decision 183, CartoucheWithoutInstallerView.swift).
 //
 
 import SwiftUI
@@ -30,6 +32,7 @@ struct CartoucheSetupView: View {
     @ObservedObject private var nightly = CartoucheNightly.shared
     @State private var choosingPairingFile = false
     @State private var signingIn = false
+    @State private var showingSigning = false
     /// Opened from the home's banner on the automation of every night, the
     /// only step left: the setup shows its end, where that step is.
     @State private var opensOnNightly = CartoucheSetup.shared.nightlyLeft
@@ -126,25 +129,44 @@ struct CartoucheSetupView: View {
                         title: CartoucheText.setupCertificateTitle,
                         detail: certificateDetail
                     ) {
+                        let withoutInstaller = CartoucheWithoutInstaller.current
                         if CartoucheImportedSigning.isImportedInstall {
-                            NavigationLink {
-                                CartoucheSigningView()
-                            } label: {
-                                Label(CartoucheText.signingTitle, systemImage: "signature")
+                            // Signed by a signing app, the step's first
+                            // button: what the game measurements hear.
+                            if withoutInstaller == .ownCertificate {
+                                Button {
+                                    CartoucheOffer.importCertificate.tapped(at: .setup)
+                                    showingSigning = true
+                                } label: {
+                                    Label(CartoucheText.signingTitle, systemImage: "signature")
+                                }
+                                .buttonStyle(.borderedProminent)
+                            } else {
+                                NavigationLink {
+                                    CartoucheSigningView()
+                                } label: {
+                                    Label(CartoucheText.signingTitle, systemImage: "signature")
+                                }
+                                .buttonStyle(.bordered)
                             }
-                            .buttonStyle(.bordered)
                         }
                         if let problem = setup.signingProblem {
                             Text(problem).font(.footnote).foregroundStyle(.red)
                         }
                         if setup.isImportingSigning { ProgressView(CartoucheText.setupCertificateChecking) }
+                        if withoutInstaller == .ownCertificate && !setup.isImportingSigning {
+                            CartoucheNoP12(place: .setup, onStage: false)
+                                .onAppear { withoutInstaller?.noteShown(at: .setup) }
+                        }
                         if setup.usesImportedSigning {
                             Text(CartoucheImportedSigning.isSignedOnIPhone ? CartoucheText.signingUpdateOnIPhone
                                  : CartoucheText.signingUpdateOnComputer)
                                 .font(.footnote).foregroundStyle(.secondary)
                         }
                         // A sign-in that stopped: signing in again brings it.
-                        if !setup.hasCertificate && setup.signInStep != .unfinished {
+                        // The IPA for the player's own certificate has
+                        // none: its certificate goes in by the import.
+                        if !setup.hasCertificate && setup.signInStep != .unfinished && withoutInstaller != .ownCertificate {
                             Button(CartoucheText.setupCheckAgain, systemImage: "arrow.clockwise") {
                                 setup.refresh()
                             }
@@ -190,6 +212,9 @@ struct CartoucheSetupView: View {
         .sheet(isPresented: $signingIn) {
             CartoucheSignInView()
         }
+        .navigationDestination(isPresented: $showingSigning) {
+            CartoucheSigningView()
+        }
         // Apple asks for a code while Cartouche signs in again by itself.
         .onAppear { if account.needsCode { signingIn = true } }
         .onChange(of: account.needsCode) { _, needsCode in
@@ -207,19 +232,24 @@ struct CartoucheSetupView: View {
 
     /// Cartouche's IPA for an Apple ID, signed by a signing app without its
     /// app group: its sign-in cannot work, and the IPA for the player's own
-    /// certificate is the one to sign (CartoucheImportedSigning).
+    /// certificate is the one to sign (CartoucheImportedSigning), step by
+    /// step, or, without a .p12, the Cartouche Installer (decision 183).
     private var signedElsewhereStep: some View {
         let version = CartoucheImportedSigning.cartoucheVersion
         return step(number: 1, done: false, title: CartoucheText.signedElsewhereTitle,
-                    detail: CartoucheText.signedElsewhere(version)) {
+                    detail: CartoucheText.withoutInstallerOtherIPA) {
+            CartoucheOwnCertificateSteps(version: version, onStage: false)
             if let ipa = CartoucheImportedSigning.ownCertificateIPA {
                 Button {
+                    CartoucheOffer.ownCertificateIPA.tapped(at: .setup)
                     openURL(ipa)
                 } label: {
                     Label(CartoucheText.updateDownloadVersion(version), systemImage: "arrow.down.circle")
                 }
                 .buttonStyle(.borderedProminent)
             }
+            CartoucheNoP12(place: .setup, onStage: false)
+                .onAppear { CartoucheWithoutInstaller.current?.noteShown(at: .setup) }
         }
     }
 

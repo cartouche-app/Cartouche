@@ -17,6 +17,7 @@
 
 import AppKit
 import BuilderKit
+import Combine
 import CartoucheCore
 import ServiceManagement
 import SwiftUI
@@ -176,6 +177,9 @@ final class AppModel: ObservableObject {
     /// Cartouche's saves folder is being looked for on the shares.
     private var adopting = false
     private var mounts: (any NSObjectProtocol)?
+    /// The measurements switch, which the games' sending of their shader
+    /// lists follows.
+    private var measuresSwitch: AnyCancellable?
     private var poller: Task<Void, Never>?
     private var checker: Task<Void, Never>?
     /// When the library is read again for the player's coming back.
@@ -1091,6 +1095,13 @@ final class AppModel: ObservableObject {
     private func startMacGames() {
         macGames.news = { [weak self] news in self?.heard(news) }
         macGames.language = L10n.code
+        // nxnative's sending of each game's shader list follows the
+        // measurements switch, the console's and the settings' one
+        // (CartouchePrewarmUpload).
+        macGames.sendsShaderLists = telemetry.isOn
+        measuresSwitch = telemetry.$isOn.removeDuplicates().sink { [weak self] on in
+            self?.macGames.sendsShaderLists = on
+        }
         useMacSaves()
         iPhoneGames.start(for: self)
         useIPhoneGames()

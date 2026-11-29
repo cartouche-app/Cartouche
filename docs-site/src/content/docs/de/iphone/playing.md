@@ -19,6 +19,8 @@ Die **Home**-Taste, unten auf dem Bildschirm des Spiels oder am Controller, holt
 
 Die Home-Taste auf dem Bildschirm verschwindet nach ein paar Sekunden: Tippe knapp unter die Stelle, an der sie war, um sie zurückzuholen.
 
+Ab iOS 27 kann iOS die Home-Taste des Controllers für Apples Spiele-App behalten, die sich dann über dem Spiel öffnet: Drücke stattdessen beide Sticks des Controllers gleichzeitig hinein und halte sie eine Sekunde. Eine Zeile erinnert beim Start des Spiels daran.
+
 ## Wenn der Controller getrennt wird
 
 Wird der letzte Controller während eines Spiels getrennt, weil sein Akku leer ist oder seine Bluetooth-Verbindung abbricht, pausiert das Spiel 3 Sekunden später und die Konsole kommt zurück, die sagt, dass der Controller getrennt wurde. Verbinde ihn wieder, und das Spiel kommt von selbst zurück. **Fortsetzen** kehrt ohne Controller zum Spiel zurück, mit der Touch-Steuerung.

@@ -29,6 +29,9 @@ struct CartoucheTelemetryView: View {
                 Label(CartoucheText.telemetryWhatGames, systemImage: "gamecontroller")
                 Label(CartoucheText.telemetryWhatDevice, systemImage: CartoucheDevice.symbol)
                 Label(CartoucheText.telemetryWhatEvents, systemImage: "list.bullet.rectangle")
+                // nxnative's own sending, which the switch turns too
+                // (CartouchePrewarmUpload).
+                Label(CartoucheText.telemetryWhatShaders, systemImage: "square.stack.3d.up")
                 Label(CartoucheText.telemetryWhatNever, systemImage: "hand.raised")
             } header: {
                 Text(CartoucheText.telemetryWhat)

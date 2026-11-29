@@ -12,7 +12,11 @@
 //  in place of the launcher, or behind the console (CartoucheGameHost):
 //  there, while the game is on screen, the console takes none of the
 //  controller's buttons, and the Home button, which comes to Cartouche
-//  rather than to iOS, shows the console, then the game again.
+//  rather than to iOS, shows the console, then the game again. From iOS 27,
+//  iOS keeps the Home button of a game behind the console for Apple's
+//  Games: both sticks pressed in together for a second show the console
+//  instead, which the game's own process hears (CartoucheHomeHold,
+//  docs/decisions/180.md).
 //
 //  A game that loses its last controller while the player plays pauses,
 //  behind the console, and a controller that connects again brings it back
@@ -94,6 +98,20 @@ final class CartoucheGamepad: ObservableObject {
             attach(controller)
         }
         update()
+    }
+
+    /// Whether a connected controller has two sticks to press in, which,
+    /// held in together a second, bring back the console over a game behind
+    /// it (CartoucheHomeHold): the game's screen says so as it starts.
+    var hasSticksToHold: Bool {
+        #if CARTOUCHE_HARNESS
+        if let harnessControllers {
+            return harnessControllers > 0
+        }
+        #endif
+        return GCController.controllers().contains {
+            $0.extendedGamepad?.leftThumbstickButton != nil && $0.extendedGamepad?.rightThumbstickButton != nil
+        }
     }
 
     /// Shows the button hints without a controller (the launcher's

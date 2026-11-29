@@ -46,6 +46,18 @@ NEEDED = re.compile(r"(?:less than|needs) ([\d.]+) GB (?:free )?on the volume of
 FRAME = re.compile(r'^\s*File "[^"\n]*", line \d+.*$', re.MULTILINE)
 
 
+# A disk that did not read or write what the builder asked: an input/output
+# error (EIO, a share or a drive that stops answering), or a device that is
+# no longer there (ENXIO, ENODEV: a drive unplugged, a share gone). The
+# disk's doing, not the builder's code: the measurements count it apart.
+FAILING = frozenset({errno.EIO, errno.ENXIO, errno.ENODEV})
+
+
+def is_failing(error: BaseException | None) -> bool:
+    """Whether ERROR is a disk that did not read or write, not a full one."""
+    return isinstance(error, OSError) and error.errno in FAILING
+
+
 def is_full(error: BaseException | str | None) -> bool:
     """Whether ERROR (an exception, or what a tool said) is a full disk."""
     if error is None:

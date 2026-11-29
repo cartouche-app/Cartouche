@@ -91,7 +91,7 @@ pub async fn reinstall(env: &Environment, udid: &str, progress: Progress<'_>) ->
 
     let resumed = session::resume(env).await?;
     let refreshed_session = resumed.refreshed;
-    if resumed.team.team_id != copy.team_id.clone().unwrap_or_default() {
+    if copy.team_id.as_deref() != Some(resumed.team.team_id.as_str()) {
         return Err(renew::other_team());
     }
     let release = release::latest(env).await?;
