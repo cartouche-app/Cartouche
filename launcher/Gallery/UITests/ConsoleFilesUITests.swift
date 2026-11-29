@@ -72,12 +72,14 @@ final class ConsoleFilesUITests: ConsoleTestCase {
 
     /// Whether ELEMENT says TEXT, in its label or its value: a row's
     /// LabeledContent may give its content as either.
+    @MainActor
     private func says(_ element: XCUIElement, _ text: String) -> Bool {
         element.label.contains(text) || ((element.value as? String) ?? "").contains(text)
     }
 
     /// Whether the page says TEXT: in a text's or a row's label, or in a
     /// row's value.
+    @MainActor
     private func pageSays(_ text: String, in app: XCUIApplication) -> Bool {
         element(in: app.descendants(matching: .any), containing: text).exists
             || app.cells.allElementsBoundByIndex.contains { says($0, text) }
