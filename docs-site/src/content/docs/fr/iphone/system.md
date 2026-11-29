@@ -1,6 +1,6 @@
 ---
 title: La page Système
-description: La signature de Cartouche et son renouvellement, l'automatisation de la nuit, les mises à jour, la mémoire, les mesures de jeu, signaler un problème, les autres apps et réinitialiser Cartouche.
+description: La signature de Cartouche et son renouvellement, l'automatisation de la nuit, les mises à jour, la mémoire, les fichiers de votre console, les mesures de jeu, signaler un problème, les autres apps et réinitialiser Cartouche.
 sidebar:
   order: 7
 ---
@@ -54,6 +54,15 @@ Après une mise à jour, Cartouche s'ouvre sur **Nouveautés**, dans votre langu
 ## Mémoire
 
 Cartouche obtient la **Mémoire augmentée**, même avec un compte Apple gratuit. **Mémoire** montre la limite qu'iOS donne ici à Cartouche, celle qu'il a donnée au dernier jeu derrière la console, et si la Mémoire augmentée est active. **Pendant une partie** contient **Garder Cartouche ouvert derrière le jeu** ([Jouer](/fr/iphone/playing/#un-jeu-qui-demande-plus-de-mémoire)), **Mettre en pause si la manette se déconnecte** ([Jouer](/fr/iphone/playing/#si-la-manette-se-déconnecte)) et **Garder le son des autres apps**, qui laisse votre musique ou votre podcast continuer sous le son du jeu ([Jouer](/fr/iphone/playing/#votre-musique-ou-votre-podcast)).
+
+## Les fichiers de votre console
+
+Les têtes des Mii, et les Mii que vous avez créés, viennent de votre propre console : Cartouche ne les a pas, et sans elles les Mii d'un jeu n'ont pas de tête. **Système › Fichiers de votre console** les ajoute une fois, et chaque jeu les trouve à son prochain lancement :
+
+- **Les têtes des Mii :** le dossier des données système `0100000000000802` (MiiModel), ou `0400000000000849` sur une Switch 2, tel que les outils de votre console le sortent.
+- **Vos Mii :** `MiiDatabase.dat`, dans la sauvegarde du service des Mii, `8000000000000030`.
+
+Touchez **Ajouter des fichiers** et choisissez le dossier ou le ZIP que vous avez copié, ou `MiiDatabase.dat` seul. Cartouche dit ce qui est venu, et ce qui manque ou pourquoi il laisse un fichier de côté, comme les fichiers chiffrés `.nca` de votre console. Ils restent sur cet iPhone, et Cartouche ne les envoie nulle part. **Retirer ces fichiers** les retire de chaque jeu à son prochain lancement. Un jeu construit avant le 13 novembre 2026 ne les lit pas : construisez-le à nouveau.
 
 ## Stockage, constructions et Cartouche Cloud
 

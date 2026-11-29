@@ -128,6 +128,8 @@ export const SESSION = [
   "otherAudio",
   "mods",
   "cheats",
+  "mii.heads",
+  "mii.miis",
   "album.saved",
   "album.failed",
   "end.kind",

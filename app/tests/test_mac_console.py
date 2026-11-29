@@ -435,6 +435,16 @@ class MacConsoleWords(unittest.TestCase):
                     self.assertEqual(placeholders(values[language]), placeholders(english), language)
                     self.assertNotIn("iPhone", values[language], language)
 
+    def test_the_console_files_page_speaks_of_this_mac(self):
+        """The page of the player's console files, the iPhone's in the
+        console (CartoucheConsoleFilesView.swift): a word of it that says
+        the iPhone has the Mac's in its place (decision 182)."""
+        for key, value in self.catalog.items():
+            english = value["localizations"]["en"]["stringUnit"]["value"]
+            if key.startswith("consoleFiles.") and "iPhone" in english:
+                with self.subTest(key=key):
+                    self.assertIn(key, self.mac["overrides"])
+
     def test_the_macs_own_words_are_its_own(self):
         for key, values in self.mac.get("strings", {}).items():
             with self.subTest(key=key):

@@ -384,8 +384,9 @@ public struct CartoucheMacConsoleView: View {
         /// and its Storage, Game measurements and Report a problem pages,
         /// the iPhone's too; how to name the games, from the Storage page;
         /// the guide to a first game on this Mac (ConsoleGuide.swift), from
-        /// the System page or from its card on the home.
-        case system, storage, telemetry, report, naming, guide
+        /// the System page or from its card on the home; the files of the
+        /// player's console, the iPhone's page (CartoucheConsoleFilesView).
+        case system, storage, telemetry, report, naming, guide, consoleFiles
     }
 
     /// The console on its home, or with every game open (SHOWINGLIBRARY),
@@ -396,14 +397,16 @@ public struct CartoucheMacConsoleView: View {
     /// (SHOWINGSYSTEM), or the Storage page under it (SHOWINGSTORAGE), or
     /// its Game measurements page (SHOWINGMEASURES), or its Report a
     /// problem page (SHOWINGREPORT), or the guide to a first game on this
-    /// Mac (SHOWINGGUIDE), as the app's gallery shows it.
+    /// Mac (SHOWINGGUIDE), or the page of the console's files
+    /// (SHOWINGCONSOLEFILES), as the app's gallery shows it.
     public init(showingLibrary: Bool = false, showingSettings: Bool = false, showingInfo: Bool = false,
                 showingSheetOf titleID: String? = nil, showingSaves: CartoucheMacSavesPage? = nil,
                 showingSystem: Bool = false, showingStorage: Bool = false, showingMeasures: Bool = false,
-                showingReport: Bool = false, showingGuide: Bool = false) {
+                showingReport: Bool = false, showingGuide: Bool = false, showingConsoleFiles: Bool = false) {
         _path = State(initialValue: showingLibrary ? [.library] : showingStorage ? [.system, .storage]
                         : showingMeasures ? [.system, .telemetry] : showingReport ? [.system, .report]
-                        : showingGuide ? [.system, .guide] : showingSystem ? [.system] : [])
+                        : showingGuide ? [.system, .guide] : showingConsoleFiles ? [.system, .consoleFiles]
+                        : showingSystem ? [.system] : [])
         opensSettings = showingSettings
         opensInfo = showingInfo
         opensSheetOf = titleID
@@ -525,6 +528,9 @@ public struct CartoucheMacConsoleView: View {
                     case .report:
                         CartoucheReportView()
                             .cartoucheConsolePage(CartoucheText.reportTitle, back: CartoucheText.systemTab)
+                    case .consoleFiles:
+                        CartoucheConsoleFilesView()
+                            .cartoucheConsolePage(CartoucheText.consoleFilesTitle, back: CartoucheText.systemTab)
                     case .naming:
                         CartoucheNamingView()
                             .cartoucheConsolePage(CartoucheText.namingTitle, back: CartoucheText.storageTitle)

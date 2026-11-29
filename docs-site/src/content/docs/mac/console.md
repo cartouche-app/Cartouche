@@ -49,6 +49,7 @@ A game's sheet shows its **Album** on the Mac too, as on the iPhone ([A game's s
 - **Storage:** your connections, the same as your paired iPhones', and the Mac's games and saves folders ([below](#the-same-storage-as-your-iphone)).
 - **Open the Builder**, with its settings.
 - **While a game runs:** **Pause when the controller disconnects** ([above](#playing-on-the-mac)).
+- **Your console's files:** the Mii heads and your Miis, added once from your console as on the iPhone ([The System page](/iphone/system/#your-consoles-files)), in nxnative's own folder on this Mac, which every game reads.
 - **This Mac:** its model, chip and macOS, and whether its graphics chip has what nxnative needs.
 - **Updates:** Cartouche for Mac's, with **Check for an update** and **Install updates by itself**.
 - **Game measurements** and **Report a problem**, as on the iPhone.

@@ -49,6 +49,7 @@ Die Infoseite eines Spiels zeigt sein **Album** auch auf dem Mac, wie auf dem iP
 - **Speicher:** deine Verbindungen, dieselben wie die deiner gekoppelten iPhones, und die Spiele- und Spielstandordner des Mac ([weiter unten](#derselbe-speicher-wie-auf-deinem-iphone)).
 - **Den Builder öffnen**, mit seinen Einstellungen.
 - **Während ein Spiel läuft:** **Pausieren, wenn der Controller getrennt wird** ([oben](#auf-dem-mac-spielen)).
+- **Dateien deiner Konsole:** die Mii-Köpfe und deine Miis, einmal von deiner Konsole hinzugefügt wie auf dem iPhone ([Die Seite „System“](/de/iphone/system/#die-dateien-deiner-konsole)), im eigenen Ordner von nxnative auf diesem Mac, den jedes Spiel liest.
 - **Dieser Mac:** sein Modell, sein Chip und sein macOS, und ob sein Grafikchip hat, was nxnative braucht.
 - **Updates:** die von Cartouche für Mac, mit **Nach Update suchen** und **Updates selbst installieren**.
 - **Spielmessungen** und **Problem melden**, wie auf dem iPhone.

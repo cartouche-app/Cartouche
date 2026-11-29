@@ -392,6 +392,8 @@ enum ConsoleGallery {
         // Its cheats, three ticked, for its sheet's row and its page.
         writeCheats(in: console.dataFolder.appendingPathComponent(sheetGame, isDirectory: true))
         writeStartCopies(in: console.dataFolder.appendingPathComponent(sheetGame, isDirectory: true))
+        // The player's console files, in nxnative's own folder of them.
+        writeConsoleFiles(in: console.dataFolder.appendingPathComponent(CartoucheConsoleFiles.gameFolder, isDirectory: true))
         console.onSaveCopies = { _ in copies }
         console.showForGallery(playTimes: playTimes, sizes: sizes)
         console.show(games: apps, kept: kept)
@@ -476,6 +478,38 @@ enum ConsoleGallery {
             try Data(older.utf8).write(to: folder.appendingPathComponent("8A41C2F09B3D7E15.txt"))
         } catch {
             FileHandle.standardError.write(Data("gallery: the sheet's game's cheats: \(error)\n".utf8))
+        }
+    }
+
+    /// The files of the player's console in STORE, as Cartouche keeps them
+    /// (CartoucheConsoleFiles): the Mii heads of the Switch and a database
+    /// of 12 Miis, made up, only their names and the database's frame as a
+    /// console's are.
+    private static func writeConsoleFiles(in store: URL) {
+        let picked = FileManager.default.temporaryDirectory
+            .appendingPathComponent("cartouche-gallery-console-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: picked) }
+        var bytes = [UInt8](repeating: 0, count: CartoucheConsoleFiles.databaseSize)
+        bytes.replaceSubrange(0 ..< 4, with: Array("NFDB".utf8))
+        for index in 0 ..< 12 { bytes[4 + index * 0x44 + 0x1c] = UInt8(65 + index) }
+        bytes[0x1a94] = 1
+        bytes[0x1a95] = 12
+        let crc = CartoucheConsoleFiles.crc16(bytes[0 ..< 0x1a96])
+        bytes[0x1a96] = UInt8(crc >> 8)
+        bytes[0x1a97] = UInt8(crc & 0xff)
+        let heads = CartoucheConsoleFiles.sysdataFolder + "/" + CartoucheConsoleFiles.switchMiiModel + "/"
+        let files = CartoucheConsoleFiles.modelFiles[CartoucheConsoleFiles.switchMiiModel, default: []]
+            .map { (heads + $0, Data(repeating: 0x2A, count: 1_024)) } + [(CartoucheConsoleFiles.databasePath, Data(bytes))]
+        do {
+            for (path, data) in files {
+                let url = picked.appendingPathComponent(path)
+                try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try data.write(to: url)
+            }
+            let plan = try CartoucheConsoleFiles.plan(CartoucheConsoleFiles.items(inFolder: picked))
+            _ = try CartoucheConsoleFiles.add(plan, from: picked, to: store)
+        } catch {
+            NSLog("[Gallery] cannot keep the console's files: %@", String(describing: error))
         }
     }
 

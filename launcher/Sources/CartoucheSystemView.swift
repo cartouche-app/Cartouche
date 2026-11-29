@@ -12,7 +12,9 @@
 //  limit iOS sets for it, which the games that start in its place share;
 //  whether games run behind the console, and the memory they have there,
 //  and whether they let the player's music or podcast play on
-//  (CartoucheOtherAudio.swift);
+//  (CartoucheOtherAudio.swift); the files of the player's console that
+//  every game reads, the Miis' heads and the player's Miis
+//  (CartoucheConsoleFilesView);
 //  when its signature expires, and how it is renewed; the device that the
 //  game sheets are compared with; Cartouche's updates; the game
 //  measurements it sends (CartoucheTelemetryView); the other apps installed
@@ -27,6 +29,7 @@
 //  console's own stack there (builder/mac, ConsoleView.swift): the guide
 //  to a first game on that Mac in place of the setup (ConsoleGuide.swift),
 //  the storage, Cartouche Builder where the iPhone has its Mac's builds,
+//  the pause of a game that loses its controller, the console's files,
 //  This Mac, the Builder's updates (ConsoleSystem.swift), the game
 //  measurements, the version and Report a problem; a Mac has no memory
 //  limit, no game behind the console, no signature to renew, nothing to
@@ -127,6 +130,7 @@ struct CartoucheSystemView: View {
                     cloudSection
                     memorySection
                     playingSection
+                    CartoucheConsoleFilesSection()
                     signatureSection
                     if !CartoucheImportedSigning.accountSigningDisabled { automaticRenewalSection }
                     deviceSection
@@ -186,6 +190,7 @@ struct CartoucheSystemView: View {
             storageSection
             CartoucheMacBuilderSection()
             macPlayingSection
+            CartoucheConsoleFilesSection()
             deviceSection
             CartoucheMacUpdatesSection()
             telemetrySection

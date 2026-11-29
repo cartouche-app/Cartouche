@@ -1,6 +1,6 @@
 ---
 title: La página Sistema
-description: La firma de Cartouche y cómo se renueva, la automatización nocturna, las actualizaciones, la memoria, las mediciones de juego, informar de un problema, otras apps y restablecer Cartouche.
+description: La firma de Cartouche y cómo se renueva, la automatización nocturna, las actualizaciones, la memoria, los archivos de tu consola, las mediciones de juego, informar de un problema, otras apps y restablecer Cartouche.
 sidebar:
   order: 7
 ---
@@ -54,6 +54,15 @@ Tras una actualización, Cartouche se abre en **Novedades**, en tu idioma. **Sis
 ## Memoria
 
 Cartouche obtiene la **memoria ampliada**, incluso con una cuenta de Apple gratuita. **Memoria** muestra el límite que iOS da aquí a Cartouche, el que dio al último juego detrás de la consola, y si la memoria ampliada está activa. **Mientras funciona un juego** tiene **Mantener Cartouche abierto detrás del juego** ([Jugar](/es/iphone/playing/#un-juego-que-necesita-más-memoria)), **Pausar si el mando se desconecta** ([Jugar](/es/iphone/playing/#si-el-mando-se-desconecta)) y **Mantener el sonido de otras apps**, que deja tu música o tu pódcast sonando bajo el sonido del juego ([Jugar](/es/iphone/playing/#tu-música-o-tu-pódcast)).
+
+## Los archivos de tu consola
+
+Las caras de los Mii, y los Mii que creaste, vienen de tu propia consola: Cartouche no las tiene, y sin ellas los Mii de un juego no tienen cara. **Sistema › Archivos de tu consola** las añade una vez, y cada juego las encuentra en su próximo inicio:
+
+- **Las caras de los Mii:** la carpeta de los datos del sistema `0100000000000802` (MiiModel), o `0400000000000849` en una Switch 2, tal como la extraen las herramientas de tu consola.
+- **Tus Mii:** `MiiDatabase.dat`, en la partida guardada del servicio de los Mii, `8000000000000030`.
+
+Toca **Añadir archivos** y elige la carpeta o el ZIP que copiaste, o `MiiDatabase.dat` solo. Cartouche dice lo que llegó, y lo que falta o por qué deja fuera un archivo, como los archivos cifrados `.nca` de tu consola. Se quedan en este iPhone, y Cartouche no los envía a ninguna parte. **Quitar estos archivos** los quita de cada juego en su próximo inicio. Un juego compilado antes del 13 de noviembre de 2026 no los lee: vuelve a compilarlo.
 
 ## Almacenamiento, compilaciones y Cartouche Cloud
 

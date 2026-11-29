@@ -1,6 +1,6 @@
 ---
 title: The System page
-description: Cartouche's signature and how it renews itself, the nightly automation, updates, memory, game measurements, reporting a problem, other apps and resetting Cartouche.
+description: Cartouche's signature and how it renews itself, the nightly automation, updates, memory, your console's files, game measurements, reporting a problem, other apps and resetting Cartouche.
 sidebar:
   order: 7
 ---
@@ -54,6 +54,15 @@ After an update, Cartouche opens on **What's new**, in your language. **System â
 ## Memory
 
 Cartouche gets **Increased Memory Limit**, even with a free Apple account. **Memory** shows the limit iOS gives Cartouche here, the one it gave the last game behind the console, and whether Increased Memory Limit is active. **While a game runs** holds **Keep Cartouche open behind the game** ([Playing](/iphone/playing/#a-game-that-needs-more-memory)), **Pause when the controller disconnects** ([Playing](/iphone/playing/#if-the-controller-disconnects)) and **Keep other apps' sound**, which lets your music or podcast play on under the game's sound ([Playing](/iphone/playing/#your-music-or-podcast)).
+
+## Your console's files
+
+Mii heads, and the Miis you made, come from your own console: Cartouche does not have them, and without them a game's Miis have no head. **System â€º Your console's files** adds them once, and every game finds them at its next start:
+
+- **The Mii heads:** the folder of the system data `0100000000000802` (MiiModel), or `0400000000000849` from a Switch 2, as your console's tools take it out.
+- **Your Miis:** `MiiDatabase.dat`, in the save of the Mii service, `8000000000000030`.
+
+Tap **Add files** and pick the folder or the ZIP you copied, or `MiiDatabase.dat` alone. Cartouche says what came, and what is missing or why it leaves a file out, such as your console's encrypted `.nca` files. They stay on this iPhone, and Cartouche sends them nowhere. **Remove these files** takes them out of every game at its next start. A game built before 13 November 2026 does not read them: build it again.
 
 ## Storage, builds and Cartouche Cloud
 
