@@ -608,8 +608,10 @@ final class CartoucheGameHost {
         notedControllerPresses = false
         notedPictureOnTV = nil
         backToConsole()
-        // No game's process left to hand the keyboard to: the console has it.
-        CartoucheConsoleKeyboard.leave()
+        // No game's process left to hand the keyboard to: the console keeps
+        // it, and the controllers with it, until a game starts. Letting it
+        // go there waited on UIKit's keyboard, up to 2 s of the main thread
+        // in the harness, as a paused game ended (docs/decisions/189.md).
     }
 
     /// Says once in the journal, as the game pauses or ends, that the

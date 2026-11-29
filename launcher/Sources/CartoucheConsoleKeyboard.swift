@@ -19,9 +19,12 @@
 //  keyboard as the game's process does: a view of its own, in the
 //  console's window, that takes text and is the first responder, with no
 //  keyboard, nothing on screen, no touch and nothing for VoiceOver. It lets
-//  the keyboard go as the game comes back on screen, or ends, so that the
-//  game's process has it again. A text field of the console's being typed
-//  in keeps it.
+//  the keyboard go as the game comes back on screen, or as a game starts,
+//  so that the game's process has it again. As the game ends, the console
+//  keeps it, and the controllers with it: there is no process to hand it
+//  to, and letting it go waits on UIKit's keyboard, which held the main
+//  thread up to 2 s in the harness as a paused game ended. A text field of
+//  the console's being typed in keeps it.
 //
 
 import UIKit
@@ -96,8 +99,8 @@ final class CartoucheConsoleKeyboard: UIView, UIKeyInput {
         keyboard.becomeFirstResponder()
     }
 
-    /// The game comes back on screen, or ends: Cartouche lets the keyboard
-    /// go, for the game's process to have it.
+    /// The game comes back on screen, or a game starts: Cartouche lets the
+    /// keyboard go, for the game's process to have it.
     static func leave() {
         guard let keyboard = shown else { return }
         if keyboard.isFirstResponder {

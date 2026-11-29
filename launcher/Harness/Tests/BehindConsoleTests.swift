@@ -189,14 +189,21 @@ final class BehindConsoleTests: HarnessCase {
         try await waitUntil("the game shows again") { actions.running?.isInFront == true }
         XCTAssertFalse(CartoucheConsoleKeyboard.holds)
 
-        // Quit from the console: no game left to hand it to, nothing left
-        // of it in the console.
+        // Quit from the console: no game left to hand it to, the console
+        // keeps it, and the controllers with it. Letting it go there waited
+        // on UIKit's keyboard, which held the main thread up to 2.2 s as a
+        // paused game ended (testAnInstallKeepsTheIPhoneAwakeAsThePausedGameEnds).
         try await pause(0.7)
         scene.pressControllerHome()
         try await waitUntil("the console shows") { actions.running?.isInFront == false }
         actions.quitRunningGame()
         try await waitUntil("the game has ended") { actions.running == nil }
-        XCTAssertFalse(CartoucheConsoleKeyboard.holds)
+        XCTAssertTrue(CartoucheConsoleKeyboard.holds, "the console keeps it as the game ends")
+        XCTAssertTrue(consoleKeyboard()?.isFirstResponder == true)
+
+        // The next game's start lets it go, for its process to ask for it.
+        _ = try await started(.plain(1))
+        XCTAssertFalse(CartoucheConsoleKeyboard.holds, "the next game's process gets it")
         XCTAssertNil(consoleKeyboard())
     }
 
