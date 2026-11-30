@@ -223,10 +223,17 @@ class TreeAndRewriteTests(Fixture):
             subprocess.run(["patch", "-s", "-N", "-t", "-p1", "-d", str(clean), "-i", str(patch)], check=True)
         self.assertEqual((clean / "Sources/b.m").read_text(), lines(10, {6: "ours 6, ported"}))
 
+    def test_a_header_whose_explanation_runs_up_to_its_stat(self):
+        text = ("From 1 Mon Sep 17 00:00:00 2001\nSubject: [PATCH] Body\n\nWhy.\n---\n x | 2 +-\n\n"
+                "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n-- \n2.43.0\n\n")
+        header, signature = upstream.split_patch(text)
+        self.assertEqual(header, "From 1 Mon Sep 17 00:00:00 2001\nSubject: [PATCH] Body\n\nWhy.\n")
+        self.assertEqual(signature, "-- \n2.43.0\n\n")
+
     def test_a_patch_without_a_commit_header(self):
         text = "From: Cartouche contributors\nSubject: [PATCH] Plain\n\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n"
         header, signature = upstream.split_patch(text)
-        self.assertEqual(header, "From: Cartouche contributors\nSubject: [PATCH] Plain\n")
+        self.assertEqual(header, "From: Cartouche contributors\nSubject: [PATCH] Plain\n\n")
         self.assertEqual(signature, "")
 
 

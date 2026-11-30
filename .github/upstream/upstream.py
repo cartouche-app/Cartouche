@@ -522,8 +522,6 @@ def split_patch(text: str) -> tuple[str, str]:
     # The stat that follows "---" is written again with the diff.
     cut = next((i for i, line in enumerate(header) if line.rstrip("\n") == "---"), None)
     header = header[:cut] if cut is not None else header
-    while header and not header[-1].strip():
-        header.pop()
     signature = ""
     ends = [i for i, line in enumerate(lines) if line.rstrip("\n") == "-- "]
     if ends and ends[-1] > start:
@@ -540,7 +538,7 @@ def rewrite(patch: Path, dest: Path) -> None:
     if not diff.strip():
         raise UpstreamError(f"{dest} has no change since its last commit")
     stat = git("-c", "core.quotePath=false", "diff", "--stat=80", "--summary", *options, cwd=dest)
-    body = header + ("\n" if header else "") + "---\n" + stat + "\n" + diff
+    body = header + "---\n" + stat + "\n" + diff
     patch.write_text(body + (signature if signature else ""))
 
 
