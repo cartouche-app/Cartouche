@@ -27,6 +27,11 @@ final class PlayTests: HarnessCase {
         try await waitUntil("the start is over", file: file, line: line) { actions.work == nil }
     }
 
+    /// The lines that name nxnative's file of session events, which every
+    /// start writes last in env.txt (CartoucheSessionEvents).
+    private let events = CartoucheSessionEvents.note + "\n" + CartoucheSessionEvents.key + "="
+        + CartoucheSessionEvents.fromDocuments + "\n"
+
     private func env(of app: LCAppModel) throws -> String? {
         try? String(contentsOf: try dataFolder(of: app).appendingPathComponent("Documents/env.txt"), encoding: .utf8)
     }
@@ -52,7 +57,7 @@ final class PlayTests: HarnessCase {
         XCTAssertEqual(app.uiSelectedContainer?.folderName, folder.lastPathComponent)
 
         // nxnative skips its settings screen.
-        XCTAssertEqual(try env(of: app), CartoucheStartSwitch.note + "\nDM_LAUNCHER=0\n")
+        XCTAssertEqual(try env(of: app), CartoucheStartSwitch.note + "\nDM_LAUNCHER=0\n" + events)
         // It starts in the iPhone's first language that it has, else its own.
         let language = CartoucheGameLanguage.best(for: Locale.preferredLanguages, among: game.languages) ?? game.languages[0]
         XCTAssertEqual(try preference(CartoucheGameLanguage.savedKey, of: app), language)
@@ -68,17 +73,17 @@ final class PlayTests: HarnessCase {
         try await play(app)
         XCTAssertEqual(HarnessLC.launches.map(\.container), [folder.lastPathComponent, folder.lastPathComponent])
         XCTAssertEqual(app.uiContainers.count, 1)
-        XCTAssertEqual(try env(of: app), CartoucheStartSwitch.note + "\nDM_LAUNCHER=0\n")
+        XCTAssertEqual(try env(of: app), CartoucheStartSwitch.note + "\nDM_LAUNCHER=0\n" + events)
     }
 
     func testStartingOnNxnativesScreenTakesTheLineOut() async throws {
         let app = try await installed(.plain())
         try await play(app)
         try await play(app, showingSettings: true)
-        XCTAssertNil(try env(of: app), "nothing else was in env.txt: it goes")
+        XCTAssertEqual(try env(of: app), events, "the line goes, the session events' stay")
         XCTAssertEqual(HarnessLC.launches.count, 2)
         try await play(app)
-        XCTAssertEqual(try env(of: app), CartoucheStartSwitch.note + "\nDM_LAUNCHER=0\n")
+        XCTAssertEqual(try env(of: app), CartoucheStartSwitch.note + "\nDM_LAUNCHER=0\n" + events)
     }
 
     func testTheLinesThePlayerWroteInEnvStay() async throws {
@@ -86,9 +91,9 @@ final class PlayTests: HarnessCase {
         _ = actions.settings(for: app, tileKey: "")
         try write("DM_RES_SCALE=1.50\n# mine\n", in: try dataFolder(of: app), at: "Documents/env.txt")
         try await play(app)
-        XCTAssertEqual(try env(of: app), "DM_RES_SCALE=1.50\n# mine\n" + CartoucheStartSwitch.note + "\nDM_LAUNCHER=0\n")
+        XCTAssertEqual(try env(of: app), "DM_RES_SCALE=1.50\n# mine\n" + CartoucheStartSwitch.note + "\nDM_LAUNCHER=0\n" + events)
         try await play(app, showingSettings: true)
-        XCTAssertEqual(try env(of: app), "DM_RES_SCALE=1.50\n# mine\n")
+        XCTAssertEqual(try env(of: app), "DM_RES_SCALE=1.50\n# mine\n" + events)
     }
 
     func testALanguageThePlayerChoseStays() async throws {
