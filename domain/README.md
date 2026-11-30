@@ -9,6 +9,7 @@ Cartouche's domain. The owner registered it at OVH on 2026-11-16 and handed it t
 | `_github-pages-challenge-cartouche-app.cartouche.cloud` | TXT | GitHub's verification of the domain for the organization `cartouche-app` |
 | `cartouche.cloud` | TXT `google-site-verification=…` | Google Search Console's verification of the domain for the owner, which covers the site and the documentation ([below](#search-engines)) |
 | `_dmarc.cartouche.cloud` | TXT `v=DMARC1; p=reject; …` | No server sends mail as `cartouche.cloud`: mail servers refuse mail that claims to come from it, unless SPF or DKIM vouches for it |
+| `cartouche.cloud` | CAA `0 issue`, for `letsencrypt.org`, `pki.goog` and `ssl.com` | Only the authorities GitHub Pages and Cloudflare get their certificates from may certify a name of the zone ([below](#certificates)) |
 
 ## The site
 
@@ -25,6 +26,17 @@ The owner added the domain to [Google Search Console](https://search.google.com/
 ## Names Cloudflare keeps
 
 A Worker's custom domain has a DNS record Cloudflare makes and keeps itself, outside the file, which the Domain workflow leaves alone: `source.cartouche.cloud`, the source for the player's SideStore, which the Showcase site workflow attaches to the Worker `cartouche-source` with this token ([source/README.md](../source/README.md)), `docs.cartouche.cloud`, the documentation for players, which the Documentation workflow attaches to the Worker `cartouche-docs` with the same token ([docs-site/README.md](../docs-site/README.md)), and `build.cartouche.cloud`, Cartouche Cloud's.
+
+## Certificates
+
+Any certificate authority could certify a name of the zone until its CAA records said which may: an authority they do not name now refuses to, whoever asks ([RFC 8659](https://www.rfc-editor.org/rfc/rfc8659)). They stand at the apex, and hold for every name under it:
+
+- `letsencrypt.org`, Let's Encrypt, which certifies the site for GitHub Pages ([GitHub's guide](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/troubleshooting-custom-domains-and-github-pages#https-errors)), and some of the names Cloudflare serves;
+- `pki.goog` and `ssl.com`, Google Trust Services and SSL.com, the two other authorities [Cloudflare gets its certificates from](https://developers.cloudflare.com/ssl/reference/certificate-authorities/), for `source`, `docs`, `telemetry` and `build`.
+
+Once the zone has a CAA record, Cloudflare adds its own for its authorities, which its dashboard does not show and the Domain workflow leaves alone ([Cloudflare's guide](https://developers.cloudflare.com/ssl/edge-certificates/caa-records/)); the file names them anyway, so that a certificate Cloudflare does not cover with its own still renews. There is no `issuewild` record: the `issue` records hold for wildcard names too, and Cloudflare's certificate covers `*.cartouche.cloud`.
+
+A service that gets its certificate from another authority needs that authority's record in the file first: without it, the authority refuses the certificate, at its first issue or at its next renewal.
 
 ## Mail
 

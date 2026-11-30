@@ -3,8 +3,9 @@
     python3 -m unittest discover -s domain/tests -v
 
 The file, domain/records.json, gives the site GitHub Pages' own addresses,
-with nothing in front of them, and has mail that claims the domain refused,
-beside the mail records that Cloudflare's Email Routing keeps for itself.
+with nothing in front of them, has mail that claims the domain refused,
+beside the mail records that Cloudflare's Email Routing keeps for itself, and
+lets only the authorities GitHub Pages and Cloudflare use certify its names.
 The script, domain/sync.py, runs here against a stand-in for Cloudflare's API
 and for two resolvers over HTTPS: it changes only the records it made, in one
 batch, takes over a record made by hand that the file has too, leaves the
@@ -102,6 +103,8 @@ class FakeCloudflare:
         record.setdefault("ttl", 1)
         record.setdefault("comment", None)
         record.setdefault("proxied", False)
+        if record["type"] == "CAA":
+            record["content"] = caa_content(record["data"])
         record["id"] = f"r{self.counter}"
         self.records[record["id"]] = record
         return record["id"]
@@ -137,11 +140,16 @@ class FakeCloudflare:
             records[entry["id"]].update({k: v for k, v in entry.items() if k != "id"})
         counter = self.counter
         for entry in body.get("posts", []):
+            if entry["type"] == "CAA":
+                # Cloudflare takes a CAA record by its parts, and writes its content.
+                if "content" in entry or set(entry.get("data") or {}) != {"flags", "tag", "value"}:
+                    return self.refuse(9999, "the tests want a CAA record by its flags, tag and value, as Cloudflare takes it")
+                entry = {**entry, "content": caa_content(entry["data"])}
             if entry["type"] == "TXT" and not entry["content"].startswith('"'):
                 return self.refuse(9999, "the tests want a text quoted, as Cloudflare keeps it")
             if len(entry.get("comment") or "") > 100:
                 return self.refuse(9100, "DNS record comment cannot be longer than 100 characters.")
-            if entry["type"] != "TXT" and "proxied" not in entry:
+            if entry["type"] in sync.PROXIABLE and "proxied" not in entry:
                 return self.refuse(9999, "the tests want the proxy status said")
             others = [r for r in records.values() if r["name"] == entry["name"]]
             if others and "CNAME" in [entry["type"]] + [r["type"] for r in others]:
@@ -168,6 +176,11 @@ class FakeCloudflare:
                 data = f"{record['priority']} {data}"
             answers.append({"name": name + ".", "type": number, "TTL": 300, "data": data})
         return {"Status": 0 if answers or any(r["name"] == name for r in self.records.values()) else 3, "Answer": answers}
+
+
+def caa_content(data: dict) -> str:
+    """A CAA record's content as Cloudflare lists it, and as resolvers answer it."""
+    return f'{data["flags"]} {data["tag"]} "{data["value"]}"'
 
 
 def run(*argv: str, environ: dict | None = None) -> tuple[int, str]:
@@ -244,6 +257,20 @@ class TheRecords(unittest.TestCase):
         self.assertRegex(apex[0].content, r"^google-site-verification=[\w-]{43}$")
         self.assertFalse(sync.is_spf(apex[0].type, apex[0].content))
 
+    def test_only_the_authorities_github_pages_and_cloudflare_use_may_certify_the_zone(self) -> None:
+        # CAA records at the apex hold for every name under it (RFC 8659).
+        # GitHub Pages gets the site's certificate from Let's Encrypt
+        # (docs.github.com, "Troubleshooting custom domains and GitHub
+        # Pages"); Cloudflare gets the certificates of the names it serves
+        # from Let's Encrypt, Google Trust Services or SSL.com
+        # (developers.cloudflare.com, "Certificate authorities").
+        self.assertEqual({r.name for r in self.records if r.type == "CAA"}, {"cartouche.cloud"})
+        parts = [sync.caa(r.content) for r in self.records if r.type == "CAA"]
+        self.assertEqual({value for _, tag, value in parts if tag == "issue"}, {"letsencrypt.org", "pki.goog", "ssl.com"})
+        # No issuewild: the issue records hold for wildcard names too, and
+        # Cloudflare's certificate covers *.cartouche.cloud.
+        self.assertEqual([(flags, tag) for flags, tag, _ in parts if (flags, tag) != (0, "issue")], [])
+
     def test_the_check_refuses_what_cloudflare_or_github_would(self) -> None:
         good = {"type": "A", "name": "cartouche.cloud", "content": "185.199.108.153", "why": "The site"}
         for change, problem in (
@@ -254,6 +281,9 @@ class TheRecords(unittest.TestCase):
             ({"type": "TXT", "content": "x", "proxied": True}, "proxies only"),
             ({"type": "MX", "content": "mail.cartouche.cloud"}, "priority"),
             ({"type": "SRV"}, "no record of type"),
+            ({"type": "CAA", "content": "0 issue"}, "its flags, its tag and its value"),
+            ({"type": "CAA", "content": '256 issue "letsencrypt.org"'}, "its flags, its tag and its value"),
+            ({"type": "CAA", "content": '0 issuer "letsencrypt.org"'}, "tag is issue, issuewild, iodef, not issuer"),
             ({"content": "185.199.108"}, "185.199.108"),
             ({"ttl": 30}, "TTL"),
             ({"note": "x"}, "have no note"),
@@ -276,6 +306,8 @@ class TheRecords(unittest.TestCase):
         self.assertEqual(sync.normalized("CNAME", "Cartouche-App.GitHub.io."), GITHUB_PAGES_HOST)
         self.assertEqual(sync.normalized("TXT", '"v=spf1 " "-all"'), "v=spf1 -all")
         self.assertEqual(sync.normalized("TXT", "v=spf1 -all"), "v=spf1 -all")
+        self.assertEqual(sync.normalized("CAA", "0 ISSUE letsencrypt.org"), '0 issue "letsencrypt.org"')
+        self.assertEqual(sync.normalized("CAA", '0 issue "pki.goog; cansignhttpexchanges=yes"'), '0 issue "pki.goog; cansignhttpexchanges=yes"')
         self.assertTrue(sync.is_spf("TXT", '"v=spf1 include:_spf.mx.cloudflare.net ~all"'))
         self.assertTrue(sync.is_spf("TXT", '"v=spf1" " -all"'))
         self.assertFalse(sync.is_spf("TXT", "v=spf10 -all"))
@@ -314,6 +346,28 @@ class TheScript(unittest.TestCase):
         status, out = self.sync()
         self.assertEqual(status, 0, out)
         self.assertEqual(len(self.cloudflare.batches), 1)
+        self.assertIn("Nothing changed.", out)
+
+    def test_it_gives_cloudflare_a_caa_record_by_its_parts_and_knows_it_again(self) -> None:
+        # Cloudflare takes a CAA record's flags, tag and value, and writes its
+        # content itself.
+        status, out = self.sync()
+        self.assertEqual(status, 0, out)
+        posts = [post for post in self.cloudflare.batches[0]["posts"] if post["type"] == "CAA"]
+        self.assertEqual(sorted(post["data"]["value"] for post in posts), ["letsencrypt.org", "pki.goog", "ssl.com"])
+        for post in posts:
+            self.assertNotIn("content", post)
+            self.assertEqual((post["data"]["flags"], post["data"]["tag"]), (0, "issue"))
+        # Listed with its content unquoted, or without its parts, it is the same record.
+        for record in self.cloudflare.records.values():
+            if record["type"] == "CAA":
+                record["content"] = record["content"].replace('"', "")
+        status, out = self.sync()
+        self.assertEqual((status, len(self.cloudflare.batches)), (0, 1), out)
+        for record in self.cloudflare.records.values():
+            record.pop("data", None)
+        status, out = self.sync()
+        self.assertEqual((status, len(self.cloudflare.batches)), (0, 1), out)
         self.assertIn("Nothing changed.", out)
 
     def test_a_plan_changes_nothing(self) -> None:
@@ -442,10 +496,13 @@ class TheResolvers(unittest.TestCase):
         self.fill()
         # A challenge GitHub showed before the one of the file, say.
         self.cloudflare.add(type="TXT", name="_github-pages-challenge-cartouche-app.cartouche.cloud", content='"0123456789abcdef0123"')
+        # One of the CAA records Cloudflare adds for its authorities, which its dashboard does not show.
+        self.cloudflare.add(type="CAA", name="cartouche.cloud", data={"flags": 0, "tag": "issuewild", "value": "pki.goog; cansignhttpexchanges=yes"})
         status, out = run(str(RECORDS), "--resolve", environ={"DOMAIN_RESOLVERS": " ".join(self.resolvers)})
         self.assertEqual(status, 0, out)
         self.assertIn("Every resolver answers the file's records.", out)
         self.assertIn("as the file says, and also 0123456789abcdef0123", out)
+        self.assertIn('as the file says, and also 0 issuewild "pki.goog; cansignhttpexchanges=yes"', out)
 
     def test_a_missing_record_fails_once_the_wait_is_over(self) -> None:
         status, lines = sync.resolve(self.records, self.resolvers, wait=0)
