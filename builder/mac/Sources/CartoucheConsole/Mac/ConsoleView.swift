@@ -378,6 +378,12 @@ public struct CartoucheMacConsoleView: View {
     private let opensSavesPage: CartoucheMacSavesPage?
     @Namespace private var zoom
 
+    /// DIAGNOSIS (temporary): how the sheet beside the console takes the
+    /// window's top: 0 as it does, 1 and 2 its view ignoring the top safe
+    /// area (the container's, every one), 3 its navigation stack ignoring
+    /// the container's.
+    public static var sheetVariant = 0
+
     enum Route: Hashable {
         case library
         /// The console's System page, the iPhone's (CartoucheSystemView),
@@ -565,11 +571,13 @@ public struct CartoucheMacConsoleView: View {
                     // console's place, as the home's card opens it.
                     onGuide: console.apps.isEmpty && console.stored.isEmpty ? { path.append(.guide) } : nil)
                     .id(entry.id)
+                    .modifier(SheetTop(variant: Self.sheetVariant))
                     .navigationDestination(isPresented: $showsSavesPage) {
                         savesPage(of: entry)
                     }
             }
         }
+        .modifier(StackTop(variant: Self.sheetVariant))
         // The settings page takes the controller: L and R change the
         // category, B goes back to the sheet.
         .onReceive(CartoucheGamepad.shared.inputs) { input in
@@ -684,5 +692,33 @@ public struct CartoucheMacConsoleView: View {
     private func play(_ app: LCAppModel, showingSettings: Bool = false) {
         console.onPlay(app.appInfo.url, showingSettings)
         CartoucheGuide.shared.notePlayed()
+    }
+}
+
+/// DIAGNOSIS (temporary): CartoucheMacConsoleView.sheetVariant, on the sheet.
+private struct SheetTop: ViewModifier {
+    let variant: Int
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        switch variant {
+        case 1: content.ignoresSafeArea(.container, edges: .top)
+        case 2: content.ignoresSafeArea(.all, edges: .top)
+        default: content
+        }
+    }
+}
+
+/// DIAGNOSIS (temporary): CartoucheMacConsoleView.sheetVariant, on its stack.
+private struct StackTop: ViewModifier {
+    let variant: Int
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if variant == 3 {
+            content.ignoresSafeArea(.container, edges: .top)
+        } else {
+            content
+        }
     }
 }

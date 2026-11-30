@@ -243,31 +243,39 @@ enum LayoutCheck {
         // of the Mac's read.
         await ConsoleGallery.prepareInTask(language: L10n.code)
         defer { ConsoleGallery.cleanUp() }
-        // DIAGNOSIS (temporary): the console shown eight times, in light
-        // and dark modes in turn, each picture against the first.
-        var first: CGImage?
-        var kept = 0
-        for index in 0..<8 {
-            NSApp.appearance = NSAppearance(named: index % 2 == 0 ? .aqua : .darkAqua)
-            model.show(.console)
-            try? await Task.sleep(for: .seconds(2.5))
-            guard let shown = await picture(of: window) else { continue }
-            let geometry = scrollGeometry(window)
-            if let first {
-                let change = WindowPicture.change(from: first, to: shown)
-                say("    · the console, shown \(index + 1) times: \(change) against the first; \(geometry)")
-                if change.share > WindowPicture.alike, kept < 2 {
-                    keep(shown, "show-\(index + 1)")
-                    kept += 1
+        // DIAGNOSIS (temporary): the console shown five times for each way
+        // its sheet takes the window's top (CartoucheMacConsoleView.sheetVariant),
+        // in light and dark modes in turn, each picture against the first.
+        var baseline: CGImage?
+        for variant in 0...3 {
+            ConsoleLink.useSheetVariant(variant)
+            var first: CGImage?
+            var kept = 0
+            for index in 0..<5 {
+                NSApp.appearance = NSAppearance(named: index % 2 == 0 ? .aqua : .darkAqua)
+                model.show(.console)
+                try? await Task.sleep(for: .seconds(2.5))
+                guard let shown = await picture(of: window) else { continue }
+                let geometry = scrollGeometry(window)
+                if let first {
+                    let change = WindowPicture.change(from: first, to: shown)
+                    say("    · variant \(variant), shown \(index + 1) times: \(change) against its first; \(geometry)")
+                    if change.share > WindowPicture.alike, kept < 1 {
+                        keep(shown, "variant-\(variant)-show-\(index + 1)")
+                        kept += 1
+                    }
+                } else {
+                    first = shown
+                    keep(shown, "variant-\(variant)-show-1")
+                    let against = baseline.map { " \(WindowPicture.change(from: $0, to: shown)) against variant 0;" } ?? ""
+                    say("    · variant \(variant), shown once:\(against) \(geometry)")
+                    if baseline == nil { baseline = shown }
                 }
-            } else {
-                first = shown
-                keep(shown, "show-1")
-                say("    · the console, shown once: \(geometry)")
+                model.show(.builder)
+                try? await Task.sleep(for: .seconds(1))
             }
-            model.show(.builder)
-            try? await Task.sleep(for: .seconds(1))
         }
+        ConsoleLink.useSheetVariant(0)
         NSApp.appearance = nil
         var failures = 0
         var consoles: [(mode: String, picture: CGImage)] = []
