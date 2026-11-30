@@ -856,13 +856,27 @@ test("each version says how far its copies got, the newest first", () => {
   assert.deepEqual(model.versions.map((row) => row.version), ["0.11.2", "0.11.1"]);
   const [two, one] = model.versions;
   assert.deepEqual(one.signIn, { ok: 1, failed: 1, copies: 2, okCopies: 1 });
-  assert.deepEqual(one.setUp, { share: 0.5, known: 2 });
+  assert.deepEqual(one.setUp, { share: 0.5, yes: 1, known: 2 });
   assert.deepEqual([one.copies, one.opens, one.players, one.sessions, one.bad, one.errors], [2, 2, 1, 1, 1, 1]);
   assert.deepEqual(one.topError, { origin: "signIn", cause: "appleServer", error: "SideSign.ServerError 1", copies: 1, count: 1 });
   assert.deepEqual([two.copies, two.players, two.bad, two.errors, two.topError], [1, 1, 0, 0, null]);
   // A version picked leaves the others beside it.
   const picked = M.build(answer([eventOf(1, "app.opened", {}, older), eventOf(3, "app.opened", {}, newer)].map(asRow)), CATALOG, { version: "0.11.1" });
   assert.deepEqual(picked.versions.map((row) => row.version), ["0.11.2", "0.11.1"]);
+});
+
+test("a share says what it counts, and only its counts under twenty copies", () => {
+  // French figures, as the page writes them, their spaces as plain ones:
+  // ICU puts a no-break space before %, and a narrow one between thousands.
+  const words = (found, digits) => M.shareWords(found, digits)?.replace(/[\u00a0\u202f]/g, " ") ?? null;
+  assert.equal(M.FEW, 20);
+  assert.equal(words(null), null);
+  assert.equal(words({ share: 12 / 48, yes: 12, known: 48 }), "25 % (12 sur 48)");
+  assert.equal(words({ share: 13 / 48, yes: 13, known: 48 }), "27 % (13 sur 48)");
+  assert.equal(words({ share: 108 / 2000, yes: 108, known: 2000 }, 1), "5,4 % (108 sur 2 000)");
+  assert.equal(words({ share: 5 / 20, yes: 5, known: 20 }), "25 % (5 sur 20)");
+  assert.equal(words({ share: 3 / 19, yes: 3, known: 19 }), "3 sur 19");
+  assert.equal(words({ share: 0, yes: 0, known: 1 }), "0 sur 1");
 });
 
 test("each game on each model, the most played first", () => {
