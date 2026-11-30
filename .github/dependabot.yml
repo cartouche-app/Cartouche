@@ -44,6 +44,10 @@ updates:
       # once isideload takes it (decision 193).
       - dependency-name: zip
         update-types: ["version-update:semver-major"]
+      # isideload 0.5.2 returns its errors as rootcause 0.12's Report, which
+      # the Installer turns into its own: rootcause moves with isideload.
+      - dependency-name: rootcause
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
     commit-message:
       prefix: "Installer"
   - package-ecosystem: cargo
@@ -56,6 +60,11 @@ updates:
       signer-crates:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+    ignore:
+      # isideload 0.5.2 returns its errors as rootcause 0.12's Report, which
+      # the signer turns into its own: rootcause moves with isideload.
+      - dependency-name: rootcause
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
     commit-message:
       prefix: "Signer"
 
