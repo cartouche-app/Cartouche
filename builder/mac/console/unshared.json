@@ -47,6 +47,11 @@
       "kind": "iphone",
       "why": "An iPad's words for the device Cartouche runs on, which CartoucheText.s applies under #if canImport(UIKit): the Mac's own come from strings.json."
     },
+    "CartoucheGameActionTypes.swift": {
+      "kind": "mac",
+      "why": "The errors and types of LiveContainer's steps (CartoucheGameActions.swift): the Mac starts the game's app through the app (MacGames), as the console's stand-in asks it.",
+      "mac": "CartoucheConsole/Mac/ConsoleStandIns.swift"
+    },
     "CartoucheGameActions.swift": {
       "kind": "mac",
       "why": "LiveContainer's steps (install, start, uninstall a game): the Mac starts the game's app through the app (MacGames), as the console's stand-in asks it.",
