@@ -855,7 +855,7 @@ enum Gallery {
     /// did: built from 24e007be, the commit before nxnative's splitter
     /// changed, its Mac app too, the others from the newest, and held
     /// there until nxnative has a newer commit (decision 133), with what
-    /// the engine says of it (texts.py). Its folders and sizes are made up.
+    /// the engine says of it (Engine.xcstrings). Its folders and sizes are made up.
     static let splitTitleID = "0400C3F00006E000"
     static let beforeSplitter = "24e007bed7c2"
 
@@ -886,7 +886,7 @@ enum Gallery {
     /// Super Smash Bros. Ultimate, its NUP copied again since its build and
     /// read whole before the next (decision 202): 3 of its 214 files are
     /// not the ones it says it holds, as the engine says it (checks.py,
-    /// texts.py), and it is not built until the file changes. Its numbers
+    /// Engine.xcstrings), and it is not built until the file changes. Its numbers
     /// are made up.
     static let damagedTitleID = "01006A800016E000"
 
@@ -902,7 +902,7 @@ enum Gallery {
                               commit: String(head.prefix(12)), log: "/tmp/smash-check.log", key: "5f0e3b2a91c4d7e8")
     }
 
-    /// The batch that built it, as the engine says it (status.py, texts.py):
+    /// The batch that built it, as the engine says it (status.py, Engine.xcstrings):
     /// Mario Kart World built from the commit before nxnative's splitter
     /// changed, the batch back to the newest, Kirby building from there.
     static var splitBatch: BatchStatus {
@@ -955,7 +955,7 @@ enum Gallery {
     }
 
     /// What the engine left aside in the sample sources folder, in the
-    /// language of the page, as the engine says it (texts.py).
+    /// language of the page, as the engine says it (Engine.xcstrings).
     static var issues: [String] {
         [tr("Splatoon 3 (copy): the same game (0100C2500FC20000) as Splatoon 3; only Splatoon 3 is built.",
             "Splatoon 3 (copie) : le même jeu (0100C2500FC20000) que Splatoon 3 ; seul Splatoon 3 est construit.",

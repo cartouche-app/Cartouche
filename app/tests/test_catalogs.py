@@ -9,9 +9,10 @@ Each program reads its own and fills in its values its own way:
   values its program fills in: a new one says it here;
 - each is written as Xcode writes it, English its source language, and each
   of its texts was added by hand (extractionState manual, which Xcode leaves
-  alone), translated in every language of LANGUAGES and never empty;
+  alone), with a comment for its translators or none, translated in every
+  language of LANGUAGES and never empty;
 - each language's text has the values its English has, as its program fills
-  them in: printf's (%@, %lld, %1$@) for Swift.
+  them in: printf's (%@, %lld, %1$@) for Swift, {name} for Python.
 
 What each program says of its own words stays in its own tests: that its code
 uses the keys its catalog has, with the same English
@@ -23,6 +24,7 @@ Run from the repository root: python3 -m unittest discover -s app/tests -v
 """
 
 import json
+import string
 import subprocess
 import unittest
 from pathlib import Path
@@ -41,10 +43,20 @@ CATALOGS = {
     # The Mac's words over the launcher's in the console, and the console's
     # own (builder/mac/console/strings.py).
     "builder/mac/console/Console.xcstrings": "printf",
+    # The builder's engine, whose messages the Mac shows
+    # (builder/cartouche_builder/i18n.py).
+    "builder/cartouche_builder/Engine.xcstrings": "python",
 }
+
+
+def python_values(text: str) -> list[str]:
+    """The fields of a text str.format fills in, {name}, by name."""
+    return sorted(field for _, field, _, _ in string.Formatter().parse(text) if field is not None)
+
 
 VALUES = {
     "printf": printf_values,
+    "python": python_values,
 }
 
 
@@ -82,8 +94,9 @@ class Catalogs(unittest.TestCase):
         for path, catalog in self.catalogs.items():
             for key, entry in catalog["strings"].items():
                 with self.subTest(catalog=path, key=key):
-                    self.assertEqual(sorted(entry), ["extractionState", "localizations"])
+                    self.assertEqual(sorted(set(entry) - {"comment"}), ["extractionState", "localizations"])
                     self.assertEqual(entry["extractionState"], "manual")
+                    self.assertTrue(entry.get("comment", "-").strip())
                     self.assertEqual(sorted(entry["localizations"]), sorted(LANGUAGES))
                     for language in LANGUAGES:
                         localization = entry["localizations"][language]
