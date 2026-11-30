@@ -944,8 +944,11 @@ class InGerman(EndToEnd):
 # ---- A disk that really fills up ----------------------------------------------------------
 
 # What CoreSimulator's simdiskimaged says, in `log show --style compact`,
-# when it ejects a disk by the BSD name one of the simulators' runtimes had.
-SIMULATORS_EJECT = re.compile(r"\bsimdiskimaged\[\d+:[0-9a-f]+\] Ejecting (disk\d+)\b")
+# when it ejects a disk by the BSD name one of the simulators' runtimes had:
+# "Ejecting disk17"; when that fails (no disk17 then), "Failed to eject
+# disk17, will retry" every two seconds, then "Falling back to IOCTL eject
+# for disk17". A disk attached meanwhile under that name is the one ejected.
+SIMULATORS_EJECT = re.compile(r"\bsimdiskimaged\[\d+:[0-9a-f]+\] (?:Ejecting|Failed to eject|Falling back to IOCTL eject for) (disk\d+)\b")
 
 
 def ejected_by_the_simulators(said: str, disk: str) -> bool:
@@ -976,10 +979,15 @@ class OnADisk:
     then goes away under the case, which says nothing of the builder
     (game None, a full disk without its room left): the case plays again,
     in a new world, on a new disk. A disk gone that simdiskimaged did not
-    eject fails the test."""
+    eject fails the test.
+
+    The log is read from LOG_BEFORE seconds before the disk was attached:
+    simdiskimaged may have begun ejecting its name before, when no disk had
+    it, and goes on trying for about six seconds."""
 
     attempts = 3
     log_waits = (0, 1, 2)  # seconds before each read of the log
+    log_before = 30
 
     def on_a_disk(self, case):
         """What CASE returned, given the mount point of a disk of its own."""
@@ -995,12 +1003,16 @@ class OnADisk:
                     raise
                 for wait in self.log_waits:
                     time.sleep(wait)
-                    said = self.simulators_said(since)
+                    said = self.simulators_said(since - self.log_before)
                     if ejected_by_the_simulators(said, disk):
                         break
                 else:
-                    tail = "\n".join(said.splitlines()[-30:]) or "nothing"
-                    raise AssertionError(f"The disk “{mount.name}” ({disk}) went away during the case, and simdiskimaged did not eject it; it said:\n{tail}") from failure
+                    lines = said.splitlines()
+                    ejects = "\n".join([line for line in lines if "eject" in line.lower()][-40:]) or "nothing"
+                    raise AssertionError(
+                        f"The disk “{mount.name}” ({disk}) went away during the case, and simdiskimaged did not eject it."
+                        f" Its ejects:\n{ejects}\nIts last lines:\n" + "\n".join(lines[-10:])
+                    ) from failure
         raise AssertionError(f"simdiskimaged ejected the case's disk {self.attempts} times in a row")
 
     def volume(self) -> tuple[Path, str]:
@@ -1031,6 +1043,14 @@ class SimulatorsEjectingTheDisk(unittest.TestCase):
 2026-11-30 14:11:59.320 I  simdiskimaged[1127:e46e] Ejecting disk7
 2026-11-30 14:15:32.756 I  simdiskimaged[1127:f113] Disk unmount requested at /Volumes/Cartouche E2E d52b44e0, cancelling any dyld cache updates
 """
+    # When the name was no disk's then, it tries again, by an ioctl at last
+    # (its lines for disk7 that day, under other names).
+    RETRIED = """\
+2026-11-30 14:12:07.685 Df simdiskimaged[1127:e46e] [com.apple.diskmanagement:] DMManager(Mount) ejectDisk IntErr=1=0x1 retSuccess=0 outDict=(ptrtofill=0x16f7c5ff0)={
+2026-11-30 14:12:07.685 E  simdiskimaged[1127:e46e] Failed to eject disk8, will retry: {
+2026-11-30 14:12:11.716 I  simdiskimaged[1127:e46e] Falling back to IOCTL eject for disk9
+2026-11-30 14:12:11.716 F  simdiskimaged[1127:e46e] Cannot eject, unable to open devnode for disk10: (2) No such file or directory
+"""
 
     def test_what_simdiskimaged_ejected_is_read(self):
         self.assertTrue(ejected_by_the_simulators(self.SAID, "disk15"))
@@ -1038,6 +1058,9 @@ class SimulatorsEjectingTheDisk(unittest.TestCase):
         for disk in ("disk1", "disk16", "disk150", "disk30"):  # disk30: only unmounted, by the test itself
             self.assertFalse(ejected_by_the_simulators(self.SAID, disk), disk)
         self.assertFalse(ejected_by_the_simulators("2026-11-30 14:11:52.815 I  hdiejectd[88:e46e] Ejecting disk15", "disk15"))
+        self.assertTrue(ejected_by_the_simulators(self.RETRIED, "disk8"))
+        self.assertTrue(ejected_by_the_simulators(self.RETRIED, "disk9"))
+        self.assertFalse(ejected_by_the_simulators(self.RETRIED, "disk10"))  # it did not
 
     class Disks(OnADisk):
         """Disks whose fates a test writes: each stays, is ejected by
@@ -1046,11 +1069,12 @@ class SimulatorsEjectingTheDisk(unittest.TestCase):
         log_waits = (0,)
 
         def __init__(self, *fates: str):
-            self.fates, self.disks, self.worlds, self.reads = list(fates), [], 1, 0
+            self.fates, self.disks, self.worlds, self.reads, self.since, self.attached = list(fates), [], 1, 0, [], []
 
         def volume(self) -> tuple[Path, str]:
             disk = f"disk{15 + len(self.disks)}"
             self.disks.append(disk)
+            self.attached.append(time.time())
             return Path(f"/Volumes/Cartouche E2E {disk}"), disk
 
         def mounted(self, mount: Path) -> bool:
@@ -1058,9 +1082,12 @@ class SimulatorsEjectingTheDisk(unittest.TestCase):
 
         def simulators_said(self, since: float) -> str:
             self.reads += 1
+            self.since.append(since)
             disk = self.disks[-1]
             if self.fates[len(self.disks) - 1] == "ejected":
                 return f"2026-11-30 14:11:52.815 I  simdiskimaged[1127:e46e] Ejecting {disk}\n"
+            if self.fates[len(self.disks) - 1] == "retried":  # its "Ejecting" before the window
+                return f"2026-11-30 18:46:52.010 I  simdiskimaged[1576:195c7] Falling back to IOCTL eject for {disk}\n"
             return f"2026-11-30 14:11:52.898 I  simdiskimaged[1127:e46c] Disk unmount requested at /Volumes/Cartouche E2E {disk}, cancelling any dyld cache updates\n"
 
         def new_world(self) -> None:
@@ -1079,9 +1106,17 @@ class SimulatorsEjectingTheDisk(unittest.TestCase):
         disks = self.Disks("ejected", "ejected", "stays")
         self.assertEqual(disks.on_a_disk(disks.case), "Cartouche E2E disk17")
 
+    def test_a_disk_simdiskimaged_ejected_by_its_retries_plays_the_case_again(self):
+        """#427's full pass, 30 November: simdiskimaged began ejecting disk17
+        a few seconds before the disk image took that name, and ejected it on
+        a retry. The log is read from half a minute before the disk."""
+        disks = self.Disks("retried", "stays")
+        self.assertEqual(disks.on_a_disk(disks.case), "Cartouche E2E disk16")
+        self.assertLessEqual(disks.since[0], disks.attached[0] - 30)
+
     def test_a_disk_gone_otherwise_fails(self):
         disks = self.Disks("gone", "stays")
-        with self.assertRaisesRegex(AssertionError, r"^The disk “Cartouche E2E disk15” \(disk15\) went away during the case, and simdiskimaged did not eject it; it said:\n.*Disk unmount requested at") as raised:
+        with self.assertRaisesRegex(AssertionError, r"^The disk “Cartouche E2E disk15” \(disk15\) went away during the case, and simdiskimaged did not eject it\. Its ejects:\nnothing\nIts last lines:\n.*Disk unmount requested at") as raised:
             disks.on_a_disk(disks.case)
         self.assertIsInstance(raised.exception.__cause__, TypeError)
         self.assertEqual((disks.disks, disks.worlds), (["disk15"], 1))
