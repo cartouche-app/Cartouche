@@ -287,6 +287,9 @@ jobs:
       # Homebrew first.
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      # The pictures the layout check compares, kept with the screenshots
+      # when two that should be alike are not (LayoutCheck.swift).
+      CARTOUCHE_LAYOUT_PICTURES: build/screens
     outputs:
       screens: ${{ steps.gallery.outputs.taken }}
     steps:
@@ -397,8 +400,6 @@ jobs:
       - name: Check the window's layout
         id: layout
         timeout-minutes: 5
-        env:
-          CARTOUCHE_LAYOUT_PICTURES: build/screens
         run: '"build/builder/Cartouche.app/Contents/MacOS/Cartouche" --layout-check'
       # Again in German, whose words are the longest of the app's four.
       - name: Check the window's layout in German
@@ -406,7 +407,6 @@ jobs:
         timeout-minutes: 5
         env:
           CARTOUCHE_BUILDER_LANG: de
-          CARTOUCHE_LAYOUT_PICTURES: build/screens
         run: '"build/builder/Cartouche.app/Contents/MacOS/Cartouche" --layout-check'
       # The exception that ended it: what AppKit logged, and the crash
       # report macOS writes, when it has written one.
