@@ -4,12 +4,17 @@ name: Live covers
 # games of catalog/nxnative.json and of every game nxnative has a profile
 # for on its main branch, with the Twitch application whose credentials are
 # the secrets IGDB_CLIENT_ID and IGDB_CLIENT_SECRET of the environment igdb,
-# which only main's runs get, and keeps them on the branch live-covers,
-# which Cartouche reads every day (CARTOUCHE_COVERS_URL in app/config.env):
-# a game nxnative adds after a version of Cartouche, and a game IGDB had no
-# cover for yet, get their covers on the player's iPhone without a new
-# version. IGDB's IDs only, never an address, as the publish guard checks
-# (catalog/README.md).
+# which only main's runs get, and publishes them with the site, at
+# https://cartouche.cloud/covers.json, which Cartouche reads every day
+# (CARTOUCHE_COVERS_URL in app/config.env): a game nxnative adds after a
+# version of Cartouche, and a game IGDB had no cover for yet, get their
+# covers on the player's iPhone without a new version. IGDB's IDs only,
+# never an address, as the publish guard checks (catalog/README.md). No
+# branch holds them: only a run of main publishes them, through Pages'
+# environment, which takes main alone (docs/decisions/199.md). The branch
+# live-covers, which the versions of Cartouche before then read, keeps the
+# covers of its last day, and no one may push to it
+# (.github/rulesets/frozen-branches.json).
 
 on:
   schedule:
@@ -27,7 +32,7 @@ concurrency:
 jobs:
   covers:
     name: Find the newest covers
-    # Only main's workflow publishes: every iPhone reads the branch.
+    # Only main's workflow publishes: every iPhone reads what it publishes.
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -70,28 +75,15 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
-  # The only job that can write runs nothing from the repository or from a
-  # package index: it pushes the file the first job checked.
+  # The site, published again with the covers the first job checked
+  # (site.yml), on GitHub Pages: what Pages' deployment asks for, and no more.
   publish:
-    name: Keep them on the branch live-covers
+    name: Publish them with the site
     needs: covers
-    runs-on: ubuntu-latest
     permissions:
-      contents: write # the branch live-covers
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: live-covers
-          path: covers
-      - name: Push them to live-covers
-        run: |
-          cd covers
-          git init -q -b live-covers
-          git add covers.json
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -q -m "Covers of $(date -u +%Y-%m-%d)" -m "Found by the Live covers workflow on $GITHUB_SHA."
-          gh auth setup-git
-          git push -q -f "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/live-covers"
-          echo "Pushed to live-covers"
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/site.yml # zizmor: ignore[self-repository]
+    with:
+      covers: live-covers

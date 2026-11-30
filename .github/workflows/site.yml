@@ -2,19 +2,23 @@ name: Showcase site
 
 # Publishes the showcase page, site/, on GitHub Pages, at
 # https://cartouche.cloud/. When the page changes on main, it runs the page's
-# tests, then keeps index.html, the download page, the page for an address the
-# site does not have (404.html), the icons, the picture shown where a link to
-# the site is shared (social.png), what search engines read first (robots.txt,
-# sitemap.xml) and CNAME alone on the branch gh-pages, which
-# Pages serves: Settings › Pages › Build and deployment, Deploy from a branch,
-# gh-pages, / (root). CNAME names the domain, which Pages serves the site at
-# and sends its old address, cartouche-app.github.io/Cartouche, on to: a
-# publication without it would drop the domain (domain/README.md). Nothing
-# else of the repository is published (site/README.md) but Cartouche's source
-# for the player's own SideStore, app/sidestore-player-source.json, served as
+# tests, then deploys index.html, the download page, the page for an address
+# the site does not have (404.html), the icons, the picture shown where a link
+# to the site is shared (social.png), what search engines read first
+# (robots.txt, sitemap.xml) and CNAME, as this run's deployment of GitHub
+# Pages: Settings › Pages › Build and deployment, Source: GitHub Actions. No
+# branch holds the site: only a run of main deploys it, through the
+# environment github-pages, which takes main alone (docs/decisions/199.md).
+# The domain is Pages' setting, which CNAME names too (domain/README.md).
+# Nothing else of the repository is published (site/README.md) but
+# Cartouche's source for the player's own SideStore,
+# app/sidestore-player-source.json, served as
 # https://cartouche.cloud/sidestore.json, the address app/config.env gives
 # Cartouche (docs/decisions/155.md): merging the Release workflow's "Source"
-# pull request publishes it again. Then it deploys the Worker that answers
+# pull request publishes it again; and the covers Cartouche reads every day,
+# https://cartouche.cloud/covers.json (catalog/README.md): the newest the
+# Live covers workflow found, which it calls this one with, or else those the
+# site serves already, checked again. Then it deploys the Worker that answers
 # with it at https://source.cartouche.cloud/, the address a player adds to
 # their SideStore (source/README.md), in the account of the zone, with the
 # secret CLOUDFLARE_DOMAIN_TOKEN of the environment cloudflare, the Domain
@@ -35,12 +39,17 @@ on:
   # From the Actions tab, and by the Builder and Installer workflows.
   workflow_dispatch:
   # The Full test pass (full-pass.yml): the page checked, never published.
+  # The Live covers workflow (live-covers.yml): the newest covers published.
   workflow_call:
     inputs:
       full:
         description: "Check the page, as the Full test pass does, and never publish it"
         type: boolean
         default: false
+      covers:
+        description: "The artifact of the calling run that holds covers.json, the newest covers, which the site then serves"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -97,50 +106,65 @@ jobs:
           # for search engines: English in its place, fr/, es/ and de/
           # (site/tools/languages.py, decision 175).
           python3 site/tools/languages.py build/site
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      # The covers Cartouche reads every day: the newest, which the Live
+      # covers workflow found, checked with the publish guard and the schema,
+      # and calls this one with; otherwise those the site serves, so that
+      # publishing the page keeps them; and the catalog's, which CI checks,
+      # when the site has none. This job installs nothing: what it uploads
+      # is the site, with the source of the players' SideStore.
+      - name: The newest covers, from the Live covers workflow
+        if: ${{ inputs.covers }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: showcase-site
+          name: ${{ inputs.covers }}
+          path: build/covers
+      - name: The covers Cartouche reads every day
+        run: |
+          if [ ! -f build/covers/covers.json ]; then
+            mkdir -p build/covers
+            if curl -fsSL --proto '=https' --max-time 30 -o build/covers/covers.json https://cartouche.cloud/covers.json; then
+              echo "The covers the site serves, kept"
+            else
+              cp catalog/covers.json build/covers/covers.json
+              echo "::warning::the site serves no covers yet: the catalog's go out"
+            fi
+          fi
+          python3 -m json.tool build/covers/covers.json > /dev/null
+          cp build/covers/covers.json build/site/covers.json
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: ${{ !inputs.full }}
+        with:
           path: build/site
           retention-days: 1
-          if-no-files-found: error
 
-  # The only job that can write runs nothing from the repository: it commits
-  # the files the first job uploaded. Not in the Full test pass.
+  # Pages' deployment of what the first job uploaded, from main alone: the
+  # environment github-pages takes no other branch. It runs nothing from the
+  # repository. Not in the Full test pass.
   publish:
-    name: Publish it on gh-pages
+    name: Publish it on GitHub Pages
     needs: page
-    if: ${{ !inputs.full }}
+    if: ${{ !inputs.full && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: write # the branch gh-pages
-    env:
-      GH_TOKEN: ${{ github.token }}
+      pages: write # the deployment
+      id-token: write # which tells Pages the deployment is this run's
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: showcase-site
-          path: site
-      - name: Push them to gh-pages
-        run: |
-          cd site
-          # Served as they are, without Jekyll.
-          touch .nojekyll
-          git init -q -b gh-pages
-          git add -A
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -q -m "Showcase site of $GITHUB_SHA"
-          gh auth setup-git
-          git push -q -f "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/gh-pages"
-          echo "Published on gh-pages, served at https://$(cat CNAME)/" >> "$GITHUB_STEP_SUMMARY"
+      - name: Deploy
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   # The address a player adds to their SideStore, https://source.cartouche.cloud/:
   # the Worker that answers with the source the job above has just published
-  # (source/README.md). Not in the Full test pass.
+  # (source/README.md). Not in the Full test pass, nor when the Live covers
+  # workflow publishes the newest covers, as the source is the same.
   source:
     name: Deploy the source's Worker
     needs: publish
-    if: ${{ !inputs.full }}
+    if: ${{ !inputs.full && !inputs.covers }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: cloudflare
