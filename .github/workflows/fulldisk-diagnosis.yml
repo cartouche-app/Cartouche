@@ -1,10 +1,8 @@
 name: FullDisk diagnosis
 
-# Temporary: why the disk image of test_end_to_end.FullDisk goes away
-# during the test on the Macs of the CI. Removed before the fix merges.
-# Every vanished disk so far fell 10.4 to 10.9 minutes after the Swift
-# tests started the simulators' runtimes: test volumes attached across
-# that moment, some of them held open, show which ones go.
+# Temporary: whether a test can read what simdiskimaged says, the eject
+# of the disk image of test_end_to_end.FullDisk it does ten minutes after
+# the simulators' runtimes are mounted. Removed before the fix merges.
 
 on:
   push:
@@ -17,83 +15,61 @@ permissions:
 jobs:
   diagnose:
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 15
     env:
       XCODE_VERSION: "27.2"
     steps:
       - name: Select Xcode
         run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
-      - name: Volumes across the simulators' idle time
+      - name: What a test reads of the log
         run: |
+          set -x
+          id
           out="$RUNNER_TEMP/diag"
           mkdir -p "$out"
-          sudo log stream --level info --style compact --predicate 'subsystem BEGINSWITH "com.apple.DiskArbitration" OR process == "simdiskimaged" OR (process == "kernel" AND (composedMessage CONTAINS[c] "unmount" OR composedMessage CONTAINS[c] "requested by"))' >"$out/log.txt" 2>&1 &
-          (sudo eslogger unmount >"$out/es-unmount.jsonl" 2>"$out/es.err") &
-          sleep 3
+          log stream --level info --style compact --predicate 'process == "logger" OR process == "simdiskimaged"' >"$out/stream.txt" 2>&1 &
+          stream=$!
+          for i in 1 2 3 4 5 6 7 8 9 10; do sleep 0.2; echo "after $i: $(wc -c <"$out/stream.txt") bytes"; done
+          cat "$out/stream.txt"
+          logger "Cartouche marker one"
+          sleep 2
+          echo "--- after the marker, live"; cat "$out/stream.txt"
+          python3 - "$out" <<'EOF'
+          import subprocess, sys, time
+          out = sys.argv[1]
+          with open(f"{out}/py.txt", "w") as f:
+              p = subprocess.Popen(["log", "stream", "--level", "info", "--style", "compact", "--predicate", 'process == "logger"'], stdout=f, stderr=subprocess.STDOUT)
+          for i in range(30):
+              time.sleep(0.1)
+              text = open(f"{out}/py.txt").read()
+              if "Filtering" in text:
+                  print(f"python: header after {i + 1} tenths: {text!r}")
+                  break
+          subprocess.run(["logger", "Cartouche marker two"])
+          time.sleep(1)
+          print("python live:", repr(open(f"{out}/py.txt").read()))
+          p.terminate()
+          p.wait(10)
+          print("python after terminate:", repr(open(f"{out}/py.txt").read()))
+          EOF
+          start=$(date "+%Y-%m-%d %H:%M:%S")
           xcrun simctl list runtimes >/dev/null
-          for t in $(seq 1 120); do mount | grep -q "CoreSimulator/Volumes\|SimulatorRuntime" && break; sleep 1; done
-          start=$(date +%s)
-          echo "$(date -u +%H:%M:%S) runtimes mounted"; mount | grep -i simulator || true
-          until [ $(( $(date +%s) - start )) -ge 510 ]; do sleep 10; done
-          holders=""
-          for i in 1 2 3 4 5 6 7 8 9; do
-            name="Cartouche E2E $(uuidgen | cut -c1-8 | tr 'A-F' 'a-f')"
-            image="$out/disk-$i.dmg"
-            for try in 1 2 3; do hdiutil create -size 16m -fs HFS+ -volname "$name" "$image" >/dev/null && break; sleep 2; done
-            hdiutil attach -nobrowse "$image" >/dev/null
-            mount="/Volumes/$name"
-            echo "$mount" >>"$out/volumes"
-            case $i in
-              1|2|3) kind=plain ;;
-              4|5|6) kind=filled; dd if=/dev/urandom of="$mount/fill" bs=1m count=40 2>/dev/null || true ;;
-              *) kind=held
-                 python3 -c 'import os, sys, time; d = os.open(sys.argv[1], os.O_RDONLY); f = open(os.path.join(sys.argv[1], ".held"), "w"); time.sleep(600)' "$mount" &
-                 holders="$holders $!"
-                 sleep 1
-                 dd if=/dev/urandom of="$mount/fill" bs=1m count=40 2>/dev/null || true ;;
-            esac
-            echo "$i $kind $mount" >>"$out/kinds"
-          done
-          echo "$(date -u +%H:%M:%S) nine volumes attached, $(( $(date +%s) - start )) s after the runtimes"
-          gone=""
-          until [ $(( $(date +%s) - start )) -ge 840 ]; do
-            while read -r i kind mount; do
-              case " $gone " in *" $i "*) continue ;; esac
-              if ! mount | grep -q " on $mount ("; then
-                gone="$gone $i"
-                echo "::warning::$(date -u +%H:%M:%S) volume $i ($kind) gone, $(( $(date +%s) - start )) s after the runtimes"
-              fi
-            done <"$out/kinds"
-            sleep 0.5
-          done
-          echo "$(date -u +%H:%M:%S) gone:$gone"
-          mount | grep -i "simulator\|Cartouche E2E" || true
-          kill $holders 2>/dev/null || true
-          while read -r i kind mount; do hdiutil detach -force "$mount" >/dev/null 2>&1 || true; done <"$out/kinds"
-      - name: What the Mac said
-        if: ${{ always() }}
-        run: |
-          out="$RUNNER_TEMP/diag"
-          sudo pkill -INT eslogger || true
-          sudo pkill -f "log stream" || true
+          for t in $(seq 1 120); do mount | grep -q "CoreSimulator/Volumes" && break; sleep 1; done
+          sleep 30
+          echo "--- simdiskimaged, live"; grep -c simdiskimaged "$out/stream.txt" || true
+          grep simdiskimaged "$out/stream.txt" | grep " I " | head -5 || true
+          hdiutil create -size 16m -fs HFS+ -volname "Cartouche E2E diag" "$out/disk.dmg"
+          hdiutil attach -nobrowse "$out/disk.dmg"
+          sleep 2
+          hdiutil detach "/Volumes/Cartouche E2E diag"
           sleep 3
-          grep -E "requested by|unmount initiated|queued solicitation|dissent|not responding|simdiskimaged" "$out/log.txt" | grep -v "registered callback" | tail -150 || true
-          python3 -c '
-          import json, sys
-          for line in open(sys.argv[1]):
-              try:
-                  e = json.loads(line)
-              except ValueError:
-                  continue
-              s = e["event"]["unmount"]["statfs"]
-              p = e["process"]
-              print(e["time"], s.get("f_mntonname"), s.get("f_mntfromname"), p["executable"]["path"])
-          ' "$out/es-unmount.jsonl" || true
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: ${{ always() }}
-        with:
-          name: fulldisk-diagnosis
-          path: |
-            ${{ runner.temp }}/diag/*.txt
-            ${{ runner.temp }}/diag/*.jsonl
-            ${{ runner.temp }}/diag/kinds
+          echo "--- simdiskimaged on our detach, live"; grep "Cartouche E2E diag" "$out/stream.txt" || true
+          echo "--- log show --info, simdiskimaged since $start"
+          log show --info --style compact --start "$start" --predicate 'process == "simdiskimaged"' >"$out/show.txt" 2>&1 || true
+          head -3 "$out/show.txt"
+          echo "info lines: $(grep -c " I  simdiskimaged" "$out/show.txt")"
+          grep " I  simdiskimaged" "$out/show.txt" | head -5 || true
+          grep "Cartouche E2E diag" "$out/show.txt" || echo "our detach: not in log show"
+          kill $stream
+          wait $stream || true
+          echo "--- stream after kill"; grep -c . "$out/stream.txt"
