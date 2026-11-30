@@ -50,7 +50,7 @@ uuid = { version = "1", features = ["v4"] }
 # Cartouche's identifier in an IPA the player picks.
 sha2 = "0.11.0"
 hex = "0.4.3"
-zip = { version = "8.6.0", default-features = false, features = ["deflate"] }
+zip = { version = "9.8.2", default-features = false, features = ["deflate"] }
 # The same local signing and PKCS#12 implementations already used by isideload.
 apple-codesign-quick = "=0.1.0"
 p12-keystore = { package = "isideload-p12-keystore", version = "=0.3.0-rc4" }
