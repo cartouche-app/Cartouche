@@ -287,6 +287,9 @@ jobs:
       # Homebrew first.
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      # The pictures the layout check compares, kept with the screenshots
+      # when two that should be alike are not (LayoutCheck.swift).
+      CARTOUCHE_LAYOUT_PICTURES: build/screens
     outputs:
       screens: ${{ steps.gallery.outputs.taken }}
     steps:

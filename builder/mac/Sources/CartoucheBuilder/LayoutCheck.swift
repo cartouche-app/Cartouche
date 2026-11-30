@@ -21,9 +21,12 @@
 //  behaviour is undefined: the sidebar did, at each page chosen. Last, the
 //  console and back to the builder, the Mac in light mode, then in dark:
 //  the builder must look as it did before the console, and the console the
-//  same in both (on 17 November, in light mode, the builder came back with
-//  words white on white). Nothing of the Mac's is read or kept: no engine,
-//  no bridge, no settings written.
+//  same in both and each time it opens (on 17 November, in light mode, the
+//  builder came back with words white on white; on 30 November, the game's
+//  sheet beside the console came up most times with a blank band at its
+//  top, and the other times without), its sheet's list taking no room of
+//  its own for the toolbar. Nothing of the Mac's is read or kept: no
+//  engine, no bridge, no settings written.
 //
 
 import AppKit
@@ -231,11 +234,17 @@ enum LayoutCheck {
     /// what the window server shows of the builder once the player went to
     /// the console and came back must be what it showed before, each word
     /// where it was, in the colours of the Mac's appearance; and the
-    /// console, dark whatever the Mac's, must look the same in both. On a
-    /// player's Mac in light mode, on 17 November, the builder came back
-    /// from the console with its pages light again but words still in the
-    /// console's colours, white on white, until something else had the
-    /// window drawn again: a right click on the app's icon in the Dock.
+    /// console, dark whatever the Mac's, must look the same in both, and
+    /// each time it opens. On a player's Mac in light mode, on 17 November,
+    /// the builder came back from the console with its pages light again
+    /// but words still in the console's colours, white on white, until
+    /// something else had the window drawn again: a right click on the
+    /// app's icon in the Dock. On 30 November, the sheet beside the console
+    /// took the toolbar's room twice most times, a blank band above the
+    /// game's cover, and once the other times: the console differed from
+    /// one opening to the next, which two openings alone mostly missed, and
+    /// its list took that room as it was given, which the sheet now leaves
+    /// itself (sheetLeavesTheToolbarOnce).
     /// The number of checks that failed.
     private static func theBuilderAfterTheConsole(_ window: NSWindow, _ model: AppModel, chosen: String?) async -> Int {
         // The gallery's games in the console, their covers loaded before
@@ -244,7 +253,7 @@ enum LayoutCheck {
         await ConsoleGallery.prepareInTask(language: L10n.code)
         defer { ConsoleGallery.cleanUp() }
         var failures = 0
-        var consoles: [(mode: String, picture: CGImage)] = []
+        var consoles: [(mode: String, picture: CGImage, sheet: String)] = []
         let modes: [(name: String, appearance: NSAppearance.Name)] = [("light", .aqua), ("dark", .darkAqua)]
         for (mode, appearance) in modes {
             NSApp.appearance = NSAppearance(named: appearance)
@@ -258,7 +267,16 @@ enum LayoutCheck {
             let chosenBefore = chosenPage(window)
             model.show(.console)
             try? await Task.sleep(for: .seconds(2.5))
-            if let console = await picture(of: window) { consoles.append((mode, console)) }
+            if let console = await picture(of: window) {
+                consoles.append((mode, console, sheetList(window)))
+                // Its first opening, with the screenshots, whatever the
+                // checks say: the console at the window's widest, which a
+                // pull request changing it shows before and after.
+                if consoles.count == 1 {
+                    keep(console, "console")
+                    failures += sheetLeavesTheToolbarOnce(window)
+                }
+            }
             model.show(.builder)
             try? await Task.sleep(for: .seconds(2))
             let after = await picture(of: window)
@@ -278,19 +296,104 @@ enum LayoutCheck {
             let change = WindowPicture.change(from: before, to: after, apart: rows)
             let same = change.share <= WindowPicture.alike
             say("\(same ? "✓" : "✗") the builder after the console, in \(mode) mode, against the builder before it: \(change)")
-            if !same { failures += 1 }
+            if !same {
+                failures += 1
+                keep(before, "builder-before-console-\(mode)")
+                keep(after, "builder-after-console-\(mode)")
+            }
+        }
+        guard consoles.count == 2 else {
+            NSApp.appearance = nil
+            say("✗ the console could not be taken in both modes")
+            return failures + 1
+        }
+        failures += compare(consoles[1], with: consoles[0], "the console in dark mode, against the console in light mode")
+        // Four openings more, light and dark in turn, each against the
+        // first: on 30 November, about one in ten came up without the
+        // band, the others with it.
+        for index in 0..<4 {
+            let mode = modes[index % 2]
+            NSApp.appearance = NSAppearance(named: mode.appearance)
+            model.show(.console)
+            try? await Task.sleep(for: .seconds(2.5))
+            if let console = await picture(of: window) {
+                failures += compare((mode.name, console, sheetList(window)), with: consoles[0],
+                                   "the console opened \(index + 3) times, in \(mode.name) mode, against its first opening")
+            } else {
+                say("✗ the console opened \(index + 3) times: the window could not be taken")
+                failures += 1
+            }
+            model.show(.builder)
+            try? await Task.sleep(for: .seconds(1))
         }
         NSApp.appearance = nil
-        if consoles.count == 2 {
-            let change = WindowPicture.change(from: consoles[0].picture, to: consoles[1].picture)
-            let same = change.share <= WindowPicture.alike
-            say("\(same ? "✓" : "✗") the console in dark mode, against the console in light mode: \(change)")
-            if !same { failures += 1 }
-        } else {
-            say("✗ the console could not be taken in both modes")
-            failures += 1
-        }
         return failures
+    }
+
+    /// 0 when the console SHOWN looks as FIRST did, said, else 1, said with
+    /// both pictures kept and where the sheet's list was in each.
+    private static func compare(_ shown: (mode: String, picture: CGImage, sheet: String),
+                                with first: (mode: String, picture: CGImage, sheet: String), _ name: String) -> Int {
+        let change = WindowPicture.change(from: first.picture, to: shown.picture)
+        let same = change.share <= WindowPicture.alike
+        say("\(same ? "✓" : "✗") \(name): \(change)")
+        if same { return 0 }
+        say("    the sheet's list first: \(first.sheet); then: \(shown.sheet)")
+        keep(first.picture, "console-first-\(first.mode)")
+        keep(shown.picture, "console-then-\(shown.mode)")
+        return 1
+    }
+
+    /// 0 when the list of the game's sheet beside the console takes no room
+    /// of its own for the window's toolbar, which the sheet goes under, said,
+    /// else 1. Given the toolbar as the top of its safe area, the list took
+    /// it as its scroll view's inset and, most times but not all, again as
+    /// a blank band above the game's cover (30 November): the sheet leaves
+    /// that room itself, once, above its first row (ConsoleView.gameSheet).
+    private static func sheetLeavesTheToolbarOnce(_ window: NSWindow) -> Int {
+        let lists = sheetLists(window)
+        guard !lists.isEmpty else {
+            say("✗ the game's sheet beside the console: its list is not in the window")
+            return 1
+        }
+        let once = lists.allSatisfy { $0.contentInsets.top == 0 }
+        say("\(once ? "✓" : "✗") the game's sheet leaves the toolbar's room once, its list none of it: \(sheetList(window))")
+        return once ? 0 : 1
+    }
+
+    /// The scroll views in the window's right half: the list of the game's
+    /// sheet beside the console, and any it holds.
+    private static func sheetLists(_ window: NSWindow) -> [NSScrollView] {
+        guard let root = window.contentView else { return [] }
+        return descendants(of: root).compactMap { $0 as? NSScrollView }.filter { scroll in
+            scroll.convert(scroll.bounds, to: nil).minX >= window.frame.width / 2 - 10
+        }
+    }
+
+    /// The list of the sheet beside the console: the room it leaves above
+    /// its rows, where it is scrolled, and the height of what it scrolls.
+    private static func sheetList(_ window: NSWindow) -> String {
+        let lists = sheetLists(window)
+        guard !lists.isEmpty else { return "none" }
+        return lists.map { scroll in
+            "inset \(Int(scroll.contentInsets.top)), scrolled to \(Int(scroll.contentView.bounds.origin.y)), height \(Int(scroll.documentView?.frame.height ?? 0))"
+        }.joined(separator: "; ")
+    }
+
+    /// PICTURE, as layout-check-<language>-NAME.png in the folder
+    /// CARTOUCHE_LAYOUT_PICTURES names, when it names one: the Builder
+    /// workflow's, its screenshots' folder, which a branch keeps.
+    private static func keep(_ picture: CGImage, _ name: String) {
+        guard let path = ProcessInfo.processInfo.environment["CARTOUCHE_LAYOUT_PICTURES"], !path.isEmpty else { return }
+        let folder = URL(fileURLWithPath: path, isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            guard let data = NSBitmapImageRep(cgImage: picture).representation(using: .png, properties: [:]) else { return }
+            try data.write(to: folder.appendingPathComponent("layout-check-\(L10n.code)-\(name).png"))
+            say("    kept as layout-check-\(L10n.code)-\(name).png")
+        } catch {
+            say("    the picture \(name) could not be kept: \(error.localizedDescription)")
+        }
     }
 
     /// The window as the window server shows it, as the player sees it:
