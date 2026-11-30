@@ -87,9 +87,31 @@ def quote_txt(text: str) -> str:
     return " ".join(f'"{escaped[i:i + 255]}"' for i in range(0, max(len(escaped), 1), 255))
 
 
+# A CAA record's three parts: its flags, its tag and its value, quoted or not
+# (RFC 8659), as the file, Cloudflare and resolvers write them.
+CAA = re.compile(r'(\d{1,3})\s+([A-Za-z0-9]+)\s+(?:"((?:[^"\\]|\\.)*)"|(\S+))')
+# The tags a CAA record of the file may have: which authorities may certify
+# the zone's names, or its wildcard names, and where they report a refusal.
+CAA_TAGS = ("issue", "issuewild", "iodef")
+
+
+def caa(content: str) -> tuple[int, str, str]:
+    """A CAA record's flags, tag and value."""
+    match = CAA.fullmatch(content.strip())
+    if not match or int(match.group(1)) > 255:
+        raise ValueError(f"a CAA record is its flags, its tag and its value, such as 0 issue \"letsencrypt.org\", not {content!r}")
+    value = match.group(3) if match.group(3) is not None else match.group(4)
+    return int(match.group(1)), match.group(2).lower(), re.sub(r"\\(.)", r"\1", value)
+
+
+def caa_content(flags: int, tag: str, value: str) -> str:
+    return f'{flags} {tag} "{value}"'
+
+
 def normalized(kind: str, content: str) -> str:
     """The record's content as it compares: an address in its shortest form,
-    a host name without its final dot, a text without its quotes."""
+    a host name without its final dot, a text without its quotes, a CAA
+    record with its value quoted."""
     if kind == "A":
         return str(ipaddress.IPv4Address(content.strip()))
     if kind == "AAAA":
@@ -98,6 +120,8 @@ def normalized(kind: str, content: str) -> str:
         return content.strip().lower().rstrip(".")
     if kind == "TXT":
         return unquote_txt(content)
+    if kind == "CAA":
+        return caa_content(*caa(content))
     return content.strip()
 
 
@@ -142,7 +166,11 @@ class Record:
         return settings
 
     def body(self) -> dict:
-        """The record as Cloudflare's API takes it."""
+        """The record as Cloudflare's API takes it: a CAA record by its parts,
+        whose content Cloudflare writes itself."""
+        if self.type == "CAA":
+            flags, tag, value = caa(self.content)
+            return {"type": self.type, "name": self.name, "data": {"flags": flags, "tag": tag, "value": value}, **self.settings()}
         content = quote_txt(self.content) if self.type == "TXT" else self.content
         body = {"type": self.type, "name": self.name, "content": content, **self.settings()}
         if self.type == "MX":
@@ -197,6 +225,13 @@ def check(zone: str, records: list[Record]) -> None:
             raise Problem(f"{where}: Cloudflare proxies only A, AAAA and CNAME records")
         if (record.type == "MX") != (record.priority is not None):
             raise Problem(f"{where}: an MX record, and only one, has a priority")
+        if record.type == "CAA":
+            try:
+                tag = caa(record.content)[1]
+            except ValueError as error:
+                raise Problem(f"{where}: {error}") from None
+            if tag not in CAA_TAGS:
+                raise Problem(f"{where}: a CAA record's tag is {', '.join(CAA_TAGS)}, not {tag}")
         if record.ttl != 1 and not 60 <= record.ttl <= 86400:
             raise Problem(f"{where}: a TTL is 1, for Cloudflare's own, or 60 to 86400 seconds")
         try:
@@ -275,9 +310,18 @@ def ours(record: dict) -> bool:
     return (record.get("comment") or "").startswith(MARK)
 
 
+def content(record: dict) -> str:
+    """A record's content as Cloudflare lists it, a CAA record's from its
+    parts when Cloudflare gives them."""
+    data = record.get("data")
+    if record.get("type") == "CAA" and isinstance(data, dict) and {"flags", "tag", "value"} <= set(data):
+        return caa_content(int(data["flags"]), str(data["tag"]).lower(), str(data["value"]))
+    return record.get("content", "")
+
+
 def same_record(have: dict, want: Record) -> bool:
     try:
-        return identity(have["type"], have["name"], have["content"], have.get("priority")) == want.key()
+        return identity(have["type"], have["name"], content(have), have.get("priority")) == want.key()
     except ValueError:
         return False
 
