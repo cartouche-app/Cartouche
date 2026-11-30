@@ -378,6 +378,11 @@ public struct CartoucheMacConsoleView: View {
     private let opensSavesPage: CartoucheMacSavesPage?
     @Namespace private var zoom
 
+    /// DIAGNOSIS (temporary): how the sheet beside the console takes the
+    /// window's toolbar (SheetTop), and the top safe area it was given.
+    public static var sheetVariant = 0
+    public static var measuredTop: CGFloat = -1
+
     enum Route: Hashable {
         case library
         /// The console's System page, the iPhone's (CartoucheSystemView),
@@ -560,22 +565,19 @@ public struct CartoucheMacConsoleView: View {
                 // height above the game's cover: the sheet changed from one
                 // opening of the console to the next (the layout check,
                 // 30 November).
-                GeometryReader { frame in
-                    CartoucheGameSheetView(
-                        entry: entry,
-                        memory: nil,
-                        onPlay: { play($0) },
-                        onSettings: { openSettings($0, of: entry) },
-                        onImport: { console.onImport() },
-                        onUninstall: { console.onUninstall($0.appInfo.url) },
-                        onInstallStored: { console.install($0) },
-                        onEditInfo: { editingInfo = entry },
-                        // No game built for this Mac yet: the guide, in the
-                        // console's place, as the home's card opens it.
-                        onGuide: console.apps.isEmpty && console.stored.isEmpty ? { path.append(.guide) } : nil)
-                        .ignoresSafeArea(.container, edges: .top)
-                        .contentMargins(.top, frame.safeAreaInsets.top, for: .automatic)
-                }
+                CartoucheGameSheetView(
+                    entry: entry,
+                    memory: nil,
+                    onPlay: { play($0) },
+                    onSettings: { openSettings($0, of: entry) },
+                    onImport: { console.onImport() },
+                    onUninstall: { console.onUninstall($0.appInfo.url) },
+                    onInstallStored: { console.install($0) },
+                    onEditInfo: { editingInfo = entry },
+                    // No game built for this Mac yet: the guide, in the
+                    // console's place, as the home's card opens it.
+                    onGuide: console.apps.isEmpty && console.stored.isEmpty ? { path.append(.guide) } : nil)
+                    .modifier(SheetTop(variant: Self.sheetVariant))
                 .id(entry.id)
                 .navigationDestination(isPresented: $showsSavesPage) {
                     savesPage(of: entry)
@@ -696,5 +698,41 @@ public struct CartoucheMacConsoleView: View {
     private func play(_ app: LCAppModel, showingSettings: Bool = false) {
         console.onPlay(app.appInfo.url, showingSettings)
         CartoucheGuide.shared.notePlayed()
+    }
+}
+
+/// DIAGNOSIS (temporary): CartoucheMacConsoleView.sheetVariant.
+private struct SheetTop: ViewModifier {
+    let variant: Int
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        switch variant {
+        case 1:
+            GeometryReader { frame in
+                content
+                    .ignoresSafeArea(.container, edges: .top)
+                    .contentMargins(.top, frame.safeAreaInsets.top, for: .automatic)
+                    .onAppear { CartoucheMacConsoleView.measuredTop = frame.safeAreaInsets.top }
+            }
+        case 2:
+            content
+                .ignoresSafeArea(.container, edges: .top)
+                .contentMargins(.top, 52, for: .automatic)
+        case 3:
+            content
+                .ignoresSafeArea(.container, edges: .top)
+                .safeAreaPadding(.top, 52)
+        case 4:
+            content
+                .ignoresSafeArea(.container, edges: .top)
+                .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 52) }
+        case 5:
+            content
+                .ignoresSafeArea(.container, edges: .top)
+                .padding(.top, 52)
+        default:
+            content
+        }
     }
 }

@@ -249,6 +249,25 @@ enum LayoutCheck {
         // of the Mac's read.
         await ConsoleGallery.prepareInTask(language: L10n.code)
         defer { ConsoleGallery.cleanUp() }
+        // DIAGNOSIS (temporary): each way the sheet takes the toolbar
+        // (ConsoleLink.useSheetVariant), opened three times.
+        say("    · the toolbar: \(window.frame.height - window.contentLayoutRect.height) points")
+        for variant in 0...5 {
+            ConsoleLink.useSheetVariant(variant)
+            for index in 0..<3 {
+                NSApp.appearance = NSAppearance(named: index % 2 == 0 ? .aqua : .darkAqua)
+                model.show(.console)
+                try? await Task.sleep(for: .seconds(2.5))
+                if let shown = await picture(of: window) {
+                    if index == 0 { keep(shown, "variant-\(variant)") }
+                    say("    · variant \(variant), opening \(index + 1): \(sheetList(window)); measured \(ConsoleLink.measuredTop)")
+                }
+                model.show(.builder)
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
+        ConsoleLink.useSheetVariant(1)
+        NSApp.appearance = nil
         var failures = 0
         var consoles: [(mode: String, picture: CGImage, sheet: String)] = []
         let modes: [(name: String, appearance: NSAppearance.Name)] = [("light", .aqua), ("dark", .darkAqua)]
