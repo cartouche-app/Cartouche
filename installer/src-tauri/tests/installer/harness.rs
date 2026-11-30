@@ -19,7 +19,7 @@ pub use cartouche_installer_fakes::{
     MemoryKeychain, Trust, TwoFactor,
     apple::{Failure, OwnFiles, OwnSigning},
     github::BUNDLE_ID,
-    ipa::{CartoucheIpa, other_app_ipa},
+    ipa::{CartoucheIpa, other_app_ipa, with_link},
 };
 use cartouche_installer_lib::Environment;
 use idevice::usbmuxd::UsbmuxdAddr;
@@ -542,6 +542,18 @@ impl Harness {
         let version = self.new_version();
         self.github.publish(&version, CartoucheIpa::new(&version).build());
         version
+    }
+
+    /// Cartouche's IPA with a symbolic link where isideload writes the
+    /// certificate it signs with, to a file of the player's, whose path it
+    /// gives. Without the check of decision 193, an install wrote the
+    /// certificate over that file.
+    pub fn ipa_with_a_link(&self, version: &str) -> (Vec<u8>, PathBuf) {
+        let notes = self.dir.join(format!("notes-{}.txt", next()));
+        std::fs::write(&notes, "the player's notes").expect("notes");
+        let link = "Frameworks/SideStoreApp.framework/ALTCertificate.p12";
+        let ipa = with_link(CartoucheIpa::new(version).build(), link, &notes.to_string_lossy());
+        (ipa, notes)
     }
 
     /// Writes an IPA in this test's folder, under a name of its own.

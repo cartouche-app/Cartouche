@@ -23,8 +23,8 @@ let package = Package(
     platforms: [.macOS(.v13)],
     dependencies: [
         .package(path: "../../app/SMBClient"),
-        .package(url: "https://github.com/apple/swift-nio-ssh.git", exact: "0.15.0"),
-        .package(url: "https://github.com/apple/swift-nio.git", exact: "2.104.0"),
+        .package(url: "https://github.com/apple/swift-nio-ssh.git", exact: "0.15.1"),
+        .package(url: "https://github.com/apple/swift-nio.git", exact: "2.105.0"),
     ],
     targets: [
         .target(

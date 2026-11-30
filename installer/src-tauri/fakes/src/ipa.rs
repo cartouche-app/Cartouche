@@ -254,6 +254,17 @@ pub fn other_app_ipa(bundle_id: &str, name: &str) -> Vec<u8> {
     zip(&files)
 }
 
+/// `ipa` with a symbolic link at `link` in its app, to `target`. zip 8,
+/// which isideload unpacks IPAs with, makes it without looking where it
+/// leads, and what is written into the app at that place after goes
+/// through it (decision 193).
+pub fn with_link(ipa: Vec<u8>, link: &str, target: &str) -> Vec<u8> {
+    let mut writer = zip::ZipWriter::new_append(std::io::Cursor::new(ipa)).expect("an IPA");
+    let link = format!("Payload/LiveContainer.app/{link}");
+    writer.add_symlink(link.as_str(), target, SimpleFileOptions::default()).expect("link");
+    writer.finish().expect("zip").into_inner()
+}
+
 fn zip(files: &[(String, Vec<u8>)]) -> Vec<u8> {
     let mut out = std::io::Cursor::new(Vec::new());
     {

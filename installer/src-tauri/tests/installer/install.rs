@@ -237,6 +237,53 @@ fn refuses_a_file_that_is_not_an_ipa() {
 }
 
 #[test]
+fn refuses_an_ipa_that_holds_a_symbolic_link() {
+    let h = Harness::new();
+    let version = h.new_version();
+    let (linked, notes) = h.ipa_with_a_link(&version);
+    let ipa = h.write_ipa("Cartouche", &linked);
+    h.ready();
+
+    // Refused as the file is picked, before anything unpacks it, and the
+    // player's file the link leads to stays as it was (decision 193).
+    let error = h.install_file(&ipa).expect_err("installed an IPA with a link");
+    assert_eq!(error_type(&error), "not_cartouche");
+    assert_eq!(error["message"], "This IPA holds a symbolic link, which Cartouche's never does");
+    let (step, shown) = h.failure("install_cartouche").expect("a failed step");
+    assert_eq!(step, "download");
+    assert_eq!(shown, error);
+    assert_eq!(std::fs::read_to_string(&notes).unwrap(), "the player's notes");
+    let unpacked = std::env::temp_dir().join(format!("{}_extracted", ipa.file_name().unwrap().to_string_lossy()));
+    assert!(!unpacked.exists(), "unpacked");
+    assert!(h.iphone.state().apps.is_empty());
+    assert!(h.apple.with_account(EMAIL, |a| a.team.app_ids.is_empty()));
+    assert!(ipa.exists());
+}
+
+#[test]
+fn refuses_a_download_that_holds_a_symbolic_link() {
+    let h = Harness::new();
+    let version = h.new_version();
+    let (linked, notes) = h.ipa_with_a_link(&version);
+    h.github.publish(&version, linked);
+    h.ready();
+
+    // The file its source lists, by its SHA-256: still checked before
+    // isideload unpacks it (decision 193).
+    let error = h.install().expect_err("installed a download with a link");
+    assert_eq!(error_type(&error), "not_cartouche");
+    let (step, shown) = h.failure("install_cartouche").expect("a failed step");
+    assert_eq!(step, "install");
+    assert_eq!(shown, error);
+    assert_eq!(std::fs::read_to_string(&notes).unwrap(), "the player's notes");
+    let temp = std::env::temp_dir();
+    assert!(!temp.join(format!("Cartouche-{version}.ipa")).exists(), "the download stays");
+    assert!(!temp.join(format!("Cartouche-{version}.ipa_extracted")).exists(), "unpacked");
+    assert!(h.iphone.state().apps.is_empty());
+    assert!(h.apple.with_account(EMAIL, |a| a.team.app_ids.is_empty()));
+}
+
+#[test]
 fn asks_for_the_iphone_and_the_account_first() {
     let h = Harness::new();
     h.publish_cartouche();
