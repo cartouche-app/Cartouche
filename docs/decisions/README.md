@@ -17,3 +17,110 @@ What was decided.
 A decision that amends, narrows or reverses an earlier one says so, and marks the earlier one where it is: in its file, or in its row of decisions.md ("Reversed by 112").
 
 Link to a decision by its file: `[decision 109](decisions/109.md)` from `docs/`, `[decision 109](../docs/decisions/109.md)` from a folder beside it.
+
+## The list
+
+The decisions that are files of this folder, by number, as [`index.py`](index.py) writes them from each one's title and date: `python3 docs/decisions/index.py --write`. The pull request of each version adds the decisions merged since the last one ([app/releases](../../app/releases/README.md)), and any other pull request may: until then, a decision merged since is a file here and not yet a row, even under a number below the list's last, since threads take their numbers before they merge and merge in any order. Decisions 1 to 108 are the rows of [decisions.md](../decisions.md), but for the few of them that are files. The CI checks that each file has its number, its title, its date and its reasons, and that each row of the list says what its file says.
+
+<!-- index.py writes the list below, from each decision's file: python3 docs/decisions/index.py --write -->
+| Decision | Date | What was decided |
+| --- | --- | --- |
+| [89](089.md) | 2026-11-13 | An IPA for the player's own certificate, signed on the iPhone |
+| [93](093.md) | 2026-11-13 | A save exported on the player's Switch continues the game in Cartouche, and goes back as a ZIP for JKSV |
+| [95](095.md) | 2026-11-13 | Cartouche comes to the Mac in Cartouche Builder |
+| [96](096.md) | 2026-11-13 | The Mac's builds in Cartouche: a game's own on its sheet, all of them in System |
+| [97](097.md) | 2026-11-13 | What's new after an update, once, in the player's language |
+| [98](098.md) | 2026-11-13 | Cartouche has LocalDevVPN connect by itself |
+| [99](099.md) | 2026-11-13 | Reset Cartouche erases what the player put in, and starts Cartouche again as new |
+| [100](100.md) | 2026-11-14 | What to do when a sign-in stops at its device check, by why minimuxer could not reach the iPhone |
+| [101](101.md) | 2026-11-13 | A game's log, shared from its sheet: as the game wrote it, or cleaned to Cartouche |
+| [102](102.md) | 2026-11-13 | A game's sheet shows its testers' results in Cartouche's language |
+| [103](103.md) | 2026-11-13 | On an iPhone, a game that lays itself out upright turns upright too |
+| [107](107.md) | 2026-11-14 | What to do when the built-in SideStore closes, and a launch's wait that always ends |
+| [108](108.md) | 2026-11-14 | Cartouche Builder says what stops a build before it starts |
+| [109](109.md) | 2026-11-14 | A new decision is a file of its own |
+| [110](110.md) | 2026-11-14 | The Home button over a game fades away, and a touch on its place brings it back |
+| [111](111.md) | 2026-11-14 | Cartouche moves to an organization for GitHub's Macs, and keeps its addresses |
+| [112](112.md) | 2026-11-14 | On the Mac, Cartouche's console and the builder share one window, a switch apart |
+| [113](113.md) | 2026-11-15 | The IPA for an Apple ID, signed by a signing app, points to the IPA for the player's own certificate |
+| [114](114.md) | 2026-11-15 | On the Mac, a game started from Cartouche fills the screen, and the Mac's saves meet the iPhone's by themselves |
+| [115](115.md) | 2026-11-15 | A sign-in that stops for want of the app group, or on a certificate made elsewhere, says what to do in Cartouche's words |
+| [116](116.md) | 2026-11-15 | On a certificate Apple revoked, Cartouche says to install it again over itself, and stops renewing itself on it |
+| [117](117.md) | 2026-11-15 | A copy of Cartouche Builder already installed finds every release |
+| [118](118.md) | 2026-11-15 | Cartouche sends a Mac whose app no longer updates itself the link to download it again |
+| [119](119.md) | 2026-11-15 | Every Mac job of the CI runs on GitHub's Macs, and Ad's Mac leaves the CI |
+| [120](120.md) | 2026-11-15 | On the Mac, the console keeps a game's settings, its language and its play time, and says how it fits, as on the iPhone |
+| [121](121.md) | 2026-11-15 | Without LiveProcess in the app, Cartouche says to install it again over itself, and stops renewing itself |
+| [122](122.md) | 2026-11-17 | On the Mac, a game's sheet in the console shows its saves, their copies and its saves from the Switch, as on the iPhone |
+| [123](123.md) | 2026-11-17 | Behind the console, the game's process asks for the keyboard, without showing one, so that its controllers reach it |
+| [124](124.md) | 2026-11-17 | Each copy of a game's saves names the version of the game that wrote it, and an older version of the game never takes it |
+| [125](125.md) | 2026-11-17 | A paired iPhone and Mac keep the same connections to the player's storage, passwords included, and the console on the Mac has the iPhone's Storage page |
+| [126](126.md) | 2026-11-17 | Cartouche reaches the player's Mac and servers through Tailscale, which the player installs apart, and renews itself alone only in its last two days while Tailscale is on |
+| [127](127.md) | 2026-11-17 | Each build says what it is for: the iPhone, the Mac, or both |
+| [128](128.md) | 2026-11-17 | cartouche.cloud is Cartouche's domain, and its DNS records are kept in the repository |
+| [129](129.md) | 2026-11-17 | Cartouche has a Discord server, set up by its bot from a private repository, and the site and the README link to it |
+| [130](130.md) | 2026-11-17 | contact@cartouche.cloud is forwarded by Cloudflare's Email Routing, whose records stay its own |
+| [131](131.md) | 2026-11-17 | The Mac keeps its games' saves in the iPhone's saves folder, and sends its games to the iPhone's games folder, on the player's connections |
+| [132](132.md) | 2026-11-17 | The game measurements make a game's first sheet, with only what is known of what it needs |
+| [133](133.md) | 2026-11-17 | A game whose shaders nxnative's newest commit splits otherwise than its profile says builds from the commit before nxnative's splitter changed |
+| [134](134.md) | 2026-11-18 | A sign-in asks Apple once for a new anisette machine, and Cartouche tells Apple's refusals in English in its own words |
+| [135](135.md) | 2026-11-18 | nxnative's page also sums up the games played on players' Macs, and the Mac apps built there |
+| [136](136.md) | 2026-11-18 | Cartouche links to a Cartouche Cloud account, follows its games and installs those built |
+| [137](137.md) | 2026-11-18 | A game whose build converts its BC textures for a GPU that reads none is no longer *Not supported* there |
+| [138](138.md) | 2026-11-19 | The site says what Cartouche Cloud does for a player with no Mac, and links to its site, never giving its price |
+| [139](139.md) | 2026-11-24 | The builder's fallback for a game's shader split goes back through every change of nxnative's splitter, with what the Mac learnt kept |
+| [140](140.md) | 2026-11-24 | On an expired Apple session, Cartouche signs in again by itself once, then renews itself, and Sign in again shows only when it is needed |
+| [141](141.md) | 2026-11-24 | Cartouche's own limit is the highest it measured on the same iPhone, iOS and signature, measured again after it comes to the front |
+| [142](142.md) | 2026-11-24 | Several games folders at once, a game in more than one offered from a folder that answers |
+| [143](143.md) | 2026-11-24 | The iPhone reaches the player's Mac through its cable too, no Wi-Fi needed |
+| [144](144.md) | 2026-11-24 | A game's saves go to the saves folder a few seconds after it saves, while it plays |
+| [145](145.md) | 2026-11-24 | A build that converts a Vulkan game's BC textures lifts its warning too, and the sheet no longer says *to ASTC* |
+| [146](146.md) | 2026-11-24 | The games folders and the saves folder chosen on the Mac's console too, the one chosen last winning on every side |
+| [147](147.md) | 2026-11-24 | A player who has SideStore installs Cartouche with it, from a source of its own, without a computer |
+| [148](148.md) | 2026-11-24 | The Mac's app is Cartouche, as on the iPhone; what its installed copies update by stays |
+| [149](149.md) | 2026-11-24 | The setup's last step is the automation that renews Cartouche every night, which Cartouche sees run |
+| [150](150.md) | 2026-11-24 | The Builder builds for the paired iPhone, or a model chosen, and from nxnative-nobc for one without BC |
+| [151](151.md) | 2026-11-24 | The install's screen says how a game comes and how fast, and what would go faster |
+| [152](152.md) | 2026-11-24 | Cartouche speaks Spanish and German everywhere, and its telemetry says the device's own language |
+| [153](153.md) | 2026-11-24 | The games Cartouche installs stay out of the iPhone's backups; their saves stay in them |
+| [154](154.md) | 2026-11-24 | The apps installed that are not nxnative games are on the System page |
+| [155](155.md) | 2026-11-24 | The source for the player's own SideStore is at source.cartouche.cloud |
+| [157](157.md) | 2026-11-24 | The players' problems go to the organization's cartouche-reports |
+| [158](158.md) | 2026-11-24 | The telemetry is in the account of the zone cartouche.cloud |
+| [159](159.md) | 2026-11-25 | Once the first game is installed, the home says the automation of every night is left, and Cartouche asks to warn before it expires |
+| [160](160.md) | 2026-11-25 | The site offers the source for the player's own SideStore, names nxnative-nobc for the iPhones without BC, and shows every feature of Cartouche |
+| [161](161.md) | 2026-11-25 | A documentation for players at docs.cartouche.cloud, and a shorter site |
+| [162](162.md) | 2026-11-25 | The player's Mac reads a game of the NAS on its Ethernet for the iPhone plugged into it |
+| [163](163.md) | 2026-11-25 | Build folders chosen on a NAS keep the games' build folders between two builds: the games are built on this Mac |
+| [164](164.md) | 2026-11-26 | A game's other profiles and the sizes of its saves go and come with them, and the shaders it prepared beside them |
+| [165](165.md) | 2026-11-26 | Cartouche for Mac renews Cartouche on the iPhone with a new profile, keeping the player's Apple session and never their password |
+| [166](166.md) | 2026-11-26 | A game that loses its last controller while the player plays pauses, and a controller that connects again brings it back |
+| [167](167.md) | 2026-11-26 | A game's mods: its sheet adds them from a folder or a ZIP and turns them on in an order, and nxnative lays them over the game's files |
+| [168](168.md) | 2026-11-26 | Keep other apps' sound: a game's sound can play over the player's music or podcast on the iPhone, off until they turn it on |
+| [169](169.md) | 2026-11-26 | A game nxnative stops for lack of room on the disk says so, and Cartouche warns before a start that may end that way |
+| [170](170.md) | 2026-11-26 | Back to the start of a game: Put back a copy lists the copies nxnative makes on the device as each session starts, and puts one back as it puts back a copy of the saves folder |
+| [171](171.md) | 2026-11-26 | A `.nup` without DLC of its own is built with the images of its DLC from an `aoc` folder beside it; an IPA built with its game files apart brings its DLC and its other programs in its app |
+| [172](172.md) | 2026-11-26 | What nxnative's main tells the apps that run its games is read each week, into a private issue |
+| [173](173.md) | 2026-11-26 | nxnative's newest settings in the player's language, its Polish and Thai, and its Rotation behind the console |
+| [174](174.md) | 2026-11-26 | A game's pipeline archive is made for the GPUs of the paired iPhones too |
+| [175](175.md) | 2026-11-26 | The showcase page once in each language, each at its own address, for search engines |
+| [176](176.md) | 2026-11-27 | The question before an install reads the game's build: one that converts the BC textures installs without it |
+| [177](177.md) | 2026-11-27 | The home filters the player's games: all of them, those installed, or those not installed |
+| [178](178.md) | 2026-11-27 | Once the first game is over, the home offers a saves folder while the saves are on this device alone |
+| [179](179.md) | 2026-11-27 | nxnative's prompt that waits for more players and its gear menu, in the language Cartouche speaks on the iPhone too |
+| [180](180.md) | 2026-11-28 | Both sticks of a controller held in for a second bring back the console over a game behind it |
+| [181](181.md) | 2026-11-28 | nxnative's HDR and its Switch 2 controllers on the iPhone in the player's language, the Bluetooth question in Cartouche's words, and no fallback for a profile without split tables |
+| [182](182.md) | 2026-11-28 | The player's console files, the Mii heads and their Miis, added once and given to every game |
+| [183](183.md) | 2026-11-28 | A copy a signing app signed says, at its first step, what to do with what the player has, and the game measurements hear where the player stops |
+| [184](184.md) | 2026-11-28 | A game nxnative found no list of languages for offers those its own files list, on the iPhone and on the Mac |
+| [185](185.md) | 2026-11-28 | The list of the shaders a game prepared goes to nxnative from the game itself, and the game measurements switch turns it off too |
+| [186](186.md) | 2026-11-28 | A game's album on its sheet: its pictures saved to Photos, shared or deleted, on the iPhone and the Mac |
+| [187](187.md) | 2026-11-28 | A game's cheats: its sheet adds Atmosphère's cheat file of the game and ticks the cheats nxnative runs |
+| [188](188.md) | 2026-11-29 | With a profile made for one other app, the Cartouche Installer signs Cartouche under that app's identifier |
+| [189](189.md) | 2026-11-29 | The console asks for the keyboard as a game pauses behind it, which brings it the controllers back |
+| [190](190.md) | 2026-11-30 | Every package the project pins is watched and installed without its scripts, and every release's tag is kept |
+| [192](192.md) | 2026-11-30 | The project's rules are written in the repository, and the roadmap says what was tried |
+| [193](193.md) | 2026-11-30 | The Installer refuses an IPA that holds a symbolic link, or a file compressed otherwise than stored or deflated |
+| [194](194.md) | 2026-11-30 | What Cartouche builds on moves to its upstream's newest commit each month |
+| [197](197.md) | 2026-11-30 | The telemetry export is its run's artifact for a day, and no longer goes on a branch |
+<!-- end of the list -->

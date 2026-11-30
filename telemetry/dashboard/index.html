@@ -511,6 +511,19 @@
         }
         return known ? { share: yes / known, yes, known } : null;
     }
+    // Under FEW copies, a share reads as a trend it is not: one copy of 48
+    // moves it 2 points, one of 12 more than 8. The page then gives its
+    // counts alone (README.md#reading-the-numbers).
+    const FEW = 20;
+    const WHOLE = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
+    // A share as the page writes it, FOUND as share() gives it: its percent
+    // and what it counts, or its counts alone under FEW.
+    function shareWords(found, digits = 0) {
+        if (!found) return null;
+        const counts = WHOLE.format(found.yes) + " sur " + WHOLE.format(found.known);
+        if (found.known < FEW) return counts;
+        return new Intl.NumberFormat("fr-FR", { style: "percent", maximumFractionDigits: digits }).format(found.share) + " (" + counts + ")";
+    }
     function groupBy(items, key) {
         const groups = new Map();
         for (const item of items) {
@@ -1592,7 +1605,7 @@
                         copies: new Set([...ok, ...failedSignIns].map((event) => event.install)).size,
                         okCopies: new Set(ok.map((event) => event.install)).size,
                     },
-                    setUp: openedCopies.size ? { share: [...openedCopies.values()].filter((own) => own.some((event) => event.fields.setUp === true)).length / openedCopies.size, known: openedCopies.size } : null,
+                    setUp: share([...openedCopies.values()], (own) => own.some((event) => event.fields.setUp === true)),
                     sessions: vSessions.length,
                     players: new Set(vSessions.filter(drewFrames).map((session) => session.install)).size,
                     bad: vSessions.filter((session) => BAD.has(endOf(session))).length,
@@ -2220,7 +2233,7 @@
         };
     }
 
-    root.CartoucheModel = { ENDS, THERMAL, SHOWN, STATUSES, SLOWEST_READER, FOLD_READER, GPU_LOST_READER, ALBUM_READER, GAME_CODE, HOT_MINUTES, GONE_COPIES, UNCOUNTED_MINUTES, ATTENTION, expand, compact, build, demo, median, dayList, gameOf, newestFirst, verdict, shownDays };
+    root.CartoucheModel = { ENDS, THERMAL, SHOWN, STATUSES, SLOWEST_READER, FOLD_READER, GPU_LOST_READER, ALBUM_READER, GAME_CODE, HOT_MINUTES, GONE_COPIES, UNCOUNTED_MINUTES, ATTENTION, FEW, expand, compact, build, demo, median, dayList, gameOf, newestFirst, verdict, shownDays, shareWords };
 })(typeof window !== "undefined" ? window : globalThis);
 </script>
 
@@ -2261,7 +2274,7 @@
     const one = (value) => (has(value) ? n1.format(value) : DASH);
     const two = (value) => (has(value) ? n2.format(value) : DASH);
     const percent = (value, digits = 0) => (has(value) ? new Intl.NumberFormat("fr-FR", { style: "percent", maximumFractionDigits: digits }).format(value) : DASH);
-    const shareText = (found, digits = 0) => (found ? percent(found.share, digits) : DASH);
+    const shareText = (found, digits = 0) => M.shareWords(found, digits) ?? DASH;
     const ms = (value) => (has(value) ? (value >= 100 ? n0 : value >= 10 ? n1 : n2).format(value) + " ms" : DASH);
     function duration(minutes) {
         if (!has(minutes)) return DASH;
@@ -3061,18 +3074,18 @@
                 return h("tr", { class: row.version === newest ? "newest" : null },
                     h("td", { class: "nowrap" }, h("b", { text: row.version || "?" }), row.version === newest ? tag("la plus récente") : null),
                     h("td", { class: "n" }, count(row.copies)),
-                    h("td", { class: "n" }, has(played) ? percent(played) : DASH, meter(played, toneOf(played, 0.6, 0.35))),
+                    h("td", { class: "n" }, shareText(row.copies ? { share: played, yes: row.players, known: row.copies } : null), meter(played, toneOf(played, 0.6, 0.35))),
                     h("td", { class: "n", title: row.signIn.copies ? count(row.signIn.okCopies) + " copies passées sur " + count(row.signIn.copies) + " qui l'ont tentée ; " + count(row.signIn.ok) + " réussites, " + count(row.signIn.failed) + " échecs" : "" },
-                        has(signIn) ? percent(signIn) : DASH, row.signIn.copies ? h("small", { text: " " + count(row.signIn.okCopies) + "/" + count(row.signIn.copies) }) : null, meter(signIn, toneOf(signIn, 0.8, 0.5))),
-                    h("td", { class: "n" }, row.setUp ? percent(row.setUp.share) : DASH, meter(row.setUp && row.setUp.share, toneOf(row.setUp && row.setUp.share, 0.6, 0.3))),
-                    h("td", { class: "n" }, has(bad) ? percent(bad, 1) : DASH, row.sessions ? h("small", { text: " sur " + count(row.sessions) }) : null),
+                        shareText(row.signIn.copies ? { share: signIn, yes: row.signIn.okCopies, known: row.signIn.copies } : null), meter(signIn, toneOf(signIn, 0.8, 0.5))),
+                    h("td", { class: "n" }, shareText(row.setUp), meter(row.setUp && row.setUp.share, toneOf(row.setUp && row.setUp.share, 0.6, 0.3))),
+                    h("td", { class: "n" }, shareText(row.sessions ? { share: bad, yes: row.bad, known: row.sessions } : null, 1)),
                     h("td", { class: "n", title: row.errors > row.counted ? count(row.errors) + " erreurs envoyées, dont " + count(row.errors - row.counted) + " répétées avant que la copie rouvre l'app, comptées une fois" : "" }, has(errors) ? n0.format(errors) : DASH),
                     h("td", { class: "wide" }, row.topError ? [errorLabel(row.topError), " ", h("small", { class: "nowrap", text: plural(row.topError.copies, "copie", "copies") })] : DASH),
                     h("td", { class: "n" }, row.first === row.last ? dayText(row.last) : dayText(row.first) + " – " + dayText(row.last)));
             }))));
         return [h("article", { class: "card span" },
             h("h3", { text: "Santé de chaque version" }),
-            h("p", { class: "sub", text: "Les copies, d'après les rapports de chaque version : à comparer d'une version à l'autre. La connexion Apple compte les copies qui l'ont tentée et celles qui l'ont réussie ; la configuration, celles qui l'ont terminée ; les erreurs, une fois chacune tant que la copie ne rouvre pas l'app." }),
+            h("p", { class: "sub", text: "Les copies, d'après les rapports de chaque version : à comparer d'une version à l'autre, nombres compris. Sous " + M.FEW + ", une part n'est donnée que par ses nombres, et quelques points d'écart entre deux versions ne disent rien. La connexion Apple compte les copies qui l'ont tentée et celles qui l'ont réussie ; la configuration, celles qui l'ont terminée ; les erreurs, une fois chacune tant que la copie ne rouvre pas l'app." }),
             table)];
     }
 
@@ -3538,7 +3551,7 @@
             card("Macs", plural(b.macs, "Mac", "Macs") + " avec Cartouche Builder.",
                 facts([
                     ["Builder", b.versions.length ? b.versions[0].key : DASH, b.versions.length > 1 ? "+ " + (b.versions.length - 1) : ""],
-                    ["Prêts à construire", shareText(b.ready), b.ready ? count(b.ready.yes) + " sur " + count(b.ready.known) : ""],
+                    ["Prêts à construire", shareText(b.ready)],
                     ["Xcode", b.xcode.length ? b.xcode[0].key : DASH, b.xcode.length > 1 ? "+ " + (b.xcode.length - 1) : ""],
                     ["Jeux suivis", has(b.followed) ? n0.format(b.followed) : DASH, has(b.games) ? "sur " + n0.format(b.games) : ""],
                 ]),

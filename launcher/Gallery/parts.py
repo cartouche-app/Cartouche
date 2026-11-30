@@ -4,8 +4,9 @@ when the CI shares them between several of GitHub's Macs (screens.yml).
 On one Mac each, the screenshots took 60 minutes in the Full test pass
 43733690016, 79 in the pass of 0.13.1 (43746649258), and the UI tests on an
 iPhone 48: a pull request that changed the launcher waited that long for
-them. Shared between three Macs and two, each part takes about half an hour
-at most, the gallery's build and the simulator's boot included.
+them. Shared between three Macs each, each part takes about half an hour at
+most, the gallery's build and the simulator's boot included; the UI tests in
+two parts took up to 50 minutes, and were cut there (screens.yml).
 
 capture.sh --part I/N takes the screenshots of part I of N (scenarios()):
 the scenarios drawn at their size on the largest iPad, shared one by one

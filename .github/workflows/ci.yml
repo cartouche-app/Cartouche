@@ -131,6 +131,10 @@ jobs:
       # A test job that ran no test fails (.github/test-counts/count_tests.py).
       - name: The tests ran
         run: .venv/bin/python -m unittest discover -s .github/test-counts -v
+      # Each decision's file has its number, title, date and reasons, and the
+      # list of docs/decisions/README.md says what they say.
+      - name: The list of decisions
+        run: .venv/bin/python -m unittest discover -s docs/decisions -v
       # The pass runs on main only: here, that it calls every workflow that
       # tests, publishes nothing, and that every release waits for it.
       - name: The full test pass runs every test, and every release waits for it

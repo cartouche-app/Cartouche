@@ -20,6 +20,8 @@ A release puts a new version of Cartouche on players' iPhones without a computer
 
 The App workflow runs the publish guard and `add_release.py` on every build, so a build that a release would refuse shows up in its pull request.
 
+The version's pull request also adds the decisions merged since the last version to [their list](../../docs/decisions/README.md#the-list), with `python3 docs/decisions/index.py --write`.
+
 ## Rules
 
 - A release is always higher than every version the source lists, since SideStore would not offer a lower or equal one.

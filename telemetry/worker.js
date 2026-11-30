@@ -45,6 +45,11 @@ export const LIMITS = {
   batch: 25,
   // Reports one copy of Cartouche may send in a day.
   perInstallPerDay: 2000,
+  // Reports the server keeps in a day, from every copy: some forty times the
+  // busiest day of November 2026 (1,168), so that reports sent from many
+  // addresses, or under copies made up, never fill the database. Past it,
+  // the app keeps its reports and sends them again later.
+  reportsPerDay: 50000,
   // Requests one address may make in a minute, counted in each Worker
   // instance's memory and never kept.
   perAddressPerMinute: 120,
@@ -79,10 +84,15 @@ export const SQL = {
   insert:
     "INSERT INTO reports (id, kind, install, day, seq, cartouche, device, ios, game, name, session, body) " +
     "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12) ON CONFLICT (id) DO NOTHING",
+  reportsOfDay: "SELECT count FROM days WHERE day = ?1",
+  countDay:
+    "INSERT INTO days (day, count) VALUES (?1, ?2) " +
+    "ON CONFLICT (day) DO UPDATE SET count = count + excluded.count",
   forgetReports: "DELETE FROM reports WHERE install = ?1",
   forgetDaily: "DELETE FROM daily WHERE install = ?1",
   expireReports: "DELETE FROM reports WHERE day < ?1",
   expireDaily: "DELETE FROM daily WHERE day < ?1",
+  expireDays: "DELETE FROM days WHERE day < ?1",
   problem: "SELECT issue FROM problems WHERE id = ?1",
   problemsOfDay: "SELECT count(*) AS count FROM problems WHERE day = ?1",
   keepProblem: "INSERT INTO problems (id, day, title, body) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (id) DO NOTHING",
@@ -800,6 +810,13 @@ async function reports(request, env, now) {
   }
   const statements = [];
   try {
+    // The day's cap, from every copy: read before anything is written.
+    if (accepted.length) {
+      const ofDay = await env.DB.prepare(SQL.reportsOfDay).bind(day).first();
+      if ((ofDay?.count ?? 0) + accepted.length > LIMITS.reportsPerDay) {
+        return reply(503, { error: "unavailable" }, { "retry-after": "3600" });
+      }
+    }
     for (const [install, kept] of byInstall) {
       const counted = await env.DB.prepare(SQL.count).bind(install, day, kept.length).first();
       const before = (counted?.count ?? kept.length) - kept.length;
@@ -823,7 +840,9 @@ async function reports(request, env, now) {
         );
       }
     }
-    if (statements.length) await env.DB.batch(statements);
+    if (statements.length) {
+      await env.DB.batch([...statements, env.DB.prepare(SQL.countDay).bind(day, statements.length)]);
+    }
   } catch {
     // D1's daily limit, or the database away: the app tries again later.
     return reply(503, { error: "unavailable" }, { "retry-after": "3600" });
@@ -940,6 +959,7 @@ export async function expire(env, now) {
   await env.DB.batch([
     env.DB.prepare(SQL.expireReports).bind(cutoff.toISOString().slice(0, 10)),
     env.DB.prepare(SQL.expireDaily).bind(counted.toISOString().slice(0, 10)),
+    env.DB.prepare(SQL.expireDays).bind(counted.toISOString().slice(0, 10)),
     env.DB.prepare(SQL.expireProblems).bind(counted.toISOString().slice(0, 10), cutoff.toISOString().slice(0, 10)),
     env.DB.prepare(SQL.expireLookups).bind(today(now - LIMITS.lookupKeptDays * 86400000)),
   ]);
