@@ -244,11 +244,15 @@ jobs:
           # Each test's lines as it runs, not all of them once the tests
           # end: the log names the test that did not end.
           NSUnbufferedIO: "YES"
-        # Some must have run (.github/test-counts/count_tests.py).
+        # Some must have run (.github/test-counts/count_tests.py), and the
+        # summary says how much of the app's code they ran (.github/coverage).
         run: |
           set -o pipefail
-          swift test --package-path builder/mac 2>&1 | tee "$RUNNER_TEMP/mac-app-tests.log"
+          swift test --package-path builder/mac --enable-code-coverage 2>&1 | tee "$RUNNER_TEMP/mac-app-tests.log"
           python3 .github/test-counts/count_tests.py --name "The Mac app's tests" --log "$RUNNER_TEMP/mac-app-tests.log"
+          python3 .github/coverage/summary.py --name "The Mac app's tests" \
+            --llvm-cov "$(swift test --package-path builder/mac --show-codecov-path)" --root builder/mac/Sources \
+            --summary "$GITHUB_STEP_SUMMARY"
       # A test that did not end: the programs the tests' process had
       # started and still had (Z: ended, never reaped), where each of its
       # threads waits, then the process ended. A test that stopped the
@@ -372,7 +376,8 @@ jobs:
       # GitHub's releases, as the tests serve them: found on a later answer,
       # downloaded, checked, mounted and put in place of an older copy, its
       # signature intact (UpdaterEndToEndTests.swift). What is published is
-      # what the installed copies take. A few seconds: the tests are built.
+      # what the installed copies take. A few seconds: the tests are built,
+      # as the Tests step built them, code coverage included.
       # The test must have run and passed, not been skipped.
       - name: An installed copy updates itself to this disk image
         timeout-minutes: 10
@@ -383,7 +388,8 @@ jobs:
           set -o pipefail
           set -- build/dmg/Cartouche-Builder-*.dmg
           test "$#" -eq 1 && test -f "$1"
-          CARTOUCHE_BUILDER_DMG="$PWD/$1" swift test --package-path builder/mac --filter "UpdaterEndToEndTests/$TEST" 2>&1 \
+          CARTOUCHE_BUILDER_DMG="$PWD/$1" swift test --package-path builder/mac --enable-code-coverage \
+            --filter "UpdaterEndToEndTests/$TEST" 2>&1 \
             | tee "$RUNNER_TEMP/update.log"
           grep -qF "$TEST]' passed" "$RUNNER_TEMP/update.log"
       # The app as it is in the disk image, on sample games: it runs no

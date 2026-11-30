@@ -102,19 +102,25 @@ jobs:
         run: |
           brew install samba minio minio-mc
           df -h /tmp
-      # Before the servers, so that a mistake in the code shows at once.
+      # Before the servers, so that a mistake in the code shows at once; as
+      # the tests run, with code coverage.
       - name: Build the tests
-        run: swift build --build-tests --package-path launcher/StorageTests
+        run: swift build --build-tests --enable-code-coverage --package-path launcher/StorageTests
       - name: Start the servers
         run: launcher/StorageTests/servers.sh start "$SERVERS" --big-mib 4112
       # Without their servers the tests skip themselves: some must have run
-      # (.github/test-counts/count_tests.py).
+      # (.github/test-counts/count_tests.py). The summary says how much of
+      # the storage's code they ran (.github/coverage): the package links
+      # the launcher's files.
       - name: Storage tests
         run: |
           set -o pipefail
-          CARTOUCHE_STORAGE_SERVERS="$SERVERS/servers.json" swift test --package-path launcher/StorageTests 2>&1 \
-            | tee "$RUNNER_TEMP/storage-tests.log"
+          CARTOUCHE_STORAGE_SERVERS="$SERVERS/servers.json" \
+            swift test --package-path launcher/StorageTests --enable-code-coverage 2>&1 | tee "$RUNNER_TEMP/storage-tests.log"
           python3 .github/test-counts/count_tests.py --name "The storage tests" --log "$RUNNER_TEMP/storage-tests.log"
+          python3 .github/coverage/summary.py --name "The storage tests" \
+            --llvm-cov "$(swift test --package-path launcher/StorageTests --show-codecov-path)" \
+            --root launcher/StorageTests/Sources --root launcher/Sources --summary "$GITHUB_STEP_SUMMARY"
       # The servers' logs, never servers.json, which has the passwords.
       - name: What the servers logged
         if: ${{ failure() }}
