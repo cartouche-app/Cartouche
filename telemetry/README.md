@@ -9,7 +9,7 @@ The Worker has no dependency and no build: the file is deployed as it is. The pr
 - `POST /v1/reports` takes `{"reports": [...]}`, up to 25 reports in 64 KiB, and answers `{"accepted": n, "refused": m}`. Cartouche then drops them from its queue, the refused ones too, which would never be taken.
   - 400 or 413: not a batch of reports. Cartouche drops it as well.
   - 429 with `Retry-After: 60`: the address sent more than 120 requests in the minute. The count is kept in the Worker's memory only, never written.
-  - 503 with `Retry-After: 3600`: the database is unavailable, or past its daily limit. Cartouche keeps its reports and tries again later.
+  - 503 with `Retry-After: 3600`: the database is unavailable, or past its daily limit, or the server kept 50,000 reports today, from every copy. Cartouche keeps its reports and tries again later.
 - `POST /v1/forget` takes `{"install": "<number>"}` and deletes every report of that copy of Cartouche, and its count of the day: **Erase what this iPhone sent** on Cartouche's Game measurements page. Cartouche then takes a new number.
 - `POST /v1/problems` takes a problem a player sends from **System › Report a problem** with **Send to Cartouche** ([`CartoucheProblemReport.swift`](../launcher/Sources/CartoucheProblemReport.swift)), and files it as an issue of the project's private repository, in the bug report form's sections ([Problems](#problems)). It answers 201 when GitHub has it, 200 when it had it already, and 202 when the server keeps it for its daily run: Cartouche says it is sent in all three.
   - 400 or 413: not a problem the server takes.
@@ -27,6 +27,7 @@ Each report is checked field by field and kept as the server rebuilt it: a field
 
 - `reports`: one row per report, its `id` once whatever the times it is sent. The report itself is `body`, and the columns beside it are what queries read: `kind`, `install`, `day`, `seq`, `cartouche`, `device`, `ios`, `game`, `name` and `session`. `day` is the day the server received it, in UTC: there is no time, and no address.
 - `daily`: how many reports each copy of Cartouche sent each day, for its cap of 2,000 a day; the counts of the days before yesterday go.
+- `days`: how many reports the server kept each day, from every copy, for the cap of 50,000 a day, some forty times the busiest day of November 2026: reports sent under copies made up, each within its own share, or from many addresses, past the counts each Worker instance keeps of an address, never fill the database. No copy and no address; the counts of the days before yesterday go.
 
 - `problems`: each problem a player sent, as its issue's title and body, until GitHub has it; then only its `day` and its `issue`'s number, for the daily cap, until the day after.
 

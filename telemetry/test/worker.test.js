@@ -30,6 +30,7 @@ class FakeD1 {
   constructor() {
     this.reports = new Map();
     this.daily = new Map();
+    this.days = new Map();
     this.problems = new Map();
     this.lookups = new Map();
     this.down = false;
@@ -64,6 +65,11 @@ class FakeD1 {
         this.daily.set(key, count);
         return first ? { count } : {};
       }
+      case SQL.reportsOfDay:
+        return this.days.has(args[0]) ? { count: this.days.get(args[0]) } : null;
+      case SQL.countDay:
+        this.days.set(args[0], (this.days.get(args[0]) ?? 0) + args[1]);
+        return {};
       case SQL.insert: {
         const [id, kind, install, day, seq, cartouche, device, ios, game, name, session, body] = args;
         if (!this.reports.has(id)) {
@@ -82,6 +88,9 @@ class FakeD1 {
         return {};
       case SQL.expireDaily:
         for (const key of this.daily.keys()) if (key.split("|")[1] < args[0]) this.daily.delete(key);
+        return {};
+      case SQL.expireDays:
+        for (const key of this.days.keys()) if (key < args[0]) this.days.delete(key);
         return {};
       case SQL.problem: {
         const row = this.problems.get(args[0]);
@@ -392,6 +401,37 @@ test("a copy of Cartouche sends at most its daily share", async () => {
   assert.deepEqual(await response.json(), { accepted: 1, refused: 1 });
 });
 
+test("the server keeps at most its daily share of reports, from every copy", async () => {
+  // Reports under copies made up, each within its own share, from many
+  // addresses: past the day's cap, nothing is written, and the app sends
+  // them again later.
+  const many = () => Array.from({ length: 3 }, () => eventReport({ install: uuid() }));
+  db.days.set("2026-11-10", LIMITS.reportsPerDay - 2);
+  const refused = await worker.fetch(post("/v1/reports", { reports: many() }), env, {}, NOW);
+  assert.equal(refused.status, 503);
+  assert.equal(refused.headers.get("retry-after"), "3600");
+  assert.equal(db.reports.size, 0);
+  assert.equal(db.daily.size, 0);
+  assert.equal(db.days.get("2026-11-10"), LIMITS.reportsPerDay - 2);
+  const room = await worker.fetch(post("/v1/reports", { reports: many().slice(0, 2) }), env, {}, NOW);
+  assert.deepEqual(await room.json(), { accepted: 2, refused: 0 });
+  assert.equal(db.days.get("2026-11-10"), LIMITS.reportsPerDay);
+  // The next day starts again.
+  const tomorrow = await worker.fetch(post("/v1/reports", { reports: many() }), env, {}, NOW + 86400000);
+  assert.deepEqual(await tomorrow.json(), { accepted: 3, refused: 0 });
+  assert.equal(db.days.get("2026-11-11"), 3);
+});
+
+test("the day's count is what the server kept", async () => {
+  db.daily.set(`${INSTALL}|2026-11-10`, LIMITS.perInstallPerDay - 1);
+  const oversized = sessionReport({ gameVersion: "1.0.0", padding: "x".repeat(LIMITS.report) });
+  await worker.fetch(post("/v1/reports", { reports: [eventReport(), eventReport(), oversized] }), env, {}, NOW);
+  assert.equal(db.days.get("2026-11-10"), 1);
+  const none = await worker.fetch(post("/v1/reports", { reports: [oversized] }), env, {}, NOW);
+  assert.deepEqual(await none.json(), { accepted: 0, refused: 1 });
+  assert.equal(db.days.get("2026-11-10"), 1);
+});
+
 test("an address that sends too fast waits a minute", async () => {
   let last;
   for (let index = 0; index <= LIMITS.perAddressPerMinute; index += 1) {
@@ -426,9 +466,12 @@ test("reports older than 25 months go", async () => {
   db.reports.set("kept", { id: "kept", install: INSTALL, day: "2024-10-10" });
   db.daily.set(`${INSTALL}|2026-11-07`, 3);
   db.daily.set(`${INSTALL}|2026-11-09`, 3);
+  db.days.set("2026-11-07", 3);
+  db.days.set("2026-11-09", 3);
   await expire(env, NOW);
   assert.deepEqual([...db.reports.keys()], ["kept"]);
   assert.deepEqual([...db.daily.keys()], [`${INSTALL}|2026-11-09`]);
+  assert.deepEqual([...db.days.keys()], ["2026-11-09"]);
 });
 
 // MARK: Problems
