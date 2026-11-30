@@ -1,0 +1,45 @@
+name: Upstream
+
+# On the first of each month, compares what Cartouche pins with its
+# upstream's newest commit (decision 194, .github/upstream/README.md):
+# LiveContainer, SideStore, dylibify and SMBClient, the submodules of app/,
+# and nxnative's game profiles, catalog/nxnative.commit. For each, how many
+# commits apart, whether its branch still holds the pinned commit, which of
+# our patches (app/patches) still apply to the tip as prepare.sh applies
+# them, and the games nxnative's tip adds or removes. It only reads: each
+# pin moves in a pull request of its own, with its patches ported, once the
+# Full test pass has passed on its branch.
+
+on:
+  schedule:
+    # The first of each month at 04:23 UTC.
+    - cron: "23 4 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upstream
+  cancel-in-progress: false
+
+jobs:
+  report:
+    name: Compare the pins with their upstream
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Replay the patches on each upstream's tip
+        run: |
+          python3 .github/upstream/upstream.py status --work build/upstream/work \
+            --summary "$GITHUB_STEP_SUMMARY" \
+            --markdown build/upstream/report/upstream.md --json build/upstream/report/upstream.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: upstream-report
+          path: build/upstream/report
+          retention-days: 90
+          if-no-files-found: error

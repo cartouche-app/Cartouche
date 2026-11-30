@@ -120,6 +120,10 @@ jobs:
           .venv/bin/python -m unittest discover -s .github/dependencies -v
       - name: The branches the Branches workflow deletes
         run: .venv/bin/python -m unittest discover -s .github/branches -v
+      # What the Upstream workflow reports each month, against upstream
+      # repositories made by the tests (.github/upstream/README.md).
+      - name: The pins against their upstream
+        run: .venv/bin/python -m unittest discover -s .github/upstream -v
       # The pass runs on main only: here, that it calls every workflow that
       # tests, publishes nothing, and that every release waits for it.
       - name: The full test pass runs every test, and every release waits for it
