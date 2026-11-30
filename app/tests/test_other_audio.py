@@ -111,8 +111,10 @@ class OtherAudioTest(unittest.TestCase):
         self.assertIn('#import "../../Guest/CartoucheOtherAudioSession.h"', read(HARNESS / "Sources" / "Harness-Bridging-Header.h"))
         self.assertTrue((HARNESS / "Tests" / "OtherAudioTests.swift").exists())
         workflow = read(WORKFLOW)
-        self.assertEqual(workflow.count('"launcher/Guest/CartoucheOtherAudioSession.*"'), 2, "on main and on pull requests")
-        self.assertIn("'launcher/Guest/CartoucheOtherAudioSession.*'", workflow, "in what a pull request's run is remembered by")
+        self.assertEqual(workflow.count('"launcher/Guest/CartoucheOtherAudioSession.*"'), 1, "on main")
+        # On every pull request, the first job says whether it changes it,
+        # and remembers a run by it.
+        self.assertIn("'launcher/Guest/CartoucheOtherAudioSession.*'", workflow, "on pull requests, and in what a run is remembered by")
 
     def test_off_until_the_player_turns_it_on(self):
         launcher = read(LAUNCHER)

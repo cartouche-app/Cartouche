@@ -125,8 +125,10 @@ class GameTextsTest(unittest.TestCase):
         self.assertIn('#import "../../Guest/CartoucheGameTextsEnvironment.h"', read(HARNESS / "Sources" / "Harness-Bridging-Header.h"))
         self.assertIn("func testPlayGivesTheGameNxnativesTextsInCartouchesLanguage()", read(HARNESS / "Tests" / "PlayTests.swift"))
         workflow = read(WORKFLOW)
-        self.assertEqual(workflow.count('"launcher/Guest/CartoucheGameTextsEnvironment.*"'), 2, "on main and on pull requests")
-        self.assertIn("'launcher/Guest/CartoucheGameTextsEnvironment.*'", workflow, "in what a pull request's run is remembered by")
+        self.assertEqual(workflow.count('"launcher/Guest/CartoucheGameTextsEnvironment.*"'), 1, "on main")
+        # On every pull request, the first job says whether it changes it,
+        # and remembers a run by it.
+        self.assertIn("'launcher/Guest/CartoucheGameTextsEnvironment.*'", workflow, "on pull requests, and in what a run is remembered by")
 
     def test_the_mac_reads_the_same_table(self):
         mac = read(MAC_PLAY)

@@ -6,6 +6,15 @@ was renamed or its workflow only runs for some paths, would block every pull
 request into main. Each context in .github/rulesets/main.json must be the name
 of a job in a workflow that runs on every pull request.
 
+GitHub counts a required check that was skipped as passed. A required job
+that needs others must run whatever their results (always() or
+!cancelled() in its condition), or need only jobs main requires as well:
+otherwise a job it needs that fails skips it, and the pull request merges.
+And every job of a pull request that runs on the CI's Macs, the tests of the
+app, the harness, the gallery, the storage code and the Builder, must be
+one main requires or one a required job needs, directly or through others:
+main requires their verdicts (.github/verdicts/verdict.py).
+
 And every tag a workflow publishes a release under, `v<version>` for
 Cartouche, `builder-v<version>` and `installer-v<version>` for its Mac app and
 its Installer, must be one release-tags.json keeps from being moved or
@@ -48,6 +57,59 @@ def pull_request_jobs(workflows: Path) -> set[str]:
         for key, job in workflow.get("jobs", {}).items():
             names.add(job.get("name", key))
     return names
+
+
+# The label of the CI's Macs (.github/actionlint.yaml).
+MAC = "xcode-27"
+
+
+def triggers_of(workflow: dict) -> dict:
+    # PyYAML reads the key "on" as True.
+    triggers = workflow.get("on", workflow.get(True))
+    if isinstance(triggers, str):
+        return {triggers: None}
+    if isinstance(triggers, list):
+        return dict.fromkeys(triggers)
+    return triggers or {}
+
+
+def needs_of(job: dict) -> list[str]:
+    value = job.get("needs") or []
+    return [value] if isinstance(value, str) else list(value)
+
+
+def skipped_requirements(workflows: Path, required: set[str]) -> list[str]:
+    """Required jobs a failure can skip, and Mac jobs no required job judges."""
+    problems = []
+    for path in sorted(workflows.glob("*.yml")):
+        workflow = yaml.safe_load(path.read_text())
+        if "pull_request" not in triggers_of(workflow):
+            continue
+        jobs = workflow.get("jobs") or {}
+        names = {key: str(job.get("name", key)) for key, job in jobs.items()}
+        judged: set[str] = set()
+        for key, job in jobs.items():
+            if names[key] not in required:
+                continue
+            judged.add(key)
+            stack = list(needs_of(job))
+            while stack:
+                need = stack.pop()
+                if need not in judged:
+                    judged.add(need)
+                    stack += needs_of(jobs.get(need) or {})
+            condition = str(job.get("if", ""))
+            unrequired = [names.get(need, need) for need in needs_of(job) if names.get(need, need) not in required]
+            if unrequired and "always()" not in condition and "!cancelled()" not in condition:
+                problems.append(f"main.json requires {names[key]!r} ({path.name}), which a failure of "
+                                f"{', '.join(repr(name) for name in unrequired)} would skip, and a skipped check "
+                                "counts as passed: run it with always(), or require those too")
+        for key, job in jobs.items():
+            on_mac = MAC in str(job.get("runs-on", ""))
+            if on_mac and key not in judged and "github.event_name != 'pull_request'" not in str(job.get("if", "")):
+                problems.append(f"{path.name}: {names[key]!r} runs on the CI's Macs for pull requests, and no check "
+                                "main requires judges it: add it to its workflow's verdict (.github/verdicts/verdict.py)")
+    return problems
 
 
 def published_tags(workflows: Path) -> dict[str, str]:
@@ -96,11 +158,15 @@ def main(argv: list[str]) -> int:
     if not required:
         print("main.json requires no check", file=sys.stderr)
         return 1
-    if not missing:
-        print(f"main.json requires {len(required)} checks, all reported on every pull request")
+    skipped = skipped_requirements(root / ".github/workflows", set(required))
+    for problem in skipped:
+        print(problem, file=sys.stderr)
+    if not missing and not skipped:
+        print(f"main.json requires {len(required)} checks, all reported on every pull request, none skipped by a "
+              "failure, and they judge every job on the CI's Macs")
     if not unkept:
         print(f"release-tags.json keeps every tag the workflows publish: {', '.join(sorted(published_tags(root / '.github/workflows')))}")
-    return 1 if missing or unkept else 0
+    return 1 if missing or unkept or skipped else 0
 
 
 if __name__ == "__main__":

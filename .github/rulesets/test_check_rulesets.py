@@ -130,6 +130,67 @@ class RulesetsTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("main.json requires 'Build'", err)
 
+    def test_fails_on_a_required_job_a_failure_skips(self):
+        # GitHub counts a skipped check as passed.
+        skippable = CI + """\
+  verdict:
+    name: Verdict
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - run: true
+"""
+        root = self.repository({"ci.yml": skippable, "release.yml": RELEASE}, main_ruleset("Verdict"), tag_ruleset("refs/tags/v*"))
+        code, _, err = self.check(root)
+        self.assertEqual(code, 1)
+        self.assertIn("main.json requires 'Verdict' (ci.yml), which a failure of 'Tests' would skip", err)
+        # Run always, or with the job it needs required too, it passes.
+        for text, required in ((skippable.replace("    needs: test\n", "    needs: test\n    if: ${{ always() }}\n"),
+                                ("Verdict",)),
+                               (skippable, ("Verdict", "Tests"))):
+            root = self.repository({"ci.yml": text, "release.yml": RELEASE}, main_ruleset(*required), tag_ruleset("refs/tags/v*"))
+            self.assertEqual(self.check(root)[0], 0, self.check(root)[2])
+
+    def test_fails_on_a_job_of_the_macs_no_required_check_judges(self):
+        mac = """\
+name: Harness
+on:
+  pull_request:
+jobs:
+  tested:
+    name: Tested already?
+    runs-on: ubuntu-latest
+    steps:
+      - run: true
+  harness:
+    name: Harness tests
+    needs: tested
+    runs-on: xcode-27
+    steps:
+      - run: true
+  publish:
+    name: Publish
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: xcode-27
+    steps:
+      - run: true
+  verdict:
+    name: Harness verdict
+    needs: [harness]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: true
+"""
+        root = self.repository({"ci.yml": CI, "release.yml": RELEASE, "harness.yml": mac}, main_ruleset("Tests"), tag_ruleset("refs/tags/v*"))
+        code, _, err = self.check(root)
+        self.assertEqual(code, 1)
+        self.assertIn("harness.yml: 'Harness tests' runs on the CI's Macs for pull requests, and no check main requires judges it", err)
+        self.assertNotIn("'Publish'", err)
+        root = self.repository({"ci.yml": CI, "release.yml": RELEASE, "harness.yml": mac}, main_ruleset("Tests", "Harness verdict"),
+                               tag_ruleset("refs/tags/v*"))
+        self.assertEqual(self.check(root)[0], 0, self.check(root)[2])
+
 
 if __name__ == "__main__":
     unittest.main()

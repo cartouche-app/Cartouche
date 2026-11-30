@@ -269,14 +269,19 @@ class MacConsoleSources(unittest.TestCase):
 
     def test_the_builders_workflow_runs_when_a_shared_file_changes(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
-        trigger = workflow.split("pull_request:", 1)[1].split("workflow_dispatch:", 1)[0]
-        listed = set(re.findall(r'^\s*- "launcher/Sources/([^"*]+)"$', trigger, re.MULTILINE))
-        linked = {path.name for path in SHARED.iterdir()}
-        self.assertEqual(sorted(listed - linked - {CATALOG.name}), [], "files the console no longer links")
-        self.assertEqual(sorted(linked - listed), [], "files the console links that the workflow misses")
-        self.assertIn(CATALOG.name, listed)
-        # A run that changes only them is built again, not taken as built.
-        self.assertIn("$SHARED launcher/Sources/Cartouche.xcstrings", workflow)
+        # It runs on every pull request, its verdict required by main, and
+        # its first job says whether the pull request changes a file the app
+        # is built from: the launcher's files the console links, as the
+        # links name them, and their words.
+        trigger = workflow.split("\n  pull_request:", 1)[1].split("\n  workflow_dispatch:", 1)[0]
+        self.assertNotIn("paths", trigger, "the Builder's verdict is required: its workflow runs on every pull request")
+        self.assertIn('SHARED="$(find builder/mac/Sources/CartoucheConsole/Shared -name \'*.swift\' -exec basename {} \\; '
+                      "| sort | sed 's|^|launcher/Sources/|')\"", workflow)
+        # Both whether it changed and what changed, so that a run that
+        # changes only them is built again, not taken as built.
+        self.assertIn("FILES=(builder launcher/Package.swift $SHARED launcher/Sources/Cartouche.xcstrings", workflow)
+        self.assertIn('if git diff --quiet HEAD^1 HEAD -- "${FILES[@]}"; then', workflow)
+        self.assertIn('CHANGES="$(git diff --binary HEAD^1 HEAD -- "${FILES[@]}" |', workflow)
 
     def test_the_shared_files_use_nothing_the_mac_lacks(self):
         for link in sorted(SHARED.iterdir()):
@@ -411,9 +416,8 @@ class MacConsolePackages(unittest.TestCase):
         self.assertLess(checkout, submodule)
         self.assertLess(submodule, job.index("swift test --package-path builder/mac"))
         # A new SMBClient builds the app again.
-        trigger = workflow.split("pull_request:", 1)[1].split("workflow_dispatch:", 1)[0]
-        self.assertIn('- "app/SMBClient"', trigger)
-        self.assertIn("app/SMBClient telemetry/test/builder-reports.json", workflow)
+        files = workflow.split("FILES=(", 1)[1].split(")", 1)[0]
+        self.assertIn("app/SMBClient telemetry/test/builder-reports.json", files)
 
 
 class MacConsoleWords(unittest.TestCase):

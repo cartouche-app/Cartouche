@@ -44,5 +44,6 @@ The project's standing rules, for whoever changes this repository, people and co
 ## CI
 
 - The name of a check main requires never changes, and a required check runs on every pull request ([check_rulesets.py](.github/rulesets/check_rulesets.py)).
-- The Macs of the CI are the project's bottleneck: no build of main after each merge, no screenshots after a rebase that did not change what they show. A new file the launcher's tests read joins the paths of [`app.yml`](.github/workflows/app.yml); one the gallery shows joins those of [`screens.yml`](.github/workflows/screens.yml).
+- Every test job of a pull request on the CI's Macs is judged by a check main requires: its workflow's verdict, which a failed or cancelled test job fails ([decision 195](docs/decisions/195.md)). A test job that ran no test fails.
+- The Macs of the CI are the project's bottleneck: no build of main after each merge, no screenshots after a rebase that did not change what they show. A new file the launcher's tests read joins the paths of [`app.yml`](.github/workflows/app.yml); one the gallery shows joins the files the first job of [`screens.yml`](.github/workflows/screens.yml) looks at.
 - Every lock file is watched by Dependabot, and workflows install npm packages without their scripts ([.github/dependencies](.github/dependencies/README.md)).
