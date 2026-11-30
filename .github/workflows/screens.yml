@@ -2,7 +2,7 @@ name: Launcher screens
 
 # Builds the launcher's gallery (launcher/Gallery) for the iOS Simulator and,
 # at the same time, on Macs of their own: runs its UI tests on an iPhone
-# simulator, in two parts, which drive the console as a player would
+# simulator, in three parts, which drive the console as a player would
 # (launcher/Gallery/UITests), the iPad's on an iPad simulator, where a game's
 # sheet stands beside the console, and saves a screenshot of each scenario of
 # launcher/Gallery/scenarios.json, in three parts: the console's screens at
@@ -11,12 +11,12 @@ name: Launcher screens
 # 13-inch iPad Pro simulators themselves. The screenshots are kept with the
 # run, each part's apart, and for a branch of this repository all together on
 # the branch launcher-screens/<branch>, one commit that each run replaces;
-# the results of failed UI tests are kept with the run (launcher-ui-tests-1
-# and -2, and launcher-ui-tests-ipad for the iPad's).
+# the results of failed UI tests are kept with the run (launcher-ui-tests-1,
+# -2 and -3, and launcher-ui-tests-ipad for the iPad's).
 #
 # A pull request's UI tests and screenshots run once for what it changes in
 # the gallery's files: a rebase or a merge of main that leaves those changes
-# as they were keeps the results of before, half an hour of six Macs each
+# as they were keeps the results of before, half an hour of seven Macs each
 # time. Run the workflow from the Actions tab to run them again, with or
 # without the screenshots. The Full test pass runs them all, and keeps the
 # screenshots with its run only (full-pass.yml).
@@ -107,9 +107,13 @@ jobs:
           echo "::notice::An earlier run passed the UI tests of these very changes and took their screenshots, on $BRANCH: run this workflow from the Actions tab to run them again."
           echo "The UI tests of these very changes passed, and their screenshots are on \`$BRANCH\` already." >> "$GITHUB_STEP_SUMMARY"
 
-  # The UI tests on an iPhone, in two parts, each on a Mac of its own, with
-  # whole classes of tests (launcher/Gallery/parts.py): on one Mac they took
-  # 48 minutes (Full test pass 43733690016). The iPad's UI tests and the
+  # The UI tests on an iPhone, in three parts, each on a Mac of its own,
+  # with whole classes of tests (launcher/Gallery/parts.py): on one Mac they
+  # took 48 minutes (Full test pass 43733690016), and in two parts, of 37
+  # tests and 36, a part took 29 to 50 minutes, and was cut at its 50 with
+  # every test passed: on 9de05d0 (run 46264241055) and twice on #417 (runs
+  # 46427676291 and 46437743263, 30 November, when the CI's Macs ran a fifth
+  # slower). The iPad's UI tests and the
   # screenshots run at the same time, on Macs of their own: one after the
   # other on one of GitHub's Macs, the three took 84 of the job's 95 minutes
   # (run 43637103769), ran out of them in the screenshots (#183, 14
@@ -127,10 +131,12 @@ jobs:
       # Each part to its end, whatever the other's.
       fail-fast: false
       matrix:
-        part: [1, 2]
-    # The gallery built, then a quarter of an hour of tests, a failed one
-    # running once more.
-    timeout-minutes: 50
+        part: [1, 2, 3]
+    # The gallery built and the iPhone booted, 5 to 18 minutes, then about
+    # a minute a test, a failed one running once more: each part, at the
+    # slowest the CI ran them, ends with a quarter of its time to spare, or
+    # a part more is needed (launcher/Gallery/test_parts.py).
+    timeout-minutes: 60
     env:
       # brew install takes the formula the runner knows, without updating
       # Homebrew first.

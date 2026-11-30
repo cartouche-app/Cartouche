@@ -11,7 +11,10 @@ builder-reports.json as the Worker keeps them.
   another key cannot open them;
 - only an RSA public key of 3072 bits or more is taken; --days keeps the
   last days; the reports are read a page at a time;
-- without the secrets, nothing is read, and the run fails.
+- without the secrets, nothing is read, and the run fails;
+- the session opens the run's artifact as GitHub gives it, a zip that holds
+  the export's three files and nothing else; and the workflow keeps the
+  export as that artifact for a day, writing nothing to the repository.
 
 Run from the repository root: python3 -m unittest discover -s telemetry/test -v
 """
@@ -27,12 +30,14 @@ import sys
 import tempfile
 import unittest
 import uuid
+import zipfile
 from pathlib import Path
 
 from standin import ACCOUNT, TOKEN, Cloudflare, environment, serve
 
 HERE = Path(__file__).resolve().parent
 EXPORT = HERE.parent / "export.py"
+WORKFLOW = HERE.parents[1] / ".github" / "workflows" / "telemetry-export.yml"
 SCHEMA = HERE.parent / "schema.sql"
 TODAY = "2026-11-11"
 INSTALL = "8c1f6c2e-7a2f-4e19-8c3d-2f6a9b0e1d7c"
@@ -109,9 +114,9 @@ class ExportTest(unittest.TestCase):
             arguments += ["--days", days]
         return run(*arguments, env=environment(self.server, **values), check=False)
 
-    def open(self, key="mine", check=True):
+    def open(self, key="mine", check=True, source=None):
         out = self.work / f"opened-{key}.sqlite"
-        done = run("open", "--key", str(self.keys / key / "export-key.pem"), "--from", str(self.work / "export"),
+        done = run("open", "--key", str(self.keys / key / "export-key.pem"), "--from", str(source or self.work / "export"),
                    "--out", str(out), check=check)
         if done.returncode != 0:
             return done
@@ -234,6 +239,40 @@ class ExportTest(unittest.TestCase):
         pages = [query for query in self.cloudflare.queries if query[0].startswith("SELECT rowid AS n")]
         self.assertEqual(len(pages), 3)
 
+    def artifact(self, names=FILES, extra=None):
+        """The run's artifact as GitHub gives it: a zip of the folder the job
+        uploaded, its files at the root."""
+        path = self.work / "telemetry-export.zip"
+        path.unlink(missing_ok=True)
+        with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as artifact:
+            for name in names:
+                artifact.write(self.work / "export" / name, name)
+            if extra:
+                artifact.writestr(extra, b"")
+        return path
+
+    def test_the_session_opens_the_runs_artifact_as_github_gives_it(self):
+        kept = self.fill()
+        self.assertEqual(self.export().returncode, 0)
+        sql = self.open(source=self.artifact())
+        self.assertEqual(sql.execute("SELECT count(*) FROM reports").fetchone()[0], len(kept))
+        # Read without unpacking: nothing beside the zip but the SQLite file.
+        self.assertEqual(sorted(p.name for p in self.work.iterdir() if p.is_file()), ["opened-mine.sqlite", "telemetry-export.zip"])
+
+    def test_an_artifact_that_is_not_the_export_does_not_open(self):
+        self.fill()
+        self.assertEqual(self.export().returncode, 0)
+        for source in (self.artifact(extra="../outside"), self.artifact(extra="notes.txt"), self.artifact(names=FILES[:2])):
+            done = self.open(check=False, source=source)
+            self.assertNotEqual(done.returncode, 0, source)
+            self.assertIn("not the export's", done.stderr)
+        not_a_zip = self.work / "telemetry-export.zip"
+        not_a_zip.write_bytes(b"<Error><Code>ServerBusy</Code></Error>")
+        done = self.open(check=False, source=not_a_zip)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("not the artifact of a run", done.stderr)
+        self.assertFalse((self.work / "opened-mine.sqlite").exists())
+
     def test_without_the_secrets_nothing_is_read(self):
         self.fill()
         done = self.export(secrets=False)
@@ -241,6 +280,19 @@ class ExportTest(unittest.TestCase):
         self.assertIn("CLOUDFLARE_API_TOKEN", done.stderr)
         self.assertEqual(self.cloudflare.calls, [])
         self.assertFalse((self.work / "export").exists())
+
+
+class TheWorkflow(unittest.TestCase):
+    """The Telemetry export workflow keeps the export as its run's artifact
+    for a day and writes nothing to the repository (decision 197)."""
+
+    def test_it_keeps_the_export_a_day_and_writes_nothing_to_the_repository(self):
+        workflow = WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("name: telemetry-export\n          path: build/export\n          retention-days: 1\n", workflow)
+        for writes in ("contents: write", "git push", "git commit", "telemetry-export\"", "BRANCH"):
+            self.assertNotIn(writes, workflow)
+        self.assertEqual(re.findall(r"^ +permissions:", workflow, re.M), [], "a job asks for more than reading")
+        self.assertEqual(re.findall(r"^  (\w[\w-]*):\n", workflow.split("\njobs:\n")[1], re.M), ["export"])
 
 
 if __name__ == "__main__":
