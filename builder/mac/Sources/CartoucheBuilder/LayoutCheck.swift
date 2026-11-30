@@ -258,7 +258,20 @@ enum LayoutCheck {
             let chosenBefore = chosenPage(window)
             model.show(.console)
             try? await Task.sleep(for: .seconds(2.5))
-            if let console = await picture(of: window) { consoles.append((mode, console)) }
+            if let console = await picture(of: window) {
+                consoles.append((mode, console))
+                keep(console, "console-\(mode)")
+                // DIAGNOSIS (temporary): the console in the seconds after.
+                var last = console
+                for second in 1...8 {
+                    try? await Task.sleep(for: .seconds(1))
+                    guard let later = await picture(of: window) else { break }
+                    say("    · the console in \(mode) mode, \(second) s later: \(WindowPicture.change(from: last, to: later)); against the first: \(WindowPicture.change(from: console, to: later))")
+                    if second == 1 || second == 8 { keep(later, "console-\(mode)-\(second)s") }
+                    last = later
+                }
+            }
+            say("    · mouse \(NSEvent.mouseLocation), screen \(window.screen?.frame ?? .zero), visible \(window.screen?.visibleFrame ?? .zero), window \(window.frame)")
             model.show(.builder)
             try? await Task.sleep(for: .seconds(2))
             let after = await picture(of: window)
@@ -291,6 +304,21 @@ enum LayoutCheck {
             failures += 1
         }
         return failures
+    }
+
+    /// PICTURE, as layout-check-<language>-NAME.png in the folder
+    /// CARTOUCHE_LAYOUT_PICTURES names, when it names one: the Builder
+    /// workflow's screenshots, which a branch keeps.
+    private static func keep(_ picture: CGImage, _ name: String) {
+        guard let path = ProcessInfo.processInfo.environment["CARTOUCHE_LAYOUT_PICTURES"], !path.isEmpty else { return }
+        let folder = URL(fileURLWithPath: path, isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            guard let data = NSBitmapImageRep(cgImage: picture).representation(using: .png, properties: [:]) else { return }
+            try data.write(to: folder.appendingPathComponent("layout-check-\(L10n.code)-\(name).png"))
+        } catch {
+            say("    the picture \(name) could not be kept: \(error.localizedDescription)")
+        }
     }
 
     /// The window as the window server shows it, as the player sees it:
