@@ -11,9 +11,10 @@ where Cloudflare cannot be reached: the Telemetry export workflow
         in the workflow, with the secrets CLOUDFLARE_API_TOKEN and
         CLOUDFLARE_ACCOUNT_ID: reads the database into a SQLite file and
         writes it into DIR, encrypted for PUBLIC;
-    python3 telemetry/export.py open --key DIR/export-key.pem --ref FETCH_HEAD --out FILE
-        decrypts the export the workflow left on the branch telemetry-export,
-        once fetched (or --from a folder that holds its files), into FILE.
+    python3 telemetry/export.py open --key DIR/export-key.pem --from ARTIFACT --out FILE
+        decrypts the export, the artifact telemetry-export of the workflow's
+        run as GitHub gives it, a zip (or a folder that holds its files),
+        into FILE.
 
 What leaves the database: each report as the server kept it, without its own
 id, with the copy's random number and the session's cut to their first 8
@@ -41,12 +42,14 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sheets import API, DATABASE, Cloudflare, Refused  # noqa: E402  (the weekly sum's client of Cloudflare's API)
 
-# What the workflow leaves on the branch, and what a session reads there.
+# What the workflow's run keeps as its artifact for a day, and what a session
+# reads there.
 MANIFEST = "export.json"
 ENVELOPE = "telemetry.key.enc"
 CONTENT = "telemetry.sqlite.gz.enc"
@@ -221,21 +224,25 @@ def export(cloudflare: Cloudflare, key: str, days: str, out: Path, today: dt.dat
 # MARK: Opening it
 
 
-def read_files(ref: str | None, source: Path | None) -> dict[str, bytes]:
-    """The export's files, from a commit git has (the branch, once fetched)
-    or from a folder."""
+def read_files(source: Path) -> dict[str, bytes]:
+    """The export's files, from the run's artifact as GitHub gives it, a zip
+    that holds them and nothing else, read without unpacking it; or from a
+    folder."""
+    if source.is_file():
+        try:
+            with zipfile.ZipFile(source) as artifact:
+                names = sorted(artifact.namelist())
+                if names != sorted(FILES):
+                    raise Refused(f"{source} holds {', '.join(names) or 'nothing'}, not the export's {', '.join(FILES)}")
+                return {name: artifact.read(name) for name in FILES}
+        except zipfile.BadZipFile as error:
+            raise Refused(f"{source} is not the artifact of a run, a zip") from error
     files = {}
     for name in FILES:
-        if ref is not None:
-            done = subprocess.run(["git", "show", f"{ref}:{name}"], capture_output=True, timeout=120)
-            if done.returncode != 0:
-                raise Refused(f"git has no {name} at {ref}: fetch the branch telemetry-export first")
-            files[name] = done.stdout
-        else:
-            path = source / name
-            if not path.is_file():
-                raise Refused(f"{source} has no {name}")
-            files[name] = path.read_bytes()
+        path = source / name
+        if not path.is_file():
+            raise Refused(f"{source} has no {name}")
+        files[name] = path.read_bytes()
     return files
 
 
@@ -276,9 +283,8 @@ def main(argv: list[str] | None = None) -> int:
     made.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(dt.timezone.utc).date())
     opened = commands.add_parser("open", help="decrypt an export into a SQLite file")
     opened.add_argument("--key", type=Path, required=True, help="the private key, export-key.pem")
-    where = opened.add_mutually_exclusive_group(required=True)
-    where.add_argument("--ref", help="the commit of the branch telemetry-export, such as FETCH_HEAD")
-    where.add_argument("--from", dest="source", type=Path, help="a folder that holds the export's files")
+    opened.add_argument("--from", dest="source", type=Path, required=True,
+                        help="the run's artifact telemetry-export, a zip, or a folder that holds the export's files")
     opened.add_argument("--out", type=Path, required=True, help="the SQLite file to write")
     args = parser.parse_args(argv)
 
@@ -295,7 +301,7 @@ def main(argv: list[str] | None = None) -> int:
             # Nothing of what the database holds goes to the job's log.
             print(f"The export is encrypted for the key {manifest['key']}.")
             return 0
-        sqlite = unseal(read_files(args.ref, args.source), args.key)
+        sqlite = unseal(read_files(args.source), args.key)
         args.out.parent.mkdir(parents=True, exist_ok=True)
         mask = os.umask(0o077)
         try:

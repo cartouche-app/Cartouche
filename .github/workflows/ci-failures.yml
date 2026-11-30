@@ -1,0 +1,86 @@
+name: CI failures
+
+# Every Monday, says test by test what failed in the CI over the seven days
+# before: the tests that failed, the most often first, with how many passed
+# when the UI tests tried them again, where (pull requests, main, the Full
+# test pass) and the newest job; the jobs that failed without a failed test,
+# by the step that failed; the runs that were run again, and what failed at
+# their first try. It reads the runs and the jobs' logs with GitHub's API
+# (.github/ci-failures/report.py) and replaces the body of the issue "CI
+# failures, test by test" with it, opening that issue the first time; the
+# run keeps the same as JSON. From the Actions tab, it reads as many days as
+# asked. How to read it: .github/ci-failures/README.md.
+
+on:
+  schedule:
+    # Every Monday at 06:23 UTC, the days before it read whole.
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "How many days to read, up to yesterday"
+        type: number
+        default: 7
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-failures
+  cancel-in-progress: false
+
+jobs:
+  report:
+    name: Read the week's failures
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read # the runs, their jobs and the jobs' logs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read them
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DAYS: ${{ inputs.days || 7 }}
+        run: |
+          mkdir -p build/ci-failures
+          python3 .github/ci-failures/report.py --days "$DAYS" \
+            --markdown build/ci-failures/report.md --json build/ci-failures/report.json \
+            --summary "$GITHUB_STEP_SUMMARY" > /dev/null
+      - name: Keep them with the run
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ci-failures
+          path: build/ci-failures
+          retention-days: 90
+          if-no-files-found: error
+
+  # The only job that can write runs nothing from the repository: it puts the
+  # report the job above wrote in the issue.
+  issue:
+    name: Put them in the issue
+    needs: report
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: write # the issue "CI failures, test by test"
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ci-failures
+          path: build/ci-failures
+      - name: Replace the issue's body, or open the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: "CI failures, test by test"
+        run: |
+          NUMBER="$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" \
+            --jq "[.[] | select(.title == \"$TITLE\") | .number] | first // empty")"
+          if [ -n "$NUMBER" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$NUMBER" -F body=@build/ci-failures/report.md --jq .html_url
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues" -f title="$TITLE" -F body=@build/ci-failures/report.md --jq .html_url
+          fi

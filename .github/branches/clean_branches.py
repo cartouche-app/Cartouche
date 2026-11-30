@@ -17,7 +17,8 @@ A branch is deleted when:
   or a later one: its release was merged, or a later one replaced it;
 - a workflow made it for another branch (launcher-screens/<branch>,
   builder-screens/<branch>, installer-captures/<branch>,
-  catalog-covers/<branch>), and that branch is gone or goes.
+  catalog-covers/<branch>), and that branch is gone or goes;
+- a workflow wrote it and no longer does, as a decision says (RETIRED).
 
 Every other branch stays: the default branch, the branches something reads,
 the head of an open pull request, and a branch with commits that no pull
@@ -41,6 +42,12 @@ READ = {
     "gh-pages": "the showcase site, which GitHub Pages serves (site.yml)",
     "live-covers": "the covers Cartouche reads every day (live-covers.yml)",
     "nxnative-measurements": "the weekly page for nxnative's developers, and its history (nxnative.yml)",
+}
+
+# The branches a workflow wrote and no longer writes, and the decision that
+# retired them: deleted wherever they are, since no pull request ends on them.
+RETIRED = {
+    "telemetry-export": "decision 197: the telemetry export is its run's artifact, no longer a branch",
 }
 
 # The branches a workflow keeps for another branch: <prefix><that branch>.
@@ -83,6 +90,8 @@ def judge(branch: str, sha: str, pulls: list[Pull], latest: tuple[int, ...] | No
         return keep("the default branch")
     if branch in READ:
         return keep(READ[branch])
+    if branch in RETIRED:
+        return delete(RETIRED[branch])
     heads = [pull for pull in pulls if pull.ref == branch]
     opened = sorted(pull.number for pull in heads if pull.open)
     if opened:

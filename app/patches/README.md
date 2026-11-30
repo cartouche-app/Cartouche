@@ -7,6 +7,7 @@ Our changes to LiveContainer (`livecontainer/`) and SideStore (`sidestore/`, whi
 - Name: `NNNN-short-description.patch`, numbered in the order they apply.
 - Make them with `git format-patch` from a checkout of the pinned commit, so that each keeps its author, date and explanation.
 - One change per patch. A patch that would help the upstream project too should be offered to it; once upstream has it, move the submodule past it and drop the patch.
+- Each month, the patches are replayed on the upstream's newest commit: one that no longer applies, or applies only with fuzz, is ported to the new sources and written again with `.github/upstream/upstream.py` `tree` and `rewrite`, keeping its header ([.github/upstream](../../.github/upstream/README.md), [decision 194](../../docs/decisions/194.md)).
 
 ## Applied
 

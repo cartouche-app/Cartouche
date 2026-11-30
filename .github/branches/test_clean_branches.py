@@ -65,6 +65,12 @@ class PlanTests(unittest.TestCase):
                          [Pull(3, False, True, "thread", sha(5)), Pull(9, False, True, "thread", sha(7))])
         self.assertEqual(found["thread"].reason, "merged in #9")
 
+    def test_deletes_a_branch_a_workflow_no_longer_writes(self):
+        # The telemetry export's branch, which no pull request ever ended on.
+        found = verdicts({"telemetry-export": sha(9)}, [])
+        self.assertTrue(found["telemetry-export"].delete)
+        self.assertIn("decision 197", found["telemetry-export"].reason)
+
     def test_keeps_a_branch_no_pull_request_has(self):
         found = verdicts({"draft": sha(8)}, [])
         self.assertFalse(found["draft"].delete)
