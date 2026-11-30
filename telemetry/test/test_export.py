@@ -8,7 +8,8 @@ builder-reports.json as the Worker keeps them.
   numbers cut to their first 8 digits; the days' counts; the problems' days,
   never their words;
 - nothing of the database can be read in the files without the key, and
-  another key cannot open them;
+  another key cannot open them; the content's key never shows in openssl's
+  arguments, which every process of the machine can read;
 - only an RSA public key of 3072 bits or more is taken; --days keeps the
   last days; the reports are read a page at a time;
 - without the secrets, nothing is read, and the run fails;
@@ -22,6 +23,7 @@ Run from the repository root: python3 -m unittest discover -s telemetry/test -v
 import base64
 import copy
 import json
+import os
 import re
 import shutil
 import sqlite3
@@ -183,6 +185,34 @@ class ExportTest(unittest.TestCase):
         forged = self.open("other", check=False)
         self.assertNotEqual(forged.returncode, 0)
         self.assertFalse((self.work / "opened-other.sqlite").exists())
+
+    def test_the_contents_key_never_shows_in_openssls_arguments(self):
+        # An openssl first in the PATH that writes down its arguments, then runs openssl.
+        self.fill()
+        folder = self.work / "bin"
+        folder.mkdir()
+        said = self.work / "openssl-arguments.txt"
+        wrapper = folder / "openssl"
+        wrapper.write_text(f'#!/bin/sh\nprintf "%s\\n" "$*" >> "{said}"\nexec "{shutil.which("openssl")}" "$@"\n')
+        wrapper.chmod(0o755)
+        path = f"{folder}{os.pathsep}{os.environ.get('PATH', '')}"
+        env = environment(self.server, CLOUDFLARE_API_TOKEN=TOKEN, CLOUDFLARE_ACCOUNT_ID=ACCOUNT, PATH=path)
+        done = run("export", "--key", self.public, "--out", str(self.work / "export"), "--today", TODAY, env=env, check=False)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        opened = run("open", "--key", str(self.keys / "mine" / "export-key.pem"), "--from", str(self.work / "export"),
+                     "--out", str(self.work / "opened.sqlite"), env={**os.environ, "PATH": path}, check=False)
+        self.assertEqual(opened.returncode, 0, opened.stderr)
+        calls = said.read_text().splitlines()
+        ciphers = [call for call in calls if call.startswith("enc ")]
+        self.assertEqual(len(ciphers), 2, calls)
+        for call in ciphers:
+            self.assertRegex(call, r" -pass fd:\d+$")
+        for call in calls:
+            self.assertNotIn("-K", call.split())
+            self.assertNotRegex(call, r"[0-9A-Fa-f]{32}", "a key in openssl's arguments")
+        sql = sqlite3.connect(self.work / "opened.sqlite")
+        self.addCleanup(sql.close)
+        self.assertGreater(sql.execute("SELECT count(*) FROM reports").fetchone()[0], 0)
 
     def test_a_damaged_export_does_not_open(self):
         self.fill()

@@ -22,10 +22,12 @@ digits, as the dashboard has them; how many reports each day brought and from
 how many copies; and the day of each problem and whether GitHub has it. Never
 a problem's words, which the private repository of the problems holds.
 
-The SQLite file is gzipped and encrypted with AES-256-CBC under a random key;
-that key, with the SHA-256 of what it encrypts, is encrypted with RSA-OAEP
-(SHA-256) for the session's public key, an RSA key of 3072 bits or more.
-Python's standard library and the openssl command only.
+The SQLite file is gzipped and encrypted with AES-256-CBC under a key that
+openssl derives (PBKDF2) from 256 random bits; those, with the SHA-256 of
+what they encrypt, are encrypted with RSA-OAEP (SHA-256) for the session's
+public key, an RSA key of 3072 bits or more. The random bits reach openssl
+through a pipe, never in its arguments, which every process of the machine
+can read. Python's standard library and the openssl command only.
 """
 
 from __future__ import annotations
@@ -38,6 +40,7 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import sqlite3
 import subprocess
 import sys
@@ -55,11 +58,16 @@ ENVELOPE = "telemetry.key.enc"
 CONTENT = "telemetry.sqlite.gz.enc"
 FILES = (MANIFEST, ENVELOPE, CONTENT)
 PRIVATE_KEY = "export-key.pem"
-SCHEMA = 1
+SCHEMA = 2
 
 KEY_BITS = 4096
 LEAST_BITS = 3072
 OAEP = ("-pkeyopt", "rsa_padding_mode:oaep", "-pkeyopt", "rsa_oaep_md:sha256", "-pkeyopt", "rsa_mgf1_md:sha256")
+# The content's cipher. Its key and IV are derived from the envelope's 256
+# random bits, not from a password a person chose: the derivation is named in
+# full, so that an openssl with other defaults opens the export all the same.
+AES = ("-aes-256-cbc", "-pbkdf2", "-iter", "10000", "-md", "sha256")
+PASSWORD = 64  # the random bits, as hexadecimal digits
 PAGE = 500
 
 # The reports, a page at a time in the order the server received them, with
@@ -95,12 +103,26 @@ CREATE TABLE export (key TEXT PRIMARY KEY, value TEXT);
 """
 
 
-def openssl(*arguments: str, data: bytes | None = None) -> bytes:
-    """What openssl writes, or Refused with what it said."""
+def openssl(*arguments: str, data: bytes | None = None, password: str | None = None) -> bytes:
+    """What openssl writes, or Refused with what it said. A password reaches
+    it through a pipe, -pass fd:N, never in its arguments."""
+    pipe = None
     try:
-        done = subprocess.run(["openssl", *arguments], input=data, capture_output=True, timeout=300)
+        if password is not None:
+            pipe = os.pipe()
+            try:
+                # A line far shorter than a pipe holds: written before openssl starts.
+                os.write(pipe[1], password.encode() + b"\n")
+            finally:
+                os.close(pipe[1])
+            arguments = (*arguments, "-pass", f"fd:{pipe[0]}")
+        done = subprocess.run(["openssl", *arguments], input=data, capture_output=True, timeout=300,
+                              pass_fds=(pipe[0],) if pipe else ())
     except (OSError, subprocess.TimeoutExpired) as error:
         raise Refused(f"openssl could not run: {error}") from error
+    finally:
+        if pipe:
+            os.close(pipe[0])
     if done.returncode != 0:
         said = done.stderr.decode(errors="replace").strip().splitlines()
         raise Refused(f"openssl {arguments[0]} failed: {said[0] if said else done.returncode}")
@@ -193,14 +215,15 @@ def read_database(cloudflare: Cloudflare, first: str, into: Path) -> dict:
 
 
 def seal(plain: bytes, public_der: bytes, work: Path) -> tuple[bytes, bytes]:
-    """plain encrypted for the key: the envelope, which holds the random key,
-    its IV and plain's SHA-256 encrypted with RSA-OAEP, and the content."""
-    secret, iv = os.urandom(32), os.urandom(16)
-    content = openssl("enc", "-aes-256-cbc", "-K", secret.hex(), "-iv", iv.hex(), data=plain)
+    """plain encrypted for the key: the envelope, which holds the random bits
+    the content's key comes from and plain's SHA-256, encrypted with
+    RSA-OAEP, and the content."""
+    password = secrets.token_hex(PASSWORD // 2)
+    content = openssl("enc", "-e", *AES, data=plain, password=password)
     path = work / "public.der"
     path.write_bytes(public_der)
     envelope = openssl("pkeyutl", "-encrypt", "-pubin", "-keyform", "DER", "-inkey", str(path), *OAEP,
-                       data=secret + iv + hashlib.sha256(plain).digest())
+                       data=password.encode() + hashlib.sha256(plain).digest())
     return envelope, content
 
 
@@ -259,10 +282,10 @@ def unseal(files: dict[str, bytes], private: Path) -> bytes:
     if manifest.get("key") != mine:
         raise Refused(f"this export was made for the key {manifest.get('key')}, not {mine}: run the workflow with yours")
     opened = openssl("pkeyutl", "-decrypt", "-inkey", str(private), *OAEP, data=files[ENVELOPE])
-    if len(opened) != 80:
+    password, digest = opened[:PASSWORD], opened[PASSWORD:]
+    if len(opened) != PASSWORD + 32 or not re.fullmatch(rb"[0-9a-f]+", password):
         raise Refused("the export's envelope is damaged")
-    secret, iv, digest = opened[:32], opened[32:48], opened[48:]
-    plain = openssl("enc", "-d", "-aes-256-cbc", "-K", secret.hex(), "-iv", iv.hex(), data=files[CONTENT])
+    plain = openssl("enc", "-d", *AES, data=files[CONTENT], password=password.decode())
     if hashlib.sha256(plain).digest() != digest:
         raise Refused("the export is damaged: its content is not what was encrypted")
     return gzip.decompress(plain)
