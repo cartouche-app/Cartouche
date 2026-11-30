@@ -132,6 +132,12 @@ jobs:
       # list of docs/decisions/README.md says what they say.
       - name: The list of decisions
         run: .venv/bin/python -m unittest discover -s docs/decisions -v
+      # A file over 1,400 lines gets no longer: each is held to its length
+      # (.github/sizes/README.md).
+      - name: Files over 1,400 lines grow no longer
+        run: |
+          .venv/bin/python .github/sizes/check_sizes.py
+          .venv/bin/python -m unittest discover -s .github/sizes -v
       # The pass runs on main only: here, that it calls every workflow that
       # tests, publishes nothing, and that every release waits for it.
       - name: The full test pass runs every test, and every release waits for it

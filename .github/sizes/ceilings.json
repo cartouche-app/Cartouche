@@ -1,0 +1,11 @@
+{
+  "builder/cartouche_builder/batch.py": 1415,
+  "builder/mac/Sources/CartoucheBuilder/AppModel.swift": 1602,
+  "launcher/Gallery/Sources/GalleryApp.swift": 2035,
+  "launcher/Sources/CartoucheGameActions.swift": 2443,
+  "launcher/Sources/CartoucheGameHost.swift": 1427,
+  "launcher/Sources/CartoucheHomeView.swift": 1480,
+  "site/index.html": 2727,
+  "telemetry/dashboard/index.html": 3773,
+  "telemetry/test/dashboard.test.js": 1643
+}
