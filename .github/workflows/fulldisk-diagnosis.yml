@@ -33,12 +33,16 @@ jobs:
           (sudo eslogger mount unmount remount rename unlink 2>"$out/eslogger.err" | grep --line-buffered "Cartouche E2E" >"$out/es.jsonl") &
           sudo log stream --level info --style compact --predicate 'subsystem BEGINSWITH "com.apple.DiskArbitration" OR subsystem BEGINSWITH "com.apple.diskimages" OR process == "diskimagesiod" OR process == "diskimagescontroller" OR process == "hdiejectd" OR (process == "kernel" AND (eventMessage CONTAINS[c] "disk" OR eventMessage CONTAINS[c] "hfs" OR eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "memorystatus"))' >"$out/log.txt" 2>&1 &
           sleep 5
+          mkdir "$RUNNER_TEMP/Cartouche E2E probe" && rmdir "$RUNNER_TEMP/Cartouche E2E probe"
+          sleep 2
           cat "$out/eslogger.err" || true
+          echo "eslogger saw the probe: $(grep -c probe "$out/es.jsonl")"
       - name: As in the job, the tests before FullDisk, eight times
-        working-directory: builder/tests
+        working-directory: builder
         env:
           CARTOUCHE_BUILDER_PYTHON: ${{ steps.python.outputs.path }}
           PYTHONDONTWRITEBYTECODE: "1"
+          PYTHONPATH: tests
         run: |
           out="$RUNNER_TEMP/diag"
           failed=0
@@ -50,10 +54,11 @@ jobs:
           done
           echo "A failed: $failed of 8"
       - name: FullDisk alone, twenty times
-        working-directory: builder/tests
+        working-directory: builder
         env:
           CARTOUCHE_BUILDER_PYTHON: ${{ steps.python.outputs.path }}
           PYTHONDONTWRITEBYTECODE: "1"
+          PYTHONPATH: tests
         run: |
           out="$RUNNER_TEMP/diag"
           failed=0
@@ -65,10 +70,11 @@ jobs:
           done
           echo "B failed: $failed of 20"
       - name: FullDisk under load, twenty times
-        working-directory: builder/tests
+        working-directory: builder
         env:
           CARTOUCHE_BUILDER_PYTHON: ${{ steps.python.outputs.path }}
           PYTHONDONTWRITEBYTECODE: "1"
+          PYTHONPATH: tests
         run: |
           out="$RUNNER_TEMP/diag"
           load="$RUNNER_TEMP/load"
