@@ -344,7 +344,7 @@ fn read_identity(data: &[u8], password: &str) -> Result<Identity, AppError> {
         .ok_or_else(|| invalid("The P12 has no signing certificate."))?;
     let certificate = Certificate::from_der(leaf.as_der())
         .map_err(|_| invalid("Invalid signing certificate."))?;
-    let validity = certificate.tbs_certificate.validity;
+    let validity = certificate.tbs_certificate().validity();
     let now = SystemTime::now();
     if validity.not_before.to_system_time() > now || validity.not_after.to_system_time() <= now {
         return Err(invalid(
@@ -354,8 +354,8 @@ fn read_identity(data: &[u8], password: &str) -> Result<Identity, AppError> {
     let key = RsaPrivateKey::from_pkcs8_der(chain.key().as_der())
         .map_err(|_| invalid("This signer requires an RSA signing private key."))?;
     let public_der = certificate
-        .tbs_certificate
-        .subject_public_key_info
+        .tbs_certificate()
+        .subject_public_key_info()
         .to_der()
         .map_err(|_| invalid("Invalid certificate public key."))?;
     let public = RsaPublicKey::from_public_key_der(&public_der)
