@@ -186,7 +186,9 @@ jobs:
     # a failure there cannot skip it.
     if: ${{ !cancelled() && needs.built.outputs.built != 'true' && needs.built.outputs.changed != 'false' && needs.signer-mac.result == 'success' }}
     runs-on: xcode-27
-    timeout-minutes: 60
+    # 49 to 52 minutes, 57 once with its screenshots cut at 15: with their
+    # five minutes more, a quarter more (builder/tests/test_app_name.py).
+    timeout-minutes: 80
     env:
       # brew install takes the formula the runner knows, without updating
       # Homebrew first.
@@ -386,13 +388,14 @@ jobs:
           grep -qF "$TEST]' passed" "$RUNNER_TEMP/update.log"
       # The app as it is in the disk image, on sample games: it runs no
       # engine, reads and writes none of the Mac's settings, and opens no
-      # bridge (Gallery.swift). It takes about three minutes; a page not
-      # taken within three ends it, and the step lets go of the Mac after
-      # fifteen whatever happens.
+      # bridge (Gallery.swift). Its 144 pictures take 13 to 15 minutes; a
+      # page not taken within three ends it, and the step lets go of the Mac
+      # after twenty whatever happens, a quarter more than the slowest
+      # (builder/tests/test_app_name.py).
       - name: Take the screenshots
         id: gallery
         if: ${{ !cancelled() }}
-        timeout-minutes: 15
+        timeout-minutes: 20
         run: |
           "build/builder/Cartouche.app/Contents/MacOS/Cartouche" --gallery build/screens
           ls build/screens
