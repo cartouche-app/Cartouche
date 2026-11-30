@@ -120,6 +120,10 @@ jobs:
           .venv/bin/python -m unittest discover -s .github/dependencies -v
       - name: The branches the Branches workflow deletes
         run: .venv/bin/python -m unittest discover -s .github/branches -v
+      # What the Upstream workflow reports each month, against upstream
+      # repositories made by the tests (.github/upstream/README.md).
+      - name: The pins against their upstream
+        run: .venv/bin/python -m unittest discover -s .github/upstream -v
       # What the weekly report of the CI's failures reads in a job's log
       # (.github/ci-failures/README.md).
       - name: The CI's failures, test by test

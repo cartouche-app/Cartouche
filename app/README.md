@@ -11,7 +11,7 @@ Cartouche is LiveContainer with SideStore built in, plus our patches. Nothing he
 | `tools/dylibify` | [LiveContainer/dylibify](https://github.com/LiveContainer/dylibify) | `5daf713d` |
 | `SMBClient` | [kishikawakatsumi/SMBClient](https://github.com/kishikawakatsumi/SMBClient), the player's shared folders over SMB, for the launcher and for Cartouche's console on the Mac | `66eafaa6` |
 
-To move to a newer upstream commit, update the submodule, check that every patch still applies, and say so in the pull request.
+Each month, every submodule moves to its upstream's newest commit, in a pull request of its own, with the patches that no longer apply ported, and the Full test pass run on its branch ([decision 194](../docs/decisions/194.md)): the Upstream workflow reports on the first of the month what moved upstream and which patches still apply, and [`.github/upstream/upstream.py`](../.github/upstream/upstream.py) moves a pin and writes this table again ([.github/upstream](../.github/upstream/README.md)).
 
 ## How the IPA is built
 

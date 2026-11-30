@@ -16,7 +16,8 @@ cut short, nxnative crashing, killed, refusing the builder's options or
 ending without an IPA, missing keys, too little room.
 
 On a Mac, a disk image of a few megabytes makes a disk that really fills
-up. The Mac app's own end-to-end tests, its Engine and its bridge to
+up; on the CI's Macs, the simulators' daemon may eject it under the test
+(OnADisk). The Mac app's own end-to-end tests, its Engine and its bridge to
 Cartouche on the same world, are mac/Tests/BuilderKitTests/EndToEndTests.swift.
 """
 
@@ -25,6 +26,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -81,11 +83,14 @@ class EndToEnd(unittest.TestCase):
     settings: dict = {}
 
     def setUp(self) -> None:
+        self.new_world()
+        i18n.set_language(self.language)
+        self.addCleanup(i18n.set_language, "en")
+
+    def new_world(self) -> None:
         self.world = World(language=self.language)
         self.addCleanup(self.world.close)
         self.app = self.world.app
-        i18n.set_language(self.language)
-        self.addCleanup(i18n.set_language, "en")
 
     def set_up(self, **settings) -> dict:
         return self.world.set_up(**{**self.settings, **settings})
@@ -936,45 +941,232 @@ class InGerman(EndToEnd):
         self.assertTrue(comet["error"].startswith("Einige Dateien dieses Spiels sind beschädigt (sein Update v131072): "), comet["error"])
 
 
+# ---- A disk that really fills up ----------------------------------------------------------
+
+# What CoreSimulator's simdiskimaged says, in `log show --style compact`,
+# when it ejects a disk by the BSD name one of the simulators' runtimes had.
+SIMULATORS_EJECT = re.compile(r"\bsimdiskimaged\[\d+:[0-9a-f]+\] Ejecting (disk\d+)\b")
+
+
+def ejected_by_the_simulators(said: str, disk: str) -> bool:
+    """Whether simdiskimaged, in SAID, ejected DISK ("disk15")."""
+    return disk in SIMULATORS_EJECT.findall(said)
+
+
+def logged_by(process: str, since: float) -> str:
+    """What PROCESS wrote in the Mac's log since SINCE (a time.time()), its
+    info messages included: `log show`, which an administrator of the Mac
+    may run, as the CI's runner is."""
+    start = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(since - 2))
+    command = ["log", "show", "--info", "--style", "compact", "--start", start, "--predicate", f'process == "{process}"']
+    try:
+        shown = subprocess.run(command, capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError) as error:
+        return f"log show: {error}"
+    return shown.stdout + shown.stderr
+
+
+class OnADisk:
+    """A case played on a disk of its own, a disk image.
+
+    On the CI's Macs, CoreSimulator's simdiskimaged, about ten minutes
+    after `swift test` mounted the simulators' runtimes, unmounts the ones
+    it no longer needs, and ejects their disks by the BSD names they had
+    (diskN), names a disk image attached since may have taken. The disk
+    then goes away under the case, which says nothing of the builder
+    (game None, a full disk without its room left): the case plays again,
+    in a new world, on a new disk. A disk gone that simdiskimaged did not
+    eject fails the test."""
+
+    attempts = 3
+    log_waits = (0, 1, 2)  # seconds before each read of the log
+
+    def on_a_disk(self, case):
+        """What CASE returned, given the mount point of a disk of its own."""
+        for attempt in range(self.attempts):
+            if attempt:
+                self.new_world()
+            since = time.time()
+            mount, disk = self.volume()
+            try:
+                return case(mount)
+            except Exception as failure:
+                if self.mounted(mount):
+                    raise
+                for wait in self.log_waits:
+                    time.sleep(wait)
+                    said = self.simulators_said(since)
+                    if ejected_by_the_simulators(said, disk):
+                        break
+                else:
+                    tail = "\n".join(said.splitlines()[-30:]) or "nothing"
+                    raise AssertionError(f"The disk “{mount.name}” ({disk}) went away during the case, and simdiskimaged did not eject it; it said:\n{tail}") from failure
+        raise AssertionError(f"simdiskimaged ejected the case's disk {self.attempts} times in a row")
+
+    def volume(self) -> tuple[Path, str]:
+        """The mount point of a new disk, and its BSD name ("disk15")."""
+        raise NotImplementedError
+
+    def mounted(self, mount: Path) -> bool:
+        raise NotImplementedError
+
+    def simulators_said(self, since: float) -> str:
+        return logged_by("simdiskimaged", since)
+
+    # And new_world(), EndToEnd's.
+
+
+class SimulatorsEjectingTheDisk(unittest.TestCase):
+    """OnADisk, on any computer: a case plays again only when simdiskimaged
+    ejected its disk, and the rest fails as it did."""
+
+    # What simdiskimaged said on a Mac of the CI, 30 November: disk15 was the
+    # watchOS runtime's, gone since, and the test's disk image by then.
+    SAID = """\
+2026-11-30 14:11:50.799 E  simdiskimaged[1127:e46e] Failed to unmount '/Library/Developer/CoreSimulator/Volumes/watchOS_24R362', will retry: {
+2026-11-30 14:11:52.815 E  simdiskimaged[1127:e46e] Can't remove old mount point
+2026-11-30 14:11:52.815 I  simdiskimaged[1127:e46e] Ejecting disk15
+2026-11-30 14:11:52.818 Df simdiskimaged[1127:e46e] [com.apple.xpc:connection] [0x7a4d0b8640] activating connection: mach=true listener=false peer=false name=com.apple.storagekitd.dm
+2026-11-30 14:11:52.898 I  simdiskimaged[1127:e46c] Disk unmount requested at /Volumes/Cartouche E2E eca7a048, cancelling any dyld cache updates
+2026-11-30 14:11:59.320 I  simdiskimaged[1127:e46e] Ejecting disk7
+2026-11-30 14:15:32.756 I  simdiskimaged[1127:f113] Disk unmount requested at /Volumes/Cartouche E2E d52b44e0, cancelling any dyld cache updates
+"""
+
+    def test_what_simdiskimaged_ejected_is_read(self):
+        self.assertTrue(ejected_by_the_simulators(self.SAID, "disk15"))
+        self.assertTrue(ejected_by_the_simulators(self.SAID, "disk7"))
+        for disk in ("disk1", "disk16", "disk150", "disk30"):  # disk30: only unmounted, by the test itself
+            self.assertFalse(ejected_by_the_simulators(self.SAID, disk), disk)
+        self.assertFalse(ejected_by_the_simulators("2026-11-30 14:11:52.815 I  hdiejectd[88:e46e] Ejecting disk15", "disk15"))
+
+    class Disks(OnADisk):
+        """Disks whose fates a test writes: each stays, is ejected by
+        simdiskimaged, or goes away without it."""
+
+        log_waits = (0,)
+
+        def __init__(self, *fates: str):
+            self.fates, self.disks, self.worlds, self.reads = list(fates), [], 1, 0
+
+        def volume(self) -> tuple[Path, str]:
+            disk = f"disk{15 + len(self.disks)}"
+            self.disks.append(disk)
+            return Path(f"/Volumes/Cartouche E2E {disk}"), disk
+
+        def mounted(self, mount: Path) -> bool:
+            return self.fates[len(self.disks) - 1] == "stays"
+
+        def simulators_said(self, since: float) -> str:
+            self.reads += 1
+            disk = self.disks[-1]
+            if self.fates[len(self.disks) - 1] == "ejected":
+                return f"2026-11-30 14:11:52.815 I  simdiskimaged[1127:e46e] Ejecting {disk}\n"
+            return f"2026-11-30 14:11:52.898 I  simdiskimaged[1127:e46c] Disk unmount requested at /Volumes/Cartouche E2E {disk}, cancelling any dyld cache updates\n"
+
+        def new_world(self) -> None:
+            self.worlds += 1
+
+        def case(self, mount: Path) -> str:
+            """A FullDisk case on a disk gone: the batch's game None."""
+            if not self.mounted(mount):
+                raise TypeError("'NoneType' object is not subscriptable")
+            return mount.name
+
+    def test_a_disk_simdiskimaged_ejected_plays_the_case_again(self):
+        disks = self.Disks("ejected", "stays")
+        self.assertEqual(disks.on_a_disk(disks.case), "Cartouche E2E disk16")
+        self.assertEqual((disks.disks, disks.worlds), (["disk15", "disk16"], 2))
+        disks = self.Disks("ejected", "ejected", "stays")
+        self.assertEqual(disks.on_a_disk(disks.case), "Cartouche E2E disk17")
+
+    def test_a_disk_gone_otherwise_fails(self):
+        disks = self.Disks("gone", "stays")
+        with self.assertRaisesRegex(AssertionError, r"^The disk “Cartouche E2E disk15” \(disk15\) went away during the case, and simdiskimaged did not eject it; it said:\n.*Disk unmount requested at") as raised:
+            disks.on_a_disk(disks.case)
+        self.assertIsInstance(raised.exception.__cause__, TypeError)
+        self.assertEqual((disks.disks, disks.worlds), (["disk15"], 1))
+
+    def test_a_case_that_fails_on_its_disk_fails(self):
+        disks = self.Disks("stays")
+
+        def case(mount: Path) -> None:
+            raise AssertionError("the builder's own failure")
+
+        with self.assertRaisesRegex(AssertionError, "^the builder's own failure$"):
+            disks.on_a_disk(case)
+        self.assertEqual((disks.disks, disks.reads), (["disk15"], 0))
+
+    def test_ejected_again_and_again_fails(self):
+        disks = self.Disks("ejected", "ejected", "ejected", "stays")
+        with self.assertRaisesRegex(AssertionError, "^simdiskimaged ejected the case's disk 3 times in a row$"):
+            disks.on_a_disk(disks.case)
+        self.assertEqual((len(disks.disks), disks.worlds), (3, 3))
+
+
 @unittest.skipUnless(sys.platform == "darwin", "a disk that really fills up: a disk image, on a Mac")
-class FullDisk(EndToEnd):
+class FullDisk(OnADisk, EndToEnd):
     """A disk of a few megabytes, as an external drive the player chose, that
     really fills up: the builder's own copy of an IPA to the games folder,
     and nxnative writing its IPA in the build folders."""
 
-    def volume(self, megabytes: int = 16) -> Path:
+    def volume(self, megabytes: int = 16) -> tuple[Path, str]:
         name = f"Cartouche E2E {uuid.uuid4().hex[:8]}"
         image = self.world.root / "disk.dmg"
         subprocess.run(["hdiutil", "create", "-size", f"{megabytes}m", "-fs", "HFS+", "-volname", name, str(image)], check=True, capture_output=True)
-        subprocess.run(["hdiutil", "attach", "-nobrowse", str(image)], check=True, capture_output=True)
+        attached = subprocess.run(["hdiutil", "attach", "-nobrowse", str(image)], check=True, capture_output=True, text=True).stdout
         mount = Path("/Volumes") / name
         self.addCleanup(subprocess.run, ["hdiutil", "detach", "-force", str(mount)], capture_output=True)
-        self.assertTrue(mount.is_dir())
-        return mount
+        # "/dev/disk15s1  Apple_HFS  /Volumes/Cartouche E2E eca7a048"
+        found = re.search(rf"^/dev/(disk\d+)s\d+\s+\S+\s+{re.escape(str(mount))}\s*$", attached, re.MULTILINE)
+        self.assertIsNotNone(found, attached)
+        return mount, found.group(1)
+
+    def mounted(self, mount: Path) -> bool:
+        return os.path.ismount(mount)
 
     def test_the_games_folder_that_fills_up_is_named(self):
-        mount = self.volume()
-        games = mount / "Cartouche"
-        games.mkdir()
-        self.lantern()
-        self.set_up(games=str(games))
-        self.world.scenario(ipa_bytes={LANTERN: 40 << 20})
-        status = self.app.finish(self.app.build())
-        game = self.app.progress(LANTERN, status)
-        self.assertEqual((game["state"], game["cause"]), ("skipped", "no_space"), game)
-        self.assertRegex(game["error"], rf"^The disk “{mount.name}” is full \([\d.]+ GB left\)\. Free some room on it, then try again\.$")
-        self.assertEqual([p.name for p in games.iterdir()], [])  # no half IPA left there
+        def case(mount: Path) -> None:
+            games = mount / "Cartouche"
+            games.mkdir()
+            self.lantern()
+            self.set_up(games=str(games))
+            self.world.scenario(ipa_bytes={LANTERN: 40 << 20})
+            status = self.app.finish(self.app.build())
+            game = self.app.progress(LANTERN, status)
+            self.assertEqual((game["state"], game["cause"]), ("skipped", "no_space"), game)
+            self.assertRegex(game["error"], rf"^The disk “{mount.name}” is full \([\d.]+ GB left\)\. Free some room on it, then try again\.$")
+            self.assertEqual([p.name for p in games.iterdir()], [])  # no half IPA left there
+
+        self.on_a_disk(case)
 
     def test_a_build_folder_that_fills_up_is_named(self):
-        mount = self.volume()
-        self.lantern()
-        self.set_up(workspace=str(mount / "Builds"))
-        self.world.scenario(ipa_bytes={LANTERN: 40 << 20})
-        status = self.app.finish(self.app.build())
-        game = self.app.progress(LANTERN, status)
-        self.assertEqual((game["state"], game["cause"]), ("skipped", "no_space"), game)
-        # The disk that filled up, not the Mac's, where nxnative's code is.
-        self.assertRegex(game["error"], rf"^The disk “{mount.name}” is full \([\d.]+ GB left\)\. Free some room on it, then try again\.$")
+        def case(mount: Path) -> None:
+            self.lantern()
+            self.set_up(workspace=str(mount / "Builds"))
+            self.world.scenario(ipa_bytes={LANTERN: 40 << 20})
+            status = self.app.finish(self.app.build())
+            game = self.app.progress(LANTERN, status)
+            self.assertEqual((game["state"], game["cause"]), ("skipped", "no_space"), game)
+            # The disk that filled up, not the Mac's, where nxnative's code is.
+            self.assertRegex(game["error"], rf"^The disk “{mount.name}” is full \([\d.]+ GB left\)\. Free some room on it, then try again\.$")
+
+        self.on_a_disk(case)
+
+    def test_the_disk_and_the_log_are_read(self):
+        """What OnADisk reads on this Mac: the disk image's BSD name, and what
+        a process wrote in the log (logger here, simdiskimaged when it ejects)."""
+        mount, disk = self.volume()
+        self.assertTrue(self.mounted(mount))
+        mounted = subprocess.run(["mount"], capture_output=True, text=True).stdout
+        self.assertRegex(mounted, rf"(?m)^/dev/{disk}s\d+ on {re.escape(str(mount))} \(")
+        since = time.time()
+        marker = f"Cartouche E2E {uuid.uuid4().hex}"
+        subprocess.run(["logger", marker], check=True)
+        for _ in range(10):
+            if marker in logged_by("logger", since):
+                break
+            time.sleep(0.5)
+        self.assertIn(marker, logged_by("logger", since))
 
 
 if __name__ == "__main__":
