@@ -3,7 +3,7 @@
 #
 # Needs a Mac with Xcode (CI uses the version in .github/workflows/app.yml),
 # Homebrew's ldid, the network (for the Swift packages LiveContainer and
-# SideStore resolve) and the submodules:
+# SideStore resolve, and LiveContainer's OpenSSL) and the submodules:
 #
 #     git submodule update --init --recursive
 #     brew install ldid
@@ -35,6 +35,14 @@ OUT="$ROOT/build/app"
 PREPARED=false
 PRINT_KEY=false
 SIDESTORE_CACHE=""
+# LiveContainer no longer carries OpenSSL as a submodule (f7965ef8, November
+# 2026): its build downloads the xcframework of a release of
+# krzyzanowskim/OpenSSL (.github/prepare_dependencies.sh). This build takes the
+# same file, from the address the pinned LiveContainer names, and checks it
+# against this SHA-256: a file changed there, or another version LiveContainer
+# moves to, stops the build until it is pinned here (app/tests/test_openssl.py).
+OPENSSL_URL="https://github.com/krzyzanowskim/OpenSSL/releases/download/3.6.5000/OpenSSL.xcframework.zip"
+OPENSSL_SHA256="f50188506490c643715489217d32e458d06cee5579399ff616f0ce2038169fea"
 
 usage() {
   echo "usage: $0 [--out DIR] [--prepared [--sidestore-key | --sidestore-cache DIR]]" >&2
@@ -114,6 +122,24 @@ else
     echo "$KEY" > "$SIDESTORE_CACHE/key"
     echo "== SideStore kept in $SIDESTORE_CACHE (key $KEY)"
   fi
+fi
+
+echo "== LiveContainer's OpenSSL"
+OPENSSL_DIR="$WORK/src/LiveContainer/Dependencies/OpenSSL.xcframework"
+if [ ! -d "$OPENSSL_DIR" ]; then
+  NAMED="$(grep -Eo 'https://[^ ]*/OpenSSL\.xcframework\.zip' "$WORK/src/LiveContainer/.github/prepare_dependencies.sh" || true)"
+  if [ "$NAMED" != "$OPENSSL_URL" ]; then
+    echo "LiveContainer downloads ${NAMED:-no OpenSSL}, not $OPENSSL_URL: pin it and its SHA-256 in app/scripts/build.sh" >&2
+    exit 1
+  fi
+  rm -rf "$WORK/openssl"
+  mkdir -p "$WORK/openssl"
+  curl -fsSL --retry 3 -o "$WORK/openssl/OpenSSL.xcframework.zip" "$OPENSSL_URL"
+  echo "$OPENSSL_SHA256  $WORK/openssl/OpenSSL.xcframework.zip" | shasum -a 256 -c -
+  unzip -q "$WORK/openssl/OpenSSL.xcframework.zip" -d "$WORK/openssl"
+  mkdir -p "$(dirname "$OPENSSL_DIR")"
+  mv "$WORK/openssl/OpenSSL.xcframework" "$OPENSSL_DIR"
+  rm -rf "$WORK/openssl"
 fi
 
 echo "== building LiveContainer"
