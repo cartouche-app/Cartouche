@@ -3,9 +3,11 @@
 # site, and these keep it so: scripts, styles, pictures and the search's
 # index come from the documentation itself. Pagefind's search runs in
 # WebAssembly, and Starlight's theme picker sets the theme with an inline
-# script before the page shows.
+# script before the page shows. A browser that read the documentation once
+# comes back to it over HTTPS only, for a year.
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+  Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()

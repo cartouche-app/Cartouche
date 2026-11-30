@@ -10,7 +10,7 @@
 - [`src/styles/cartouche.css`](src/styles/cartouche.css): Cartouche's colours, the site's, over Starlight's, and the frames of the screens.
 - The search is [Pagefind](https://pagefind.app/), which Starlight builds into the site: it runs in the reader's browser, from the site's own files.
 
-The documentation never names a price, never gives an amount of memory as an argument, links to no game, key or firmware, and loads nothing from another site: [`public/_headers`](public/_headers) sends a Content Security Policy that keeps it so, and the tests check each.
+The documentation never names a price, never gives an amount of memory as an argument, links to no game, key or firmware, and loads nothing from another site: [`public/_headers`](public/_headers) sends a Content Security Policy that keeps it so, and HSTS, so that a browser comes back to it over HTTPS only; the tests check each.
 
 ## How it is served
 
