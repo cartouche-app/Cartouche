@@ -7,7 +7,7 @@ Cartouche is LiveContainer with SideStore built in, plus our patches. Nothing he
 | Submodule | Repository | Commit |
 | --- | --- | --- |
 | `LiveContainer` | [LiveContainer/LiveContainer](https://github.com/LiveContainer/LiveContainer) | `9108ae62` (17 October 2026) |
-| `SideStore` | [LiveContainer/SideStore](https://github.com/LiveContainer/SideStore), branch `LiveContainerSupport` | `ee3cc16a` (17 October 2026) |
+| `SideStore` | [LiveContainer/SideStore](https://github.com/LiveContainer/SideStore), branch `LiveContainerSupport` | `044bd72a` (17 October 2026, the branch as rewritten on 7 November) |
 | `tools/dylibify` | [LiveContainer/dylibify](https://github.com/LiveContainer/dylibify) | `5daf713d` |
 | `SMBClient` | [kishikawakatsumi/SMBClient](https://github.com/kishikawakatsumi/SMBClient), the player's shared folders over SMB, for the launcher and for Cartouche's console on the Mac | `66eafaa6` |
 
