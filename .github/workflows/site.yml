@@ -92,8 +92,10 @@ jobs:
       - name: The files Pages serves
         run: |
           mkdir -p build/site/download
-          cp site/index.html site/404.html site/favicon.svg site/apple-touch-icon.png site/social.png site/robots.txt site/sitemap.xml site/CNAME build/site/
-          cp site/download/index.html build/site/download/
+          # The pages with their words, each text of site/Site.xcstrings in
+          # its four languages (site/tools/words.py, decision 196).
+          python3 site/tools/words.py site build/site
+          cp site/favicon.svg site/apple-touch-icon.png site/social.png site/robots.txt site/sitemap.xml site/CNAME build/site/
           # The source for the player's own SideStore, as main has it,
           # without the versions given to a share of the iPhones, which that
           # SideStore cannot tell (docs/decisions/204.md).

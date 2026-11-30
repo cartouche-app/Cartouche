@@ -12,9 +12,9 @@ Each program reads its own and fills in its values its own way:
   alone), with a comment for its translators or none, translated in every
   language of LANGUAGES and never empty;
 - each language's text has the values its English has, as its program fills
-  them in: printf's (%@, %lld, %1$@) for Swift, {name} for Python,
-  {{name}} for i18next, and none in the questions of an Info.plist, which
-  the system shows as they are.
+  them in: printf's (%@, %lld, %1$@) for Swift, {name} for Python and the
+  site's script, {{name}} for i18next, and none in the questions of an
+  Info.plist, which the system shows as they are.
 
 What each program says of its own words stays in its own tests: that its code
 uses the keys its catalog has, with the same English
@@ -58,12 +58,19 @@ CATALOGS = {
     "builder/cartouche_builder/Engine.xcstrings": "python",
     # The Cartouche Installer's window (installer/src/catalog.ts).
     "installer/src/Installer.xcstrings": "i18next",
+    # The showcase site's pages, as HTML (site/tools/words.py).
+    "site/Site.xcstrings": "site",
 }
 
 
 def python_values(text: str) -> list[str]:
     """The fields of a text str.format fills in, {name}, by name."""
     return sorted(field for _, field, _, _ in string.Formatter().parse(text) if field is not None)
+
+
+def site_values(text: str) -> list[str]:
+    """The values the site's script fills in, {name}, by name."""
+    return sorted(re.findall(r"\{(\w+)\}", text))
 
 
 def i18next_values(text: str) -> list[str]:
@@ -80,6 +87,7 @@ VALUES = {
     "printf": printf_values,
     "python": python_values,
     "i18next": i18next_values,
+    "site": site_values,
     "none": no_values,
 }
 

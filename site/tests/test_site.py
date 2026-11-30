@@ -25,6 +25,11 @@ serves for an address the site does not have.
 A catalog change that touches a game of the page (its name, its covers, where
 nxnative plays it) fails here: update the list at the top of the page's
 script, <script id="games">, as the message says.
+
+The pages name their texts by key, and their words are in the site's String
+Catalog, Site.xcstrings (decision 196): these tests read each page as the
+publication writes it, with its words (tools/words.py), and Words checks that
+the pages and the catalog name the same texts.
 """
 
 from __future__ import annotations
@@ -43,6 +48,8 @@ SITE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SITE / "tools"))
 
 import languages  # noqa: E402
+import words  # noqa: E402
+
 PAGE = SITE / "index.html"
 DOWNLOAD_PAGE = SITE / "download" / "index.html"
 NOT_FOUND_PAGE = SITE / "404.html"
@@ -133,7 +140,7 @@ GAME_FILES = re.compile(
 # and size: the icon an iPhone puts on its Home Screen (Cartouche's, from
 # app/icon) and the picture a link to the site shows where it is shared, drawn
 # from tools/social.html.
-SITE_FILES = {".html", ".svg", ".md", ".py"}
+SITE_FILES = {".html", ".svg", ".md", ".py", ".xcstrings"}
 PICTURES = {"apple-touch-icon.png": (180, 180), "social.png": (1200, 630)}
 # What search engines read first: robots.txt, which lets them read every
 # page and names the sitemap, and sitemap.xml, the site's pages.
@@ -227,8 +234,14 @@ def check_policy(test: unittest.TestCase, page: "Page", policy: str) -> None:
     test.assertEqual(head, [("meta", {"charset": "utf-8"}), ("meta", metas[0])])
 
 
+def page_text(path: Path) -> str:
+    """The page at PATH as the publication writes it: with its words
+    (tools/words.py)."""
+    return words.fill(path.read_text(encoding="utf-8"), words.read_catalog())
+
+
 def read_page(path: Path = PAGE) -> tuple[str, Page]:
-    text = path.read_text(encoding="utf-8")
+    text = page_text(path) if path.suffix == ".html" and path.parent in (SITE, SITE / "download") else path.read_text(encoding="utf-8")
     page = Page()
     page.feed(text)
     page.close()
@@ -477,7 +490,8 @@ class SiteTests(unittest.TestCase):
     def test_no_server_address_or_secret(self) -> None:
         for path in [PAGE, DOWNLOAD_PAGE, NOT_FOUND_PAGE, SITE / "favicon.svg", SITE / "tools" / "social.html"]:
             # Drawings' numbers aside: an icon's path can read like an address.
-            text = re.sub(r'\s(?:d|points|viewBox|transform)="[^"]*"', "", path.read_text(encoding="utf-8"))
+            text = re.sub(r'\s(?:d|points|viewBox|transform)="[^"]*"', "", page_text(path) if path in (PAGE, DOWNLOAD_PAGE, NOT_FOUND_PAGE)
+                          else path.read_text(encoding="utf-8"))
             for pattern, what in (
                 (r"\b(?:\d{1,3}\.){3}\d{1,3}\b", "an IP address"),
                 (r"(?i)workers\.dev|\.local\b|localhost|telemetry\.|r2\.dev|amazonaws\.com|\.lan\b", "a server"),
@@ -494,19 +508,17 @@ class SiteTests(unittest.TestCase):
         for tag, attrs in self.page.tags:
             if "data-label-fr" in attrs:
                 self.assertIn("aria-label", attrs, f"<{tag}> has no label before the script names it")
-        # The screens' texts: each call of t() and each group of words the
-        # script holds gives the four.
-        for call in re.findall(r"(?<![\w.])t\(([^()]*(?:\([^()]*\)[^()]*)*)\)", self.code):
-            if call == "fr, en, es, de":
-                continue
-            self.assertNotRegex(call, r'^"[^"]*", "[^"]*"$', f"t({call}) has two languages")
-        self.assertNotRegex(self.code, r'\[\s*"[^"]*",\s*"[^"]*"\s*\]', "a group of words in two languages")
+        # The screens' texts: the script draws each by its key, in the four
+        # languages of the catalog (Words).
+        texts = words.read_catalog()
+        for key in re.findall(r'"(screens\.[\w.]+)"', self.code):
+            self.assertIn(key, texts)
         # The games' examples, in the four languages too.
         for game in self.games:
             for key in ("time", "sessions", "size", "detail", "stored"):
                 if key in game:
-                    self.assertEqual(len(game[key]), 4, f"{game['name']}: {key}")
-                    self.assertTrue(all(game[key]), f"{game['name']}: {key}")
+                    self.assertEqual(game[key], f"screens.{game['id']}.{key}", f"{game['name']}: {key}")
+                    self.assertIn(game[key], texts)
 
     def test_the_discord_server_by_its_one_invite(self) -> None:
         # In the header beside GitHub, in the footer, and in the FAQ's answer on help.
@@ -597,8 +609,10 @@ class SiteTests(unittest.TestCase):
             "Sur iPhone": sum(1 for g in games if g.get("status") == "iphone" or g["titleId"] in playable),
             "Sur Mac": sum(1 for g in games if g.get("status") in ("mac", "iphone")),
         }
+        texts = words.read_catalog()
         for name, count in expected.items():
-            found = re.search(r't\("' + name + r'", [^)]*\) \+ " <b>(\d+)</b>', self.code)
+            found = next(filter(None, (re.search(r't\("' + re.escape(key) + r'"\) \+ " <b>(\d+)</b>', self.code)
+                                       for key, text in texts.items() if text["fr"] == name)), None)
             self.assertIsNotNone(found, f"the filter {name}")
             self.assertEqual(int(found.group(1)), count, f"{name}: the catalog has {count}")
 
@@ -785,7 +799,7 @@ class SearchEngines(unittest.TestCase):
         cls.text, cls.page = read_page()
         cls.directory = tempfile.TemporaryDirectory()
         root = Path(cls.directory.name)
-        shutil.copy(PAGE, root / "index.html")
+        (root / "index.html").write_text(page_text(PAGE), encoding="utf-8")
         languages.write(root)
         cls.pages = {language: read_page(root / languages.folder(language) / "index.html") for language in LANGUAGES}
 
@@ -980,6 +994,99 @@ class NotFoundPageTests(unittest.TestCase):
         check_languages(self, self.text, 5)
 
 
+class Words(unittest.TestCase):
+    """The site's words, in its String Catalog, Site.xcstrings (decision 196):
+    the pages name each text by its key, and the publication writes them
+    with the text of each language in its place (tools/words.py).
+    app/tests/test_catalogs.py checks the catalog itself: every text in the
+    four languages, each with the values of its English."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.texts = words.read_catalog()
+        cls.sources = {page: (SITE / page).read_text(encoding="utf-8") for page in words.PAGES}
+
+    def named(self) -> set[str]:
+        """The keys the pages name: by data-text, data-label and data-texts,
+        and in the script and its games, as "screens.…"."""
+        named = set()
+        for text in self.sources.values():
+            named.update(re.findall(r'\sdata-(?:text|label|texts)="([^"]+)"', text))
+            named.update(re.findall(r'"(screens\.[\w.]+)"', text))
+        return named
+
+    def test_the_pages_and_the_catalog_name_the_same_texts(self) -> None:
+        named = self.named()
+        self.assertEqual(sorted(named - set(self.texts)), [], "a key the catalog does not have")
+        self.assertEqual(sorted(set(self.texts) - named), [], "a text no page shows")
+        for key in self.texts:
+            self.assertRegex(key, r"^[a-z][\w]*(\.[\w]+)+$")
+
+    def test_no_page_writes_its_languages_side_by_side(self) -> None:
+        for page, text in self.sources.items():
+            with self.subTest(page=page):
+                body = text[text.index("<body"):]
+                html = re.sub(r"<script\b.*?</script>", "", body, flags=re.S)
+                self.assertEqual(re.findall(r'<\w+\b[^>]*\slang="(?:fr|en|es|de)"', html), [])
+                # Labels in each language, but where the script's label() writes them.
+                self.assertEqual(re.findall(r'(?<!\')(?<!\'")\sdata-(?:label-)?(?:fr|en|es|de)="', text), [])
+                # The script draws its texts by key, never four words of its
+                # own: a group of four names a key, or the four languages by
+                # their codes.
+                four = r"\s*,\s*".join([r'"(?:[^"\\]|\\.)*"'] * 4)
+                groups = re.findall(r"\(\s*" + four + r"\s*\)|\[\s*" + four + r"\s*\]", text)
+                self.assertEqual([group for group in groups if '"screens.' not in group
+                                  and sorted(re.findall(r'"(\w+)"', group)) != sorted(words.LANGUAGES)], [])
+
+    def test_each_text_drawn_by_the_script_gets_its_values(self) -> None:
+        script = self.sources["index.html"]
+        for key, texts in self.texts.items():
+            if not key.startswith(words.SCREENS):
+                continue
+            wanted = sorted(set(re.findall(r"\{(\w+)\}", texts["en"])))
+            for use in re.finditer(r'"' + re.escape(key) + r'"', script):
+                with self.subTest(key=key, at=use.start()):
+                    after = script[use.end():use.end() + 300]
+                    given = re.match(r'(?: : "[\w.]+")?, \{(.*?)\}\)', after)
+                    if wanted:
+                        self.assertIsNotNone(given, f"{key} fills in {wanted}")
+                        self.assertEqual(sorted(set(re.findall(r"(\w+):", given.group(1)))), wanted)
+                    else:
+                        self.assertIsNone(given, f"{key} has no value to fill in")
+
+    def test_words_writes_each_language_in_its_place(self) -> None:
+        texts = {
+            "a.title": {"fr": "Le titre", "en": "The title", "es": "El título", "de": "Der Titel"},
+            "a.link": {"fr": "Doc", "en": "Docs", "es": "Docs", "de": "Doku"},
+            "a.label": {"fr": "Langue", "en": "Language", "es": "Idioma", "de": "Sprache"},
+            "screens.play": {"fr": "Jouer", "en": "Play", "es": "Jugar", "de": "Spielen"},
+        }
+        page = ('<title data-texts="a.title"></title>\n<meta name="description" data-texts="a.title">\n<body>\n'
+                '<p><span data-text="a.title"></span></p>\n'
+                '    <p class="x" data-text="a.title" data-lines></p>\n'
+                '<a data-text="a.link" data-docs="help/"></a><nav data-label="a.label"></nav>\n'
+                '<script type="application/json" id="words"></script>\n')
+        written = words.fill(page, texts)
+        self.assertIn('<title data-fr="Le titre" data-en="The title" data-es="El título" data-de="Der Titel">The title</title>', written)
+        self.assertIn('<meta name="description" content="The title" data-fr="Le titre" data-en="The title" data-es="El título" data-de="Der Titel">', written)
+        self.assertIn('<p><span lang="fr">Le titre</span><span lang="en">The title</span><span lang="es">El título</span><span lang="de">Der Titel</span></p>', written)
+        self.assertIn('    <p class="x" lang="fr">Le titre</p>\n    <p class="x" lang="en">The title</p>\n    <p class="x" lang="es">El título</p>\n'
+                      '    <p class="x" lang="de">Der Titel</p>', written)
+        self.assertIn('<a lang="fr" href="https://docs.cartouche.cloud/fr/help/">Doc</a><a lang="en" href="https://docs.cartouche.cloud/help/">Docs</a>'
+                      '<a lang="es" href="https://docs.cartouche.cloud/es/help/">Docs</a><a lang="de" href="https://docs.cartouche.cloud/de/help/">Doku</a>', written)
+        self.assertIn('<nav data-label-fr="Langue" data-label-en="Language" data-label-es="Idioma" data-label-de="Sprache" aria-label="Language"></nav>', written)
+        screens = re.search(r'<script type="application/json" id="words">(.*?)</script>', written, re.S).group(1)
+        self.assertEqual(json.loads(screens), {"screens.play": ["Jouer", "Play", "Jugar", "Spielen"]})
+
+    def test_words_stops_at_a_key_the_catalog_lacks(self) -> None:
+        with self.assertRaisesRegex(words.Problem, "no a.missing"):
+            words.fill('<span data-text="a.missing"></span>', {})
+        with self.assertRaisesRegex(words.Problem, "names no text"):
+            words.fill("<p>Hello</p>", {})
+        with self.assertRaisesRegex(words.Problem, "quote"):
+            words.fill('<nav data-label="a.b"></nav>', {"a.b": {"fr": '"', "en": "x", "es": "x", "de": "x"}})
+
+
 class Publication(unittest.TestCase):
     """What the Showcase site workflow deploys on GitHub Pages, from main alone."""
 
@@ -1017,9 +1124,12 @@ class Publication(unittest.TestCase):
         workflow = (SITE.parent / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8")
         copied = re.search(r"\n\s+cp ([^\n]*) build/site/\n", workflow)
         self.assertIsNotNone(copied, "site.yml copies the site's files to build/site/")
-        self.assertEqual(sorted(copied.group(1).split()), sorted("site/" + name for name in ["index.html", "404.html", "favicon.svg", "CNAME", *PICTURES, *SEARCH_FILES]))
-        self.assertIn("cp site/download/index.html build/site/download/", workflow)
-        for name in ["index.html", "404.html", "favicon.svg", "CNAME", *PICTURES, *SEARCH_FILES]:
+        self.assertEqual(sorted(copied.group(1).split()), sorted("site/" + name for name in ["favicon.svg", "CNAME", *PICTURES, *SEARCH_FILES]))
+        # The pages, index.html, download/index.html and 404.html, with
+        # their words.
+        self.assertIn("python3 site/tools/words.py site build/site\n", workflow)
+        self.assertEqual(words.PAGES, ("index.html", "download/index.html", "404.html"))
+        for name in ["favicon.svg", "CNAME", *PICTURES, *SEARCH_FILES, *words.PAGES]:
             self.assertTrue((SITE / name).is_file(), name)
 
     def test_it_serves_the_source_for_the_players_sidestore(self) -> None:
