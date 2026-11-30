@@ -68,6 +68,9 @@ MEMORY_PRESSURE = ('echo "The system has 7516192768 (1835008 pages with a page s
                    '[ -n "$FAKE_MEMORY" ] && echo "System-wide memory free percentage: $FAKE_MEMORY"\n'
                    'exit 0\n')
 LEFT = r"^memory free 23%, disk free \d+\.\d GB$"
+# xcresulttool's summaries of a run whose tests ran, and of one where none did.
+TESTS_RAN = '{"passedTests": 2, "failedTests": 1, "skippedTests": 0, "totalTestCount": 3}'
+NO_TEST_RAN = '{"passedTests": 0, "failedTests": 0, "skippedTests": 4, "totalTestCount": 4}'
 DISK_ALONE = r"^disk free \d+\.\d GB$"
 
 
@@ -188,8 +191,11 @@ class ScriptsCase(unittest.TestCase):
                         'sleep "$FAKE_SECONDS"\n'
                         'printf "%b" "${FAKE_SAYS:-}"\n'
                         'exit "${FAKE_STATUS:-0}"\n'),
-            # xcrun keeps what it was asked, one line each.
-            xcrun=f'echo "$@" >> "{self.work}/xcrun-calls"\nexit 0\n',
+            # xcrun keeps what it was asked, one line each, and gives the
+            # summary of a results bundle FAKE_SUMMARY has.
+            xcrun=(f'echo "$@" >> "{self.work}/xcrun-calls"\n'
+                   'case "$*" in *"test-results summary"*) printf "%s" "${FAKE_SUMMARY:-}" ;; esac\n'
+                   'exit 0\n'),
             xcodegen="exit 0\n",
             # The processor of an Apple silicon Mac.
             uname='[ "$1" = -m ] && echo arm64 || echo Darwin\n',
@@ -272,13 +278,46 @@ class Scripts(ScriptsCase):
     def test_the_harness_shuts_its_simulator_down_for_the_ipads_step(self):
         end = step(ROOT / "launcher/Harness/harness.sh",
                    "# What the app wrote to its standard error", 'exit "$STATUS"')
-        done = self.run_step(f'OUT="{self.work}" UDID=UDID DEVICE=iPhone STATUS=0', end)
-        self.assertEqual(done.returncode, 0, done.stderr)
+        done = self.run_step(f'OUT="{self.work}" ROOT="{ROOT}" UDID=UDID DEVICE=iPhone STATUS=0', end,
+                             FAKE_SUMMARY=TESTS_RAN)
+        self.assertEqual(done.returncode, 0, done.stderr + done.stdout)
         calls = (self.work / "xcrun-calls").read_text().splitlines()
         self.assertIn("simctl shutdown UDID", calls)
         # Once what the app wrote is read from it.
         self.assertGreater(calls.index("simctl shutdown UDID"),
                            next(i for i, call in enumerate(calls) if call.startswith("simctl get_app_container UDID")))
+
+    def test_a_harness_run_that_tested_nothing_fails(self):
+        # The iPad's tests skip themselves anywhere but on an iPad.
+        end = step(ROOT / "launcher/Harness/harness.sh",
+                   "# What the app wrote to its standard error", 'exit "$STATUS"')
+        before = f'OUT="{self.work}" ROOT="{ROOT}" UDID=UDID DEVICE=iPad STATUS=0'
+        done = self.run_step(before, end, FAKE_SUMMARY=NO_TEST_RAN)
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("::error::The harness's tests on the iPad ran no test (4 skipped)", done.stdout)
+        # Nor any results to read.
+        self.assertEqual(self.run_step(before, end).returncode, 1)
+        # A failed run keeps xcodebuild's status.
+        done = self.run_step(before.replace("STATUS=0", "STATUS=65"), end, FAKE_SUMMARY=NO_TEST_RAN)
+        self.assertEqual(done.returncode, 65, done.stdout)
+        done = self.run_step(before, end, FAKE_SUMMARY=TESTS_RAN)
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertIn("The harness's tests on the iPad: 3 tests ran", done.stdout)
+
+    def test_ui_tests_that_tested_nothing_fail(self):
+        end = step(HERE / "uitests.sh", 'echo "== The summary"', 'exit "$status"')
+        before = f'OUT="{self.work}" HERE="{HERE}" UDID=UDID KEPT=kept'
+        for device, part, summary, status, said in (
+                ("iPad", "1/1", NO_TEST_RAN, 1, "::error::The UI tests on the iPad ran no test (4 skipped)"),
+                ("iPhone", "2/3", NO_TEST_RAN, 1, "::error::The UI tests on the iPhone, part 2/3 ran no test"),
+                ("iPhone", "1/1", TESTS_RAN, 0, "The UI tests on the iPhone: 3 tests ran")):
+            with self.subTest(device=device, part=part):
+                done = self.run_step(f"{before} DEVICE={device} PART={part} status=0", end, FAKE_SUMMARY=summary)
+                self.assertEqual(done.returncode, status, done.stdout + done.stderr)
+                self.assertIn(said, done.stdout)
+        # A failed run stays failed, with its status.
+        done = self.run_step(f"{before} DEVICE=iPad PART=1/1 status=65", end, FAKE_SUMMARY=TESTS_RAN)
+        self.assertEqual(done.returncode, 65, done.stdout)
 
 
 if __name__ == "__main__":

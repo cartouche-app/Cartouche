@@ -133,9 +133,13 @@ jobs:
         run: brew install ldid
       # The launcher's parts that need neither LiveContainer nor UIKit
       # (launcher/Package.swift), with their tests, before the app.
+      # Some must have run (.github/test-counts/count_tests.py).
       - name: Launcher tests
         if: ${{ needs.changes.outputs.launcher != 'false' }}
-        run: swift test --package-path launcher
+        run: |
+          set -o pipefail
+          swift test --package-path launcher 2>&1 | tee "$RUNNER_TEMP/launcher-tests.log"
+          python3 .github/test-counts/count_tests.py --name "The launcher's tests" --log "$RUNNER_TEMP/launcher-tests.log"
       # The app's tests that need Foundation, CryptoKit or the iOS SDK, which
       # the CI workflow's App sources job skips on Linux. What they read, the
       # LiveContainer patches and the launcher's sources, builds the app; a

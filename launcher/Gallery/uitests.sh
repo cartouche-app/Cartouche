@@ -335,6 +335,16 @@ echo "== The summary"
 xcrun xcresulttool get test-results summary --path "$OUT/UITests.xcresult" 2>/dev/null || true
 echo
 xcrun simctl shutdown "$UDID" 2>/dev/null || true
+# A run that tested nothing has not passed, though nothing failed in it: the
+# iPad's tests skip themselves anywhere but on an iPad, and -only-testing
+# runs nothing, and passes, for a class that no longer exists
+# (.github/test-counts/count_tests.py).
+NAME="The UI tests on the $DEVICE"
+if [ "$DEVICE" = iPhone ] && [ "$PART" != 1/1 ]; then NAME="$NAME, part $PART"; fi
+if ! python3 "$HERE/../../.github/test-counts/count_tests.py" --name "$NAME" \
+  --xcresult "$OUT/UITests.xcresult" && [ "$status" -eq 0 ]; then
+  status=1
+fi
 if [ "$status" -ne 0 ]; then
   echo "::error::UI tests failed on the $DEVICE: the end of the log shows each failed test and what it found on the screen; $KEPT keeps the results"
 fi

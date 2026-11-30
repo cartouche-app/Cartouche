@@ -334,7 +334,11 @@ jobs:
           # Each test's lines as it runs, not all of them once the tests
           # end: the log names the test that did not end.
           NSUnbufferedIO: "YES"
-        run: swift test --package-path builder/mac
+        # Some must have run (.github/test-counts/count_tests.py).
+        run: |
+          set -o pipefail
+          swift test --package-path builder/mac 2>&1 | tee "$RUNNER_TEMP/mac-app-tests.log"
+          python3 .github/test-counts/count_tests.py --name "The Mac app's tests" --log "$RUNNER_TEMP/mac-app-tests.log"
       # A test that did not end: the programs the tests' process had
       # started and still had (Z: ended, never reaped), where each of its
       # threads waits, then the process ended. A test that stopped the
