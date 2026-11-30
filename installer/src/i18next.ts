@@ -1,6 +1,8 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
+import catalog from "./Installer.xcstrings";
+import { textsOf } from "./catalog";
 
 const languages = [
   ["en", "English"],
@@ -13,22 +15,9 @@ export const sortedLanguages = [...languages].sort((a, b) =>
   a[0].localeCompare(b[0]),
 );
 
-type TranslationResource = Record<string, unknown>;
-
-const localeModules = import.meta.glob<{ default: TranslationResource }>(
-  "./locales/*.json",
-  {
-    eager: true,
-  },
-);
-
+/// Each language's texts, from the window's catalog (catalog.ts).
 const resources = Object.fromEntries(
-  Object.entries(localeModules).flatMap(([path, module]) => {
-    const lang = path.match(/\/([\w-]+)\.json$/)?.[1];
-    if (!lang) return [];
-
-    return [[lang, { translation: module.default }]];
-  }),
+  languages.map(([code]) => [code, { translation: textsOf(catalog, code) }]),
 );
 
 i18n

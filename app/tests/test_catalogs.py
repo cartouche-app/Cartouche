@@ -12,7 +12,8 @@ Each program reads its own and fills in its values its own way:
   alone), with a comment for its translators or none, translated in every
   language of LANGUAGES and never empty;
 - each language's text has the values its English has, as its program fills
-  them in: printf's (%@, %lld, %1$@) for Swift, {name} for Python.
+  them in: printf's (%@, %lld, %1$@) for Swift, {name} for Python,
+  {{name}} for i18next.
 
 What each program says of its own words stays in its own tests: that its code
 uses the keys its catalog has, with the same English
@@ -24,6 +25,7 @@ Run from the repository root: python3 -m unittest discover -s app/tests -v
 """
 
 import json
+import re
 import string
 import subprocess
 import unittest
@@ -46,6 +48,8 @@ CATALOGS = {
     # The builder's engine, whose messages the Mac shows
     # (builder/cartouche_builder/i18n.py).
     "builder/cartouche_builder/Engine.xcstrings": "python",
+    # The Cartouche Installer's window (installer/src/catalog.ts).
+    "installer/src/Installer.xcstrings": "i18next",
 }
 
 
@@ -54,9 +58,15 @@ def python_values(text: str) -> list[str]:
     return sorted(field for _, field, _, _ in string.Formatter().parse(text) if field is not None)
 
 
+def i18next_values(text: str) -> list[str]:
+    """The values i18next fills in, {{name}}, by name."""
+    return sorted(re.findall(r"\{\{\s*([^{}]+?)\s*\}\}", text))
+
+
 VALUES = {
     "printf": printf_values,
     "python": python_values,
+    "i18next": i18next_values,
 }
 
 

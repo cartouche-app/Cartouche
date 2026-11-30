@@ -32,4 +32,4 @@ npm test           # after a build
 
 `npm run preview`, or `npx wrangler dev`, serves `dist/` as Cloudflare does, headers included. Set `ASTRO_TELEMETRY_DISABLED=1` to keep Astro from sending its usage measures.
 
-When Cartouche changes, its page here changes in the same pull request, in each language, with the app's own words for its buttons (`launcher/Sources/Cartouche.xcstrings`, the Builder's `tr(...)`, `installer/src/locales/`).
+When Cartouche changes, its page here changes in the same pull request, in each language, with the app's own words for its buttons (`launcher/Sources/Cartouche.xcstrings`, the Builder's `tr(...)`, `installer/src/Installer.xcstrings`).
