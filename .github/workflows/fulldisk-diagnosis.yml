@@ -2,6 +2,8 @@ name: FullDisk diagnosis
 
 # Temporary: why the disk image of test_end_to_end.FullDisk goes away
 # during the test on the Macs of the CI. Removed before the fix merges.
+# The Mac app job's steps up to the engine's tests, as builder.yml runs
+# them, then FullDisk again, with what unmounts the test's disks noted.
 
 on:
   push:
@@ -14,11 +16,19 @@ permissions:
 jobs:
   diagnose:
     runs-on: xcode-27
-    timeout-minutes: 40
+    timeout-minutes: 60
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      XCODE_VERSION: "27.2"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check out SMBClient
+        run: git submodule update --init app/SMBClient
+      - name: Select Xcode
+        run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
       - name: Python for the engine
         id: python
         run: |
@@ -29,15 +39,30 @@ jobs:
         run: |
           out="$RUNNER_TEMP/diag"
           mkdir -p "$out"
-          # Who unmounts, renames or removes anything of the test's disks.
-          (sudo eslogger mount unmount remount rename unlink 2>"$out/eslogger.err" | grep --line-buffered "Cartouche E2E" >"$out/es.jsonl") &
-          sudo log stream --level info --style compact --predicate 'subsystem BEGINSWITH "com.apple.DiskArbitration" OR subsystem BEGINSWITH "com.apple.diskimages" OR process == "diskimagesiod" OR process == "diskimagescontroller" OR process == "hdiejectd" OR (process == "kernel" AND (eventMessage CONTAINS[c] "disk" OR eventMessage CONTAINS[c] "hfs" OR eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "memorystatus"))' >"$out/log.txt" 2>&1 &
+          (sudo eslogger mount unmount remount >"$out/es-mounts.jsonl" 2>"$out/es-mounts.err") &
+          (sudo eslogger exec 2>"$out/es-exec.err" | grep --line-buffered -E '"/usr/bin/hdiutil"|diskutil|umount|"/usr/bin/osascript"' >"$out/es-exec.jsonl") &
+          sudo log stream --level info --style compact --predicate 'subsystem BEGINSWITH "com.apple.DiskArbitration" OR subsystem BEGINSWITH "com.apple.diskimages" OR process == "diskimagesiod" OR process == "hdiejectd" OR (process == "kernel" AND (composedMessage CONTAINS[c] "hfs" OR composedMessage CONTAINS[c] "jetsam" OR composedMessage CONTAINS[c] "memorystatus" OR composedMessage CONTAINS[c] "unmount"))' >"$out/log.txt" 2>&1 &
           sleep 5
-          mkdir "$RUNNER_TEMP/Cartouche E2E probe" && rmdir "$RUNNER_TEMP/Cartouche E2E probe"
-          sleep 2
-          cat "$out/eslogger.err" || true
-          echo "eslogger saw the probe: $(grep -c probe "$out/es.jsonl")"
-      - name: As in the job, the tests before FullDisk, eight times
+      - name: The app's tests
+        timeout-minutes: 15
+        continue-on-error: true
+        env:
+          CARTOUCHE_BUILDER_PYTHON: ${{ steps.python.outputs.path }}
+          NSUnbufferedIO: "YES"
+        run: swift test --package-path builder/mac 2>&1 | tail -15
+      - name: The engine's tests on a Mac, as in the job
+        continue-on-error: true
+        working-directory: builder
+        env:
+          CARTOUCHE_BUILDER_PYTHON: ${{ steps.python.outputs.path }}
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          out="$RUNNER_TEMP/diag"
+          { date -u; df -h /; ps -A -o pid=,etime=,command= | grep -v -E "^ *[0-9]+ +[0-9:-]+ /(System|usr/libexec|usr/sbin)/"; } >"$out/before-suite.txt" 2>&1
+          echo "$(date -u +%H:%M:%S) suite" >>"$out/marks"
+          "$CARTOUCHE_BUILDER_PYTHON" -m unittest discover -s tests -t tests -v 2>&1 | grep -E "FullDisk|^(FAIL|ERROR)|^Ran|^OK|^FAILED|Error:" || true
+          echo "$(date -u +%H:%M:%S) suite ended" >>"$out/marks"
+      - name: FullDisk thirty times, after the suite
         working-directory: builder
         env:
           CARTOUCHE_BUILDER_PYTHON: ${{ steps.python.outputs.path }}
@@ -45,78 +70,25 @@ jobs:
           PYTHONPATH: tests
         run: |
           out="$RUNNER_TEMP/diag"
+          { date -u; df -h /; vm_stat; ps -A -o pid=,etime=,command= | grep -v -E "^ *[0-9]+ +[0-9:-]+ /(System|usr/libexec|usr/sbin)/"; } >"$out/after-suite.txt" 2>&1
           failed=0
-          for i in $(seq 1 8); do
-            echo "$(date -u +%H:%M:%S) A$i" >>"$out/marks"
-            if ! "$CARTOUCHE_BUILDER_PYTHON" -m unittest test_end_to_end.Failures test_end_to_end.Fallback test_end_to_end.FullDisk >"$out/A$i.txt" 2>&1; then
-              failed=$((failed + 1)); echo "::warning::A$i failed"; echo "$(date -u +%H:%M:%S) A$i FAILED" >>"$out/marks"; tail -30 "$out/A$i.txt"
+          for i in $(seq 1 30); do
+            echo "$(date -u +%H:%M:%S) D$i" >>"$out/marks"
+            if ! "$CARTOUCHE_BUILDER_PYTHON" -m unittest -v test_end_to_end.FullDisk >"$out/D$i.txt" 2>&1; then
+              failed=$((failed + 1)); echo "::warning::D$i failed"; echo "$(date -u +%H:%M:%S) D$i FAILED" >>"$out/marks"; tail -30 "$out/D$i.txt"
             fi
           done
-          echo "A failed: $failed of 8"
-      - name: FullDisk alone, twenty times
-        working-directory: builder
-        env:
-          CARTOUCHE_BUILDER_PYTHON: ${{ steps.python.outputs.path }}
-          PYTHONDONTWRITEBYTECODE: "1"
-          PYTHONPATH: tests
-        run: |
-          out="$RUNNER_TEMP/diag"
-          failed=0
-          for i in $(seq 1 20); do
-            echo "$(date -u +%H:%M:%S) B$i" >>"$out/marks"
-            if ! "$CARTOUCHE_BUILDER_PYTHON" -m unittest test_end_to_end.FullDisk >"$out/B$i.txt" 2>&1; then
-              failed=$((failed + 1)); echo "::warning::B$i failed"; echo "$(date -u +%H:%M:%S) B$i FAILED" >>"$out/marks"; tail -30 "$out/B$i.txt"
-            fi
-          done
-          echo "B failed: $failed of 20"
-      - name: FullDisk under load, twenty times
-        working-directory: builder
-        env:
-          CARTOUCHE_BUILDER_PYTHON: ${{ steps.python.outputs.path }}
-          PYTHONDONTWRITEBYTECODE: "1"
-          PYTHONPATH: tests
-        run: |
-          out="$RUNNER_TEMP/diag"
-          load="$RUNNER_TEMP/load"
-          mkdir -p "$load"
-          (while true; do dd if=/dev/zero of="$load/big" bs=1m count=2048 2>/dev/null; rm -f "$load/big"; done) &
-          io=$!
-          for n in $(seq 1 "$(sysctl -n hw.ncpu)"); do (yes >/dev/null) & done
-          failed=0
-          for i in $(seq 1 20); do
-            echo "$(date -u +%H:%M:%S) C$i" >>"$out/marks"
-            if ! "$CARTOUCHE_BUILDER_PYTHON" -m unittest test_end_to_end.FullDisk >"$out/C$i.txt" 2>&1; then
-              failed=$((failed + 1)); echo "::warning::C$i failed"; echo "$(date -u +%H:%M:%S) C$i FAILED" >>"$out/marks"; tail -30 "$out/C$i.txt"
-            fi
-          done
-          kill $io || true
-          pkill yes || true
-          rm -rf "$load"
-          echo "C failed: $failed of 20"
+          echo "D failed: $failed of 30"
       - name: What the Mac said
         if: ${{ always() }}
         run: |
           out="$RUNNER_TEMP/diag"
-          sudo pkill eslogger || true
+          sudo pkill -INT eslogger || true
           sudo pkill -f "log stream" || true
-          sleep 2
-          echo "===== marks"; cat "$out/marks" || true
-          echo "===== eslogger"; cat "$out/eslogger.err" || true; wc -l "$out/es.jsonl" || true
-          echo "===== unmounts and removals of the test's disks"
-          python3 -c '
-          import json, sys
-          for line in sys.stdin:
-              try:
-                  e = json.loads(line)
-              except ValueError:
-                  continue
-              p = e.get("process", {})
-              exe = p.get("executable", {}).get("path")
-              ev = list(e.get("event", {}).keys())
-              print(e.get("time"), ev, exe, p.get("audit_token", {}).get("pid"), json.dumps(e.get("event"))[:400])
-          ' <"$out/es.jsonl" | head -300 || true
-          echo "===== kernel and disk lines"
-          grep -i -E "unmount|eject|dissent|jetsam|error|fail" "$out/log.txt" | grep -v "registered callback" | head -300 || true
+          sleep 3
+          cat "$out/marks" || true
+          wc -l "$out"/*.jsonl || true
+          cat "$out"/*.err || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ always() }}
         with:
