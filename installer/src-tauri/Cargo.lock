@@ -693,7 +693,7 @@ dependencies = [
  "tracing-appender",
  "tracing-subscriber",
  "uuid",
- "x509-cert 0.2.5",
+ "x509-cert 0.3.0",
  "zip",
 ]
 
@@ -7420,6 +7420,7 @@ dependencies = [
  "const-oid 0.10.2",
  "der 0.8.2",
  "spki 0.8.0",
+ "tls_codec",
 ]
 
 [[package]]
