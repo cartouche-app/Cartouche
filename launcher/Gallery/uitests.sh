@@ -14,7 +14,7 @@
 # by side, as an iPad shows them.
 #
 # --part I/N runs part I of N of the iPhone's tests alone (parts.py): the
-# CI runs them in two parts, each on a Mac of its own (screens.yml), each
+# CI runs them in three parts, each on a Mac of its own (screens.yml), each
 # part with whole classes of tests.
 #
 # The tests open the gallery on the whole console, as Cartouche shows it,
