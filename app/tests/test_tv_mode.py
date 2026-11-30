@@ -93,8 +93,8 @@ class TVModeTest(unittest.TestCase):
         self.assertIn("CartoucheTVScreen(card: CartoucheTV.shared.card)", body)
 
     def test_the_header_declares_the_calls_the_launcher_makes(self):
-        header = "\n".join(added_lines(self.patch, "MultitaskSupport/AppSceneViewController.h"))
-        implementation = "\n".join(added_lines(self.patch, "MultitaskSupport/AppSceneViewController.m"))
+        header = "\n".join(added_lines(self.patch, "LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.h"))
+        implementation = "\n".join(added_lines(self.patch, "LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.m"))
         self.assertIn("- (UIViewController *)openExternalDisplaySceneOnScreen:(UIScreen *)screen API_AVAILABLE(ios(18.0)) "
                       "NS_SWIFT_NAME(openExternalDisplayScene(on:));", header)
         self.assertIn("- (void)setExternalDisplaySceneForeground:(BOOL)foreground;", header)
@@ -107,7 +107,7 @@ class TVModeTest(unittest.TestCase):
                                  "the harness's stand-in lacks it")
 
     def test_the_game_closes_its_tv_scene_as_its_process_ends(self):
-        implementation = added_lines(self.patch, "MultitaskSupport/AppSceneViewController.m")
+        implementation = added_lines(self.patch, "LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.m")
         self.assertIn("        [self closeExternalDisplayScene];", implementation,
                       "appTerminationCleanUp closes the game's scene on the TV")
         cleanup = re.search(r"func appTerminationCleanUp\(\) \{.*?\n    \}\n", self.harness, re.S)
@@ -115,7 +115,7 @@ class TVModeTest(unittest.TestCase):
         self.assertIn("self.closeExternalDisplayScene()", cleanup.group(0), "and the harness's stand-in does too")
 
     def test_the_scene_is_opened_with_the_external_screens_specification_or_not_at_all(self):
-        implementation = "\n".join(added_lines(self.patch, "MultitaskSupport/AppSceneViewController.m"))
+        implementation = "\n".join(added_lines(self.patch, "LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.m"))
         self.assertIn('NSClassFromString(@"UIApplicationExternalScreenSceneSpecification")', implementation)
         # A class of another kind, or none, as on an iOS that renamed it:
         # no scene, and the TV shows the game's card.

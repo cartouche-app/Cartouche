@@ -159,9 +159,9 @@ class GameSigningTest(unittest.TestCase):
     # MARK: Why the game's process ended
 
     def test_the_scene_keeps_the_error_before_it_says_the_process_ended(self):
-        header = "\n".join(changed_lines(self.exit_patch, "MultitaskSupport/AppSceneViewController.h", "+"))
+        header = "\n".join(changed_lines(self.exit_patch, "LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.h", "+"))
         self.assertIn("@property(nonatomic) NSError *exitError;", header)
-        block = hunk_lines(self.exit_patch, "MultitaskSupport/AppSceneViewController.m")
+        block = hunk_lines(self.exit_patch, "LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.m")
         lines = [line.strip() for line in block]
         start = lines.index("[_extension setRequestCancellationBlock:^(NSUUID *uuid, NSError *error) {")
         kept = lines.index("weakSelf.exitError = error;")
@@ -171,7 +171,7 @@ class GameSigningTest(unittest.TestCase):
         self.assertLess(kept, cleaned, "kept before appTerminationCleanUp tells the delegate the app exited")
         self.assertLess(cleaned, passed, "LiveContainer's own order otherwise")
         # The block the patch changes is still LiveContainer's.
-        scene = (LIVECONTAINER / "MultitaskSupport" / "AppSceneViewController.m").read_text(encoding="utf-8")
+        scene = (LIVECONTAINER / "LiveContainerSwiftUI" / "MultitaskSupport" / "AppSceneViewController.m").read_text(encoding="utf-8")
         self.assertRegex(scene, r"setRequestCancellationBlock:\^\(NSUUID \*uuid, NSError \*error\) \{\s*"
                                 r"\[weakSelf appTerminationCleanUp\];\s*"
                                 r"\[weakSelf\.delegate appSceneVC:weakSelf didInitializeWithError:error\];")

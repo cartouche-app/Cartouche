@@ -214,8 +214,9 @@ class Replay:
 
 def apply(patch: Path, tree: Path) -> Replay:
     """Applies one patch with GNU patch, as prepare.sh does, and says how."""
+    # patch opens the file once in the tree (-d): a path from here would not be found there.
     run = subprocess.run(
-        ["patch", "-p1", "-N", "-t", "--no-backup-if-mismatch", "-r", "-", "-d", str(tree), "-i", str(patch)],
+        ["patch", "-p1", "-N", "-t", "--no-backup-if-mismatch", "-r", "-", "-d", str(tree), "-i", str(patch.resolve())],
         capture_output=True, text=True)
     out = run.stdout + run.stderr
     missing: list[str] = []
@@ -499,7 +500,7 @@ def tree(project: Project, dest: Path, before: str | None = None, root: Path = R
     for patch in sorted((root / project.patches).glob("*.patch")):
         if before and (patch.name == before or patch.name.startswith(before)):
             break
-        run = subprocess.run(["patch", "-s", "-N", "-t", "-p1", "-d", str(dest), "-i", str(patch)],
+        run = subprocess.run(["patch", "-s", "-N", "-t", "-p1", "-d", str(dest), "-i", str(patch.resolve())],
                              capture_output=True, text=True)
         if run.returncode != 0:
             raise UpstreamError(f"{patch.name} does not apply: {last_lines(run.stdout + run.stderr)}")

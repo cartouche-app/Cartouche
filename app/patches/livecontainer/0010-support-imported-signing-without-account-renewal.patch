@@ -1,6 +1,68 @@
 From: Cartouche contributors
 Subject: [PATCH] Support imported signing with keychain credentials and no account renewal
 
+---
+ LiveContainer/LCBootstrap.m              | 12 ++++--
+ LiveContainer/LCSharedUtils.h            |  3 ++
+ LiveContainer/LCSharedUtils.m            | 64 ++++++++++++++++++++++++++++++++
+ LiveContainerSwiftUI/Utilities/LCUtils.m |  1 +
+ SideStoreSupport/SideStore.swift         |  6 +++
+ 5 files changed, 82 insertions(+), 4 deletions(-)
+
+diff --git a/LiveContainer/LCBootstrap.m b/LiveContainer/LCBootstrap.m
+index aba3061..0aa2333 100644
+--- a/LiveContainer/LCBootstrap.m
++++ b/LiveContainer/LCBootstrap.m
+@@ -369,7 +369,7 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
+ 
+     // not found locally, let's look for the app in shared folder
+     if(!guestAppInfo) {
+-        NSURL *appGroupPath = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:[LCSharedUtils appGroupID]];
++        NSURL *appGroupPath = [LCSharedUtils appGroupPath];
+         appGroupFolder = [appGroupPath URLByAppendingPathComponent:@"LiveContainer"];
+         bundlePath = [NSString stringWithFormat:@"%@/Applications/%@", appGroupFolder.path, selectedApp];
+         guestAppInfo = [NSDictionary dictionaryWithContentsOfFile:[NSString stringWithFormat:@"%@/LCAppInfo.plist", bundlePath]];
+@@ -750,9 +750,13 @@ int LiveContainerMain(int argc, char *argv[]) {
+     lcMainBundle = [NSBundle mainBundle];
+     lcUserDefaults = NSUserDefaults.standardUserDefaults;
+     
+-    lcSharedDefaults = [[NSUserDefaults alloc] initWithSuiteName: [LCSharedUtils appGroupID]];
++    // Foundation rejects the host's own bundle ID as a suite name. Imported
++    // installs have no app group, so their shared settings live in the sandbox.
++    lcSharedDefaults = [lcMainBundle.infoDictionary[@"CartoucheImportedSigning"] boolValue]
++        ? lcUserDefaults
++        : [[NSUserDefaults alloc] initWithSuiteName: [LCSharedUtils appGroupID]];
+     lcAppUrlScheme = NSBundle.mainBundle.infoDictionary[@"CFBundleURLTypes"][0][@"CFBundleURLSchemes"][0];
+-    lcAppGroupPath = [[NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:[NSClassFromString(@"LCSharedUtils") appGroupID]] path];
++    lcAppGroupPath = [[NSClassFromString(@"LCSharedUtils") appGroupPath] path];
+     isLiveProcess = [lcAppUrlScheme isEqualToString:@"liveprocess"];
+     setenv("LC_HOME_PATH", getenv("HOME"), 0);
+ 
+@@ -941,7 +945,7 @@ int LiveContainerMain(int argc, char *argv[]) {
+     if ([lcUserDefaults boolForKey:@"LCLoadTweaksToSelf"]) {
+         NSString *tweakFolder = nil;
+         if (isSharedBundle) {
+-            NSURL *appGroupPath = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:[LCSharedUtils appGroupID]];
++            NSURL *appGroupPath = [LCSharedUtils appGroupPath];
+             tweakFolder = [appGroupPath.path stringByAppendingPathComponent:@"LiveContainer/Tweaks"];
+         } else {
+             NSString *docPath = [NSFileManager.defaultManager URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].lastObject.path;
+diff --git a/LiveContainer/LCSharedUtils.h b/LiveContainer/LCSharedUtils.h
+index 35e6997..8d4d6e2 100644
+--- a/LiveContainer/LCSharedUtils.h
++++ b/LiveContainer/LCSharedUtils.h
+@@ -1,6 +1,9 @@
+ @import Foundation;
+ 
+ @interface LCSharedUtils : NSObject
+++ (BOOL)cartoucheUsesImportedSigning;
+++ (NSDictionary *)cartoucheSigningMaterial;
+++ (void)setCartoucheSigningCandidate:(NSDictionary *)material;
+ + (NSString*) teamIdentifier;
+ + (BOOL)isBuiltInSideStoreAppGroup:(NSString *)group;
+ + (NSString *)appGroupID;
+diff --git a/LiveContainer/LCSharedUtils.m b/LiveContainer/LCSharedUtils.m
+index 222316d..9fcd19c 100644
 --- a/LiveContainer/LCSharedUtils.m
 +++ b/LiveContainer/LCSharedUtils.m
 @@ -3,6 +3,7 @@
@@ -11,7 +73,7 @@ Subject: [PATCH] Support imported signing with keychain credentials and no accou
  
  extern NSUserDefaults *lcUserDefaults;
  extern NSString *lcAppUrlScheme;
-@@ -11,7 +12,55 @@
+@@ -11,8 +12,56 @@ extern NSBundle *lcMainBundle;
  NSString* FBSOpenApplicationOptionKeyActivateAsClassic = @"__ActivateAsClassic";
  NSString* FBSOpenApplicationOptionKeyPayloadURL = @"__PayloadURL";
  
@@ -19,7 +81,7 @@ Subject: [PATCH] Support imported signing with keychain credentials and no accou
 +static NSDictionary *cartoucheCachedSigningMaterial;
 +
  @implementation LCSharedUtils
-+
+ 
 ++ (BOOL)cartoucheUsesImportedSigning {
 +    @synchronized(self) {
 +        if (cartoucheSigningCandidate) return YES;
@@ -64,10 +126,11 @@ Subject: [PATCH] Support imported signing with keychain credentials and no accou
 +    }
 +}
 +
- 
++
  + (NSString*) teamIdentifier {
      static NSString* ans = nil;
-@@ -65,6 +114,12 @@
+     static dispatch_once_t onceToken;
+@@ -65,6 +114,12 @@ NSString* FBSOpenApplicationOptionKeyPayloadURL = @"__PayloadURL";
      static dispatch_once_t once;
      static NSString *appGroupID = @"Unknown";
      dispatch_once(&once, ^{
@@ -78,9 +141,9 @@ Subject: [PATCH] Support imported signing with keychain credentials and no accou
 +            return;
 +        }
          NSArray* possibleAppGroups = @[
-             [@"group.com.SideStore.SideStore." stringByAppendingString:[self teamIdentifier]]
+             [@"group.com.SideStore.SideStore" stringByAppendingPathExtension:[self teamIdentifier]]
          ];
-@@ -129,11 +184,20 @@
+@@ -129,11 +184,20 @@ NSString* FBSOpenApplicationOptionKeyPayloadURL = @"__PayloadURL";
      static dispatch_once_t onceToken;
      dispatch_once(&onceToken, ^{
          appGroupPath = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:[LCSharedUtils appGroupID]];
@@ -101,18 +164,8 @@ Subject: [PATCH] Support imported signing with keychain credentials and no accou
      NSUserDefaults* nud = NSUserDefaults.lcSharedDefaults ?: NSUserDefaults.standardUserDefaults;
      return [nud objectForKey:@"LCCertificatePassword"];
  }
---- a/LiveContainer/LCSharedUtils.h
-+++ b/LiveContainer/LCSharedUtils.h
-@@ -1,6 +1,9 @@
- @import Foundation;
- 
- @interface LCSharedUtils : NSObject
-++ (BOOL)cartoucheUsesImportedSigning;
-++ (NSDictionary *)cartoucheSigningMaterial;
-++ (void)setCartoucheSigningCandidate:(NSDictionary *)material;
- + (NSString*) teamIdentifier;
- + (BOOL)isBuiltInSideStoreAppGroup:(NSString *)group;
- + (NSString *)appGroupID;
+diff --git a/LiveContainerSwiftUI/Utilities/LCUtils.m b/LiveContainerSwiftUI/Utilities/LCUtils.m
+index 1acd8d0..297248a 100644
 --- a/LiveContainerSwiftUI/Utilities/LCUtils.m
 +++ b/LiveContainerSwiftUI/Utilities/LCUtils.m
 @@ -24,6 +24,7 @@
@@ -123,9 +176,11 @@ Subject: [PATCH] Support imported signing with keychain credentials and no accou
      NSUserDefaults* nud = [[NSUserDefaults alloc] initWithSuiteName:[LCSharedUtils appGroupID]];
      if(!nud) {
          nud = NSUserDefaults.standardUserDefaults;
+diff --git a/SideStoreSupport/SideStore.swift b/SideStoreSupport/SideStore.swift
+index 5e157f8..d92d4a9 100644
 --- a/SideStoreSupport/SideStore.swift
 +++ b/SideStoreSupport/SideStore.swift
-@@ -11,6 +11,12 @@
+@@ -11,6 +11,12 @@ import UserNotifications
  
  @available(iOS 17.0, *)
  func performIntentRefresh(identifier: String, mangledTypeName: String, intentProgress: Progress) async throws {
@@ -138,37 +193,3 @@ Subject: [PATCH] Support imported signing with keychain credentials and no accou
      intentProgress.totalUnitCount = 100
      if UserDefaults.isSideStore() {
          try await SideStoreIntentCaller.shared.callRefreshIntent(mangledTypeName: mangledTypeName)
---- a/LiveContainer/LCBootstrap.m
-+++ b/LiveContainer/LCBootstrap.m
-@@ -288,7 +288,7 @@
- 
-     // not found locally, let's look for the app in shared folder
-     if(!guestAppInfo) {
--        NSURL *appGroupPath = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:[LCSharedUtils appGroupID]];
-+        NSURL *appGroupPath = [LCSharedUtils appGroupPath];
-         appGroupFolder = [appGroupPath URLByAppendingPathComponent:@"LiveContainer"];
-         bundlePath = [NSString stringWithFormat:@"%@/Applications/%@", appGroupFolder.path, selectedApp];
-         guestAppInfo = [NSDictionary dictionaryWithContentsOfFile:[NSString stringWithFormat:@"%@/LCAppInfo.plist", bundlePath]];
-@@ -668,7 +668,11 @@
-     
--    lcSharedDefaults = [[NSUserDefaults alloc] initWithSuiteName: [LCSharedUtils appGroupID]];
-+    // Foundation rejects the host's own bundle ID as a suite name. Imported
-+    // installs have no app group, so their shared settings live in the sandbox.
-+    lcSharedDefaults = [lcMainBundle.infoDictionary[@"CartoucheImportedSigning"] boolValue]
-+        ? lcUserDefaults
-+        : [[NSUserDefaults alloc] initWithSuiteName: [LCSharedUtils appGroupID]];
-     lcAppUrlScheme = NSBundle.mainBundle.infoDictionary[@"CFBundleURLTypes"][0][@"CFBundleURLSchemes"][0];
--    lcAppGroupPath = [[NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:[NSClassFromString(@"LCSharedUtils") appGroupID]] path];
-+    lcAppGroupPath = [[NSClassFromString(@"LCSharedUtils") appGroupPath] path];
-     isLiveProcess = [lcAppUrlScheme isEqualToString:@"liveprocess"];
-     setenv("LC_HOME_PATH", getenv("HOME"), 0);
- 
-@@ -857,7 +861,7 @@
-     if ([lcUserDefaults boolForKey:@"LCLoadTweaksToSelf"]) {
-         NSString *tweakFolder = nil;
-         if (isSharedBundle) {
--            NSURL *appGroupPath = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:[LCSharedUtils appGroupID]];
-+            NSURL *appGroupPath = [LCSharedUtils appGroupPath];
-             tweakFolder = [appGroupPath.path stringByAppendingPathComponent:@"LiveContainer/Tweaks"];
-         } else {
-             NSString *docPath = [NSFileManager.defaultManager URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].lastObject.path;

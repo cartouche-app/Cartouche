@@ -28,11 +28,11 @@ group.com.SideStore.SideStore.<team>, and the two must never share it.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01MzPJouBNse6nNy5526AYaf
 ---
- LiveContainer/LCSharedUtils.h               |  2 +
- LiveContainer/LCSharedUtils.m               | 41 +++++++++++++++++++--
+ LiveContainer/LCSharedUtils.h               |  2 ++
+ LiveContainer/LCSharedUtils.m               | 41 ++++++++++++++++++++++++++---
  LiveContainerSwiftUI/Utilities/Shared.swift |  2 +-
- LiveContainerSwiftUI/Views/LCTabView.swift  |  4 ++
- SideStoreSupport/SideStoreHooks.m           | 17 ++++++++-
+ LiveContainerSwiftUI/Views/LCTabView.swift  |  4 +++
+ SideStoreSupport/SideStoreHooks.m           | 17 ++++++++++--
  5 files changed, 60 insertions(+), 6 deletions(-)
 
 diff --git a/LiveContainer/LCSharedUtils.h b/LiveContainer/LCSharedUtils.h
@@ -49,7 +49,7 @@ index 8d4d6e2..6181cf0 100644
  + (NSString *)appGroupID;
  + (NSURL*) appGroupPath;
 diff --git a/LiveContainer/LCSharedUtils.m b/LiveContainer/LCSharedUtils.m
-index 9b3ed27..56f9d18 100644
+index 9fcd19c..f6a6cfa 100644
 --- a/LiveContainer/LCSharedUtils.m
 +++ b/LiveContainer/LCSharedUtils.m
 @@ -102,11 +102,46 @@ static NSDictionary *cartoucheCachedSigningMaterial;
@@ -105,13 +105,13 @@ index 9b3ed27..56f9d18 100644
              return;
          }
          NSArray* possibleAppGroups = @[
--            [@"group.com.SideStore.SideStore." stringByAppendingString:[self teamIdentifier]]
-+            [[[self builtInSideStoreAppGroup] stringByAppendingString:@"."] stringByAppendingString:[self teamIdentifier]]
+-            [@"group.com.SideStore.SideStore" stringByAppendingPathExtension:[self teamIdentifier]]
++            [[self builtInSideStoreAppGroup] stringByAppendingPathExtension:[self teamIdentifier]]
          ];
          
          // we prefer app groups with "Apps" in it, which indicate this app group is actually used by the store.
 diff --git a/LiveContainerSwiftUI/Utilities/Shared.swift b/LiveContainerSwiftUI/Utilities/Shared.swift
-index 845799b..dc555e2 100644
+index 4ba0b70..971c8eb 100644
 --- a/LiveContainerSwiftUI/Utilities/Shared.swift
 +++ b/LiveContainerSwiftUI/Utilities/Shared.swift
 @@ -27,7 +27,7 @@ struct LCPath {
