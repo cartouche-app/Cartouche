@@ -1,0 +1,106 @@
+"""Checks every catalog of Cartouche's words: the one format they are kept in,
+whichever program shows them (docs/decisions/196.md).
+
+A catalog is Apple's String Catalog, a file NAME.xcstrings, as Xcode writes it
+and opens it: each text under its key, in every language Cartouche speaks.
+Each program reads its own and fills in its values its own way:
+
+- every catalog of the repository is listed in CATALOGS, with the kind of
+  values its program fills in: a new one says it here;
+- each is written as Xcode writes it, English its source language, and each
+  of its texts was added by hand (extractionState manual, which Xcode leaves
+  alone), translated in every language of LANGUAGES and never empty;
+- each language's text has the values its English has, as its program fills
+  them in: printf's (%@, %lld, %1$@) for Swift.
+
+What each program says of its own words stays in its own tests: that its code
+uses the keys its catalog has, with the same English
+(test_launcher_strings.py, test_mac_console.py), and its rules of spacing.
+
+A language more is a line of LANGUAGES, and its texts in every catalog.
+
+Run from the repository root: python3 -m unittest discover -s app/tests -v
+"""
+
+import json
+import subprocess
+import unittest
+from pathlib import Path
+
+from test_launcher_strings import placeholders as printf_values
+
+ROOT = Path(__file__).resolve().parents[2]
+LANGUAGES = ("en", "fr", "es", "de")
+
+# Each catalog, from the repository's root, and the values its program
+# fills in.
+CATALOGS = {
+    # The app on the iPhone and the iPad, and the console's screens on the
+    # Mac (CartoucheText.s and f).
+    "launcher/Sources/Cartouche.xcstrings": "printf",
+    # The Mac's words over the launcher's in the console, and the console's
+    # own (builder/mac/console/strings.py).
+    "builder/mac/console/Console.xcstrings": "printf",
+}
+
+VALUES = {
+    "printf": printf_values,
+}
+
+
+def tracked_catalogs() -> list[str]:
+    """The catalogs of the repository, not those of its submodules."""
+    listed = subprocess.run(["git", "ls-files", "-z", "--", "*.xcstrings"], cwd=ROOT, capture_output=True,
+                            check=True).stdout.decode()
+    return sorted(path for path in listed.split("\0") if path)
+
+
+def written_as_xcode_writes(catalog: dict) -> str:
+    return json.dumps(catalog, indent=2, separators=(",", " : "), ensure_ascii=False, sort_keys=True) + "\n"
+
+
+class Catalogs(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.texts = {path: (ROOT / path).read_text(encoding="utf-8") for path in CATALOGS}
+        cls.catalogs = {path: json.loads(text) for path, text in cls.texts.items()}
+
+    def test_every_catalog_is_listed(self):
+        self.assertEqual(tracked_catalogs(), sorted(CATALOGS))
+        self.assertTrue(set(CATALOGS.values()) <= set(VALUES))
+
+    def test_each_is_written_as_xcode_writes_it(self):
+        for path, catalog in self.catalogs.items():
+            with self.subTest(catalog=path):
+                self.assertEqual(sorted(catalog), ["sourceLanguage", "strings", "version"])
+                self.assertEqual(catalog["sourceLanguage"], "en")
+                self.assertEqual(catalog["version"], "1.0")
+                self.assertTrue(catalog["strings"])
+                self.assertEqual(self.texts[path], written_as_xcode_writes(catalog))
+
+    def test_every_text_is_in_every_language(self):
+        for path, catalog in self.catalogs.items():
+            for key, entry in catalog["strings"].items():
+                with self.subTest(catalog=path, key=key):
+                    self.assertEqual(sorted(entry), ["extractionState", "localizations"])
+                    self.assertEqual(entry["extractionState"], "manual")
+                    self.assertEqual(sorted(entry["localizations"]), sorted(LANGUAGES))
+                    for language in LANGUAGES:
+                        localization = entry["localizations"][language]
+                        self.assertEqual(sorted(localization), ["stringUnit"], language)
+                        unit = localization["stringUnit"]
+                        self.assertEqual(unit["state"], "translated", language)
+                        self.assertTrue(unit["value"].strip(), language)
+
+    def test_each_language_fills_in_the_values_of_the_english(self):
+        for path, catalog in self.catalogs.items():
+            values = VALUES[CATALOGS[path]]
+            for key, entry in catalog["strings"].items():
+                english = values(entry["localizations"]["en"]["stringUnit"]["value"])
+                for language in LANGUAGES:
+                    with self.subTest(catalog=path, key=key, language=language):
+                        self.assertEqual(values(entry["localizations"][language]["stringUnit"]["value"]), english)
+
+
+if __name__ == "__main__":
+    unittest.main()

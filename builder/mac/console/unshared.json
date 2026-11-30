@@ -45,7 +45,7 @@
     },
     "CartoucheDeviceWords.swift": {
       "kind": "iphone",
-      "why": "An iPad's words for the device Cartouche runs on, which CartoucheText.s applies under #if canImport(UIKit): the Mac's own come from strings.json."
+      "why": "An iPad's words for the device Cartouche runs on, which CartoucheText.s applies under #if canImport(UIKit): the Mac's own come from Console.xcstrings."
     },
     "CartoucheGameActions.swift": {
       "kind": "mac",

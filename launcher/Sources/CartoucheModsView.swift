@@ -11,7 +11,7 @@
 //  changes while the game runs behind the console; what changes takes
 //  effect at its next start, as Cartouche writes the line nxnative reads
 //  before it (CartoucheMods.prepareStart). The same page in the console on
-//  the Mac, its words of a Mac (builder/mac/console/strings.json).
+//  the Mac, its words of a Mac (builder/mac/console/Console.xcstrings).
 //
 
 import SwiftUI

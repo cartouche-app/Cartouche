@@ -2,10 +2,11 @@
 
 The console's screens are the iPhone's (Sources/CartoucheConsole/Shared),
 whose words are the launcher's: launcher/Sources/Cartouche.xcstrings, in
-English, French, Spanish and German. The Mac's own go over them (strings.json, next to this
-file): "overrides" says on the Mac what the iPhone says of itself, such as
-On this Mac for On this iPhone, and "strings" holds words only the Mac's
-parts use.
+English, French, Spanish and German. The Mac's own go over them, in a catalog
+of the same format (Console.xcstrings, next to this file, decision 196): a
+key the launcher has says on the Mac what the iPhone says of itself, such as
+On this Mac for On this iPhone, and the others are words only the Mac's parts
+use.
 
 Each language's words are written as Cartouche.strings, the table the
 console reads (CartoucheText.s):
@@ -19,7 +20,7 @@ console reads (CartoucheText.s):
   and in its <language>.lproj, which tells the console which language it
   speaks (IGDB's descriptions are translated into it).
 
-    python3 builder/mac/console/strings.py CATALOG STRINGS RESOURCES
+    python3 builder/mac/console/strings.py CATALOG MAC_CATALOG RESOURCES
 """
 
 import json
@@ -32,21 +33,19 @@ TABLE = "Cartouche.strings"
 
 
 def tables(catalog: dict, mac: dict) -> dict[str, dict[str, str]]:
-    """Each language's words, by key: the launcher's, under the Mac's."""
+    """Each language's words, by key: the launcher's, under the Mac's. Both
+    are String Catalogs, as Xcode writes them."""
     words = {language: {} for language in LANGUAGES}
-    for key, entry in catalog["strings"].items():
-        for language in LANGUAGES:
-            words[language][key] = entry["localizations"][language]["stringUnit"]["value"]
-    for section in ("overrides", "strings"):
-        for key, values in mac.get(section, {}).items():
+    for table in (catalog, mac):
+        for key, entry in table["strings"].items():
             for language in LANGUAGES:
-                words[language][key] = values[language]
+                words[language][key] = entry["localizations"][language]["stringUnit"]["value"]
     return words
 
 
-def write(catalog_path: Path, strings_path: Path, resources: Path) -> list[Path]:
+def write(catalog_path: Path, mac_path: Path, resources: Path) -> list[Path]:
     catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
-    mac = json.loads(strings_path.read_text(encoding="utf-8"))
+    mac = json.loads(mac_path.read_text(encoding="utf-8"))
     written = []
     for language, words in tables(catalog, mac).items():
         # A binary property list, as Xcode writes a strings table.
@@ -63,8 +62,8 @@ def main(arguments: list[str]) -> int:
     if len(arguments) != 3:
         print(__doc__.strip().splitlines()[-1].strip(), file=sys.stderr)
         return 2
-    catalog, strings, resources = (Path(argument) for argument in arguments)
-    for path in write(catalog, strings, resources):
+    catalog, mac, resources = (Path(argument) for argument in arguments)
+    for path in write(catalog, mac, resources):
         print(path)
     return 0
 

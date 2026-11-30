@@ -78,17 +78,18 @@ class AppName(unittest.TestCase):
         system = text("launcher/Sources/CartoucheSystemView.swift")
         self.assertNotRegex(system, r'Text\(verbatim: "Cartouche (?:for Mac|Builder)"\)')
         self.assertIn("Text(CartoucheText.macSystemApp)", system)
-        words = json.loads(text("builder/mac/console/strings.json"))["strings"]["mac.system.app"]
+        entry = json.loads(text("builder/mac/console/Console.xcstrings"))["strings"]["mac.system.app"]
+        words = {language: unit["stringUnit"]["value"] for language, unit in entry["localizations"].items()}
         self.assertEqual(words, {"en": "Cartouche for Mac", "fr": "Cartouche pour Mac", "es": "Cartouche para Mac", "de": "Cartouche für Mac"})
 
     def test_no_word_of_the_apps_says_cartouche_builder(self):
         # The words the Mac's console, the iPhone and the engine show: a
         # change made beside the rename brought the former name back.
-        mac = json.loads(text("builder/mac/console/strings.json"))
-        words = [value for section in mac.values() for entry in section.values() for value in entry.values()]
-        catalog = json.loads(text("launcher/Sources/Cartouche.xcstrings"))
-        words += [unit["stringUnit"]["value"] for entry in catalog["strings"].values()
-                  for unit in entry.get("localizations", {}).values() if "stringUnit" in unit]
+        words = []
+        for path in ("builder/mac/console/Console.xcstrings", "launcher/Sources/Cartouche.xcstrings"):
+            catalog = json.loads(text(path))
+            words += [unit["stringUnit"]["value"] for entry in catalog["strings"].values()
+                      for unit in entry.get("localizations", {}).values() if "stringUnit" in unit]
         said = [word for word in words if "Cartouche Builder" in word]
         self.assertEqual(said, [])
         self.assertNotIn("Cartouche Builder", text("builder/cartouche_builder/texts.py"))

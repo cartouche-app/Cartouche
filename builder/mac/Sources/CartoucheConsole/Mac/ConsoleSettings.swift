@@ -17,7 +17,7 @@
 //  each start (MacGameLanguage).
 //
 //  Also the Mac's own words, those of what the iPhone does not have
-//  (builder/mac/console/strings.json, "strings").
+//  (builder/mac/console/Console.xcstrings, its keys the launcher has not).
 //
 
 import Foundation

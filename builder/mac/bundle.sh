@@ -61,7 +61,7 @@ cp "$root/catalog/covers.json" "$app/Contents/Resources/covers.json"
 mkdir -p "$app/Contents/Resources/CartoucheCatalog/games"
 cp "$root/catalog/devices.json" "$root/catalog/nxnative.json" "$root/catalog/covers.json" "$app/Contents/Resources/CartoucheCatalog/"
 cp "$root"/catalog/games/*.json "$app/Contents/Resources/CartoucheCatalog/games/"
-python3 "$here/console/strings.py" "$root/launcher/Sources/Cartouche.xcstrings" "$here/console/strings.json" \
+python3 "$here/console/strings.py" "$root/launcher/Sources/Cartouche.xcstrings" "$here/console/Console.xcstrings" \
   "$app/Contents/Resources" >/dev/null
 
 # The icon, from macOS's variant of Cartouche's (app/icon/make_icon.py).

@@ -12,7 +12,7 @@
 //  Photos across the screen, then Share and Delete. Save to Photos asks
 //  iOS to add them to the library only (NSPhotoLibraryAddUsageDescription,
 //  app/scripts/package.sh): Cartouche never reads Photos. The same pages in the console on the Mac, its words
-//  of a Mac (builder/mac/console/strings.json), where macOS asks the same
+//  of a Mac (builder/mac/console/Console.xcstrings), where macOS asks the same
 //  (builder/mac/bundle.sh) and the pictures are already in the Mac's
 //  Pictures folder.
 //

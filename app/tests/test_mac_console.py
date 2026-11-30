@@ -19,10 +19,11 @@ which builds the iPhone's console screens for the Mac:
   launcher's that the console does not have, from a file it does not link,
   with no stand-in for it (Mac/ConsoleStandIns.swift): a change to the
   iPhone's screens that only a Mac would find otherwise;
-- the Mac's own words (builder/mac/console/strings.json) say what the
-  launcher's say, with the same placeholders, those of the console's own
-  files are there as the files say them, and console/strings.py writes
-  each language's table where the console reads it;
+- the Mac's own words (builder/mac/console/Console.xcstrings, a catalog
+  as the launcher's, decision 196) say what the launcher's say, with the
+  same placeholders, those of the console's own files are there as the
+  files say them, and console/strings.py writes each language's table
+  where the console reads it;
 - the console's Storage page, the iPhone's with This Mac's folders in place
   of its games folder and saves folder (Mac/ConsoleStorage.swift), has the
   rows those sections open, as the UI tests know them;
@@ -55,7 +56,7 @@ CONSOLE = ROOT / "builder" / "mac" / "Sources" / "CartoucheConsole"
 SHARED = CONSOLE / "Shared"
 WORKFLOW = ROOT / ".github" / "workflows" / "builder.yml"
 CATALOG = LAUNCHER / "Cartouche.xcstrings"
-MAC_STRINGS = ROOT / "builder" / "mac" / "console" / "strings.json"
+MAC_STRINGS = ROOT / "builder" / "mac" / "console" / "Console.xcstrings"
 UNSHARED = ROOT / "builder" / "mac" / "console" / "unshared.json"
 MAC_SOURCES = ROOT / "builder" / "mac" / "Sources"
 MAC_PACKAGE = ROOT / "builder" / "mac"
@@ -420,14 +421,19 @@ class MacConsoleWords(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.catalog = json.loads(CATALOG.read_text(encoding="utf-8"))["strings"]
-        cls.mac = json.loads(MAC_STRINGS.read_text(encoding="utf-8"))
+        mac = json.loads(MAC_STRINGS.read_text(encoding="utf-8"))["strings"]
+        words = {key: {language: unit["stringUnit"]["value"] for language, unit in entry["localizations"].items()}
+                 for key, entry in mac.items()}
+        # A key the launcher has is the Mac's word over the launcher's; the
+        # others are the words of the console's own files.
+        cls.mac = {"overrides": {key: values for key, values in words.items() if key in cls.catalog},
+                   "strings": {key: values for key, values in words.items() if key not in cls.catalog}}
 
     def test_the_overrides_say_what_the_launchers_words_say(self):
         overrides = self.mac["overrides"]
         self.assertIn("sheet.onThisIPhone", overrides)
         for key, values in overrides.items():
             with self.subTest(key=key):
-                self.assertIn(key, self.catalog, "a word the launcher does not have: put it in \"strings\"")
                 english = self.catalog[key]["localizations"]["en"]["stringUnit"]["value"]
                 self.assertEqual(sorted(values), sorted(LANGUAGES))
                 for language in LANGUAGES:
@@ -446,9 +452,9 @@ class MacConsoleWords(unittest.TestCase):
                     self.assertIn(key, self.mac["overrides"])
 
     def test_the_macs_own_words_are_its_own(self):
+        self.assertIn("mac.system.app", self.mac["strings"])
         for key, values in self.mac.get("strings", {}).items():
             with self.subTest(key=key):
-                self.assertNotIn(key, self.catalog, "a word of the launcher's: put it in \"overrides\"")
                 self.assertEqual(sorted(values), sorted(LANGUAGES))
                 self.assertTrue(all(values[language].strip() for language in LANGUAGES))
                 for language in LANGUAGES:
@@ -476,10 +482,6 @@ class MacConsoleWords(unittest.TestCase):
         for key, english in spoken.items():
             with self.subTest(key=key):
                 self.assertEqual(self.mac["strings"][key]["en"], english)
-
-    def test_the_file_is_written_as_the_test_reads_it(self):
-        text = MAC_STRINGS.read_text(encoding="utf-8")
-        self.assertEqual(text, json.dumps(self.mac, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
 
     def test_each_language_is_written_where_the_console_reads_it(self):
         writer = load_writer()

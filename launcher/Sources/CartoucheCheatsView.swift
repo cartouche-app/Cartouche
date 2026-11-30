@@ -13,7 +13,7 @@
 //  runs behind the console; what is ticked runs from its next start, as
 //  Cartouche names the folder to nxnative before it
 //  (CartoucheCheats.prepareStart). The same page in the console on the
-//  Mac, its words of a Mac (builder/mac/console/strings.json), where a
+//  Mac, its words of a Mac (builder/mac/console/Console.xcstrings), where a
 //  cheat of the game's code runs too.
 //
 

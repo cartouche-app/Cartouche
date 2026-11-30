@@ -12,7 +12,7 @@
 //  system folder (CartoucheGameActions.prepareStart); on the Mac, they are
 //  in nxnative's own folder of them, which every game reads. The same page
 //  in the console on the Mac, its words of a Mac
-//  (builder/mac/console/strings.json).
+//  (builder/mac/console/Console.xcstrings).
 //
 
 import SwiftUI
