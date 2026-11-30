@@ -1,0 +1,135 @@
+"""Tests of check_rulesets.py, on the repository and on rulesets made up."""
+
+from __future__ import annotations
+
+import io
+import json
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import check_rulesets  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
+
+CI = """\
+name: CI
+on:
+  pull_request:
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - run: true
+"""
+
+RELEASE = """\
+name: Release
+on:
+  workflow_dispatch:
+env:
+  TAG: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh release create "$TAG"
+"""
+
+APP = """\
+name: App
+on:
+  workflow_dispatch:
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          TAG="app-v$VERSION"
+          gh release create "$TAG"
+"""
+
+
+def main_ruleset(*contexts: str) -> dict:
+    return {"rules": [{"type": "required_status_checks", "parameters": {
+        "required_status_checks": [{"context": context, "integration_id": 15368} for context in contexts]}}]}
+
+
+def tag_ruleset(*include: str, rules=("deletion", "update"), enforcement="active") -> dict:
+    return {"name": "Release tags", "target": "tag", "enforcement": enforcement,
+            "conditions": {"ref_name": {"include": list(include), "exclude": []}},
+            "rules": [{"type": rule} for rule in rules], "bypass_actors": []}
+
+
+class RulesetsTests(unittest.TestCase):
+    def repository(self, workflows: dict[str, str], main: dict, tags: dict) -> Path:
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (root / ".github/workflows").mkdir(parents=True)
+        (root / ".github/rulesets").mkdir(parents=True)
+        for name, text in workflows.items():
+            (root / ".github/workflows" / name).write_text(text)
+        (root / ".github/rulesets/main.json").write_text(json.dumps(main))
+        (root / ".github/rulesets/release-tags.json").write_text(json.dumps(tags))
+        return root
+
+    def check(self, root: Path) -> tuple[int, str, str]:
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = check_rulesets.main(["check_rulesets.py", str(root)])
+        return code, out.getvalue(), err.getvalue()
+
+    def test_the_repository_rulesets_pass(self):
+        code, out, err = self.check(ROOT)
+        self.assertEqual(code, 0, err)
+        self.assertIn("v1.2.3", out)
+        self.assertIn("builder-v1.2.3", out)
+        self.assertIn("installer-v1.2.3", out)
+
+    def test_finds_the_tag_of_a_script_and_of_an_expression(self):
+        root = self.repository({"release.yml": RELEASE, "app.yml": APP}, main_ruleset("Tests"),
+                               tag_ruleset("refs/tags/v*", "refs/tags/app-v*"))
+        self.assertEqual(check_rulesets.published_tags(root / ".github/workflows"),
+                         {"v1.2.3": "release.yml", "app-v1.2.3": "app.yml"})
+
+    def test_passes_when_every_published_tag_is_kept(self):
+        root = self.repository({"ci.yml": CI, "release.yml": RELEASE, "app.yml": APP}, main_ruleset("Tests"),
+                               tag_ruleset("refs/tags/v*", "refs/tags/app-v*"))
+        code, _, err = self.check(root)
+        self.assertEqual(code, 0, err)
+
+    def test_fails_on_a_tag_a_workflow_publishes_that_no_rule_keeps(self):
+        # As builder-v* and installer-v* were, before decision 190.
+        root = self.repository({"ci.yml": CI, "release.yml": RELEASE, "app.yml": APP}, main_ruleset("Tests"),
+                               tag_ruleset("refs/tags/v*"))
+        code, _, err = self.check(root)
+        self.assertEqual(code, 1)
+        self.assertIn("app.yml publishes releases under tags such as 'app-v1.2.3'", err)
+        self.assertNotIn("'v1.2.3'", err)
+
+    def test_fails_when_the_tags_can_be_moved(self):
+        root = self.repository({"ci.yml": CI, "release.yml": RELEASE}, main_ruleset("Tests"),
+                               tag_ruleset("refs/tags/v*", rules=("deletion",)))
+        code, _, err = self.check(root)
+        self.assertEqual(code, 1)
+        self.assertIn("refuse both deleting and moving", err)
+
+    def test_fails_when_the_tag_rules_are_not_enforced(self):
+        root = self.repository({"ci.yml": CI, "release.yml": RELEASE}, main_ruleset("Tests"),
+                               tag_ruleset("refs/tags/v*", enforcement="evaluate"))
+        self.assertEqual(self.check(root)[0], 1)
+
+    def test_fails_on_a_required_check_no_pull_request_reports(self):
+        root = self.repository({"ci.yml": CI, "release.yml": RELEASE}, main_ruleset("Tests", "Build"),
+                               tag_ruleset("refs/tags/v*"))
+        code, _, err = self.check(root)
+        self.assertEqual(code, 1)
+        self.assertIn("main.json requires 'Build'", err)
+
+
+if __name__ == "__main__":
+    unittest.main()

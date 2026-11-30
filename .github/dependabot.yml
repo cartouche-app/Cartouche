@@ -1,13 +1,133 @@
-# Dependabot proposes, once a month and in one pull request, the new commits
-# of the actions the workflows pin. Merge it once CI is green.
+# Dependabot proposes, once a month, the new versions of what the project
+# builds with: the commits of the actions the workflows pin, and the packages
+# each lock file pins, one pull request for each, minor and patch versions
+# together; a new major version comes in a pull request of its own. A version
+# is proposed once it is seven days old, so that one pulled back by its
+# authors within days never reaches a pull request. Merge each once CI is
+# green; close one that needs more than its own tests, and Dependabot leaves
+# that version be ([decision 190](../docs/decisions/190.md)).
+#
+# A vulnerable version comes sooner, from Dependabot's security updates,
+# which the repository's settings turn on, without the wait.
+#
+# Every lock file of the repository has its entry here: Cargo.lock,
+# package-lock.json, Package.resolved and requirements*.txt
+# (.github/dependencies/check_dependencies.py, in the Workflow audit).
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ["*"]
     commit-message:
       prefix: "Actions"
+
+  # The Installer's backend, and the signer Cartouche for Mac ships.
+  - package-ecosystem: cargo
+    directory: /installer/src-tauri
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      installer-crates:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "Installer"
+  - package-ecosystem: cargo
+    directory: /builder/mac/signer
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      signer-crates:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "Signer"
+
+  # The Installer's window, and the documentation at docs.cartouche.cloud.
+  - package-ecosystem: npm
+    directory: /installer
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      installer-packages:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "Installer"
+  - package-ecosystem: npm
+    directory: /docs-site
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      docs-packages:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "Documentation"
+
+  # SwiftNIO and its SSH, for Cartouche for Mac and for the storage tests.
+  - package-ecosystem: swift
+    directory: /builder/mac
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      mac-packages:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "Cartouche for Mac"
+  - package-ecosystem: swift
+    directory: /launcher/StorageTests
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      storage-test-packages:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "Storage tests"
+
+  # dmgbuild, which makes Cartouche for Mac's disk image, and the FTP server
+  # of the storage tests, each pinned with its hashes.
+  - package-ecosystem: pip
+    directory: /builder/mac/Resources/dmg
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      dmg-packages:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "Cartouche for Mac"
+  - package-ecosystem: pip
+    directory: /launcher/StorageTests
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      storage-test-servers:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "Storage tests"

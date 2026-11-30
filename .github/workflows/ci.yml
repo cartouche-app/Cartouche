@@ -105,8 +105,19 @@ jobs:
       # shellcheck (.github/actionlint.yaml).
       - name: actionlint
         run: PATH="$PWD/.venv/bin:$PATH" .venv/bin/actionlint
-      - name: main requires only checks that every pull request reports
-        run: .venv/bin/python .github/rulesets/check_rulesets.py
+      # main requires only checks that every pull request reports, and every
+      # tag a workflow publishes a release under can be neither moved nor
+      # deleted (.github/rulesets/README.md).
+      - name: The rulesets match the workflows
+        run: |
+          .venv/bin/python .github/rulesets/check_rulesets.py
+          .venv/bin/python -m unittest discover -s .github/rulesets -v
+      # Dependabot watches every lock file, and no npm install of a workflow
+      # runs a package's install script (.github/dependencies/README.md).
+      - name: Every package is watched, and installed without its scripts
+        run: |
+          .venv/bin/python .github/dependencies/check_dependencies.py
+          .venv/bin/python -m unittest discover -s .github/dependencies -v
       - name: The branches the Branches workflow deletes
         run: .venv/bin/python -m unittest discover -s .github/branches -v
       # The pass runs on main only: here, that it calls every workflow that

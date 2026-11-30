@@ -68,9 +68,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The packages of package-lock.json, as they are, without their install
+      # scripts, as for the documentation: Vite, its Rolldown and Tauri's
+      # command bring their binaries as packages of their own, and the one
+      # package with a script, fsevents, is the watcher of Vite's server,
+      # which a build does not start.
       - name: Install the window's packages
         working-directory: installer
-        run: npm ci --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
       # As iloader's own build does: Strawberry Perl and make, and the
       # compiler's environment, for the C parts of its cryptography.
       - name: Install Perl and make
