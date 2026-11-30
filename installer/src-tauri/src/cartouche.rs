@@ -208,12 +208,57 @@ pub struct IpaApp {
     pub own_certificate: bool,
 }
 
-/// The app in the IPA at `path`, from its Payload/<name>.app/Info.plist.
-pub fn ipa_app(path: &Path) -> Result<IpaApp, AppError> {
+/// The IPA at `path`, open, once `check_entries` took it.
+fn open_ipa(path: &Path) -> Result<zip::ZipArchive<std::fs::File>, AppError> {
     let file = std::fs::File::open(path)
         .map_err(|e| AppError::Filesystem("Failed to open the IPA".into(), e.to_string()))?;
     let mut archive = zip::ZipArchive::new(file)
         .map_err(|e| AppError::NotCartouche(format!("The file is not an IPA: {e}")))?;
+    check_entries(&mut archive)?;
+    Ok(archive)
+}
+
+/// Refuses an IPA that holds anything but files and folders, stored or
+/// deflated, as Cartouche's IPA does (app/scripts/package.sh zips it without
+/// links), before anything unpacks it (decision 193). isideload and imported
+/// signing unpack it with zip 8, which makes a symbolic link without looking
+/// where it leads: through one, its extraction writes outside its folder
+/// (GHSA-hjqx-j4rw-g7xv) or takes memory without bound (GHSA-q7v9-x93c-xqv3),
+/// and the signing after it writes the certificate over a file of the
+/// player's. zip 9 mends the first two, and isideload takes zip 8. The
+/// crate's other decoders, off in this build, stay out of reach whatever
+/// another crate turns on.
+pub(crate) fn check_entries<R: std::io::Read + std::io::Seek>(
+    archive: &mut zip::ZipArchive<R>,
+) -> Result<(), AppError> {
+    for index in 0..archive.len() {
+        let entry = archive
+            .by_index_raw(index)
+            .map_err(|e| AppError::NotCartouche(format!("The IPA does not read: {e}")))?;
+        let refused = if entry.is_symlink() {
+            "This IPA holds a symbolic link, which Cartouche's never does"
+        } else if !matches!(
+            entry.compression(),
+            zip::CompressionMethod::Stored | zip::CompressionMethod::Deflated
+        ) {
+            "This IPA uses a compression Cartouche's never uses"
+        } else {
+            continue;
+        };
+        warn!("Refused the IPA for its entry {:?}", entry.name());
+        return Err(AppError::NotCartouche(refused.into()));
+    }
+    Ok(())
+}
+
+/// `check_entries` on the IPA at `path`, right before something unpacks it.
+pub(crate) fn check_ipa(path: &Path) -> Result<(), AppError> {
+    open_ipa(path).map(drop)
+}
+
+/// The app in the IPA at `path`, from its Payload/<name>.app/Info.plist.
+pub fn ipa_app(path: &Path) -> Result<IpaApp, AppError> {
+    let mut archive = open_ipa(path)?;
     let name = archive
         .file_names()
         .find(|name| {
@@ -669,5 +714,84 @@ mod tests {
             assert!(!ipa_app(&ipa(name, imported)).unwrap().own_certificate, "{name}");
         }
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Cartouche's Info.plist, deflated, and its PkgInfo, stored, then what
+    /// `add` writes.
+    fn ipa_with(add: impl FnOnce(&mut zip::ZipWriter<std::io::Cursor<Vec<u8>>>)) -> Vec<u8> {
+        use std::io::Write;
+        let options = zip::write::SimpleFileOptions::default();
+        let mut writer = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        writer.add_directory("Payload/LiveContainer.app/", options).unwrap();
+        writer.start_file("Payload/LiveContainer.app/Info.plist", options).unwrap();
+        writer.write_all(b"<plist version=\"1.0\"><dict/></plist>").unwrap();
+        writer
+            .start_file(
+                "Payload/LiveContainer.app/PkgInfo",
+                options.compression_method(zip::CompressionMethod::Stored),
+            )
+            .unwrap();
+        writer.write_all(b"APPL????").unwrap();
+        add(&mut writer);
+        writer.finish().unwrap().into_inner()
+    }
+
+    fn checked(bytes: Vec<u8>) -> Result<(), AppError> {
+        check_entries(&mut zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap())
+    }
+
+    #[test]
+    fn takes_an_ipa_of_files_and_folders_stored_or_deflated() {
+        checked(ipa_with(|_| {})).unwrap();
+    }
+
+    #[test]
+    fn refuses_an_ipa_that_holds_a_symbolic_link() {
+        // Even one that stays in the app: zip 8 reads a link's text only as
+        // a later entry goes through it, and one to the root of the disk
+        // with one whose text stays in the folder put a file outside it
+        // (decision 193).
+        let bytes = ipa_with(|writer| {
+            writer
+                .add_symlink("Payload/LiveContainer.app/Current", "Info.plist", zip::write::SimpleFileOptions::default())
+                .unwrap();
+        });
+        let Err(AppError::NotCartouche(message)) = checked(bytes) else { panic!("took a link") };
+        assert_eq!(message, "This IPA holds a symbolic link, which Cartouche's never does");
+        // The window shows a step's error on one line of about 70 characters.
+        assert!(message.chars().count() <= 70, "longer than the window's line: {message}");
+    }
+
+    #[test]
+    fn refuses_an_ipa_compressed_otherwise() {
+        use std::io::Write;
+        // Shrink, Implode, Deflate64, bzip2, LZMA and Zstandard: off in this
+        // build, whose zip unpacks only what is stored or deflated.
+        for method in [1u16, 6, 9, 12, 14, 93] {
+            let mut bytes = ipa_with(|writer| {
+                let stored = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+                writer.start_file("Payload/LiveContainer.app/Assets.car", stored).unwrap();
+                writer.write_all(b"packed otherwise").unwrap();
+            });
+            // The entry's method, in its local header and in the central
+            // directory's.
+            let name: &[u8] = b"Payload/LiveContainer.app/Assets.car";
+            let mut patched = 0;
+            for at in 0..bytes.len() - 46 {
+                let (name_at, length_at, method_at) = match &bytes[at..at + 4] {
+                    b"PK\x03\x04" => (at + 30, at + 26, at + 8),
+                    b"PK\x01\x02" => (at + 46, at + 28, at + 10),
+                    _ => continue,
+                };
+                let length = u16::from_le_bytes([bytes[length_at], bytes[length_at + 1]]) as usize;
+                if bytes.get(name_at..name_at + length) == Some(name) {
+                    bytes[method_at..method_at + 2].copy_from_slice(&method.to_le_bytes());
+                    patched += 1;
+                }
+            }
+            assert_eq!(patched, 2, "method {method}");
+            let Err(AppError::NotCartouche(message)) = checked(bytes) else { panic!("took method {method}") };
+            assert_eq!(message, "This IPA uses a compression Cartouche's never uses");
+        }
     }
 }

@@ -521,6 +521,31 @@ fn installs_an_ipa_file_with_the_players_own_certificate_and_keeps_the_file() {
 }
 
 #[test]
+fn refuses_an_ipa_that_holds_a_symbolic_link_with_the_players_own_certificate() {
+    let h = Harness::new();
+    h.select_device().unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    let files = h.own_signing().write(&h.dir);
+    let checked = h.check_profile(&files).expect("checked");
+    let version = h.new_version();
+    let (linked, notes) = h.ipa_with_a_link(&version);
+
+    // Picked: refused as the file is picked.
+    let ipa = h.write_ipa("Cartouche", &linked);
+    let error = h.install_checked(&files, &checked, Some(&ipa)).expect_err("installed a file with a link");
+    assert_eq!(error_type(&error), "not_cartouche");
+    assert_eq!(last_failure(&h).0, "download");
+    // Downloaded: refused before it is unpacked to be signed (decision 193).
+    h.github.publish(&version, linked);
+    let error = h.install_checked(&files, &checked, None).expect_err("installed a download with a link");
+    assert_eq!(error_type(&error), "not_cartouche");
+    assert_eq!(error["message"], "This IPA holds a symbolic link, which Cartouche's never does");
+    assert_eq!(last_failure(&h).0, "install");
+    assert_eq!(std::fs::read_to_string(&notes).unwrap(), "the player's notes");
+    assert!(h.iphone.state().apps.is_empty());
+    assert_eq!(leftovers(&version), Vec::<PathBuf>::new());
+}
+
+#[test]
 fn installs_the_ipa_a_signing_app_signs_on_the_iphone_too() {
     let h = Harness::new();
     h.select_device().unwrap_or_else(|e| panic!("{e}\n{}", h.report()));

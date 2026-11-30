@@ -411,6 +411,8 @@ impl ImportedSigning {
             std::fs::File::open(ipa).map_err(|_| invalid("Cannot open the Cartouche IPA."))?;
         let mut archive =
             zip::ZipArchive::new(file).map_err(|_| invalid("Invalid Cartouche IPA."))?;
+        // zip 8 unpacks it: only an IPA of files and folders (decision 193).
+        crate::cartouche::check_entries(&mut archive)?;
         archive
             .extract(workspace.path())
             .map_err(|_| invalid("Cannot extract the Cartouche IPA."))?;

@@ -50,6 +50,8 @@ uuid = { version = "1", features = ["v4"] }
 # Cartouche's identifier in an IPA the player picks.
 sha2 = "0.11.0"
 hex = "0.4.3"
+# The zip isideload unpacks IPAs with, so that what the Installer checks in an
+# IPA is what isideload unpacks (decision 193): zip 9 once isideload takes it.
 zip = { version = "8.6.0", default-features = false, features = ["deflate"] }
 # The same local signing and PKCS#12 implementations already used by isideload.
 apple-codesign-quick = "=0.1.0"

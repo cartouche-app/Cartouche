@@ -38,6 +38,12 @@ updates:
       installer-crates:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+    ignore:
+      # The zip isideload unpacks IPAs with, which the Installer reads them
+      # with too, so that what it checks is what isideload unpacks: zip 9
+      # once isideload takes it (decision 193).
+      - dependency-name: zip
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: "Installer"
   - package-ecosystem: cargo

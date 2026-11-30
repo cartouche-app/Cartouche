@@ -12,7 +12,7 @@ The installer keeps the remote pairing it made for each iPhone, under its UDID, 
 
 The window also installs Cartouche from an IPA of Cartouche on the computer, and puts the pairing file in Cartouche again, after the iPhone was erased or its stored pairing deleted. Settings hold the language (English, French, Spanish or German), the anisette server, the account's certificates and App IDs, the logs, and the pairing stored for the selected iPhone.
 
-It installs nothing but Cartouche: an IPA whose bundle identifier is not Cartouche's is refused, and it never downloads anything but Cartouche's own releases.
+It installs nothing but Cartouche: an IPA whose bundle identifier is not Cartouche's is refused, and it never downloads anything but Cartouche's own releases. Before anything unpacks an IPA, picked or downloaded, it refuses one that holds a symbolic link, or a file compressed otherwise than stored or deflated, which Cartouche's never does ([decision 193](../docs/decisions/193.md)).
 
 ## Download and first open
 
