@@ -128,6 +128,10 @@ jobs:
       # (.github/ci-failures/README.md).
       - name: The CI's failures, test by test
         run: .venv/bin/python -m unittest discover -s .github/ci-failures -v
+      # Each decision's file has its number, title, date and reasons, and the
+      # list of docs/decisions/README.md says what they say.
+      - name: The list of decisions
+        run: .venv/bin/python -m unittest discover -s docs/decisions -v
       # The pass runs on main only: here, that it calls every workflow that
       # tests, publishes nothing, and that every release waits for it.
       - name: The full test pass runs every test, and every release waits for it
