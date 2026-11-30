@@ -14,7 +14,7 @@
     {"type": "TXT", "name": "cartouche.cloud", "content": "google-site-verification=XqjDpK7rli3ve3cw0K_-wkQaqiTZ6Ny6jSeT-aKvh28", "why": "Google Search Console verifies the domain for the owner"},
     {"type": "TXT", "name": "_dmarc.cartouche.cloud", "content": "v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s", "why": "Mail that claims to come from cartouche.cloud is refused"},
     {"type": "CAA", "name": "cartouche.cloud", "content": "0 issue \"letsencrypt.org\"", "why": "Let's Encrypt certifies the site for GitHub Pages, and names for Cloudflare"},
-    {"type": "CAA", "name": "cartouche.cloud", "content": "0 issue \"pki.goog\"", "why": "Google Trust Services certifies names for Cloudflare"},
+    {"type": "CAA", "name": "cartouche.cloud", "content": "0 issue \"pki.goog; cansignhttpexchanges=yes\"", "why": "Google Trust Services certifies names for Cloudflare"},
     {"type": "CAA", "name": "cartouche.cloud", "content": "0 issue \"ssl.com\"", "why": "SSL.com certifies names for Cloudflare"}
   ]
 }

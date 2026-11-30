@@ -87,9 +87,9 @@ def quote_txt(text: str) -> str:
     return " ".join(f'"{escaped[i:i + 255]}"' for i in range(0, max(len(escaped), 1), 255))
 
 
-# A CAA record's three parts: its flags, its tag and its value, quoted or not
-# (RFC 8659), as the file, Cloudflare and resolvers write them.
-CAA = re.compile(r'(\d{1,3})\s+([A-Za-z0-9]+)\s+(?:"((?:[^"\\]|\\.)*)"|(\S+))')
+# A CAA record's three parts: its flags, its tag and its value, quoted or,
+# to the end, not (RFC 8659), as the file, Cloudflare and resolvers write them.
+CAA = re.compile(r'(\d{1,3})\s+([A-Za-z0-9]+)\s+(?:"((?:[^"\\]|\\.)*)"|(\S.*))')
 # The tags a CAA record of the file may have: which authorities may certify
 # the zone's names, or its wildcard names, and where they report a refusal.
 CAA_TAGS = ("issue", "issuewild", "iodef")

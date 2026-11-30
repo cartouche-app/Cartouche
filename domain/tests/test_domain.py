@@ -43,6 +43,18 @@ GITHUB_PAGES_HOST = "cartouche-app.github.io"
 
 TOKEN = "a-token-of-the-tests"
 
+# The CAA records Cloudflare adds for its authorities once a zone has one,
+# as it writes them (developers.cloudflare.com, "Certificate authorities").
+# Its name servers answer its own record for one of them in place of the
+# zone's.
+CLOUDFLARE_CAA = {
+    "letsencrypt.org": "letsencrypt.org",
+    "pki.goog": "pki.goog; cansignhttpexchanges=yes",
+    "ssl.com": "ssl.com",
+    "digicert.com": "digicert.com; cansignhttpexchanges=yes",
+    "comodoca.com": "comodoca.com",
+}
+
 
 class FakeCloudflare:
     """Cloudflare's API as the script calls it, for one zone and its records,
@@ -172,6 +184,9 @@ class FakeCloudflare:
                 data = data if quoted else sync.unquote_txt(data)
             elif kind in ("CNAME", "MX"):
                 data += "."
+            elif kind == "CAA":
+                flags, tag, value = sync.caa(data)
+                data = sync.caa_content(flags, tag, CLOUDFLARE_CAA.get(value.split(";")[0].strip(), value))
             if kind == "MX":
                 data = f"{record['priority']} {data}"
             answers.append({"name": name + ".", "type": number, "TTL": 300, "data": data})
@@ -266,7 +281,11 @@ class TheRecords(unittest.TestCase):
         # (developers.cloudflare.com, "Certificate authorities").
         self.assertEqual({r.name for r in self.records if r.type == "CAA"}, {"cartouche.cloud"})
         parts = [sync.caa(r.content) for r in self.records if r.type == "CAA"]
-        self.assertEqual({value for _, tag, value in parts if tag == "issue"}, {"letsencrypt.org", "pki.goog", "ssl.com"})
+        self.assertEqual({value.split(";")[0] for _, tag, value in parts if tag == "issue"}, {"letsencrypt.org", "pki.goog", "ssl.com"})
+        # Each as Cloudflare writes its own, which its name servers answer in
+        # place of the file's: else resolvers never answer the file's.
+        for _, _, value in parts:
+            self.assertEqual(value, CLOUDFLARE_CAA[value.split(";")[0]])
         # No issuewild: the issue records hold for wildcard names too, and
         # Cloudflare's certificate covers *.cartouche.cloud.
         self.assertEqual([(flags, tag) for flags, tag, _ in parts if (flags, tag) != (0, "issue")], [])
@@ -354,7 +373,7 @@ class TheScript(unittest.TestCase):
         status, out = self.sync()
         self.assertEqual(status, 0, out)
         posts = [post for post in self.cloudflare.batches[0]["posts"] if post["type"] == "CAA"]
-        self.assertEqual(sorted(post["data"]["value"] for post in posts), ["letsencrypt.org", "pki.goog", "ssl.com"])
+        self.assertEqual(sorted(post["data"]["value"] for post in posts), ["letsencrypt.org", "pki.goog; cansignhttpexchanges=yes", "ssl.com"])
         for post in posts:
             self.assertNotIn("content", post)
             self.assertEqual((post["data"]["flags"], post["data"]["tag"]), (0, "issue"))
