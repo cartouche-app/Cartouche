@@ -252,7 +252,7 @@ enum LayoutCheck {
         // DIAGNOSIS (temporary): each way the sheet takes the toolbar
         // (ConsoleLink.useSheetVariant), opened three times.
         say("    · the toolbar: \(window.frame.height - window.contentLayoutRect.height) points")
-        for variant in 0...5 {
+        for variant in [0, 6, 7, 8, 9, 10] {
             ConsoleLink.useSheetVariant(variant)
             for index in 0..<3 {
                 NSApp.appearance = NSAppearance(named: index % 2 == 0 ? .aqua : .darkAqua)
@@ -266,7 +266,7 @@ enum LayoutCheck {
                 try? await Task.sleep(for: .seconds(1))
             }
         }
-        ConsoleLink.useSheetVariant(1)
+        ConsoleLink.useSheetVariant(8)
         NSApp.appearance = nil
         var failures = 0
         var consoles: [(mode: String, picture: CGImage, sheet: String)] = []

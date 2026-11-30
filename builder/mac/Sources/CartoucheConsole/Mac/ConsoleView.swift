@@ -708,29 +708,29 @@ private struct SheetTop: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         switch variant {
-        case 1:
+        case 6:
+            content
+                .safeAreaPadding(.top, 52)
+                .ignoresSafeArea(.container, edges: .top)
+        case 7:
+            content
+                .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 52) }
+                .ignoresSafeArea(.container, edges: .top)
+        case 8:
             GeometryReader { frame in
                 content
+                    .safeAreaPadding(.top, frame.safeAreaInsets.top)
                     .ignoresSafeArea(.container, edges: .top)
-                    .contentMargins(.top, frame.safeAreaInsets.top, for: .automatic)
                     .onAppear { CartoucheMacConsoleView.measuredTop = frame.safeAreaInsets.top }
             }
-        case 2:
+        case 9:
             content
+                .contentMargins(.top, 52, for: .scrollContent)
                 .ignoresSafeArea(.container, edges: .top)
-                .contentMargins(.top, 52, for: .automatic)
-        case 3:
+        case 10:
             content
-                .ignoresSafeArea(.container, edges: .top)
-                .safeAreaPadding(.top, 52)
-        case 4:
-            content
-                .ignoresSafeArea(.container, edges: .top)
-                .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 52) }
-        case 5:
-            content
-                .ignoresSafeArea(.container, edges: .top)
                 .padding(.top, 52)
+                .ignoresSafeArea(.container, edges: .top)
         default:
             content
         }
