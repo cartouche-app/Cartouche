@@ -264,7 +264,13 @@ enum LayoutCheck {
             let chosenBefore = chosenPage(window)
             model.show(.console)
             try? await Task.sleep(for: .seconds(2.5))
-            if let console = await picture(of: window) { consoles.append((mode, console, sheetList(window))) }
+            if let console = await picture(of: window) {
+                consoles.append((mode, console, sheetList(window)))
+                // Its first opening, with the screenshots, whatever the
+                // checks say: the console at the window's widest, which a
+                // pull request changing it shows before and after.
+                if consoles.count == 1 { keep(console, "console") }
+            }
             model.show(.builder)
             try? await Task.sleep(for: .seconds(2))
             let after = await picture(of: window)
