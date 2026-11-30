@@ -426,15 +426,15 @@ jobs:
           PY
           done
       # dmgbuild and the two packages it needs, at the versions and hashes
-      # of builder/mac/Resources/dmg/requirements.txt, on a Python 3.10 or
-      # later, which they need. pip tries again for about four minutes, not
+      # of builder/mac/Resources/dmg/requirements.txt, on a Python 3.11 or
+      # later, which dmgbuild 2 needs. pip tries again for about four minutes, not
       # eight seconds: the Mac once found no address for
       # files.pythonhosted.org for longer (15 November, job 132823110791).
       - name: Make the disk image
         run: |
           python=""
-          for candidate in python3 python3.14 python3.13 python3.12 python3.11 python3.10; do
-            if command -v "$candidate" >/dev/null && "$candidate" -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
+          for candidate in python3 python3.14 python3.13 python3.12 python3.11; do
+            if command -v "$candidate" >/dev/null && "$candidate" -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then
               python=$candidate
               break
             fi
