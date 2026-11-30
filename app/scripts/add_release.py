@@ -25,6 +25,16 @@ the player that address when it says the version is out
 (launcher/Sources/CartoucheUpdates.swift). SideStore and the Cartouche
 Installer read neither.
 
+With --signatures, the folder where the Release workflow's signing job left
+each IPA's signature as <published name>.sig (app/scripts/update_signing.py,
+docs/update-signing.md), each entry also carries the signature of its IPA,
+checked here with the key the repository gives: "signature" for the IPA it
+downloads, "ownCertificateSignature" for the one for the player's own
+certificate. Cartouche, Cartouche for Mac and the Installer check it before
+they take the IPA. Each IPA's address then ends with the name its signature
+signs, Cartouche-<version>.ipa, Cartouche-<version>-Own-Certificate.ipa or
+Cartouche-<version>-SideStore.ipa, which they rebuild from the version.
+
 With --sidestore-ipa and --sidestore-url, the version also goes to the source
 a player adds to their own SideStore (app/sidestore-player-source.json,
 CARTOUCHE_PLAYER_SIDESTORE_SOURCE_URL), with the IPA for the player's
@@ -35,6 +45,7 @@ that source. Each source names its own IPA, never the other's.
 usage: add_release.py --ipa Cartouche.ipa --url URL --notes FILE [--version X.Y.Z]
                       [--own-certificate-ipa FILE --own-certificate-url URL]
                       [--sidestore-ipa FILE --sidestore-url URL [--player-source FILE]]
+                      [--signatures DIR [--signing-settings FILE]]
                       [--date 2026-11-07T08:00:00Z] [--source FILE] [--config FILE]
 """
 
@@ -49,6 +60,9 @@ import sys
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
+from urllib.parse import urlsplit
+
+import update_signing
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)")
@@ -81,6 +95,11 @@ BUILT_IN_GROUP = "group.com.SideStore.SideStore"
 
 class ReleaseError(Exception):
     pass
+
+
+# The folder of the signatures the signing job left, and the public key that
+# checks them.
+Signatures = tuple[Path, bytes]
 
 
 def parse_version(version: str) -> tuple[int, int, int]:
@@ -173,6 +192,26 @@ def check_sidestore_ipa(ipa: Path, bundle_id: str, version: str, source_url: str
                            f"not from the source for SideStore {source_url!r}")
 
 
+def published_name(url: str) -> str:
+    """The name of the file at URL, its last part."""
+    return PurePosixPath(urlsplit(url).path).name
+
+
+def signed(entry: dict, key: str, url: str, expected: str, sha: str, signatures: Signatures | None) -> None:
+    """ENTRY with the signature of the IPA at URL under KEY, when SIGNATURES
+    are given: the one the signing job left for EXPECTED, the name the
+    checkers rebuild from the version, which URL must end with."""
+    if signatures is None:
+        return
+    folder, public = signatures
+    if published_name(url) != expected:
+        raise ReleaseError(f"{url} is not published as {expected}, the name its signature signs")
+    try:
+        entry[key] = update_signing.signature_of(folder, expected, sha, public)
+    except update_signing.SigningError as exc:
+        raise ReleaseError(str(exc)) from None
+
+
 def with_version(source: dict, entry: dict, bundle_id: str) -> dict:
     """SOURCE with ENTRY first among Cartouche's versions, once it is
     higher than each of them."""
@@ -195,7 +234,8 @@ def with_version(source: dict, entry: dict, bundle_id: str) -> dict:
 
 
 def add_sidestore_release(source: dict, *, ipa: Path, url: str, notes: str, date: str,
-                          bundle_id: str, version: str, source_url: str) -> dict:
+                          bundle_id: str, version: str, source_url: str,
+                          signatures: Signatures | None = None) -> dict:
     """The source for the player's SideStore with this release first, its
     IPA for the player's SideStore for an IPA."""
     if not url.startswith("https://"):
@@ -211,6 +251,7 @@ def add_sidestore_release(source: dict, *, ipa: Path, url: str, notes: str, date
         "size": ipa.stat().st_size,
         "sha256": sha256(ipa),
     }
+    signed(entry, "signature", url, f"Cartouche-{version}-SideStore.ipa", entry["sha256"], signatures)
     if info.get("MinimumOSVersion"):
         entry["minOSVersion"] = info["MinimumOSVersion"]
     return with_version(source, entry, bundle_id)
@@ -218,7 +259,7 @@ def add_sidestore_release(source: dict, *, ipa: Path, url: str, notes: str, date
 
 def add_release(source: dict, *, ipa: Path, url: str, notes: str, date: str,
                 bundle_id: str, version: str, own_certificate_ipa: Path | None = None,
-                own_certificate_url: str | None = None) -> dict:
+                own_certificate_url: str | None = None, signatures: Signatures | None = None) -> dict:
     """The source with this release first among Cartouche's versions."""
     if not url.startswith("https://"):
         raise ReleaseError(f"the download address must be https: {url!r}")
@@ -245,12 +286,15 @@ def add_release(source: dict, *, ipa: Path, url: str, notes: str, date: str,
         "size": ipa.stat().st_size,
         "sha256": sha256(ipa),
     }
+    signed(entry, "signature", url, f"Cartouche-{version}.ipa", entry["sha256"], signatures)
     if info.get("MinimumOSVersion"):
         entry["minOSVersion"] = info["MinimumOSVersion"]
     if own_certificate_ipa is not None:
         entry["ownCertificateDownloadURL"] = own_certificate_url
         entry["ownCertificateSize"] = own_certificate_ipa.stat().st_size
         entry["ownCertificateSHA256"] = sha256(own_certificate_ipa)
+        signed(entry, "ownCertificateSignature", own_certificate_url, f"Cartouche-{version}-Own-Certificate.ipa",
+               entry["ownCertificateSHA256"], signatures)
     return with_version(source, entry, bundle_id)
 
 
@@ -271,6 +315,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--date", default=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
     parser.add_argument("--source", type=Path, default=ROOT / "app" / "sidestore-source.json")
     parser.add_argument("--config", type=Path, default=ROOT / "app" / "config.env")
+    parser.add_argument("--signatures", type=Path,
+                        help="the folder of each IPA's <published name>.sig, from the Release workflow's signing job")
+    parser.add_argument("--signing-settings", type=Path, default=update_signing.SETTINGS,
+                        help="the public key that checks them")
     args = parser.parse_args(argv)
 
     settings = read_config(args.config)
@@ -278,6 +326,12 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if (args.sidestore_ipa is None) != (args.sidestore_url is None):
             raise ReleaseError("the IPA for the player's SideStore needs both its file and its address")
+        signatures = None
+        if args.signatures is not None:
+            try:
+                signatures = (args.signatures, update_signing.public_key(update_signing.read_settings(args.signing_settings)))
+            except update_signing.SigningError as exc:
+                raise ReleaseError(str(exc)) from None
         version = args.version or settings["CARTOUCHE_VERSION"]
         source = json.loads(args.source.read_text(encoding="utf-8"))
         add_release(
@@ -290,6 +344,7 @@ def main(argv: list[str] | None = None) -> int:
             version=version,
             own_certificate_ipa=args.own_certificate_ipa,
             own_certificate_url=args.own_certificate_url,
+            signatures=signatures,
         )
         if args.sidestore_ipa is not None:
             player_source = json.loads(args.player_source.read_text(encoding="utf-8"))
@@ -302,8 +357,9 @@ def main(argv: list[str] | None = None) -> int:
                 bundle_id=settings["CARTOUCHE_BUNDLE_ID"],
                 version=version,
                 source_url=settings["CARTOUCHE_PLAYER_SIDESTORE_SOURCE_URL"],
+                signatures=signatures,
             )
-    except (ReleaseError, KeyError, zipfile.BadZipFile) as exc:
+    except (ReleaseError, KeyError, OSError, zipfile.BadZipFile) as exc:
         print(f"add_release: {exc}", file=sys.stderr)
         return 1
     # Both sources once both are made: never one without the other.

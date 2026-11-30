@@ -4,9 +4,13 @@ the source its built-in SideStore reads (app/sidestore-source.json).
 Run from the repository root: python3 -m unittest discover -s app/tests -v
 """
 
+import base64
+import contextlib
 import hashlib
+import io
 import json
 import plistlib
+import shutil
 import sys
 import tempfile
 import unittest
@@ -19,6 +23,7 @@ sys.path.insert(0, str(ROOT / "app" / "scripts"))
 import add_release  # noqa: E402
 import own_certificate_ipa  # noqa: E402
 import sidestore_ipa  # noqa: E402
+import update_signing  # noqa: E402
 
 BUNDLE_ID = "io.github.clabeuhtegrite.cartouche"
 URL = "https://github.com/clabeuhtegrite/Cartouche/releases/download/v{0}/Cartouche-{0}.ipa"
@@ -352,3 +357,104 @@ class SideStoreEntryTest(ReleaseFiles, unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+TEST_SEED = bytes.fromhex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60")
+OTHER_SEED = bytes.fromhex("4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb")
+
+
+@unittest.skipUnless(shutil.which("openssl"), "openssl is not installed")
+class SignedEntryTest(ReleaseFiles, unittest.TestCase):
+    """Each IPA's signature, which the Release workflow's signing job left
+    as <published name>.sig, in the entry beside its SHA-256
+    (app/scripts/update_signing.py, docs/update-signing.md)."""
+
+    OWN_URL = OwnCertificateEntryTest.OWN_URL
+    SIDESTORE_URL = SideStoreEntryTest.SIDESTORE_URL
+    own_ipa = OwnCertificateEntryTest.own_ipa
+    sidestore_ipa = SideStoreEntryTest.sidestore_ipa
+    add_sidestore = SideStoreEntryTest.add_sidestore
+
+    def setUp(self):
+        super().setUp()
+        self.folder = Path(self.directory.name) / "signatures"
+        self.folder.mkdir()
+        self.key = base64.b64decode(json.loads((ROOT / "app" / "update-signing-vectors.json").read_text())["key"])
+
+    def sign(self, ipa, name, seed=TEST_SEED):
+        message = update_signing.message(name, hashlib.sha256(ipa.read_bytes()).hexdigest())
+        text = base64.b64encode(update_signing.sign(seed, message)).decode()
+        (self.folder / f"{name}.sig").write_text(text + "\n")
+        return text
+
+    def test_every_ipa_carries_its_signature(self):
+        ipa, own, store = self.ipa("0.1.1"), self.own_ipa("0.1.1"), self.sidestore_ipa("0.1.1")
+        signature = self.sign(ipa, "Cartouche-0.1.1.ipa")
+        own_signature = self.sign(own, "Cartouche-0.1.1-Own-Certificate.ipa")
+        store_signature = self.sign(store, "Cartouche-0.1.1-SideStore.ipa")
+        version, = self.add({"apps": []}, ipa, "0.1.1", own_certificate_ipa=own,
+                            own_certificate_url=self.OWN_URL.format("0.1.1"),
+                            signatures=(self.folder, self.key))["apps"][0]["versions"]
+        self.assertEqual(version["signature"], signature)
+        self.assertEqual(version["ownCertificateSignature"], own_signature)
+        player, = self.add_sidestore({"apps": []}, store, "0.1.1",
+                                     signatures=(self.folder, self.key))["apps"][0]["versions"]
+        self.assertEqual(player["signature"], store_signature)
+        self.assertNotIn("ownCertificateSignature", player)
+
+    def test_without_signatures_an_entry_has_none(self):
+        version, = self.add({"apps": []}, self.ipa("0.1.1"), "0.1.1")["apps"][0]["versions"]
+        self.assertNotIn("signature", version)
+
+    def test_only_the_signature_of_this_very_ipa_by_the_repositorys_key(self):
+        ipa = self.ipa("0.1.1")
+        cases = {
+            "no signature": lambda: None,
+            "another key's": lambda: self.sign(ipa, "Cartouche-0.1.1.ipa", OTHER_SEED),
+            "another version's": lambda: (self.folder / "Cartouche-0.1.1.ipa.sig").write_text(
+                self.sign(ipa, "Cartouche-0.1.0.ipa")),
+            "another file's": lambda: self.sign(self.ipa("0.1.1"), "Cartouche-0.1.1.ipa") and ipa.write_bytes(
+                ipa.read_bytes() + b"\0"),
+        }
+        for what, prepare in cases.items():
+            with self.subTest(what):
+                for old in self.folder.glob("*.sig"):
+                    old.unlink()
+                prepare()
+                with self.assertRaises(add_release.ReleaseError):
+                    self.add({"apps": []}, ipa, "0.1.1", signatures=(self.folder, self.key))
+
+    def test_an_ipa_published_under_another_name_than_its_signature_signs(self):
+        ipa = self.ipa("0.1.1")
+        self.sign(ipa, "Cartouche-0.1.1.ipa")
+        url = "https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.1.1/Cartouche.ipa"
+        with self.assertRaisesRegex(add_release.ReleaseError, "the name its signature signs"):
+            self.add({"apps": []}, ipa, "0.1.1", url=url, signatures=(self.folder, self.key))
+
+    def test_the_command_signs_both_sources(self):
+        directory = Path(self.directory.name)
+        source, player = directory / "signed-source.json", directory / "signed-player.json"
+        source.write_text('{"apps": []}', encoding="utf-8")
+        player.write_text('{"apps": []}', encoding="utf-8")
+        config = directory / "signed-config.env"
+        config.write_text(f"CARTOUCHE_BUNDLE_ID={BUNDLE_ID}\nCARTOUCHE_VERSION=0.1.1\n"
+                          f"CARTOUCHE_PLAYER_SIDESTORE_SOURCE_URL={PLAYER_SOURCE_URL}\n", encoding="utf-8")
+        settings = directory / "update-signing.env"
+        settings.write_text("CARTOUCHE_UPDATE_KEY=" + base64.b64encode(self.key).decode() + "\n")
+        notes = directory / "signed-notes.md"
+        notes.write_text("Fixes.\n", encoding="utf-8")
+        ipa, store = self.ipa("0.1.1"), self.sidestore_ipa("0.1.1")
+        self.sign(ipa, "Cartouche-0.1.1.ipa")
+        command = ["--ipa", str(ipa), "--url", URL.format("0.1.1"), "--notes", str(notes),
+                   "--sidestore-ipa", str(store), "--sidestore-url", self.SIDESTORE_URL.format("0.1.1"),
+                   "--source", str(source), "--player-source", str(player), "--config", str(config),
+                   "--signatures", str(self.folder), "--signing-settings", str(settings)]
+        # The IPA for the player's SideStore has no signature yet: neither source changes.
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(add_release.main(command), 1)
+        self.assertEqual(json.loads(source.read_text(encoding="utf-8")), {"apps": []})
+        self.sign(store, "Cartouche-0.1.1-SideStore.ipa")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(add_release.main(command), 0)
+        self.assertIn("signature", json.loads(source.read_text(encoding="utf-8"))["apps"][0]["versions"][0])
+        self.assertIn("signature", json.loads(player.read_text(encoding="utf-8"))["apps"][0]["versions"][0])

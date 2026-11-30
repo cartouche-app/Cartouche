@@ -32,13 +32,15 @@ while [ $# -gt 0 ]; do
     --source-url) SOURCE_URL="$2" ;; # the source of Cartouche's updates, from app/config.env
     --covers-url) COVERS_URL="$2" ;; # the covers it reads every day, from app/config.env
     --telemetry-url) TELEMETRY_URL="$2" ;; # the telemetry server, from app/config.env; may be empty
+    --update-key) UPDATE_KEY="$2" ;; # the public key that signs its releases, from app/update-signing.env
+    --update-signatures) UPDATE_SIGNATURES="$2" ;; # accept or require, from app/update-signing.env
     --commit) COMMIT="$2" ;;         # the commit it is built from
     --out) OUT_IPA="$2" ;;
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
   shift 2
 done
-: "${ARCHIVE:?} ${SIDESTORE_IPA:?} ${DYLIBIFY:?} ${RESOURCES:?} ${CATALOG:?} ${RELEASES:?} ${BUNDLE_ID:?} ${NAME:?} ${URL_SCHEME:?} ${VERSION:?} ${SOURCE_URL:?} ${COVERS_URL:?} ${COMMIT:?} ${OUT_IPA:?}"
+: "${ARCHIVE:?} ${SIDESTORE_IPA:?} ${DYLIBIFY:?} ${RESOURCES:?} ${CATALOG:?} ${RELEASES:?} ${BUNDLE_ID:?} ${NAME:?} ${URL_SCHEME:?} ${VERSION:?} ${SOURCE_URL:?} ${COVERS_URL:?} ${UPDATE_KEY:?} ${UPDATE_SIGNATURES:?} ${COMMIT:?} ${OUT_IPA:?}"
 # LiveContainer+SideStore's: iloader gives it, with the team identifier, to
 # any app that carries a com.SideStore.SideStore framework.
 APP_GROUP="group.com.SideStore.SideStore"
@@ -47,6 +49,8 @@ APP_GROUP="group.com.SideStore.SideStore"
 [[ "$COVERS_URL" =~ ^https://[^[:space:]]+$ ]] || { echo "the covers URL must be an https address: $COVERS_URL" >&2; exit 2; }
 TELEMETRY_URL="${TELEMETRY_URL:-}"
 [[ -z "$TELEMETRY_URL" || "$TELEMETRY_URL" =~ ^https://[^[:space:]]+$ ]] || { echo "the telemetry URL must be an https address: $TELEMETRY_URL" >&2; exit 2; }
+[[ "$UPDATE_KEY" =~ ^[A-Za-z0-9+/]{43}=$ ]] || { echo "the update key must be 32 bytes in base64: $UPDATE_KEY" >&2; exit 2; }
+[[ "$UPDATE_SIGNATURES" =~ ^(accept|require)$ ]] || { echo "update signatures must be accept or require: $UPDATE_SIGNATURES" >&2; exit 2; }
 
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
@@ -156,6 +160,12 @@ $PB -c "Add :CartoucheBundleIdentifier string $BUNDLE_ID" "$APP/Info.plist"
 # offer Cartouche's updates over its console and on the System page
 # (launcher/Sources/CartoucheUpdates.swift).
 $PB -c "Add :CartoucheSourceURL string $SOURCE_URL" "$APP/Info.plist"
+# The public key that signs Cartouche's releases, and whether a release must
+# carry its signature: the launcher checks it before it offers a version and
+# has the built-in SideStore install it (launcher/Sources/CartoucheReleaseSignature.swift,
+# docs/update-signing.md).
+$PB -c "Add :CartoucheUpdateKey string $UPDATE_KEY" "$APP/Info.plist"
+$PB -c "Add :CartoucheUpdateSignatures string $UPDATE_SIGNATURES" "$APP/Info.plist"
 # The covers the launcher reads every day, over those of CartoucheCatalog/
 # (launcher/Sources/CartoucheCoverList.swift).
 $PB -c "Add :CartoucheCoversURL string $COVERS_URL" "$APP/Info.plist"

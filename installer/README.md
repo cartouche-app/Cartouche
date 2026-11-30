@@ -4,7 +4,7 @@ The app that puts Cartouche on an iPhone or an iPad from a Mac or a Windows PC, 
 
 1. finds the iPhone plugged into the computer, and pairs with it the first time (the iPhone asks to trust the computer);
 2. signs in to the player's Apple account, a free one being enough, with the two-factor code when Apple asks for it;
-3. downloads the latest Cartouche from its GitHub release, checks its size and SHA-256 against Cartouche's source ([`app/sidestore-source.json`](../app/sidestore-source.json)), signs and installs it under its own App ID with Increased Memory Limit, writes the signing certificate into its built-in SideStore, and puts the pairing file where Cartouche reads it (`Documents/SideStore/Documents/ALTPairingFile.mobiledevicepairing`).
+3. downloads the latest Cartouche from its GitHub release, checks its size and SHA-256 against Cartouche's source ([`app/sidestore-source.json`](../app/sidestore-source.json)), whose signature of that SHA-256, by the project's key, it checks before it downloads anything ([docs/update-signing.md](../docs/update-signing.md)), signs and installs it under its own App ID with Increased Memory Limit, writes the signing certificate into its built-in SideStore, and puts the pairing file where Cartouche reads it (`Documents/SideStore/Documents/ALTPairingFile.mobiledevicepairing`).
 
 Cartouche then opens on its setup with the pairing file and the certificate in place: the player only signs in to the built-in SideStore ([launcher/README.md](../launcher/README.md#setup)). Installing again over Cartouche keeps its App ID, its games and their saves, and updates it to the latest release.
 
@@ -63,7 +63,7 @@ On Windows, isideload's cryptography needs Strawberry Perl, make, and the Visual
 To publish a version:
 
 1. In a pull request, raise the version in [`src-tauri/tauri.conf.json`](src-tauri/tauri.conf.json), which names the release, in [`src-tauri/Cargo.toml`](src-tauri/Cargo.toml) then `Cargo.lock` (`cargo update -p cartouche-installer`), and in `package.json` and its lockfile (`npm version <version> --no-git-tag-version`), and write the notes of the release in [`RELEASE.md`](RELEASE.md).
-2. Once it is merged, which starts the [Full test pass](../.github/full-pass/README.md), every test of the repository, run **Actions › Installer › Run workflow** on `main` with **Publish** ticked. The workflow builds both and, once the full test pass has passed on that commit, publishes them as the release `installer-v<version>`, never marked as the latest, and publishes the site again, whose buttons and download page then give this version. It stops if that release exists already, or if the pass fails.
+2. Once it is merged, which starts the [Full test pass](../.github/full-pass/README.md), every test of the repository, run **Actions › Installer › Run workflow** on `main` with **Publish** ticked. The workflow builds both and, once the full test pass has passed on that commit, has its job **Sign the installer** sign them with the project's key, which only main reaches, then publishes them with their signatures, as `<name>.sig`, as the release `installer-v<version>`, never marked as the latest, and publishes the site again, whose buttons and download page then give this version. It stops if that release exists already, or if the pass fails.
 
 ## Licence
 

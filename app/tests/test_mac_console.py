@@ -272,7 +272,11 @@ class MacConsoleSources(unittest.TestCase):
         trigger = workflow.split("pull_request:", 1)[1].split("workflow_dispatch:", 1)[0]
         listed = set(re.findall(r'^\s*- "launcher/Sources/([^"*]+)"$', trigger, re.MULTILINE))
         linked = {path.name for path in SHARED.iterdir()}
-        self.assertEqual(sorted(listed - linked - {CATALOG.name}), [], "files the console no longer links")
+        # CartoucheCore's files the app's own code uses, which the console
+        # does not link: the signatures of the releases its updater checks
+        # (BuilderKit/Updater.swift, docs/update-signing.md).
+        core = {"CartoucheReleaseSignature.swift"}
+        self.assertEqual(sorted(listed - linked - core - {CATALOG.name}), [], "files the console no longer links")
         self.assertEqual(sorted(linked - listed), [], "files the console links that the workflow misses")
         self.assertIn(CATALOG.name, listed)
         # A run that changes only them is built again, not taken as built.

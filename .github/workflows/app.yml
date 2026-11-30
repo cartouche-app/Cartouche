@@ -88,8 +88,10 @@ jobs:
           while IFS= read -r FILE; do
             case "$FILE" in
               # What swift test builds and reads (launcher/Package.swift,
-              # launcher/Tests), and the app with it.
-              launcher/Package.swift|launcher/Sources/*|launcher/Tests/*|catalog/covers.json|telemetry/test/app-*.json|.github/workflows/app.yml)
+              # launcher/Tests), and the app with it: the releases'
+              # signatures' key and vectors among them
+              # (docs/update-signing.md).
+              launcher/Package.swift|launcher/Sources/*|launcher/Tests/*|catalog/covers.json|telemetry/test/app-*.json|app/update-signing.env|app/update-signing-vectors.json|.github/workflows/app.yml)
                 BUILD=true; LAUNCHER=true ;;
               # Read by no build: the notes, the release workflow's pull
               # requests, which change only the source, and what the CI,

@@ -40,7 +40,8 @@ final class CartoucheReleaseTests: XCTestCase {
     func testTheNewestVersionWinsWhateverTheOrder() throws {
         let data = try source([version("0.3.0"), version("0.10.0"), version("0.9.2")])
         let newest = try CartoucheRelease.newest(in: data, bundleIdentifier: bundleIdentifier, systemVersion: "26.1")
-        XCTAssertEqual(newest, CartoucheRelease(version: "0.10.0", notes: "Cartouche 0.10.0", size: 36_802_806))
+        XCTAssertEqual(newest, CartoucheRelease(version: "0.10.0", notes: "Cartouche 0.10.0", size: 36_802_806,
+                                                sha256: String(repeating: "0", count: 64)))
     }
 
     func testAVersionForAnotherIOSIsLeftOut() throws {
