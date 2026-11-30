@@ -169,9 +169,10 @@ public enum MacPlayEnvironment {
     /// _device); CHEATS, the folder of the cheats ticked in its sheet
     /// (CartoucheCheats), named here as well as in the env.txt of the
     /// game's folder, which nxnative's launcher reads in its own folder
-    /// alone.
+    /// alone; EVENTS, the file nxnative tells how the game started and
+    /// ended in (CartoucheSessionEvents), named there too.
     public static func make(app: MacGameApp, keepsSaves: Bool, language: String, fullscreen: Bool = false,
-                            documents: URL? = nil, cheats: URL? = nil) -> [String: String] {
+                            documents: URL? = nil, cheats: URL? = nil, events: URL? = nil) -> [String: String] {
         var environment = texts(game: app.name, language: language)
         if keepsSaves {
             environment["DM_SAVE_SYNC"] = "0"
@@ -184,6 +185,9 @@ public enum MacPlayEnvironment {
         }
         if let cheats {
             environment[CartoucheCheatsLine.key] = cheats.path
+        }
+        if let events {
+            environment[CartoucheSessionEvents.key] = events.path
         }
         return environment
     }

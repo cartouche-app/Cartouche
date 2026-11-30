@@ -177,6 +177,10 @@ final class MacPlayTests: XCTestCase {
         XCTAssertEqual(MacPlayEnvironment.make(app: app, keepsSaves: true, language: "en", documents: documents, cheats: cheats)["DM_CHEATS"],
                        cheats.path)
         XCTAssertNil(MacPlayEnvironment.make(app: app, keepsSaves: true, language: "en", documents: documents)["DM_CHEATS"])
+        // The file nxnative tells how the game started and ended in.
+        let events = documents.appendingPathComponent("session-events.jsonl")
+        XCTAssertEqual(MacPlayEnvironment.make(app: app, keepsSaves: true, language: "en", events: events)["DM_EVENTS"], events.path)
+        XCTAssertNil(MacPlayEnvironment.make(app: app, keepsSaves: true, language: "en")["DM_EVENTS"])
     }
 
     /// The iPhone's prompt that waits for more players says the Mac's words,

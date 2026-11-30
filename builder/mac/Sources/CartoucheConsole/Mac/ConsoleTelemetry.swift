@@ -287,6 +287,12 @@ final class CartoucheMacSessions {
         /// on the iPhone: a Mac's reads them, and says nothing of it.
         let bcTextures: String?
         let settings: [String: String]
+        /// The file of the game's session events, in its folder, and when
+        /// its log was created and last written, which tell the session's
+        /// among them (CartoucheSessionEvents), as on the iPhone.
+        var events: URL? = nil
+        var created: Date? = nil
+        var modified: Date? = nil
     }
 
     /// The folder of the games' logs.
@@ -415,7 +421,10 @@ final class CartoucheMacSessions {
                                 nxnativeChanged: build?.commit == nil ? nil : build?.isDirty,
                                 chain: build?.shortChain,
                                 bcTextures: details?.bcTextures,
-                                settings: details?.settings ?? [:]))
+                                settings: details?.settings ?? [:],
+                                events: actions.dataRoot.appendingPathComponent(titleID, isDirectory: true)
+                                    .appendingPathComponent(CartoucheSessionEvents.macFile),
+                                created: created, modified: modified))
             }
         }
         return jobs
@@ -423,12 +432,17 @@ final class CartoucheMacSessions {
 
     /// The measures of the session JOB's log holds; nil when no game ran,
     /// its player having quit on nxnative's settings window. No memory
-    /// limit: macOS sets a game none.
+    /// limit: macOS sets a game none. How it ended, where nxnative told it
+    /// in its session events, else as its log says.
     nonisolated static func measures(of job: Job) -> CartoucheGameMeasures? {
         guard let reader = CartoucheGameLogReader.read(contentsOf: job.url) else { return nil }
         let ending = launcherEnding(of: job.url)
         var measures = reader.measures(seconds: job.seconds, limitMiB: nil)
-        guard ending != nil || (measures.frames ?? 0) > 0 else { return nil }
+        var events: CartoucheSessionEvents.Session?
+        if let url = job.events, let created = job.created, let modified = job.modified {
+            events = CartoucheSessionEvents.session(at: url, created: created, modified: modified)
+        }
+        guard ending != nil || (measures.frames ?? 0) > 0 || events?.started == true || events?.end != nil else { return nil }
         // How the game ended, as the launcher says it, when the game's own
         // lines do not: stopped from outside is no crash, and another exit
         // status before the first frame is a game that did not start.
@@ -444,7 +458,7 @@ final class CartoucheMacSessions {
                 }
             }
         }
-        return measures
+        return measures.told(events)
     }
 
     /// The last line the launcher wrote once its host ended: its exit

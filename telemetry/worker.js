@@ -270,6 +270,11 @@ const session = object(
         // diskFull, nxnative stopped it for lack of room on the disk for
         // its memory kept in files (from reader 6).
         cause: oneOf("gpuLost", "diskFull"),
+        // The exit code of a stop nxnative made itself, and whether
+        // nxnative told this end in its session events, DM_EVENTS, rather
+        // than the log's words (launcher/Sources/CartoucheSessionEvents.swift).
+        exitCode: integer(1, 255),
+        told: flag,
       },
       ["kind"],
     ),

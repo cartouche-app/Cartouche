@@ -137,6 +137,8 @@ export const SESSION = [
   "end.pc",
   "end.lr",
   "end.cause",
+  "end.exitCode",
+  "end.told",
   "process.limitMiB",
   "process.peakMiB",
   "process.lastAvailableMiB",

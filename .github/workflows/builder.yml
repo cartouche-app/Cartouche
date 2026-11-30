@@ -98,6 +98,7 @@ on:
       - "launcher/Sources/CartoucheSFTP.swift"
       - "launcher/Sources/CartoucheSaveSync.swift"
       - "launcher/Sources/CartoucheSavesView.swift"
+      - "launcher/Sources/CartoucheSessionEvents.swift"
       - "launcher/Sources/CartoucheSignInMessage.swift"
       - "launcher/Sources/CartoucheStorage.swift"
       - "launcher/Sources/CartoucheStorageDrive.swift"

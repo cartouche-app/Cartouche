@@ -293,6 +293,16 @@ test("a session nxnative stopped for lack of room on the disk keeps why", () => 
   assert.deepEqual(kept.end, { kind: "unknown", cause: "diskFull" });
 });
 
+test("an end nxnative told in its session events keeps its exit code, and says it was told", () => {
+  assert.deepEqual(clean(sessionReport({ end: { kind: "crash", exitCode: 42, told: true } })).end,
+    { kind: "crash", exitCode: 42, told: true });
+  assert.deepEqual(clean(sessionReport({ end: { kind: "unknown", cause: "diskFull", exitCode: 87, told: true } })).end,
+    { kind: "unknown", cause: "diskFull", exitCode: 87, told: true });
+  // An exit code is a byte, and told a yes or no.
+  assert.deepEqual(clean(sessionReport({ end: { kind: "crash", exitCode: 4096, told: "yes" } })).end, { kind: "crash" });
+  assert.deepEqual(clean(sessionReport({ end: { kind: "crash", exitCode: 0 } })).end, { kind: "crash" });
+});
+
 test("a session's album keeps how many pictures the game saved, and nothing else", () => {
   assert.deepEqual(clean(sessionReport({ album: { saved: 3, failed: 1 } })).album, { saved: 3, failed: 1 });
   assert.deepEqual(clean(sessionReport({ album: { saved: 0, failed: 2 } })).album, { saved: 0, failed: 2 });

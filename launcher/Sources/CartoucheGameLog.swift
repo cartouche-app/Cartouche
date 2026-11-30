@@ -144,6 +144,14 @@ struct CartoucheGameMeasures: Codable, Equatable {
         /// memory it kept in files, once the room on their disk ran out
         /// (exit code 87, CartoucheGameRoom), an end of kind unknown.
         var cause: String?
+        /// The exit code of a stop nxnative made itself, when it told it
+        /// (CartoucheSessionEvents): 42, the game's own svcBreak; 86, its
+        /// memory watchdog; 87, no room left for its memory kept in files.
+        var exitCode: Int?
+        /// nxnative told this end in its session events (DM_EVENTS,
+        /// CartoucheSessionEvents), from its commit 40cb5847 on: no longer
+        /// one read from the log's words, nor a guess. Absent otherwise.
+        var told: Bool?
     }
 
     /// The last frame a 300-frame summary counted: an [nvn] line's, or,
