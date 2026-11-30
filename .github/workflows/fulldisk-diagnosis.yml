@@ -1,0 +1,106 @@
+name: FullDisk diagnosis
+
+# Temporary: why the disk image of test_end_to_end.FullDisk goes away
+# during the test on the Macs of the CI. Removed before the fix merges.
+
+on:
+  push:
+    branches: [claude/project-thread-cfuxrq]
+    paths: [.github/workflows/fulldisk-diagnosis.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The Mac
+        run: |
+          sw_vers
+          mount
+          ls -ld /Volumes
+          ps axo pid,comm | grep -i -E "xprotect|mds|disk|fsevent|spotlight|finder" || true
+      - name: Attach, watch, fill
+        run: |
+          log="$RUNNER_TEMP/da.log"
+          sudo log stream --level debug --style compact --predicate 'subsystem BEGINSWITH "com.apple.DiskArbitration" OR subsystem BEGINSWITH "com.apple.diskimages" OR process == "diskarbitrationd" OR process == "diskimagesiod" OR process == "diskimagescontroller" OR eventMessage CONTAINS[c] "unmount" OR eventMessage CONTAINS "Cartouche E2E"' >"$log" 2>&1 &
+          sleep 3
+          work="$RUNNER_TEMP/images"
+          mkdir -p "$work"
+          gone=0
+          for i in $(seq 1 60); do
+            name="Cartouche E2E $(uuidgen | cut -c1-8 | tr 'A-F' 'a-f')"
+            image="$work/disk-$i.dmg"
+            mode=$([ $((i % 2)) = 0 ] && echo "wait" || echo "now")
+            if ! hdiutil create -size 16m -fs HFS+ -volname "$name" "$image" >/dev/null; then echo "#$i create failed"; continue; fi
+            [ "$mode" = wait ] && sleep 3
+            start=$(date +%s.%N 2>/dev/null || python3 -c 'import time; print(time.time())')
+            echo "$(date -u +%H:%M:%S) #$i $mode attach $name" >>"$log.marks"
+            device=$(hdiutil attach -nobrowse "$image" | awk '/\/Volumes\// {print $1}')
+            mount="/Volumes/$name"
+            seen=""
+            for t in $(seq 1 40); do
+              if [ "$t" = 15 ]; then
+                dd if=/dev/urandom of="$mount/fill" bs=1m count=40 2>/dev/null || true
+                echo "$(date -u +%H:%M:%S) #$i filled" >>"$log.marks"
+              fi
+              if ! mount | grep -q " on $mount (" ; then
+                seen="gone at $t/40 ($(date -u +%H:%M:%S))"
+                break
+              fi
+              sleep 0.1
+            done
+            if [ -n "$seen" ]; then
+              gone=$((gone + 1))
+              echo "::warning::#$i ($mode, $device) $name $seen"
+              echo "$(date -u +%H:%M:%S) #$i GONE $seen" >>"$log.marks"
+              ls -la "$mount" 2>&1 | head -3
+            else
+              echo "#$i ($mode, $device) stayed"
+            fi
+            hdiutil detach -force "$mount" >/dev/null 2>&1 || true
+            rm -f "$image"
+          done
+          echo "gone: $gone of 60"
+          sleep 2
+          sudo pkill -f "log stream" || true
+          echo "gone=$gone" >>"$GITHUB_ENV"
+      - name: The engine's FullDisk tests, ten times
+        if: ${{ !cancelled() }}
+        working-directory: builder
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          python=""
+          for candidate in python3.14 python3.13 python3.12; do
+            if command -v "$candidate" >/dev/null; then python=$(command -v "$candidate"); break; fi
+          done
+          "$python" --version
+          log="$RUNNER_TEMP/da-tests.log"
+          sudo log stream --level debug --style compact --predicate 'subsystem BEGINSWITH "com.apple.DiskArbitration" OR process == "diskarbitrationd" OR eventMessage CONTAINS[c] "unmount" OR eventMessage CONTAINS "Cartouche E2E"' >"$log" 2>&1 &
+          sleep 3
+          failed=0
+          for i in $(seq 1 10); do
+            echo "$(date -u +%H:%M:%S) run $i" >>"$log.marks"
+            "$python" -m unittest -v test_end_to_end.FullDisk >"$RUNNER_TEMP/run-$i.txt" 2>&1 || { failed=$((failed + 1)); echo "::warning::run $i failed"; echo "$(date -u +%H:%M:%S) run $i FAILED" >>"$log.marks"; }
+            tail -25 "$RUNNER_TEMP/run-$i.txt"
+          done
+          echo "failed: $failed of 10"
+          sudo pkill -f "log stream" || true
+      - name: What the Mac said
+        if: ${{ always() }}
+        run: |
+          for f in "$RUNNER_TEMP"/da.log "$RUNNER_TEMP"/da-tests.log; do
+            echo "===== $f marks"; cat "$f.marks" 2>/dev/null || true
+            echo "===== $f: unmount lines"; grep -i -E "unmount|eject|dissent|GONE" "$f" | head -400 || true
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ always() }}
+        with:
+          name: fulldisk-diagnosis
+          path: ${{ runner.temp }}/da*
