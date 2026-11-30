@@ -378,12 +378,6 @@ public struct CartoucheMacConsoleView: View {
     private let opensSavesPage: CartoucheMacSavesPage?
     @Namespace private var zoom
 
-    /// DIAGNOSIS (temporary): how the sheet beside the console takes the
-    /// window's top: 0 as it does, 1 and 2 its view ignoring the top safe
-    /// area (the container's, every one), 3 its navigation stack ignoring
-    /// the container's.
-    public static var sheetVariant = 0
-
     enum Route: Hashable {
         case library
         /// The console's System page, the iPhone's (CartoucheSystemView),
@@ -558,26 +552,36 @@ public struct CartoucheMacConsoleView: View {
             if let settings = gameSettings, settingsID == entry.id {
                 settingsPage(settings, of: entry)
             } else {
-                CartoucheGameSheetView(
-                    entry: entry,
-                    memory: nil,
-                    onPlay: { play($0) },
-                    onSettings: { openSettings($0, of: entry) },
-                    onImport: { console.onImport() },
-                    onUninstall: { console.onUninstall($0.appInfo.url) },
-                    onInstallStored: { console.install($0) },
-                    onEditInfo: { editingInfo = entry },
-                    // No game built for this Mac yet: the guide, in the
-                    // console's place, as the home's card opens it.
-                    onGuide: console.apps.isEmpty && console.stored.isEmpty ? { path.append(.guide) } : nil)
-                    .id(entry.id)
-                    .modifier(SheetTop(variant: Self.sheetVariant))
-                    .navigationDestination(isPresented: $showsSavesPage) {
-                        savesPage(of: entry)
-                    }
+                // The window's toolbar, which the console goes under, kept
+                // clear above the sheet's first row once, as the margin of
+                // its list: given the toolbar's room as the top of its safe
+                // area, the list took it as its scroll view's inset and,
+                // most times but not all, again as a blank band of the same
+                // height above the game's cover: the sheet changed from one
+                // opening of the console to the next (the layout check,
+                // 30 November).
+                GeometryReader { frame in
+                    CartoucheGameSheetView(
+                        entry: entry,
+                        memory: nil,
+                        onPlay: { play($0) },
+                        onSettings: { openSettings($0, of: entry) },
+                        onImport: { console.onImport() },
+                        onUninstall: { console.onUninstall($0.appInfo.url) },
+                        onInstallStored: { console.install($0) },
+                        onEditInfo: { editingInfo = entry },
+                        // No game built for this Mac yet: the guide, in the
+                        // console's place, as the home's card opens it.
+                        onGuide: console.apps.isEmpty && console.stored.isEmpty ? { path.append(.guide) } : nil)
+                        .ignoresSafeArea(.container, edges: .top)
+                        .contentMargins(.top, frame.safeAreaInsets.top, for: .automatic)
+                }
+                .id(entry.id)
+                .navigationDestination(isPresented: $showsSavesPage) {
+                    savesPage(of: entry)
+                }
             }
         }
-        .modifier(StackTop(variant: Self.sheetVariant))
         // The settings page takes the controller: L and R change the
         // category, B goes back to the sheet.
         .onReceive(CartoucheGamepad.shared.inputs) { input in
@@ -692,33 +696,5 @@ public struct CartoucheMacConsoleView: View {
     private func play(_ app: LCAppModel, showingSettings: Bool = false) {
         console.onPlay(app.appInfo.url, showingSettings)
         CartoucheGuide.shared.notePlayed()
-    }
-}
-
-/// DIAGNOSIS (temporary): CartoucheMacConsoleView.sheetVariant, on the sheet.
-private struct SheetTop: ViewModifier {
-    let variant: Int
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        switch variant {
-        case 1: content.ignoresSafeArea(.container, edges: .top)
-        case 2: content.ignoresSafeArea(.all, edges: .top)
-        default: content
-        }
-    }
-}
-
-/// DIAGNOSIS (temporary): CartoucheMacConsoleView.sheetVariant, on its stack.
-private struct StackTop: ViewModifier {
-    let variant: Int
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if variant == 3 {
-            content.ignoresSafeArea(.container, edges: .top)
-        } else {
-            content
-        }
     }
 }

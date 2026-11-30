@@ -599,12 +599,6 @@ enum ConsoleLink {
         CartoucheMacConsole.shared.showRunning(run?.app.url, inFront: inFront)
     }
 
-    /// DIAGNOSIS (temporary): how the console's sheet takes the window's
-    /// top, for the layout check.
-    static func useSheetVariant(_ variant: Int) {
-        CartoucheMacConsoleView.sheetVariant = variant
-    }
-
     /// The app's language, which the console speaks too, the saves
     /// folder's name with it.
     static func speak() {
