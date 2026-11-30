@@ -243,6 +243,32 @@ enum LayoutCheck {
         // of the Mac's read.
         await ConsoleGallery.prepareInTask(language: L10n.code)
         defer { ConsoleGallery.cleanUp() }
+        // DIAGNOSIS (temporary): the console shown eight times, in light
+        // and dark modes in turn, each picture against the first.
+        var first: CGImage?
+        var kept = 0
+        for index in 0..<8 {
+            NSApp.appearance = NSAppearance(named: index % 2 == 0 ? .aqua : .darkAqua)
+            model.show(.console)
+            try? await Task.sleep(for: .seconds(2.5))
+            guard let shown = await picture(of: window) else { continue }
+            let geometry = scrollGeometry(window)
+            if let first {
+                let change = WindowPicture.change(from: first, to: shown)
+                say("    · the console, shown \(index + 1) times: \(change) against the first; \(geometry)")
+                if change.share > WindowPicture.alike, kept < 2 {
+                    keep(shown, "show-\(index + 1)")
+                    kept += 1
+                }
+            } else {
+                first = shown
+                keep(shown, "show-1")
+                say("    · the console, shown once: \(geometry)")
+            }
+            model.show(.builder)
+            try? await Task.sleep(for: .seconds(1))
+        }
+        NSApp.appearance = nil
         var failures = 0
         var consoles: [(mode: String, picture: CGImage)] = []
         let modes: [(name: String, appearance: NSAppearance.Name)] = [("light", .aqua), ("dark", .darkAqua)]
@@ -261,17 +287,8 @@ enum LayoutCheck {
             if let console = await picture(of: window) {
                 consoles.append((mode, console))
                 keep(console, "console-\(mode)")
-                // DIAGNOSIS (temporary): the console in the seconds after.
-                var last = console
-                for second in 1...8 {
-                    try? await Task.sleep(for: .seconds(1))
-                    guard let later = await picture(of: window) else { break }
-                    say("    · the console in \(mode) mode, \(second) s later: \(WindowPicture.change(from: last, to: later)); against the first: \(WindowPicture.change(from: console, to: later))")
-                    if second == 1 || second == 8 { keep(later, "console-\(mode)-\(second)s") }
-                    last = later
-                }
             }
-            say("    · mouse \(NSEvent.mouseLocation), screen \(window.screen?.frame ?? .zero), visible \(window.screen?.visibleFrame ?? .zero), window \(window.frame)")
+            say("    · the console's scroll views in \(mode) mode: \(scrollGeometry(window))")
             model.show(.builder)
             try? await Task.sleep(for: .seconds(2))
             let after = await picture(of: window)
@@ -532,6 +549,17 @@ enum LayoutCheck {
     }
 
     // MARK: Helpers
+
+    /// DIAGNOSIS (temporary): each scroll view of the window right of its
+    /// middle, its top inset, where it is scrolled, and its document's height.
+    private static func scrollGeometry(_ window: NSWindow) -> String {
+        guard let root = window.contentView else { return "no content view" }
+        return descendants(of: root).compactMap { $0 as? NSScrollView }.compactMap { scroll -> String? in
+            let frame = scroll.convert(scroll.bounds, to: nil)
+            guard frame.minX >= window.frame.width / 2 - 10 else { return nil }
+            return "\(name(scroll)) x \(Int(frame.minX))…\(Int(frame.maxX)) y \(Int(frame.minY))…\(Int(frame.maxY)) inset \(scroll.contentInsets.top) auto \(scroll.automaticallyAdjustsContentInsets) origin \(scroll.contentView.bounds.origin.y) document \(Int(scroll.documentView?.frame.height ?? -1))"
+        }.joined(separator: "; ")
+    }
 
     private static func splitController(_ window: NSWindow) -> NSSplitViewController? {
         func search(_ controller: NSViewController?) -> NSSplitViewController? {
