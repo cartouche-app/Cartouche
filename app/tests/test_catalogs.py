@@ -13,8 +13,8 @@ Each program reads its own and fills in its values its own way:
   language of LANGUAGES and never empty;
 - each language's text has the values its English has, as its program fills
   them in: printf's (%@, %lld, %1$@) for Swift, {name} for Python and the
-  site's script, {{name}} for i18next, and none in the questions of an
-  Info.plist, which the system shows as they are.
+  site's script, {{name}} for i18next, ${name} for App Intents, and none
+  in the questions of an Info.plist, which the system shows as they are.
 
 What each program says of its own words stays in its own tests: that its code
 uses the keys its catalog has, with the same English
@@ -44,6 +44,13 @@ CATALOGS = {
     # The app on the iPhone and the iPad, and the console's screens on the
     # Mac (CartoucheText.s and f).
     "launcher/Sources/Cartouche.xcstrings": "printf",
+    # What iOS asks for it, the questions of its Info.plist
+    # (app/scripts/info_plist_words.py).
+    "app/InfoPlist.xcstrings": "none",
+    # The words of its App Intents, which Siri and the Shortcuts app show:
+    # their titles, and Siri's phrases (app/scripts/app_intents.py).
+    "launcher/AppIntents/Localizable.xcstrings": "intents",
+    "launcher/AppIntents/AppShortcuts.xcstrings": "intents",
     # The Mac's words over the launcher's in the console, and the console's
     # own (builder/mac/console/strings.py).
     "builder/mac/console/Console.xcstrings": "printf",
@@ -78,6 +85,11 @@ def i18next_values(text: str) -> list[str]:
     return sorted(re.findall(r"\{\{\s*([^{}]+?)\s*\}\}", text))
 
 
+def intents_values(text: str) -> list[str]:
+    """The parameters of an App Intent's words, ${name}, by name."""
+    return sorted(re.findall(r"\$\{(\w+)\}", text))
+
+
 def no_values(text: str) -> list[str]:
     """The signs a value would begin with, in a text nothing fills in."""
     return re.findall(r"[%{}]", text)
@@ -88,6 +100,7 @@ VALUES = {
     "python": python_values,
     "i18next": i18next_values,
     "site": site_values,
+    "intents": intents_values,
     "none": no_values,
 }
 

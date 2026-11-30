@@ -1,0 +1,96 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSBluetoothAlwaysUsageDescription" : {
+      "comment" : "What iOS asks before a game first reaches the player's Switch 2 controllers over Bluetooth (nxnative's DM_SW2), in Cartouche and in LiveProcess. The setting's name is the one its page shows (Cartouche.xcstrings, setting.switch2).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche verbindet deine Joy-Con 2 und deinen Pro Controller 2 über Bluetooth in den Spielen, in denen du „Switch 2-Controller“ einschaltest."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche connects your Joy-Con 2 and Pro Controller 2 over Bluetooth, in the games where you turn on “Switch 2 controllers”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche conecta tus Joy-Con 2 y tu Pro Controller 2 por Bluetooth en los juegos en los que activas «Mandos de Switch 2»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche connecte vos Joy-Con 2 et votre manette Pro 2 en Bluetooth, dans les jeux où vous activez « Manettes Switch 2 »."
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription" : {
+      "comment" : "What iOS asks before Cartouche first reaches the local network: the player's shared folders (CartoucheStorageSMB) and Cartouche on their Mac (CartoucheStorageMac).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche verbindet sich mit Cartouche auf deinem Mac und mit den freigegebenen Ordnern deines Mac, PC oder NAS in diesem Netzwerk, um dort deine Spiele und Spielstände aufzubewahren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche connects to Cartouche on your Mac and to the shared folders of your Mac, PC or NAS on this network to keep your games and saves there."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche se conecta a Cartouche en tu Mac y a las carpetas compartidas de tu Mac, PC o NAS en esta red para guardar allí tus juegos y partidas guardadas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche se connecte à Cartouche sur votre Mac et aux dossiers partagés de votre Mac, PC ou NAS sur ce réseau pour y garder vos jeux et vos sauvegardes."
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryAddUsageDescription" : {
+      "comment" : "What iOS asks before Cartouche first adds the pictures of a game's album to Photos (CartoucheAlbumView): Cartouche only adds to the library, never reads it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche fügt die Bilder aus dem Album eines Spiels zu Fotos hinzu, wenn du darum bittest."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche adds the pictures of a game’s album to Photos when you ask it to."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche añade a Fotos las capturas del álbum de un juego cuando se lo pides."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche ajoute à Photos les captures de l’album d’un jeu quand vous le lui demandez."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

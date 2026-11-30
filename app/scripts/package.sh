@@ -94,20 +94,22 @@ $PB -c "Print :CFBundleDevelopmentRegion" "$APP/Info.plist" >/dev/null 2>&1 \
 # the player's shared folders (launcher/Sources/CartoucheStorageSMB.swift)
 # and their Mac's Cartouche Builder (CartoucheStorageMac.swift), in place of
 # LiveContainer's, which speaks of a guest app. French, Spanish and German in
-# their languages, in English everywhere else.
-LOCAL_NETWORK_EN="Cartouche connects to Cartouche on your Mac and to the shared folders of your Mac, PC or NAS on this network to keep your games and saves there."
-LOCAL_NETWORK_FR="Cartouche se connecte à Cartouche sur votre Mac et aux dossiers partagés de votre Mac, PC ou NAS sur ce réseau pour y garder vos jeux et vos sauvegardes."
-LOCAL_NETWORK_ES="Cartouche se conecta a Cartouche en tu Mac y a las carpetas compartidas de tu Mac, PC o NAS en esta red para guardar allí tus juegos y partidas guardadas."
-LOCAL_NETWORK_DE="Cartouche verbindet sich mit Cartouche auf deinem Mac und mit den freigegebenen Ordnern deines Mac, PC oder NAS in diesem Netzwerk, um dort deine Spiele und Spielstände aufzubewahren."
+# their languages, in English everywhere else: the words of
+# app/InfoPlist.xcstrings, as the questions below (info_plist_words.py).
+words() { python3 "$HERE/info_plist_words.py" "$1" "$2"; }
+LOCAL_NETWORK_EN="$(words NSLocalNetworkUsageDescription en)"
+LOCAL_NETWORK_FR="$(words NSLocalNetworkUsageDescription fr)"
+LOCAL_NETWORK_ES="$(words NSLocalNetworkUsageDescription es)"
+LOCAL_NETWORK_DE="$(words NSLocalNetworkUsageDescription de)"
 plutil -replace NSLocalNetworkUsageDescription -string "$LOCAL_NETWORK_EN" "$APP/Info.plist"
 # The question iOS asks before Cartouche first adds the pictures of a game's
 # album to Photos, which Save to Photos asks for, and the share sheet's Save
 # Image too (launcher/Sources/CartoucheAlbumView.swift), in place of
 # LiveContainer's: Cartouche only adds to the library, and never reads it.
-PHOTOS_ADD_EN="Cartouche adds the pictures of a game’s album to Photos when you ask it to."
-PHOTOS_ADD_FR="Cartouche ajoute à Photos les captures de l’album d’un jeu quand vous le lui demandez."
-PHOTOS_ADD_ES="Cartouche añade a Fotos las capturas del álbum de un juego cuando se lo pides."
-PHOTOS_ADD_DE="Cartouche fügt die Bilder aus dem Album eines Spiels zu Fotos hinzu, wenn du darum bittest."
+PHOTOS_ADD_EN="$(words NSPhotoLibraryAddUsageDescription en)"
+PHOTOS_ADD_FR="$(words NSPhotoLibraryAddUsageDescription fr)"
+PHOTOS_ADD_ES="$(words NSPhotoLibraryAddUsageDescription es)"
+PHOTOS_ADD_DE="$(words NSPhotoLibraryAddUsageDescription de)"
 plutil -replace NSPhotoLibraryAddUsageDescription -string "$PHOTOS_ADD_EN" "$APP/Info.plist"
 # iOS lets an app look only for the Bonjour types it names: LiveContainer's
 # list has _smb._tcp, not the bridge's to Cartouche Builder.

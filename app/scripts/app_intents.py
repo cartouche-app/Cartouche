@@ -19,11 +19,12 @@ the launcher's into it:
   name, bundle identifier and phrases, and none on the launcher's, so Siri
   takes each phrase as it is written, as an app built with
   APP_SHORTCUTS_ENABLE_FLEXIBLE_MATCHING = NO;
-- the words of every title and phrase in each language of
-  launcher/AppIntents (fr.json, es.json, de.json): the titles in each of
-  that language's localizations' Localizable.strings, beside
-  LiveContainer's own, where iOS looks for the words of an app's intents,
-  and Siri's phrases in its AppShortcuts.strings.
+- the words of every title and phrase in each language of the String
+  Catalogs of launcher/AppIntents, under their English as the intents give
+  it: the titles, Localizable.xcstrings's, in each of that language's
+  localizations' Localizable.strings, beside LiveContainer's own, where iOS
+  looks for the words of an app's intents, and Siri's phrases,
+  AppShortcuts.xcstrings's, in its AppShortcuts.strings.
 
 It stops the build when the framework holds no intents of the launcher's,
 when one of its names is already SideStore's, when the metadata holds what
@@ -90,6 +91,10 @@ REFRESH_ALL_APPS = "16SideStoreSupport20RefreshAllAppsIntentV"
 STRINGS = ("Localizable.strings", "AppShortcuts.strings")
 # The languages' names, in the build's messages.
 NAMES = {"fr": "French", "es": "Spanish", "de": "German"}
+# The catalogs of the intents' words in launcher/AppIntents, by what they
+# hold: the titles, and Siri's phrases. Each text's key is its English.
+CATALOGS = {"strings": "Localizable.xcstrings", "phrases": "AppShortcuts.xcstrings"}
+ENGLISH = "en"
 
 
 class MergeError(Exception):
@@ -169,12 +174,26 @@ def language_name(language: str) -> str:
 
 
 def load_translations(folder: Path) -> dict:
-    """The words of the intents in each language of FOLDER, by language:
-    fr.json as "fr"."""
-    translations = {path.stem: json.loads(path.read_text(encoding="utf-8")) for path in sorted(folder.glob("*.json"))}
+    """The words of the intents in each language of FOLDER's catalogs but
+    English, by language: {"fr": {"strings": {English: French}, "phrases":
+    {...}}}, the titles and Siri's phrases."""
+    translations = {}
+    for part, name in CATALOGS.items():
+        path = folder / name
+        if not path.is_file():
+            raise MergeError(f"{path} is missing: the {part} of the intents, in each language")
+        for english, entry in json.loads(path.read_text(encoding="utf-8"))["strings"].items():
+            for language, localization in entry["localizations"].items():
+                value = localization["stringUnit"]["value"]
+                if language == ENGLISH:
+                    if value != english:
+                        raise MergeError(f"{name} has {english!r} as {value!r} in English: "
+                                         "each key is the English as the intents give it")
+                    continue
+                translations.setdefault(language, {"strings": {}, "phrases": {}})[part][english] = value
     if not translations:
         raise MergeError(f"{folder} holds no language's words of the intents")
-    return translations
+    return dict(sorted(translations.items()))
 
 
 def check_translation(launcher: dict, words: dict, language: str) -> None:
@@ -183,10 +202,11 @@ def check_translation(launcher: dict, words: dict, language: str) -> None:
     parameters."""
     phrases = phrase_keys(launcher.get("autoShortcuts", []))
     titles = localizable_keys({part: launcher.get(part) for part in BY_NAME + ("autoShortcuts",)}) - phrases
-    missing = sorted(titles - set(words["strings"])) + sorted(phrases - set(words["phrases"]))
-    if missing:
-        raise MergeError(f"no {language_name(language)} in launcher/AppIntents/{language}.json for: "
-                         + "; ".join(repr(key) for key in missing))
+    missing = [(CATALOGS[part], sorted(wanted - set(words[part])))
+               for part, wanted in (("strings", titles), ("phrases", phrases))]
+    if any(keys for _, keys in missing):
+        raise MergeError("; ".join(f"no {language_name(language)} in launcher/AppIntents/{name} for: "
+                                   + "; ".join(repr(key) for key in keys) for name, keys in missing if keys))
     for english, translated in words["phrases"].items():
         if APPLICATION_NAME not in english or APPLICATION_NAME not in translated:
             raise MergeError(f"a phrase without {APPLICATION_NAME}, which Siri needs: {english!r} = {translated!r}")
@@ -381,7 +401,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("app", type=Path)
     parser.add_argument("--translations", type=Path, required=True,
-                        help="the folder of each language's words of the intents, such as fr.json")
+                        help="the folder of the catalogs of the intents' words, Localizable.xcstrings and AppShortcuts.xcstrings")
     parser.add_argument("--check", action="store_true",
                         help="check the app as it will ship, once merged: SideStore's intents as they were, the strings readable")
     arguments = parser.parse_args(argv)
