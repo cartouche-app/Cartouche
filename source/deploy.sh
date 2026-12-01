@@ -4,27 +4,24 @@
 # own SideStore, in the Cloudflare account that has the zone cartouche.cloud,
 # through Cloudflare's API, with curl and jq and nothing else:
 #
-# 1. the zone, and the account it is in, read with CLOUDFLARE_DOMAIN_TOKEN,
-#    the token the Domain workflow keeps the zone's records with
-#    (domain/README.md#the-token): a Worker's domain is in the account of
+# 1. the zone, and the account it is in, read with CLOUDFLARE_WORKERS_TOKEN,
+#    the token the project's Workers are deployed with, Cartouche Workers
+#    (domain/README.md#the-tokens): a Worker's domain is in the account of
 #    its zone, and nowhere else;
 # 2. the Worker, worker.js as it is, with no binding and no logs kept, and
 #    no workers.dev address: it answers at its domain alone;
 # 3. its domain, source.cartouche.cloud, attached when it is not yet:
 #    Cloudflare makes the name's DNS record and its certificate itself;
-# 4. the copy the first deploy left in the telemetry's account, removed,
-#    with the telemetry's CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID when
-#    they are set and that account is another;
-# 5. what https://source.cartouche.cloud/ answers: the source, or a warning.
+# 4. what https://source.cartouche.cloud/ answers: the source, or a warning.
 #
-# The token needs, besides the Domain workflow's Zone › DNS › Edit and
-# Zone › Zone › Read, Account › Workers Scripts › Edit and Zone › Workers
-# Routes › Edit. While it has not, the deploy warns with what to add, and
-# does not fail: that is the owner's to do, in Cloudflare's dashboard.
-# Without it, it says so and does nothing. The secrets are the repository's
-# environment cloudflare's, which .github/workflows/site.yml deploys from.
+# The token needs Zone › Zone › Read, Account › Workers Scripts › Edit and
+# Zone › Workers Routes › Edit. While it has not, the deploy warns with what
+# to add, and does not fail: that is the owner's to do, in Cloudflare's
+# dashboard. Without it, it says so and does nothing. The secret is the
+# repository's environment cloudflare's, which .github/workflows/site.yml
+# deploys from.
 #
-#     CLOUDFLARE_DOMAIN_TOKEN=… source/deploy.sh
+#     CLOUDFLARE_WORKERS_TOKEN=… source/deploy.sh
 
 set -euo pipefail
 
@@ -39,10 +36,10 @@ COMPATIBILITY_DATE=2026-09-01
 ADDRESS="${CARTOUCHE_SOURCE_ADDRESS:-https://$HOST/}"
 TRIES="${CARTOUCHE_SOURCE_TRIES:-8}"
 SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/null}"
-PERMISSIONS="Manage account › Account API Tokens › Cartouche domain › Edit: add Account › Workers Scripts › Edit and Zone › Workers Routes › Edit"
+PERMISSIONS="Manage account › Account API Tokens › Cartouche Workers › Edit: add Account › Workers Scripts › Edit and Zone › Workers Routes › Edit"
 
-if [ -z "${CLOUDFLARE_DOMAIN_TOKEN:-}" ]; then
-  echo "::notice::No CLOUDFLARE_DOMAIN_TOKEN: the source's Worker is not deployed."
+if [ -z "${CLOUDFLARE_WORKERS_TOKEN:-}" ]; then
+  echo "::notice::No CLOUDFLARE_WORKERS_TOKEN: the source's Worker is not deployed."
   exit 0
 fi
 
@@ -50,20 +47,15 @@ fi
 API="${CLOUDFLARE_API:-https://api.cloudflare.com/client/v4}"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
-# The tokens go to curl in files, never on a command line.
-printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_DOMAIN_TOKEN" >"$WORK/authorization"
-if [ -n "${CLOUDFLARE_API_TOKEN:-}" ]; then
-  printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_API_TOKEN" >"$WORK/telemetry-authorization"
-fi
+# The token goes to curl in a file, never on a command line.
+printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_WORKERS_TOKEN" >"$WORK/authorization"
 
 # ask METHOD PATH [CURL ARGUMENTS...]: Cloudflare's whole answer, in
 # $WORK/answer.json; fails when Cloudflare says the call did not succeed.
-# ASKING_WITH names the header file of the token to ask with.
-ASKING_WITH="$WORK/authorization"
 ask() {
   local method="$1" path="$2"
   shift 2
-  curl -sS -o "$WORK/answer.json" -X "$method" -H @"$ASKING_WITH" "$@" "$API$path" || return 1
+  curl -sS -o "$WORK/answer.json" -X "$method" -H @"$WORK/authorization" "$@" "$API$path" || return 1
   jq -e '.success == true' "$WORK/answer.json" >/dev/null 2>&1
 }
 
@@ -83,8 +75,8 @@ refused_the_token() {
 call() {
   if ask "$@"; then return 0; fi
   if refused_the_token; then
-    echo "::warning::The token Cartouche domain may not deploy the source's Worker yet ($1 $2). Once, in Cloudflare's dashboard: $PERMISSIONS (source/README.md)."
-    echo "The source for the player's SideStore is not deployed: the token Cartouche domain may not do it yet. $PERMISSIONS." >>"$SUMMARY"
+    echo "::warning::The token Cartouche Workers may not deploy the source's Worker yet ($1 $2). Once, in Cloudflare's dashboard: $PERMISSIONS (source/README.md)."
+    echo "The source for the player's SideStore is not deployed: the token Cartouche Workers may not do it yet. $PERMISSIONS." >>"$SUMMARY"
     exit 0
   fi
   echo "Cloudflare refused $1 $2:" >&2
@@ -130,23 +122,7 @@ else
   call PUT "/accounts/$account/workers/domains" -H "Content-Type: application/json" --data-binary "@$WORK/domain.json"
 fi
 
-# 4. The copy in the telemetry's account, which the first deploy uploaded
-# there (2026-11-24): never reachable, since it had no domain and no
-# workers.dev address.
-if [ -n "${CLOUDFLARE_API_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ] && [ "$CLOUDFLARE_ACCOUNT_ID" != "$account" ]; then
-  ASKING_WITH="$WORK/telemetry-authorization"
-  if ask DELETE "/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$NAME"; then
-    echo "Removed the copy of $NAME from the telemetry's account"
-  elif jq -e '[.errors[]?.code] | any(. == 10007)' "$WORK/answer.json" >/dev/null 2>&1; then
-    echo "The telemetry's account has no copy of $NAME"
-  else
-    echo "::warning::The copy of $NAME in the telemetry's account could not be removed:"
-    errors
-  fi
-  ASKING_WITH="$WORK/authorization"
-fi
-
-# 5. Its address: the source, by its identifier, which stays the same from
+# 4. Its address: the source, by its identifier, which stays the same from
 # one version to the next. The site may still be publishing the newest.
 identifier="$(jq -r '.identifier' "$HERE/../app/sidestore-player-source.json")"
 status=none

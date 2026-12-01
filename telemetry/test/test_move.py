@@ -89,7 +89,7 @@ class MoveTest(unittest.TestCase):
         former.sql.commit()
 
     def move(self, step="move", **values):
-        secrets = {"CLOUDFLARE_DOMAIN_TOKEN": TOKEN, "CLOUDFLARE_API_TOKEN": FORMER_TOKEN, "CLOUDFLARE_ACCOUNT_ID": FORMER_ACCOUNT}
+        secrets = {"CLOUDFLARE_WORKERS_TOKEN": TOKEN, "CLOUDFLARE_API_TOKEN": FORMER_TOKEN, "CLOUDFLARE_ACCOUNT_ID": FORMER_ACCOUNT}
         secrets.update(values)
         with tempfile.TemporaryDirectory() as folder:
             summary = Path(folder) / "summary.md"
@@ -241,8 +241,10 @@ class MoveTest(unittest.TestCase):
         self.assertRegex(workflow, r"(?m)^on:\n  workflow_dispatch:")
         self.assertNotRegex(workflow, r"(?m)^  (push|pull_request|schedule):")
         self.assertIn("environment: cloudflare", workflow)
-        for secret in ("CLOUDFLARE_DOMAIN_TOKEN", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"):
+        for secret in ("CLOUDFLARE_WORKERS_TOKEN", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"):
             self.assertIn(f"{secret}: ${{{{ secrets.{secret} }}}}", workflow)
+        # The new account's Workers and database, never its DNS records (decision 206).
+        self.assertNotIn("CLOUDFLARE_DOMAIN_TOKEN", workflow)
         self.assertIn('telemetry/move.sh "$STEP"', workflow)
         for step in ("move", "relay", "clean"):
             self.assertRegex(workflow, rf"(?m)^\s+- {step}$")
