@@ -3,12 +3,13 @@ name: Live covers
 # Every day, finds on IGDB (catalog/tools/igdb_covers.py) the covers of the
 # games of catalog/nxnative.json and of every game nxnative has a profile
 # for on its main branch, with the Twitch application whose credentials are
-# the repository's secrets IGDB_CLIENT_ID and IGDB_CLIENT_SECRET, and keeps
-# them on the branch live-covers, which Cartouche reads every day
-# (CARTOUCHE_COVERS_URL in app/config.env): a game nxnative adds after a
-# version of Cartouche, and a game IGDB had no cover for yet, get their
-# covers on the player's iPhone without a new version. IGDB's IDs only,
-# never an address, as the publish guard checks (catalog/README.md).
+# the secrets IGDB_CLIENT_ID and IGDB_CLIENT_SECRET of the environment igdb,
+# which only main's runs get, and keeps them on the branch live-covers,
+# which Cartouche reads every day (CARTOUCHE_COVERS_URL in app/config.env):
+# a game nxnative adds after a version of Cartouche, and a game IGDB had no
+# cover for yet, get their covers on the player's iPhone without a new
+# version. IGDB's IDs only, never an address, as the publish guard checks
+# (catalog/README.md).
 
 on:
   schedule:
@@ -30,6 +31,7 @@ jobs:
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    environment: igdb
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

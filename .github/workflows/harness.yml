@@ -12,7 +12,10 @@ name: Launcher harness
 #
 # A pull request's tests run once for what it changes in the files the
 # harness is built from: a rebase or a merge of main that leaves those
-# changes as they were keeps the result of the run that passed before.
+# changes as they were keeps the result of the run that passed before, and
+# a pull request that changes none of them runs none. Its last job, Harness
+# verdict, which main requires (.github/rulesets/main.json), passes when
+# every test job passed or had nothing to run.
 # main runs them after each merge that changes those files. Run the
 # workflow from the Actions tab to run them again.
 
@@ -34,20 +37,9 @@ on:
       - "catalog/covers.json"
       - "catalog/games/**"
       - ".github/workflows/harness.yml"
+  # Every pull request, whose result main requires (Harness verdict, below):
+  # one that changes none of the files above runs no test, and passes.
   pull_request:
-    paths:
-      - "launcher/Sources/**"
-      - "launcher/Harness/**"
-      - "launcher/LiveProcessSupport/CartoucheGuestControllers.*"
-      - "launcher/Guest/CartoucheOtherAudioSession.*"
-      - "launcher/Guest/CartoucheGameTextsEnvironment.*"
-      - "app/LiveContainer"
-      - "app/patches/livecontainer/**"
-      - "catalog/devices.json"
-      - "catalog/nxnative.json"
-      - "catalog/covers.json"
-      - "catalog/games/**"
-      - ".github/workflows/harness.yml"
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -68,13 +60,15 @@ env:
 
 jobs:
   # The pull request's changes to the files in the paths above, as its merge
-  # into main has them, and whether a run of this pull request passed with
-  # them already. Its key goes to the Actions cache once the tests pass.
+  # into main has them, whether it has any, and whether a run of this pull
+  # request passed with them already. Its key goes to the Actions cache once
+  # the tests pass.
   tested:
     name: Harness passed already?
     if: ${{ github.event_name == 'pull_request' && !inputs.full }}
     runs-on: ubuntu-latest
     outputs:
+      changed: ${{ steps.changes.outputs.changed }}
       key: ${{ steps.changes.outputs.key }}
       passed: ${{ steps.memo.outputs.cache-hit }}
     steps:
@@ -86,15 +80,23 @@ jobs:
         id: changes
         run: |
           # HEAD^1 is main, HEAD the pull request merged into it.
-          CHANGES="$(git diff --binary HEAD^1 HEAD -- launcher/Sources launcher/Harness \
-            'launcher/LiveProcessSupport/CartoucheGuestControllers.*' 'launcher/Guest/CartoucheOtherAudioSession.*' \
-            'launcher/Guest/CartoucheGameTextsEnvironment.*' \
-            app/LiveContainer \
-            app/patches/livecontainer catalog/devices.json catalog/nxnative.json catalog/covers.json catalog/games \
-            .github/workflows/harness.yml | sha256sum | cut -c1-64)"
+          FILES=(launcher/Sources launcher/Harness
+            'launcher/LiveProcessSupport/CartoucheGuestControllers.*' 'launcher/Guest/CartoucheOtherAudioSession.*'
+            'launcher/Guest/CartoucheGameTextsEnvironment.*'
+            app/LiveContainer
+            app/patches/livecontainer catalog/devices.json catalog/nxnative.json catalog/covers.json catalog/games
+            .github/workflows/harness.yml)
+          if git diff --quiet HEAD^1 HEAD -- "${FILES[@]}"; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "This pull request changes none of the files the harness is built from: no test to run." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+          CHANGES="$(git diff --binary HEAD^1 HEAD -- "${FILES[@]}" | sha256sum | cut -c1-64)"
           echo "key=harness-xcode-$XCODE_VERSION-$CHANGES" >> "$GITHUB_OUTPUT"
       - name: Did they pass?
         id: memo
+        if: ${{ steps.changes.outputs.changed == 'true' }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/harness-passed
@@ -109,9 +111,9 @@ jobs:
   harness:
     name: Harness tests
     needs: tested
-    # Run unless the first job found a pass, so that a failure there cannot
-    # skip them.
-    if: ${{ !cancelled() && needs.tested.outputs.passed != 'true' }}
+    # Run unless the first job found a pass, or nothing to test, so that a
+    # failure there cannot skip them.
+    if: ${{ !cancelled() && needs.tested.outputs.passed != 'true' && needs.tested.outputs.changed != 'false' }}
     runs-on: xcode-27
     timeout-minutes: 60
     env:
@@ -154,7 +156,7 @@ jobs:
   ipad:
     name: Harness tests on an iPad
     needs: tested
-    if: ${{ !cancelled() && needs.tested.outputs.passed != 'true' }}
+    if: ${{ !cancelled() && needs.tested.outputs.passed != 'true' && needs.tested.outputs.changed != 'false' }}
     runs-on: xcode-27
     timeout-minutes: 60
     env:
@@ -206,3 +208,22 @@ jobs:
         with:
           path: build/harness-passed
           key: ${{ needs.tested.outputs.key }}
+
+  # What main requires of every pull request (.github/rulesets/main.json):
+  # each test job passed, or had nothing to run, as when the pull request
+  # changes none of the harness's files or passed them already. A test job
+  # that failed or was cancelled fails it (.github/verdicts/verdict.py).
+  verdict:
+    name: Harness verdict
+    needs: [harness, ipad]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Did every test job pass, or have nothing to run?
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: python3 .github/verdicts/verdict.py --needs "$NEEDS" --summary "$GITHUB_STEP_SUMMARY"
