@@ -34,7 +34,7 @@ name: Showcase site
 on:
   push:
     branches: [main]
-    paths: ["site/**", "source/**", ".github/workflows/site.yml", "app/sidestore-player-source.json"]
+    paths: ["site/**", "source/**", ".github/workflows/site.yml", "app/sidestore-player-source.json", "app/scripts/rollout.py"]
   # From the Actions tab, and by the Builder and Installer workflows.
   workflow_dispatch:
   # The Full test pass (full-pass.yml): the page checked, never published.
@@ -94,9 +94,11 @@ jobs:
           mkdir -p build/site/download
           cp site/index.html site/404.html site/favicon.svg site/apple-touch-icon.png site/social.png site/robots.txt site/sitemap.xml site/CNAME build/site/
           cp site/download/index.html build/site/download/
-          # The source for the player's own SideStore, as main has it.
+          # The source for the player's own SideStore, as main has it,
+          # without the versions given to a share of the iPhones, which that
+          # SideStore cannot tell (docs/decisions/204.md).
           python3 -m json.tool app/sidestore-player-source.json > /dev/null
-          cp app/sidestore-player-source.json build/site/sidestore.json
+          python3 app/scripts/rollout.py published app/sidestore-player-source.json build/site/sidestore.json
           python3 site/tools/downloads.py --repository "$GITHUB_REPOSITORY" \
             build/releases.json build/site/index.html build/site/download/index.html > build/downloads.md
           cat build/downloads.md

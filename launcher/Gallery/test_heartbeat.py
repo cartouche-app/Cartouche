@@ -226,11 +226,13 @@ class ScriptsCase(unittest.TestCase):
                         'exit "${FAKE_STATUS:-0}"\n'),
             # xcrun keeps what it was asked, one line each, and gives the
             # summary of a results bundle FAKE_SUMMARY has, and the app's
-            # container FAKE_DATA names, once installed.
+            # container FAKE_DATA names, once installed, after
+            # FAKE_BOOT_SECONDS, as simctl waits while a simulator boots.
             xcrun=(f'echo "$@" >> "{self.work}/xcrun-calls"\n'
                    'case "$*" in\n'
                    '  *"test-results summary"*) printf "%s" "${FAKE_SUMMARY:-}" ;;\n'
-                   '  *"get_app_container"*) [ -n "${FAKE_DATA:-}" ] && echo "$FAKE_DATA" ;;\n'
+                   '  *"get_app_container"*) sleep "${FAKE_BOOT_SECONDS:-0}"\n'
+                   '                         [ -n "${FAKE_DATA:-}" ] && echo "$FAKE_DATA" ;;\n'
                    'esac\n'
                    'exit 0\n'),
             xcodegen="exit 0\n",
@@ -284,7 +286,8 @@ class Scripts(ScriptsCase):
     def test_the_harness_says_its_build_and_tests_go_on(self):
         tests = step(ROOT / "launcher/Harness/harness.sh",
                      'echo "== building the harness and running its tests"', 'STATUS="${STATUSES[0]}"')
-        before = f'OUT="{self.work}" HERE="{self.work}" BUILD="{self.work}" UDID=UDID HARNESS_APP=app VERSION=1.0\nONLY=()'
+        before = (f'OUT="{self.work}" HERE="{self.work}" BUILD="{self.work}" SIMULATORS="{self.work}/Devices" UDID=UDID '
+                  'VERSION=1.0\nONLY=()')
         after = f'echo "status $STATUS"\nsleep {PERIOD * 4}\necho "== after"'
         done = self.run_step(before, tests, after, FAKE_STATUS="65",
                              FAKE_SAYS="Compiling Console.swift\\n** TEST FAILED **\\nTesting done\\n")
@@ -322,21 +325,26 @@ class Scripts(ScriptsCase):
 
         # And the test that runs, as HarnessCase writes it in the app's
         # container (Sources/HarnessRunning.swift): GitHub's log keeps the
-        # line when it cancels the job, and Xcode's names no test.
-        data = self.work / "container"
+        # line when it cancels the job, and Xcode's names no test. Found
+        # where the simulator keeps the container, among the other apps'.
+        apps = self.work / "Devices/UDID/data/Containers/Data/Application"
+        (apps / "OTHER/Library/Logs").mkdir(parents=True)
+        data = apps / "CONTAINER"
         (data / "Library/Logs").mkdir(parents=True)
         (data / "Library/Logs/running.txt").write_text("-[TVTests testQuitClosesTheGamesSceneOnTheTV]")
         (self.work / "xcrun-calls").unlink(missing_ok=True)
-        done = self.run_step(before, tests, after, FAKE_MEMORY="9%", FAKE_DATA=str(data))
+        done = self.run_step(before, tests, after, FAKE_MEMORY="9%", FAKE_DATA=str(data),
+                             FAKE_BOOT_SECONDS=str(PERIOD * 50))
         self.assertGreaterEqual(len(lefts(done.stdout, what)), 3, done.stdout)
         for left in lefts(done.stdout, what):
             self.assertRegex(left, LOW_LEFT[:-1] + re.escape("; during -[TVTests testQuitClosesTheGamesSceneOnTheTV]") + "$")
-        # xcrun asked for the container once, not for each line.
-        self.assertEqual((self.work / "xcrun-calls").read_text().splitlines(),
-                         ["simctl get_app_container UDID app data"])
+        # Never asking simctl, which waits while xcodebuild boots the
+        # simulator: the lines stopped for 5 min 38 s (run 46679628522).
+        self.assertFalse((self.work / "xcrun-calls").exists())
         # Nothing of a test before the app has one.
         (data / "Library/Logs/running.txt").unlink()
-        done = self.run_step(before, tests, after, FAKE_DATA=str(data))
+        done = self.run_step(before, tests, after)
+        self.assertGreaterEqual(len(lefts(done.stdout, what)), 3, done.stdout)
         for left in lefts(done.stdout, what):
             self.assertRegex(left, LEFT)
 

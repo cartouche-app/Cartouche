@@ -157,7 +157,7 @@
     },
     "CartoucheRelease.swift": {
       "kind": "mac",
-      "why": "Cartouche's versions as the built-in SideStore's source lists them: the Mac's app updates itself from its own releases.",
+      "why": "Cartouche's versions as the built-in SideStore's source lists them, and the share of the iPhones each reaches (decision 204): the Mac's app updates itself from its own releases.",
       "mac": "BuilderKit/Updater.swift"
     },
     "CartoucheReleaseNotes.swift": {
