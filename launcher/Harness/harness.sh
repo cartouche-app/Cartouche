@@ -148,11 +148,12 @@ rm -rf "$OUT/CartoucheHarness.xcresult"
 # heartbeat.py says it of the gallery's builds, with what the Mac has left of
 # its memory (memory_pressure) and disk: runs went on being cancelled in
 # their iPad step that morning, lines or not, by no one known.
-# Under a fifth of the memory free, it names the three processes that hold
-# the most of it, as top says them, as heartbeat.py does: the iPad's step was
+# Under 30 % of the memory free, it names the three processes that hold the
+# most of it, as top says them, as heartbeat.py does: the iPad's step was
 # cancelled on GitHub's Macs once the memory free fell from about 55 % to 9
 # or 11 % as its tests began, and a line came 180 to 290 s late (runs
-# 46565777833 and 46603328306, 1 December).
+# 46565777833 and 46603328306, 1 December); the iPhone's main thread was
+# held up 1.5 s in madvise as it fell to 20 % (run 46610541336).
 # HEARTBEAT_SECONDS sets another time, for the tests
 # (launcher/Gallery/test_heartbeat.py).
 most_memory() {
@@ -170,7 +171,7 @@ heartbeat() {
     said=""
     if [ -n "$free" ]; then said="memory free $free"; fi
     if [ -n "$disk" ]; then said="${said:+$said, }disk free $disk"; fi
-    if [ -n "$free" ] && [ "${free%\%}" -lt 20 ]; then
+    if [ -n "$free" ] && [ "${free%\%}" -lt 30 ]; then
       held="$(most_memory)"
       if [ -n "$held" ]; then said="$said, the most held by $held"; fi
     fi

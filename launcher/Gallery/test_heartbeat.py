@@ -67,7 +67,7 @@ MEMORY_PRESSURE = ('echo "The system has 7516192768 (1835008 pages with a page s
                    'echo "Pages free: 12345"\n'
                    '[ -n "$FAKE_MEMORY" ] && echo "System-wide memory free percentage: $FAKE_MEMORY"\n'
                    'exit 0\n')
-LEFT = r"^memory free 23%, disk free \d+\.\d GB$"
+LEFT = r"^memory free 41%, disk free \d+\.\d GB$"
 # top as macOS prints it with -l 1 -o mem -n 3 -stats command,mem: the
 # processes that hold the most memory, under the Mac's own lines.
 TOP_PRINTS = ("Processes: 512 total, 3 running, 509 sleeping, 2716 threads \n"
@@ -81,7 +81,7 @@ TOP_PRINTS = ("Processes: 512 total, 3 running, 509 sleeping, 2716 threads \n"
               "Google Chrome He 640M- \n")
 TOP = f"printf '%s' '{TOP_PRINTS}'\n"
 HELD = "launchd_sim 2155M, Simulator 912M, Google Chrome He 640M"
-# Under a fifth of the memory free, what holds the most of it.
+# Under 30 % of the memory free, what holds the most of it.
 LOW_LEFT = rf"^memory free 9%, disk free \d+\.\d GB, the most held by {re.escape(HELD)}$"
 # xcresulttool's summaries of a run whose tests ran, and of one where none did.
 TESTS_RAN = '{"passedTests": 2, "failedTests": 1, "skippedTests": 0, "totalTestCount": 3}'
@@ -125,7 +125,7 @@ class Heartbeat(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.work, True)
         self.path = f"{tools(self.work / 'bin', memory_pressure=MEMORY_PRESSURE, top=TOP)}:{os.environ['PATH']}"
 
-    def run_heartbeat(self, *command, seconds=PERIOD, memory="23%"):
+    def run_heartbeat(self, *command, seconds=PERIOD, memory="41%"):
         return subprocess.run([sys.executable, str(HERE / "heartbeat.py"), "building", *command],
                               capture_output=True, text=True, timeout=60,
                               env=dict(os.environ, HEARTBEAT_SECONDS=str(seconds), PATH=self.path,
@@ -146,7 +146,7 @@ class Heartbeat(unittest.TestCase):
         self.assertTrue(lefts(done.stdout, "building"), done.stdout)
         for left in lefts(done.stdout, "building"):
             self.assertRegex(left, DISK_ALONE)
-        # Under a fifth free, what holds the most of it; not at 23 %, above.
+        # Under 30 % free, what holds the most of it; not at 41 %, above.
         done = self.run_heartbeat("sh", "-c", "sleep 0.5", memory="9%")
         self.assertTrue(lefts(done.stdout, "building"), done.stdout)
         for left in lefts(done.stdout, "building"):
@@ -234,7 +234,7 @@ class ScriptsCase(unittest.TestCase):
             uname='[ "$1" = -m ] && echo arm64 || echo Darwin\n',
             memory_pressure=MEMORY_PRESSURE, top=TOP)
         self.env = dict(os.environ, PATH=f"{found}:{os.environ['PATH']}", HEARTBEAT_SECONDS=str(PERIOD),
-                        FAKE_SECONDS=str(PERIOD * 6), FAKE_MEMORY="23%",
+                        FAKE_SECONDS=str(PERIOD * 6), FAKE_MEMORY="41%",
                         GITHUB_STEP_SUMMARY=str(self.work / "summary.md"))
 
     def run_step(self, before, script, after="", **env):
@@ -308,7 +308,7 @@ class Scripts(ScriptsCase):
         for left in lefts(done.stdout, what):
             self.assertRegex(left, DISK_ALONE)
 
-        # Under a fifth free, what holds the most of it, as heartbeat.py
+        # Under 30 % free, what holds the most of it, as heartbeat.py
         # says it: the iPad's step was cancelled once it fell to 9 % (run
         # 46603328306).
         done = self.run_step(before, tests, after, FAKE_MEMORY="9%")

@@ -20,13 +20,15 @@ until it ends, then exits as COMMAND did:
 
     python3 launcher/Gallery/heartbeat.py WHAT COMMAND [ARGUMENT...]
 
-Under a fifth of the memory free, the line names the three processes
-that hold the most of it, as top says them: "(memory free 9%, disk free
-44.6 GB, the most held by launchd_sim 2155M, Simulator 912M, xcodebuild
-640M)". The iPad's step of the harness and the screenshots' were cancelled
-on GitHub's Macs once the memory free fell from about 55 % to 9 to 13 %
-within a few minutes, and a line came 180 to 290 s late (runs 46565777833,
-46565852853 and 46603328306, 1 December): the line says what took it.
+Under 30 % of the memory free, the line names the three processes that
+hold the most of it, as top says them: "(memory free 9%, disk free 44.6 GB,
+the most held by launchd_sim 2155M, Simulator 912M, xcodebuild 640M)". The
+iPad's step of the harness and the screenshots' were cancelled on GitHub's
+Macs once the memory free fell from about 55 % to 9 to 13 % within a few
+minutes, and a line came 180 to 290 s late (runs 46565777833, 46565852853
+and 46603328306, 1 December); the harness's main thread was held up 1.5 s
+in madvise as it fell to 20 % (run 46610541336): the line says what took
+it.
 
 Python says the same of a block within beating(). The memory is macOS's
 memory_pressure's, left out where it says nothing. HEARTBEAT_SECONDS sets
@@ -51,7 +53,7 @@ def every():
 
 
 # The share of the memory free under which the line names what holds it.
-LOW = 20
+LOW = 30
 
 
 def most():
@@ -75,7 +77,7 @@ def most():
 
 
 def left():
-    """What the Mac has left, " (memory free 23%, disk free 12.4 GB)", of
+    """What the Mac has left, " (memory free 41%, disk free 12.4 GB)", of
     what it says, and under LOW % of the memory free, what holds the most
     of it."""
     said = []
