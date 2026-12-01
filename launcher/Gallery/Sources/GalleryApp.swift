@@ -321,9 +321,21 @@ extension GalleryScenario {
                 // Or at its cheats, below its mods.
                 GallerySaves.toCheats = work == "cheats"
                 CartoucheGameSheetView.galleryToCheats = work == "cheats"
-                // Or at its album, below its cheats.
+                // Or at its amiibo, below its cheats.
+                GallerySaves.toAmiibo = work == "amiibo"
+                CartoucheGameSheetView.galleryToAmiibo = work == "amiibo"
+                // Or at its album, below its amiibo.
                 GallerySaves.toAlbum = work == "album"
                 CartoucheGameSheetView.galleryToAlbum = work == "album"
+            }
+            if work == "amiibo" || work == "amiibo-running", let titleId = sheet ?? ownedTitles.first {
+                GallerySaves.prepare(titleId: titleId)
+                GalleryAmiibo.prepare(running: work == "amiibo-running")
+                if screen == "amiibo", work == "amiibo" {
+                    // A fourth figure and a file that is no amiibo's,
+                    // picked as the page opens.
+                    CartoucheAmiiboView.galleryPick = { await GalleryAmiibo.pick() }
+                }
             }
             if work == "cheats", let titleId = sheet ?? ownedTitles.first {
                 GallerySaves.prepare(titleId: titleId)
@@ -547,7 +559,7 @@ extension GalleryScenario {
     /// paused-controller).
     @MainActor
     func pause(among apps: [LCAppModel]) {
-        guard work == "paused" || work == "paused-controller", let titleId = sheet ?? ownedTitles.first,
+        guard work == "paused" || work == "paused-controller" || work == "amiibo-running", let titleId = sheet ?? ownedTitles.first,
               let app = apps.first(where: { $0.appInfo.relativeBundlePath == titleId + ".app" }) else { return }
         CartoucheGameActions.shared.showRunningForGallery(app, forController: work == "paused-controller")
     }
@@ -953,6 +965,22 @@ struct CartoucheGalleryApp: App {
                                                                       isRunningNow: { false },
                                                                       bundle: app.appInfo.bundlePath().map { URL(fileURLWithPath: $0, isDirectory: true) }),
                                         isRunning: false)
+                }
+            }
+        case "amiibo":
+            // The player's amiibo, from the sheet of its game: with work:
+            // amiibo, three, the game starting with the second, and two
+            // files picked, a fourth added and one refused; amiibo-running,
+            // the game running, to place one on its reader (GalleryAmiibo).
+            if let entry = entries.owned.first(where: { $0.titleId == (scenario.sheet ?? scenario.ownedTitles.first) }),
+               let app = entry.app {
+                NavigationStack {
+                    CartoucheAmiiboView(game: CartoucheSwitchSaveGame(name: entry.name, titleId: entry.titleId, version: "1.0.0",
+                                                                      isSwitch2: entry.platform == "switch2",
+                                                                      target: GallerySaves.target(of: app),
+                                                                      makeTarget: { GallerySaves.target(of: app) },
+                                                                      isRunningNow: { scenario.work == "amiibo-running" }),
+                                        isRunning: scenario.work == "amiibo-running")
                 }
             }
         case "root":

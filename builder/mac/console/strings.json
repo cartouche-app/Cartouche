@@ -24,6 +24,18 @@
       "es": "Las capturas que el juego guardó en su álbum, desde su modo foto o su cámara, en la carpeta Imágenes de este Mac, en nxnative: guárdalas también en Fotos, o compártelas.",
       "fr": "Les captures que le jeu a enregistrées dans son album, depuis son mode photo ou son appareil photo, dans le dossier Images de ce Mac, sous nxnative : enregistrez-les aussi dans Photos, ou partagez-les."
     },
+    "amiibo.intro": {
+      "de": "Ein Amiibo schaltet Boni in den Spielen frei, die Amiibo lesen. Cartouche liest die .bin-Dateien, die aus deinen eigenen Figuren ausgelesen wurden: Füge sie einmal von diesem Mac hinzu und wähle dann eines für jedes Spiel.",
+      "en": "An amiibo unlocks bonuses in the games that read them. Cartouche reads the .bin files dumped from your own figures: add them from this Mac once, then choose one for each game.",
+      "es": "Un amiibo desbloquea extras en los juegos que los leen. Cartouche lee los archivos .bin extraídos de tus propias figuras: añádelos una vez desde este Mac y luego elige uno para cada juego.",
+      "fr": "Un amiibo débloque des bonus dans les jeux qui les lisent. Cartouche lit les fichiers .bin tirés de vos propres figurines : ajoutez-les une fois depuis ce Mac, puis choisissez-en un pour chaque jeu."
+    },
+    "amiibo.remove.message": {
+      "de": "Seine Datei wird von diesem Mac gelöscht, für alle deine Spiele.",
+      "en": "Its file is deleted from this Mac, for all your games.",
+      "es": "Su archivo se elimina de este Mac, para todos tus juegos.",
+      "fr": "Son fichier est supprimé de ce Mac, pour tous vos jeux."
+    },
     "cheats.delete.message": {
       "de": "Ihre Datei wird von diesem Mac gelöscht.",
       "en": "Their file is deleted from this Mac.",

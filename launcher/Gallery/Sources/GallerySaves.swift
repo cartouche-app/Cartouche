@@ -29,13 +29,16 @@ enum GallerySaves {
     @MainActor static var toMods = false
     /// Whether it goes down to the row of its cheats, below its mods.
     @MainActor static var toCheats = false
-    /// Whether it goes down to the row of its album, below its cheats.
+    /// Whether it goes down to the row of its amiibo, below its cheats.
+    @MainActor static var toAmiibo = false
+    /// Whether it goes down to the row of its album, below its amiibo.
     @MainActor static var toAlbum = false
 
     /// Where the row the sheet goes down to is in the window.
     @MainActor
     private static var rowFrame: CGRect? {
         toCheats ? CartoucheCheatsSection.galleryRowFrame
+            : toAmiibo ? CartoucheAmiiboSection.galleryRowFrame
             : toAlbum ? CartoucheAlbumSection.galleryRowFrame
             : toMods ? CartoucheModsSection.galleryRowFrame : CartoucheSavesSection.galleryRowFrame
     }
@@ -66,7 +69,7 @@ enum GallerySaves {
         try? await Task.sleep(for: .milliseconds(300))
         if !rowInTheMiddle {
             NSLog("[Gallery] the sheet did not come down to the row of the %@",
-                  toCheats ? "cheats" : toAlbum ? "album" : toMods ? "mods" : "Switch saves")
+                  toCheats ? "cheats" : toAmiibo ? "amiibo" : toAlbum ? "album" : toMods ? "mods" : "Switch saves")
         }
     }
 
