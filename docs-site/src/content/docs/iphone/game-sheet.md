@@ -31,6 +31,7 @@ On an iPhone whose graphics chip reads no BC textures (iPhone 15 and earlier), t
 - **[Saves](/iphone/saves/):** where they are kept, put back an older copy, or bring in a save from your console.
 - **[Mods](#mods):** files that change the game's textures, texts, music or levels, turned on in the order you choose.
 - **[Cheats](#cheats):** Atmosphère's cheat file for the game, with the cheats you want ticked.
+- **[Amiibo](#amiibo):** one of your amiibo, from the `.bin` files of your own figures, on the game's reader as it starts, or while it runs.
 - **[Album](#album):** the pictures the game saved from its photo mode, to keep in Photos or share.
 - **Edit the game's info:** give your game a name, platform, genre, description and cover of your own, from Photos or Files. They stay on this iPhone. **Back to Cartouche's info** undoes them. A game outside nxnative's list, built with a fork for instance, finds its cover and genre on IGDB by its name.
 - **Siri and Home Screen:** what to say to Siri, *"Play Stardew Valley in Cartouche"*, and how to give the game its own icon on the Home Screen with the Shortcuts action **Play a Game**.
@@ -71,6 +72,19 @@ A cheat changes values in the game's memory as it plays: lives, money, items. Ca
 - Cheats stay on this iPhone: they do not go to your saves folder. **Delete these cheats** removes the file.
 
 Cartouche downloads no cheat: you bring your own.
+
+## Amiibo
+
+An amiibo is a figure a game reads to unlock something: a costume, an item, a character. Cartouche reads the `.bin` files dumped from your own figures, the copy of the figure's tag, 520 to 572 bytes. **Amiibo**, on the sheet, says the one the game starts with. **Add amiibo** takes one or several files from Files, or a folder of them: you add them once, and every game can choose one.
+
+- Choose the amiibo the game starts with, or **No amiibo**. The game finds it the first time it looks for one after it starts, once a session, as a figure placed on the controller then lifted.
+- The choice takes effect at the game's next start. While the game is paused behind the console, **Place** puts an amiibo on its reader now, for when the game asks for one; place it again each time the game asks. **Take it off the reader** empties it. A game started before you added your first amiibo needs to be started again for that.
+- What the figure keeps of its own does not come: its nickname, its Mii and its progress. The game sees it new, and keeps what it saves for it on this iPhone.
+- A file that is not an amiibo's, or not of its size, stays out, and Cartouche says why.
+- A game built before 30 November 2026 does not read amiibo: build it again.
+- Your amiibo stay on this iPhone. **Remove** deletes one, for all your games.
+
+Cartouche gives no amiibo file: you bring your own.
 
 ## Album
 

@@ -5,8 +5,8 @@
 //  What Cartouche puts in a game's data folder before it starts, behind
 //  the console or in Cartouche's place (CartoucheGameActions.swift, which
 //  calls prepareStart): nxnative's switch for its settings screen, the file
-//  of its session events, the mods and the cheats of its sheet, its
-//  language, other apps' sound, nxnative's texts, the player's console
+//  of its session events, the mods, the cheats and the amiibo of its
+//  sheet, its language, other apps' sound, nxnative's texts, the player's console
 //  files and its sending of its shader list; and the data folder it starts
 //  with, and its home as LiveContainer sets it. Apart from the game
 //  actions, which grow no longer (decision 198).
@@ -17,8 +17,8 @@ import Foundation
 extension CartoucheGameActions {
     /// nxnative's switch for its settings screen, in the data folder the
     /// game starts with, the file of its session events, the mods the
-    /// player turned on in its sheet and the cheats ticked there, the
-    /// game's language, other apps' sound, nxnative's texts in Cartouche's
+    /// player turned on in its sheet, the cheats ticked there and the
+    /// amiibo chosen there, the game's language, other apps' sound, nxnative's texts in Cartouche's
     /// language, its sending of the game's shader list, as the measurements
     /// switch says, and the player's console files.
     static func prepareStart(of app: LCAppModel, showingSettings: Bool) throws {
@@ -49,6 +49,11 @@ extension CartoucheGameActions {
             module: CartoucheCheats.module(ofBundle: URL(fileURLWithPath: bundle, isDirectory: true)), refusesCode: true)
         if cheats > 0 {
             CartoucheReports.note(app.displayName + ": starts with " + String(cheats) + (cheats == 1 ? " cheat" : " cheats"))
+        }
+        // The amiibo chosen in its sheet, one of the player's, copied where
+        // the game reads it and on its reader as it starts (CartoucheAmiibo).
+        if try CartoucheAmiibo.prepareStart(store: CartoucheAmiibo.store, documents: documents, gameDocuments: gameDocuments) != nil {
+            CartoucheReports.note(app.displayName + ": starts with an amiibo on the reader")
         }
         chooseLanguage(of: app, bundle: URL(fileURLWithPath: bundle, isDirectory: true), container: container)
         keepOtherAudio(of: app, container: container)

@@ -139,6 +139,8 @@ public enum CartoucheMacSavesPage: Sendable {
     case mods
     /// Its cheats (CartoucheCheatsView).
     case cheats
+    /// The amiibo it starts with, one of the player's (CartoucheAmiiboView).
+    case amiibo
     /// The pictures it saved to its album (CartoucheAlbumView).
     case album
 }

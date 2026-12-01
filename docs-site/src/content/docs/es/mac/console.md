@@ -37,6 +37,10 @@ La ficha de un juego también tiene **Mods** en el Mac, como en el iPhone ([La f
 
 La ficha de un juego también tiene **Trucos** en el Mac, como en el iPhone ([La ficha de un juego](/es/iphone/game-sheet/#trucos)): añade el archivo de trucos del juego desde este Mac, como `.txt`, como carpeta o como ZIP, y marca los trucos que quieras. En el Mac, un truco que cambia el código del juego también funciona. Los trucos del Mac se quedan en este Mac.
 
+## Amiibo
+
+La ficha de un juego también tiene **Amiibo** en el Mac, como en el iPhone ([La ficha de un juego](/es/iphone/game-sheet/#amiibo)): añade los archivos `.bin` de tus propias figuras desde este Mac, y elige el que el juego encuentra en su lector cuando se inicia, o, mientras se juega, coloca uno en su lector desde la consola, como hace el menú Amiibo de la ventana del juego. Los amiibo del Mac se quedan en este Mac.
+
 ## Álbum
 
 La ficha de un juego también muestra su **Álbum** en el Mac, como en el iPhone ([La ficha de un juego](/es/iphone/game-sheet/#álbum)): las capturas que el juego guardó desde su modo foto, que nxnative guarda en la carpeta Imágenes de este Mac, en `nxnative`, en una carpeta para cada juego. **Guardar en Fotos**, **Compartir** y **Mostrar en el Finder** para cada captura o para todas; **Eliminar** lleva una captura a la Papelera.

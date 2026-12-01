@@ -591,6 +591,14 @@ public final class MacGames: ObservableObject {
         // runs on a Mac.
         try? CartoucheCheats.prepareStart(documents: documents, gameDocuments: documents, module: nil, refusesCode: false)
         let cheats = CartoucheCheats.hasFiles(in: documents) ? CartoucheCheats.folder(in: documents) : nil
+        // The amiibo chosen in its sheet, one of the player's, copied into
+        // its folder (CartoucheAmiibo): named in its env.txt, for a start
+        // from the Dock, and in this start's environment, as its cheats.
+        let amiibo = (try? CartoucheAmiibo.prepareStart(store: CartoucheAmiibo.store, documents: documents, gameDocuments: documents))
+            .flatMap { $0 }.map { CartoucheAmiibo.copy(of: $0, in: documents) }
+        // And the file through which the console places one on its reader
+        // while it runs, for a player who keeps an amiibo.
+        let amiiboReader = CartoucheAmiibo.canPlace(in: documents) ? CartoucheAmiibo.reader(in: documents) : nil
         // The file nxnative tells how the game started and ended in, which
         // the console's measurements read (CartoucheSessionEvents): named
         // in its env.txt, for a start from the Dock too, and in this
@@ -604,7 +612,7 @@ public final class MacGames: ObservableObject {
         var environment = MacPlayEnvironment.make(app: app, keepsSaves: keeps, language: language,
                                                   fullscreen: MacPlayEnvironment.fullscreen(settings: settings, of: app, preference: preference),
                                                   documents: own ? nil : games.appendingPathComponent(titleID, isDirectory: true),
-                                                  cheats: cheats, events: events)
+                                                  cheats: cheats, amiibo: amiibo, amiiboReader: amiiboReader, events: events)
         environment.merge(self.environment) { _, extra in extra }
         configuration.environment = environment
         configuration.activates = true

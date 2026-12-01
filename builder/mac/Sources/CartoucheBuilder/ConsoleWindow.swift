@@ -165,9 +165,10 @@ struct MainView: View {
 
 /// A page the console opens over a game's sheet, for the gallery
 /// (Gallery.swift, which does not import the console): the copies of the
-/// game's saves, its Switch saves, its log, its mods, its cheats, or its album.
+/// game's saves, its Switch saves, its log, its mods, its cheats, its
+/// amiibo, or its album.
 enum ConsoleSavesPage {
-    case copies, switchSaves, log, mods, cheats, album
+    case copies, switchSaves, log, mods, cheats, amiibo, album
 
     var console: CartoucheMacSavesPage {
         switch self {
@@ -176,6 +177,7 @@ enum ConsoleSavesPage {
         case .log: return .log
         case .mods: return .mods
         case .cheats: return .cheats
+        case .amiibo: return .amiibo
         case .album: return .album
         }
     }
