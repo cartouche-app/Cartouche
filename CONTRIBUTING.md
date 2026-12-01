@@ -30,6 +30,7 @@ Thanks for helping. Cartouche is written in English: code, comments, docs and co
 
 - Every change to main goes through a pull request, squashed when it is merged: main takes no push ([.github/rulesets](.github/rulesets/README.md)).
 - One change per pull request, with a description of what it does and how it was tested.
+- A file over 1,400 lines gets no longer: a change that would add to it first moves a part of it into files of their own, in a pull request of its own ([.github/sizes](.github/sizes/README.md)).
 - Once a pull request is merged or closed, its branch is deleted, with the screenshots kept for it, by the [Branches workflow](.github/branches/README.md); **Restore branch** on the pull request brings it back. New work goes on a branch started again from main. A branch no pull request has stays until its author deletes it.
 - A fix comes with a test that fails without it, where the bug was: a unit test of the launcher, a test of its harness in the iOS Simulator ([launcher/Harness](launcher/Harness/README.md)), a storage test against real servers, a UI test of the gallery, a test of Cartouche Builder or of the Installer, or a Python test. The pull request says which.
 - A change players can see, in Cartouche, Cartouche Builder, the Installer or the site, shows them before and after: the Launcher screens workflow takes a screenshot of every screen of the app for a pull request that changes one, and the Builder workflow of every page of Cartouche Builder and of its console.

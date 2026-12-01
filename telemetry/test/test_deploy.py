@@ -84,7 +84,7 @@ class DeployTest(unittest.TestCase):
         database = self.cloudflare.databases[0]
         self.assertEqual((database["name"], database["jurisdiction"]), ("cartouche-telemetry", "eu"))
         tables = {row[0] for row in self.cloudflare.sql.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
-        self.assertEqual(tables, {"reports", "daily", "problems", "lookups"})
+        self.assertEqual(tables, {"reports", "daily", "days", "problems", "lookups"})
         self.assertNotIn("--", self.cloudflare.last_sql)
         script = self.cloudflare.scripts["cartouche-telemetry"]
         self.assertEqual(script["metadata"]["main_module"], "worker.js")

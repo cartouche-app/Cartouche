@@ -6,10 +6,12 @@ Cartouche is LiveContainer with SideStore built in, plus our patches. Nothing he
 
 | Submodule | Repository | Commit |
 | --- | --- | --- |
-| `LiveContainer` | [LiveContainer/LiveContainer](https://github.com/LiveContainer/LiveContainer) | `9108ae62` (17 October 2026) |
+| `LiveContainer` | [LiveContainer/LiveContainer](https://github.com/LiveContainer/LiveContainer) | `f7965ef8` (27 November 2026) |
 | `SideStore` | [LiveContainer/SideStore](https://github.com/LiveContainer/SideStore), branch `LiveContainerSupport` | `044bd72a` (17 October 2026, the branch as rewritten on 7 November) |
 | `tools/dylibify` | [LiveContainer/dylibify](https://github.com/LiveContainer/dylibify) | `5daf713d` |
 | `SMBClient` | [kishikawakatsumi/SMBClient](https://github.com/kishikawakatsumi/SMBClient), the player's shared folders over SMB, for the launcher and for Cartouche's console on the Mac | `66eafaa6` |
+
+LiveContainer's OpenSSL is no longer a submodule of LiveContainer: [`build.sh`](scripts/build.sh) downloads the xcframework of the [krzyzanowskim/OpenSSL](https://github.com/krzyzanowskim/OpenSSL) release that the pinned LiveContainer names (3.6.5000), as LiveContainer's own build does, and checks it against the SHA-256 it pins.
 
 Each month, every submodule moves to its upstream's newest commit, in a pull request of its own, with the patches that no longer apply ported, and the Full test pass run on its branch ([decision 194](../docs/decisions/194.md)): the Upstream workflow reports on the first of the month what moved upstream and which patches still apply, and [`.github/upstream/upstream.py`](../.github/upstream/upstream.py) moves a pin and writes this table again ([.github/upstream](../.github/upstream/README.md)).
 

@@ -743,7 +743,8 @@
       "dlc": false,
       "droppedPercent": 0.33,
       "end": {
-        "kind": "quit"
+        "kind": "quit",
+        "told": true
       },
       "fps": {
         "low5": 60,

@@ -155,6 +155,23 @@ final class ConsoleTelemetryTests: XCTestCase {
                                               ofItemAtPath: log.path)
     }
 
+    /// The game's session events, as nxnative writes them in its folder
+    /// (CartoucheSessionEvents): LINES, each its event, its seconds after
+    /// START and what else it says.
+    private func events(_ lines: [(String, Double, String)], at start: Date, pid: Int = 4242) throws {
+        let folder = CartoucheGameActions.shared.dataRoot.appendingPathComponent(titleID, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let text = lines.map { line -> String in
+            let (event, seconds, more) = line
+            let time = String(format: "%.3f", start.timeIntervalSince1970 + seconds)
+            let head: String = #"{"schema":1,"ev":""# + event + #"","t":"# + time
+            return head + #","pid":"# + String(pid) + more + "}\n"
+        }.joined()
+        let url = folder.appendingPathComponent(CartoucheSessionEvents.macFile)
+        let old = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+        try Data((old + text).utf8).write(to: url)
+    }
+
     /// The console reads the logs, as the app has it after a game.
     private func read(playing: Set<String> = []) async {
         CartoucheMacConsole.shared.readSessions(playing: playing)
@@ -178,6 +195,9 @@ final class ConsoleTelemetryTests: XCTestCase {
         CartoucheMacConsole.shared.keepSessions(in: sessions, logs: logs)
         try showGame()
         try newRun(at: started)
+        // nxnative told how it ended.
+        try events([("start", 6.2, #","title_id":"0100152000022000","version":"3.0.3","commit":"6c3aeb3d70a1","chain":"844bf1a5ea8f""#),
+                    ("end", 1_800.3, #","outcome":"quit""#)], at: started)
         await read()
         XCTAssertEqual(reports.count, 1)
         let report = try XCTUnwrap(reports.first)
@@ -338,6 +358,35 @@ final class ConsoleTelemetryTests: XCTestCase {
         XCTAssertEqual(CartoucheMacSessions.titleID(ofLog: "0100152000022000.prev.log"), titleID)
         XCTAssertEqual(CartoucheMacSessions.titleID(ofLog: "0100152000022000.log"), titleID)
         XCTAssertNil(CartoucheMacSessions.titleID(ofLog: "launcher.log"))
+    }
+
+    /// How the game ended, as nxnative told it in its session events, over
+    /// what the launcher's last line says: a stop nxnative made itself,
+    /// with its exit code; a crash, with its signal; a game that did not
+    /// boot, whose log says nothing of it. Another start's lines are not
+    /// the session's.
+    func testNxnativesSessionEventsSayHowTheGameEnded() async throws {
+        CartoucheMacConsole.shared.keepSessions(in: sessions, logs: logs)
+        try showGame()
+        let endings: [(String, [(String, Double, String)], [String: Any])] = [
+            (sampleRun + "launcher: the host exited with 42\n", [("start", 5, ""), ("end", 1_799, #","outcome":"crash","exit_code":42"#)],
+             ["kind": "crash", "exitCode": 42, "told": true]),
+            (sampleRun + "launcher: the host stopped on signal 11\n", [("start", 5, ""), ("end", 1_799, #","outcome":"crash","sig":11"#)],
+             ["kind": "crash", "signal": 11, "told": true]),
+            ("launcher: Mario Kart 8 Deluxe (0100152000022000)\n", [("end", 0.5, #","outcome":"boot_failed""#)],
+             ["kind": "boot-failed", "told": true]),
+            // The events of the start before: the launcher's line.
+            (sampleRun + "launcher: the host exited with 0\n", [("end", -30, #","outcome":"crash","sig":6"#)], ["kind": "quit"]),
+        ]
+        for (index, (text, lines, expected)) in endings.enumerated() {
+            let start = started.addingTimeInterval(Double(index) * 7_200)
+            try newRun(text, at: start)
+            try events(lines, at: start, pid: 100 + index)
+            await read()
+            XCTAssertEqual(reports.count, index + 1, "\(expected)")
+            guard reports.count == index + 1 else { return }
+            XCTAssertEqual(NSDictionary(dictionary: try end(reports[index])), NSDictionary(dictionary: expected))
+        }
     }
 
     /// The console's events go to the app's telemetry as they are, with

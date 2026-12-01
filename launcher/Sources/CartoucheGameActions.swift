@@ -1807,11 +1807,11 @@ final class CartoucheGameActions: ObservableObject {
     }
 
     /// nxnative's switch for its settings screen, in the data folder the
-    /// game starts with, the mods the player turned on in its sheet and the
-    /// cheats ticked there, the game's language, other apps' sound,
-    /// nxnative's texts in Cartouche's language, its sending of the game's
-    /// shader list, as the measurements switch says, and the player's
-    /// console files.
+    /// game starts with, the file of its session events, the mods the
+    /// player turned on in its sheet and the cheats ticked there, the
+    /// game's language, other apps' sound, nxnative's texts in Cartouche's
+    /// language, its sending of the game's shader list, as the measurements
+    /// switch says, and the player's console files.
     private static func prepareStart(of app: LCAppModel, showingSettings: Bool) throws {
         let container = dataFolder(of: app)
         // Only an nxnative game reads it.
@@ -1819,6 +1819,10 @@ final class CartoucheGameActions: ObservableObject {
               FileManager.default.fileExists(atPath: (bundle as NSString).appendingPathComponent("dm")),
               let container else { return }
         try CartoucheStartSwitch.write(showingSettings: showingSettings, home: container.containerURL)
+        // The file nxnative tells how the game started and ended in, which
+        // its measurements read (CartoucheSessionEvents): without it, they
+        // read its log alone, and the game starts all the same.
+        try? CartoucheSessionEvents.prepareStart(home: container.containerURL)
         // In their order, by the paths the game sees, its home as
         // LiveContainer sets it: Cartouche's folders may have moved since
         // the last start, as after Cartouche was installed again.

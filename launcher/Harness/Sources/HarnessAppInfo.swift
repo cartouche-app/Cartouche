@@ -308,6 +308,11 @@ class LCAppInfo: NSObject {
         set { setFlag("isJITNeeded", newValue) }
     }
 
+    var helperProcessesSupport: Bool {
+        get { flag("helperProcessesSupport") }
+        set { setFlag("helperProcessesSupport", newValue) }
+    }
+
     var classicMode: Bool {
         get { flag("classicMode") }
         set {
@@ -403,6 +408,11 @@ class LCAppInfo: NSObject {
     var fixLocalNotification: Bool {
         get { flag("fixLocalNotification") }
         set { setFlag("fixLocalNotification", newValue) }
+    }
+
+    var fixBackgroundTaskIdentifiers: Bool {
+        get { flag("fixBackgroundTaskIdentifiers") }
+        set { setFlag("fixBackgroundTaskIdentifiers", newValue) }
     }
 
     var orientationLock: LCOrientationLock {

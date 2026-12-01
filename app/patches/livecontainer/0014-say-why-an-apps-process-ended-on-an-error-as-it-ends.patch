@@ -22,14 +22,14 @@ still passed on as before.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01MzPJotvCK7FttoD5tgMdYs
 ---
- MultitaskSupport/AppSceneViewController.h | 6 ++++++
- MultitaskSupport/AppSceneViewController.m | 3 +++
+ LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.h | 6 ++++++
+ LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.m | 3 +++
  2 files changed, 9 insertions(+)
 
-diff --git a/MultitaskSupport/AppSceneViewController.h b/MultitaskSupport/AppSceneViewController.h
+diff --git a/LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.h b/LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.h
 index 66143b0..ee9e435 100644
---- a/MultitaskSupport/AppSceneViewController.h
-+++ b/MultitaskSupport/AppSceneViewController.h
+--- a/LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.h
++++ b/LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.h
 @@ -33,6 +33,12 @@ API_AVAILABLE(ios(16.0))
  @property(nonatomic) UIView* contentView;
  @property(nonatomic) _UIScenePresenter *presenter;
@@ -43,10 +43,10 @@ index 66143b0..ee9e435 100644
  - (instancetype)initWithBundleId:(NSString*)bundleId dataUUID:(NSString*)dataUUID delegate:(id<AppSceneViewControllerDelegate>)delegate;
  - (void)setBackgroundNotificationEnabled:(bool)enabled;
  - (void)updateFrameWithSettingsBlock:(void (^)(UIMutableApplicationSceneSettings *settings))block;
-diff --git a/MultitaskSupport/AppSceneViewController.m b/MultitaskSupport/AppSceneViewController.m
-index d2b4396..3234d3f 100644
---- a/MultitaskSupport/AppSceneViewController.m
-+++ b/MultitaskSupport/AppSceneViewController.m
+diff --git a/LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.m b/LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.m
+index dbe0c2e..83bb7c3 100644
+--- a/LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.m
++++ b/LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.m
 @@ -97,6 +97,9 @@
      
      __weak typeof(self) weakSelf = self;

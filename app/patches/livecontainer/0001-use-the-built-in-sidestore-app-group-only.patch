@@ -39,24 +39,24 @@ index 41a83f3..9f82818 100644
  </dict>
  </plist>
 diff --git a/LiveContainer/LCSharedUtils.m b/LiveContainer/LCSharedUtils.m
-index 575205f..af7f5b1 100644
+index 902ea83..c2b024b 100644
 --- a/LiveContainer/LCSharedUtils.m
 +++ b/LiveContainer/LCSharedUtils.m
 @@ -58,8 +58,7 @@ NSString* FBSOpenApplicationOptionKeyPayloadURL = @"__PayloadURL";
      static NSString *appGroupID = @"Unknown";
      dispatch_once(&once, ^{
          NSArray* possibleAppGroups = @[
--            [@"group.com.SideStore.SideStore." stringByAppendingString:[self teamIdentifier]],
--            [@"group.com.rileytestut.AltStore." stringByAppendingString:[self teamIdentifier]]
-+            [@"group.com.SideStore.SideStore." stringByAppendingString:[self teamIdentifier]]
+-            [@"group.com.SideStore.SideStore" stringByAppendingPathExtension:[self teamIdentifier]],
+-            [@"group.com.rileytestut.AltStore" stringByAppendingPathExtension:[self teamIdentifier]]
++            [@"group.com.SideStore.SideStore" stringByAppendingPathExtension:[self teamIdentifier]]
          ];
          
          // we prefer app groups with "Apps" in it, which indicate this app group is actually used by the store.
 diff --git a/LiveContainerSwiftUI/Utilities/LCUtils.m b/LiveContainerSwiftUI/Utilities/LCUtils.m
-index c6630f1..5c7ce87 100644
+index 9cb1f16..1acd8d0 100644
 --- a/LiveContainerSwiftUI/Utilities/LCUtils.m
 +++ b/LiveContainerSwiftUI/Utilities/LCUtils.m
-@@ -227,9 +227,8 @@
+@@ -228,9 +228,8 @@
              return;
          }
          
@@ -68,7 +68,7 @@ index c6630f1..5c7ce87 100644
              ans = SideStore;
          } else if (![[LCSharedUtils appGroupID] containsString:@"Unknown"] ) {
              ans = ADP;
-@@ -245,7 +244,7 @@
+@@ -246,7 +245,7 @@
  }
  
  + (BOOL)isAppGroupAltStoreLike {
@@ -77,7 +77,7 @@ index c6630f1..5c7ce87 100644
  }
  
  + (void)changeMainExecutableTo:(NSString *)exec error:(NSError **)error {
-@@ -363,7 +362,6 @@
+@@ -364,7 +363,6 @@
      infoDict[@"PrimaryLiveContainerTeamId"] = teamId;
      NSArray* appGroupsToFind = @[
          @"group.com.SideStore.SideStore",

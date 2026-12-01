@@ -14,6 +14,7 @@ The project's standing rules, for whoever changes this repository, people and co
 - After the merge, follow the runs of main it started (the harness, the storage tests, App) to their end: a run it turned red is fixed, or the pull request reverted, at once. A run cancelled by the next merge is not red; the first run that holds the merge and finishes counts.
 - Never cancel a run of the Full test pass, Release, Installer or Builder on main. Cancel only the runs of your own pull request, and run again at most once a job that failed for a reason the change has nothing to do with.
 - Each fix comes with the test that failed without it, and a new screen or path with its UI test ([CONTRIBUTING.md](CONTRIBUTING.md#pull-requests)). A test is never skipped, disabled or loosened to make CI green.
+- A file over 1,400 lines gets no longer: a change that would add to it first moves a part of it into files of their own, in a pull request of its own; a fix that cannot wait raises its line in [`.github/sizes/ceilings.json`](.github/sizes/README.md), and the split comes right after ([decision 198](docs/decisions/198.md)).
 - A decision is a file `docs/decisions/NNN.md`, under the next free number; when two pull requests take the same number, the one that reaches main second takes the next ([docs/decisions/README.md](docs/decisions/README.md)).
 
 ## Versions

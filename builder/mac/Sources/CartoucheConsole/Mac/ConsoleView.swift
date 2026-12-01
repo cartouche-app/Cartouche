@@ -552,22 +552,35 @@ public struct CartoucheMacConsoleView: View {
             if let settings = gameSettings, settingsID == entry.id {
                 settingsPage(settings, of: entry)
             } else {
-                CartoucheGameSheetView(
-                    entry: entry,
-                    memory: nil,
-                    onPlay: { play($0) },
-                    onSettings: { openSettings($0, of: entry) },
-                    onImport: { console.onImport() },
-                    onUninstall: { console.onUninstall($0.appInfo.url) },
-                    onInstallStored: { console.install($0) },
-                    onEditInfo: { editingInfo = entry },
-                    // No game built for this Mac yet: the guide, in the
-                    // console's place, as the home's card opens it.
-                    onGuide: console.apps.isEmpty && console.stored.isEmpty ? { path.append(.guide) } : nil)
-                    .id(entry.id)
-                    .navigationDestination(isPresented: $showsSavesPage) {
-                        savesPage(of: entry)
-                    }
+                // The window's toolbar, which the sheet goes under, kept
+                // clear above the game's cover by the sheet itself, as the
+                // top of its first row: its list, given the toolbar as the
+                // top of its safe area, took it as its scroll view's inset
+                // and, most times but not all, again as a blank band of the
+                // same height above the cover, so that the sheet changed
+                // from one opening of the console to the next (the layout
+                // check, 30 November). Ignoring that safe area, the list
+                // takes none of it, at every opening.
+                GeometryReader { frame in
+                    CartoucheGameSheetView(
+                        entry: entry,
+                        memory: nil,
+                        onPlay: { play($0) },
+                        onSettings: { openSettings($0, of: entry) },
+                        onImport: { console.onImport() },
+                        onUninstall: { console.onUninstall($0.appInfo.url) },
+                        onInstallStored: { console.install($0) },
+                        onEditInfo: { editingInfo = entry },
+                        // No game built for this Mac yet: the guide, in the
+                        // console's place, as the home's card opens it.
+                        onGuide: console.apps.isEmpty && console.stored.isEmpty ? { path.append(.guide) } : nil,
+                        topRoom: frame.safeAreaInsets.top)
+                        .ignoresSafeArea(.container, edges: .top)
+                }
+                .id(entry.id)
+                .navigationDestination(isPresented: $showsSavesPage) {
+                    savesPage(of: entry)
+                }
             }
         }
         // The settings page takes the controller: L and R change the

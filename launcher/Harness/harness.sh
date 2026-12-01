@@ -255,4 +255,13 @@ with summary.open("a") as file:
         file.write(f"No harness test failed on the {device}.\n")
 PY
 
+# A run that tested nothing has not passed, though nothing failed in it: the
+# iPad's tests skip themselves anywhere but on an iPad, and -only-testing
+# runs nothing, and passes, for a class that no longer exists
+# (.github/test-counts/count_tests.py).
+if ! python3 "$ROOT/.github/test-counts/count_tests.py" --name "The harness's tests on the $DEVICE" \
+  --xcresult "$OUT/CartoucheHarness.xcresult" && [ "$STATUS" -eq 0 ]; then
+  STATUS=1
+fi
+
 exit "$STATUS"

@@ -314,6 +314,11 @@ final class CartoucheTelemetry: ObservableObject {
         /// whether its last reading was close to its limit.
         let process: CartoucheGameProcess?
         let nearLimit: Bool
+        /// The file of the game's session events, and when its log was
+        /// created and last written, which tell the session's among them.
+        let events: URL
+        let created: Date
+        let modified: Date
     }
 
     /// Reads the sessions of the games' logs not read yet, then sends.
@@ -341,9 +346,11 @@ final class CartoucheTelemetry: ObservableObject {
                 jobs.map { job in
                     let reader = CartoucheGameLogReader.read(contentsOf: job.url)
                     // A game behind the console had its process's own limit.
-                    let measures = reader?.measures(seconds: job.seconds, limitMiB: job.process?.limitMiB ?? limit)
-                    return (job, job.process.flatMap { process in measures?.with(process, nearLimit: job.nearLimit) } ?? measures,
-                            reader?.limitAtPeakMiB)
+                    let logged = reader?.measures(seconds: job.seconds, limitMiB: job.process?.limitMiB ?? limit)
+                    let measures = job.process.flatMap { process in logged?.with(process, nearLimit: job.nearLimit) } ?? logged
+                    // How it ended, where nxnative told it.
+                    let events = CartoucheSessionEvents.session(at: job.events, created: job.created, modified: job.modified)
+                    return (job, measures?.told(events), reader?.limitAtPeakMiB)
                 }
             }.value
             for (job, measures, limitAtPeak) in measured {
@@ -418,7 +425,9 @@ final class CartoucheTelemetry: ObservableObject {
                                     settings: details?.settings ?? [:],
                                     otherAudio: CartoucheOtherAudio.isKept(home: container.containerURL),
                                     process: process?.process,
-                                    nearLimit: process?.nearLimit ?? false))
+                                    nearLimit: process?.nearLimit ?? false,
+                                    events: container.containerURL.appendingPathComponent(CartoucheSessionEvents.file),
+                                    created: created, modified: modified))
                 }
             }
         }

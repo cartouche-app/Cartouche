@@ -3,7 +3,7 @@
 //  CartoucheHarness
 //
 //  A game behind the console, as LiveContainer runs one: its
-//  AppSceneViewController (MultitaskSupport/AppSceneViewController.m)
+//  AppSceneViewController (LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.m)
 //  starts the game in a process of LiveContainer's LiveProcess extension
 //  and shows its scene, which FrontBoard keeps the settings of. The
 //  harness has no such process: its stand-in goes through the same steps,

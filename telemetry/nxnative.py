@@ -80,6 +80,20 @@ SIGNALS = {4: "SIGILL", 5: "SIGTRAP", 6: "SIGABRT", 7: "SIGEMT", 8: "SIGFPE", 9:
 CAUSES = {"gpuLost": "GPU access revoked"}
 GPU_LOST_READER = 4
 
+# The exit code of a stop nxnative made itself, which it tells in its
+# session events (DM_EVENTS, its commit 40cb5847; CartoucheSessionEvents.swift)
+# from the Cartouche after 0.18.0 on: a crash with no signal.
+EXITS = {42: "exit 42, svcBreak", 86: "exit 86, memory watchdog"}
+
+
+def stop_text(signal: int, exit_code: int) -> str:
+    """A crash's signal, or the exit code of the stop nxnative made."""
+    if signal:
+        return str(SIGNALS.get(signal, signal))
+    if exit_code:
+        return EXITS.get(exit_code, f"exit {exit_code}")
+    return "–"
+
 # A line no session drew a frame of, though its sessions lasted this long in
 # all, may be a game that runs while nxnative writes none of the summary
 # lines Cartouche counts frames from, as much as one stuck on a black
@@ -119,6 +133,7 @@ SESSIONS = (
     "json_extract(body, '$.end.pc') AS pc, "
     "json_extract(body, '$.end.lr') AS lr, "
     "json_extract(body, '$.end.cause') AS endCause, "
+    "json_extract(body, '$.end.exitCode') AS exitCode, "
     "json_extract(body, '$.process.limitMiB') AS processLimit, "
     "json_extract(body, '$.memoryLimitMiB') AS limitMiB, "
     "json_extract(body, '$.reader') AS reader "
@@ -509,6 +524,10 @@ def page(catalog: Catalog, sessions: list[dict], events: list[dict], first: dt.d
         "caused (`[RED] GPU access revoked`), as the crashes' cause says too. Cartouche tells them from its reading "
         f"{GPU_LOST_READER} of the log on: before it, such a session is a crash like any other abort, and a line "
         "with no session read so shows –. On a Mac, nxnative quits the game itself, and its crash has no signal.",
+        "- How a session ended, from the Cartouche after 0.18.0 on, for a game built from nxnative's commit 40cb5847 "
+        "or a later one: as nxnative wrote it in its session events (`DM_EVENTS`), which Cartouche names for each game "
+        "it starts, on an iPhone and on a Mac; the exit code of a stop nxnative made itself, such as 42, svcBreak, or "
+        "86, its memory watchdog, is a crash's in place of a signal. Otherwise, as the log says.",
         "- A session counts once, as last sent; a copy of another region counts for its game.",
         "- nxnative, Shader chain, Models: the commit, the shader chain or the model most installs of the line ran, "
         "when at least 3 did, and how many others; else only how many, or not said when none sent it. A Mac counts as an install does: a step of a build shows when at least 3 "
@@ -549,8 +568,9 @@ def crashes(catalog: Catalog, kept: list[dict]) -> list[str]:
     exact: dict[tuple, Group] = defaultdict(lambda: Group([]))
     for s in crashed:
         signal = int(number(s.get("signal")) or 0)
+        exit_code = int(number(s.get("exitCode")) or 0)
         cause = s.get("endCause") or ""
-        by_signal[(s["game"], signal, cause)].sessions.append(s)
+        by_signal[(s["game"], signal, exit_code, cause)].sessions.append(s)
         if s.get("pc") and s.get("nxnative"):
             exact[(s["game"], s.get("version") or "", s["nxnative"], signal, cause, s["pc"],
                    s.get("lr") or "")].sessions.append(s)
@@ -558,17 +578,17 @@ def crashes(catalog: Catalog, kept: list[dict]) -> list[str]:
     rows = sorted(((k, g) for k, g in by_signal.items() if len(g.installs) >= MIN_INSTALLS),
                   key=lambda kv: (-len(kv[1].installs), kv[0]))
     if rows:
-        lines += ["| Game | Signal | Cause | Installs | Sessions | Models | nxnative | Minutes in |",
+        lines += ["| Game | Signal or exit | Cause | Installs | Sessions | Models | nxnative | Minutes in |",
                   "| --- | --- | --- | --- | --- | --- | --- | --- |"]
-        for (game, signal, cause), group in rows:
+        for (game, signal, exit_code, cause), group in rows:
             models = most_shared(((s.get("device"), s["install"]) for s in group.sessions), "model")
-            lines.append(f"| {catalog.name(game)} | {SIGNALS.get(signal, signal or '–')} | "
+            lines.append(f"| {catalog.name(game)} | {stop_text(signal, exit_code)} | "
                          f"{CAUSES.get(cause, cause or '–')} | {len(group.installs)} | "
                          f"{len(group.sessions)} | {models} | {commits_text(group)} | "
                          f"{fmt(group.figure('minutes'), 1)} |")
         lines.append("")
     else:
-        lines += [f"No game crashed with one signal and cause on {MIN_INSTALLS} installs or more.", ""]
+        lines += [f"No game crashed with one signal or exit code and cause on {MIN_INSTALLS} installs or more.", ""]
     rows = sorted(((k, g) for k, g in exact.items() if len(g.installs) >= MIN_INSTALLS),
                   key=lambda kv: (-len(kv[1].installs), kv[0]))
     if rows:

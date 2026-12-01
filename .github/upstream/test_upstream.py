@@ -123,6 +123,14 @@ class ReplayTests(Fixture):
         found = self.replayed({"Sources/other.m": "x\n"})
         self.assertEqual({k: r.result for k, r in found.items()}, {"0001": "clean", "0002": "clean"})
 
+    def test_patches_named_from_another_folder_than_the_trees(self):
+        tip = commit(self.up, {"Sources/other.m": "x\n"}, "Upstream moves")
+        tree = upstream.sources_at(self.project, tip, self.work / "tip")
+        here = os.getcwd()
+        self.addCleanup(os.chdir, here)
+        os.chdir(self.tmp)
+        self.assertEqual([r.result for r in upstream.replay(Path("patches"), tree)], ["clean", "clean"])
+
     def test_a_patch_whose_lines_moved(self):
         found = self.replayed({"Sources/a.m": "header\n" * 5 + lines(40)})
         self.assertEqual(found["0001"].result, "offset")

@@ -591,6 +591,11 @@ public final class MacGames: ObservableObject {
         // runs on a Mac.
         try? CartoucheCheats.prepareStart(documents: documents, gameDocuments: documents, module: nil, refusesCode: false)
         let cheats = CartoucheCheats.hasFiles(in: documents) ? CartoucheCheats.folder(in: documents) : nil
+        // The file nxnative tells how the game started and ended in, which
+        // the console's measurements read (CartoucheSessionEvents): named
+        // in its env.txt, for a start from the Dock too, and in this
+        // start's environment. Without it, the game starts all the same.
+        let events = try? CartoucheSessionEvents.prepareStart(macFolder: documents)
         // Its sending of its shader list, as the measurements switch says.
         followShaderLists([app])
         let configuration = NSWorkspace.OpenConfiguration()
@@ -599,7 +604,7 @@ public final class MacGames: ObservableObject {
         var environment = MacPlayEnvironment.make(app: app, keepsSaves: keeps, language: language,
                                                   fullscreen: MacPlayEnvironment.fullscreen(settings: settings, of: app, preference: preference),
                                                   documents: own ? nil : games.appendingPathComponent(titleID, isDirectory: true),
-                                                  cheats: cheats)
+                                                  cheats: cheats, events: events)
         environment.merge(self.environment) { _, extra in extra }
         configuration.environment = environment
         configuration.activates = true
