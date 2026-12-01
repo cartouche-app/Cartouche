@@ -1,11 +1,13 @@
 """The question iOS and macOS ask before Cartouche first adds the pictures of
 a game's album to Photos (decision 186): NSPhotoLibraryAddUsageDescription,
 in Cartouche's words in place of LiveContainer's on the iPhone
-(app/scripts/package.sh), and in the console's app on the Mac
-(builder/mac/bundle.sh), in English, French, Spanish and German alike; and
+(app/scripts/package.sh), and in the console's app on the Mac (its String
+Catalog builder/mac/Resources/InfoPlist.xcstrings, which bundle.sh writes in
+the app), in English, French, Spanish and German alike; and
 Cartouche asks only to add to the library, never to read it
 (launcher/Sources/CartoucheAlbumView.swift)."""
 
+import json
 import re
 import unittest
 from pathlib import Path
@@ -13,6 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "app" / "scripts" / "package.sh"
 BUNDLE = ROOT / "builder" / "mac" / "bundle.sh"
+MAC_CATALOG = ROOT / "builder" / "mac" / "Resources" / "InfoPlist.xcstrings"
 ALBUM_VIEW = ROOT / "launcher" / "Sources" / "CartoucheAlbumView.swift"
 KEY = "NSPhotoLibraryAddUsageDescription"
 LANGUAGES = ["en", "fr", "es", "de"]
@@ -28,14 +31,11 @@ def package_texts():
 
 
 def bundle_texts():
-    """The text bundle.sh writes in each lproj's InfoPlist.strings."""
-    text = BUNDLE.read_text(encoding="utf-8")
-    texts = {}
-    for language, body in re.findall(r'Resources/([a-z]{2})\.lproj/InfoPlist\.strings" <<\'STRINGS\'\n(.*?)\nSTRINGS', text, re.DOTALL):
-        found = re.search(r'^"' + KEY + r'" = "([^"]+)";$', body, re.MULTILINE)
-        if found:
-            texts[language] = found.group(1)
-    return texts
+    """The text the Mac's catalog gives each language, which bundle.sh writes
+    in the Info.plist and each lproj's InfoPlist.strings."""
+    catalog = json.loads(MAC_CATALOG.read_text(encoding="utf-8"))
+    localizations = catalog["strings"][KEY]["localizations"]
+    return {language: unit["stringUnit"]["value"] for language, unit in localizations.items()}
 
 
 class AlbumPhotosTests(unittest.TestCase):
@@ -61,7 +61,9 @@ class AlbumPhotosTests(unittest.TestCase):
         texts = bundle_texts()
         self.assertEqual(texts, package_texts())
         script = BUNDLE.read_text(encoding="utf-8")
-        self.assertIn(f"<key>{KEY}</key>\n  <string>{package_texts()['en']}</string>", script)
+        self.assertIn('python3 "$here/info_plist.py" "$here/Resources/InfoPlist.xcstrings" "$app"', script)
+        # The catalog's words only, never a copy of them in the script.
+        self.assertNotIn(KEY, script)
 
     def test_cartouche_only_adds_to_photos(self):
         # The question says Cartouche adds pictures and never reads them:
@@ -70,7 +72,7 @@ class AlbumPhotosTests(unittest.TestCase):
         self.assertIn("requestAuthorization(for: .addOnly)", swift)
         self.assertNotIn(".readWrite", swift)
         self.assertNotIn("PHAsset.fetch", swift)
-        for path in [PACKAGE, BUNDLE]:
+        for path in [PACKAGE, BUNDLE, MAC_CATALOG]:
             with self.subTest(path=path.name):
                 self.assertNotIn("NSPhotoLibraryUsageDescription", path.read_text(encoding="utf-8"))
 

@@ -113,11 +113,11 @@ struct MainView: View {
         // either.
         .confirmationDialog(model.askUnbuilt?.title ?? "", isPresented: Binding(get: { model.askUnbuilt != nil }, set: { if !$0 { model.askUnbuilt = nil } }),
                             presenting: model.askUnbuilt) { ask in
-            Button(tr("Build anyway", "Construire quand même", "Compilar de todos modos", "Trotzdem erstellen")) { model.build(ask.games, force: ask.force, confirmed: true) }
+            Button(tr("consoleWindow.buildAnyway", "Build anyway")) { model.build(ask.games, force: ask.force, confirmed: true) }
             if !ask.others.isEmpty {
-                Button(tr("Build only the others", "Construire seulement les autres", "Compilar solo los demás", "Nur die anderen erstellen")) { model.build(ask.others, force: ask.force, confirmed: true) }
+                Button(tr("consoleWindow.buildOnlyTheOthers", "Build only the others")) { model.build(ask.others, force: ask.force, confirmed: true) }
             }
-            Button(tr("Cancel", "Annuler", "Cancelar", "Abbrechen"), role: .cancel) {}
+            Button(tr("common.cancel", "Cancel"), role: .cancel) {}
         } message: { ask in
             Text(model.unbuiltMessage(ask))
         }
@@ -188,7 +188,7 @@ struct InterfaceSwitch: View {
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
-        Picker(tr("Show", "Afficher", "Mostrar", "Zeigen"), selection: Binding(get: { model.interface }, set: { model.show($0) })) {
+        Picker(tr("common.show", "Show"), selection: Binding(get: { model.interface }, set: { model.show($0) })) {
             ForEach(AppInterface.allCases) { interface in
                 Text(interface.title).tag(interface)
             }
@@ -196,7 +196,7 @@ struct InterfaceSwitch: View {
         .pickerStyle(.segmented)
         .labelsHidden()
         .fixedSize()
-        .help(tr("Cartouche’s console, or the builder (⌘1, ⌘2)", "La console de Cartouche, ou le Builder (⌘1, ⌘2)", "La consola de Cartouche, o el Builder (⌘1, ⌘2)", "Die Konsole von Cartouche oder der Builder (⌘1, ⌘2)"))
+        .help(tr("consoleWindow.cartouchesConsoleOrTheBuilder", "Cartouche’s console, or the builder (⌘1, ⌘2)"))
     }
 }
 
@@ -528,14 +528,14 @@ enum ConsoleLink {
             // The iPhone's, on a connection: by the connection's name.
             if let connection = folder.connection {
                 return CartoucheMacSavesFolder(name: CartoucheMacConsole.shared.connectionName(connection)
-                                                   ?? tr("the saves folder", "le dossier des sauvegardes", "la carpeta de partidas guardadas", "der Spielstandordner"),
+                                                   ?? tr("consoleWindow.savesFolder", "the saves folder"),
                                                path: folder.path, isAway: away, connection: connection)
             }
             // The builder's own, which it took by itself: the saves are on
             // this Mac alone, and the console's home offers a saves folder.
             let builders = ownSaves.map { $0.standardizedFileURL.path == URL(fileURLWithPath: folder.path).standardizedFileURL.path } ?? false
-            return CartoucheMacSavesFolder(name: folder.path.hasPrefix("/Volumes/") ? tr("the NAS", "le NAS", "el NAS", "das NAS")
-                                               : tr("the saves folder", "le dossier des sauvegardes", "la carpeta de partidas guardadas", "der Spielstandordner"),
+            return CartoucheMacSavesFolder(name: folder.path.hasPrefix("/Volumes/") ? tr("common.nas", "the NAS")
+                                               : tr("consoleWindow.savesFolder", "the saves folder"),
                                            path: folder.path, isAway: away, isBuilders: builders)
         }
         var saves: [String: CartoucheMacGameSaves] = [:]
@@ -550,7 +550,7 @@ enum ConsoleLink {
                 lastSync: [games.checked[titleID], moved].compactMap { $0 }.max(),
                 fetched: news?.fetchedDate, kept: news?.keptDate, waiting: event?.offline == true,
                 failure: event?.failed == true
-                    ? event?.failure ?? tr("Its saves could not be kept in step.", "Ses sauvegardes n’ont pas pu être mises en phase.", "Sus partidas guardadas no se pudieron sincronizar.", "Seine Spielstände konnten nicht abgeglichen werden.")
+                    ? event?.failure ?? tr("consoleWindow.itsSavesCouldNotBe", "Its saves could not be kept in step.")
                     : nil,
                 inCloud: games.cloud[titleID] != nil, newer: held?.newer, game: held?.game)
         }

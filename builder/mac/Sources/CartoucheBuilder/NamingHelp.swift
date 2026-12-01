@@ -44,7 +44,7 @@ struct NamingHelp: View {
             Divider()
             HStack {
                 Spacer()
-                Button(tr("Close", "Fermer", "Cerrar", "Schließen")) { dismiss() }
+                Button(tr("common.close", "Close")) { dismiss() }
                     .keyboardShortcut(.defaultAction)
             }
             .padding(16)
@@ -83,7 +83,7 @@ struct NamingHelpButton: View {
 
     /// The words of the button that opens it, at its top, on the games
     /// folder, as Cartouche's under its Storage page.
-    static var games: String { tr("How to name your games", "Comment nommer vos jeux", "Cómo nombrar tus juegos", "So benennst du deine Spiele") }
+    static var games: String { tr("namingHelp.howToNameYourGames", "How to name your games") }
     /// The words of the button that opens it on the dumps folder.
-    static var dumps: String { tr("How to name your dumps", "Comment nommer vos dumps", "Cómo nombrar tus dumps", "So benennst du deine Dumps") }
+    static var dumps: String { tr("namingHelp.howToNameYourDumps", "How to name your dumps") }
 }

@@ -4,8 +4,13 @@
 //
 //  The app speaks English, French, Spanish or German: the Mac's language,
 //  or the one chosen in its settings; English when the Mac speaks another.
-//  Each text is written in all four, where it is used:
-//  tr("Library", "Bibliothèque", "Biblioteca", "Bibliothek").
+//  Its words are in its String Catalog, builder/mac/Resources/Mac.xcstrings,
+//  as every program of Cartouche keeps them (docs/decisions/196.md): each
+//  text under its key, in the four languages. The code names a text by its
+//  key, with its English, which shows if the catalog lacks it:
+//  tr("common.library", "Library"); and trf("library.games", "%@ games",
+//  "\(count)") for one with values, each %@ in turn, or %1$@, %2$@ by
+//  their place.
 //
 
 import Foundation
@@ -52,12 +57,61 @@ public enum L10n {
     }
 }
 
-/// ENGLISH, FRENCH, SPANISH or GERMAN, in the app's language.
-public func tr(_ english: String, _ french: String, _ spanish: String, _ german: String) -> String {
-    switch L10n.code {
-    case "fr": french
-    case "es": spanish
-    case "de": german
-    default: english
+extension L10n {
+    /// The app's words, by key, then by language: its catalog, which
+    /// bundle.sh puts in the app's resources. swift test and swift run,
+    /// which build for debugging and have no app around them, read it where
+    /// it is in the sources; the app bundle.sh builds holds no path of them.
+    static let words: [String: [String: String]] = {
+        guard let url = catalog, let data = try? Data(contentsOf: url) else { return [:] }
+        return L10n.texts(ofCatalog: data)
+    }()
+
+    static var catalog: URL? {
+        if let url = Bundle.main.url(forResource: "Mac", withExtension: "xcstrings") {
+            return url
+        }
+        #if DEBUG
+        return URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Resources/Mac.xcstrings")
+        #else
+        return nil
+        #endif
     }
+
+    /// The texts of a String Catalog, by key, then by language.
+    static func texts(ofCatalog data: Data) -> [String: [String: String]] {
+        struct Catalog: Decodable {
+            struct Entry: Decodable {
+                struct Localization: Decodable {
+                    struct Unit: Decodable { let value: String }
+                    let stringUnit: Unit
+                }
+                let localizations: [String: Localization]
+            }
+            let strings: [String: Entry]
+        }
+        guard let catalog = try? JSONDecoder().decode(Catalog.self, from: data) else { return [:] }
+        return catalog.strings.mapValues { entry in entry.localizations.mapValues(\.stringUnit.value) }
+    }
+
+    /// The text KEY in the app's language, if the catalog has it.
+    static func text(_ key: String) -> String? {
+        words[key]?[code]
+    }
+}
+
+/// The text KEY of the app's catalog in its language; ENGLISH, its English,
+/// if the catalog lacks it.
+public func tr(_ key: String, _ english: String) -> String {
+    L10n.text(key) ?? english
+}
+
+/// The text KEY of the app's catalog in its language, with VALUES in place
+/// of its %@, each in turn, or of %1$@, %2$@ by their place; ENGLISH, its
+/// English, if the catalog lacks it.
+public func trf(_ key: String, _ english: String, _ values: String...) -> String {
+    let arguments: [CVarArg] = values.map { $0 as NSString }
+    return String(format: L10n.text(key) ?? english, arguments: arguments)
 }

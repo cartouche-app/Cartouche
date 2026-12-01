@@ -106,18 +106,18 @@ struct GameLook {
                 // this Mac, after its IPA or alone (decision 127).
                 switch progress.targets?.now {
                 case .mac?:
-                    text = tr("Building for this Mac", "Construction pour ce Mac", "Compilando para este Mac", "Wird für diesen Mac erstellt") + percent
+                    text = tr("theme.buildingForThisMac", "Building for this Mac") + percent
                     symbol = "macbook"
                 case .iPhone?:
-                    text = tr("Building for the iPhone", "Construction pour l’iPhone", "Compilando para el iPhone", "Wird für das iPhone erstellt") + percent
+                    text = tr("theme.buildingForTheIphone", "Building for the iPhone") + percent
                     symbol = "iphone"
                 case nil:
-                    text = tr("Building", "Construction", "Compilando", "Wird erstellt") + percent
+                    text = tr("common.building", "Building") + percent
                     symbol = "hammer.fill"
                 }
                 color = Theme.indigo
             } else {
-                text = tr("Waiting its turn", "En attente", "En espera", "Wartet")
+                text = tr("theme.waitingItsTurn", "Waiting its turn")
                 color = .secondary
                 symbol = "clock.fill"
             }
@@ -127,56 +127,56 @@ struct GameLook {
         case .due:
             let own = game.changeCounts?.own ?? 0
             if game.reasons == ["new"] {
-                text = tr("Never built", "Jamais construit", "Nunca compilado", "Nie erstellt")
+                text = tr("common.neverBuilt", "Never built")
             } else if game.dueForMacAppAlone {
                 // Its IPA up to date, its app for this Mac to build.
-                text = tr("To build for this Mac", "À construire pour ce Mac", "Por compilar para este Mac", "Für diesen Mac zu erstellen")
+                text = tr("theme.toBuildForThisMac", "To build for this Mac")
                 color = .orange
                 symbol = "macbook"
                 return
             } else if own > 0 {
-                text = tr("Improved: \(own) change\(own == 1 ? "" : "s")", "Amélioré : \(own) changement\(own == 1 ? "" : "s")", "Mejorado: \(own) cambio\(own == 1 ? "" : "s")", "Verbessert: \(own) Änderung\(own == 1 ? "" : "en")")
+                text = (own == 1 ? trf("theme.improvedChanges.one", "Improved: %@ change", "\(own)") : trf("theme.improvedChanges", "Improved: %@ changes", "\(own)"))
             } else {
-                text = tr("To rebuild", "À reconstruire", "Por recompilar", "Neu zu erstellen")
+                text = tr("common.toRebuild", "To rebuild")
             }
             color = .orange
             symbol = "sparkles"
         case .upToDate where game.mac?.failed == true:
             // Its IPA up to date, its Mac app failed at this nxnative commit.
-            text = tr("Mac app failed", "Échec de l’app Mac", "App de Mac fallida", "Mac-App fehlgeschlagen")
+            text = tr("theme.macAppFailed", "Mac app failed")
             color = .orange
             symbol = "exclamationmark.triangle.fill"
         case .upToDate:
-            text = tr("Up to date", "À jour", "Al día", "Aktuell")
+            text = tr("common.upToDate", "Up to date")
             color = .green
             symbol = "checkmark.circle.fill"
         case .failed:
-            text = tr("Build failed", "Échec de construction", "Compilación fallida", "Build fehlgeschlagen")
+            text = tr("theme.buildFailed", "Build failed")
             color = .red
             symbol = "exclamationmark.triangle.fill"
         case .damaged:
             // Its NUP, read whole before its build: not built until it changes.
-            text = tr("Damaged file", "Fichier abîmé", "Archivo dañado", "Beschädigte Datei")
+            text = tr("theme.damagedFile", "Damaged file")
             color = .red
             symbol = "exclamationmark.triangle.fill"
         case .notFollowed:
-            text = tr("Not followed", "Pas suivi", "Sin seguir", "Nicht verfolgt")
+            text = tr("theme.notFollowed", "Not followed")
             color = .secondary
             symbol = "pause.circle.fill"
         case .noProfile:
-            text = tr("No nxnative profile", "Sans profil nxnative", "Sin perfil de nxnative", "Ohne Profil von nxnative")
+            text = tr("theme.noNxnativeProfile", "No nxnative profile")
             color = .secondary
             symbol = "questionmark.circle.fill"
         case .noSource:
-            text = tr("IPA only", "IPA seule", "Solo IPA", "Nur IPA")
+            text = tr("theme.ipaOnly", "IPA only")
             color = .teal
             symbol = "shippingbox.fill"
         case .building:
-            text = tr("Building", "Construction", "Compilando", "Wird erstellt")
+            text = tr("common.building", "Building")
             color = Theme.indigo
             symbol = "hammer.fill"
         case .queued:
-            text = tr("Waiting its turn", "En attente", "En espera", "Wartet")
+            text = tr("theme.waitingItsTurn", "Waiting its turn")
             color = .secondary
             symbol = "clock.fill"
         case .unknown:
@@ -190,33 +190,26 @@ struct GameLook {
 /// A reason a game is due, in the player's words.
 func reasonText(_ reason: String) -> String {
     switch reason {
-    case "new": return tr("Never built", "Jamais construit", "Nunca compilado", "Nie erstellt")
-    case "missing": return tr("Its IPA is missing", "Son IPA a disparu", "Falta su IPA", "Seine IPA fehlt")
-    case "source": return tr("New files in its folder", "Nouveaux fichiers dans son dossier", "Archivos nuevos en su carpeta", "Neue Dateien in seinem Ordner")
-    case "profile": return tr("nxnative changed its profile", "nxnative a changé son profil", "nxnative cambió su perfil", "nxnative hat sein Profil geändert")
-    case "named": return tr("A fix of nxnative names it", "Un correctif de nxnative le nomme", "Una corrección de nxnative lo nombra", "Eine Korrektur von nxnative nennt es")
-    case "shared": return tr("nxnative’s shared code changed", "Le code commun de nxnative a changé", "El código compartido de nxnative cambió", "Der gemeinsame Code von nxnative hat sich geändert")
-    case "toolchain": return tr("Xcode changed", "Xcode a changé", "Xcode cambió", "Xcode hat sich geändert")
-    case "unknown_base": return tr("Built from a commit main no longer has", "Construit depuis un commit absent de main", "Compilado desde un commit que main ya no tiene", "Von einem Commit erstellt, den main nicht mehr hat")
-    case "engine": return tr("Built from another nxnative than the one for this iPhone", "Construit avec un autre nxnative que celui de cet iPhone", "Compilado con otro nxnative que el de este iPhone", "Mit einem anderen nxnative erstellt als dem für dieses iPhone")
-    case "damaged": return tr("Damaged file: copy the game again or make its NUP again", "Fichier abîmé : recopiez le jeu ou refaites son NUP",
-                              "Archivo dañado: copia de nuevo el juego o vuelve a hacer su NUP", "Beschädigte Datei: Kopiere das Spiel erneut oder erstelle seine NUP neu")
-    case "failed_here": return tr("Failed at this commit of nxnative", "Échec à ce commit de nxnative", "Falló en este commit de nxnative", "Bei diesem Commit von nxnative fehlgeschlagen")
-    case "up_to_date": return tr("Up to date", "À jour", "Al día", "Aktuell")
-    case "forced": return tr("Asked for", "Demandé", "Solicitado", "Angefordert")
-    case "not_selected": return tr("Not followed: rebuilt only when asked", "Pas suivi : reconstruit seulement à la demande", "Sin seguir: se recompila solo cuando se pide", "Nicht verfolgt: Nur auf Anfrage neu erstellt")
-    case "no_profile": return tr("nxnative has no profile for it yet: built once it has one", "nxnative n’a pas encore de profil pour lui : construit dès qu’il en aura un", "nxnative aún no tiene perfil para él: se compila en cuanto lo tenga", "nxnative hat noch kein Profil dafür: Wird erstellt, sobald es eines hat")
-    case "no_source": return tr("Its dump is not in the sources folder: its IPA is shown, and rebuilt once the dump is back",
-                                "Son dump n’est pas dans le dossier des sources : son IPA est montrée, et reconstruite quand il reviendra",
-                                "Su dump no está en la carpeta de fuentes: se muestra su IPA, y se recompila cuando el dump vuelva",
-                                "Sein Dump ist nicht im Quellordner: Seine IPA wird gezeigt und neu erstellt, sobald der Dump zurück ist")
-    case "mac_new": return tr("Not on this Mac yet: its Mac app is built", "Pas encore sur ce Mac : son app Mac est construite", "Aún no está en este Mac: se compila su app de Mac", "Noch nicht auf diesem Mac: Seine Mac-App wird erstellt")
-    case "mac_missing": return tr("Its Mac app is missing", "Son app Mac a disparu", "Falta su app de Mac", "Seine Mac-App fehlt")
-    case "mac_behind": return tr("Its Mac app is older than its IPA", "Son app Mac est plus ancienne que son IPA", "Su app de Mac es más antigua que su IPA", "Seine Mac-App ist älter als seine IPA")
-    case "no_platform": return tr("Built neither for the iPhone nor for this Mac: turn one of the two on below",
-                                  "Construit ni pour l’iPhone ni pour ce Mac : activez l’un des deux ci-dessous",
-                                  "No se compila ni para el iPhone ni para este Mac: activa uno de los dos abajo",
-                                  "Weder für das iPhone noch für diesen Mac erstellt: Schalte unten eines der beiden ein")
+    case "new": return tr("common.neverBuilt", "Never built")
+    case "missing": return tr("theme.itsIpaIsMissing", "Its IPA is missing")
+    case "source": return tr("theme.newFilesInItsFolder", "New files in its folder")
+    case "profile": return tr("theme.nxnativeChangedItsProfile", "nxnative changed its profile")
+    case "named": return tr("theme.fixOfNxnativeNamesIt", "A fix of nxnative names it")
+    case "shared": return tr("theme.nxnativesSharedCodeChanged", "nxnative’s shared code changed")
+    case "toolchain": return tr("theme.xcodeChanged", "Xcode changed")
+    case "unknown_base": return tr("theme.builtFromACommitMain", "Built from a commit main no longer has")
+    case "engine": return tr("theme.builtFromAnotherNxnativeThan", "Built from another nxnative than the one for this iPhone")
+    case "damaged": return tr("theme.damagedFileCopyTheGame", "Damaged file: copy the game again or make its NUP again")
+    case "failed_here": return tr("theme.failedAtThisCommitOf", "Failed at this commit of nxnative")
+    case "up_to_date": return tr("common.upToDate", "Up to date")
+    case "forced": return tr("theme.askedFor", "Asked for")
+    case "not_selected": return tr("theme.notFollowedRebuiltOnlyWhen", "Not followed: rebuilt only when asked")
+    case "no_profile": return tr("theme.nxnativeHasNoProfileFor", "nxnative has no profile for it yet: built once it has one")
+    case "no_source": return tr("theme.itsDumpIsNotIn", "Its dump is not in the sources folder: its IPA is shown, and rebuilt once the dump is back")
+    case "mac_new": return tr("theme.notOnThisMacYet", "Not on this Mac yet: its Mac app is built")
+    case "mac_missing": return tr("theme.itsMacAppIsMissing", "Its Mac app is missing")
+    case "mac_behind": return tr("theme.itsMacAppIsOlder", "Its Mac app is older than its IPA")
+    case "no_platform": return tr("theme.builtNeitherForTheIphone", "Built neither for the iPhone nor for this Mac: turn one of the two on below")
     default: return reason
     }
 }
@@ -229,15 +222,15 @@ func whyText(_ reason: String, counts: ChangeCounts?) -> String {
     case "profile":
         let count = counts?.profile ?? 0
         guard count > 1 else { return reasonText(reason) }
-        return tr("nxnative changed its profile (\(count) commits)", "nxnative a changé son profil (\(count) commits)", "nxnative cambió su perfil (\(count) commits)", "nxnative hat sein Profil geändert (\(count) Commits)")
+        return trf("theme.nxnativeChangedItsProfileCommits", "nxnative changed its profile (%@ commits)", "\(count)")
     case "named":
         let count = counts?.named ?? 0
         guard count > 1 else { return reasonText(reason) }
-        return tr("\(count) fixes of nxnative name it", "\(count) correctifs de nxnative le nomment", "\(count) correcciones de nxnative lo nombran", "\(count) Korrekturen von nxnative nennen es")
+        return trf("theme.fixesOfNxnativeNameIt", "%@ fixes of nxnative name it", "\(count)")
     case "shared":
         let count = counts?.shared ?? 0
         guard count > 1 else { return reasonText(reason) }
-        return tr("nxnative’s shared code changed (\(count) commits)", "Le code commun de nxnative a changé (\(count) commits)", "El código compartido de nxnative cambió (\(count) commits)", "Der gemeinsame Code von nxnative hat sich geändert (\(count) Commits)")
+        return trf("theme.nxnativesSharedCodeChangedCommits", "nxnative’s shared code changed (%@ commits)", "\(count)")
     default:
         return reasonText(reason)
     }
@@ -246,9 +239,9 @@ func whyText(_ reason: String, counts: ChangeCounts?) -> String {
 /// A commit's kind, as a small label.
 func changeKindText(_ kind: String) -> String {
     switch kind {
-    case "profile": return tr("Profile", "Profil", "Perfil", "Profil")
-    case "named": return tr("Fix", "Correctif", "Corrección", "Korrektur")
-    default: return tr("Shared", "Commun", "Compartido", "Gemeinsam")
+    case "profile": return tr("theme.profile", "Profile")
+    case "named": return tr("theme.fix", "Fix")
+    default: return tr("theme.shared", "Shared")
     }
 }
 
@@ -258,20 +251,20 @@ func changeKindText(_ kind: String) -> String {
 func stageText(_ stage: String?, onIPhone: Bool = false) -> String {
     if onIPhone, let mac = macStageOnIPhone(stage ?? "") { return mac }
     switch stage ?? "" {
-    case "": return tr("Getting ready", "Préparation", "Preparando", "Vorbereitung")
-    case "unpack": return tr("Unpacking the game", "Décompression du jeu", "Descomprimiendo el juego", "Spiel wird entpackt")
-    case "extract": return tr("Extracting the game", "Extraction du jeu", "Extrayendo el juego", "Spiel wird extrahiert")
-    case "shaders", "shader": return tr("Compiling shaders for the iPhone", "Compilation des shaders pour l’iPhone", "Compilando los shaders para el iPhone", "Shader für das iPhone werden kompiliert")
-    case "build", "xcode": return tr("Building the app", "Construction de l’app", "Compilando la app", "App wird erstellt")
-    case "pack", "package", "ipa": return tr("Packing the IPA", "Empaquetage de l’IPA", "Empaquetando la IPA", "IPA wird gepackt")
-    case "deliver": return tr("Copying to the games folder", "Copie dans le dossier des jeux", "Copiando a la carpeta de juegos", "Wird in den Spieleordner kopiert")
+    case "": return tr("theme.gettingReady", "Getting ready")
+    case "unpack": return tr("theme.unpackingTheGame", "Unpacking the game")
+    case "extract": return tr("theme.extractingTheGame", "Extracting the game")
+    case "shaders", "shader": return tr("theme.compilingShadersForTheIphone", "Compiling shaders for the iPhone")
+    case "build", "xcode": return tr("theme.buildingTheApp", "Building the app")
+    case "pack", "package", "ipa": return tr("theme.packingTheIpa", "Packing the IPA")
+    case "deliver": return tr("theme.copyingToTheGamesFolder", "Copying to the games folder")
     // Its app for this Mac (nxnative's --platform mac-app, then macapps.py).
-    case "Mac shaders": return tr("Compiling shaders for this Mac", "Compilation des shaders pour ce Mac", "Compilando los shaders para este Mac", "Shader für diesen Mac werden kompiliert")
-    case "Mac host": return tr("Building the game for this Mac", "Construction du jeu pour ce Mac", "Compilando el juego para este Mac", "Spiel wird für diesen Mac erstellt")
+    case "Mac shaders": return tr("theme.compilingShadersForThisMac", "Compiling shaders for this Mac")
+    case "Mac host": return tr("theme.buildingTheGameForThis", "Building the game for this Mac")
     case "Pipeline prebuild", "Pipeline archive", "Prewarm pipelines":
-        return tr("Preparing its graphics for this Mac", "Préparation de ses graphismes pour ce Mac", "Preparando sus gráficos para este Mac", "Grafik wird für diesen Mac vorbereitet")
-    case "Mac app": return tr("Packing the Mac app", "Assemblage de l’app Mac", "Empaquetando la app de Mac", "Mac-App wird gepackt")
-    case "mac_deliver": return tr("Putting the app on this Mac", "Mise en place de l’app sur ce Mac", "Instalando la app en este Mac", "App wird auf diesem Mac abgelegt")
+        return tr("theme.preparingItsGraphicsForThis", "Preparing its graphics for this Mac")
+    case "Mac app": return tr("theme.packingTheMacApp", "Packing the Mac app")
+    case "mac_deliver": return tr("theme.puttingTheAppOnThis", "Putting the app on this Mac")
     default: return stage ?? ""
     }
 }
@@ -280,11 +273,11 @@ func stageText(_ stage: String?, onIPhone: Bool = false) -> String {
 /// shows them: "the Mac".
 private func macStageOnIPhone(_ stage: String) -> String? {
     switch stage {
-    case "Mac shaders": return tr("Compiling shaders for the Mac", "Compilation des shaders pour le Mac", "Compilando los shaders para el Mac", "Shader für den Mac werden kompiliert")
-    case "Mac host": return tr("Building the game for the Mac", "Construction du jeu pour le Mac", "Compilando el juego para el Mac", "Spiel wird für den Mac erstellt")
+    case "Mac shaders": return tr("theme.compilingShadersForTheMac", "Compiling shaders for the Mac")
+    case "Mac host": return tr("theme.buildingTheGameForThe", "Building the game for the Mac")
     case "Pipeline prebuild", "Pipeline archive", "Prewarm pipelines":
-        return tr("Preparing its graphics for the Mac", "Préparation de ses graphismes pour le Mac", "Preparando sus gráficos para el Mac", "Grafik wird für den Mac vorbereitet")
-    case "mac_deliver": return tr("Putting the app on the Mac", "Mise en place de l’app sur le Mac", "Instalando la app en el Mac", "App wird auf dem Mac abgelegt")
+        return tr("theme.preparingItsGraphicsForThe", "Preparing its graphics for the Mac")
+    case "mac_deliver": return tr("theme.puttingTheAppOnThe", "Putting the app on the Mac")
     default: return nil
     }
 }
@@ -302,11 +295,11 @@ struct TargetLabel: View {
 
 func targetText(_ line: CartoucheBuildTargets.Line) -> String {
     switch line {
-    case .iPhone: return tr("For the iPhone", "Pour l’iPhone", "Para el iPhone", "Für das iPhone")
-    case .mac: return tr("For this Mac", "Pour ce Mac", "Para este Mac", "Für diesen Mac")
-    case .both: return tr("For the iPhone and this Mac", "Pour l’iPhone et ce Mac", "Para el iPhone y este Mac", "Für das iPhone und diesen Mac")
-    case .iPhoneThenMac: return tr("For the iPhone, then this Mac", "Pour l’iPhone, puis ce Mac", "Para el iPhone, luego este Mac", "Für das iPhone, dann diesen Mac")
-    case .macAfterIPhone: return tr("Done for the iPhone, now for this Mac", "Fait pour l’iPhone, maintenant pour ce Mac", "Hecho para el iPhone, ahora para este Mac", "Fertig für das iPhone, jetzt für diesen Mac")
+    case .iPhone: return tr("theme.forTheIphone", "For the iPhone")
+    case .mac: return tr("theme.forThisMac", "For this Mac")
+    case .both: return tr("theme.forTheIphoneAndThis", "For the iPhone and this Mac")
+    case .iPhoneThenMac: return tr("theme.forTheIphoneThenThis", "For the iPhone, then this Mac")
+    case .macAfterIPhone: return tr("theme.doneForTheIphoneNow", "Done for the iPhone, now for this Mac")
     }
 }
 

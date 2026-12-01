@@ -57,7 +57,7 @@ public enum BuildFor {
             Model(id: "iPhone14,2", name: "iPhone 13 Pro"),
             Model(id: "iPhone14,5", name: "iPhone 13"),
             Model(id: "iPhone14,4", name: "iPhone 13 mini"),
-            Model(id: "iPhone14,6", name: tr("iPhone SE (3rd generation)", "iPhone SE (3e génération)", "iPhone SE (3.ª generación)", "iPhone SE (3. Generation)")),
+            Model(id: "iPhone14,6", name: tr("buildFor.iphoneSe3rdGeneration", "iPhone SE (3rd generation)")),
             Model(id: "iPhone13,4", name: "iPhone 12 Pro Max"),
             Model(id: "iPhone13,3", name: "iPhone 12 Pro"),
             Model(id: "iPhone13,2", name: "iPhone 12"),
@@ -65,7 +65,7 @@ public enum BuildFor {
             Model(id: "iPhone12,5", name: "iPhone 11 Pro Max"),
             Model(id: "iPhone12,3", name: "iPhone 11 Pro"),
             Model(id: "iPhone12,1", name: "iPhone 11"),
-            Model(id: "iPhone12,8", name: tr("iPhone SE (2nd generation)", "iPhone SE (2e génération)", "iPhone SE (2.ª generación)", "iPhone SE (2. Generation)")),
+            Model(id: "iPhone12,8", name: tr("buildFor.iphoneSe2ndGeneration", "iPhone SE (2nd generation)")),
             Model(id: "iPad16,5", name: "iPad Pro (M4)"),
             Model(id: "iPad15,5", name: "iPad Air (M3)"),
             Model(id: "iPad14,10", name: "iPad Air (M2)"),
@@ -74,9 +74,9 @@ public enum BuildFor {
             Model(id: "iPad13,8", name: "iPad Pro (M1)"),
             Model(id: "iPad16,1", name: "iPad mini (A17 Pro)"),
             Model(id: "iPad15,7", name: "iPad (A16)"),
-            Model(id: "iPad14,1", name: tr("iPad mini (6th generation)", "iPad mini (6e génération)", "iPad mini (6.ª generación)", "iPad mini (6. Generation)")),
-            Model(id: "iPad13,18", name: tr("iPad (10th generation)", "iPad (10e génération)", "iPad (10.ª generación)", "iPad (10. Generation)")),
-            Model(id: "iPad13,1", name: tr("iPad Air (4th generation)", "iPad Air (4e génération)", "iPad Air (4.ª generación)", "iPad Air (4. Generation)")),
+            Model(id: "iPad14,1", name: tr("buildFor.ipadMini6thGeneration", "iPad mini (6th generation)")),
+            Model(id: "iPad13,18", name: tr("buildFor.ipad10thGeneration", "iPad (10th generation)")),
+            Model(id: "iPad13,1", name: tr("buildFor.ipadAir4thGeneration", "iPad Air (4th generation)")),
         ]
     }
 

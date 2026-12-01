@@ -1,0 +1,66 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSLocalNetworkUsageDescription" : {
+      "comment" : "What macOS asks when the bridge first listens on the network, or the console first reaches the player's NAS or server.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche auf deinem iPhone findet diesen Mac in deinem WLAN, um deine Spiele von ihm zu installieren und deine Spielstände hier aufzubewahren, und die Konsole von Cartouche erreicht dort dein NAS und deine Server."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche on your iPhone finds this Mac on your Wi-Fi to install your games from it and keep your saves here, and Cartouche’s console reaches your NAS and your servers there."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche en tu iPhone encuentra este Mac en tu Wi-Fi para instalar tus juegos desde él y guardar aquí tus partidas guardadas, y la consola de Cartouche llega allí a tu NAS y a tus servidores."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche sur votre iPhone trouve ce Mac sur votre Wi-Fi pour y installer vos jeux et y garder vos sauvegardes, et la console de Cartouche y atteint votre NAS et vos serveurs."
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryAddUsageDescription" : {
+      "comment" : "What macOS asks when the console first adds the pictures of a game's album to Photos (CartoucheAlbumView); the iPhone asks the same (app/InfoPlist.xcstrings).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche fügt die Bilder aus dem Album eines Spiels zu Fotos hinzu, wenn du darum bittest."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche adds the pictures of a game’s album to Photos when you ask it to."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche añade a Fotos las capturas del álbum de un juego cuando se lo pides."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche ajoute à Photos les captures de l’album d’un jeu quand vous le lui demandez."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
