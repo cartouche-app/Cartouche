@@ -54,6 +54,8 @@ Tenez l'iPhone debout, et un jeu construit par un nxnative récent tourne avec l
 
 Dites *« Lance Stardew Valley dans Cartouche »* à Siri, ou utilisez **Lancer un jeu**, l'action de Cartouche dans Raccourcis : le jeu démarre comme avec **Jouer**. Un raccourci ajouté à l'écran d'accueil donne au jeu sa propre icône. La fiche de chaque jeu montre comment, sous **Siri et écran d'accueil**.
 
+La même page montre comment lancer le jeu quand votre manette se connecte : une automatisation de Raccourcis, déclenchée par la manette comme appareil Bluetooth, qui exécute **Lancer un jeu**. À chaque connexion de la manette, l'iPhone déverrouillé, Cartouche s'ouvre et lance le jeu, même depuis une autre app. Les Joy-Con 2 et la manette Pro 2, associés pendant la partie, ne la déclenchent pas.
+
 ## Installer et mettre à jour un jeu
 
 Un jeu de votre dossier de jeux s'installe depuis sa fiche ou depuis l'accueil, avec **Installer depuis** cet endroit. L'écran dit comment il arrive, par câble, par Tailscale ou par le Wi-Fi, et à quelle vitesse, avec un conseil quand cela pourrait aller plus vite.

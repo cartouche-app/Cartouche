@@ -54,6 +54,8 @@ Sostén el iPhone en vertical, y un juego compilado con un nxnative reciente gir
 
 Di *«Juega a Stardew Valley en Cartouche»* a Siri, o usa **Jugar a un juego**, la acción de Cartouche en Atajos: el juego se abre como lo abre **Jugar**. Un atajo de ella añadido a la pantalla de inicio da al juego su propio icono. La ficha de cada juego muestra cómo, en **Siri y pantalla de inicio**.
 
+La misma página muestra cómo abrir el juego cuando tu mando se conecta: una automatización de Atajos, activada por el mando como dispositivo Bluetooth, que ejecuta **Jugar a un juego**. Cada vez que el mando se conecta, con el iPhone desbloqueado, Cartouche se abre e inicia el juego, incluso desde otra app. Los Joy-Con 2 y el Pro Controller 2, que se emparejan durante la partida, no la activan.
+
 ## Instalar y actualizar un juego
 
 Un juego de tu carpeta de juegos se instala desde su ficha o desde la pantalla de inicio, con **Instalar desde** ese lugar. La pantalla dice cómo llega, por cable, a través de Tailscale o por Wi-Fi, y a qué velocidad, con un consejo cuando podría ir más rápido.

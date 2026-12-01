@@ -34,7 +34,7 @@ Sur un iPhone dont la puce graphique ne lit pas les textures BC (iPhone 15 et pl
 - **[Amiibo](#amiibo) :** l'un de vos amiibo, depuis les fichiers `.bin` de vos propres figurines, sur le lecteur du jeu à son démarrage, ou pendant la partie.
 - **[Album](#album) :** les captures que le jeu a enregistrées depuis son mode photo, à garder dans Photos ou à partager.
 - **Modifier les infos du jeu :** donnez à votre jeu un nom, une plateforme, un genre, une description et une jaquette à vous, depuis Photos ou Fichiers. Ils restent sur cet iPhone. **Revenir aux infos de Cartouche** les annule. Un jeu hors de la liste de nxnative, construit avec une fourche par exemple, trouve sa jaquette et son genre sur IGDB par son nom.
-- **Siri et écran d'accueil :** ce qu'il faut dire à Siri, *« Lance Stardew Valley dans Cartouche »*, et comment donner au jeu sa propre icône sur l'écran d'accueil avec l'action Raccourcis **Lancer un jeu**.
+- **Siri et écran d'accueil :** ce qu'il faut dire à Siri, *« Lance Stardew Valley dans Cartouche »*, comment donner au jeu sa propre icône sur l'écran d'accueil avec l'action Raccourcis **Lancer un jeu**, et comment le lancer quand votre manette se connecte.
 - **Partager le journal :** le journal du jeu, pour qui vous aide, par Messages, Mail ou AirDrop, ou **Envoyer à Cartouche**, qui retire d'abord vos chemins, adresses et noms. Vous voyez ce qui part avant que ça parte.
 - **Constructions sur** votre Mac : avec un Mac associé, où en est la construction du jeu là-bas, et un bouton pour la lancer ou l'arrêter. Voir [Votre iPhone et votre Mac](/fr/mac/iphone/).
 - **Copier vers** votre dossier de jeux, et **Désinstaller**, qui demande si ses sauvegardes restent.

@@ -76,7 +76,7 @@
     },
     "CartoucheGameShortcutsView.swift": {
       "kind": "iphone",
-      "why": "A game's Siri and Home Screen page, which the iPhone's sheet opens under #if os(iOS): on the Mac, each game is an app of its own, with its icon in the Dock, Launchpad and Spotlight."
+      "why": "A game's Siri and Home Screen page, which the iPhone's sheet opens under #if os(iOS), with the steps of the Shortcuts automation that starts the game when the controller connects (decision 208): on the Mac, each game is an app of its own, with its icon in the Dock, Launchpad and Spotlight, which Shortcuts opens as any app."
     },
     "CartoucheGameSigning.swift": {
       "kind": "iphone",

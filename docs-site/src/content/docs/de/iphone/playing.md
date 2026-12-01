@@ -54,6 +54,8 @@ Halte das iPhone aufrecht, und ein mit einem neueren nxnative erstelltes Spiel d
 
 Sag Siri *„Spiele Stardew Valley in Cartouche“* oder nutze **Spiel starten**, die Aktion von Cartouche in Kurzbefehle: Das Spiel startet, wie **Spielen** es startet. Ein Kurzbefehl davon auf dem Home-Bildschirm gibt dem Spiel ein eigenes Symbol. Die Infoseite jedes Spiels zeigt unter **Siri und Home-Bildschirm**, wie.
 
+Dieselbe Seite zeigt, wie das Spiel startet, sobald sich dein Controller verbindet: eine Automation in Kurzbefehle, die der Controller als Bluetooth-Gerät auslöst und die **Spiel starten** ausführt. Jedes Mal, wenn sich der Controller verbindet und das iPhone entsperrt ist, öffnet sich Cartouche und startet das Spiel, auch aus einer anderen App. Joy-Con 2 und Pro Controller 2, die sich erst im Spiel koppeln, lösen sie nicht aus.
+
 ## Ein Spiel installieren und aktualisieren
 
 Ein Spiel in deinem Spieleordner wird von seiner Infoseite oder vom Home-Bildschirm aus installiert, mit **Von … installieren** mit diesem Ort. Der Bildschirm zeigt, wie es kommt, per Kabel, über Tailscale oder per WLAN, und wie schnell, mit einem Tipp, wenn es schneller ginge.

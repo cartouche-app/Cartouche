@@ -123,6 +123,11 @@ enum Words {
     static let siriPhrase = "“Play %@ in Cartouche”"        // shortcuts.phrase
     static let siriShorter = "“Play %@ in Cartouche” works too." // shortcuts.shorter
     static let homeScreenIcon = "An icon on the Home Screen" // shortcuts.home
+    static let whenTheControllerConnects = "When the controller connects" // shortcuts.controller
+    static let controllerConnects = "Your controller connects" // shortcuts.controller.trigger
+    static let chooseBluetooth = "Tap Edit, then Automation, and choose Bluetooth." // shortcuts.controller.bluetooth
+    static let openAutomation = "In Shortcuts, open Automation, then tap +." // daily.step2
+    static let controllerFooter = "Each time the controller connects by Bluetooth" // shortcuts.controller.footer
     static let noLongerInstalled = "%@ is no longer installed in Cartouche." // shortcut.notInstalled
 }
 

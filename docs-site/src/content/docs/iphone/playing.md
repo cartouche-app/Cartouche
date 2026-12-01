@@ -54,6 +54,8 @@ Hold the iPhone upright, and a game built by a recent nxnative turns with it, it
 
 Say *"Play Stardew Valley in Cartouche"* to Siri, or use **Play a Game**, Cartouche's action in Shortcuts: the game starts as **Play** starts it. A shortcut of it added to the Home Screen gives the game an icon of its own. Each game's sheet shows how, under **Siri and Home Screen**.
 
+The same page shows how to have the game start when your controller connects: an automation of Shortcuts, set off by the controller as a Bluetooth device, that runs **Play a Game**. Each time the controller connects, the iPhone unlocked, Cartouche opens and starts the game, even from another app. Joy-Con 2 and Pro Controller 2, which pair during the game, do not set it off.
+
 ## Installing and updating a game
 
 A game in your games folder installs from its sheet or from the home, with **Install from** that place. The screen says how it comes, by cable, through Tailscale or over Wi-Fi, and how fast, with a tip when it could go faster.

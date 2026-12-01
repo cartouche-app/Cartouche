@@ -34,7 +34,7 @@ On an iPhone whose graphics chip reads no BC textures (iPhone 15 and earlier), t
 - **[Amiibo](#amiibo):** one of your amiibo, from the `.bin` files of your own figures, on the game's reader as it starts, or while it runs.
 - **[Album](#album):** the pictures the game saved from its photo mode, to keep in Photos or share.
 - **Edit the game's info:** give your game a name, platform, genre, description and cover of your own, from Photos or Files. They stay on this iPhone. **Back to Cartouche's info** undoes them. A game outside nxnative's list, built with a fork for instance, finds its cover and genre on IGDB by its name.
-- **Siri and Home Screen:** what to say to Siri, *"Play Stardew Valley in Cartouche"*, and how to give the game its own icon on the Home Screen with the Shortcuts action **Play a Game**.
+- **Siri and Home Screen:** what to say to Siri, *"Play Stardew Valley in Cartouche"*, how to give the game its own icon on the Home Screen with the Shortcuts action **Play a Game**, and how to have it start when your controller connects.
 - **Share the log:** the game's log, for whoever helps you, by Messages, Mail or AirDrop, or **Send to Cartouche**, which removes your paths, addresses and names first. You see what goes before it goes.
 - **Builds on** your Mac: with a Mac paired, where the game's build stands there, and a button to build it or stop it. See [Your iPhone and your Mac](/mac/iphone/).
 - **Copy to** your games folder, and **Uninstall**, which asks whether its saves stay.

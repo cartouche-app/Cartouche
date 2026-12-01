@@ -7,7 +7,8 @@
 //  opens or with something over the console, which goes first; without the
 //  certificate it opens the setup, as Play does; a game no longer installed
 //  is said so, and nothing starts. A game's sheet says what to say to Siri,
-//  with the game's shorter name, and how to give it an icon of its own.
+//  with the game's shorter name, how to give it an icon of its own, and how
+//  to have it start when the controller connects.
 //
 
 import XCTest
@@ -96,6 +97,36 @@ final class ShortcutUITests: ConsoleTestCase {
         // its name, at its top, is out of the list's sight.
         let row = element(in: app.buttons, beginningWith: Words.siriAndHomeScreen)
         expect(row.waitForExistence(timeout: 10) && row.isHittable, "Back did not come back to the sheet of \(name)", in: app)
+        closeSheet(in: app)
+        expectMainThreadAnswered(app)
+    }
+
+    /// Siri and Home Screen, down to When the controller connects: the
+    /// automation as Shortcuts shows it, its Bluetooth trigger then Play
+    /// the game, the steps that make it on this iOS, and when it runs.
+    @MainActor
+    func testAGamesSheetSaysHowToStartItWhenTheControllerConnects() {
+        let app = openConsole()
+        let name = Games.names[0]
+        openSheet(of: name, in: app)
+        scrollAndTap(element(in: app.buttons, beginningWith: Words.siriAndHomeScreen), "Siri and Home Screen on the sheet", in: app)
+        expect(app.navigationBars[Words.siriAndHomeScreen].waitForExistence(timeout: 15), "Siri and Home Screen did not open", in: app)
+        scrollTo(element(beginningWith: Words.whenTheControllerConnects, in: app), "When the controller connects", in: app)
+        scrollTo(element(beginningWith: Words.controllerConnects, in: app), "The automation's trigger", in: app)
+        // From iOS 27, a trigger at the top of the game's shortcut; before,
+        // an automation of its own, from Automation, as the nightly
+        // renewal's.
+        if #available(iOS 27.0, *) {
+            scrollTo(element(containing: Words.chooseBluetooth, in: app), "The step to the Bluetooth trigger", in: app)
+        } else {
+            scrollTo(element(containing: Words.openAutomation, in: app), "The step to Automation", in: app)
+        }
+        let footer = element(beginningWith: Words.controllerFooter, in: app)
+        scrollTo(footer, "When the automation runs", in: app)
+        expect(footer.label.contains(name), "The page does not say it starts \(name): \(footer.label)", in: app)
+        // A Link, which the tree lists among links, not buttons.
+        scrollTo(element(beginningWith: Words.openShortcuts, in: app), "Open Shortcuts", in: app)
+        back(from: Words.siriAndHomeScreen, in: app)
         closeSheet(in: app)
         expectMainThreadAnswered(app)
     }

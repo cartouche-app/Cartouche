@@ -25521,6 +25521,296 @@
         }
       }
     },
+    "shortcuts.controller" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn sich der Controller verbindet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When the controller connects"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando el mando se conecta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand la manette se connecte"
+          }
+        }
+      }
+    },
+    "shortcuts.controller.action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ spielen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jugar a %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lancer %@"
+          }
+        }
+      }
+    },
+    "shortcuts.controller.action.ios26" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf „Neue leere Automation“, füge „Spiel starten“ unter den Aktionen von Cartouche hinzu, wähle %@ und tippe auf „Fertig“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap New Blank Automation, add Play a Game, among Cartouche’s actions, choose %@, then tap Done."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca Nueva automatización vacía, añade Jugar a un juego, entre las acciones de Cartouche, elige %@ y toca OK."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez Nouvelle automatisation vide, ajoutez Lancer un jeu, parmi les actions de Cartouche, choisissez %@, puis touchez OK."
+          }
+        }
+      }
+    },
+    "shortcuts.controller.bluetooth" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf „Bearbeiten“, dann auf „Automation“, und wähle „Bluetooth“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap Edit, then Automation, and choose Bluetooth."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca Editar, luego Automatización, y elige Bluetooth."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez Modifier, puis Automatisation, et choisissez Bluetooth."
+          }
+        }
+      }
+    },
+    "shortcuts.controller.bluetooth.ios26" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle „Bluetooth“ und dann deinen Controller mit seinem Namen unter „Einstellungen“ › „Bluetooth“, für den Moment, in dem er sich verbindet. Wähle „Sofort ausführen“ und tippe auf „Weiter“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Bluetooth, then your controller, by its name in Settings › Bluetooth, for when it connects. Choose Run Immediately, then tap Next."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige Bluetooth y luego tu mando, por su nombre en Ajustes › Bluetooth, para cuando se conecte. Elige Ejecutar inmediatamente y toca Siguiente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez Bluetooth, puis votre manette, sous son nom dans Réglages › Bluetooth, pour quand elle se connecte. Choisissez Exécuter immédiatement, puis touchez Suivant."
+          }
+        }
+      }
+    },
+    "shortcuts.controller.confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deaktiviere die Bestätigung vor dem Ausführen und tippe auf „Fertig“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn off Confirm Before Run, then tap Done."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactiva la confirmación antes de ejecutar y toca OK."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivez la confirmation avant l’exécution, puis touchez OK."
+          }
+        }
+      }
+    },
+    "shortcuts.controller.device" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle deinen Controller mit seinem Namen unter „Einstellungen“ › „Bluetooth“, für den Moment, in dem er sich verbindet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose your controller, by its name in Settings › Bluetooth, for when it connects."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige tu mando, por su nombre en Ajustes › Bluetooth, para cuando se conecte."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez votre manette, sous son nom dans Réglages › Bluetooth, pour quand elle se connecte."
+          }
+        }
+      }
+    },
+    "shortcuts.controller.footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jedes Mal, wenn sich der Controller per Bluetooth verbindet und das iPhone entsperrt ist, öffnet sich Cartouche und startet %@ wie „Spielen“, auch aus einer anderen App. Joy-Con 2 und Pro Controller 2, die sich erst im Spiel koppeln, starten es nicht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each time the controller connects by Bluetooth, the iPhone unlocked, Cartouche opens and starts %@ as Play does, even from another app. Joy-Con 2 and Pro Controller 2, which pair during the game, do not start it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada vez que el mando se conecta por Bluetooth, con el iPhone desbloqueado, Cartouche se abre e inicia %@ como Jugar, incluso desde otra app. Los Joy-Con 2 y el Pro Controller 2, que se emparejan durante la partida, no lo inician."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À chaque connexion de la manette en Bluetooth, l’iPhone déverrouillé, Cartouche s’ouvre et lance %@ comme Jouer, même depuis une autre app. Les Joy-Con 2 et la manette Pro 2, associés pendant la partie, ne le lancent pas."
+          }
+        }
+      }
+    },
+    "shortcuts.controller.open" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne in Kurzbefehle den Kurzbefehl für %@, den du oben erstellt hast, oder erstelle ihn mit den Schritten 1 bis 3."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Shortcuts, open the shortcut of %@ you made above, or make it, steps 1 to 3."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Atajos, abre el atajo de %@ que creaste arriba, o créalo, pasos 1 a 3."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Raccourcis, ouvrez le raccourci de %@ créé plus haut, ou créez-le, étapes 1 à 3."
+          }
+        }
+      }
+    },
+    "shortcuts.controller.trigger" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Controller verbindet sich"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your controller connects"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu mando se conecta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre manette se connecte"
+          }
+        }
+      }
+    },
     "shortcuts.home" : {
       "extractionState" : "manual",
       "localizations" : {

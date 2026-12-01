@@ -1235,9 +1235,10 @@ struct CartoucheNightlyStateRow: View {
 }
 
 /// A trigger or an action of the automation, as Shortcuts draws them: a
-/// symbol on a tile of its colour.
+/// symbol on a tile of its colour; a game's Siri and Home Screen page draws
+/// its own automation's with it (CartoucheGameShortcutsView).
 @available(iOS 17.0, *)
-private struct CartoucheNightlyTile: View {
+struct CartoucheNightlyTile: View {
     let symbol: String
     let color: Color
 

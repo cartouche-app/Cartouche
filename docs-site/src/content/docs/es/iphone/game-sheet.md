@@ -34,7 +34,7 @@ En un iPhone cuyo chip gráfico no lee texturas BC (iPhone 15 y anteriores), la 
 - **[Amiibo](#amiibo):** uno de tus amiibo, de los archivos `.bin` de tus propias figuras, en el lector del juego cuando se inicia, o mientras se juega.
 - **[Álbum](#álbum):** las capturas que el juego guardó desde su modo foto, para conservarlas en Fotos o compartirlas.
 - **Editar la información del juego:** da a tu juego un nombre, una plataforma, un género, una descripción y una portada propios, desde Fotos o Archivos. Se quedan en este iPhone. **Volver a la información de Cartouche** los deshace. Un juego fuera de la lista de nxnative, compilado con una bifurcación por ejemplo, encuentra su portada y su género en IGDB por su nombre.
-- **Siri y pantalla de inicio:** qué decirle a Siri, *«Juega a Stardew Valley en Cartouche»*, y cómo dar al juego su propio icono en la pantalla de inicio con la acción de Atajos **Jugar a un juego**.
+- **Siri y pantalla de inicio:** qué decirle a Siri, *«Juega a Stardew Valley en Cartouche»*, cómo dar al juego su propio icono en la pantalla de inicio con la acción de Atajos **Jugar a un juego**, y cómo abrirlo cuando tu mando se conecta.
 - **Compartir el registro:** el registro del juego, para quien te ayuda, por Mensajes, Mail o AirDrop, o **Enviar a Cartouche**, que primero quita tus rutas, direcciones y nombres. Ves lo que se envía antes de que se envíe.
 - **Compilaciones en** tu Mac: con un Mac emparejado, cómo va allí la compilación del juego, y un botón para compilarlo o detenerlo. Mira [Tu iPhone y tu Mac](/es/mac/iphone/).
 - **Copiar a** tu carpeta de juegos, y **Desinstalar**, que pregunta si sus partidas guardadas se quedan.
