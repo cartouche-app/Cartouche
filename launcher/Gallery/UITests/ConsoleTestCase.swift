@@ -147,6 +147,9 @@ enum GalleryWords {
     /// What a test posts for Siri to ask for the game of
     /// Launch.siriOnPost (GalleryShortcut.posted).
     static let siriAsks = "io.github.clabeuhtegrite.cartouche.gallery.shortcut"
+    /// What the gallery posts once the storage's servers were tried again
+    /// (GalleryTried.posted).
+    static let tried = "io.github.clabeuhtegrite.cartouche.gallery.tried"
 }
 
 /// The player's games, as nxnative.json names them.
@@ -520,14 +523,30 @@ class ConsoleTestCase: XCTestCase {
         let element = element.firstMatch
         for _ in 0..<3 {
             scrollTo(element, what, in: app, file: file, line: line)
-            Thread.sleep(forTimeInterval: 0.5)
-            if element.isHittable {
+            if staysPut(element) {
                 element.tap()
                 return
             }
         }
         expect(false, "\(what) is there, but cannot be tapped, even after scrolling to it three times", in: app,
                file: file, line: line)
+    }
+
+    /// Whether ELEMENT can be tapped and stays where it is from one look to
+    /// the next, within TIMEOUT seconds: the list around it drawn, rather
+    /// than half a second given to it.
+    @MainActor
+    func staysPut(_ element: XCUIElement, timeout: TimeInterval = 5) -> Bool {
+        var last: CGRect?
+        return waitUntil(timeout) {
+            guard element.exists, element.isHittable else {
+                last = nil
+                return false
+            }
+            let frame = element.frame
+            defer { last = frame }
+            return frame == last
+        }
     }
 
     /// Back from the page titled TITLE, by the first button of its

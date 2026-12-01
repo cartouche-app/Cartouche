@@ -146,3 +146,13 @@ updates:
         update-types: ["minor", "patch"]
     commit-message:
       prefix: "Storage tests"
+  # coverage.py, which measures what the Python tests run, pinned with its
+  # hashes (.github/coverage).
+  - package-ecosystem: pip
+    directory: /.github/coverage
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "Coverage"

@@ -90,9 +90,11 @@ final class StorageUITests: ConsoleTestCase {
         scrollTo(saves, "\(waiting) on the Storage page", in: app)
         let tryAgain = app.buttons[Words.tryAgain]
         scrollTo(tryAgain, "Try again for the saves", in: app)
+        // The knock gives up within six seconds, as the gallery says once
+        // it has, and Try again comes back.
+        let tried = XCTDarwinNotificationExpectation(notificationName: GalleryWords.tried)
         tap(tryAgain, "Try again for the saves", in: app)
-        // The knock gives up within six seconds, and Try again comes back.
-        Thread.sleep(forTimeInterval: 6)
+        expect(XCTWaiter.wait(for: [tried], timeout: 30) == .completed, "The NAS was not tried again", in: app)
         expect(waitUntil(15) { app.buttons[Words.tryAgain].exists && app.buttons[Words.tryAgain].isEnabled },
                "Try again did not come back once the NAS did not answer", in: app)
         expect(element(beginningWith: offline, in: app).exists, "The Storage page no longer says \(offline)", in: app)

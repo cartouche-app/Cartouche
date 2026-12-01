@@ -52,9 +52,12 @@ GENRES = {
 
 REGIONS = {"Asian": "asia", "Japanese": "japan", "Korean": "korea", "Chinese": "china"}
 
-TABLE_ROW = re.compile(
-    r"^\| \[(?P<name>[^\]]+)\]\((?P<id>[0-9A-F]{16})/README\.md\) \| `(?P=id)` \| "
-    r"(?P<build>[^|]*) \| (?P<sdk>[^|]*) \| (?P<engine>[^|]*) \| (?P<graphics>[^|]*) \|$")
+# The table of games (dm/games/README.md): its columns are read by their
+# headings, wherever they are, since nxnative adds some (Frame rate, on
+# 30 November 2026). A game's row starts with its linked name and its title ID.
+TABLE_HEADING = ("Game", "Title ID")
+TABLE_COLUMNS = {"Build": "build", "SDK": "sdk", "Engine": "engine", "Graphics": "graphics"}
+GAME_LINK = re.compile(r"^\[(?P<name>[^\]]+)\]\((?P<id>[0-9A-F]{16})/README\.md\)$")
 VARIANT = re.compile(r"^(?P<base>.+), (?P<region>" + "|".join(REGIONS) + r") release$")
 
 
@@ -120,12 +123,42 @@ def status(comment: str, notes: str = "") -> str:
     return "unknown"
 
 
-def read_table(readme: Path) -> dict[str, dict[str, str]]:
-    rows = {}
+def table_cells(line: str) -> list[str] | None:
+    """The cells of a line of a Markdown table, or None for another line."""
+    line = line.strip()
+    if not (line.startswith("|") and line.endswith("|")):
+        return None
+    return [cell.strip() for cell in line[1:-1].split("|")]
+
+
+def read_table(readme: Path) -> dict[str, dict[str, str] | None]:
+    """The table of games, by title ID: each game's name, build, SDK, engine
+    and graphics API, or None for a row with more or fewer cells than the
+    table has columns, which cannot be read without guessing which is
+    missing."""
+    rows: dict[str, dict[str, str] | None] = {}
+    heading: list[str] | None = None
     for line in readme.read_text(encoding="utf-8").splitlines():
-        match = TABLE_ROW.match(line)
-        if match:
-            rows[match["id"]] = {k: match[k].strip() for k in ("name", "build", "sdk", "engine", "graphics")}
+        cells = table_cells(line)
+        if cells is None:
+            heading = None
+            continue
+        if tuple(cells[:len(TABLE_HEADING)]) == TABLE_HEADING:
+            missing = [column for column in TABLE_COLUMNS if column not in cells]
+            if missing:
+                raise SystemExit(f"{readme}: the table of games has no column {', '.join(missing)}")
+            heading = cells
+            continue
+        if heading is None or len(cells) < len(TABLE_HEADING):
+            continue
+        link = GAME_LINK.match(cells[0])
+        if not link or cells[1] != f"`{link['id']}`":
+            continue
+        if len(cells) != len(heading):
+            rows[link["id"]] = None
+            continue
+        rows[link["id"]] = {"name": link["name"].strip(),
+                            **{key: cells[heading.index(column)] for column, key in TABLE_COLUMNS.items()}}
     return rows
 
 
@@ -140,9 +173,14 @@ def games(nxnative: Path) -> list[dict]:
             raise SystemExit(f"{tsv}: title_id {keys.get('title_id')} is not its folder's")
         if "program_of" in keys:
             continue
-        row = table.get(title_id)
-        if row is None:
+        if title_id not in table:
             raise SystemExit(f"{title_id}: not in the table of {root / 'README.md'}")
+        row = table[title_id]
+        if row is None:
+            # Left out until nxnative's row is whole: its facts would be guesses.
+            print(f"{title_id}: its row of {root / 'README.md'} does not have a cell for each column; "
+                  "left out", file=sys.stderr)
+            continue
         category = keys.get("app_category", "").removeprefix("public.app-category.")
         game = {
             "titleId": title_id,

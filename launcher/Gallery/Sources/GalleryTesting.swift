@@ -42,9 +42,14 @@
 //  - the pairing file in place without the rest of the setup
 //    (-GalleryPairing 1), so that the Apple ID can be signed in;
 //  - the built-in SideStore's sign-in, stood in for (GallerySideStore
+//    below);
+//  - a server of the storage tried again, as Try again does: once it has
+//    answered or given up, the gallery posts GalleryTried.posted, which
+//    the test waits for rather than for the knock's patience (GalleryTried
 //    below).
 //
 
+import Combine
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
@@ -102,6 +107,8 @@ enum GalleryTest {
                 NSLog("[Gallery] cannot write %@: %@", name, String(describing: error))
             }
         }
+        // And from now on, says when the storage's servers were tried again.
+        GalleryTried.start()
     }
 
     /// How many installs the gallery was asked for since it started.
@@ -221,6 +228,35 @@ enum GalleryShortcut {
             CartoucheGameActions.shared.notice = CartoucheGameNotice(title: failedTitle, message: error.message)
         } catch {
             CartoucheGameActions.shared.notice = CartoucheGameNotice(title: failedTitle, message: String(describing: error))
+        }
+    }
+}
+
+// MARK: A server tried again
+
+/// Each time Cartouche has tried the storage's servers again, as Try again
+/// does, and none is being tried any more: the gallery posts `posted`, for
+/// a test to wait for the end of the knock rather than for its patience,
+/// six seconds (CartoucheStorageReach.patience), as the knock may end
+/// sooner, or later on a slow Mac.
+enum GalleryTried {
+    /// The notification the gallery posts.
+    static let posted = "io.github.clabeuhtegrite.cartouche.gallery.tried"
+    @MainActor private static var watch: AnyCancellable?
+
+    @MainActor
+    static func start() {
+        guard GalleryTest.isOn, watch == nil else { return }
+        var wasTrying = false
+        // As trying changes, before the page draws it: the test waits for
+        // Try again to come back afterwards.
+        watch = CartoucheStorageReach.shared.$trying.sink { trying in
+            if wasTrying && trying.isEmpty {
+                NSLog("[Gallery] the storage's servers were tried again")
+                CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+                                                     CFNotificationName(posted as CFString), nil, nil, true)
+            }
+            wasTrying = !trying.isEmpty
         }
     }
 }

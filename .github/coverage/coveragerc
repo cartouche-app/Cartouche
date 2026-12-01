@@ -1,0 +1,9 @@
+# What coverage.py measures as the Python tests run (ci.yml, Python
+# coverage): the project's code, not the tests themselves; what pip
+# installed coverage.py leaves out by itself.
+[run]
+parallel = True
+omit =
+    */tests/*
+    */test/*
+    */test_*.py
