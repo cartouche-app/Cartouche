@@ -51,6 +51,7 @@ targets:
           # game's own process and its list of apps.
           - "CartoucheGameActionTypes.swift"
           - "CartoucheGameActions.swift"
+          - "CartoucheGamePrewarm.swift"
           - "CartoucheGameStart.swift"
           - "CartoucheGameHost.swift"
           - "CartoucheTelemetry.swift"
