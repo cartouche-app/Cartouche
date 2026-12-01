@@ -70,8 +70,9 @@ struct CartoucheGameShortcutsView: View {
     static let opensOnController = false
     #endif
 
-    /// The automation's section, which the gallery opens the page on.
-    private static let controllerRow = "controller"
+    /// The page's last row, Open Shortcuts: the gallery opens the page
+    /// down to it, the controller's automation whole above it.
+    private static let lastRow = "openShortcuts"
 
     /// Numbered steps, as the nightly renewal's page has them.
     private func numbered(_ steps: [String]) -> some View {
@@ -129,7 +130,6 @@ struct CartoucheGameShortcutsView: View {
                     } icon: {
                         CartoucheNightlyTile(symbol: "gamecontroller.fill", color: .blue)
                     }
-                    .id(Self.controllerRow)
                     Label {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(CartoucheText.shortcutsControllerAction(name))
@@ -150,15 +150,17 @@ struct CartoucheGameShortcutsView: View {
                     Link(destination: CartoucheRenewal.shortcutsURL) {
                         Label(CartoucheText.openShortcuts, systemImage: "square.2.layers.3d")
                     }
+                    .id(Self.lastRow)
                 }
             }
             .cartoucheStageBackground()
             .task {
                 guard Self.opensOnController else { return }
-                // Once the list has laid out its rows; the section's header
-                // shows above its first row.
+                // Once the list has laid out its rows: down to its end, which
+                // a row's own anchor higher up stopped short of, the list
+                // guessing the heights of the rows it had not drawn yet.
                 try? await Task.sleep(for: .milliseconds(500))
-                reader.scrollTo(Self.controllerRow, anchor: UnitPoint(x: 0.5, y: 0.25))
+                reader.scrollTo(Self.lastRow, anchor: .bottom)
             }
         }
         .navigationTitle(CartoucheText.shortcutsTitle)

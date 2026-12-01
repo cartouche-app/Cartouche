@@ -1658,7 +1658,7 @@
     },
     {
       "name": "iphone-game-shortcuts-controller",
-      "comment": "Siri and Home Screen of Mario Kart World, scrolled down to When the controller connects: the automation of Shortcuts that starts the game as the controller connects by Bluetooth, as Shortcuts shows it once made, and its steps on iOS 27.",
+      "comment": "Siri and Home Screen of Mario Kart World, scrolled down to its end, When the controller connects then Open Shortcuts: the automation of Shortcuts that starts the game as the controller connects by Bluetooth, as Shortcuts shows it once made, and its steps on iOS 27.",
       "screen": "shortcuts",
       "sheet": "0400C3F00006E000",
       "owned": [
