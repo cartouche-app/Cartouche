@@ -39,8 +39,8 @@ from pathlib import Path
 
 # The branches something reads, and what reads them.
 READ = {
-    "gh-pages": "the showcase site, which GitHub Pages serves (site.yml)",
-    "live-covers": "the covers Cartouche reads every day (live-covers.yml)",
+    "gh-pages": "the showcase site's branch until decision 199, frozen since (.github/rulesets/frozen-branches.json)",
+    "live-covers": "the covers the versions of Cartouche before decision 199 read, frozen since (.github/rulesets/frozen-branches.json)",
     "nxnative-measurements": "the weekly page for nxnative's developers, and its history (nxnative.yml)",
 }
 

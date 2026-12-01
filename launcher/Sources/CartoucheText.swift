@@ -370,6 +370,10 @@ enum CartoucheText {
     static func updateCheckFailed(_ reason: String) -> String { f("updates.check.failed", "Cartouche could not look for an update: %@", reason) }
     static var updateCheckFailedTitle: String { s("updates.check.failed.title", "The update check did not go through") }
     static func updateSourceStatus(_ status: Int) -> String { f("updates.source.status", "its source answered with error %lld.", status) }
+    static var updateSignatureTitle: String { s("updates.signature.title", "Cartouche set this version aside") }
+    static func updateSignatureRefused(_ version: String) -> String { f("updates.signature.message", "Version %@ does not carry the signature of Cartouche’s project, so Cartouche does not install it. Your copy stays as it is. Copy the report for whoever helps you.", version) }
+    static var updateKeychainFailed: String { s("updates.keychainFailed", "Cartouche could not tell the built-in SideStore which version to install. Try again.") }
+    static var updateNoLongerListed: String { s("updates.gone.message", "Cartouche’s source no longer lists a newer version. Nothing changed on this iPhone.") }
     static var updateUnavailable: String { s("updates.unavailable", "The built-in SideStore did not load. Close Cartouche, open it again, then update.") }
     static func updateOfferTitle(_ version: String) -> String { f("updates.offer.title", "Cartouche %@ is available", version) }
     static func updateOfferMessage(_ running: String) -> String { f("updates.offer.message", "You have version %@. Cartouche installs the new one without a computer, through LocalDevVPN, then closes: open it again. Your games and saves stay.", running) }

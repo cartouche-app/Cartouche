@@ -31,6 +31,15 @@
 //  free team (CartoucheSideStoreInstall.swift, docs/decisions/147.md). As
 //  it opens again, Cartouche says whether iOS gives it now.
 //
+//  Each IPA a release publishes is signed with the project's key
+//  (docs/update-signing.md, decision 191). Cartouche checks the signature
+//  the source gives beside the SHA-256 of the IPA it takes, with the key
+//  and the rule it was built with (CartoucheReleaseSignature), before it
+//  offers a version, and again, from the source read anew, before the
+//  built-in SideStore installs one: it then leaves SideStore the version
+//  and the SHA-256 it checked, the only IPA SideStore installs
+//  (app/patches/sidestore/0027).
+//
 
 import Foundation
 import UIKit
@@ -93,6 +102,9 @@ final class CartoucheUpdates: ObservableObject {
 
     private let defaults = UserDefaults.standard
     private var checking: Task<Void, Never>?
+    /// The last version whose signature was refused: its report is kept
+    /// once, not at every check.
+    private var refusedVersion: String?
     private var background: UIBackgroundTaskIdentifier = .invalid
 
     /// The version being installed, kept until Cartouche opens again: iOS
@@ -124,6 +136,16 @@ final class CartoucheUpdates: ObservableObject {
     /// source names it by (app/scripts/package.sh).
     private static var bundleIdentifier: String? {
         Bundle.main.object(forInfoDictionaryKey: "CartoucheBundleIdentifier") as? String
+    }
+
+    /// The IPA of each version this copy takes (CartoucheRelease.Install).
+    private static var install: CartoucheRelease.Install { .init(CartoucheImportedSigning.mode) }
+
+    /// The public half of the project's key, and what to do with a version
+    /// without a signature, as this build has them (app/update-signing.env,
+    /// app/scripts/package.sh).
+    private static var signing: (key: String?, rule: CartoucheReleaseSignature.Rule) {
+        CartoucheReleaseSignature.settings(Bundle.main.infoDictionary)
     }
 
     /// The source the built-in SideStore reads (app/scripts/package.sh).
@@ -223,6 +245,14 @@ final class CartoucheUpdates: ObservableObject {
                 checked = Date()
                 checkReport = nil
                 if let newest, CartoucheVersion.isHigher(newest.version, than: Self.runningVersion) {
+                    let signing = Self.signing
+                    if case .refused(let refusal) = newest.signatureCheck(for: Self.install, key: signing.key, rule: signing.rule) {
+                        // Neither offered nor installed.
+                        available = nil
+                        isOffered = false
+                        checkReport = refusalReport(newest.version, refusal: refusal)
+                        return
+                    }
                     available = newest
                     if offering && shouldOffer(newest) { isOffered = true }
                 } else {
@@ -238,6 +268,17 @@ final class CartoucheUpdates: ObservableObject {
                                                     inBackground: offering)
             }
         }
+    }
+
+    /// The report on VERSION, whose signature was refused for REFUSAL: kept
+    /// the first time.
+    private func refusalReport(_ version: String, refusal: CartoucheReleaseSignature.Refusal) -> CartoucheReport {
+        let again = refusedVersion == version
+        refusedVersion = version
+        return CartoucheReports.make(.update, CartoucheText.updateSignatureTitle,
+                                     message: CartoucheText.updateSignatureRefused(version), step: "Reading Cartouche's source",
+                                     failure: CartoucheRelease.signatureFailure(refusal, install: Self.install, stage: "source"),
+                                     facts: [.init("New version", version)], inBackground: again)
     }
 
     nonisolated private static func newest(at url: URL, bundleIdentifier: String) async throws -> CartoucheRelease? {
@@ -339,6 +380,16 @@ final class CartoucheUpdates: ObservableObject {
                version: version, step: CartoucheText.updatePreparingTitle(version), fraction: 0.35, failure: failure)
     }
 
+    /// The update to VERSION, stopped before the built-in SideStore started
+    /// as the version the source lists does not carry the signature of the
+    /// project's key (docs/update-signing.md), for the launcher's gallery.
+    func showSignatureRefusedForGallery(_ version: String) {
+        kind = .update
+        let failure = CartoucheRelease.signatureFailure(.wrong, install: .builtIn, stage: "source")
+        stoppedBeforeSideStore(CartoucheUpdateError(message: CartoucheText.updateSignatureRefused(version), failure: failure),
+                               version: version)
+    }
+
     /// The update to VERSION, failed as LiveProcess, which the built-in
     /// SideStore runs in, is missing from the app, as LiveContainer's bridge
     /// tells it, for the launcher's gallery.
@@ -386,18 +437,36 @@ final class CartoucheUpdates: ObservableObject {
         target = release
         phase = .preparing
         started = Date()
-        defaults.set(release.version, forKey: Self.pendingKey)
-        defaults.set(kind.rawValue, forKey: Self.pendingKindKey)
         vpn = nil
         Task { [weak self] in
+            guard let self else { return }
+            // The version SideStore installs: the source read again, and the
+            // signature of its IPA checked, now.
+            let checked: CartoucheRelease
+            do {
+                checked = try await self.checkedRelease(for: kind)
+            } catch {
+                self.stoppedBeforeSideStore(error, version: release.version)
+                return
+            }
+            target = checked
+            defaults.set(checked.version, forKey: Self.pendingKey)
+            defaults.set(kind.rawValue, forKey: Self.pendingKindKey)
             // SideStore reaches this iPhone through LocalDevVPN, which
             // Cartouche has connect first, when it is off.
             let vpn = await CartoucheLocalDevVPN.shared.connect(for: kind == .memory ? "Reinstall" : "Update", playerAsked: true)
-            self?.vpn = vpn
+            self.vpn = vpn
             // SideStore takes one action at a time: a renewal under way, as
             // when Cartouche renews itself as it opens, ends first.
             CartoucheRenewals.shared.afterRenewal("Update") { [weak self] in
                 CartoucheStoreKeychain.remove(CartoucheSideStoreOutcome.account)
+                // What SideStore installs, and nothing else
+                // (app/patches/sidestore/0027).
+                guard let expectation = checked.expectation(for: Self.install),
+                      CartoucheStoreKeychain.set(expectation, for: CartoucheRelease.expectationAccount) else {
+                    self?.finished(CartoucheText.updateKeychainFailed, failure: CartoucheFailure(.keychain, stage: "expectedUpdate"))
+                    return
+                }
                 bridge.call(bridge.receiver, selector, progress) { message in
                     let text = message.map { $0 as String }
                     Task { @MainActor in self?.finished(text) }
@@ -406,9 +475,55 @@ final class CartoucheUpdates: ObservableObject {
         }
     }
 
+    /// The version the built-in SideStore is to install for KIND: the
+    /// newest the source lists now, higher than this one for an update, or
+    /// this one or higher to install it again, its signature checked.
+    private func checkedRelease(for kind: Kind) async throws -> CartoucheRelease {
+        guard let url = Self.sourceURL, let bundleIdentifier = Self.bundleIdentifier else {
+            throw CartoucheUpdateError(message: CartoucheText.updateUnavailable, failure: CartoucheFailure(.bridgeMissing, stage: "source"))
+        }
+        let running = Self.runningVersion
+        guard let newest = try await Self.newest(at: url, bundleIdentifier: bundleIdentifier),
+              kind == .memory ? !CartoucheVersion.isHigher(running, than: newest.version)
+                              : CartoucheVersion.isHigher(newest.version, than: running) else {
+            throw CartoucheUpdateError(message: CartoucheText.updateNoLongerListed, failure: CartoucheFailure(.noUpdate, stage: "source"))
+        }
+        let install = Self.install
+        let signing = Self.signing
+        var outcome = newest.signatureCheck(for: install, key: signing.key, rule: signing.rule)
+        // SideStore checks the IPA it downloads against its SHA-256: a
+        // version without one is not installed.
+        if outcome.isAccepted, newest.expectation(for: install) == nil { outcome = .refused(.malformed) }
+        if case .refused(let refusal) = outcome {
+            throw CartoucheUpdateError(message: CartoucheText.updateSignatureRefused(newest.version),
+                                       failure: CartoucheRelease.signatureFailure(refusal, install: install, stage: "source"))
+        }
+        return newest
+    }
+
+    /// The update to VERSION stopped before the built-in SideStore started,
+    /// on ERROR: the source could not be read, no longer lists the version,
+    /// or its signature was refused.
+    private func stoppedBeforeSideStore(_ error: Error, version: String) {
+        let step = stepTitle(.preparing, version: version)
+        let seconds = started.map { Date().timeIntervalSince($0) }
+        phase = nil
+        progress = nil
+        target = nil
+        started = nil
+        let failure = CartoucheFailure.of(error, stage: "source", fraction: 0, seconds: seconds)
+        if failure.cause == .signature || failure.cause == .noUpdate {
+            available = nil
+            isOffered = false
+        }
+        let message = error is CartoucheUpdateError ? error.localizedDescription : CartoucheText.updateCheckFailed(error.localizedDescription)
+        failed(message, version: version, step: step, fraction: 0, failure: failure, saysWhatToDo: true)
+    }
+
     /// SideStore is done: iOS has not closed Cartouche, so the install
     /// either failed or finished while Cartouche was still running.
-    private func finished(_ message: String?) {
+    /// FAILURE: why Cartouche did not run it.
+    private func finished(_ message: String?, failure stopped: CartoucheFailure? = nil) {
         let version = target?.version ?? ""
         let step = stepTitle(phase ?? .preparing, version: version)
         let fraction = phase == .preparing ? progress?.fractionCompleted : nil
@@ -420,10 +535,15 @@ final class CartoucheUpdates: ObservableObject {
         endBackground()
         defaults.removeObject(forKey: Self.pendingKey)
         defaults.removeObject(forKey: Self.pendingKindKey)
-        // How SideStore's action ended, which it left for Cartouche.
-        let outcome = Self.takeOutcome()
+        CartoucheStoreKeychain.remove(CartoucheRelease.expectationAccount)
         let vpn = self.vpn
         self.vpn = nil
+        if let message, let stopped {
+            failed(message, version: version, step: step, fraction: fraction, failure: stopped, saysWhatToDo: true)
+            return
+        }
+        // How SideStore's action ended, which it left for Cartouche.
+        let outcome = Self.takeOutcome()
         if let message {
             var failure = CartoucheFailure.sideStore(outcome: outcome, message: message, fraction: fraction, seconds: seconds,
                                                      vpn: CartoucheVPN.isConnected, pairing: CartouchePairing.exists)
@@ -478,12 +598,14 @@ final class CartoucheUpdates: ObservableObject {
     /// (CartoucheRenewal.playerMessage), alone on the notice: up to 0.13.0,
     /// the notice always said to check LocalDevVPN and try again, before
     /// SideStore's words.
-    private func failed(_ message: String, version: String, step: String?, fraction: Double?, failure: CartoucheFailure) {
+    /// SAYS WHAT TO DO: MESSAGE is Cartouche's own, alone on the notice.
+    private func failed(_ message: String, version: String, step: String?, fraction: Double?, failure: CartoucheFailure,
+                        saysWhatToDo ownWords: Bool = false) {
         let title = kind == .memory ? CartoucheText.memoryReinstallFailedTitle : CartoucheText.updateFailedTitle
         let report = CartoucheReports.make(.update, title, message: message, step: step,
                                            fraction: fraction, failure: failure, facts: [.init("New version", version)])
         problemReport = report
-        let saysWhatToDo = CartoucheRenewalTrouble.of(failure) != nil
+        let saysWhatToDo = ownWords || CartoucheRenewalTrouble.of(failure) != nil
         notice = CartoucheGameNotice(title: title,
                                      message: saysWhatToDo ? message : CartoucheText.updateFailed(message), report: report)
     }

@@ -4,7 +4,7 @@
 //
 //  A game's cover, as Cartouche shows it: IGDB's, found by the game's title
 //  ID in the covers list (catalog/covers.json, the copy in the app, then the
-//  one the live-covers branch keeps up to date), downloaded once into the
+//  one the site keeps up to date, catalog/README.md), downloaded once into the
 //  app's cache. A game IGDB has no cover for shows the icon the build took
 //  out of it, or its initials.
 //
@@ -13,7 +13,7 @@ import AppKit
 import Foundation
 
 public enum CoverSource {
-    public static let liveList = URL(string: "https://raw.githubusercontent.com/cartouche-app/Cartouche/refs/heads/live-covers/covers.json")!
+    public static let liveList = URL(string: "https://cartouche.cloud/covers.json")!
 
     public static func image(_ cover: String) -> URL? {
         URL(string: "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/\(cover).jpg")

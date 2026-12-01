@@ -677,8 +677,10 @@ version = "0.2.5"
 dependencies = [
  "aes-gcm",
  "apple-codesign-quick",
+ "base64 0.22.1",
  "cartouche-installer-fakes",
  "chrono",
+ "ed25519-dalek",
  "futures",
  "hex",
  "idevice",

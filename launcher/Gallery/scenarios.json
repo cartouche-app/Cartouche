@@ -1842,6 +1842,27 @@
       ]
     },
     {
+      "name": "iphone-update-signature-refused",
+      "comment": "The update of Cartouche to 0.4.0, stopped before the built-in SideStore started, as the version Cartouche's source lists does not carry the signature of the project's key (docs/update-signing.md): Cartouche installs nothing and says so, alone on the notice (work: update-signature).",
+      "screen": "games",
+      "work": "update-signature",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": true,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-update-no-liveprocess",
       "comment": "The update of Cartouche to 0.4.0, failed as LiveProcess, which the built-in SideStore runs in, is missing from the app: what to do, in Cartouche's words, alone on the notice, where LiveContainer's English words showed up to 0.13.1, after the notice's own, which said to check LocalDevVPN and try again (work: update-no-liveprocess).",
       "screen": "games",

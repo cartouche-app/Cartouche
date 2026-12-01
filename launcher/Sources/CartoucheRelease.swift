@@ -23,6 +23,83 @@ struct CartoucheRelease: Equatable {
     /// workflow lists it beside the IPA since the version of November 15.
     /// Only Cartouche reads it, and only from GitHub, over HTTPS.
     var ownCertificateURL: URL? = nil
+    /// The IPA's SHA-256 and its signature by the project's key, and those
+    /// of the IPA for the player's own certificate, which the Release
+    /// workflow gives each version from the first one it signed
+    /// (docs/update-signing.md).
+    var sha256: String? = nil
+    var signature: String? = nil
+    var ownCertificateSHA256: String? = nil
+    var ownCertificateSignature: String? = nil
+
+    /// Which of a version's IPAs an install of Cartouche takes: each is
+    /// published, and signed, under its own name.
+    enum Install: String, Equatable {
+        /// The one the built-in SideStore installs, Cartouche-<version>.ipa.
+        case builtIn
+        /// The one for the player's own SideStore, which the source for it
+        /// lists, Cartouche-<version>-SideStore.ipa (docs/decisions/147.md).
+        case playerSideStore
+        /// The one for the player's own certificate, which the player
+        /// downloads and signs on the iPhone,
+        /// Cartouche-<version>-Own-Certificate.ipa.
+        case ownCertificate
+    }
+
+    /// The name the IPA of VERSION for INSTALL is published under, which its
+    /// signature signs.
+    static func ipaName(version: String, for install: Install) -> String {
+        switch install {
+        case .builtIn: return "Cartouche-\(version).ipa"
+        case .playerSideStore: return "Cartouche-\(version)-SideStore.ipa"
+        case .ownCertificate: return "Cartouche-\(version)-Own-Certificate.ipa"
+        }
+    }
+
+    /// The IPA's SHA-256 for INSTALL, as the source gives it.
+    func sha256(for install: Install) -> String? {
+        install == .ownCertificate ? ownCertificateSHA256 : sha256
+    }
+
+    /// Whether this version's IPA for INSTALL may be offered and installed,
+    /// its signature checked with KEY, the public half of the project's key,
+    /// under RULE.
+    func signatureCheck(for install: Install, key: String?, rule: CartoucheReleaseSignature.Rule) -> CartoucheReleaseSignature.Outcome {
+        let name = Self.ipaName(version: version, for: install)
+        let outcome = CartoucheReleaseSignature.check(name: name, sha256: sha256(for: install),
+                                                      signature: install == .ownCertificate ? ownCertificateSignature : signature,
+                                                      key: key, rule: rule)
+        // The player's browser downloads the IPA for their own certificate,
+        // which checks no SHA-256: a signed entry gives it under the name
+        // its signature signs, never another release's file.
+        if outcome == .signed, install == .ownCertificate, let ownCertificateURL, ownCertificateURL.lastPathComponent != name {
+            return .refused(.wrong)
+        }
+        return outcome
+    }
+
+    /// The failure of a check that refused this version's IPA for INSTALL
+    /// for REFUSAL, at STAGE: what the report and the measurements say.
+    static func signatureFailure(_ refusal: CartoucheReleaseSignature.Refusal, install: Install, stage: String) -> CartoucheFailure {
+        CartoucheFailure(.signature, stage: stage, details: ["refusal": .text(refusal.rawValue), "install": .text(install.rawValue)])
+    }
+
+    /// The keychain item Cartouche leaves the built-in SideStore before it
+    /// has it install a version (expectation(for:at:)).
+    static let expectationAccount = "cartouche.expectedUpdate"
+
+    /// What Cartouche leaves the built-in SideStore, in the item
+    /// cartouche.expectedUpdate of the keychain they share, before it has it
+    /// install this version: the version and the SHA-256 of the IPA for
+    /// INSTALL whose signature it checked, as JSON. Update Cartouche and
+    /// Reinstall Cartouche install that IPA and no other, whatever the source
+    /// says by the time they read it (app/patches/sidestore/0027). Nil
+    /// without a SHA-256 in lowercase hexadecimal.
+    func expectation(for install: Install, at date: Date = Date()) -> Data? {
+        guard let sha256 = sha256(for: install), CartoucheReleaseSignature.isSHA256(sha256) else { return nil }
+        let object: [String: Any] = ["version": version, "sha256": sha256, "date": Int(date.timeIntervalSince1970)]
+        return try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])
+    }
 
     /// The newest version of the app BUNDLE_IDENTIFIER that the source in
     /// DATA lists for an iOS of SYSTEM_VERSION, as SideStore picks it:
@@ -39,7 +116,10 @@ struct CartoucheRelease: Equatable {
         }
         guard let newest = runnable.max(by: { CartoucheVersion.isHigher($1.version, than: $0.version) }) else { return nil }
         return CartoucheRelease(version: newest.version, notes: newest.localizedDescription ?? "", size: newest.size,
-                                ownCertificateURL: newest.ownCertificateDownloadURL.flatMap(Self.ownCertificateURL))
+                                ownCertificateURL: newest.ownCertificateDownloadURL.flatMap(Self.ownCertificateURL),
+                                sha256: newest.sha256, signature: newest.signature,
+                                ownCertificateSHA256: newest.ownCertificateSHA256,
+                                ownCertificateSignature: newest.ownCertificateSignature)
     }
 
     /// The address of an IPA for the player's own certificate, when it is
@@ -74,6 +154,24 @@ struct CartoucheRelease: Equatable {
         let minOSVersion: String?
         let maxOSVersion: String?
         let ownCertificateDownloadURL: String?
+        let sha256: String?
+        let signature: String?
+        let ownCertificateSHA256: String?
+        let ownCertificateSignature: String?
+    }
+}
+
+extension CartoucheRelease.Install {
+    /// The IPA a copy of Cartouche signed in MODE takes its updates from:
+    /// the built-in SideStore installs the IPA for an Apple ID, or, for a
+    /// copy the player's own SideStore installed, the one for it; the player
+    /// signs the one for their own certificate.
+    init(_ mode: CartoucheSigningMode) {
+        switch mode {
+        case .account: self = .builtIn
+        case .sideStore: self = .playerSideStore
+        case .installer, .iPhone: self = .ownCertificate
+        }
     }
 }
 

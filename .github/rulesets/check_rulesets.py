@@ -20,6 +20,11 @@ Cartouche, `builder-v<version>` and `installer-v<version>` for its Mac app and
 its Installer, must be one release-tags.json keeps from being moved or
 deleted: the copies already installed find their updates by these tags.
 
+And no workflow pushes to a branch frozen-branches.json freezes, which no
+one may make, move or delete: the branches GitHub Pages and Cartouche read
+before the site and the covers were published from main
+(docs/decisions/199.md).
+
 usage: check_rulesets.py [REPOSITORY_ROOT]
 """
 
@@ -37,6 +42,9 @@ import yaml
 # TAG="builder-v$VERSION"; in an expression, format('v{0}', inputs.version).
 TAG_IN_SCRIPT = re.compile(r'\bTAG="([A-Za-z0-9._-]*)\$VERSION"')
 TAG_IN_EXPRESSION = re.compile(r"\bTAG:.*format\('([A-Za-z0-9._-]*)\{0\}'")
+# How a workflow pushes a branch: git push "$URL" "HEAD:refs/heads/<branch>".
+PUSH = re.compile(r"\bgit push\b[^\n]*\brefs/heads/([A-Za-z0-9._/-]+)")
+FROZEN = {"creation", "update", "non_fast_forward", "deletion"}
 
 
 def pull_request_jobs(workflows: Path) -> set[str]:
@@ -139,9 +147,27 @@ def unprotected_tags(root: Path) -> list[str]:
     return problems
 
 
+def pushed_frozen(root: Path) -> list[str]:
+    """What is wrong with frozen-branches.json, and each push of a workflow to a branch it freezes."""
+    path = root / ".github/rulesets/frozen-branches.json"
+    if not path.exists():
+        return []
+    ruleset = json.loads(path.read_text())
+    frozen = ruleset["conditions"]["ref_name"]["include"]
+    problems = []
+    if ruleset.get("enforcement") != "active" or not FROZEN <= {rule["type"] for rule in ruleset["rules"]} \
+            or ruleset.get("bypass_actors"):
+        problems.append("frozen-branches.json must be active, refuse making, moving and deleting a branch, and let no one past")
+    for workflow in sorted((root / ".github/workflows").glob("*.yml")):
+        for branch in PUSH.findall(workflow.read_text()):
+            if any(fnmatch.fnmatchcase(f"refs/heads/{branch}", pattern) for pattern in frozen):
+                problems.append(f"{workflow.name} pushes to {branch}, which frozen-branches.json freezes")
+    return problems
+
+
 def main(argv: list[str]) -> int:
     root = Path(argv[1]) if len(argv) > 1 else Path(__file__).resolve().parents[2]
-    unkept = unprotected_tags(root)
+    unkept = unprotected_tags(root) + pushed_frozen(root)
     for problem in unkept:
         print(problem, file=sys.stderr)
     ruleset = json.loads((root / ".github/rulesets/main.json").read_text())

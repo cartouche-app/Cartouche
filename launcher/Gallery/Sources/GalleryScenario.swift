@@ -453,6 +453,10 @@
 //                                        failed as Apple said that the
 //                                        session SideStore asks it with had
 //                                        expired
+//        update-signature                the update of Cartouche to 0.4.0,
+//                                        stopped before SideStore as the
+//                                        version in the source does not
+//                                        carry the project's signature
 //        updated                         Cartouche opening after an update
 //                                        started from it, from 0.2.0 to the
 //                                        gallery's own version (project.yml),

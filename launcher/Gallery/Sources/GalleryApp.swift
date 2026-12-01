@@ -221,6 +221,9 @@ extension GalleryScenario {
             if work == "update-session-expired" {
                 CartoucheUpdates.shared.showSessionExpiredForGallery("0.4.0")
             }
+            if work == "update-signature" {
+                CartoucheUpdates.shared.showSignatureRefusedForGallery("0.4.0")
+            }
             if work == "code" {
                 CartoucheAccount.shared.requestCodeForGallery(.init(
                     id: "gallery", mode: .sms, phone: "+33 •• •• •• •• 78", canTextMessage: false, error: nil))

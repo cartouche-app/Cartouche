@@ -90,6 +90,9 @@ class Updates(unittest.TestCase):
         image = INSTALLED["image"].replace("{version}", "$VERSION")
         self.assertIn(f'test -f "build/dmg/{image}"', step, WHY)
         self.assertIn(f'test -f "build/dmg/{image}.sha256"', step, WHY)
+        # Its signature by the project's key, which copies check before they
+        # download the image (docs/update-signing.md).
+        self.assertIn(f'test -s "build/dmg/{image}.sig"', step, WHY)
         self.assertIn('gh release create "$TAG" build/dmg/*', step)
         # Published to the repository the workflow runs in, which the copies
         # read, or which GitHub answers for once it moved.
@@ -97,6 +100,9 @@ class Updates(unittest.TestCase):
         self.assertIn('--repo "$REPOSITORY"', step)
         for flag in ("--prerelease", "--draft"):
             self.assertNotIn(flag, step, WHY)
+
+    def test_the_app_looks_for_the_signature_the_workflow_publishes(self):
+        self.assertIn('signature: asset(imageName(version) + ".sig")?.url', self.updater)
 
     def test_the_iphone_sends_a_mac_too_old_a_disk_image_that_updates_itself(self):
         # The link Cartouche shares for a Mac whose app no longer finds its

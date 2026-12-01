@@ -6,6 +6,7 @@ workflow does before it proposes the source, against a server of its own on
 Run from the repository root: python3 -m unittest discover -s app/tests -v
 """
 
+import base64
 import contextlib
 import copy
 import hashlib
@@ -13,6 +14,7 @@ import http.server
 import io
 import json
 import re
+import shutil
 import sys
 import tempfile
 import threading
@@ -23,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "app" / "scripts"))
 
 import check_release_downloads as check  # noqa: E402
+import update_signing  # noqa: E402
 
 IPA = b"PK\x03\x04 Cartouche 0.2.0" * 1000
 OWN = b"PK\x03\x04 Cartouche 0.2.0 for the player's own certificate" * 700
@@ -219,3 +222,74 @@ class CheckReleaseDownloadsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+TEST_SEED = bytes.fromhex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60")
+OTHER_SEED = bytes.fromhex("4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb")
+
+
+@unittest.skipUnless(shutil.which("openssl"), "openssl is not installed")
+class SignedDownloadsTest(CheckReleaseDownloadsTest):
+    """With --signed, each IPA's signature in its entry, checked against the
+    IPA downloaded again (app/scripts/update_signing.py)."""
+
+    def setUp(self):
+        super().setUp()
+        self.key = base64.b64decode(json.loads((ROOT / "app" / "update-signing-vectors.json").read_text())["key"])
+        self.entry["signature"] = self.signature("Cartouche-0.2.0.ipa", IPA)
+        self.entry["ownCertificateSignature"] = self.signature("Cartouche-0.2.0-Own-Certificate.ipa", OWN)
+
+    @staticmethod
+    def signature(name, data, seed=TEST_SEED):
+        return base64.b64encode(update_signing.sign(seed, update_signing.message(name, sha256(data)))).decode()
+
+    def signed(self, version="0.2.0"):
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            return check.check(self.source, version, self.release, sleep=self.slept.append, key=self.key)
+
+    def test_each_ipa_is_signed_by_the_projects_key(self):
+        lines = self.signed()
+        self.assertEqual(len(lines), 2)
+        for line in lines:
+            self.assertTrue(line.endswith(", signed by the project's key."), line)
+
+    def test_an_ipa_without_its_signature_is_refused(self):
+        cases = {
+            "no signature": lambda entry: entry.pop("signature"),
+            "no own-certificate signature": lambda entry: entry.pop("ownCertificateSignature"),
+            "another key's": lambda entry: entry.update(signature=self.signature("Cartouche-0.2.0.ipa", IPA, OTHER_SEED)),
+            "the other IPA's": lambda entry: entry.update(ownCertificateSignature=entry["signature"]),
+            "another version's": lambda entry: entry.update(signature=self.signature("Cartouche-0.1.3.ipa", IPA)),
+        }
+        for what, change in cases.items():
+            with self.subTest(what):
+                saved = dict(self.entry)
+                change(self.entry)
+                with self.assertRaises(check.CheckError):
+                    self.signed()
+                self.entry.clear()
+                self.entry.update(saved)
+
+    def test_a_signed_ipa_that_is_not_the_one_downloaded_is_refused(self):
+        changed = IPA[:-1] + b"!"
+        Releases.files["Cartouche-0.2.0.ipa"] = changed
+        self.entry.update(sha256=sha256(changed), signature=self.signature("Cartouche-0.2.0.ipa", IPA))
+        for asset in self.release["assets"]:
+            if asset["name"] == "Cartouche-0.2.0.ipa":
+                asset["digest"] = f"sha256:{sha256(changed)}"
+        with self.assertRaisesRegex(check.CheckError, "not the project's key's"):
+            self.signed()
+
+    def test_the_command_checks_them_with_the_repositorys_key(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            (folder / "source.json").write_text(json.dumps(self.source), encoding="utf-8")
+            (folder / "release.json").write_text(json.dumps(self.release), encoding="utf-8")
+            (folder / "update-signing.env").write_text("CARTOUCHE_UPDATE_KEY=" + base64.b64encode(self.key).decode() + "\n")
+            arguments = ["--version", "0.2.0", "--release", str(folder / "release.json"), "--source",
+                         str(folder / "source.json"), "--signed", "--signing-settings", str(folder / "update-signing.env")]
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(check.main(arguments), 0)
+                del self.entry["signature"]
+                (folder / "source.json").write_text(json.dumps(self.source), encoding="utf-8")
+                self.assertEqual(check.main(arguments), 1)
