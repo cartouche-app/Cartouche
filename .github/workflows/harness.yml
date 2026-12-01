@@ -135,8 +135,10 @@ jobs:
         run: brew install xcodegen
       - name: Build the harness and run its tests
         run: launcher/Harness/harness.sh build/harness
+      # Even from a job GitHub cancelled, as it cancelled the iPad's when the
+      # Mac's memory fell (harness.sh): test.log says which test ran then.
       - name: Upload the results
-        if: ${{ !cancelled() }}
+        if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: launcher-harness
@@ -178,8 +180,10 @@ jobs:
         run: |
           launcher/Harness/harness.sh --ipad build/harness/ipad \
             CartoucheHarnessTests/IPadTests CartoucheHarnessTests/BehindConsoleTests
+      # Even from a job GitHub cancelled, as it cancelled the iPad's when the
+      # Mac's memory fell (harness.sh): test.log says which test ran then.
       - name: Upload the results
-        if: ${{ !cancelled() }}
+        if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: launcher-harness-ipad

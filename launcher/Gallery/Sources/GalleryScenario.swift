@@ -235,6 +235,7 @@
 //                                        with its report to copy
 //        installed                       the word an update leaves when
 //                                        What's new has no notes to show
+//                                        (GalleryUpdates)
 //        installed-not-a-game            the same two apps (other-apps), and
 //                                        what Cartouche says once it has
 //                                        installed the first: where it is
@@ -442,7 +443,8 @@
 //                                        way
 //        update                          a new version of Cartouche on offer,
 //                                        over the console, or on the System
-//                                        page (screen system)
+//                                        page (screen system); the update-*
+//                                        works too (GalleryUpdates)
 //        update-no-liveprocess           the update of Cartouche to 0.4.0,
 //                                        failed as LiveProcess is missing
 //                                        from the app
