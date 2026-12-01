@@ -54,7 +54,7 @@ class AccountTest(unittest.TestCase):
 
     def test_the_readers_of_the_database_read_it_in_the_zones_account(self):
         for workflow, script in (("telemetry-export.yml", "telemetry/export.py"), ("measurements.yml", "telemetry/sheets.py"),
-                                 ("nxnative.yml", "telemetry/nxnative.py")):
+                                 ("nxnative.yml", "telemetry/nxnative.py"), ("nobc.yml", "telemetry/nobc.py")):
             text = (WORKFLOWS / workflow).read_text(encoding="utf-8")
             self.assertIn("CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_READ_TOKEN }}", text, workflow)
             for secret in ("CLOUDFLARE_DOMAIN_TOKEN", "CLOUDFLARE_WORKERS_TOKEN", "CLOUDFLARE_ACCOUNT_ID"):

@@ -208,6 +208,16 @@ Every line, and every figure, sums up at least three installs, or three Macs, as
 
 The workflow reads the database with the same secrets as the deploy, and does nothing without them; only main's workflow publishes. Its second job, which holds no secret and runs nothing from the repository, commits the page when it changed and pushes it without force. Run it by hand from the Actions tab for a page before Thursday. The project points nxnative to the page in nxnative's GitHub Discussions; nothing is sent to them otherwise.
 
+## nxnative-nobc's page
+
+Each Thursday too, the nxnative-nobc page workflow ([`.github/workflows/nobc.yml`](../.github/workflows/nobc.yml)) sums up, with [`nobc.py`](nobc.py), for the developers of [nxnative-nobc](https://github.com/mianmuhammadse/nxnative-nobc), a separate fork of nxnative by mianmuhammadse that converts the BC textures for a GPU that reads none ([decision 150](../docs/decisions/150.md)), what the players measured of the games built from it in the 28 days before, as the `README.md` of the branch [`nxnative-nobc-measurements`](https://github.com/cartouche-app/Cartouche/blob/nxnative-nobc-measurements/README.md), each week's on top of the last ([decision 205](../docs/decisions/205.md)). It is nxnative's page for those games alone, with the same lines, figures and rules:
+
+- The sessions, on iPhones and iPads whose GPU reads no BC texture, of the builds that convert those textures (`bcTextures` `converted`, which Cartouche reads in the game's executable on such a GPU only: `DM_NO_BC_ASTC` for NVN, `[vk] no BC:` for Vulkan): by game, by game and model, by game and commit, with the shader chain, and the crashes three installs shared. On a GPU that reads BC, a build of nxnative-nobc takes nxnative's own path, and Cartouche does not tell it from nxnative's: those sessions are not on this page.
+- The devices: the installs on iPhones whose GPU reads no BC texture, as each last started Cartouche, their models and iOS versions, and the models that played a build that converts.
+- The Macs whose Cartouche Builder builds from nxnative-nobc, as **Build for** chooses it for an iPhone without BC, as each last started (`builder.opened`'s `noBC`): how many, the games played there and how the plays ended, what Cartouche's console measured of them, and the builds there, of IPAs and of Mac apps, by commit, as on nxnative's page. A Mac that names a repository under **Advanced** follows another fork and is not on it.
+
+Every line, and every figure, sums up at least three installs, or three Macs; a smaller group says only that it was too few, never how many sessions or hours, and the run's summary, which anyone can read too, keeps the same rule. Set apart, as on nxnative's page: the sessions whose game process ran without Increased Memory Limit, and those of builds with changes of their own. The workflow reads the database with the same secrets, does nothing without them, publishes from main only, and its second job, which holds no secret, pushes the page without force. Run it by hand from the Actions tab for a page before Thursday.
+
 ## Export
 
 The project's sessions in the cloud run where the network does not reach Cloudflare, and the dashboard opens only behind Access: they read the database through the **Telemetry export** workflow ([`.github/workflows/telemetry-export.yml`](../.github/workflows/telemetry-export.yml)) and [`export.py`](export.py), which only those who can write to the repository can run.
@@ -245,7 +255,7 @@ Each step ends with what the former account still holds, its Workers and its D1 
 ```sh
 node --import ./telemetry/test/text-modules.mjs --test telemetry/test/worker.test.js telemetry/test/dashboard.test.js telemetry/test/relay.test.js
                                                      # the Workers, with stand-ins for D1, Access, GitHub and the server behind the relay
-python3 -m unittest discover -s telemetry/test -v    # the database on SQLite; the deploy, the move, the weekly sum, nxnative's page and the export against a stand-in for Cloudflare's API
+python3 -m unittest discover -s telemetry/test -v    # the database on SQLite; the deploy, the move, the weekly sum, nxnative's and nxnative-nobc's pages and the export against a stand-in for Cloudflare's API
 ```
 
 The dashboard's page is imported as Workers import a text module, which [`test/text-modules.mjs`](test/text-modules.mjs) lets Node do. Its tests run the page's sums on the reports of `app-reports.json`, sent through the server into SQLite when Node has `node:sqlite`, and [`test/test_dashboard.py`](test/test_dashboard.py) checks that every field of them reaches the page: a field the app starts to send goes in `SESSION` in `dashboard/worker.js` and in the page's `SHOWN`. They also compile each of the page's scripts, as a browser parses a script whole before it runs any of it, and run them in a stand-in for the browser, which must draw every section the page's menu jumps to, with its charts, from the sample data and from `app-reports.json`: a name declared twice in the page's second script once left the dashboard with no section at all.
