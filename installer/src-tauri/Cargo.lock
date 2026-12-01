@@ -677,7 +677,7 @@ version = "0.2.6"
 dependencies = [
  "aes-gcm",
  "apple-codesign-quick",
- "base64 0.22.1",
+ "base64 0.23.1",
  "cartouche-installer-fakes",
  "chrono",
  "ed25519-dalek",
