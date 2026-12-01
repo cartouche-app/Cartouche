@@ -18,6 +18,10 @@ pub mod release;
 pub mod renew;
 pub mod rules;
 pub mod session;
+/// The signatures of the project's releases, the Installer's own file
+/// (docs/update-signing.md).
+#[path = "../../../../installer/src-tauri/src/update_signature.rs"]
+pub mod update_signature;
 
 use std::path::PathBuf;
 

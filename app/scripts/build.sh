@@ -62,6 +62,10 @@ if [ "$PREPARED" = false ] && { [ "$PRINT_KEY" = true ] || [ -n "$SIDESTORE_CACH
 
 # shellcheck source=SCRIPTDIR/../config.env
 source "$APP/config.env"
+# The key that signs Cartouche's releases, which the app checks before it
+# installs one (docs/update-signing.md).
+# shellcheck source=SCRIPTDIR/../update-signing.env
+source "$APP/update-signing.env"
 
 for tool in xcodebuild ldid clang; do
   command -v "$tool" >/dev/null || { echo "missing tool: $tool" >&2; exit 1; }
@@ -173,6 +177,8 @@ COMMIT="$(git -C "$ROOT" rev-parse --short=7 HEAD 2>/dev/null || echo unknown)"
   --source-url "$CARTOUCHE_SIDESTORE_SOURCE_URL" \
   --covers-url "$CARTOUCHE_COVERS_URL" \
   --telemetry-url "${CARTOUCHE_TELEMETRY_URL:-}" \
+  --update-key "$CARTOUCHE_UPDATE_KEY" \
+  --update-signatures "$CARTOUCHE_UPDATE_SIGNATURES" \
   --commit "$COMMIT" \
   --out "$OUT/Cartouche.ipa"
 

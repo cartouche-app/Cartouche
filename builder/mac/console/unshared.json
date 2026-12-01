@@ -149,6 +149,11 @@
       "kind": "iphone",
       "why": "The notes of each version of Cartouche on the iPhone (app/releases), which the iPhone's app carries, and when What's new shows them after its update: the Mac's app updates itself from its own releases."
     },
+    "CartoucheReleaseSignature.swift": {
+      "kind": "mac",
+      "why": "The signatures of the project's releases by its key (docs/update-signing.md): the Mac's app checks its own updates' with the same file, through CartoucheCore, not the console.",
+      "mac": "BuilderKit/Updater.swift"
+    },
     "CartoucheRenewal.swift": {
       "kind": "mac",
       "why": "Renewing the free account's 7-day signature on the iPhone: a Mac app does not expire, and the console's stand-in says that no renewal is ever under way.",

@@ -1,9 +1,10 @@
 //! Cartouche's IPA, for an install over the copy on the iPhone: the newest
 //! release its source lists, the one Cartouche's built-in SideStore updates
 //! from (CARTOUCHE_SIDESTORE_SOURCE_URL in app/config.env), downloaded from
-//! the repository's releases on GitHub alone and checked against the
-//! source's size and SHA-256, as the Cartouche Installer does
-//! (installer/src-tauri/src/cartouche.rs).
+//! the repository's releases on GitHub alone, its signature by the project's
+//! key checked first (update_signature.rs, docs/update-signing.md), and
+//! checked against the source's size and SHA-256, as the Cartouche Installer
+//! does (installer/src-tauri/src/cartouche.rs).
 
 use std::path::Path;
 
@@ -11,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use tokio::io::AsyncWriteExt;
 
+use crate::update_signature::{self, Outcome, Settings};
 use crate::{BUNDLE_ID, Environment, Failure, Kind, Result, Stage};
 
 /// The source Cartouche's built-in SideStore reads for its updates.
@@ -29,6 +31,9 @@ pub struct Release {
     pub download_url: String,
     pub size: u64,
     pub sha256: String,
+    /// The IPA's signature by the project's key (update_signature.rs).
+    #[serde(default, skip_serializing)]
+    pub signature: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -55,8 +60,13 @@ pub fn version_key(version: &str) -> Vec<u64> {
         .collect()
 }
 
-/// The highest version SOURCE lists for Cartouche, from GitHub's releases.
+/// The highest version SOURCE lists for Cartouche, from GitHub's releases,
+/// its signature checked with the key and the rule this build was made with.
 pub fn latest_in(source: &str) -> Result<Release> {
+    latest_signed_in(source, &update_signature::settings())
+}
+
+fn latest_signed_in(source: &str, settings: &Settings) -> Result<Release> {
     let source: Source =
         serde_json::from_str(source).map_err(|e| download_failure(format!("Cartouche's source does not read: {e}")))?;
     let release = source
@@ -70,6 +80,19 @@ pub fn latest_in(source: &str) -> Result<Release> {
         return Err(download_failure(format!(
             "Cartouche's source gives an IPA outside its GitHub releases: {}",
             release.download_url
+        )));
+    }
+    if let Outcome::Refused(refusal) = update_signature::check_ipa(
+        &release.version,
+        &release.download_url,
+        &release.sha256,
+        release.signature.as_deref(),
+        settings,
+    ) {
+        return Err(download_failure(format!(
+            "Cartouche {} does not carry the signature of Cartouche's project ({}): it was not downloaded",
+            release.version,
+            refusal.name()
         )));
     }
     Ok(release)
@@ -147,6 +170,13 @@ async fn fetch<F: FnMut(f64)>(env: &Environment, release: &Release, dest: &Path,
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::update_signature::Rule;
+
+    /// The newest release of SOURCE, whose entries carry no signature, as a
+    /// build that accepts them reads it.
+    fn unsigned(source: &str) -> Result<Release> {
+        latest_signed_in(source, &Settings { key: None, rule: Rule::Accept })
+    }
 
     fn source(versions: &[(&str, &str)]) -> String {
         let versions: Vec<serde_json::Value> = versions
@@ -168,7 +198,7 @@ mod tests {
     fn the_newest_of_cartouches_releases() {
         let url = |v: &str| format!("{DOWNLOAD_PREFIX}v{v}/Cartouche-{v}.ipa");
         let listed = source(&[("0.9.0", &url("0.9.0")), ("0.16.2", &url("0.16.2")), ("0.16.10", &url("0.16.10"))]);
-        let release = latest_in(&listed).expect("a release");
+        let release = unsigned(&listed).expect("a release");
         assert_eq!(release.version, "0.16.10");
         assert_eq!(release.download_url, url("0.16.10"));
     }
@@ -176,10 +206,41 @@ mod tests {
     #[test]
     fn never_an_ipa_from_elsewhere() {
         let listed = source(&[("0.16.2", "https://example.com/Cartouche-0.16.2.ipa")]);
-        let failure = latest_in(&listed).expect_err("an IPA outside GitHub's releases");
+        let failure = unsigned(&listed).expect_err("an IPA outside GitHub's releases");
         assert_eq!(failure.kind, Kind::Download);
-        assert_eq!(latest_in(&source(&[])).expect_err("no release").kind, Kind::Download);
-        assert_eq!(latest_in("not json").expect_err("no source").kind, Kind::Download);
+        assert_eq!(unsigned(&source(&[])).expect_err("no release").kind, Kind::Download);
+        assert_eq!(unsigned("not json").expect_err("no source").kind, Kind::Download);
+    }
+
+    #[test]
+    fn the_ipas_signature_is_checked_before_it_downloads() {
+        let vectors: serde_json::Value =
+            serde_json::from_str(include_str!("../../../../app/update-signing-vectors.json")).unwrap();
+        let case = vectors["cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["name"] == "Cartouche-0.19.0.ipa" && c["valid"] == true)
+            .unwrap();
+        let settings = |rule| Settings { key: vectors["key"].as_str().map(String::from), rule };
+        let source = |version: &str, signature: Option<&str>| {
+            serde_json::json!({ "apps": [{
+            "bundleIdentifier": BUNDLE_ID,
+            "versions": [{ "version": version, "downloadURL": format!("{DOWNLOAD_PREFIX}v0.19.0/Cartouche-0.19.0.ipa"),
+                           "size": 10, "sha256": case["sha256"], "signature": signature }],
+        }] })
+            .to_string()
+        };
+        let signature = case["signature"].as_str();
+        let release = latest_signed_in(&source("0.19.0", signature), &settings(Rule::Require)).unwrap();
+        assert_eq!(release.signature.as_deref(), signature);
+        // 0.19.0's IPA and signature under another version's number.
+        let failure =
+            latest_signed_in(&source("0.20.0", signature), &settings(Rule::Accept)).expect_err("another version");
+        assert_eq!(failure.kind, Kind::Download);
+        // No signature: taken until every copy checks them, then refused.
+        assert!(latest_signed_in(&source("0.19.0", None), &settings(Rule::Accept)).is_ok());
+        assert!(latest_signed_in(&source("0.19.0", None), &settings(Rule::Require)).is_err());
     }
 
     #[test]

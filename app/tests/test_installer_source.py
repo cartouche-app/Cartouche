@@ -1,7 +1,9 @@
 """Cartouche's source (app/sidestore-source.json) as the Cartouche Installer
 reads it to find the IPA it installs: serde_json reads it into the structs
 Source, SourceApp and Release of installer/src-tauri/src/cartouche.rs, and
-latest_in takes the newest release of Cartouche there.
+latest_in takes the newest release of Cartouche there, whose signature by
+the project's key it checks with the key and the rule app/update-signing.env
+gives the build (update_signature.rs, docs/update-signing.md).
 
 The Installer's workflow builds and tests the installer, on a Mac and on
 Windows, only for a pull request that changes installer/. A pull request
@@ -19,10 +21,16 @@ import copy
 import hashlib
 import json
 import re
+import shutil
+import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "app" / "scripts"))
+
+import update_signing  # noqa: E402
+
 SOURCE = ROOT / "app" / "sidestore-source.json"
 INSTALLER = ROOT / "installer" / "src-tauri" / "src" / "cartouche.rs"
 
@@ -40,14 +48,15 @@ READS = {
         "size": ("u64", True),
         "sha256": ("String", True),
         "localizedDescription": ("String", False),
+        "signature": ("Option<String>", False),
     },
 }
 
 # The installer's functions that choose the release and check it, and its
 # test of the repository's source, which latest() and this file's tests do
 # as they do: READING is their digest, which a change to any of them changes.
-FUNCTIONS = ("version_key", "latest_in", "reads_cartouches_own_source")
-READING = "2bb144f918d9b72e"
+FUNCTIONS = ("version_key", "latest_in", "latest_signed_in", "reads_cartouches_own_source")
+READING = "66091edbc4167294"
 
 
 class SourceError(ValueError):
@@ -126,6 +135,8 @@ def fields(name, attributes, body):
             if re.search(r"\bdefault\b", rest):
                 required = False
                 rest = re.sub(r"\bdefault\b", "", rest)
+            # What the installer sends its window: not what it reads.
+            rest = re.sub(r"\bskip_serializing\b", "", rest)
             if rest.strip(" ,"):
                 raise Unknown(f"struct {name}.{rust_name}: {attribute}")
         pending = []
@@ -166,6 +177,9 @@ def read(value, kind, where, structs):
         if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value < 2**64:
             raise SourceError(f"{where} is not a whole number from 0: {value!r}")
         return value
+    option = re.fullmatch(r"Option<(.+)>", kind)
+    if option:
+        return None if value is None else read(value, option.group(1), where, structs)
     vector = re.fullmatch(r"Vec<(.+)>", kind)
     if vector:
         if not isinstance(value, list):
@@ -200,8 +214,10 @@ def version_key(version):
     return [int(re.match(r"[0-9]*", part).group() or 0) for part in version.split(".")]
 
 
-def latest(text, rust):
-    """The release the installer installs from the source TEXT, as latest_in does."""
+def latest(text, rust, settings=None):
+    """The release the installer installs from the source TEXT, as latest_in
+    does, with the key and the rule of SETTINGS, app/update-signing.env's
+    unless given."""
     try:
         document = json.loads(text, object_pairs_hook=unique, parse_constant=refused)
     except json.JSONDecodeError as error:
@@ -216,6 +232,19 @@ def latest(text, rust):
     release = max(reversed(releases), key=lambda one: version_key(one["version"]))
     if not release["downloadURL"].startswith(prefix):
         raise SourceError(f"Cartouche's source gives an IPA outside its GitHub releases: {release['downloadURL']}")
+    # As update_signature::check_ipa: the signature of Cartouche-<version>.ipa,
+    # at an address that ends with that name.
+    settings = update_signing.read_settings() if settings is None else settings
+    name = f"Cartouche-{release['version']}.ipa"
+    if release.get("signature"):
+        try:
+            update_signing.check(name, release["sha256"], release["signature"], update_signing.public_key(settings))
+        except update_signing.SigningError as error:
+            raise SourceError(f"Cartouche {release['version']}: {error}") from None
+        if not release["downloadURL"].endswith("/" + name):
+            raise SourceError(f"Cartouche {release['version']}'s signature names {name}, not {release['downloadURL']}")
+    elif settings.get("CARTOUCHE_UPDATE_SIGNATURES") != "accept":
+        raise SourceError(f"Cartouche {release['version']} carries no signature")
     return release
 
 
@@ -279,6 +308,27 @@ class InstallerSourceTest(unittest.TestCase):
         oldest.pop("localizedDescription")
         oldest["somethingElse"] = [1, None]
         latest(json.dumps(fine), self.rust)
+
+    @unittest.skipUnless(shutil.which("openssl"), "openssl is not installed")
+    def test_a_signed_release_is_checked_as_the_installer_checks_it(self):
+        # As the installer's the_ipas_signature_is_checked_before_it_downloads.
+        vectors = json.loads((ROOT / "app" / "update-signing-vectors.json").read_text(encoding="utf-8"))
+        case = next(c for c in vectors["cases"] if c["name"] == "Cartouche-0.19.0.ipa" and c["valid"])
+
+        def source(version, signature):
+            release = {"version": version, "size": 10, "sha256": case["sha256"], "signature": signature,
+                       "downloadURL": constant(self.rust, "DOWNLOAD_PREFIX") + "v0.19.0/Cartouche-0.19.0.ipa"}
+            return json.dumps({"apps": [{"bundleIdentifier": constant(self.rust, "BUNDLE_ID"), "versions": [release]}]})
+
+        def settings(rule):
+            return {"CARTOUCHE_UPDATE_KEY": vectors["key"], "CARTOUCHE_UPDATE_SIGNATURES": rule}
+
+        self.assertEqual(latest(source("0.19.0", case["signature"]), self.rust, settings("require"))["version"], "0.19.0")
+        with self.assertRaises(SourceError):
+            latest(source("0.20.0", case["signature"]), self.rust, settings("accept"))
+        latest(source("0.19.0", None), self.rust, settings("accept"))
+        with self.assertRaises(SourceError):
+            latest(source("0.19.0", None), self.rust, settings("require"))
 
     def test_a_pull_request_of_the_source_alone_runs_this_test_not_the_installers_builds(self):
         workflows = ROOT / ".github" / "workflows"

@@ -15,6 +15,7 @@ mod logging;
 mod operation;
 mod imported_signing;
 mod questions;
+mod update_signature;
 
 pub use environment::Environment;
 
