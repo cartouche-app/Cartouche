@@ -1033,7 +1033,9 @@ class Publication(unittest.TestCase):
                         if "=" in line and not line.startswith("#"))
         self.assertEqual(settings["CARTOUCHE_PLAYER_SIDESTORE_SOURCE_URL"], SITE_URL + "sidestore.json")
         workflow = (root / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8")
-        self.assertRegex(workflow, r"\n\s+cp app/sidestore-player-source\.json build/site/sidestore\.json\n")
+        # Without the versions given to a share, which that SideStore
+        # cannot tell (docs/decisions/204.md).
+        self.assertRegex(workflow, r"\n\s+python3 app/scripts/rollout\.py published app/sidestore-player-source\.json build/site/sidestore\.json\n")
         paths = re.search(r"\n\s+paths: \[([^\]\n]*)\]\n", workflow)
         self.assertIsNotNone(paths, "site.yml runs on main for some paths")
         self.assertIn('"app/sidestore-player-source.json"', paths.group(1))

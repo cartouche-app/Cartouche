@@ -128,4 +128,5 @@ The decisions that are files of this folder, by number, as [`index.py`](index.py
 | [198](198.md) | 2026-11-30 | A file over 1,400 lines gets no longer |
 | [199](199.md) | 2026-11-30 | The site and the covers are GitHub Pages' deployments of main, and no branch holds them |
 | [203](203.md) | 2026-12-01 | Cartouche's repository is named in one file, and the copies built since take their updates at the project's address as well as at the former one |
+| [204](204.md) | 2026-12-01 | A version in doubt may reach a share of the iPhones first, and a broken one is withdrawn from the sources |
 <!-- end of the list -->
