@@ -449,7 +449,8 @@ struct CartoucheSystemView: View {
     // MARK: While a game runs
 
     /// Whether games run behind the console, and the memory iOS gave the
-    /// last one there; whether they let other apps' sound play on.
+    /// last one there; whether they let other apps' sound play on; whether
+    /// a game pauses as its last controller disconnects.
     private var playingSection: some View {
         Section {
             if CartoucheGameKeeping.isAvailable {
@@ -472,11 +473,12 @@ struct CartoucheSystemView: View {
                         }
                         .padding(.vertical, 2)
                     }
-                    // Only a game behind the console comes back to it.
-                    controllerPauseToggle
                 }
             }
             Toggle(CartoucheText.keepOtherAudio, isOn: $otherAudio.keeps)
+            // Behind the console and in Cartouche's place alike
+            // (docs/decisions/207.md).
+            controllerPauseToggle
         } header: {
             Text(CartoucheText.playingTitle)
         } footer: {
@@ -668,9 +670,11 @@ struct CartoucheSystemView: View {
     }
 
     /// Whether a game that loses its last controller while the player
-    /// plays pauses (CartoucheControllerPause, docs/decisions/166.md). On
-    /// the iPhone, what it does is said under it; on the Mac, in its
-    /// section's footer.
+    /// plays pauses (CartoucheControllerPause, docs/decisions/166.md), on
+    /// the iPhone behind the console and in Cartouche's place alike
+    /// (CartoucheControllerPauseInPlace, docs/decisions/207.md). On the
+    /// iPhone, what it does is said under it; on the Mac, in its section's
+    /// footer.
     private var controllerPauseToggle: some View {
         Toggle(isOn: $pausesForController) {
             #if os(iOS)

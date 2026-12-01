@@ -28,7 +28,7 @@ Quand la dernière manette se déconnecte en pleine partie, parce que sa batteri
 - Un jeu auquel vous jouez sur l'écran seul, sans manette, ne se met jamais en pause pour elle.
 - Une manette qui revient dans les 3 secondes ne met rien en pause.
 - **Système › Pendant une partie › Mettre en pause si la manette se déconnecte** le désactive.
-- Un jeu qui démarre à la place de Cartouche ne se met pas encore en pause pour sa manette.
+- Un jeu qui démarre à la place de Cartouche se met en pause de la même façon, avec un écran de Cartouche par-dessus le jeu au lieu de la console, qui dit pourquoi et propose **Reprendre**. Si la manette est partie pendant que l'iPhone était verrouillé ou qu'une autre app était ouverte, le jeu se met en pause 3 secondes après votre retour.
 
 ## Un jeu qui demande plus de mémoire
 

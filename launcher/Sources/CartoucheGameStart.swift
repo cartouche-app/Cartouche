@@ -6,11 +6,12 @@
 //  the console or in Cartouche's place (CartoucheGameActions.swift, which
 //  calls prepareStart): nxnative's switch for its settings screen, the file
 //  of its session events, the mods, the cheats and the amiibo of its
-//  sheet, its language, other apps' sound, nxnative's texts, the player's
-//  console files, its sending of its shader list and the newest list of
-//  nxnative's (CartoucheGamePrewarm.swift); and the data folder it starts
-//  with, and its home as LiveContainer sets it. Apart from the game
-//  actions, which grow no longer (decision 198).
+//  sheet, its language, other apps' sound, the pause for its controller in
+//  Cartouche's place, nxnative's texts, the player's console files, its
+//  sending of its shader list and the newest list of nxnative's
+//  (CartoucheGamePrewarm.swift); and the data folder it starts with, and
+//  its home as LiveContainer sets it. Apart from the game actions, which
+//  grow no longer (decision 198).
 //
 
 import Foundation
@@ -19,11 +20,12 @@ extension CartoucheGameActions {
     /// nxnative's switch for its settings screen, in the data folder the
     /// game starts with, the file of its session events, the mods the
     /// player turned on in its sheet, the cheats ticked there and the
-    /// amiibo chosen there, the game's language, other apps' sound, nxnative's texts in Cartouche's
-    /// language, its sending of the game's shader list, as the measurements
-    /// switch says, the player's console files, and the newest list of the
-    /// pipelines it prepares before its first image, waited for a few
-    /// seconds at most.
+    /// amiibo chosen there, the game's language, other apps' sound, the
+    /// pause for its controller in Cartouche's place, nxnative's texts in
+    /// Cartouche's language, its sending of the game's shader list, as the
+    /// measurements switch says, the player's console files, and the newest
+    /// list of the pipelines it prepares before its first image, waited for
+    /// a few seconds at most.
     static func prepareStart(of app: LCAppModel, showingSettings: Bool) async throws {
         let container = dataFolder(of: app)
         // Only an nxnative game reads it.
@@ -62,6 +64,7 @@ extension CartoucheGameActions {
         }
         chooseLanguage(of: app, bundle: URL(fileURLWithPath: bundle, isDirectory: true), container: container)
         keepOtherAudio(of: app, container: container)
+        pauseForController(of: app, container: container)
         giveTexts(of: app, container: container)
         giveConsoleFiles(of: app, container: container)
         followMeasures(of: app, container: container)
@@ -155,6 +158,25 @@ extension CartoucheGameActions {
             if keeps { CartoucheReports.note(app.displayName + ": starts with other apps' sound kept") }
         } catch {
             CartoucheReports.note(app.displayName + ": other apps' sound not kept, its file could not be written: "
+                + error.localizedDescription)
+        }
+    }
+
+    /// Whether the game pauses as its last controller disconnects, as the
+    /// player chose on the System page, with the words of Cartouche's
+    /// screen over it, in Cartouche's language: Cartouche's code in the
+    /// game's process reads them in its data folder, in Cartouche's place
+    /// (CartoucheControllerPauseInPlace, docs/decisions/207.md). A file
+    /// that cannot be written leaves the game pausing with the screen's
+    /// English words: the game starts all the same.
+    private static func pauseForController(of app: LCAppModel, container: LCContainer) {
+        do {
+            try CartoucheControllerPauseInPlace.write(pauses: CartoucheControllerLoss.isOn(), game: app.displayName,
+                                                       message: CartoucheText.pausedForController,
+                                                       resume: CartoucheText.resume, home: container.containerURL)
+        } catch {
+            CartoucheReports.note(app.displayName
+                + ": the pause for the controller in Cartouche's place left in English, its file could not be written: "
                 + error.localizedDescription)
         }
     }

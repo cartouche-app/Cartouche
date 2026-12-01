@@ -837,6 +837,10 @@ struct CartoucheGalleryApp: App {
             }
         case "system", "mac-builds":
             CartoucheSystemView()
+        case "controller-pause":
+            if let entry = entries.owned.first(where: { $0.titleId == (scenario.sheet ?? scenario.ownedTitles.first) }) {
+                GalleryControllerPause(name: entry.name, tileKey: entry.tileKey)
+            }
         case "console-files":
             // As System opens it.
             NavigationStack {

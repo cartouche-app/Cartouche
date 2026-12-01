@@ -57,6 +57,10 @@ targets:
           - "CartoucheTelemetry.swift"
       - path: ../Sources/Cartouche.xcstrings
         buildPhase: resources
+      # Cartouche's screen over a game in its place whose controller
+      # disconnected, which the game's process shows
+      # (Sources/GalleryControllerPause.swift).
+      - path: ../Guest/CartoucheControllerPauseScreen.m
       - path: Build/CartoucheCatalog
         type: folder
         buildPhase: resources
@@ -85,6 +89,7 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         SWIFT_OBJC_BRIDGING_HEADER: Sources/Gallery-Bridging-Header.h
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG CARTOUCHE_GALLERY"
+        CLANG_ENABLE_OBJC_ARC: "YES"
         SWIFT_STRICT_CONCURRENCY: minimal
   CartoucheGalleryUITests:
     type: bundle.ui-testing

@@ -38113,25 +38113,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wenn der letzte Controller während eines Spiels getrennt wird, pausiert das Spiel 3 Sekunden später und die Konsole erscheint. Ein wieder verbundener Controller setzt es fort."
+            "value" : "Wenn der letzte Controller während eines Spiels getrennt wird, pausiert das Spiel 3 Sekunden später und Cartouche zeigt es an. Ein wieder verbundener Controller setzt es fort."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When the last controller disconnects during a game, the game pauses 3 seconds later and the console shows. A controller connected again brings it back."
+            "value" : "When the last controller disconnects during a game, the game pauses 3 seconds later and Cartouche says so. A controller connected again brings it back."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cuando el último mando se desconecta durante una partida, el juego se pone en pausa 3 segundos después y aparece la consola. Un mando conectado de nuevo lo reanuda."
+            "value" : "Cuando el último mando se desconecta durante una partida, el juego se pone en pausa 3 segundos después y Cartouche lo indica. Un mando conectado de nuevo lo reanuda."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quand la dernière manette se déconnecte en pleine partie, le jeu se met en pause 3 secondes plus tard et la console s’affiche. Une manette reconnectée le relance."
+            "value" : "Quand la dernière manette se déconnecte en pleine partie, le jeu se met en pause 3 secondes plus tard et Cartouche le signale. Une manette reconnectée le relance."
           }
         }
       }

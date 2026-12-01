@@ -28,7 +28,7 @@ Wird der letzte Controller während eines Spiels getrennt, weil sein Akku leer i
 - Ein Spiel, das du nur auf dem Bildschirm spielst, ohne Controller, pausiert nie für einen.
 - Ein Controller, der innerhalb der 3 Sekunden zurückkommt, pausiert nichts.
 - **System › Während ein Spiel läuft › Pausieren, wenn der Controller getrennt wird** schaltet es aus.
-- Ein Spiel, das an Cartouches Stelle startet, pausiert noch nicht für seinen Controller.
+- Ein Spiel, das an Cartouches Stelle startet, pausiert genauso, mit einem Bildschirm von Cartouche über dem Spiel statt der Konsole, der sagt, warum, und **Fortsetzen** anbietet. Wurde der Controller getrennt, während das iPhone gesperrt oder eine andere App geöffnet war, pausiert das Spiel 3 Sekunden, nachdem du zu ihm zurückkehrst.
 
 ## Ein Spiel, das mehr Arbeitsspeicher braucht
 

@@ -28,7 +28,7 @@ Cuando el último mando se desconecta durante una partida, porque se le acabó l
 - Un juego al que juegas solo en la pantalla, sin mando, nunca se pone en pausa por él.
 - Un mando que vuelve en esos 3 segundos no pone nada en pausa.
 - **Sistema › Mientras funciona un juego › Pausar si el mando se desconecta** lo desactiva.
-- Un juego que se abre en lugar de Cartouche aún no se pone en pausa por su mando.
+- Un juego que se abre en lugar de Cartouche se pone en pausa del mismo modo, con una pantalla de Cartouche sobre el juego en lugar de la consola, que dice por qué y tiene **Reanudar**. Si el mando se fue mientras el iPhone estaba bloqueado u otra app estaba abierta, el juego se pone en pausa 3 segundos después de que vuelvas a él.
 
 ## Un juego que necesita más memoria
 

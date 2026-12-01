@@ -38,6 +38,10 @@
       "kind": "iphone",
       "why": "iOS's background transfers (BGContinuedProcessingTask): the Mac's app goes on in the background on its own."
     },
+    "CartoucheControllerPauseInPlace.swift": {
+      "kind": "iphone",
+      "why": "A game started in Cartouche's place, Cartouche's own process on the iPhone, paused for its controller by Cartouche's code inside the game, and the files between the two (decision 207): a Mac game is an app of its own, which the console pauses by stopping its processes (decision 166), and the Mac has no such place."
+    },
     "CartoucheDevice.swift": {
       "kind": "mac",
       "why": "This iPhone's model, GPU, the memory limit iOS sets and the signature's end: the Mac's own in the console's stand-ins.",
