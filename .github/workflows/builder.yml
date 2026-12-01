@@ -20,7 +20,9 @@ name: Builder
 # files.
 #
 # Run from the Actions tab, it builds everything; on main with Publish
-# ticked, it also publishes the disk image as the release builder-v<version>,
+# ticked, it also signs the disk image with the project's key, which only
+# main reaches, in the environment update-signing (docs/update-signing.md),
+# and publishes it with its signature as the release builder-v<version>,
 # the version of builder/pyproject.toml, without GitHub's Latest mark, which
 # is meant for Cartouche: the app's updates come from there (Updater.swift),
 # once the Full test pass has passed on that commit (full-pass.yml), which
@@ -87,9 +89,14 @@ jobs:
           # HEAD^1 is main, HEAD the pull request merged into it.
           # The launcher's files the console links, as the links name them.
           SHARED="$(find builder/mac/Sources/CartoucheConsole/Shared -name '*.swift' -exec basename {} \; | sort | sed 's|^|launcher/Sources/|')"
+          # With the signatures of the releases (docs/update-signing.md): the
+          # key the app is built with, the check its updater makes through
+          # CartoucheCore, and cartouche-signer's, the Installer's file.
           # shellcheck disable=SC2206
           FILES=(builder launcher/Package.swift $SHARED launcher/Sources/Cartouche.xcstrings
-            app/SMBClient telemetry/test/builder-reports.json installer/src-tauri/fakes .github/workflows/builder.yml)
+            app/SMBClient telemetry/test/builder-reports.json installer/src-tauri/fakes
+            launcher/Sources/CartoucheReleaseSignature.swift app/update-signing.env app/update-signing-vectors.json
+            installer/src-tauri/src/update_signature.rs .github/workflows/builder.yml)
           if git diff --quiet HEAD^1 HEAD -- "${FILES[@]}"; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "This pull request changes none of the files the Mac app is built from: nothing to build." >> "$GITHUB_STEP_SUMMARY"
@@ -502,12 +509,51 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 .github/full-pass/wait_for_pass.py --sha "$GITHUB_SHA" --ref "$GITHUB_REF" --start --summary "$GITHUB_STEP_SUMMARY"
 
-  # The only job that can publish runs nothing it built: it attaches the
-  # disk image and its SHA-256 the Mac app's job uploaded.
-  publish:
-    name: Publish Cartouche Builder
+  # The only job that reaches the key that signs releases: the environment
+  # update-signing, which main alone reaches, gives it. It runs openssl and
+  # the standard library on the disk image the Mac app's job uploaded,
+  # nothing installed, once its SHA-256 file is its own, and checks the
+  # signature with the key's public half, app/update-signing.env
+  # (app/scripts/update_signing.py). Installed copies check it before they
+  # take the update (Updater.swift).
+  sign:
+    name: Sign Cartouche Builder
     needs: [mac, tests]
     if: ${{ !cancelled() && needs.mac.result == 'success' && needs.tests.result == 'success' && github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main' && !inputs.full }}
+    runs-on: ubuntu-latest
+    environment: update-signing
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: cartouche-builder
+          path: build/dmg
+      - name: Sign the disk image
+        env:
+          CARTOUCHE_UPDATE_SIGNING_KEY: ${{ secrets.CARTOUCHE_UPDATE_SIGNING_KEY }}
+        run: |
+          VERSION=$(sed -n 's/^version = "\(.*\)"$/\1/p' builder/pyproject.toml)
+          IMAGE="Cartouche-Builder-$VERSION.dmg"
+          (cd build/dmg && sha256sum --check --strict "$IMAGE.sha256")
+          python3 app/scripts/update_signing.py sign --out build/signature "build/dmg/$IMAGE"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cartouche-builder-signature
+          path: build/signature
+          retention-days: 30
+          if-no-files-found: error
+
+  # The only job that can publish runs nothing it built: it attaches the
+  # disk image and its SHA-256 the Mac app's job uploaded, and the disk
+  # image's signature.
+  publish:
+    name: Publish Cartouche Builder
+    needs: [mac, tests, sign]
+    if: ${{ !cancelled() && needs.mac.result == 'success' && needs.tests.result == 'success' && needs.sign.result == 'success' && github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main' && !inputs.full }}
     runs-on: ubuntu-latest
     permissions:
       contents: write # the release builder-v<version>
@@ -519,6 +565,10 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cartouche-builder
+          path: build/dmg
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: cartouche-builder-signature
           path: build/dmg
       - name: Publish the release
         env:
@@ -533,6 +583,7 @@ jobs:
           fi
           test -f "build/dmg/Cartouche-Builder-$VERSION.dmg"
           test -f "build/dmg/Cartouche-Builder-$VERSION.dmg.sha256"
+          test -s "build/dmg/Cartouche-Builder-$VERSION.dmg.sig"
           ls -l build/dmg
           gh release create "$TAG" build/dmg/* \
             --repo "$REPOSITORY" \

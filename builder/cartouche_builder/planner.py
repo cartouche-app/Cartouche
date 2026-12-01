@@ -18,6 +18,8 @@ A game is built when:
 
 A game whose last build failed at the current commit, with the same files and
 tools, waits for one of these to change instead of failing again every night.
+A game whose NUP was found damaged (checks.py) is not built until its NUP
+changes, unless the player asks for it: nxnative would stop on its files.
 A game built from a newer commit than the checkout's, which stays on the last
 commit that built while the branch's newest does not (fallback.py), is up to
 date; so is a game whose shaders the newest commit split otherwise than its
@@ -106,12 +108,15 @@ def plan(
     mac: macapps.Place | None = None,
     held: dict[str, dict] | None = None,
     source: str = "",
+    damaged: dict[str, dict] | None = None,
 ) -> Plan:
     """HELD: the games whose split differed from their profile's, as
     fallback.splits() gives them. SOURCE: the nxnative the games are built
-    from now, as build_for.key() says it ("" leaves it out)."""
+    from now, as build_for.key() says it ("" leaves it out). DAMAGED: the
+    games whose NUP was found damaged, as checks.damaged() gives them."""
     force = {f.upper() for f in force or set()}
     held = held or {}
+    damaged = damaged or {}
     prints: dict[str, str] = {}
     matcher = Matcher({tid: p.name for tid, p in profiles.items()}, config.aliases)
     commits_since: dict[str, list[Commit]] = {}
@@ -134,6 +139,12 @@ def plan(
         ios = config.on_ios(game.title_id)
         if not ios and not config.on_mac(game.title_id):
             entry.reasons, entry.detail = ["no_platform"], t("plan.no_platform")
+            continue
+        if game.title_id in damaged and game.title_id not in force:
+            # nxnative would stop on its files, after the night's minutes.
+            found = damaged[game.title_id]
+            entry.reasons = ["damaged"]
+            entry.detail = t("plan.damaged", count=found.get("damaged") or 0, files=found.get("files") or 0) if found.get("damaged") else t("plan.damaged_container")
             continue
 
         build: Build | MacBuild | None
@@ -260,7 +271,7 @@ def _mac(entry: Entry, config: Config, mac: macapps.Place | None, kept: dict[str
     if not config.on_mac(entry.title_id):
         return
     first = entry.reasons[0] if entry.reasons else ""
-    if first in ("not_selected", "no_profile"):
+    if first in ("not_selected", "no_profile", "damaged"):
         entry.mac_reason, entry.mac_detail = first, entry.detail
         return
     if not config.on_ios(entry.title_id):

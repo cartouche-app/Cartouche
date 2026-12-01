@@ -3,7 +3,8 @@ prints the account of the zone cartouche.cloud, where the database is
 (decision 158), for the token that sees the zone; it fails with
 Cloudflare's words for one that does not; it prints nothing without a
 token; the token is never printed. And the workflows that read the database
-read it there, with the domain's token.
+read it there, with the token that may only read it and the zone, never the
+domain's, which changes the zone's records (decision 206).
 
 Run from the repository root: python3 -m unittest discover -s telemetry/test -v
 """
@@ -53,10 +54,11 @@ class AccountTest(unittest.TestCase):
 
     def test_the_readers_of_the_database_read_it_in_the_zones_account(self):
         for workflow, script in (("telemetry-export.yml", "telemetry/export.py"), ("measurements.yml", "telemetry/sheets.py"),
-                                 ("nxnative.yml", "telemetry/nxnative.py")):
+                                 ("nxnative.yml", "telemetry/nxnative.py"), ("nobc.yml", "telemetry/nobc.py")):
             text = (WORKFLOWS / workflow).read_text(encoding="utf-8")
-            self.assertIn("CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DOMAIN_TOKEN }}", text, workflow)
-            self.assertNotIn("secrets.CLOUDFLARE_ACCOUNT_ID", text, workflow)
+            self.assertIn("CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_READ_TOKEN }}", text, workflow)
+            for secret in ("CLOUDFLARE_DOMAIN_TOKEN", "CLOUDFLARE_WORKERS_TOKEN", "CLOUDFLARE_ACCOUNT_ID"):
+                self.assertNotIn(f"secrets.{secret}", text, workflow)
             # A token that does not see the zone fails the step, rather than reading nothing.
             self.assertIn(f'CLOUDFLARE_ACCOUNT_ID="$(telemetry/account.sh)"\n          export CLOUDFLARE_ACCOUNT_ID\n          python3 {script}',
                           text, workflow)

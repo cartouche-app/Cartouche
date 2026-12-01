@@ -119,6 +119,7 @@ The decisions that are files of this folder, by number, as [`index.py`](index.py
 | [188](188.md) | 2026-11-29 | With a profile made for one other app, the Cartouche Installer signs Cartouche under that app's identifier |
 | [189](189.md) | 2026-11-29 | The console asks for the keyboard as a game pauses behind it, which brings it the controllers back |
 | [190](190.md) | 2026-11-30 | Every package the project pins is watched and installed without its scripts, and every release's tag is kept |
+| [191](191.md) | 2026-11-30 | Every release is signed with the project's key, and every copy checks the signature before it takes an update |
 | [192](192.md) | 2026-11-30 | The project's rules are written in the repository, and the roadmap says what was tried |
 | [193](193.md) | 2026-11-30 | The Installer refuses an IPA that holds a symbolic link, or a file compressed otherwise than stored or deflated |
 | [194](194.md) | 2026-11-30 | What Cartouche builds on moves to its upstream's newest commit each month |

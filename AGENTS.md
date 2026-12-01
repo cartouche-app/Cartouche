@@ -21,6 +21,7 @@ The project's standing rules, for whoever changes this repository, people and co
 
 - Only the pull request of a version raises `CARTOUCHE_VERSION`, Cartouche for Mac's or the Installer's version, and writes `app/releases/`; only it leads to the Release workflow; and only it merges the pull request *Source: Cartouche X* that follows ([app/releases/README.md](app/releases/README.md)). No other change does any of these.
 - Nothing is published before the [Full test pass](.github/full-pass/README.md) has passed on the commit, and the players' reports since the last version have been read. No beta channel.
+- Every release is signed by its workflow's signing job, with the key of the environment `update-signing`, which main alone reaches: a release starts from the Actions tab on main, never from a pushed tag, and the key's private half is never anywhere else ([docs/update-signing.md](docs/update-signing.md), [decision 191](docs/decisions/191.md)).
 
 ## Cartouche on the iPhone and on the Mac
 
@@ -39,6 +40,7 @@ The project's standing rules, for whoever changes this repository, people and co
 
 - The domain's DNS records change only in [`domain/records.json`](domain/README.md), by pull request, applied by the Domain workflow. The email routing of `contact@cartouche.cloud` is never touched.
 - Nothing is created at Cloudflare without the owner's approval and a token the owner made for it.
+- Each workflow that reaches Cloudflare takes the token of its use alone: the zone's records, the Workers, or a reading of the telemetry's database; no token of the owner's own account is kept ([domain/README.md](domain/README.md#the-tokens), [decision 206](docs/decisions/206.md)).
 - No repository is ever made under the account the project moved from, `clabeuhtegrite`: its old addresses redirect to `cartouche-app`, and every copy of Cartouche and of the Installer given out updates through them ([decision 111](docs/decisions/111.md), [decision 117](docs/decisions/117.md)).
 
 ## CI

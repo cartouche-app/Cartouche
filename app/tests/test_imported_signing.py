@@ -33,6 +33,12 @@ import Foundation
 // CartoucheTelemetryReport.swift's, which signing.imported's fields are
 // (CartoucheSigningMeasure, in CartoucheSigningCheck.swift).
 enum CartoucheTelemetryValue { case text(String), number(Double), flag(Bool) }
+// CartoucheFailure.swift's, which a version whose signature was refused
+// gives (CartoucheRelease.signatureFailure).
+struct CartoucheFailure {
+    enum Cause { case signature }
+    init(_ cause: Cause, stage: String? = nil, details: [String: CartoucheTelemetryValue] = [:]) {}
+}
 @available(iOS 17.0, *) @MainActor final class CartoucheTelemetry {
     static let shared = CartoucheTelemetry()
     func event(_ name: String, game: String? = nil, fields: [String: CartoucheTelemetryValue] = [:]) {}
@@ -69,6 +75,9 @@ enum CartoucheText {
                 # The IPA for the player's own certificate of this version,
                 # which a copy signed elsewhere offers (isSignedElsewhere).
                 str(ROOT / "launcher/Sources/CartoucheRelease.swift"),
+                # Its signature, which a version's IPA must carry
+                # (docs/update-signing.md).
+                str(ROOT / "launcher/Sources/CartoucheReleaseSignature.swift"),
                 # Why a certificate chosen does not go in.
                 str(ROOT / "launcher/Sources/CartoucheSigningCheck.swift"), str(adapter),
             ], capture_output=True, text=True)

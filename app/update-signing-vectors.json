@@ -1,0 +1,88 @@
+{
+  "about": "Signatures every checker of the project's releases must agree on (docs/update-signing.md): app/scripts/update_signing.py, Cartouche, Cartouche for Mac, its signer and the Cartouche Installer test themselves against these. The key is RFC 8032's first test key, never the project's.",
+  "key": "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=",
+  "message": {
+    "name": "Cartouche-0.19.0.ipa",
+    "sha256": "dd1b96200baad48520d1420e81500d7acc51f04791a2b8ec1922ed54f13c5061",
+    "text": "Cartouche signed file 1\nCartouche-0.19.0.ipa\ndd1b96200baad48520d1420e81500d7acc51f04791a2b8ec1922ed54f13c5061\n"
+  },
+  "cases": [
+    {
+      "why": "a release of Cartouche, signed",
+      "name": "Cartouche-0.19.0.ipa",
+      "sha256": "dd1b96200baad48520d1420e81500d7acc51f04791a2b8ec1922ed54f13c5061",
+      "signature": "gXMah0qBGhVtnUjDtfvhbSEqviVMT0ZxjjKGT6+OLCY0tMd27p7/wYXDyooWKWl0lgkLTYNVtSJNEbDx6ZgzAA==",
+      "valid": true
+    },
+    {
+      "why": "a release of Cartouche for Mac, signed",
+      "name": "Cartouche-Builder-0.12.0.dmg",
+      "sha256": "7b37b4d50521d5a103d09e2c61e07b378e2b841f287c988b8029376857403980",
+      "signature": "0jk+GGNDMw0d24WijSlOq3zk9odRGZ9l7+NGVuJLHwDf9bpAaVPtkJMFmzwaVubbFSFfZJ4vd1aC4NIP/nDbAQ==",
+      "valid": true
+    },
+    {
+      "why": "a release of the Installer, signed",
+      "name": "Cartouche-Installer-0.9.0-Windows.exe",
+      "sha256": "adfbcc9df595a5d08ed14433a30f5b15aadcc269bc94d1f73ea3b6644a44321a",
+      "signature": "0cAUmBGBCnYWT7v5orldM+6fMIpL65dfZyAwO5xzfImzU4LwLa06gFW4Ve2PqQNszDhIAmGWvPnN/esLv/xcAg==",
+      "valid": true
+    },
+    {
+      "why": "the signature of 0.19.0 passed off as 0.20.0",
+      "name": "Cartouche-0.20.0.ipa",
+      "sha256": "dd1b96200baad48520d1420e81500d7acc51f04791a2b8ec1922ed54f13c5061",
+      "signature": "gXMah0qBGhVtnUjDtfvhbSEqviVMT0ZxjjKGT6+OLCY0tMd27p7/wYXDyooWKWl0lgkLTYNVtSJNEbDx6ZgzAA==",
+      "valid": false
+    },
+    {
+      "why": "the signature of the IPA passed off as the IPA for the player's own certificate",
+      "name": "Cartouche-0.19.0-Own-Certificate.ipa",
+      "sha256": "dd1b96200baad48520d1420e81500d7acc51f04791a2b8ec1922ed54f13c5061",
+      "signature": "gXMah0qBGhVtnUjDtfvhbSEqviVMT0ZxjjKGT6+OLCY0tMd27p7/wYXDyooWKWl0lgkLTYNVtSJNEbDx6ZgzAA==",
+      "valid": false
+    },
+    {
+      "why": "another file under the signed name",
+      "name": "Cartouche-0.19.0.ipa",
+      "sha256": "7b37b4d50521d5a103d09e2c61e07b378e2b841f287c988b8029376857403980",
+      "signature": "gXMah0qBGhVtnUjDtfvhbSEqviVMT0ZxjjKGT6+OLCY0tMd27p7/wYXDyooWKWl0lgkLTYNVtSJNEbDx6ZgzAA==",
+      "valid": false
+    },
+    {
+      "why": "a signature with one bit changed",
+      "name": "Cartouche-0.19.0.ipa",
+      "sha256": "dd1b96200baad48520d1420e81500d7acc51f04791a2b8ec1922ed54f13c5061",
+      "signature": "gXMah0qBGhVtnUnDtfvhbSEqviVMT0ZxjjKGT6+OLCY0tMd27p7/wYXDyooWKWl0lgkLTYNVtSJNEbDx6ZgzAA==",
+      "valid": false
+    },
+    {
+      "why": "signed with another key",
+      "name": "Cartouche-0.19.0.ipa",
+      "sha256": "dd1b96200baad48520d1420e81500d7acc51f04791a2b8ec1922ed54f13c5061",
+      "signature": "FAuZUYDD3+Ji/7p9Nq8bArZOKpSUGiduuUyAJ0iShif4gekwSOxYqDaMz3vxKNdL5J55bCTzyW/vcGLhrcSeDw==",
+      "valid": false
+    },
+    {
+      "why": "a signature cut short",
+      "name": "Cartouche-0.19.0.ipa",
+      "sha256": "dd1b96200baad48520d1420e81500d7acc51f04791a2b8ec1922ed54f13c5061",
+      "signature": "gXMah0qBGhVtnUjDtfvhbSEqviVMT0ZxjjKGT6+OLCY0tMd27p7/wYXDyooWKWl0lgkLTYNVtSJNEbDx6Zgz",
+      "valid": false
+    },
+    {
+      "why": "a signature that is not base64",
+      "name": "Cartouche-0.19.0.ipa",
+      "sha256": "dd1b96200baad48520d1420e81500d7acc51f04791a2b8ec1922ed54f13c5061",
+      "signature": "not a signature",
+      "valid": false
+    },
+    {
+      "why": "a SHA-256 in capitals, which no release gives",
+      "name": "Cartouche-0.19.0.ipa",
+      "sha256": "DD1B96200BAAD48520D1420E81500D7ACC51F04791A2B8EC1922ED54F13C5061",
+      "signature": "gXMah0qBGhVtnUjDtfvhbSEqviVMT0ZxjjKGT6+OLCY0tMd27p7/wYXDyooWKWl0lgkLTYNVtSJNEbDx6ZgzAA==",
+      "valid": false
+    }
+  ]
+}

@@ -167,7 +167,7 @@ def simulator(wanted):
 
 
 def arguments(scenario):
-    """The gallery's launch arguments (Sources/GalleryApp.swift)."""
+    """The gallery's launch arguments (Sources/GalleryScenario.swift)."""
     # A scenario with a language of its own is shown in it, the gallery's otherwise.
     language = scenario.get("language", document["language"])
     locale = {"fr": "fr_FR", "es": "es_ES", "de": "de_DE"}.get(language, "en_US")

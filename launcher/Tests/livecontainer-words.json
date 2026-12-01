@@ -1,0 +1,36 @@
+{
+  "about": "What LiveContainer, LiveProcess and zsign say as they fail to sign a game or end its process, each with a message of theirs: app/tests/test_game_signing.py finds each format, a string of theirs, in its file of app/LiveContainer and the message in that format; CartoucheGameSigningTests.swift runs the launcher's CartoucheGameSigning on each message, for its reason or kind. And LiveContainer's keys for its own errors, which the launcher reads.",
+  "signing": [
+    {"file": "ZSign/zsign.mm", "format": "Failed to Sign %@",
+     "message": "Failed to Sign /G.app/Frameworks/MoltenVK.framework/MoltenVK", "reason": "filesNotSigned", "files": 1},
+    {"file": "ZSign/zsign.mm", "format": "Invalid mach-o file! %@",
+     "message": "Invalid mach-o file! /G.app/lib/libz.dylib", "reason": "notMachO", "files": 1},
+    {"file": "ZSign/zsign.mm", "format": "Failed to initialize zSignAsset. Maybe wrong password?",
+     "message": "Failed to initialize zSignAsset. Maybe wrong password?", "reason": "certificateUnreadable"},
+    {"file": "LiveContainerSwiftUI/Utilities/LCUtils.m", "format": "Failed to load ZSign: %s",
+     "message": "Failed to load ZSign: dlopen(@executable_path/Frameworks/ZSign.dylib, 0x0008): tried: '/x' (no such file)",
+     "reason": "signerMissing"},
+    {"file": "LiveContainerSwiftUI/Models/LCAppInfo.m", "format": "The app you tried to install is encrypted. Please provide decrypted app.",
+     "message": "The app you tried to install is encrypted. Please provide decrypted app.", "reason": "encrypted"},
+    {"file": "LiveContainerSwiftUI/Models/LCAppInfo.m", "format": "Info.plist not found",
+     "message": "Info.plist not found", "reason": "infoPlistMissing"},
+    {"file": "LiveContainer/LCMachOUtils.m", "format": "Failed to map %s: %s",
+     "message": "Failed to map /G.app/G: Operation not permitted", "reason": "executableUnreadable"},
+    {"file": "LiveContainer/LCMachOUtils.m", "format": "Failed to open %s: %s",
+     "message": "Failed to open /G.app/G: No such file or directory", "reason": "executableUnreadable"},
+    {"file": "LiveContainer/LCMachOUtils.m", "format": "Not a Mach-O file",
+     "message": "Not a Mach-O file", "reason": "executableUnreadable"}
+  ],
+  "ending": [
+    {"file": "LiveContainer/LCBootstrap.m", "format": "App returned from its main function with code %d.",
+     "message": "App returned from its main function with code -6.", "kind": "returnedFromMain", "code": -6},
+    {"file": "LiveContainer/LCBootstrap.m", "format": "%@\\nCall stack: %@",
+     "message": "*** -[__NSArrayM objectAtIndex:]: index 3 beyond bounds [0 .. 1]\nCall stack: (\n0 CoreFoundation 0x1)",
+     "kind": "exception"}
+  ],
+  "keys": [
+    {"key": "lc.signer.noCertificateFoundErr", "reason": "noCertificateFound"},
+    {"key": "lc.signer.latestCertificateInvalidErr", "reason": "latestCertificateInvalid"},
+    {"key": "lc.signer.crashDuringSignErr", "reason": "crashDuringSign"}
+  ]
+}

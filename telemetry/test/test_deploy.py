@@ -1,7 +1,7 @@
 """Checks telemetry/deploy.sh against a stand-in for Cloudflare's API.
 
-- It deploys in the account of the zone cartouche.cloud, with the domain's
-  token (decision 158). The first deploy creates the D1 database in the EU
+- It deploys in the account of the zone cartouche.cloud, with the Workers'
+  token (decision 158, decision 206). The first deploy creates the D1 database in the EU
   jurisdiction, applies schema.sql to it, uploads worker.js with the
   database bound as DB and no logs, attaches telemetry.cartouche.cloud to
   it, with no workers.dev address of its own, and sets its daily run;
@@ -11,7 +11,8 @@
 - while the token may not deploy the telemetry, the deploy warns with what
   to add to it, and does not fail; any other refusal fails it with
   Cloudflare's words;
-- without the token, the deploy does nothing;
+- without the Workers' token, the deploy does nothing, even with the
+  domain's, which may change the zone's records alone;
 - with the problems' token, the Worker has it and the private repository
   to file problems in, by the name GitHub gives it now when it moved to
   another owner, never one GitHub says is public, and the token is never
@@ -72,7 +73,13 @@ class DeployTest(unittest.TestCase):
                               capture_output=True, text=True, timeout=60)
 
     def deploy_with_secrets(self):
-        return self.deploy(CLOUDFLARE_DOMAIN_TOKEN=TOKEN)
+        return self.deploy(CLOUDFLARE_WORKERS_TOKEN=TOKEN)
+
+    def test_without_the_workers_token_it_does_nothing_even_with_the_domains(self):
+        result = self.deploy(CLOUDFLARE_DOMAIN_TOKEN=TOKEN)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("No CLOUDFLARE_WORKERS_TOKEN: the telemetry server is not deployed", result.stdout)
+        self.assertEqual(self.cloudflare.calls, [])
 
     def test_the_first_deploy_sets_everything_up(self):
         result = self.deploy_with_secrets()
@@ -134,12 +141,12 @@ class DeployTest(unittest.TestCase):
     def test_while_the_token_may_not_deploy_it_warns_with_what_to_add_and_does_not_fail(self):
         with tempfile.TemporaryDirectory() as folder:
             summary = Path(folder) / "summary.md"
-            result = self.deploy(CLOUDFLARE_DOMAIN_TOKEN="another-token", GITHUB_STEP_SUMMARY=str(summary))
+            result = self.deploy(CLOUDFLARE_WORKERS_TOKEN="another-token", GITHUB_STEP_SUMMARY=str(summary))
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("add Account › D1 › Edit", summary.read_text())
-        self.assertIn("::warning::The token Cartouche domain may not deploy the telemetry yet (GET /zones?name=cartouche.cloud)",
+        self.assertIn("::warning::The token Cartouche Workers may not deploy the telemetry yet (GET /zones?name=cartouche.cloud)",
                       result.stdout)
-        self.assertIn("Cartouche domain › Edit: add Account › D1 › Edit", result.stdout)
+        self.assertIn("Cartouche Workers › Edit: add Account › D1 › Edit", result.stdout)
         self.assertEqual(self.cloudflare.databases, [])
         self.assertNotIn("another-token", result.stdout + result.stderr)
 
@@ -154,7 +161,7 @@ class DeployTest(unittest.TestCase):
 
     def deploy_with_problems(self, repository="cartouche-app/cartouche-reports", token=GITHUB_TOKEN):
         github = f"http://127.0.0.1:{self.server.server_port}/github"
-        return self.deploy(CLOUDFLARE_DOMAIN_TOKEN=TOKEN, GITHUB_API_URL=github,
+        return self.deploy(CLOUDFLARE_WORKERS_TOKEN=TOKEN, GITHUB_API_URL=github,
                            CARTOUCHE_REPORTS_TOKEN=token, CARTOUCHE_REPORTS_REPOSITORY=repository)
 
     def bindings(self):
@@ -211,7 +218,7 @@ class DeployTest(unittest.TestCase):
     def test_the_server_alone_asks_igdb(self):
         with tempfile.TemporaryDirectory() as folder:
             summary = Path(folder) / "summary.md"
-            result = self.deploy(CLOUDFLARE_DOMAIN_TOKEN=TOKEN, GITHUB_STEP_SUMMARY=str(summary),
+            result = self.deploy(CLOUDFLARE_WORKERS_TOKEN=TOKEN, GITHUB_STEP_SUMMARY=str(summary),
                                  IGDB_CLIENT_ID="igdb-client-id", IGDB_CLIENT_SECRET="igdb-client-secret")
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("IGDB: the server finds on IGDB the covers of the games Cartouche does not know", summary.read_text())
@@ -269,7 +276,7 @@ class DeployTest(unittest.TestCase):
             games = json.loads((CATALOG / "nxnative.json").read_text())
             games["games"][0]["name"] = name
             (root / "catalog" / "nxnative.json").write_text(json.dumps(games))
-            result = self.deploy(root / "telemetry" / "deploy.sh", CLOUDFLARE_DOMAIN_TOKEN=TOKEN)
+            result = self.deploy(root / "telemetry" / "deploy.sh", CLOUDFLARE_WORKERS_TOKEN=TOKEN)
         self.assertEqual(result.returncode, 0, result.stderr)
         page = self.dashboard()["modules"]["index.html"][1].decode()
         self.assertEqual(page.count("</script>"), DASHBOARD_PAGE.read_text(encoding="utf-8").count("</script>"))
@@ -277,7 +284,7 @@ class DeployTest(unittest.TestCase):
         self.assertEqual(json.loads(CATALOG_ELEMENT.search(page).group(1))["games"][games["games"][0]["titleId"]][0], name)
 
     def test_the_dashboard_reads_the_tokens_of_an_access_application_given_to_it(self):
-        result = self.deploy(CLOUDFLARE_DOMAIN_TOKEN=TOKEN,
+        result = self.deploy(CLOUDFLARE_WORKERS_TOKEN=TOKEN,
                              CLOUDFLARE_ACCESS_TEAM="cartouche", CLOUDFLARE_ACCESS_AUD=AUD)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.dashboard()["metadata"]["bindings"][1:], [
@@ -289,7 +296,7 @@ class DeployTest(unittest.TestCase):
     def test_the_jobs_summary_says_where_the_dashboard_is(self):
         with tempfile.TemporaryDirectory() as folder:
             summary = Path(folder) / "summary.md"
-            result = self.deploy(CLOUDFLARE_DOMAIN_TOKEN=TOKEN, GITHUB_STEP_SUMMARY=str(summary))
+            result = self.deploy(CLOUDFLARE_WORKERS_TOKEN=TOKEN, GITHUB_STEP_SUMMARY=str(summary))
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn(f"Dashboard: the dashboard is at https://cartouche-dashboard.{self.cloudflare.subdomain}.workers.dev",
                           summary.read_text())
@@ -298,7 +305,7 @@ class DeployTest(unittest.TestCase):
         """A deploy that asks each Worker's address once, with its summary."""
         with tempfile.TemporaryDirectory() as folder:
             summary = Path(folder) / "summary.md"
-            result = self.deploy(CLOUDFLARE_DOMAIN_TOKEN=TOKEN, TELEMETRY_CHECK_TRIES="1",
+            result = self.deploy(CLOUDFLARE_WORKERS_TOKEN=TOKEN, TELEMETRY_CHECK_TRIES="1",
                                  GITHUB_STEP_SUMMARY=str(summary))
             return result, summary.read_text() if summary.exists() else ""
 

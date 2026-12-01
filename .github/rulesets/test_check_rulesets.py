@@ -118,6 +118,38 @@ class RulesetsTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("refuse both deleting and moving", err)
 
+    def frozen(self, root: Path, *include: str, rules=("creation", "update", "non_fast_forward", "deletion"), bypass=()) -> None:
+        (root / ".github/rulesets/frozen-branches.json").write_text(json.dumps({
+            "name": "Frozen branches", "target": "branch", "enforcement": "active",
+            "conditions": {"ref_name": {"include": list(include), "exclude": []}},
+            "rules": [{"type": rule} for rule in rules], "bypass_actors": list(bypass)}))
+
+    def test_fails_on_a_workflow_that_pushes_to_a_frozen_branch(self):
+        # As the Live covers workflow did before decision 199.
+        covers = CI + """      - run: git push -q -f "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/live-covers"\n"""
+        root = self.repository({"ci.yml": covers, "release.yml": RELEASE}, main_ruleset("Tests"), tag_ruleset("refs/tags/v*"))
+        self.frozen(root, "refs/heads/gh-pages", "refs/heads/live-covers")
+        code, _, err = self.check(root)
+        self.assertEqual(code, 1)
+        self.assertIn("ci.yml pushes to live-covers, which frozen-branches.json freezes", err)
+
+    def test_passes_when_the_workflows_push_to_other_branches(self):
+        sheets = CI + """      - run: git push origin "HEAD:refs/heads/catalog-measurements"\n"""
+        root = self.repository({"ci.yml": sheets, "release.yml": RELEASE}, main_ruleset("Tests"), tag_ruleset("refs/tags/v*"))
+        self.frozen(root, "refs/heads/gh-pages", "refs/heads/live-covers")
+        code, _, err = self.check(root)
+        self.assertEqual(code, 0, err)
+
+    def test_fails_when_someone_may_still_push_to_a_frozen_branch(self):
+        for rules, bypass in ((("creation", "deletion"), ()),
+                              (("creation", "update", "non_fast_forward", "deletion"),
+                               ({"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"},))):
+            root = self.repository({"ci.yml": CI, "release.yml": RELEASE}, main_ruleset("Tests"), tag_ruleset("refs/tags/v*"))
+            self.frozen(root, "refs/heads/live-covers", rules=rules, bypass=bypass)
+            code, _, err = self.check(root)
+            self.assertEqual(code, 1)
+            self.assertIn("let no one past", err)
+
     def test_fails_when_the_tag_rules_are_not_enforced(self):
         root = self.repository({"ci.yml": CI, "release.yml": RELEASE}, main_ruleset("Tests"),
                                tag_ruleset("refs/tags/v*", enforcement="evaluate"))

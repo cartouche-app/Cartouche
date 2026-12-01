@@ -1,7 +1,8 @@
 // deploy.sh against a stand-in for Cloudflare's API, for wrangler and for the
 // documentation's address:
 //
-// - without the domain's token, the deploy does nothing;
+// - without the Workers' token, the deploy does nothing, even with the
+//   domain's, which may change the zone's records alone (decision 206);
 // - it reads the zone's account, and runs wrangler deploy there, with the
 //   token in wrangler's environment, never on a command line, and wrangler's
 //   own usage measures off;
@@ -23,9 +24,9 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DEPLOY = join(root, 'deploy.sh');
-const TOKEN = 'domain-token-that-must-never-be-printed';
+const TOKEN = 'workers-token-that-must-never-be-printed';
 const ACCOUNT = 'c0ffee00c0ffee00c0ffee00c0ffee00';
-const PERMISSIONS = 'add Account › Workers Scripts › Edit and Zone › Workers Routes › Edit';
+const PERMISSIONS = 'Cartouche Workers › Edit: add Account › Workers Scripts › Edit and Zone › Workers Routes › Edit';
 
 // Cloudflare's API under /client/v4, and the documentation at /docs/.
 async function standIn({ zone = true, page = [200, '<!doctype html><html lang="en"><title>Cartouche</title>'] } = {}) {
@@ -101,12 +102,12 @@ test('the deploy needs the build', () => {
   assert.ok(existsSync(join(root, 'dist', 'index.html')), 'run npm run build first');
 });
 
-test('without the token it does nothing', async () => {
+test('without the token it does nothing, even with the domain\'s', async () => {
   await withStandIn({}, async (stand, dir) => {
     const record = fakeNpx(dir);
-    const run = await deploy(stand.base, dir, { CLOUDFLARE_DOMAIN_TOKEN: '' });
+    const run = await deploy(stand.base, dir, { CLOUDFLARE_WORKERS_TOKEN: '', CLOUDFLARE_DOMAIN_TOKEN: 'domain-token' });
     assert.equal(run.status, 0);
-    assert.match(run.stdout, /No CLOUDFLARE_DOMAIN_TOKEN/);
+    assert.match(run.stdout, /No CLOUDFLARE_WORKERS_TOKEN/);
     assert.equal(stand.calls.length, 0);
     assert.ok(!existsSync(record));
   });
@@ -115,7 +116,7 @@ test('without the token it does nothing', async () => {
 test('it deploys with wrangler in the zone\'s account, and checks the address', async () => {
   await withStandIn({}, async (stand, dir) => {
     const record = fakeNpx(dir);
-    const run = await deploy(stand.base, dir, { CLOUDFLARE_DOMAIN_TOKEN: TOKEN });
+    const run = await deploy(stand.base, dir, { CLOUDFLARE_WORKERS_TOKEN: TOKEN });
     assert.equal(run.status, 0, run.stderr);
     const wrangler = JSON.parse(readFileSync(record, 'utf8'));
     assert.deepEqual(wrangler.args, ['--no-install', 'wrangler', 'deploy']);
@@ -133,7 +134,7 @@ test('it deploys with wrangler in the zone\'s account, and checks the address', 
 test('a token that may not deploy Workers yet warns, and does not fail', async () => {
   await withStandIn({}, async (stand, dir) => {
     fakeNpx(dir, { output: '✘ [ERROR] A request to the Cloudflare API failed. Authentication error [code: 10000]', status: 1 });
-    const run = await deploy(stand.base, dir, { CLOUDFLARE_DOMAIN_TOKEN: TOKEN });
+    const run = await deploy(stand.base, dir, { CLOUDFLARE_WORKERS_TOKEN: TOKEN });
     assert.equal(run.status, 0, run.stderr);
     assert.match(run.stdout, /::warning::/);
     assert.ok(run.stdout.includes(PERMISSIONS));
@@ -143,7 +144,7 @@ test('a token that may not deploy Workers yet warns, and does not fail', async (
 test('any other failure of wrangler fails the deploy', async () => {
   await withStandIn({}, async (stand, dir) => {
     fakeNpx(dir, { output: '✘ [ERROR] Something else went wrong', status: 1 });
-    const run = await deploy(stand.base, dir, { CLOUDFLARE_DOMAIN_TOKEN: TOKEN });
+    const run = await deploy(stand.base, dir, { CLOUDFLARE_WORKERS_TOKEN: TOKEN });
     assert.equal(run.status, 1);
     assert.match(run.stderr, /could not deploy/);
   });
@@ -152,7 +153,7 @@ test('any other failure of wrangler fails the deploy', async () => {
 test('a token that does not see the zone fails before wrangler', async () => {
   await withStandIn({ cloudflare: { zone: false } }, async (stand, dir) => {
     const record = fakeNpx(dir);
-    const run = await deploy(stand.base, dir, { CLOUDFLARE_DOMAIN_TOKEN: TOKEN });
+    const run = await deploy(stand.base, dir, { CLOUDFLARE_WORKERS_TOKEN: TOKEN });
     assert.equal(run.status, 1);
     assert.match(run.stderr, /9109/);
     assert.ok(!existsSync(record));
@@ -162,7 +163,7 @@ test('a token that does not see the zone fails before wrangler', async () => {
 test('an address that does not answer yet warns', async () => {
   await withStandIn({ cloudflare: { page: [522, 'origin'] } }, async (stand, dir) => {
     fakeNpx(dir);
-    const run = await deploy(stand.base, dir, { CLOUDFLARE_DOMAIN_TOKEN: TOKEN });
+    const run = await deploy(stand.base, dir, { CLOUDFLARE_WORKERS_TOKEN: TOKEN });
     assert.equal(run.status, 0, run.stderr);
     assert.match(run.stdout, /::warning::.*does not give the documentation yet \(HTTP 522\)/);
   });

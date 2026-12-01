@@ -1,17 +1,19 @@
 name: Release
 
-# Publishes a release of Cartouche when a tag v<CARTOUCHE_VERSION> is pushed
-# on main, or when the workflow is run on main from the Actions tab, which
-# needs no computer and makes the tag itself: builds the IPA, the IPA a
-# player signs on the iPhone with their own certificate
-# (app/scripts/own_certificate_ipa.py, docs/imported-signing.md) and the one a
-# player installs with their own SideStore (app/scripts/sidestore_ipa.py,
-# docs/decisions/147.md), runs the publish guard on the three and attaches
-# them to a GitHub release. main takes no push, this workflow's included: it
+# Publishes a release of Cartouche when the workflow is run on main from the
+# Actions tab, which needs no computer and makes the tag v<CARTOUCHE_VERSION>
+# itself: builds the IPA, the IPA a player signs on the iPhone with their own
+# certificate (app/scripts/own_certificate_ipa.py, docs/imported-signing.md)
+# and the one a player installs with their own SideStore
+# (app/scripts/sidestore_ipa.py, docs/decisions/147.md), runs the publish
+# guard on the three, signs them with the project's key and attaches them to
+# a GitHub release. Only a run on main reaches that key, in the environment
+# update-signing: a pushed tag starts nothing (docs/update-signing.md,
+# decision 191). main takes no push, this workflow's included: it
 # pushes the branch release/v<version>, which adds the release to
 # app/sidestore-source.json, and to app/sidestore-player-source.json with the
 # IPA for the player's SideStore, once the IPAs, downloaded again from the
-# addresses they give, are the ones they list, and
+# addresses they give, are the ones they list and carry their signatures, and
 # its summary links the pull request to open from it, with what it checked.
 # Once that pull request is merged, Cartouche's built-in SideStore finds the
 # release and offers the update on the iPhone. Nothing is published before
@@ -21,8 +23,6 @@ name: Release
 # How to cut a release: app/releases/README.md.
 
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
     inputs:
       version:
@@ -38,8 +38,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # Run from the Actions tab, the workflow tags the commit it runs on.
-  TAG: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
+  # The workflow tags the commit it runs on.
+  TAG: ${{ format('v{0}', inputs.version) }}
 
 jobs:
   build:
@@ -60,21 +60,20 @@ jobs:
       - name: Check the tag
         id: tag
         run: |
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
-            if [ "$GITHUB_REF" != "refs/heads/main" ]; then
-              echo "::error::run the Release workflow on main"
-              exit 1
-            fi
-            if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-              echo "::error::the version is not major.minor.patch, as CARTOUCHE_VERSION in app/config.env"
-              exit 1
-            fi
-            # A tag that exists already must name this commit.
-            TAGGED=$(git ls-remote origin "refs/tags/$TAG" "refs/tags/$TAG^{}" | tail -n 1 | cut -f 1)
-            if [ -n "$TAGGED" ] && [ "$TAGGED" != "$GITHUB_SHA" ]; then
-              echo "::error::the tag $TAG exists already, on another commit"
-              exit 1
-            fi
+          # Only main reaches the key that signs the release.
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::run the Release workflow on main"
+            exit 1
+          fi
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::the version is not major.minor.patch, as CARTOUCHE_VERSION in app/config.env"
+            exit 1
+          fi
+          # A tag that exists already must name this commit.
+          TAGGED=$(git ls-remote origin "refs/tags/$TAG" "refs/tags/$TAG^{}" | tail -n 1 | cut -f 1)
+          if [ -n "$TAGGED" ] && [ "$TAGGED" != "$GITHUB_SHA" ]; then
+            echo "::error::the tag $TAG exists already, on another commit"
+            exit 1
           fi
           source app/config.env
           VERSION="${TAG#v}"
@@ -169,11 +168,51 @@ jobs:
           .venv/bin/cartouche-guard --kind app build/download/Cartouche.ipa build/download/Cartouche-Own-Certificate.ipa \
             build/download/Cartouche-SideStore.ipa
 
+  # The only job that reaches the key that signs releases: the environment
+  # update-signing, which main alone reaches, gives it. It runs openssl and
+  # the standard library on the IPAs the build made, nothing installed from a
+  # package index, signs each under the name it is published as, and checks
+  # each signature with the key's public half, app/update-signing.env: a
+  # secret that is not its other half stops the release before anything is
+  # published (app/scripts/update_signing.py, docs/update-signing.md).
+  sign:
+    name: Sign the IPAs
+    needs: [build, guard, tests]
+    runs-on: ubuntu-latest
+    environment: update-signing
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: Cartouche-${{ needs.build.outputs.version }}
+          path: build/download
+      - name: Sign them
+        env:
+          CARTOUCHE_UPDATE_SIGNING_KEY: ${{ secrets.CARTOUCHE_UPDATE_SIGNING_KEY }}
+        run: |
+          mkdir -p build/published
+          cp build/download/Cartouche.ipa "build/published/Cartouche-$VERSION.ipa"
+          cp build/download/Cartouche-Own-Certificate.ipa "build/published/Cartouche-$VERSION-Own-Certificate.ipa"
+          cp build/download/Cartouche-SideStore.ipa "build/published/Cartouche-$VERSION-SideStore.ipa"
+          python3 app/scripts/update_signing.py sign --out build/signatures build/published/*.ipa
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Cartouche-${{ needs.build.outputs.version }}-signatures
+          path: build/signatures
+          retention-days: 14
+          if-no-files-found: error
+
   # The only job that can write: it runs git, gh and the standard library
   # only, nothing installed from a package index.
   publish:
     name: Publish the release and propose it to the source
-    needs: [build, guard, tests]
+    needs: [build, guard, tests, sign]
     runs-on: ubuntu-latest
     permissions:
       contents: write # the release, and the branch release/v<version>
@@ -188,6 +227,10 @@ jobs:
         with:
           name: Cartouche-${{ needs.build.outputs.version }}
           path: build/download
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: Cartouche-${{ needs.build.outputs.version }}-signatures
+          path: build/signatures
       - name: Publish the release
         run: |
           mkdir -p build/release
@@ -197,21 +240,23 @@ jobs:
           cp build/download/Cartouche.ipa "$IPA"
           cp build/download/Cartouche-Own-Certificate.ipa "$OWN_IPA"
           cp build/download/Cartouche-SideStore.ipa "$SIDESTORE_IPA"
+          # Each IPA's signature beside it, as <name>.sig, for anyone to
+          # check (docs/update-signing.md); the sources carry them too.
+          SIGNATURES=("build/signatures/Cartouche-$VERSION.ipa.sig" "build/signatures/Cartouche-$VERSION-Own-Certificate.ipa.sig"
+            "build/signatures/Cartouche-$VERSION-SideStore.ipa.sig")
+          for signature in "${SIGNATURES[@]}"; do test -s "$signature"; done
           if gh release view "$TAG" >/dev/null 2>&1; then
             # A release that is not in the source yet; once published, an
             # immutable release refuses this.
-            gh release upload "$TAG" "$IPA" "$OWN_IPA" "$SIDESTORE_IPA" --clobber
+            gh release upload "$TAG" "$IPA" "$OWN_IPA" "$SIDESTORE_IPA" "${SIGNATURES[@]}" --clobber
           else
             # Versions 0.x are test builds: marked as pre-releases on GitHub.
             PRERELEASE=()
             if [ "${VERSION%%.*}" = "0" ]; then PRERELEASE=(--prerelease); fi
-            # A pushed tag exists already; run from the Actions tab, the
-            # release makes the tag on the commit the workflow runs on.
-            TARGET=(--verify-tag)
-            if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then TARGET=(--target "$GITHUB_SHA"); fi
+            # The release makes the tag on the commit the workflow runs on.
             # A draft until its IPAs are attached, so that it can be immutable.
-            gh release create "$TAG" "$IPA" "$OWN_IPA" "$SIDESTORE_IPA" --draft --title "Cartouche $VERSION" \
-              --notes-file "app/releases/$VERSION.md" "${TARGET[@]}" "${PRERELEASE[@]}"
+            gh release create "$TAG" "$IPA" "$OWN_IPA" "$SIDESTORE_IPA" "${SIGNATURES[@]}" --draft \
+              --title "Cartouche $VERSION" --notes-file "app/releases/$VERSION.md" --target "$GITHUB_SHA" "${PRERELEASE[@]}"
           fi
           gh release edit "$TAG" --draft=false
       - name: Push the branch that adds the release to the built-in SideStore's source
@@ -236,16 +281,18 @@ jobs:
             --sidestore-ipa "build/release/Cartouche-$VERSION-SideStore.ipa" \
             --sidestore-url "https://github.com/clabeuhtegrite/Cartouche/releases/download/$TAG/Cartouche-$VERSION-SideStore.ipa" \
             --notes "app/releases/$VERSION.md" \
-            --version "$VERSION"
+            --version "$VERSION" \
+            --signatures build/signatures
           # Both IPAs downloaded again, as iPhones and the Cartouche Installer
           # will, from the addresses the source gives: their size and SHA-256
-          # are the source's and GitHub's for the assets, so that the pull
+          # are the source's and GitHub's for the assets, and their signatures
+          # the project's key's for what was downloaded, so that the pull
           # request "Source: Cartouche X" can be opened as soon as this run
           # ends, with these lines (app/scripts/check_release_downloads.py).
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > build/release.json
-          python3 app/scripts/check_release_downloads.py --version "$VERSION" \
+          python3 app/scripts/check_release_downloads.py --version "$VERSION" --signed \
             --release build/release.json --summary build/downloads.md
-          python3 app/scripts/check_release_downloads.py --version "$VERSION" --player \
+          python3 app/scripts/check_release_downloads.py --version "$VERSION" --player --signed \
             --source app/sidestore-player-source.json --release build/release.json --summary build/downloads-sidestore.md
           cat build/downloads-sidestore.md >> build/downloads.md
           git add app/sidestore-source.json app/sidestore-player-source.json

@@ -822,9 +822,7 @@ extension CartoucheSaveSync {
                 let copy = folder.appendingPathComponent(name)
                 do {
                     try fileManager.copyItem(at: source, to: copy)
-                    if let date = try? source.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate {
-                        try? fileManager.setAttributes([.modificationDate: date], ofItemAtPath: copy.path)
-                    }
+                    keepDate(of: source, in: copy)
                 } catch {
                     failure = error
                 }
@@ -844,17 +842,23 @@ extension CartoucheSaveSync {
     /// Gives each file in COPY the date of its own in SOURCE, which an APFS
     /// clone keeps already, and a copy on another disk may not.
     private static func keepDates(from source: URL, in copy: URL) {
-        let fileManager = FileManager.default
-        guard let walker = fileManager.enumerator(atPath: copy.path) else { return }
+        guard let walker = FileManager.default.enumerator(atPath: copy.path) else { return }
         while let relative = walker.nextObject() as? String {
             let copied = copy.appendingPathComponent(relative)
-            guard let values = try? copied.resourceValues(forKeys: [.isRegularFileKey, .contentModificationDateKey]),
-                  values.isRegularFile == true,
-                  let date = try? source.appendingPathComponent(relative).resourceValues(forKeys: [.contentModificationDateKey])
-                      .contentModificationDate,
-                  values.contentModificationDate != date else { continue }
-            try? fileManager.setAttributes([.modificationDate: date], ofItemAtPath: copied.path)
+            guard (try? copied.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true else { continue }
+            keepDate(of: source.appendingPathComponent(relative), in: copied)
         }
+    }
+
+    /// Gives COPY the date of SOURCE, unless it has it already, as an APFS
+    /// clone has it, to the nanosecond: a date set again goes through Date,
+    /// which keeps less of it, and the registry's copy then looked a
+    /// millisecond older than the saves now and then (run 46630359661).
+    private static func keepDate(of source: URL, in copy: URL) {
+        guard let date = try? source.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+              (try? copy.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate != date
+        else { return }
+        try? FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: copy.path)
     }
 }
 

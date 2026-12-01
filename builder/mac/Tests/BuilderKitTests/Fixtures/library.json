@@ -59,6 +59,7 @@
         "shared": 0
       },
       "changes": [],
+      "check": null,
       "detail": "Its sources are not in the sources folder: its IPA is shown, and built again once they are back.",
       "due": false,
       "followed": true,
@@ -134,6 +135,7 @@
           "time": 1794606545
         }
       ],
+      "check": null,
       "detail": "An nxnative commit names it: Mario Kart World: the menus (PR #3)",
       "due": true,
       "followed": true,
@@ -225,6 +227,7 @@
           "time": 1794606545
         }
       ],
+      "check": null,
       "detail": "Failed at this nxnative commit (the fake build failed on purpose); tried again when nxnative or its files change",
       "due": false,
       "followed": true,
@@ -286,6 +289,7 @@
   ],
   "issues": [],
   "language": "en",
+  "nup_checks": 0,
   "notes": [],
   "problems": [],
   "room": {

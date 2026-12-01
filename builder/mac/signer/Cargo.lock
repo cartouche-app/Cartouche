@@ -385,6 +385,7 @@ dependencies = [
  "base64 0.23.1",
  "cartouche-installer-fakes",
  "chrono",
+ "ed25519-dalek",
  "futures",
  "hex",
  "idevice",

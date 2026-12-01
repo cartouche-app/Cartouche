@@ -77,6 +77,7 @@ let package = Package(
                 "CartoucheProblemReport.swift",
                 "CartoucheRelease.swift",
                 "CartoucheReleaseNotes.swift",
+                "CartoucheReleaseSignature.swift",
                 "CartoucheRenewalRules.swift",
                 "CartoucheReport.swift",
                 "CartoucheResetPlan.swift",

@@ -148,16 +148,33 @@ rm -rf "$OUT/CartoucheHarness.xcresult"
 # heartbeat.py says it of the gallery's builds, with what the Mac has left of
 # its memory (memory_pressure) and disk: runs went on being cancelled in
 # their iPad step that morning, lines or not, by no one known.
+# Under 30 % of the memory free, it names the three processes that hold the
+# most of it, as top says them, as heartbeat.py does: the iPad's step was
+# cancelled on GitHub's Macs once the memory free fell from about 55 % to 9
+# or 11 % as its tests began, and a line came 180 to 290 s late (runs
+# 46565777833 and 46603328306, 1 December); the iPhone's main thread was
+# held up 1.5 s in madvise as it fell to 20 % (run 46610541336).
 # HEARTBEAT_SECONDS sets another time, for the tests
 # (launcher/Gallery/test_heartbeat.py).
+most_memory() {
+  top -l 1 -o mem -n 3 -stats command,mem 2>/dev/null | awk '
+    listed && NF >= 2 { mem = $NF; sub(/[+-]$/, "", mem); $NF = ""; sub(/ +$/, "")
+                        held = held (held == "" ? "" : ", ") $0 " " mem; if (++n == 3) exit }
+    $1 == "COMMAND" && $2 == "MEM" { listed = 1 }
+    END { print held }'
+}
 heartbeat() {
-  local since=$SECONDS free disk said
+  local since=$SECONDS free disk said held
   while sleep "${HEARTBEAT_SECONDS:-60}" >/dev/null 2>&1 && kill -0 $$ 2>/dev/null; do
     free="$(memory_pressure 2>/dev/null | sed -n 's/^System-wide memory free percentage: \([0-9]*%\).*/\1/p')"
     disk="$(df -Pk . 2>/dev/null | awk 'NR == 2 { printf "%.1f GB", $4 * 1024 / 1e9 }')"
     said=""
     if [ -n "$free" ]; then said="memory free $free"; fi
     if [ -n "$disk" ]; then said="${said:+$said, }disk free $disk"; fi
+    if [ -n "$free" ] && [ "${free%\%}" -lt 30 ]; then
+      held="$(most_memory)"
+      if [ -n "$held" ]; then said="$said, the most held by $held"; fi
+    fi
     echo "   still building the harness and running its tests: $((SECONDS - since)) s${said:+ ($said)}"
   done
 }

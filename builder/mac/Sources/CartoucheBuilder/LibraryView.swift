@@ -30,7 +30,7 @@ enum LibraryFilter: String, CaseIterable, Identifiable {
         case .all: return true
         case .due: return game.state == .due || game.state == .building || game.state == .queued
         case .upToDate: return game.state == .upToDate
-        case .problems: return [GameState.failed, .noProfile, .notFollowed].contains(game.state)
+        case .problems: return [GameState.failed, .damaged, .noProfile, .notFollowed].contains(game.state)
         }
     }
 }

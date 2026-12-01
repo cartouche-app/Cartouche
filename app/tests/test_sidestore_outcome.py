@@ -449,6 +449,10 @@ class SideStoreOutcomeTest(unittest.TestCase):
         minimuxer = error_cases(SIDESTORE / "Dependencies" / "minimuxer" / "Sources" / "MinimuxerError.swift",
                                 "MinimuxerError")
         mine = block(self.files["SideStore/Intents/CartoucheSignInIntent.swift"], "enum Kind: String", "the sign-in's kinds")
+        # And why Update Cartouche and Reinstall Cartouche install nothing
+        # (patch 0027).
+        mine += block(patched("SideStore/Intents/CartoucheExpectedUpdate.swift"), "enum Refusal: String",
+                      "the update's refusals").split("var ")[0]
         self.assertLessEqual(found["portal"], portal)
         self.assertLessEqual(found["signer"], signer)
         self.assertLessEqual(found["operation"], operation | minimuxer)

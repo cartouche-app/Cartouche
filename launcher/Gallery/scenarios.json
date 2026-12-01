@@ -1,6 +1,6 @@
 {
   "comment": [
-    "Each scenario is one screenshot, of its name (capture.sh). Its other keys are the gallery's launch arguments, as capture.sh's arguments() passes them: Sources/GalleryApp.swift says what each means, and each value of screen, work and category on a line of its own, where a pull request that adds one says it. What a scenario shows beyond them goes in a comment of its own, in the scenario: pull requests that each add a scenario then do not meet here.",
+    "Each scenario is one screenshot, of its name (capture.sh). Its other keys are the gallery's launch arguments, as capture.sh's arguments() passes them: Sources/GalleryScenario.swift says what each means, and each value of screen, work and category on a line of its own, where a pull request that adds one says it. What a scenario shows beyond them goes in a comment of its own, in the scenario: pull requests that each add a scenario then do not meet here.",
     "A scenario is drawn as the iPhone of catalog/devices.json shows it (iPhone19,4), or as the model it names (iPad15,3, the 11-inch iPad Air), whose words then call it the iPad.",
     "A scenario with a width and a height is drawn at that size in points, with the safe area of that iPhone or iPad, on an iPad: the iPhone 17 Pro, and the iPhone Duo folded (466 x 678) and unfolded (626 x 890), from Apple's pixel sizes at 3x; the iPad mini (744 x 1133) and the 11-inch iPad Air (820 x 1180) upright, and a third of that iPad Air on its side, a window of Cartouche beside two others (375 x 820).",
     "A scenario with a device takes the whole screen of that simulator, with its own safe area, size classes and system bars, as on the iPhone Duo and the 13-inch iPad Pro; a landscape one turns the gallery sideways, as a game does, while the simulator stays upright.",
@@ -1825,6 +1825,27 @@
       "comment": "The update of Cartouche to 0.4.0, failed as Apple said that the session the built-in SideStore asks it with had expired: what to do, in Cartouche's words, alone on the notice (work: update-session-expired), where up to 0.15.1 the notice said to check LocalDevVPN and try again, then SideStore's words.",
       "screen": "games",
       "work": "update-session-expired",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": true,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-update-signature-refused",
+      "comment": "The update of Cartouche to 0.4.0, stopped before the built-in SideStore started, as the version Cartouche's source lists does not carry the signature of the project's key (docs/update-signing.md): Cartouche installs nothing and says so, alone on the notice (work: update-signature).",
+      "screen": "games",
+      "work": "update-signature",
       "owned": [
         "0400C3F00006E000",
         "040074A01BF12000",
