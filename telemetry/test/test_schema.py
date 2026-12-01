@@ -3,8 +3,9 @@ the Worker makes (telemetry/worker.js), on SQLite, which D1 is.
 
 - schema.sql runs again without harm, as each deploy applies it;
 - the Worker's statements run on it: the daily count adds up and gives its
-  total back, a report sent again is kept once, and forgetting a copy of
-  Cartouche or expiring old reports deletes what it should and nothing else;
+  total back, and so does the day's from every copy, a report sent again is
+  kept once, and forgetting a copy of Cartouche or expiring old reports
+  deletes what it should and nothing else;
 - a problem a player sends is kept once, counted with its day, waits until
   it is filed, and then keeps only its day and its issue, until it goes;
 - what IGDB has of a game Cartouche does not know is kept once by its name,
@@ -71,9 +72,10 @@ class SchemaTest(unittest.TestCase):
 
     def test_the_worker_makes_these_statements_only(self):
         self.assertEqual(sorted(self.sql),
-                         ["count", "expireDaily", "expireLookups", "expireProblems", "expireReports", "forgetDaily",
-                          "forgetReports", "insert", "keepLookup", "keepProblem", "lookup", "lookupsOfDay", "problem",
-                          "problemFiled", "problemsOfDay", "waitingProblems"])
+                         ["count", "countDay", "expireDaily", "expireDays", "expireLookups", "expireProblems",
+                          "expireReports", "forgetDaily", "forgetReports", "insert", "keepLookup", "keepProblem",
+                          "lookup", "lookupsOfDay", "problem", "problemFiled", "problemsOfDay", "reportsOfDay",
+                          "waitingProblems"])
 
     def test_the_schema_runs_again_without_harm(self):
         self.insert("a")
@@ -88,6 +90,18 @@ class SchemaTest(unittest.TestCase):
         self.assertEqual(self.count(INSTALL, "2026-11-10", 3), 5)
         self.assertEqual(self.count(INSTALL, "2026-11-11", 1), 1)
         self.assertEqual(self.count(OTHER, "2026-11-10", 4), 4)
+
+    def test_the_days_count_from_every_copy_adds_up(self):
+        def of_day(day):
+            row = self.db.execute(self.sql["reportsOfDay"], (day,)).fetchone()
+            return row[0] if row else None
+        self.assertIsNone(of_day("2026-11-10"))
+        self.db.execute(self.sql["countDay"], ("2026-11-10", 2))
+        self.db.execute(self.sql["countDay"], ("2026-11-10", 3))
+        self.db.execute(self.sql["countDay"], ("2026-11-11", 1))
+        self.assertEqual((of_day("2026-11-10"), of_day("2026-11-11")), (5, 1))
+        self.db.execute(self.sql["expireDays"], ("2026-11-11",))
+        self.assertEqual(self.rows("days", "day"), ["2026-11-11"])
 
     def test_a_report_sent_again_is_kept_once(self):
         self.insert("a")

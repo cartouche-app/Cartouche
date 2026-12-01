@@ -30,6 +30,17 @@ final class LoggingTests: HarnessCase {
         XCTAssertTrue(written.contains(line), "the line is in \(HarnessStandardError.file.lastPathComponent)")
     }
 
+    /// The test that runs is in the file harness.sh reads for each line it
+    /// says while the tests run, which GitHub's log keeps even when it
+    /// cancels the job: Xcode's log names no test (HarnessRunning.swift).
+    func testTheTestThatRunsIsInTheFileHarnessShReads() throws {
+        let said = try String(contentsOf: HarnessRunning.file, encoding: .utf8)
+        XCTAssertEqual(said, name)
+        XCTAssertEqual(said, "-[LoggingTests testTheTestThatRunsIsInTheFileHarnessShReads]")
+        XCTAssertEqual(HarnessRunning.file.deletingLastPathComponent(), HarnessStandardError.file.deletingLastPathComponent(),
+                       "in Library/Logs, beside console.txt, where harness.sh looks")
+    }
+
     private static func name(of kind: mode_t) -> String {
         switch kind {
         case S_IFIFO: return "a pipe"

@@ -118,6 +118,38 @@ class RulesetsTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("refuse both deleting and moving", err)
 
+    def frozen(self, root: Path, *include: str, rules=("creation", "update", "non_fast_forward", "deletion"), bypass=()) -> None:
+        (root / ".github/rulesets/frozen-branches.json").write_text(json.dumps({
+            "name": "Frozen branches", "target": "branch", "enforcement": "active",
+            "conditions": {"ref_name": {"include": list(include), "exclude": []}},
+            "rules": [{"type": rule} for rule in rules], "bypass_actors": list(bypass)}))
+
+    def test_fails_on_a_workflow_that_pushes_to_a_frozen_branch(self):
+        # As the Live covers workflow did before decision 199.
+        covers = CI + """      - run: git push -q -f "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/live-covers"\n"""
+        root = self.repository({"ci.yml": covers, "release.yml": RELEASE}, main_ruleset("Tests"), tag_ruleset("refs/tags/v*"))
+        self.frozen(root, "refs/heads/gh-pages", "refs/heads/live-covers")
+        code, _, err = self.check(root)
+        self.assertEqual(code, 1)
+        self.assertIn("ci.yml pushes to live-covers, which frozen-branches.json freezes", err)
+
+    def test_passes_when_the_workflows_push_to_other_branches(self):
+        sheets = CI + """      - run: git push origin "HEAD:refs/heads/catalog-measurements"\n"""
+        root = self.repository({"ci.yml": sheets, "release.yml": RELEASE}, main_ruleset("Tests"), tag_ruleset("refs/tags/v*"))
+        self.frozen(root, "refs/heads/gh-pages", "refs/heads/live-covers")
+        code, _, err = self.check(root)
+        self.assertEqual(code, 0, err)
+
+    def test_fails_when_someone_may_still_push_to_a_frozen_branch(self):
+        for rules, bypass in ((("creation", "deletion"), ()),
+                              (("creation", "update", "non_fast_forward", "deletion"),
+                               ({"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"},))):
+            root = self.repository({"ci.yml": CI, "release.yml": RELEASE}, main_ruleset("Tests"), tag_ruleset("refs/tags/v*"))
+            self.frozen(root, "refs/heads/live-covers", rules=rules, bypass=bypass)
+            code, _, err = self.check(root)
+            self.assertEqual(code, 1)
+            self.assertIn("let no one past", err)
+
     def test_fails_when_the_tag_rules_are_not_enforced(self):
         root = self.repository({"ci.yml": CI, "release.yml": RELEASE}, main_ruleset("Tests"),
                                tag_ruleset("refs/tags/v*", enforcement="evaluate"))
@@ -129,6 +161,67 @@ class RulesetsTests(unittest.TestCase):
         code, _, err = self.check(root)
         self.assertEqual(code, 1)
         self.assertIn("main.json requires 'Build'", err)
+
+    def test_fails_on_a_required_job_a_failure_skips(self):
+        # GitHub counts a skipped check as passed.
+        skippable = CI + """\
+  verdict:
+    name: Verdict
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - run: true
+"""
+        root = self.repository({"ci.yml": skippable, "release.yml": RELEASE}, main_ruleset("Verdict"), tag_ruleset("refs/tags/v*"))
+        code, _, err = self.check(root)
+        self.assertEqual(code, 1)
+        self.assertIn("main.json requires 'Verdict' (ci.yml), which a failure of 'Tests' would skip", err)
+        # Run always, or with the job it needs required too, it passes.
+        for text, required in ((skippable.replace("    needs: test\n", "    needs: test\n    if: ${{ always() }}\n"),
+                                ("Verdict",)),
+                               (skippable, ("Verdict", "Tests"))):
+            root = self.repository({"ci.yml": text, "release.yml": RELEASE}, main_ruleset(*required), tag_ruleset("refs/tags/v*"))
+            self.assertEqual(self.check(root)[0], 0, self.check(root)[2])
+
+    def test_fails_on_a_job_of_the_macs_no_required_check_judges(self):
+        mac = """\
+name: Harness
+on:
+  pull_request:
+jobs:
+  tested:
+    name: Tested already?
+    runs-on: ubuntu-latest
+    steps:
+      - run: true
+  harness:
+    name: Harness tests
+    needs: tested
+    runs-on: xcode-27
+    steps:
+      - run: true
+  publish:
+    name: Publish
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: xcode-27
+    steps:
+      - run: true
+  verdict:
+    name: Harness verdict
+    needs: [harness]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: true
+"""
+        root = self.repository({"ci.yml": CI, "release.yml": RELEASE, "harness.yml": mac}, main_ruleset("Tests"), tag_ruleset("refs/tags/v*"))
+        code, _, err = self.check(root)
+        self.assertEqual(code, 1)
+        self.assertIn("harness.yml: 'Harness tests' runs on the CI's Macs for pull requests, and no check main requires judges it", err)
+        self.assertNotIn("'Publish'", err)
+        root = self.repository({"ci.yml": CI, "release.yml": RELEASE, "harness.yml": mac}, main_ruleset("Tests", "Harness verdict"),
+                               tag_ruleset("refs/tags/v*"))
+        self.assertEqual(self.check(root)[0], 0, self.check(root)[2])
 
 
 if __name__ == "__main__":

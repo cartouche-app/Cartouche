@@ -65,6 +65,28 @@ class Screenshots(unittest.TestCase):
         self.assertEqual(second, sized[1::2])
         self.assertLessEqual(len(first) - len(second), 1)
 
+    def test_each_part_ends_before_its_job_is_cut(self):
+        # The slowest parts the CI took. Of the sized scenarios, part 2 of
+        # 3 on 28 November: 101 scenarios in 2255 s on the largest iPad,
+        # and 794 s more for the rest of its job, the gallery built, the
+        # iPad booted and the screenshots uploaded (run 46194074646, 51
+        # minutes). Of the devices', part 3 of 3 on 29 November: 23
+        # scenarios on 3 devices in 831 s, each device's boot and the
+        # gallery's install on it 558 s on average, and 223 s for the rest
+        # of its job (run 46259841972, 45 minutes). A quarter more for a
+        # Mac slower still.
+        workflow = (HERE.parents[1] / ".github/workflows/screens.yml").read_text()
+        block = re.search(r"^  shots:\n(.*?)(?=^  \w+:\n)", workflow, re.M | re.S).group(1)
+        count = len(re.search(r"^ +part: \[([^\]]*)\]", block, re.M).group(1).split(","))
+        timeout = int(re.search(r"^    timeout-minutes: (\d+)$", block, re.M).group(1))
+        sized = max(len(parts.scenarios(SCENARIOS, part, count)) for part in range(1, count))
+        devices = parts.scenarios(SCENARIOS, count, count)
+        for what, seconds in (("sized", 794 + 2255 / 101 * sized),
+                              ("devices'", 223 + 558 * len({s["device"] for s in devices}) + 831 / 23 * len(devices))):
+            self.assertLessEqual(seconds / 60 * 1.25, timeout,
+                                 f"A part of the {what} scenarios takes up to {seconds / 60:.0f} minutes: "
+                                 "raise the screenshots' timeout, or share them between more Macs (screens.yml)")
+
     def test_a_part_without_a_scenario_is_refused(self):
         sized = [{"name": "home"}, {"name": "system"}]
         with self.assertRaisesRegex(ValueError, "part 2 of 2 has no scenario"):
@@ -114,6 +136,29 @@ class UITests(unittest.TestCase):
         found = parts.classes(UITESTS)
         loads = [sum(found[name] for name in names) for names in parts.shared(found, 2)]
         self.assertLessEqual(max(loads) - min(loads), max(found.values()), loads)
+
+    def test_each_part_ends_before_its_job_is_cut(self):
+        # A part of the UI tests on an iPhone at the slowest the CI ran
+        # them, on 30 November, when its Macs ran a fifth slower than the
+        # day before: 1054 s from the job's start to the first test, the
+        # gallery built, the iPhone booted and the gallery's first launch
+        # (run 46437743263, part 2 of 2), then 62 s a test, a failed one
+        # run once more included (the same part: 31 tests in 1909 s), and
+        # 71 s after the last for what the log tells of them (run
+        # 46306127859, part 2 of 2). In two parts, of 37 tests and 36, a
+        # part was cut at its job's 50 minutes with every test passed
+        # (runs 46264241055, 46427676291 and 46437743263). A quarter more
+        # for a Mac slower still.
+        workflow = (HERE.parents[1] / ".github/workflows/screens.yml").read_text()
+        block = re.search(r"^  screens:\n(.*?)(?=^  \w+:\n)", workflow, re.M | re.S).group(1)
+        count = len(re.search(r"^ +part: \[([^\]]*)\]", block, re.M).group(1).split(","))
+        timeout = int(re.search(r"^    timeout-minutes: (\d+)$", block, re.M).group(1))
+        found = parts.classes(UITESTS)
+        most = max(sum(found[name] for name in names) for names in parts.shared(found, count))
+        minutes = (1054 + 62 * most + 71) / 60
+        self.assertLessEqual(minutes * 1.25, timeout,
+                             f"{count} parts, of {most} tests at most, take up to {minutes:.0f} minutes: "
+                             "share the UI tests between more Macs (screens.yml)")
 
     def test_one_part_is_every_test_but_the_ipads(self):
         self.assertEqual(parts.options({"HomeUITests": 2}, 1, 1), [f"-skip-testing:{TARGET}/IPadUITests"])

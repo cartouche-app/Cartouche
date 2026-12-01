@@ -10,16 +10,14 @@
 
 ## The token
 
-The deploy takes `CLOUDFLARE_DOMAIN_TOKEN`, the Domain workflow's account token *Cartouche domain*, in the domain's account ([domain/README.md](../domain/README.md#the-token)), with **Account › Workers Scripts › Edit** and **Zone › Workers Routes › Edit** besides its own. While it has not these two, each deploy warns with what to add, in **Manage account › Account API Tokens › Cartouche domain › Edit**, and does not fail.
-
-The first deploy (2026-11-24) took the telemetry's token, whose account is the owner's own, without the domain: the Worker went there, where no domain of `cartouche.cloud` can reach it. With the telemetry's `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, each deploy removes that copy when it is still there.
+The deploy takes `CLOUDFLARE_WORKERS_TOKEN`, the account token *Cartouche Workers*, in the domain's account, with which the project's Workers are deployed ([domain/README.md](../domain/README.md#the-tokens)): it needs **Zone › Zone › Read**, **Account › Workers Scripts › Edit** and **Zone › Workers Routes › Edit**. While it has not these, each deploy warns with what to add, in **Manage account › Account API Tokens › Cartouche Workers › Edit**, and does not fail. It takes no other token: the copy of the Worker the first deploy left in the owner's own account (2026-11-24) is gone, and the deploy no longer reaches that account ([decision 206](../docs/decisions/206.md)).
 
 ## Working on it
 
 ```
 node --test source/test/worker.test.js
 python3 -m unittest discover -s source/test -v
-CLOUDFLARE_DOMAIN_TOKEN=... source/deploy.sh
+CLOUDFLARE_WORKERS_TOKEN=... source/deploy.sh
 ```
 
 CI runs both tests on every pull request (Showcase site), and the Full test pass with the site's.

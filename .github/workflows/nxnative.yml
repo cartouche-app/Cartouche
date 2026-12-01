@@ -6,8 +6,9 @@ name: nxnative page
 # and nxnative commit, the crashes several installs shared, the devices and
 # the builds on players' Macs, each line and each figure of at least three
 # installs. It reads the D1 database in the account of the zone
-# cartouche.cloud (decision 158) with the secret CLOUDFLARE_DOMAIN_TOKEN of
-# the environment cloudflare, and does nothing while it is not set. The page goes on the branch nxnative-measurements,
+# cartouche.cloud (decision 158) with the secret CLOUDFLARE_D1_READ_TOKEN of
+# the environment cloudflare, a token that may only read D1 and the zone
+# (domain/README.md#the-tokens), and does nothing while it is not set. The page goes on the branch nxnative-measurements,
 # as its README.md, on top of the weeks before, which its history keeps;
 # beside it, unbuilt.json, the games three Macs or more tried and none built,
 # which Cartouche Builder reads to warn before one is built.
@@ -42,8 +43,8 @@ jobs:
       - name: Read the sessions and write the page
         id: sum
         env:
-          # The Domain workflow's token: the database is in the zone's account (decision 158).
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DOMAIN_TOKEN }}
+          # The token that reads the database, in the zone's account (decision 158, decision 206).
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_READ_TOKEN }}
         run: |
           CLOUDFLARE_ACCOUNT_ID="$(telemetry/account.sh)"
           export CLOUDFLARE_ACCOUNT_ID

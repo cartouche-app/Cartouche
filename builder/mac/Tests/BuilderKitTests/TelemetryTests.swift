@@ -106,6 +106,9 @@ final class TelemetryTests: XCTestCase {
                                                                   message: "Maximum number of certificates reached"),
                                                     copy: SignerCartouche(bundleId: bundleId, expires: now.addingTimeInterval(36 * 3_600), due: "now"),
                                                     asked: true, install: true, now: now)
+        // A NUP read whole before its build and found damaged (NupCheck.swift).
+        let damagedNup: [String: TelemetryValue] = ["cause": .text("damaged"), "damagedFiles": .count(3), "files": .count(214),
+                                                    "nxnative": .text(head), "source": .text("nup"), "stage": .text("check")]
         let events: [(name: String, game: String?, fields: [String: TelemetryValue])] = [
             ("builder.opened", nil, opened),
             ("builder.setup", nil, setup),
@@ -140,10 +143,12 @@ final class TelemetryTests: XCTestCase {
             ("builder.appleSignIn", nil, signedIn),
             ("builder.reinstalled", nil, reinstalled),
             ("builder.renewFailed", nil, reinstallFailed),
+            ("builder.skipped", "0100A3D008C5C000", damagedNup),
         ]
         var made: [TelemetryEvent] = []
         for (index, event) in events.enumerated() {
-            let seq = index + 1
+            // 34 is the console's session's (ConsoleTelemetryTests.swift).
+            let seq = index < 33 ? index + 1 : index + 2
             let id = "6a1d9e3c-0000-4000-8000-" + String(format: "%012ld", seq)
             made.append(try XCTUnwrap(TelemetryEvent(id: id, seq: seq, context: context, name: event.name, game: event.game, fields: event.fields)))
         }
@@ -422,6 +427,48 @@ final class TelemetryTests: XCTestCase {
         XCTAssertEqual(events.map(\.name), ["builder.built", "builder.macSkipped", "builder.batch"])
         XCTAssertEqual(events[1].fields, ["alone": .flag(false), "cause": .text("no_room"), "freeGB": .number(1), "neededGB": .number(20),
                                           "nxnative": .text("6da69001c0ff"), "reasons": .text("named"), "seconds": .number(0), "stage": .text("")])
+    }
+
+    /// The NUPs found damaged before their build (NupCheck.events): one
+    /// event each, builder.skipped at the step "check", told once, with how
+    /// many files the NUP holds and how many are damaged; never a name or a
+    /// path. A NUP sound, waiting or not told, or of another kind, none.
+    func testANupFoundDamagedIsToldOnce() throws {
+        func game(_ titleID: String, _ state: GameState, _ check: NupCheck?, kind: String = "nup") -> Game {
+            Game(titleID: titleID, name: "Game \(titleID)", kind: kind, source: "/Users/player/Games/\(titleID).nup", state: state,
+                 reasons: state == .damaged ? ["damaged"] : ["new"], detail: "Damaged file: copy the game again", check: check)
+        }
+        let damaged = NupCheck(state: .damaged, files: 214, damaged: 3, at: "2026-12-01T09:00:00+00:00", commit: "b635080f1e2d3c4b",
+                               log: "/Users/player/Library/Application Support/Cartouche Builder/logs/checks/0100A3D008C5C000.log", key: "5f0e3b2a91c4d7e8")
+        let cut = NupCheck(state: .damaged, files: 0, damaged: 0, commit: "not a commit", key: "77aa00bb11cc22dd")
+        let library = Library(games: [
+            game("0100A3D008C5C000", .damaged, damaged),
+            game("0100152000022000", .damaged, cut),
+            game("01007EF00011E000", .due, NupCheck(state: .sound, files: 120, key: "0123456789abcdef")),
+            game("010093801237C000", .due, NupCheck(state: .waiting)),
+            game("010028600EBDA000", .damaged, NupCheck(state: .damaged, files: 9, damaged: 1)),
+            game("0100000000010000", .due, nil, kind: "packages"),
+        ])
+        let events = NupCheck.events(library, sent: [])
+        XCTAssertEqual(events.map(\.key), ["5f0e3b2a91c4d7e8", "77aa00bb11cc22dd"])
+        XCTAssertEqual(events.map(\.event.name), ["builder.skipped", "builder.skipped"])
+        XCTAssertEqual(events.map(\.event.game), ["0100A3D008C5C000", "0100152000022000"])
+        XCTAssertEqual(events[0].event.fields, ["cause": .text("damaged"), "damagedFiles": .count(3), "files": .count(214),
+                                                "nxnative": .text("b635080f1e2d"), "source": .text("nup"), "stage": .text("check")])
+        // Its container cut short: no file read, and a commit that is not one is not sent.
+        XCTAssertEqual(events[1].event.fields, ["cause": .text("damaged"), "damagedFiles": .count(0), "files": .count(0),
+                                                "source": .text("nup"), "stage": .text("check")])
+        // Told once: the next read of the library sends nothing more.
+        XCTAssertEqual(NupCheck.events(library, sent: ["5f0e3b2a91c4d7e8"]).map(\.key), ["77aa00bb11cc22dd"])
+        XCTAssertTrue(NupCheck.events(library, sent: ["5f0e3b2a91c4d7e8", "77aa00bb11cc22dd"]).isEmpty)
+        for (index, told) in events.enumerated() {
+            let event = try XCTUnwrap(TelemetryEvent(id: "6a1d9e3c-0000-4000-8000-00000000020\(index)", seq: index + 1, context: context,
+                                                     name: told.event.name, game: told.event.game, fields: told.event.fields))
+            let body = try TelemetryFormat.json(event)
+            for word in ["Game", "Users", "player", "Damaged file", ".log", ".nup"] {
+                XCTAssertFalse(body.contains(word), word)
+            }
+        }
     }
 
     func testAReportHasTheFieldsEveryReportNeeds() throws {

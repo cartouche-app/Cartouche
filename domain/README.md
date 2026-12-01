@@ -9,6 +9,7 @@ Cartouche's domain. The owner registered it at OVH on 2026-11-16 and handed it t
 | `_github-pages-challenge-cartouche-app.cartouche.cloud` | TXT | GitHub's verification of the domain for the organization `cartouche-app` |
 | `cartouche.cloud` | TXT `google-site-verification=…` | Google Search Console's verification of the domain for the owner, which covers the site and the documentation ([below](#search-engines)) |
 | `_dmarc.cartouche.cloud` | TXT `v=DMARC1; p=reject; …` | No server sends mail as `cartouche.cloud`: mail servers refuse mail that claims to come from it, unless SPF or DKIM vouches for it |
+| `cartouche.cloud` | CAA `0 issue`, for `letsencrypt.org`, `pki.goog; cansignhttpexchanges=yes` and `ssl.com` | Only the authorities GitHub Pages and Cloudflare get their certificates from may certify a name of the zone ([below](#certificates)) |
 
 ## The site
 
@@ -24,7 +25,18 @@ The owner added the domain to [Google Search Console](https://search.google.com/
 
 ## Names Cloudflare keeps
 
-A Worker's custom domain has a DNS record Cloudflare makes and keeps itself, outside the file, which the Domain workflow leaves alone: `source.cartouche.cloud`, the source for the player's SideStore, which the Showcase site workflow attaches to the Worker `cartouche-source` with this token ([source/README.md](../source/README.md)), `docs.cartouche.cloud`, the documentation for players, which the Documentation workflow attaches to the Worker `cartouche-docs` with the same token ([docs-site/README.md](../docs-site/README.md)), and `build.cartouche.cloud`, Cartouche Cloud's.
+A Worker's custom domain has a DNS record Cloudflare makes and keeps itself, outside the file, which the Domain workflow leaves alone: `source.cartouche.cloud`, the source for the player's SideStore, which the Showcase site workflow attaches to the Worker `cartouche-source` with the token *Cartouche Workers* ([below](#the-tokens), [source/README.md](../source/README.md)), `docs.cartouche.cloud`, the documentation for players, which the Documentation workflow attaches to the Worker `cartouche-docs` with the same token ([docs-site/README.md](../docs-site/README.md)), `telemetry.cartouche.cloud`, the telemetry's server, which the Telemetry workflow attaches to the Worker `cartouche-telemetry` with it too ([telemetry/README.md](../telemetry/README.md)), and `build.cartouche.cloud`, Cartouche Cloud's.
+
+## Certificates
+
+Any certificate authority could certify a name of the zone until its CAA records said which may: an authority they do not name now refuses to, whoever asks ([RFC 8659](https://www.rfc-editor.org/rfc/rfc8659)). They stand at the apex, and hold for every name under it:
+
+- `letsencrypt.org`, Let's Encrypt, which certifies the site for GitHub Pages ([GitHub's guide](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/troubleshooting-custom-domains-and-github-pages#https-errors)), and some of the names Cloudflare serves;
+- `pki.goog; cansignhttpexchanges=yes` and `ssl.com`, Google Trust Services and SSL.com, the two other authorities [Cloudflare gets its certificates from](https://developers.cloudflare.com/ssl/reference/certificate-authorities/), for `source`, `docs`, `telemetry` and `build`.
+
+Once the zone has a CAA record, Cloudflare adds its own for its authorities, which its dashboard does not show and the Domain workflow leaves alone ([Cloudflare's guide](https://developers.cloudflare.com/ssl/edge-certificates/caa-records/)); the file names them anyway, so that a certificate Cloudflare does not cover with its own still renews. Its name servers answer its own record for one of its authorities in place of the file's: the file writes each one as Cloudflare does, `pki.goog` with its `cansignhttpexchanges=yes`, or public resolvers would never answer the file's, and the Domain workflow would wait for them in vain. There is no `issuewild` record: the `issue` records hold for wildcard names too, and Cloudflare's certificate covers `*.cartouche.cloud`.
+
+A service that gets its certificate from another authority needs that authority's record in the file first: without it, the authority refuses the certificate, at its first issue or at its next renewal.
 
 ## Mail
 
@@ -44,9 +56,17 @@ CLOUDFLARE_DOMAIN_TOKEN=... python3 domain/sync.py domain/records.json --plan
 python3 domain/sync.py domain/records.json --resolve
 ```
 
-## The token
+## The tokens
 
-The workflow takes `CLOUDFLARE_DOMAIN_TOKEN`, a secret of the repository's environment `cloudflare`: an account token of Cloudflare's, *Cartouche domain*, with **Zone › DNS › Edit** and **Zone › Zone › Read** on the zone `cartouche.cloud` alone, which the owner made in Cloudflare's dashboard from [this template](https://dash.cloudflare.com/?to=/:account/api-tokens&permissionGroupKeys=%5B%7B%22key%22%3A%22dns%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22zone%22%2C%22type%22%3A%22read%22%7D%5D&name=Cartouche%20domain), with **Zone Resources › Specific zone › cartouche.cloud**. Since 2026-11-24 it also has **Account › Workers Scripts › Edit** and **Zone › Workers Routes › Edit**, with which the Showcase site workflow deploys the Worker `cartouche-source` in this account and gives it the name `source.cartouche.cloud` ([source/README.md](../source/README.md)), and the Documentation workflow the Worker `cartouche-docs` at `docs.cartouche.cloud` ([docs-site/README.md](../docs-site/README.md)): the owner added them in **Manage account › Account API Tokens › Cartouche domain › Edit**, which keeps the token's value. It reaches nothing but this zone's records: not the telemetry's Workers and database, which take their own token ([telemetry/README.md](../telemetry/README.md)), nor anything else of the account. Without it, the workflow changes nothing and says so. It is never written anywhere else, and the owner revokes it in **Manage account › Account API tokens**.
+Each workflow that reaches Cloudflare takes the token of its use alone ([decision 206](../docs/decisions/206.md)): an account token of Cloudflare's, in the account of the zone, with **Zone Resources › Specific zone › cartouche.cloud**, which the owner makes in **Manage account › Account API Tokens › Create Token** from its template below, and keeps as a secret of the repository's environment `cloudflare`, which main alone reaches.
+
+| Secret | Token | Permissions | Workflows |
+| --- | --- | --- | --- |
+| `CLOUDFLARE_DOMAIN_TOKEN` | *Cartouche domain* ([template](https://dash.cloudflare.com/?to=/:account/api-tokens&permissionGroupKeys=%5B%7B%22key%22%3A%22dns%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22zone%22%2C%22type%22%3A%22read%22%7D%5D&name=Cartouche%20domain)) | **Zone › DNS › Edit**, **Zone › Zone › Read** | [Domain](../.github/workflows/domain.yml): the zone's records |
+| `CLOUDFLARE_WORKERS_TOKEN` | *Cartouche Workers* ([template](https://dash.cloudflare.com/?to=/:account/api-tokens&permissionGroupKeys=%5B%7B%22key%22%3A%22workers_scripts%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22workers_routes%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22zone%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22d1%22%2C%22type%22%3A%22edit%22%7D%5D&name=Cartouche%20Workers)) | **Account › Workers Scripts › Edit**, **Zone › Workers Routes › Edit**, **Zone › Zone › Read**, **Account › D1 › Edit** | [Documentation](../.github/workflows/docs.yml), [Showcase site](../.github/workflows/site.yml), [Telemetry](../.github/workflows/telemetry.yml), [Telemetry move](../.github/workflows/telemetry-move.yml): the Workers `cartouche-docs`, `cartouche-source`, `cartouche-telemetry` and `cartouche-dashboard`, their domains, and the telemetry's database |
+| `CLOUDFLARE_D1_READ_TOKEN` | *Cartouche D1 read* ([template](https://dash.cloudflare.com/?to=/:account/api-tokens&permissionGroupKeys=%5B%7B%22key%22%3A%22d1%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22zone%22%2C%22type%22%3A%22read%22%7D%5D&name=Cartouche%20D1%20read)) | **Account › D1 › Read**, **Zone › Zone › Read** | [Game measurements](../.github/workflows/measurements.yml), [nxnative page](../.github/workflows/nxnative.yml), [nxnative-nobc page](../.github/workflows/nobc.yml), [Telemetry export](../.github/workflows/telemetry-export.yml): a reading of the telemetry's database |
+
+**Zone › Zone › Read** lets each find the zone, and so the account. A Worker's custom domain takes **Zone › Workers Routes › Edit** on its zone, and no permission on its DNS records, which Cloudflare makes itself ([above](#names-cloudflare-keeps)). Cloudflare grants Workers Scripts and D1 on the whole account, not on one Worker or one database: *Cartouche Workers* reaches every Worker of the account, and *Cartouche D1 read* reads every database of it. Without its token, a workflow changes nothing and says so; while a token lacks a permission, the deploys warn with what to add to it, in **Manage account › Account API Tokens › *the token* › Edit**, which keeps the token's value. A token is never written anywhere else, and the owner revokes it in **Manage account › Account API tokens**. No token of the owner's own account is kept: the telemetry's relay there runs without one ([telemetry/README.md](../telemetry/README.md#the-move)).
 
 ## What stays with the owner
 

@@ -39673,6 +39673,35 @@
         }
       }
     },
+    "updates.gone.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Quelle von Cartouche bietet keine neuere Version mehr an. Auf diesem iPhone hat sich nichts geändert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche’s source no longer lists a newer version. Nothing changed on this iPhone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La fuente de Cartouche ya no ofrece una versión más reciente. Nada ha cambiado en este iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La source de Cartouche ne propose plus de version plus récente. Rien n’a changé sur cet iPhone."
+          }
+        }
+      }
+    },
     "updates.installed.message" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -39785,6 +39814,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Installation de Cartouche %@"
+          }
+        }
+      }
+    },
+    "updates.keychainFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche konnte dem integrierten SideStore nicht mitteilen, welche Version es installieren soll. Versuche es noch einmal."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche could not tell the built-in SideStore which version to install. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche no pudo indicar al SideStore integrado qué versión instalar. Inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche n’a pas pu indiquer au SideStore intégré quelle version installer. Réessayez."
           }
         }
       }
@@ -40075,6 +40133,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mise à jour vers Cartouche %@"
+          }
+        }
+      }
+    },
+    "updates.signature.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@ trägt nicht die Signatur des Cartouche-Projekts, deshalb installiert Cartouche sie nicht. Deine Kopie bleibt, wie sie ist. Kopiere den Bericht für die Person, die dir hilft."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@ does not carry the signature of Cartouche’s project, so Cartouche does not install it. Your copy stays as it is. Copy the report for whoever helps you."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La versión %@ no lleva la firma del proyecto Cartouche, así que Cartouche no la instala. Tu copia sigue igual. Copia el informe para quien te ayude."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La version %@ ne porte pas la signature du projet Cartouche : Cartouche ne l’installe pas. Votre copie reste telle quelle. Copiez le rapport pour la personne qui vous aide."
+          }
+        }
+      }
+    },
+    "updates.signature.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche hat diese Version abgelehnt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche set this version aside"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche ha descartado esta versión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche a écarté cette version"
           }
         }
       }

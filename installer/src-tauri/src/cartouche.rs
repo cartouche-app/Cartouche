@@ -20,26 +20,19 @@ use crate::{
     error::AppError,
     operation::Operation,
     pairing::place_file,
+    repository,
     sideload::{SideloaderMutex, sideload},
     imported_signing::{ImportedSigning, HANDOFF_FILE},
+    update_signature::{self, Outcome, Settings},
 };
 
 /// Cartouche's bundle identifier, CARTOUCHE_BUNDLE_ID in app/config.env.
 /// isideload installs it as this identifier followed by the team's.
 pub const BUNDLE_ID: &str = "io.github.clabeuhtegrite.cartouche";
 
-/// The source Cartouche's built-in SideStore reads for Cartouche's updates,
-/// CARTOUCHE_SIDESTORE_SOURCE_URL in app/config.env: every release of
-/// Cartouche with its IPA's address, size and SHA-256, and nothing else.
-const SOURCE_URL: &str =
-    "https://raw.githubusercontent.com/clabeuhtegrite/Cartouche/main/app/sidestore-source.json";
-
 /// Where Cartouche's built-in SideStore reads its pairing file, in Cartouche's
 /// Documents: the place iloader uses for a LiveContainer+SideStore.
 const PAIRING_PATH: &str = "SideStore/Documents/ALTPairingFile.mobiledevicepairing";
-
-/// Only GitHub serves Cartouche's IPA, from the repository's releases.
-const DOWNLOAD_PREFIX: &str = "https://github.com/clabeuhtegrite/Cartouche/releases/download/";
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -53,6 +46,9 @@ pub struct Release {
     pub sha256: String,
     #[serde(default, rename(deserialize = "localizedDescription"))]
     pub notes: String,
+    /// The IPA's signature by the project's key (update_signature.rs).
+    #[serde(default, skip_serializing)]
+    pub signature: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -87,10 +83,16 @@ fn version_key(version: &str) -> Vec<u64> {
         .collect()
 }
 
-/// The highest version the source lists. app/tests/test_installer_source.py
-/// reads the source as this does, for a pull request that changes only the
-/// source, which does not build the installer.
+/// The highest version the source lists, its signature checked with the key
+/// and the rule this build was made with (update_signature.rs).
+/// app/tests/test_installer_source.py reads the source as this does, for a
+/// pull request that changes only the source, which does not build the
+/// installer.
 fn latest_in(source: &str) -> Result<Release, AppError> {
+    latest_signed_in(source, &update_signature::settings())
+}
+
+fn latest_signed_in(source: &str, settings: &Settings) -> Result<Release, AppError> {
     let source: Source = serde_json::from_str(source)
         .map_err(|e| AppError::Download(format!("Cartouche's source does not read: {e}")))?;
     let release = source
@@ -100,19 +102,40 @@ fn latest_in(source: &str) -> Result<Release, AppError> {
         .flat_map(|app| app.versions)
         .max_by_key(|release| version_key(&release.version))
         .ok_or_else(|| AppError::Download("Cartouche's source lists no release".into()))?;
-    if !release.download_url.starts_with(DOWNLOAD_PREFIX) {
+    // Only GitHub serves Cartouche's IPA, from the project's releases, under
+    // the address the source gives or the one the repository moved from:
+    // downloaded from the project's own (repository.rs).
+    let Some(download_url) = repository::repositories().release_download(&release.download_url) else {
         return Err(AppError::Download(format!(
             "Cartouche's source gives an IPA outside its GitHub releases: {}",
             release.download_url
+        )));
+    };
+    let release = Release { download_url, ..release };
+    if let Outcome::Refused(refusal) = update_signature::check_ipa(
+        &release.version,
+        &release.download_url,
+        &release.sha256,
+        release.signature.as_deref(),
+        settings,
+    ) {
+        return Err(AppError::Download(format!(
+            "Cartouche {} does not carry the signature of Cartouche's project ({}): it was not downloaded",
+            release.version,
+            refusal.name()
         )));
     }
     Ok(release)
 }
 
+/// The newest Cartouche its source lists, read on main of the project's
+/// repository (repository.rs): the source Cartouche's built-in SideStore
+/// reads for its updates, every release of Cartouche with its IPA's
+/// address, size, SHA-256 and signature.
 pub async fn latest_release(env: &Environment) -> Result<Release, AppError> {
     let response = env
         .http
-        .get(SOURCE_URL)
+        .get(repository::repositories().source_url())
         .send()
         .await
         .map_err(|e| AppError::Download(e.to_string()))?;
@@ -559,6 +582,13 @@ pub async fn place_cartouche_pairing_operation<R: Runtime>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::update_signature::Rule;
+
+    /// The newest release of SOURCE, whose entries carry no signature, as a
+    /// build that accepts them reads it.
+    fn unsigned(source: &str) -> Result<Release, AppError> {
+        latest_signed_in(source, &Settings { key: None, rule: Rule::Accept })
+    }
 
     const SOURCE: &str = r#"{
       "name": "Cartouche",
@@ -581,7 +611,7 @@ mod tests {
 
     #[test]
     fn takes_the_highest_version() {
-        let release = latest_in(SOURCE).unwrap();
+        let release = unsigned(SOURCE).unwrap();
         assert_eq!(release.version, "0.10.0");
         assert_eq!(release.size, 1);
         assert!(release.notes.is_empty());
@@ -611,10 +641,47 @@ mod tests {
            "ownCertificateSize": 2, "ownCertificateSHA256": "cd"}"#,
         );
         assert_ne!(source, SOURCE);
-        let release = latest_in(&source).unwrap();
+        let release = unsigned(&source).unwrap();
         assert_eq!(release.version, "0.10.0");
         assert!(release.download_url.ends_with("/v0.10.0/Cartouche-0.10.0.ipa"));
         assert_eq!((release.size, release.sha256.as_str()), (1, "ab"));
+    }
+
+    #[test]
+    fn the_ipas_signature_is_checked_before_it_downloads() {
+        let vectors: serde_json::Value =
+            serde_json::from_str(include_str!("../../../app/update-signing-vectors.json")).unwrap();
+        let case = vectors["cases"].as_array().unwrap().iter()
+            .find(|c| c["name"] == "Cartouche-0.19.0.ipa" && c["valid"] == true).unwrap();
+        let settings = |rule| Settings { key: vectors["key"].as_str().map(String::from), rule };
+        let source = |version: &str, signature: Option<&str>| serde_json::json!({ "apps": [{
+            "bundleIdentifier": BUNDLE_ID,
+            "versions": [{ "version": version, "downloadURL": "https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.19.0/Cartouche-0.19.0.ipa",
+                           "size": 10, "sha256": case["sha256"], "signature": signature }],
+        }] }).to_string();
+        let signature = case["signature"].as_str();
+        let release = latest_signed_in(&source("0.19.0", signature), &settings(Rule::Require)).unwrap();
+        assert_eq!(release.signature.as_deref(), signature);
+        // 0.19.0's IPA and signature under another version's number.
+        assert!(matches!(latest_signed_in(&source("0.20.0", signature), &settings(Rule::Accept)), Err(AppError::Download(_))));
+        // No signature: taken until every copy checks them, then refused.
+        assert!(latest_signed_in(&source("0.19.0", None), &settings(Rule::Accept)).is_ok());
+        assert!(matches!(latest_signed_in(&source("0.19.0", None), &settings(Rule::Require)), Err(AppError::Download(_))));
+    }
+
+    #[test]
+    fn takes_the_ipa_under_either_repository_from_the_projects() {
+        // The source gives the IPA under the address the repository moved
+        // from, which the Installers given out before take alone, until
+        // they are gone; then under the project's (docs/decisions/203.md).
+        let project = "https://github.com/cartouche-app/Cartouche/releases/download/v0.10.0/Cartouche-0.10.0.ipa";
+        assert_eq!(unsigned(SOURCE).unwrap().download_url, project);
+        let source = SOURCE.replace(
+            "https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.10.0/",
+            "https://github.com/cartouche-app/Cartouche/releases/download/v0.10.0/",
+        );
+        assert_ne!(source, SOURCE);
+        assert_eq!(unsigned(&source).unwrap().download_url, project);
     }
 
     #[test]
@@ -623,13 +690,13 @@ mod tests {
             "https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.10.0/",
             "https://example.com/",
         );
-        assert!(matches!(latest_in(&source), Err(AppError::Download(_))));
+        assert!(matches!(unsigned(&source), Err(AppError::Download(_))));
     }
 
     #[test]
     fn refuses_a_source_without_cartouche() {
         let source = SOURCE.replace("io.github.clabeuhtegrite.cartouche", "com.example.other");
-        assert!(latest_in(&source).is_err());
+        assert!(unsigned(&source).is_err());
     }
 
     #[test]

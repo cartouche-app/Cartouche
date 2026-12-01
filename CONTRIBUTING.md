@@ -2,6 +2,23 @@
 
 Thanks for helping. Cartouche is written in English: code, comments, docs and commit messages. Questions, help and ideas, in English, French, Spanish or German, are on [Cartouche's Discord server](https://discord.gg/wG3DZjdAeF); bugs and compatibility reports go in [the issue forms](https://github.com/cartouche-app/Cartouche/issues/new/choose).
 
+## Where to start
+
+- What Cartouche is: the [README](README.md). How its parts fit together, on the iPhone, on the Mac and around them: [docs/architecture.md](docs/architecture.md). What is being worked on, and what has been tried on a device: [docs/roadmap.md](docs/roadmap.md).
+- Why things are as they are: each choice that shapes the project is a decision, with its reasons, [1 to 108](docs/decisions.md) as a table, the later ones [a file each, in a list](docs/decisions/README.md#the-list).
+- How changes are made, merged and released: this page, then [AGENTS.md](AGENTS.md), the owner's rules, for people and coding agents alike.
+- Much of the project needs no Mac. Each part's README says how to run its tests, and the CI runs them on every pull request:
+
+| Part | What it is | Where the CI runs its tests |
+| --- | --- | --- |
+| [`app/`](app/README.md), [`launcher/`](launcher/README.md) | Cartouche on the iPhone and the iPad: LiveContainer and SideStore, with Cartouche's patches, and the launcher, its screens | Linux for the app's sources and the gallery; a Mac for the launcher's own tests, the app and its screenshots |
+| [`builder/`](builder/README.md) | Cartouche for Mac: its console, and the Builder, which builds games for the iPhone | Linux for the Builder's engine; a Mac for the app |
+| [`installer/`](installer/README.md) | The Cartouche Installer | A Mac and Windows |
+| [`telemetry/`](telemetry/README.md) | The server game measurements go to, and its dashboard | Linux |
+| [`guard/`](guard/README.md), [`catalog/`](catalog/README.md) | The publish guard, the last check before anything is published, and what Cartouche knows about games and devices | Linux |
+| [`site/`](site/README.md), [`docs-site/`](docs-site/README.md), [`source/`](source/README.md) | cartouche.cloud, the documentation for players, and the source a player adds to their own SideStore to install Cartouche without a computer | Linux |
+| [`domain/`](domain/README.md) | cartouche.cloud's DNS records | Linux |
+
 ## Ground rules
 
 - Never attach, commit or link games, keys, firmware or IPAs built from games, in code, issues, logs or screenshots. See [LEGAL.md](LEGAL.md).
@@ -13,6 +30,7 @@ Thanks for helping. Cartouche is written in English: code, comments, docs and co
 
 - Every change to main goes through a pull request, squashed when it is merged: main takes no push ([.github/rulesets](.github/rulesets/README.md)).
 - One change per pull request, with a description of what it does and how it was tested.
+- A file over 1,400 lines gets no longer: a change that would add to it first moves a part of it into files of their own, in a pull request of its own ([.github/sizes](.github/sizes/README.md)).
 - Once a pull request is merged or closed, its branch is deleted, with the screenshots kept for it, by the [Branches workflow](.github/branches/README.md); **Restore branch** on the pull request brings it back. New work goes on a branch started again from main. A branch no pull request has stays until its author deletes it.
 - A fix comes with a test that fails without it, where the bug was: a unit test of the launcher, a test of its harness in the iOS Simulator ([launcher/Harness](launcher/Harness/README.md)), a storage test against real servers, a UI test of the gallery, a test of Cartouche Builder or of the Installer, or a Python test. The pull request says which.
 - A change players can see, in Cartouche, Cartouche Builder, the Installer or the site, shows them before and after: the Launcher screens workflow takes a screenshot of every screen of the app for a pull request that changes one, and the Builder workflow of every page of Cartouche Builder and of its console.

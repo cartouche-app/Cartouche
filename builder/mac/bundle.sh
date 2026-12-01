@@ -9,7 +9,8 @@
 #   builder/mac/bundle.sh [DESTINATION]
 #
 # The version is the builder's (builder/pyproject.toml); the telemetry
-# server is Cartouche's (app/config.env). Needs Xcode's Swift, Rust's cargo,
+# server is Cartouche's (app/config.env), the key its updates are signed with
+# too (app/update-signing.env). Needs Xcode's Swift, Rust's cargo,
 # Python 3, and macOS's sips, iconutil and codesign.
 
 set -euo pipefail
@@ -23,6 +24,16 @@ app="$destination/Cartouche.app"
 version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$builder/pyproject.toml")
 [ -n "$version" ] || { echo "bundle.sh: no version in builder/pyproject.toml" >&2; exit 1; }
 telemetry=$(sed -n 's/^CARTOUCHE_TELEMETRY_URL=//p' "$root/app/config.env")
+# The public half of the key that signs the project's releases, and what to do
+# with a release without a signature (app/update-signing.env,
+# docs/update-signing.md): the updater checks its disk image's (Updater.swift).
+update_key=$(sed -n 's/^CARTOUCHE_UPDATE_KEY=//p' "$root/app/update-signing.env")
+update_signatures=$(sed -n 's/^CARTOUCHE_UPDATE_SIGNATURES=//p' "$root/app/update-signing.env")
+[[ "$update_key" =~ ^[A-Za-z0-9+/]{43}=$ ]] || { echo "bundle.sh: no public key in app/update-signing.env" >&2; exit 1; }
+case "$update_signatures" in
+  accept|require) ;;
+  *) echo "bundle.sh: CARTOUCHE_UPDATE_SIGNATURES is neither accept nor require in app/update-signing.env" >&2; exit 1 ;;
+esac
 
 swift build -c release --arch arm64 --package-path "$here"
 binary="$(swift build -c release --arch arm64 --package-path "$here" --show-bin-path)/CartoucheBuilder"
@@ -149,6 +160,10 @@ cat >"$app/Contents/Info.plist" <<PLIST
   </array>
   <key>CartoucheTelemetryURL</key>
   <string>$telemetry</string>
+  <key>CartoucheUpdateKey</key>
+  <string>$update_key</string>
+  <key>CartoucheUpdateSignatures</key>
+  <string>$update_signatures</string>
 </dict>
 </plist>
 PLIST

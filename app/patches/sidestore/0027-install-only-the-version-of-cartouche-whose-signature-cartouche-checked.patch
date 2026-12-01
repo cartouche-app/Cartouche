@@ -1,0 +1,313 @@
+From 6563d0163087092229beddfd79609c8ae60ddbf3 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 09:50:07 +0000
+Subject: [PATCH] Install only the version of Cartouche whose signature
+ Cartouche checked
+
+Every IPA of Cartouche a release publishes is signed with the
+project's Ed25519 key (docs/update-signing.md, decision 191), and
+Cartouche checks that signature, over the IPA's name and its SHA-256,
+in its source before it offers or installs a version. Update Cartouche
+and Reinstall Cartouche then read the source again themselves: what
+they installed was whatever it listed by then, checked against the
+SHA-256 it listed beside it, and not at all when the checksum setting
+is off.
+
+Cartouche now leaves the version and the SHA-256 it checked in the
+keychain item cartouche.expectedUpdate just before it runs either
+action. The action takes it once, and installs nothing without it, nor
+when the source lists another version or another SHA-256; and
+VerifyAppOperation checks the IPA it downloaded against that SHA-256
+for Cartouche whatever the settings say. The outcome Cartouche reads
+gives "family": "cartouche" and "kind": "noExpectedUpdate",
+"unexpectedVersion" or "unexpectedFile".
+
+Needs proper testing on an iPhone.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../VerifyAppOperation.swift                  |   8 +
+ .../Intents/CartoucheExpectedUpdate.swift     | 154 ++++++++++++++++++
+ SideStore/Intents/CartoucheOutcome.swift      |   5 +
+ .../Intents/ReinstallCartoucheIntent.swift    |  18 ++
+ SideStore/Intents/UpdateCartoucheIntent.swift |  18 ++
+ 5 files changed, 203 insertions(+)
+ create mode 100644 SideStore/Intents/CartoucheExpectedUpdate.swift
+
+diff --git a/SideStore/Core/Operations/PipelineOperations/VerifyAppOperation.swift b/SideStore/Core/Operations/PipelineOperations/VerifyAppOperation.swift
+index 36bce0b..f94e34c 100644
+--- a/SideStore/Core/Operations/PipelineOperations/VerifyAppOperation.swift
++++ b/SideStore/Core/Operations/PipelineOperations/VerifyAppOperation.swift
+@@ -45,6 +45,14 @@ final class VerifyAppOperation: BasePipelineOperation<InstallAppOperationContext
+             throw OperationError.invalidParameters("VerifyAppOperation: context.appBundle is nil")
+         }
+         
++        // Cartouche: Update Cartouche and Reinstall Cartouche install the
++        // IPA whose signature Cartouche checked and no other, whatever the
++        // settings below say (CartoucheExpectedUpdate).
++        if self.context.bundleIdentifier == StoreApp.altstoreAppID, let expected = CartoucheExpectedUpdate.current {
++            guard let ipaURL = self.context.ipaURL else { throw CartoucheExpectedUpdate.Refusal.unexpectedFile }
++            try expected.check(ipaAt: ipaURL)
++        }
++        
+         guard !UserDefaults.standard.appVerificationDisabled else {
+             debugLog("[VerifyAppOperation] App verification was disabled for \(appBundle.bundleIdentifier), skipping all verification.")
+             self.setProgress(100)
+diff --git a/SideStore/Intents/CartoucheExpectedUpdate.swift b/SideStore/Intents/CartoucheExpectedUpdate.swift
+new file mode 100644
+index 0000000..2543cd2
+--- /dev/null
++++ b/SideStore/Intents/CartoucheExpectedUpdate.swift
+@@ -0,0 +1,154 @@
++//
++//  CartoucheExpectedUpdate.swift
++//  SideStore
++//
++//  Cartouche: the version of Cartouche that Update Cartouche and Reinstall
++//  Cartouche install, and the SHA-256 of its IPA, whose signature by the
++//  project's key Cartouche checked (docs/update-signing.md). Cartouche
++//  leaves it in SideStore's keychain item cartouche.expectedUpdate
++//  (service: the bundle identifier, as in CartoucheSignInIntent) just
++//  before it runs either action:
++//
++//  {"version": "0.19.0", "sha256": "<64 lowercase hexadecimal digits>",
++//   "date": 1762880000}
++//
++//  The action takes it once, and installs the version the source lists
++//  only when it is that one, with that SHA-256; VerifyAppOperation then
++//  checks the IPA it downloaded against it, whatever SideStore's settings
++//  say about checking. Without it, or with one written more than an hour
++//  ago, neither action installs anything; nor when the source changed
++//  between Cartouche's reading and SideStore's, nor when the file changed
++//  on the way.
++//
++
++import CryptoKit
++import Foundation
++import Security
++
++struct CartoucheExpectedUpdate: Equatable, Sendable
++{
++    /// Why the action installs nothing: the names Cartouche's measurements
++    /// give (CartoucheOutcome, family "cartouche").
++    enum Refusal: String, Error, LocalizedError
++    {
++        /// Cartouche left no version to install, or one left too long ago.
++        case noExpectedUpdate
++        /// The source lists another version, or another SHA-256, than the
++        /// one Cartouche checked.
++        case unexpectedVersion
++        /// The IPA downloaded is not the file Cartouche checked.
++        case unexpectedFile
++
++        var errorDescription: String?
++        {
++            switch self
++            {
++            case .noExpectedUpdate: return "Cartouche did not say which version to install. Try again from the System page."
++            case .unexpectedVersion: return "Cartouche's source changed as the update started. Try again from the System page."
++            case .unexpectedFile: return "The file downloaded is not the version Cartouche checked, so it was not installed."
++            }
++        }
++    }
++
++    static let account = "cartouche.expectedUpdate"
++    /// How long after Cartouche wrote it the item still counts.
++    static let maximumAge: TimeInterval = 3_600
++
++    let version: String
++    let sha256: String
++
++    // MARK: The action under way
++
++    private static let lock = NSLock()
++    private static var underWay: CartoucheExpectedUpdate?
++
++    /// What the action under way installs, which VerifyAppOperation checks
++    /// the IPA against.
++    static var current: CartoucheExpectedUpdate?
++    {
++        get
++        {
++            self.lock.lock()
++            defer { self.lock.unlock() }
++            return self.underWay
++        }
++        set
++        {
++            self.lock.lock()
++            self.underWay = newValue
++            self.lock.unlock()
++        }
++    }
++
++    // MARK: Checks
++
++    /// What Cartouche left, once: the item goes as it is read.
++    static func take(now: Date = Date()) throws -> CartoucheExpectedUpdate
++    {
++        defer { self.delete() }
++        guard let data = self.read() else { throw Refusal.noExpectedUpdate }
++        return try self.init(data: data, now: now)
++    }
++
++    init(data: Data, now: Date = Date()) throws
++    {
++        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
++              let version = object["version"] as? String, !version.isEmpty, version.count <= 32,
++              let sha256 = object["sha256"] as? String, Self.isSHA256(sha256),
++              let date = object["date"] as? NSNumber
++        else { throw Refusal.noExpectedUpdate }
++        let written = Date(timeIntervalSince1970: date.doubleValue)
++        guard written <= now.addingTimeInterval(300), now.timeIntervalSince(written) <= Self.maximumAge
++        else { throw Refusal.noExpectedUpdate }
++        self.version = version
++        self.sha256 = sha256
++    }
++
++    /// Throws unless the source lists VERSION, with SHA256, as Cartouche
++    /// checked it.
++    func check(version: String, sha256: String?) throws
++    {
++        guard version == self.version, sha256?.lowercased() == self.sha256 else { throw Refusal.unexpectedVersion }
++    }
++
++    /// Throws unless the IPA at URL is the file Cartouche checked.
++    func check(ipaAt url: URL) throws
++    {
++        let data = try Data(contentsOf: url, options: .alwaysMapped)
++        let hash = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
++        guard hash == self.sha256 else { throw Refusal.unexpectedFile }
++    }
++
++    static func isSHA256(_ text: String) -> Bool
++    {
++        text.utf8.count == 64 && text.utf8.allSatisfy { (0x30...0x39).contains($0) || (0x61...0x66).contains($0) }
++    }
++
++    // MARK: Keychain
++
++    private static var service: String { Bundle.Info.appbundleIdentifier }
++
++    private static func read() -> Data?
++    {
++        let query: [String: Any] = [
++            kSecClass as String: kSecClassGenericPassword,
++            kSecAttrService as String: self.service,
++            kSecAttrAccount as String: self.account,
++            kSecReturnData as String: true,
++            kSecMatchLimit as String: kSecMatchLimitOne,
++        ]
++        var item: CFTypeRef?
++        guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess else { return nil }
++        return item as? Data
++    }
++
++    private static func delete()
++    {
++        let query: [String: Any] = [
++            kSecClass as String: kSecClassGenericPassword,
++            kSecAttrService as String: self.service,
++            kSecAttrAccount as String: self.account,
++        ]
++        SecItemDelete(query as CFDictionary)
++    }
++}
+diff --git a/SideStore/Intents/CartoucheOutcome.swift b/SideStore/Intents/CartoucheOutcome.swift
+index 9b127c2..8424736 100644
+--- a/SideStore/Intents/CartoucheOutcome.swift
++++ b/SideStore/Intents/CartoucheOutcome.swift
+@@ -313,6 +313,7 @@ final class CartoucheOutcome: @unchecked Sendable
+         switch current
+         {
+         case let typed as CartoucheSignInError: return typed
++        case let typed as CartoucheExpectedUpdate.Refusal: return typed
+         case let typed as DeveloperPortalError: return typed
+         case let typed as ServerError: return typed
+         case let typed as AnisetteError: return typed
+@@ -540,6 +541,10 @@ final class CartoucheOutcome: @unchecked Sendable
+         {
+             return ("cartouche", error.kind.rawValue)
+         }
++        if let error = error as? CartoucheExpectedUpdate.Refusal
++        {
++            return ("cartouche", error.rawValue)
++        }
+ 
+         let family: String
+         switch error
+diff --git a/SideStore/Intents/ReinstallCartoucheIntent.swift b/SideStore/Intents/ReinstallCartoucheIntent.swift
+index cbaa268..27aa693 100644
+--- a/SideStore/Intents/ReinstallCartoucheIntent.swift
++++ b/SideStore/Intents/ReinstallCartoucheIntent.swift
+@@ -38,6 +38,12 @@ struct ReinstallCartoucheIntent: AppIntent, ProgressReportingIntent
+         let outcome = CartoucheOutcome(action: .update)
+         do
+         {
++            // The version whose signature Cartouche checked, which this
++            // action installs and no other (CartoucheExpectedUpdate).
++            let expected = try CartoucheExpectedUpdate.take()
++            CartoucheExpectedUpdate.current = expected
++            defer { CartoucheExpectedUpdate.current = nil }
++
+             try await DatabaseManager.shared.start()
+ 
+             do
+@@ -73,6 +79,18 @@ struct ReinstallCartoucheIntent: AppIntent, ProgressReportingIntent
+                         return
+                     }
+ 
++                    // The source as Cartouche read it: the same version,
++                    // with the same SHA-256.
++                    do
++                    {
++                        try expected.check(version: latestVersion.version, sha256: latestVersion.sha256)
++                    }
++                    catch
++                    {
++                        continuation.resume(throwing: error)
++                        return
++                    }
++
+                     debugLog("[ReinstallCartoucheIntent] installing \(installedApp.bundleIdentifier) \(latestVersion.version) over \(runningVersion)")
+                     let installProgress = AppManager.shared.update(installedApp, to: latestVersion, presentingViewController: nil) { result in
+                         continuation.resume(with: result)
+diff --git a/SideStore/Intents/UpdateCartoucheIntent.swift b/SideStore/Intents/UpdateCartoucheIntent.swift
+index 161adcc..d34f23c 100644
+--- a/SideStore/Intents/UpdateCartoucheIntent.swift
++++ b/SideStore/Intents/UpdateCartoucheIntent.swift
+@@ -34,6 +34,12 @@ struct UpdateCartoucheIntent: AppIntent, ProgressReportingIntent
+         let outcome = CartoucheOutcome(action: .update)
+         do
+         {
++            // The version whose signature Cartouche checked, which this
++            // action installs and no other (CartoucheExpectedUpdate).
++            let expected = try CartoucheExpectedUpdate.take()
++            CartoucheExpectedUpdate.current = expected
++            defer { CartoucheExpectedUpdate.current = nil }
++
+             try await DatabaseManager.shared.start()
+ 
+             // The newest versions first. A source that cannot be read keeps
+@@ -70,6 +76,18 @@ struct UpdateCartoucheIntent: AppIntent, ProgressReportingIntent
+                         return
+                     }
+ 
++                    // The source as Cartouche read it: the same version,
++                    // with the same SHA-256.
++                    do
++                    {
++                        try expected.check(version: latestVersion.version, sha256: latestVersion.sha256)
++                    }
++                    catch
++                    {
++                        continuation.resume(throwing: error)
++                        return
++                    }
++
+                     debugLog("[UpdateCartoucheIntent] updating \(installedApp.bundleIdentifier) from \(runningVersion) to \(latestVersion.version)")
+                     let updateProgress = AppManager.shared.update(installedApp, to: latestVersion, presentingViewController: nil) { result in
+                         continuation.resume(with: result)
+-- 
+2.43.0
+

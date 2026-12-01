@@ -5,17 +5,19 @@ name: Telemetry
 # from main to Cloudflare: the Worker at telemetry.cartouche.cloud and its D1
 # database in the EU jurisdiction, in the account of the zone cartouche.cloud
 # (telemetry/deploy.sh, decision 158). The deploy takes the secret
-# CLOUDFLARE_DOMAIN_TOKEN of the environment cloudflare, the Domain
-# workflow's, and does nothing while it is not set; the Telemetry move
+# CLOUDFLARE_WORKERS_TOKEN of the environment cloudflare, the token the
+# project's Workers are deployed with (domain/README.md#the-tokens), and does
+# nothing while it is not set; the Telemetry move
 # workflow brought the database from the account the telemetry started in,
 # and keeps the server's former address as a relay. Its secret
 # CARTOUCHE_REPORTS_TOKEN lets the
 # Worker file the problems players send in the organization's private
 # repository cartouche-app/cartouche-reports, or the variable
 # CARTOUCHE_REPORTS_REPOSITORY (decision 157).
-# The repository's secrets IGDB_CLIENT_ID and IGDB_CLIENT_SECRET, which the
-# Covers workflows use too, let the server find on IGDB the covers of the
-# games Cartouche does not know.
+# The secrets IGDB_CLIENT_ID and IGDB_CLIENT_SECRET, which the Covers
+# workflows take from the environment igdb, are the environment cloudflare's
+# too: they let the server find on IGDB the covers of the games Cartouche
+# does not know.
 # The dashboard, which shows the project what the database holds, goes
 # with the server, with the catalog's names and covers: the variables
 # CLOUDFLARE_ACCESS_TEAM and CLOUDFLARE_ACCESS_AUD are only for a
@@ -91,7 +93,7 @@ jobs:
           persist-credentials: false
       - name: Deploy
         env:
-          CLOUDFLARE_DOMAIN_TOKEN: ${{ secrets.CLOUDFLARE_DOMAIN_TOKEN }}
+          CLOUDFLARE_WORKERS_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_TOKEN }}
           CARTOUCHE_REPORTS_TOKEN: ${{ secrets.CARTOUCHE_REPORTS_TOKEN }}
           IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
           IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}

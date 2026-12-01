@@ -10,13 +10,19 @@ name: Builder
 # a Mac, as the app runs it, with the end-to-end tests of both
 # (builder/README.md, Development).
 #
-# A pull request's app is built once for what it changes in the files below:
-# a rebase or a merge of main that leaves those changes as they were keeps
-# the build of the run before, as the Launcher screens workflow does. Not on
-# main after a pull request either: that one built the same files.
+# A pull request's app is built once for what it changes in the files the
+# first job lists: a rebase or a merge of main that leaves those changes as
+# they were keeps the build of the run before, as the Launcher screens
+# workflow does, and a pull request that changes none of them builds
+# nothing. Its last job, Builder verdict, which main requires
+# (.github/rulesets/main.json), passes when every job passed or had nothing
+# to do. Not on main after a pull request either: that one built the same
+# files.
 #
 # Run from the Actions tab, it builds everything; on main with Publish
-# ticked, it also publishes the disk image as the release builder-v<version>,
+# ticked, it also signs the disk image with the project's key, which only
+# main reaches, in the environment update-signing (docs/update-signing.md),
+# and publishes it with its signature as the release builder-v<version>,
 # the version of builder/pyproject.toml, without GitHub's Latest mark, which
 # is meant for Cartouche: the app's updates come from there (Updater.swift),
 # once the Full test pass has passed on that commit (full-pass.yml), which
@@ -25,127 +31,10 @@ name: Builder
 # newest disk image (site/README.md). How to publish: builder/README.md.
 
 on:
-  # What the app is built from and its tests read (builder/mac/Package.swift,
-  # bundle.sh, the tests' fixtures).
+  # Every pull request, whose result main requires (Builder verdict, below):
+  # one that changes none of the files the app is built from and its tests
+  # read (the first job's list) builds nothing, and passes.
   pull_request:
-    paths:
-      - "builder/**"
-      - "launcher/Package.swift"
-      # The console's screens, the launcher's own files, which the app
-      # builds for the Mac (builder/mac/Sources/CartoucheConsole/Shared links
-      # them; app/tests/test_mac_console.py checks this list against it), and
-      # its words.
-      - "launcher/Sources/CartoucheAlbumView.swift"
-      - "launcher/Sources/CartoucheBCConversion.swift"
-      - "launcher/Sources/CartoucheBridge.swift"
-      - "launcher/Sources/CartoucheBridgeBuilds.swift"
-      - "launcher/Sources/CartoucheBridgeCable.swift"
-      - "launcher/Sources/CartoucheCatalog.swift"
-      - "launcher/Sources/CartoucheCheats.swift"
-      - "launcher/Sources/CartoucheCheatsView.swift"
-      - "launcher/Sources/CartoucheConnections.swift"
-      - "launcher/Sources/CartoucheConsoleFiles.swift"
-      - "launcher/Sources/CartoucheConsoleFilesView.swift"
-      - "launcher/Sources/CartoucheControllerLoss.swift"
-      - "launcher/Sources/CartoucheCoverList.swift"
-      - "launcher/Sources/CartoucheCovers.swift"
-      - "launcher/Sources/CartoucheDrive.swift"
-      - "launcher/Sources/CartoucheFTP.swift"
-      - "launcher/Sources/CartoucheFailure.swift"
-      - "launcher/Sources/CartoucheFreeSpace.swift"
-      - "launcher/Sources/CartoucheGameAlbum.swift"
-      - "launcher/Sources/CartoucheGameBuild.swift"
-      - "launcher/Sources/CartoucheGameCopies.swift"
-      - "launcher/Sources/CartoucheGameFileLanguages.swift"
-      - "launcher/Sources/CartoucheGameFit.swift"
-      - "launcher/Sources/CartoucheGameInfoView.swift"
-      - "launcher/Sources/CartoucheGameLanguage.swift"
-      - "launcher/Sources/CartoucheGameLog.swift"
-      - "launcher/Sources/CartoucheGameLogShare.swift"
-      - "launcher/Sources/CartoucheGameLogView.swift"
-      - "launcher/Sources/CartoucheGameLogZip.swift"
-      - "launcher/Sources/CartoucheGameLookup.swift"
-      - "launcher/Sources/CartoucheGamePlace.swift"
-      - "launcher/Sources/CartoucheGameResultsView.swift"
-      - "launcher/Sources/CartoucheGameRoom.swift"
-      - "launcher/Sources/CartoucheGameSettingList.swift"
-      - "launcher/Sources/CartoucheGameSettings.swift"
-      - "launcher/Sources/CartoucheGameSheetView.swift"
-      - "launcher/Sources/CartoucheGameStats.swift"
-      - "launcher/Sources/CartoucheGameSummaryView.swift"
-      - "launcher/Sources/CartoucheGameTexts.swift"
-      - "launcher/Sources/CartoucheGameWorkView.swift"
-      - "launcher/Sources/CartoucheGamepad.swift"
-      - "launcher/Sources/CartoucheGuideCard.swift"
-      - "launcher/Sources/CartoucheHomeFilter.swift"
-      - "launcher/Sources/CartoucheHomeView.swift"
-      - "launcher/Sources/CartoucheLibraryView.swift"
-      - "launcher/Sources/CartoucheMeasuredNote.swift"
-      - "launcher/Sources/CartoucheMods.swift"
-      - "launcher/Sources/CartoucheModsView.swift"
-      - "launcher/Sources/CartoucheNaming.swift"
-      - "launcher/Sources/CartoucheNamingView.swift"
-      - "launcher/Sources/CartoucheOffers.swift"
-      - "launcher/Sources/CartouchePlayTime.swift"
-      - "launcher/Sources/CartouchePlayerInfo.swift"
-      - "launcher/Sources/CartoucheProblemReport.swift"
-      - "launcher/Sources/CartoucheReport.swift"
-      - "launcher/Sources/CartoucheReportView.swift"
-      - "launcher/Sources/CartoucheReporting.swift"
-      - "launcher/Sources/CartoucheResumingSource.swift"
-      - "launcher/Sources/CartoucheRomfs.swift"
-      - "launcher/Sources/CartoucheS3.swift"
-      - "launcher/Sources/CartoucheSFTP.swift"
-      - "launcher/Sources/CartoucheSaveSync.swift"
-      - "launcher/Sources/CartoucheSavesView.swift"
-      - "launcher/Sources/CartoucheSignInMessage.swift"
-      - "launcher/Sources/CartoucheStorage.swift"
-      - "launcher/Sources/CartoucheStorageDrive.swift"
-      - "launcher/Sources/CartoucheStorageDriveView.swift"
-      - "launcher/Sources/CartoucheStorageFTP.swift"
-      - "launcher/Sources/CartoucheStorageFolder.swift"
-      - "launcher/Sources/CartoucheStorageMac.swift"
-      - "launcher/Sources/CartoucheStorageReach.swift"
-      - "launcher/Sources/CartoucheStorageS3.swift"
-      - "launcher/Sources/CartoucheStorageSFTP.swift"
-      - "launcher/Sources/CartoucheStorageSMB.swift"
-      - "launcher/Sources/CartoucheStorageSaves.swift"
-      - "launcher/Sources/CartoucheStorageView.swift"
-      - "launcher/Sources/CartoucheStoredGames.swift"
-      - "launcher/Sources/CartoucheSwitchSave.swift"
-      - "launcher/Sources/CartoucheSwitchSaveArchive.swift"
-      - "launcher/Sources/CartoucheSwitchSaveView.swift"
-      - "launcher/Sources/CartoucheSystemView.swift"
-      - "launcher/Sources/CartoucheTailscale.swift"
-      - "launcher/Sources/CartoucheTelemetryReport.swift"
-      - "launcher/Sources/CartoucheTelemetryView.swift"
-      - "launcher/Sources/CartoucheText.swift"
-      - "launcher/Sources/CartoucheTextAlbum.swift"
-      - "launcher/Sources/CartoucheTextCheats.swift"
-      - "launcher/Sources/CartoucheTextConsoleFiles.swift"
-      - "launcher/Sources/CartoucheTextDrive.swift"
-      - "launcher/Sources/CartoucheTextGameInfo.swift"
-      - "launcher/Sources/CartoucheTextGuide.swift"
-      - "launcher/Sources/CartoucheTextMac.swift"
-      - "launcher/Sources/CartoucheTextMods.swift"
-      - "launcher/Sources/CartoucheTextNaming.swift"
-      - "launcher/Sources/CartoucheTextResults.swift"
-      - "launcher/Sources/CartoucheTextSideStore.swift"
-      - "launcher/Sources/CartoucheTextSigning.swift"
-      - "launcher/Sources/CartoucheTextSwitchSave.swift"
-      - "launcher/Sources/CartoucheTheme.swift"
-      - "launcher/Sources/CartoucheTiles.swift"
-      - "launcher/Sources/CartoucheTransferSpeed.swift"
-      - "launcher/Sources/CartoucheTranslations.swift"
-      - "launcher/Sources/CartoucheZip.swift"
-      - "launcher/Sources/Cartouche.xcstrings"
-      # The SMB package the console's storage builds (builder/mac/Package.swift).
-      - "app/SMBClient"
-      - "telemetry/test/builder-reports.json"
-      # The Cartouche Installer's fakes of the iPhone, Apple and the anisette
-      # server, which cartouche-signer's tests run against (builder/mac/signer).
-      - "installer/src-tauri/fakes/**"
-      - ".github/workflows/builder.yml"
   workflow_dispatch:
     inputs:
       publish:
@@ -173,14 +62,20 @@ env:
   XCODE_VERSION: "27.2"
 
 jobs:
-  # The pull request's changes to the files in the paths above, as its merge
-  # into main has them, and whether a run of this pull request built them
-  # already. Its key goes to the Actions cache once they are.
+  # The pull request's changes to the files the app is built from and its
+  # tests read, as its merge into main has them: builder/, the launcher's
+  # files the console links (builder/mac/Sources/CartoucheConsole/Shared,
+  # app/tests/test_mac_console.py) and their words, the SMB package the
+  # console's storage builds (builder/mac/Package.swift), the fakes
+  # cartouche-signer's tests run against, and this workflow. Whether it has
+  # any, and whether a run of this pull request built them already. Its key
+  # goes to the Actions cache once they are.
   built:
     name: Built already?
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     outputs:
+      changed: ${{ steps.changes.outputs.changed }}
       key: ${{ steps.changes.outputs.key }}
       built: ${{ steps.memo.outputs.cache-hit }}
     steps:
@@ -194,12 +89,28 @@ jobs:
           # HEAD^1 is main, HEAD the pull request merged into it.
           # The launcher's files the console links, as the links name them.
           SHARED="$(find builder/mac/Sources/CartoucheConsole/Shared -name '*.swift' -exec basename {} \; | sort | sed 's|^|launcher/Sources/|')"
-          # shellcheck disable=SC2086
-          CHANGES="$(git diff --binary HEAD^1 HEAD -- builder launcher/Package.swift $SHARED launcher/Sources/Cartouche.xcstrings \
-            app/SMBClient telemetry/test/builder-reports.json installer/src-tauri/fakes .github/workflows/builder.yml | sha256sum | cut -c1-64)"
+          # With the signatures of the releases (docs/update-signing.md): the
+          # key the app is built with, the check its updater makes through
+          # CartoucheCore, and cartouche-signer's, the Installer's file; and
+          # the repository cartouche-signer reads Cartouche's source and IPA
+          # in, the Installer's file too (docs/decisions/203.md).
+          # shellcheck disable=SC2206
+          FILES=(builder launcher/Package.swift $SHARED launcher/Sources/Cartouche.xcstrings
+            app/SMBClient telemetry/test/builder-reports.json installer/src-tauri/fakes
+            launcher/Sources/CartoucheReleaseSignature.swift app/update-signing.env app/update-signing-vectors.json
+            installer/src-tauri/src/update_signature.rs app/repository.env installer/src-tauri/src/repository.rs
+            .github/workflows/builder.yml)
+          if git diff --quiet HEAD^1 HEAD -- "${FILES[@]}"; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "This pull request changes none of the files the Mac app is built from: nothing to build." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+          CHANGES="$(git diff --binary HEAD^1 HEAD -- "${FILES[@]}" | sha256sum | cut -c1-64)"
           echo "key=builder-xcode-$XCODE_VERSION-$CHANGES" >> "$GITHUB_OUTPUT"
       - name: Was it built?
         id: memo
+        if: ${{ steps.changes.outputs.changed == 'true' }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/builder-built
@@ -220,6 +131,10 @@ jobs:
   # About two minutes.
   signer:
     name: Signer
+    needs: built
+    # Unless the pull request changes none of the files above, so that a
+    # failure there cannot skip it.
+    if: ${{ !cancelled() && needs.built.outputs.changed != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -244,7 +159,7 @@ jobs:
   signer-mac:
     name: Signer for the Mac
     needs: built
-    if: ${{ !cancelled() && needs.built.outputs.built != 'true' }}
+    if: ${{ !cancelled() && needs.built.outputs.built != 'true' && needs.built.outputs.changed != 'false' }}
     runs-on: xcode-27
     timeout-minutes: 30
     env:
@@ -277,16 +192,21 @@ jobs:
   mac:
     name: Mac app
     needs: [built, signer-mac]
-    # Built unless the first job found it was, so that a failure there
-    # cannot skip it.
-    if: ${{ !cancelled() && needs.built.outputs.built != 'true' && needs.signer-mac.result == 'success' }}
+    # Built unless the first job found it was, or nothing to build, so that
+    # a failure there cannot skip it.
+    if: ${{ !cancelled() && needs.built.outputs.built != 'true' && needs.built.outputs.changed != 'false' && needs.signer-mac.result == 'success' }}
     runs-on: xcode-27
-    timeout-minutes: 60
+    # 49 to 52 minutes, 57 once with its screenshots cut at 15: with their
+    # five minutes more, a quarter more (builder/tests/test_app_name.py).
+    timeout-minutes: 80
     env:
       # brew install takes the formula the runner knows, without updating
       # Homebrew first.
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      # The pictures the layout check compares, kept with the screenshots
+      # when two that should be alike are not (LayoutCheck.swift).
+      CARTOUCHE_LAYOUT_PICTURES: build/screens
     outputs:
       screens: ${{ steps.gallery.outputs.taken }}
     steps:
@@ -334,7 +254,15 @@ jobs:
           # Each test's lines as it runs, not all of them once the tests
           # end: the log names the test that did not end.
           NSUnbufferedIO: "YES"
-        run: swift test --package-path builder/mac
+        # Some must have run (.github/test-counts/count_tests.py), and the
+        # summary says how much of the app's code they ran (.github/coverage).
+        run: |
+          set -o pipefail
+          swift test --package-path builder/mac --enable-code-coverage 2>&1 | tee "$RUNNER_TEMP/mac-app-tests.log"
+          python3 .github/test-counts/count_tests.py --name "The Mac app's tests" --log "$RUNNER_TEMP/mac-app-tests.log"
+          python3 .github/coverage/summary.py --name "The Mac app's tests" \
+            --llvm-cov "$(swift test --package-path builder/mac --show-codecov-path)" --root builder/mac/Sources \
+            --summary "$GITHUB_STEP_SUMMARY"
       # A test that did not end: the programs the tests' process had
       # started and still had (Z: ended, never reaped), where each of its
       # threads waits, then the process ended. A test that stopped the
@@ -426,15 +354,15 @@ jobs:
           PY
           done
       # dmgbuild and the two packages it needs, at the versions and hashes
-      # of builder/mac/Resources/dmg/requirements.txt, on a Python 3.10 or
-      # later, which they need. pip tries again for about four minutes, not
+      # of builder/mac/Resources/dmg/requirements.txt, on a Python 3.11 or
+      # later, which dmgbuild 2 needs. pip tries again for about four minutes, not
       # eight seconds: the Mac once found no address for
       # files.pythonhosted.org for longer (15 November, job 132823110791).
       - name: Make the disk image
         run: |
           python=""
-          for candidate in python3 python3.14 python3.13 python3.12 python3.11 python3.10; do
-            if command -v "$candidate" >/dev/null && "$candidate" -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
+          for candidate in python3 python3.14 python3.13 python3.12 python3.11; do
+            if command -v "$candidate" >/dev/null && "$candidate" -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then
               python=$candidate
               break
             fi
@@ -458,7 +386,8 @@ jobs:
       # GitHub's releases, as the tests serve them: found on a later answer,
       # downloaded, checked, mounted and put in place of an older copy, its
       # signature intact (UpdaterEndToEndTests.swift). What is published is
-      # what the installed copies take. A few seconds: the tests are built.
+      # what the installed copies take. A few seconds: the tests are built,
+      # as the Tests step built them, code coverage included.
       # The test must have run and passed, not been skipped.
       - name: An installed copy updates itself to this disk image
         timeout-minutes: 10
@@ -469,18 +398,20 @@ jobs:
           set -o pipefail
           set -- build/dmg/Cartouche-Builder-*.dmg
           test "$#" -eq 1 && test -f "$1"
-          CARTOUCHE_BUILDER_DMG="$PWD/$1" swift test --package-path builder/mac --filter "UpdaterEndToEndTests/$TEST" 2>&1 \
+          CARTOUCHE_BUILDER_DMG="$PWD/$1" swift test --package-path builder/mac --enable-code-coverage \
+            --filter "UpdaterEndToEndTests/$TEST" 2>&1 \
             | tee "$RUNNER_TEMP/update.log"
           grep -qF "$TEST]' passed" "$RUNNER_TEMP/update.log"
       # The app as it is in the disk image, on sample games: it runs no
       # engine, reads and writes none of the Mac's settings, and opens no
-      # bridge (Gallery.swift). It takes about three minutes; a page not
-      # taken within three ends it, and the step lets go of the Mac after
-      # fifteen whatever happens.
+      # bridge (Gallery.swift). Its 144 pictures take 13 to 15 minutes; a
+      # page not taken within three ends it, and the step lets go of the Mac
+      # after twenty whatever happens, a quarter more than the slowest
+      # (builder/tests/test_app_name.py).
       - name: Take the screenshots
         id: gallery
         if: ${{ !cancelled() }}
-        timeout-minutes: 15
+        timeout-minutes: 20
         run: |
           "build/builder/Cartouche.app/Contents/MacOS/Cartouche" --gallery build/screens
           ls build/screens
@@ -507,6 +438,25 @@ jobs:
         with:
           path: build/builder-built
           key: ${{ needs.built.outputs.key }}
+
+  # What main requires of every pull request (.github/rulesets/main.json):
+  # each job that tests or builds passed, or had nothing to do, as when the
+  # pull request changes none of the app's files or built them already. One
+  # that failed or was cancelled fails it (.github/verdicts/verdict.py).
+  verdict:
+    name: Builder verdict
+    needs: [signer, signer-mac, mac]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Did every job pass, or have nothing to do?
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: python3 .github/verdicts/verdict.py --needs "$NEEDS" --summary "$GITHUB_STEP_SUMMARY"
 
   # The only job that can write to a branch runs nothing from the pull
   # request: it commits the screenshots the job above uploaded. Not in the
@@ -562,12 +512,51 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 .github/full-pass/wait_for_pass.py --sha "$GITHUB_SHA" --ref "$GITHUB_REF" --start --summary "$GITHUB_STEP_SUMMARY"
 
-  # The only job that can publish runs nothing it built: it attaches the
-  # disk image and its SHA-256 the Mac app's job uploaded.
-  publish:
-    name: Publish Cartouche Builder
+  # The only job that reaches the key that signs releases: the environment
+  # update-signing, which main alone reaches, gives it. It runs openssl and
+  # the standard library on the disk image the Mac app's job uploaded,
+  # nothing installed, once its SHA-256 file is its own, and checks the
+  # signature with the key's public half, app/update-signing.env
+  # (app/scripts/update_signing.py). Installed copies check it before they
+  # take the update (Updater.swift).
+  sign:
+    name: Sign Cartouche Builder
     needs: [mac, tests]
     if: ${{ !cancelled() && needs.mac.result == 'success' && needs.tests.result == 'success' && github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main' && !inputs.full }}
+    runs-on: ubuntu-latest
+    environment: update-signing
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: cartouche-builder
+          path: build/dmg
+      - name: Sign the disk image
+        env:
+          CARTOUCHE_UPDATE_SIGNING_KEY: ${{ secrets.CARTOUCHE_UPDATE_SIGNING_KEY }}
+        run: |
+          VERSION=$(sed -n 's/^version = "\(.*\)"$/\1/p' builder/pyproject.toml)
+          IMAGE="Cartouche-Builder-$VERSION.dmg"
+          (cd build/dmg && sha256sum --check --strict "$IMAGE.sha256")
+          python3 app/scripts/update_signing.py sign --out build/signature "build/dmg/$IMAGE"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cartouche-builder-signature
+          path: build/signature
+          retention-days: 30
+          if-no-files-found: error
+
+  # The only job that can publish runs nothing it built: it attaches the
+  # disk image and its SHA-256 the Mac app's job uploaded, and the disk
+  # image's signature.
+  publish:
+    name: Publish Cartouche Builder
+    needs: [mac, tests, sign]
+    if: ${{ !cancelled() && needs.mac.result == 'success' && needs.tests.result == 'success' && needs.sign.result == 'success' && github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main' && !inputs.full }}
     runs-on: ubuntu-latest
     permissions:
       contents: write # the release builder-v<version>
@@ -579,6 +568,10 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cartouche-builder
+          path: build/dmg
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: cartouche-builder-signature
           path: build/dmg
       - name: Publish the release
         env:
@@ -593,6 +586,7 @@ jobs:
           fi
           test -f "build/dmg/Cartouche-Builder-$VERSION.dmg"
           test -f "build/dmg/Cartouche-Builder-$VERSION.dmg.sha256"
+          test -s "build/dmg/Cartouche-Builder-$VERSION.dmg.sig"
           ls -l build/dmg
           gh release create "$TAG" build/dmg/* \
             --repo "$REPOSITORY" \

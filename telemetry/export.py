@@ -11,9 +11,10 @@ where Cloudflare cannot be reached: the Telemetry export workflow
         in the workflow, with the secrets CLOUDFLARE_API_TOKEN and
         CLOUDFLARE_ACCOUNT_ID: reads the database into a SQLite file and
         writes it into DIR, encrypted for PUBLIC;
-    python3 telemetry/export.py open --key DIR/export-key.pem --ref FETCH_HEAD --out FILE
-        decrypts the export the workflow left on the branch telemetry-export,
-        once fetched (or --from a folder that holds its files), into FILE.
+    python3 telemetry/export.py open --key DIR/export-key.pem --from ARTIFACT --out FILE
+        decrypts the export, the artifact telemetry-export of the workflow's
+        run as GitHub gives it, a zip (or a folder that holds its files),
+        into FILE.
 
 What leaves the database: each report as the server kept it, without its own
 id, with the copy's random number and the session's cut to their first 8
@@ -21,10 +22,12 @@ digits, as the dashboard has them; how many reports each day brought and from
 how many copies; and the day of each problem and whether GitHub has it. Never
 a problem's words, which the private repository of the problems holds.
 
-The SQLite file is gzipped and encrypted with AES-256-CBC under a random key;
-that key, with the SHA-256 of what it encrypts, is encrypted with RSA-OAEP
-(SHA-256) for the session's public key, an RSA key of 3072 bits or more.
-Python's standard library and the openssl command only.
+The SQLite file is gzipped and encrypted with AES-256-CBC under a key that
+openssl derives (PBKDF2) from 256 random bits; those, with the SHA-256 of
+what they encrypt, are encrypted with RSA-OAEP (SHA-256) for the session's
+public key, an RSA key of 3072 bits or more. The random bits reach openssl
+through a pipe, never in its arguments, which every process of the machine
+can read. Python's standard library and the openssl command only.
 """
 
 from __future__ import annotations
@@ -37,26 +40,34 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import sqlite3
 import subprocess
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sheets import API, DATABASE, Cloudflare, Refused  # noqa: E402  (the weekly sum's client of Cloudflare's API)
 
-# What the workflow leaves on the branch, and what a session reads there.
+# What the workflow's run keeps as its artifact for a day, and what a session
+# reads there.
 MANIFEST = "export.json"
 ENVELOPE = "telemetry.key.enc"
 CONTENT = "telemetry.sqlite.gz.enc"
 FILES = (MANIFEST, ENVELOPE, CONTENT)
 PRIVATE_KEY = "export-key.pem"
-SCHEMA = 1
+SCHEMA = 2
 
 KEY_BITS = 4096
 LEAST_BITS = 3072
 OAEP = ("-pkeyopt", "rsa_padding_mode:oaep", "-pkeyopt", "rsa_oaep_md:sha256", "-pkeyopt", "rsa_mgf1_md:sha256")
+# The content's cipher. Its key and IV are derived from the envelope's 256
+# random bits, not from a password a person chose: the derivation is named in
+# full, so that an openssl with other defaults opens the export all the same.
+AES = ("-aes-256-cbc", "-pbkdf2", "-iter", "10000", "-md", "sha256")
+PASSWORD = 64  # the random bits, as hexadecimal digits
 PAGE = 500
 
 # The reports, a page at a time in the order the server received them, with
@@ -92,12 +103,26 @@ CREATE TABLE export (key TEXT PRIMARY KEY, value TEXT);
 """
 
 
-def openssl(*arguments: str, data: bytes | None = None) -> bytes:
-    """What openssl writes, or Refused with what it said."""
+def openssl(*arguments: str, data: bytes | None = None, password: str | None = None) -> bytes:
+    """What openssl writes, or Refused with what it said. A password reaches
+    it through a pipe, -pass fd:N, never in its arguments."""
+    pipe = None
     try:
-        done = subprocess.run(["openssl", *arguments], input=data, capture_output=True, timeout=300)
+        if password is not None:
+            pipe = os.pipe()
+            try:
+                # A line far shorter than a pipe holds: written before openssl starts.
+                os.write(pipe[1], password.encode() + b"\n")
+            finally:
+                os.close(pipe[1])
+            arguments = (*arguments, "-pass", f"fd:{pipe[0]}")
+        done = subprocess.run(["openssl", *arguments], input=data, capture_output=True, timeout=300,
+                              pass_fds=(pipe[0],) if pipe else ())
     except (OSError, subprocess.TimeoutExpired) as error:
         raise Refused(f"openssl could not run: {error}") from error
+    finally:
+        if pipe:
+            os.close(pipe[0])
     if done.returncode != 0:
         said = done.stderr.decode(errors="replace").strip().splitlines()
         raise Refused(f"openssl {arguments[0]} failed: {said[0] if said else done.returncode}")
@@ -190,14 +215,15 @@ def read_database(cloudflare: Cloudflare, first: str, into: Path) -> dict:
 
 
 def seal(plain: bytes, public_der: bytes, work: Path) -> tuple[bytes, bytes]:
-    """plain encrypted for the key: the envelope, which holds the random key,
-    its IV and plain's SHA-256 encrypted with RSA-OAEP, and the content."""
-    secret, iv = os.urandom(32), os.urandom(16)
-    content = openssl("enc", "-aes-256-cbc", "-K", secret.hex(), "-iv", iv.hex(), data=plain)
+    """plain encrypted for the key: the envelope, which holds the random bits
+    the content's key comes from and plain's SHA-256, encrypted with
+    RSA-OAEP, and the content."""
+    password = secrets.token_hex(PASSWORD // 2)
+    content = openssl("enc", "-e", *AES, data=plain, password=password)
     path = work / "public.der"
     path.write_bytes(public_der)
     envelope = openssl("pkeyutl", "-encrypt", "-pubin", "-keyform", "DER", "-inkey", str(path), *OAEP,
-                       data=secret + iv + hashlib.sha256(plain).digest())
+                       data=password.encode() + hashlib.sha256(plain).digest())
     return envelope, content
 
 
@@ -221,21 +247,25 @@ def export(cloudflare: Cloudflare, key: str, days: str, out: Path, today: dt.dat
 # MARK: Opening it
 
 
-def read_files(ref: str | None, source: Path | None) -> dict[str, bytes]:
-    """The export's files, from a commit git has (the branch, once fetched)
-    or from a folder."""
+def read_files(source: Path) -> dict[str, bytes]:
+    """The export's files, from the run's artifact as GitHub gives it, a zip
+    that holds them and nothing else, read without unpacking it; or from a
+    folder."""
+    if source.is_file():
+        try:
+            with zipfile.ZipFile(source) as artifact:
+                names = sorted(artifact.namelist())
+                if names != sorted(FILES):
+                    raise Refused(f"{source} holds {', '.join(names) or 'nothing'}, not the export's {', '.join(FILES)}")
+                return {name: artifact.read(name) for name in FILES}
+        except zipfile.BadZipFile as error:
+            raise Refused(f"{source} is not the artifact of a run, a zip") from error
     files = {}
     for name in FILES:
-        if ref is not None:
-            done = subprocess.run(["git", "show", f"{ref}:{name}"], capture_output=True, timeout=120)
-            if done.returncode != 0:
-                raise Refused(f"git has no {name} at {ref}: fetch the branch telemetry-export first")
-            files[name] = done.stdout
-        else:
-            path = source / name
-            if not path.is_file():
-                raise Refused(f"{source} has no {name}")
-            files[name] = path.read_bytes()
+        path = source / name
+        if not path.is_file():
+            raise Refused(f"{source} has no {name}")
+        files[name] = path.read_bytes()
     return files
 
 
@@ -252,10 +282,10 @@ def unseal(files: dict[str, bytes], private: Path) -> bytes:
     if manifest.get("key") != mine:
         raise Refused(f"this export was made for the key {manifest.get('key')}, not {mine}: run the workflow with yours")
     opened = openssl("pkeyutl", "-decrypt", "-inkey", str(private), *OAEP, data=files[ENVELOPE])
-    if len(opened) != 80:
+    password, digest = opened[:PASSWORD], opened[PASSWORD:]
+    if len(opened) != PASSWORD + 32 or not re.fullmatch(rb"[0-9a-f]+", password):
         raise Refused("the export's envelope is damaged")
-    secret, iv, digest = opened[:32], opened[32:48], opened[48:]
-    plain = openssl("enc", "-d", "-aes-256-cbc", "-K", secret.hex(), "-iv", iv.hex(), data=files[CONTENT])
+    plain = openssl("enc", "-d", *AES, data=files[CONTENT], password=password.decode())
     if hashlib.sha256(plain).digest() != digest:
         raise Refused("the export is damaged: its content is not what was encrypted")
     return gzip.decompress(plain)
@@ -276,9 +306,8 @@ def main(argv: list[str] | None = None) -> int:
     made.add_argument("--today", type=dt.date.fromisoformat, default=dt.datetime.now(dt.timezone.utc).date())
     opened = commands.add_parser("open", help="decrypt an export into a SQLite file")
     opened.add_argument("--key", type=Path, required=True, help="the private key, export-key.pem")
-    where = opened.add_mutually_exclusive_group(required=True)
-    where.add_argument("--ref", help="the commit of the branch telemetry-export, such as FETCH_HEAD")
-    where.add_argument("--from", dest="source", type=Path, help="a folder that holds the export's files")
+    opened.add_argument("--from", dest="source", type=Path, required=True,
+                        help="the run's artifact telemetry-export, a zip, or a folder that holds the export's files")
     opened.add_argument("--out", type=Path, required=True, help="the SQLite file to write")
     args = parser.parse_args(argv)
 
@@ -295,7 +324,7 @@ def main(argv: list[str] | None = None) -> int:
             # Nothing of what the database holds goes to the job's log.
             print(f"The export is encrypted for the key {manifest['key']}.")
             return 0
-        sqlite = unseal(read_files(args.ref, args.source), args.key)
+        sqlite = unseal(read_files(args.source), args.key)
         args.out.parent.mkdir(parents=True, exist_ok=True)
         mask = os.umask(0o077)
         try:

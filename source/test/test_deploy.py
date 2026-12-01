@@ -1,19 +1,20 @@
 """Checks source/deploy.sh against a stand-in for Cloudflare's API and for
 the source's address.
 
-- without the domain's token, the deploy does nothing;
+- without the Workers' token, the deploy does nothing, even with the
+  domain's, which may change the zone's records alone (decision 206);
 - it reads the zone, and deploys in the zone's account: worker.js as it is,
   as the Worker cartouche-source's module, with no binding and no logs kept,
   without its workers.dev address;
 - it attaches source.cartouche.cloud to the Worker, with the zone, once:
   a deploy again leaves the domain as it is; a domain another Worker has
   stops it;
-- it removes the copy the first deploy left in the telemetry's account,
-  with the telemetry's token, and says when there is none;
-- while the domain's token may not deploy Workers, it warns with what to add
+- it takes no other token, nor another account, even when its environment
+  has one: the owner's own account's is no longer the deploy's;
+- while the Workers' token may not deploy Workers, it warns with what to add
   to it, and does not fail; any other refusal fails it with Cloudflare's
   errors;
-- the tokens go to Cloudflare in headers, and are never printed;
+- the token goes to Cloudflare in a header, and is never printed;
 - it says whether the address gives the source, and warns when it does not.
 
 Run from the repository root: python3 -m unittest discover -s source/test -v
@@ -36,13 +37,13 @@ HERE = Path(__file__).resolve().parent
 DEPLOY = HERE.parent / "deploy.sh"
 WORKER = HERE.parent / "worker.js"
 SOURCE = HERE.parent.parent / "app" / "sidestore-player-source.json"
-TOKEN = "domain-token-that-must-never-be-printed"
-TELEMETRY_TOKEN = "telemetry-token-that-must-never-be-printed"
+TOKEN = "workers-token-that-must-never-be-printed"
+OTHER_TOKEN = "another-token-that-must-never-be-printed"
 ACCOUNT = "c0ffee00c0ffee00c0ffee00c0ffee00"
-TELEMETRY_ACCOUNT = "0123456789abcdef0123456789abcdef"
+OTHER_ACCOUNT = "0123456789abcdef0123456789abcdef"
 ZONE_ID = "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
 HOST = "source.cartouche.cloud"
-PERMISSIONS = "add Account › Workers Scripts › Edit and Zone › Workers Routes › Edit"
+PERMISSIONS = "Cartouche Workers › Edit: add Account › Workers Scripts › Edit and Zone › Workers Routes › Edit"
 
 
 def ok(result=None):
@@ -61,7 +62,6 @@ class StandIn:
         self.may_deploy = True
         self.refuse_upload = False
         self.domains: list[dict] = []
-        self.telemetry_copy = True
         self.source: tuple[int, bytes] = (200, SOURCE.read_bytes())
 
     def answer(self, method, url, headers, body):
@@ -75,13 +75,6 @@ class StandIn:
 
     def api(self, method, path, query, authorization, body):
         path = path.removeprefix("/client/v4")
-        if authorization == f"Bearer {TELEMETRY_TOKEN}":
-            if method == "DELETE" and path == f"/accounts/{TELEMETRY_ACCOUNT}/workers/scripts/cartouche-source":
-                if not self.telemetry_copy:
-                    return refused(404, 10007, "workers.api.error.script_not_found")
-                self.telemetry_copy = False
-                return ok(None)
-            return refused(403, 10000, "Authentication error")
         if authorization != f"Bearer {TOKEN}":
             return refused(403, 10000, "Authentication error")
         if method == "GET" and path == "/zones":
@@ -155,21 +148,21 @@ class DeployTest(unittest.TestCase):
 
     def deploy(self, **values) -> subprocess.CompletedProcess:
         env = {key: value for key, value in os.environ.items() if not key.startswith(("CLOUDFLARE_", "GITHUB_"))}
-        env.update(CLOUDFLARE_DOMAIN_TOKEN=TOKEN, CLOUDFLARE_API_TOKEN=TELEMETRY_TOKEN, CLOUDFLARE_ACCOUNT_ID=TELEMETRY_ACCOUNT,
+        env.update(CLOUDFLARE_WORKERS_TOKEN=TOKEN,
                    CLOUDFLARE_API=f"{self.base}/client/v4", CARTOUCHE_SOURCE_ADDRESS=f"{self.base}/source/",
                    CARTOUCHE_SOURCE_TRIES="1", GITHUB_STEP_SUMMARY=str(self.summary))
         env.update(values)
         env = {key: value for key, value in env.items() if value is not None}
         result = subprocess.run([str(DEPLOY)], env=env, capture_output=True, text=True, timeout=60)
-        for token in (TOKEN, TELEMETRY_TOKEN):
+        for token in (TOKEN, OTHER_TOKEN):
             self.assertNotIn(token, result.stdout + result.stderr)
         return result
 
     def asked(self):
         return [(method, url.removeprefix("/client/v4")) for method, url, _, _ in self.standin.calls]
 
-    def test_without_the_domains_token_it_does_nothing(self):
-        result = self.deploy(CLOUDFLARE_DOMAIN_TOKEN=None)
+    def test_without_the_workers_token_it_does_nothing_even_with_the_domains(self):
+        result = self.deploy(CLOUDFLARE_WORKERS_TOKEN=None, CLOUDFLARE_DOMAIN_TOKEN=OTHER_TOKEN)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("is not deployed", result.stdout)
         self.assertEqual(self.standin.calls, [])
@@ -184,7 +177,6 @@ class DeployTest(unittest.TestCase):
             ("POST", scripts + "/subdomain"),
             ("GET", f"/accounts/{ACCOUNT}/workers/domains?hostname={HOST}"),
             ("PUT", f"/accounts/{ACCOUNT}/workers/domains"),
-            ("DELETE", f"/accounts/{TELEMETRY_ACCOUNT}/workers/scripts/cartouche-source"),
         ])
         _, _, headers, body = self.standin.calls[1]
         uploaded = parts(headers, body)
@@ -196,22 +188,25 @@ class DeployTest(unittest.TestCase):
         self.assertRegex(metadata["compatibility_date"], r"^\d{4}-\d{2}-\d{2}$")
         self.assertEqual(json.loads(self.standin.calls[2][3]), {"enabled": False, "previews_enabled": False})
         self.assertEqual(json.loads(self.standin.calls[4][3]), {"hostname": HOST, "service": "cartouche-source", "zone_id": ZONE_ID})
-        self.assertIn("Removed the copy of cartouche-source from the telemetry's account", result.stdout)
-        self.assertFalse(self.standin.telemetry_copy)
 
-    def test_a_deploy_again_keeps_the_domain_and_finds_no_copy_to_remove(self):
+    def test_a_deploy_again_keeps_the_domain(self):
         self.deploy()
         self.standin.calls.clear()
         result = self.deploy()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn(("PUT", f"/accounts/{ACCOUNT}/workers/domains"), self.asked())
         self.assertIn(f"{HOST} is the Worker's domain", result.stdout)
-        self.assertIn("The telemetry's account has no copy of cartouche-source", result.stdout)
         self.assertEqual(len(self.standin.domains), 1)
 
-    def test_without_the_telemetrys_secrets_it_removes_nothing(self):
-        result = self.deploy(CLOUDFLARE_API_TOKEN=None, CLOUDFLARE_ACCOUNT_ID=None)
+    def test_it_takes_no_other_token_nor_another_account(self):
+        # The secrets the owner's own account was reached with, still in its
+        # environment: the deploy asks with the Workers' token alone, in the
+        # zone's account alone.
+        result = self.deploy(CLOUDFLARE_API_TOKEN=OTHER_TOKEN, CLOUDFLARE_ACCOUNT_ID=OTHER_ACCOUNT,
+                             CLOUDFLARE_DOMAIN_TOKEN=OTHER_TOKEN)
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual({headers.get("Authorization") for _, _, headers, _ in self.standin.calls}, {f"Bearer {TOKEN}"})
+        self.assertEqual([url for _, url in self.asked() if OTHER_ACCOUNT in url], [])
         self.assertNotIn("DELETE", [method for method, _ in self.asked()])
 
     def test_a_domain_another_worker_has_stops_it(self):
@@ -224,7 +219,7 @@ class DeployTest(unittest.TestCase):
         self.standin.may_deploy = False
         result = self.deploy()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("::warning::The token Cartouche domain may not deploy the source's Worker yet", result.stdout)
+        self.assertIn("::warning::The token Cartouche Workers may not deploy the source's Worker yet", result.stdout)
         self.assertIn(PERMISSIONS, result.stdout)
         self.assertIn(PERMISSIONS, self.summary.read_text())
         self.assertEqual([method for method, _ in self.asked()], ["GET", "PUT"])

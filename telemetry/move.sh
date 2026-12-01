@@ -9,10 +9,13 @@
 #     telemetry/move.sh clean   # once the move is checked
 #
 # The former account is CLOUDFLARE_ACCOUNT_ID, reached with
-# CLOUDFLARE_API_TOKEN, the token the telemetry was deployed with until
-# then; the new one is the zone's, reached with CLOUDFLARE_DOMAIN_TOKEN, as
-# deploy.sh does. They are secrets of the repository's environment
-# cloudflare, which .github/workflows/telemetry-move.yml runs from.
+# CLOUDFLARE_API_TOKEN, a token of that account; the new one is the zone's,
+# reached with CLOUDFLARE_WORKERS_TOKEN, as deploy.sh does. They are secrets
+# of the repository's environment cloudflare, which
+# .github/workflows/telemetry-move.yml runs from. The move is done
+# (2026-11-24): the environment keeps no token of the former account, and the
+# owner adds one, with Account › Workers Scripts › Edit and Account › D1 ›
+# Read, for the run that changes the relay, then removes it (decision 206).
 #
 # move:
 # 1. the former Worker cartouche-telemetry becomes the relay
@@ -66,7 +69,7 @@ case "$STEP" in
     echo "usage: telemetry/move.sh move|relay|clean" >&2
     exit 2 ;;
 esac
-for secret in CLOUDFLARE_DOMAIN_TOKEN CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+for secret in CLOUDFLARE_WORKERS_TOKEN CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
   if [ -z "${!secret:-}" ]; then
     echo "No $secret: the move needs the new account's token, and the former account's token and ID." >&2
     exit 1
@@ -78,7 +81,7 @@ ROOT="${CLOUDFLARE_API:-https://api.cloudflare.com/client/v4}"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 # The tokens go to curl in files, never on a command line.
-printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_DOMAIN_TOKEN" >"$WORK/new"
+printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_WORKERS_TOKEN" >"$WORK/new"
 printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_API_TOKEN" >"$WORK/former"
 
 # ask WHO METHOD PATH [CURL ARGUMENTS...]: Cloudflare's whole answer to the
@@ -113,7 +116,7 @@ say() {
 call new GET "/zones?name=$ZONE"
 account="$(jq -r '(.[0].account.id // empty)' "$WORK/result.json")"
 if [ -z "$account" ]; then
-  echo "The token CLOUDFLARE_DOMAIN_TOKEN does not see the zone $ZONE." >&2
+  echo "The token CLOUDFLARE_WORKERS_TOKEN does not see the zone $ZONE." >&2
   exit 1
 fi
 if [ "$account" = "$CLOUDFLARE_ACCOUNT_ID" ]; then

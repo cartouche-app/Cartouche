@@ -160,11 +160,12 @@ LIVECONTAINER_RULES = (
         scheme_pattern("livecontainer", numbered=True),
         lambda i: i.url_scheme,
         expect=(
-            "LaunchAppExtension/LaunchAppExtension.swift",
+            "LaunchAppExtension/LaunchAppIntent.swift",
             "LiveContainer/Info.plist",
             "LiveContainer/LCSharedUtils.m",
             "LiveContainerSwiftUI/Models/LCAppInfo.m",
             "LiveContainerSwiftUI/Utilities/Shared.swift",
+            "LiveContainerSwiftUI/Views/AppList/LCAppBanner/LCAppBannerViewController.swift",
             "LiveContainerSwiftUI/Views/Settings/LCMultiLCManagementView.swift",
             "LiveContainerSwiftUI/Views/Settings/LCSettingsView.swift",
             "ShareExtension/ShareExtensionViewModel.swift",
@@ -177,7 +178,7 @@ LIVECONTAINER_RULES = (
         scheme_pattern("sidestore"),
         lambda i: i.store_url_scheme,
         expect=(
-            "LaunchAppExtension/LaunchAppExtension.swift",
+            "LaunchAppExtension/LaunchAppIntent.swift",
             "LiveContainer/Info.plist",
             "LiveContainerSwiftUI/Utilities/LCUtils.m",
             "LiveContainerSwiftUI/Utilities/LCUtilsExtensions.swift",

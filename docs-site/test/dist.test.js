@@ -150,6 +150,18 @@ test('nothing is loaded from another site', () => {
   }
 });
 
+test('every page and file keeps to its own site, and to HTTPS', () => {
+  // public/_headers, as Astro copies it into dist/ and Cloudflare reads it.
+  const rules = readFileSync(join(dist, '_headers'), 'utf8').split('\n').filter((line) => line.trim() && !line.startsWith('#'));
+  assert.equal(rules[0], '/*');
+  const sent = Object.fromEntries(rules.slice(1).map((line) => line.trim().split(/:\s*(.*)/s).slice(0, 2)));
+  assert.match(sent['Content-Security-Policy'] ?? '', /^default-src 'self';/);
+  assert.match(sent['Content-Security-Policy'], /frame-ancestors 'none'/);
+  const hsts = /^max-age=(\d+)$/.exec(sent['Strict-Transport-Security'] ?? '');
+  assert.ok(hsts && Number(hsts[1]) >= 31536000, `Strict-Transport-Security: ${sent['Strict-Transport-Security']}`);
+  assert.equal(sent['X-Content-Type-Options'], 'nosniff');
+});
+
 test('no link to a game, a key or a file that carries one', () => {
   for (const page of pages) {
     for (const href of links(page.html)) {

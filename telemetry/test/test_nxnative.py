@@ -398,7 +398,7 @@ class NxnativePageTest(unittest.TestCase):
         self.run_page()
         page = self.page()
         by_signal, exact = tables(page, "Crashes")
-        self.assertEqual(by_signal, [{"Game": MKW_NAME, "Signal": "SIGSEGV", "Cause": "–", "Installs": "4", "Sessions": "4",
+        self.assertEqual(by_signal, [{"Game": MKW_NAME, "Signal or exit": "SIGSEGV", "Cause": "–", "Installs": "4", "Sessions": "4",
                                       "Models": "`iPhone19,4` (+1)", "nxnative": "`aaaaaaaaaaaa`",
                                       "Minutes in": "35.2"}])
         self.assertEqual(exact, [{"Game": MKW_NAME, "Version": "1.0.0", "nxnative": "`aaaaaaaaaaaa`",
@@ -419,13 +419,31 @@ class NxnativePageTest(unittest.TestCase):
         self.run_page()
         page = self.page()
         by_signal, exact = tables(page, "Crashes")
-        self.assertEqual([(r["Signal"], r["Cause"], r["Installs"]) for r in by_signal],
+        self.assertEqual([(r["Signal or exit"], r["Cause"], r["Installs"]) for r in by_signal],
                          [("SIGABRT", "–", "4"), ("SIGABRT", "GPU access revoked", "3")])
         self.assertEqual([(r["Signal"], r["Cause"], r["pc"], r["Installs"]) for r in exact],
                          [("SIGABRT", "–", "`__pthread_kill+0x8`", "4"),
                           ("SIGABRT", "GPU access revoked", "`__pthread_kill+0x8`", "3")])
         line = rows(page, "By game")[0]
         self.assertEqual((line["Crashed"], line["GPU lost"]), ("7", "3"))
+
+    def test_a_stop_nxnative_told_shows_its_exit_code_in_place_of_a_signal(self):
+        for phone in self.phones[:3]:
+            self.session(phone, nxnative="aaaaaaaaaaaa", end={"kind": "crash", "exitCode": 86, "told": True})
+        for phone in self.phones[3:6]:
+            self.session(phone, nxnative="aaaaaaaaaaaa", end={"kind": "crash", "exitCode": 42, "told": True})
+        # An exit code two installs share is not shown.
+        for phone in self.phones[6:8]:
+            self.session(phone, nxnative="aaaaaaaaaaaa", end={"kind": "crash", "exitCode": 3, "told": True})
+        self.run_page()
+        page = self.page()
+        # No place to show: no second table.
+        [by_signal] = tables(page, "Crashes")
+        self.assertEqual(sorted((r["Signal or exit"], r["Cause"], r["Installs"]) for r in by_signal),
+                         [("exit 42, svcBreak", "–", "3"), ("exit 86, memory watchdog", "–", "3")])
+        self.assertNotIn("exit 3", page)
+        self.assertEqual(rows(page, "By game")[0]["Crashed"], "8")
+        self.assertIn("`DM_EVENTS`", page)
 
     def test_no_installs_sessions_or_reports_number_is_written(self):
         for phone in self.phones[:3]:

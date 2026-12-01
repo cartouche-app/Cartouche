@@ -59,6 +59,7 @@
         "shared": 0
       },
       "changes": [],
+      "check": null,
       "detail": "Its sources are not in the sources folder: its IPA is shown, and built again once they are back.",
       "due": false,
       "followed": true,
@@ -119,6 +120,7 @@
         "shared": 0
       },
       "changes": [],
+      "check": null,
       "detail": "Up to date (nxnative 04354859e955)",
       "due": false,
       "followed": true,
@@ -197,6 +199,7 @@
         "shared": 0
       },
       "changes": [],
+      "check": null,
       "detail": "Up to date (nxnative 04354859e955)",
       "due": false,
       "followed": true,
@@ -253,6 +256,7 @@
   ],
   "issues": [],
   "language": "en",
+  "nup_checks": 0,
   "notes": [],
   "problems": [],
   "room": {

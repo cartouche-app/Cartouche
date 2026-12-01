@@ -1,6 +1,6 @@
 # Architecture
 
-Cartouche puts everything a player needs on the iPhone or iPad into one app, and its console into Cartouche Builder's window on the Mac. This page describes its parts, how it gets installed and stays signed, how games get the memory they need, how they are installed, how the Mac takes part, and how Cartouche updates itself. Choices and their reasons are in [decisions.md](decisions.md); milestones in [roadmap.md](roadmap.md).
+Cartouche puts everything a player needs on the iPhone or iPad into one app, and its console into Cartouche Builder's window on the Mac. This page describes its parts, how it gets installed and stays signed, how games get the memory they need, how they are installed, how the Mac takes part, and how Cartouche updates itself. Choices and their reasons are in [decisions.md](decisions.md); milestones in [roadmap.md](roadmap.md); what the project does if nxnative or Apple stops Cartouche, in [contingency.md](contingency.md).
 
 ## Parts
 

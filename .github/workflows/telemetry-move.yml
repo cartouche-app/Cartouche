@@ -7,9 +7,12 @@ name: Telemetry move
 # the former database into the new one until both hold the same rows, and
 # opens the relay there; `relay` deploys the relay again; `clean` deletes
 # the former database and dashboard once the move is checked. It reads the
-# new account with the secret CLOUDFLARE_DOMAIN_TOKEN, and the former with
+# new account with the secret CLOUDFLARE_WORKERS_TOKEN, and the former with
 # CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID, of the environment
-# cloudflare. Only those who can write to the repository can run it.
+# cloudflare. The move is done (2026-11-24) and the environment keeps no
+# token of the former account: the owner adds one for the run that changes
+# the relay, and removes it after (decision 206). Only those who can write
+# to the repository can run it.
 
 on:
   workflow_dispatch:
@@ -42,7 +45,7 @@ jobs:
           persist-credentials: false
       - name: Move
         env:
-          CLOUDFLARE_DOMAIN_TOKEN: ${{ secrets.CLOUDFLARE_DOMAIN_TOKEN }}
+          CLOUDFLARE_WORKERS_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_TOKEN }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           STEP: ${{ inputs.step }}

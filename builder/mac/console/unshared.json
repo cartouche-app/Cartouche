@@ -47,6 +47,11 @@
       "kind": "iphone",
       "why": "An iPad's words for the device Cartouche runs on, which CartoucheText.s applies under #if canImport(UIKit): the Mac's own come from Console.xcstrings."
     },
+    "CartoucheGameActionTypes.swift": {
+      "kind": "mac",
+      "why": "The errors and types of LiveContainer's steps (CartoucheGameActions.swift): the Mac starts the game's app through the app (MacGames), as the console's stand-in asks it.",
+      "mac": "CartoucheConsole/Mac/ConsoleStandIns.swift"
+    },
     "CartoucheGameActions.swift": {
       "kind": "mac",
       "why": "LiveContainer's steps (install, start, uninstall a game): the Mac starts the game's app through the app (MacGames), as the console's stand-in asks it.",
@@ -71,6 +76,11 @@
     "CartoucheGameSigning.swift": {
       "kind": "iphone",
       "why": "Which files zsign signs for a game on the iPhone, and why a game did not sign or start there, in LiveContainer's and LiveProcess's words: a Mac game is signed by nxnative's build and started by the Builder, which says itself why one did not start."
+    },
+    "CartoucheGameStart.swift": {
+      "kind": "mac",
+      "why": "What LiveContainer's start of a game puts in its data folder first (CartoucheGameActions.swift): the Mac starts the game's app through the app (MacGames), which writes the same lines in the game's folder before it.",
+      "mac": "CartoucheConsole/Mac/ConsoleStandIns.swift"
     },
     "CartoucheGamesView.swift": {
       "kind": "mac",
@@ -143,6 +153,11 @@
     "CartoucheReleaseNotes.swift": {
       "kind": "iphone",
       "why": "The notes of each version of Cartouche on the iPhone (app/releases), which the iPhone's app carries, and when What's new shows them after its update: the Mac's app updates itself from its own releases."
+    },
+    "CartoucheReleaseSignature.swift": {
+      "kind": "mac",
+      "why": "The signatures of the project's releases by its key (docs/update-signing.md): the Mac's app checks its own updates' with the same file, through CartoucheCore, not the console.",
+      "mac": "BuilderKit/Updater.swift"
     },
     "CartoucheRenewal.swift": {
       "kind": "mac",

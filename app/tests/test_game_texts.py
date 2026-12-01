@@ -32,7 +32,8 @@ START = GUEST / "CartoucheGameTexts.m"
 ENVIRONMENT = GUEST / "CartoucheGameTextsEnvironment.m"
 HEADER = GUEST / "CartoucheGameTextsEnvironment.h"
 TEXTS = ROOT / "launcher" / "Sources" / "CartoucheGameTexts.swift"
-ACTIONS = ROOT / "launcher" / "Sources" / "CartoucheGameActions.swift"
+# What Play puts in the game's data folder before it starts (CartoucheGameActions.prepareStart).
+ACTIONS = ROOT / "launcher" / "Sources" / "CartoucheGameStart.swift"
 CATALOG = ROOT / "launcher" / "Sources" / "Cartouche.xcstrings"
 MAC_PLAY = ROOT / "builder" / "mac" / "Sources" / "BuilderKit" / "MacPlay.swift"
 HARNESS = ROOT / "launcher" / "Harness"
@@ -81,7 +82,7 @@ class GameTextsTest(unittest.TestCase):
         # Play writes it for nxnative's games, behind the console and in
         # Cartouche's place alike, in the language Cartouche speaks.
         actions = read(ACTIONS)
-        prepare = re.search(r"private static func prepareStart\(.*?\n    \}\n", actions, re.S).group(0)
+        prepare = re.search(r"static func prepareStart\(.*?\n    \}\n", actions, re.S).group(0)
         self.assertIn("giveTexts(of: app, container: container)", prepare)
         self.assertIn("CartoucheGameTexts.language(of: CartoucheText.bundle.preferredLocalizations.first)", actions)
         self.assertIn("CartoucheGameTexts.write(game: app.displayName, language: language, home: container.containerURL)", actions)
@@ -125,8 +126,10 @@ class GameTextsTest(unittest.TestCase):
         self.assertIn('#import "../../Guest/CartoucheGameTextsEnvironment.h"', read(HARNESS / "Sources" / "Harness-Bridging-Header.h"))
         self.assertIn("func testPlayGivesTheGameNxnativesTextsInCartouchesLanguage()", read(HARNESS / "Tests" / "PlayTests.swift"))
         workflow = read(WORKFLOW)
-        self.assertEqual(workflow.count('"launcher/Guest/CartoucheGameTextsEnvironment.*"'), 2, "on main and on pull requests")
-        self.assertIn("'launcher/Guest/CartoucheGameTextsEnvironment.*'", workflow, "in what a pull request's run is remembered by")
+        self.assertEqual(workflow.count('"launcher/Guest/CartoucheGameTextsEnvironment.*"'), 1, "on main")
+        # On every pull request, the first job says whether it changes it,
+        # and remembers a run by it.
+        self.assertIn("'launcher/Guest/CartoucheGameTextsEnvironment.*'", workflow, "on pull requests, and in what a run is remembered by")
 
     def test_the_mac_reads_the_same_table(self):
         mac = read(MAC_PLAY)

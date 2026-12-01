@@ -12,7 +12,7 @@ Cartouche is built from these projects. Each keeps its own licence; their licenc
 | [minimuxer](https://github.com/SideStore/minimuxer) (inside SideStore) | SideStore's link to the device's services | AGPL-3.0 |
 | [litehook](https://github.com/LiveContainer/litehook) (inside LiveContainer) | Function hooking | MIT |
 | [fishhook](https://github.com/LiveContainer/fishhook) (inside LiveContainer) | Symbol rebinding | BSD-3-Clause |
-| [OpenSSL](https://www.openssl.org), packaged by [krzyzanowskim/OpenSSL](https://github.com/krzyzanowskim/OpenSSL) (inside LiveContainer) | Cryptography for on-device signing | Apache-2.0 |
+| [OpenSSL](https://www.openssl.org), packaged by [krzyzanowskim/OpenSSL](https://github.com/krzyzanowskim/OpenSSL) (the xcframework of its release that LiveContainer's build downloads) | Cryptography for on-device signing | Apache-2.0 |
 | ZSign (inside LiveContainer's tree) | On-device code signing | see LiveContainer |
 | [SMBClient](https://github.com/kishikawakatsumi/SMBClient) (`app/SMBClient`, pinned at `66eafaa`) | Reads and writes the player's shared folders (SMB 2 and 3) for their games and saves | MIT |
 | [swift-nio-ssh](https://github.com/apple/swift-nio-ssh) 0.15.1, by Apple (linked by `app/patches/livecontainer/0007`) | Speaks SSH to the player's SFTP servers for their games and saves | Apache-2.0 |

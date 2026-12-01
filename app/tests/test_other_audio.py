@@ -29,7 +29,8 @@ START = GUEST / "CartoucheOtherAudio.m"
 SESSION = GUEST / "CartoucheOtherAudioSession.m"
 HEADER = GUEST / "CartoucheOtherAudioSession.h"
 LAUNCHER = ROOT / "launcher" / "Sources" / "CartoucheOtherAudio.swift"
-ACTIONS = ROOT / "launcher" / "Sources" / "CartoucheGameActions.swift"
+# What Play puts in the game's data folder before it starts (CartoucheGameActions.prepareStart).
+ACTIONS = ROOT / "launcher" / "Sources" / "CartoucheGameStart.swift"
 SYSTEM = ROOT / "launcher" / "Sources" / "CartoucheSystemView.swift"
 TELEMETRY = ROOT / "launcher" / "Sources" / "CartoucheTelemetry.swift"
 HARNESS = ROOT / "launcher" / "Harness"
@@ -59,7 +60,7 @@ class OtherAudioTest(unittest.TestCase):
                          re.search(r'static let key = "([^"]+)"', launcher).group(1))
         # Play writes it for nxnative's games, behind the console and in
         # Cartouche's place alike, from the player's choice.
-        prepare = re.search(r"private static func prepareStart\(.*?\n    \}\n", read(ACTIONS), re.S).group(0)
+        prepare = re.search(r"static func prepareStart\(.*?\n    \}\n", read(ACTIONS), re.S).group(0)
         self.assertIn("keepOtherAudio(of: app, container: container)", prepare)
         self.assertIn("CartoucheOtherAudio.write(keeping: keeps, home: container.containerURL)", read(ACTIONS))
 
@@ -111,8 +112,10 @@ class OtherAudioTest(unittest.TestCase):
         self.assertIn('#import "../../Guest/CartoucheOtherAudioSession.h"', read(HARNESS / "Sources" / "Harness-Bridging-Header.h"))
         self.assertTrue((HARNESS / "Tests" / "OtherAudioTests.swift").exists())
         workflow = read(WORKFLOW)
-        self.assertEqual(workflow.count('"launcher/Guest/CartoucheOtherAudioSession.*"'), 2, "on main and on pull requests")
-        self.assertIn("'launcher/Guest/CartoucheOtherAudioSession.*'", workflow, "in what a pull request's run is remembered by")
+        self.assertEqual(workflow.count('"launcher/Guest/CartoucheOtherAudioSession.*"'), 1, "on main")
+        # On every pull request, the first job says whether it changes it,
+        # and remembers a run by it.
+        self.assertIn("'launcher/Guest/CartoucheOtherAudioSession.*'", workflow, "on pull requests, and in what a run is remembered by")
 
     def test_off_until_the_player_turns_it_on(self):
         launcher = read(LAUNCHER)

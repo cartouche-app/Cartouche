@@ -60,6 +60,11 @@ struct CartoucheGameSheetView: View {
     /// Whether the sheet opens on the game's management, near its bottom,
     /// rather than on its top: for the gallery's screens of it.
     var opensOnManagement = false
+    /// The room the sheet leaves above the game's cover, under its list's
+    /// first row: on the Mac, the window's toolbar, which the sheet goes
+    /// under; its list, given that room as its safe area, took it once or
+    /// twice at random (Mac/ConsoleView.swift). None on the iPhone.
+    var topRoom: CGFloat = 0
     @ObservedObject private var actions = CartoucheGameActions.shared
     @ObservedObject private var keeping = CartoucheGameKeeping.shared
     @ObservedObject private var reach = CartoucheStorageReach.shared
@@ -95,7 +100,8 @@ struct CartoucheGameSheetView: View {
          onEditInfo: @escaping () -> Void = {},
          onShortcuts: @escaping (LCAppModel) -> Void = { _ in },
          onGuide: (() -> Void)? = nil,
-         opensOnManagement: Bool = false) {
+         opensOnManagement: Bool = false,
+         topRoom: CGFloat = 0) {
         self.entry = entry
         self.memory = memory
         self.onPlay = onPlay
@@ -109,6 +115,7 @@ struct CartoucheGameSheetView: View {
         self.onShortcuts = onShortcuts
         self.onGuide = onGuide
         self.opensOnManagement = opensOnManagement
+        self.topRoom = topRoom
     }
 
     /// The memory the game has here, where Play starts it: behind the
@@ -191,6 +198,7 @@ struct CartoucheGameSheetView: View {
             List {
                 Section {
                     header
+                        .padding(.top, topRoom)
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
                         .id(Self.top)

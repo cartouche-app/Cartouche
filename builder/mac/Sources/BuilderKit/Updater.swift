@@ -8,6 +8,9 @@
 //  hours, a page at a time until one has the builder's: Cartouche's own
 //  releases and its Installer's come between. A higher version than its
 //  own is downloaded and checked against the SHA-256 published beside it,
+//  whose signature by the project's key, published beside it too, the app
+//  checks first (docs/update-signing.md, CartoucheReleaseSignature), with
+//  the key and the rule it was built with (app/update-signing.env, bundle.sh);
 //  then put in place of the app when the app quits, at once when the
 //  player asks, or when nothing runs and no window is open (the app then
 //  opens again, in the menu bar only). The new app is checked before it
@@ -26,6 +29,7 @@
 //  does, and the Builder workflow does it with the disk image it made.
 //
 
+import CartoucheCore
 import CryptoKit
 import Foundation
 
@@ -39,8 +43,13 @@ public struct BuilderRelease: Codable, Equatable, Sendable {
     public var image: URL
     public var checksum: URL
     public var size: UInt64
+    /// The signature of the disk image's name and SHA-256 by the project's
+    /// key, <image>.sig, which the Builder workflow publishes from the first
+    /// release it signed.
+    public var signature: URL?
 
-    public init(version: String, tag: String, notes: String, page: URL, image: URL, checksum: URL, size: UInt64) {
+    public init(version: String, tag: String, notes: String, page: URL, image: URL, checksum: URL, size: UInt64,
+                signature: URL? = nil) {
         self.version = version
         self.tag = tag
         self.notes = notes
@@ -48,6 +57,7 @@ public struct BuilderRelease: Codable, Equatable, Sendable {
         self.image = image
         self.checksum = checksum
         self.size = size
+        self.signature = signature
     }
 }
 
@@ -204,7 +214,8 @@ public enum BuilderReleases {
             guard let image = asset(imageName(version)), let checksum = asset(imageName(version) + ".sha256"),
                   let page = URL(string: release.html_url) else { continue }
             let found = BuilderRelease(version: version, tag: release.tag_name, notes: release.body ?? "", page: page,
-                                       image: image.url, checksum: checksum.url, size: image.size)
+                                       image: image.url, checksum: checksum.url, size: image.size,
+                                       signature: asset(imageName(version) + ".sig")?.url)
             if best.map({ BuilderVersion.isHigher(version, than: $0.version) }) ?? true {
                 best = found
             }
@@ -228,6 +239,22 @@ public struct UpdateError: LocalizedError {
     public let message: String
     public init(_ message: String) { self.message = message }
     public var errorDescription: String? { message }
+}
+
+/// A disk image whose signature was refused, before it was downloaded: the
+/// refusal is the error's code in the telemetry (missing 0, wrong 1,
+/// malformed 2, noKey 3).
+public struct UpdateSignatureError: LocalizedError, CustomNSError {
+    public let refusal: CartoucheReleaseSignature.Refusal
+    public init(_ refusal: CartoucheReleaseSignature.Refusal) { self.refusal = refusal }
+    public static var errorDomain: String { "BuilderKit.UpdateSignature" }
+    public var errorCode: Int { CartoucheReleaseSignature.Refusal.allCases.firstIndex(of: refusal) ?? 0 }
+    public var errorDescription: String? {
+        tr("This update does not carry the signature of Cartouche’s project: it was not downloaded.",
+           "Cette mise à jour ne porte pas la signature du projet Cartouche : elle n’a pas été téléchargée.",
+           "Esta actualización no lleva la firma del proyecto Cartouche: no se ha descargado.",
+           "Dieses Update trägt nicht die Signatur des Cartouche-Projekts: Es wurde nicht geladen.")
+    }
 }
 
 @MainActor
@@ -282,15 +309,22 @@ public final class Updater: ObservableObject {
     private let folder: URL
     /// How it reaches GitHub: the system's session, or the tests' own.
     private let session: URLSession
+    /// The public half of the project's key, and what to do with a release
+    /// without a signature: this app's (forThisApp), or the tests' own.
+    private let updateKey: String?
+    private let updateRule: CartoucheReleaseSignature.Rule
     private var loop: Task<Void, Never>?
 
-    public init(app: URL, version: String, identifier: String, folder: URL, enabled: Bool, session: URLSession = .shared) {
+    public init(app: URL, version: String, identifier: String, folder: URL, enabled: Bool, session: URLSession = .shared,
+                signing: (key: String?, rule: CartoucheReleaseSignature.Rule) = (nil, .accept)) {
         self.app = app
         current = version
         self.identifier = identifier
         self.folder = folder
         self.enabled = enabled
         self.session = session
+        updateKey = signing.key
+        updateRule = signing.rule
         automatic = UserDefaults.standard.object(forKey: Self.automaticKey) as? Bool ?? true
     }
 
@@ -301,7 +335,8 @@ public final class Updater: ObservableObject {
         let identifier = bundle.bundleIdentifier ?? ""
         return Updater(app: bundle.bundleURL, version: version, identifier: identifier,
                        folder: CoverSource.cache.appendingPathComponent("Updates", isDirectory: true),
-                       enabled: bundle.bundleURL.pathExtension == "app" && identifier == Self.identifier)
+                       enabled: bundle.bundleURL.pathExtension == "app" && identifier == Self.identifier,
+                       signing: CartoucheReleaseSignature.settings(bundle.infoDictionary))
     }
 
     public var busy: Bool {
@@ -418,7 +453,7 @@ public final class Updater: ObservableObject {
         }
         state = .downloading(release)
         do {
-            try await Self.fetch(release, to: image(release), session: session)
+            try await Self.fetch(release, to: image(release), session: session, key: updateKey, rule: updateRule)
             state = .ready(release)
             clean(keeping: release)
             await installIfIdle()
@@ -432,7 +467,8 @@ public final class Updater: ObservableObject {
         folder.appendingPathComponent(BuilderReleases.imageName(release.version))
     }
 
-    nonisolated private static func fetch(_ release: BuilderRelease, to destination: URL, session: URLSession) async throws {
+    nonisolated private static func fetch(_ release: BuilderRelease, to destination: URL, session: URLSession,
+                                          key: String?, rule: CartoucheReleaseSignature.Rule) async throws {
         guard release.size <= 800_000_000 else {
             throw UpdateError(tr("This update is too big to be right: it was not downloaded.", "Cette mise à jour est trop grosse pour être la bonne : elle n’a pas été téléchargée.", "Esta actualización es demasiado grande para ser correcta: no se ha descargado.", "Dieses Update ist zu groß, um das richtige zu sein: Es wurde nicht geladen."))
         }
@@ -441,6 +477,9 @@ public final class Updater: ObservableObject {
         guard let expected = BuilderReleases.checksum(in: String(decoding: text, as: UTF8.self)) else {
             throw UpdateError(tr("The update has no valid checksum.", "La mise à jour n’a pas de somme de contrôle valide.", "La actualización no tiene una suma de comprobación válida.", "Das Update hat keine gültige Prüfsumme."))
         }
+        // The project's signature of the disk image's name and SHA-256,
+        // before the disk image itself.
+        try await checkSignature(of: release, sha256: expected, key: key, rule: rule, session: session)
         let (temporary, response) = try await session.download(from: release.image)
         defer { try? FileManager.default.removeItem(at: temporary) }
         try answered(response)
@@ -452,6 +491,22 @@ public final class Updater: ObservableObject {
         try? manager.removeItem(at: destination)
         try manager.moveItem(at: temporary, to: destination)
         try Data((expected + "\n").utf8).write(to: destination.appendingPathExtension("sha256"), options: .atomic)
+    }
+
+    /// Throws unless RELEASE's disk image, of SHA256, may be taken: its
+    /// signature, read from GitHub, is the project's key's, KEY; or it has
+    /// none, and RULE accepts that (CartoucheReleaseSignature).
+    nonisolated static func checkSignature(of release: BuilderRelease, sha256: String, key: String?,
+                                           rule: CartoucheReleaseSignature.Rule, session: URLSession) async throws {
+        var signature: String?
+        if let address = release.signature {
+            let (data, response) = try await session.data(from: address)
+            try answered(response)
+            signature = String(decoding: data.prefix(1_024), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        let outcome = CartoucheReleaseSignature.check(name: BuilderReleases.imageName(release.version), sha256: sha256,
+                                                      signature: signature, key: key, rule: rule)
+        if case .refused(let refusal) = outcome { throw UpdateSignatureError(refusal) }
     }
 
     /// Whether the disk image at IMAGE is the one that was downloaded: its

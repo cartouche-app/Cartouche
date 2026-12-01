@@ -14,7 +14,7 @@
 # by side, as an iPad shows them.
 #
 # --part I/N runs part I of N of the iPhone's tests alone (parts.py): the
-# CI runs them in two parts, each on a Mac of its own (screens.yml), each
+# CI runs them in three parts, each on a Mac of its own (screens.yml), each
 # part with whole classes of tests.
 #
 # The tests open the gallery on the whole console, as Cartouche shows it,
@@ -199,7 +199,7 @@ if [ -n "$LOCAL" ]; then
   # a player keeps one too, named as the test has it (GalleryWords.switchExport
   # in UITests/SavesUITests.swift), of the first of the player's games (Games.owned):
   # JKSV's fiche, a file and a folder with a file, as the gallery writes it
-  # in its own folder (GallerySaves.writeSwitchExport in Sources/GalleryApp.swift),
+  # in its own folder (GallerySaves.writeSwitchExport in Sources/GallerySaves.swift),
   # which a Files picker that takes folders as well did not open on a tap.
   if python3 -I - "$LOCAL/Player - 2026-11-13_15-20-00.zip" 0400C3F00006E000 <<'PY'
 import os, struct, sys, zipfile
@@ -335,6 +335,16 @@ echo "== The summary"
 xcrun xcresulttool get test-results summary --path "$OUT/UITests.xcresult" 2>/dev/null || true
 echo
 xcrun simctl shutdown "$UDID" 2>/dev/null || true
+# A run that tested nothing has not passed, though nothing failed in it: the
+# iPad's tests skip themselves anywhere but on an iPad, and -only-testing
+# runs nothing, and passes, for a class that no longer exists
+# (.github/test-counts/count_tests.py).
+NAME="The UI tests on the $DEVICE"
+if [ "$DEVICE" = iPhone ] && [ "$PART" != 1/1 ]; then NAME="$NAME, part $PART"; fi
+if ! python3 "$HERE/../../.github/test-counts/count_tests.py" --name "$NAME" \
+  --xcresult "$OUT/UITests.xcresult" && [ "$status" -eq 0 ]; then
+  status=1
+fi
 if [ "$status" -ne 0 ]; then
   echo "::error::UI tests failed on the $DEVICE: the end of the log shows each failed test and what it found on the screen; $KEPT keeps the results"
 fi

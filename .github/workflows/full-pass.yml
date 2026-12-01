@@ -113,8 +113,12 @@ jobs:
   site:
     name: Showcase site
     uses: ./.github/workflows/site.yml # zizmor: ignore[self-repository]
+    # What its publication asks for, which the pass skips: GitHub checks the
+    # permissions of every job before the run starts.
     permissions:
-      contents: write
+      contents: read
+      pages: write
+      id-token: write
     with:
       full: true
 

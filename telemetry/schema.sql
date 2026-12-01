@@ -30,6 +30,13 @@ CREATE TABLE IF NOT EXISTS daily (
   PRIMARY KEY (install, day)
 );
 
+-- How many reports the server kept each day, from every copy, for the cap
+-- of a day: no copy, no address.
+CREATE TABLE IF NOT EXISTS days (
+  day TEXT PRIMARY KEY,
+  count INTEGER NOT NULL
+);
+
 -- The problems players send from Report a problem, until GitHub has them
 -- as issues of the project's private repository (worker.js, POST
 -- /v1/problems): title and body are the issue's. Once filed, only the day

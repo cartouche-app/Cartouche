@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "app" / "scripts"))
 
 import own_certificate_ipa  # noqa: E402
+import repository  # noqa: E402
 
 BUNDLE_ID = "io.github.clabeuhtegrite.cartouche"
 
@@ -33,6 +34,12 @@ import Foundation
 // CartoucheTelemetryReport.swift's, which signing.imported's fields are
 // (CartoucheSigningMeasure, in CartoucheSigningCheck.swift).
 enum CartoucheTelemetryValue { case text(String), number(Double), flag(Bool) }
+// CartoucheFailure.swift's, which a version whose signature was refused
+// gives (CartoucheRelease.signatureFailure).
+struct CartoucheFailure {
+    enum Cause { case signature }
+    init(_ cause: Cause, stage: String? = nil, details: [String: CartoucheTelemetryValue] = [:]) {}
+}
 @available(iOS 17.0, *) @MainActor final class CartoucheTelemetry {
     static let shared = CartoucheTelemetry()
     func event(_ name: String, game: String? = nil, fields: [String: CartoucheTelemetryValue] = [:]) {}
@@ -55,7 +62,15 @@ enum CartoucheCertificate {
 }
 enum CartoucheText {
 ''' + "\n".join(f'static let {word} = "test"' for word in words) + "\n}\n"
-        sdk = subprocess.check_output(["xcrun", "--sdk", "iphoneos", "--show-sdk-path"], text=True).strip()
+        # CartoucheProblemReport.swift's names of the repository, under which
+        # CartoucheRelease takes the IPA for the player's own certificate
+        # (app/repository.env, docs/decisions/203.md).
+        settings = repository.read_settings()
+        stubs += ("enum CartoucheProblemReport {\n"
+                  f'    static let repository = "{settings["CARTOUCHE_REPOSITORY"]}"\n'
+                  f'    static let formerRepository = "{settings["CARTOUCHE_FORMER_REPOSITORY"]}"\n'
+                  "}\n")
+        sdk =subprocess.check_output(["xcrun", "--sdk", "iphoneos", "--show-sdk-path"], text=True).strip()
         with tempfile.TemporaryDirectory() as temporary:
             folder = Path(temporary)
             (folder / "Stubs.swift").write_text(stubs)
@@ -69,6 +84,9 @@ enum CartoucheText {
                 # The IPA for the player's own certificate of this version,
                 # which a copy signed elsewhere offers (isSignedElsewhere).
                 str(ROOT / "launcher/Sources/CartoucheRelease.swift"),
+                # Its signature, which a version's IPA must carry
+                # (docs/update-signing.md).
+                str(ROOT / "launcher/Sources/CartoucheReleaseSignature.swift"),
                 # Why a certificate chosen does not go in.
                 str(ROOT / "launcher/Sources/CartoucheSigningCheck.swift"), str(adapter),
             ], capture_output=True, text=True)

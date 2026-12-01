@@ -8,13 +8,26 @@ import nxnative_games
 
 README = """# Game profiles
 
-| Game | Title ID | Build | SDK | Engine | Graphics |
+| Who | Picks the profile with | Reads |
+|---|---|---|
+| Host | `GAME=<id>` | tables |
+
+## Games
+
+| Game | Title ID | Build | SDK | Engine | Graphics | Frame rate |
+|---|---|---|---|---|---|---|
+| [13 Sentinels: Aegis Rim](01003FC01670C000/README.md) | `01003FC01670C000` | 1.10 | 11.4.3 | Vanillaware's engine | NVN | — |
+| [13 Sentinels: Aegis Rim, Asian release](01008D7016438000/README.md) | `01008D7016438000` | 1.00 (base) | 11.4.3 | Vanillaware's engine | NVN | — |
+| [Mario Kart World](0400C3F00006E000/README.md) | `0400C3F00006E000` | 1.0.0 (base) | 19.3.3 | Nintendo EPD | NVN2 | 60 |
+| [Super Mario 3D All-Stars](010049900F546000/README.md) | `010049900F546000` | 1.1.4 | 10.8.1 | sead | NVN, Vulkan | — |
+| [Celeste](01002B30028F6000/README.md) | `01002B30028F6000` | 1.4.1.1 | 7.3.2 | Monocle | NVN | 60 |
+"""
+
+# The table as it was before nxnative added its Frame rate column (up to
+# November 2026), with its columns in another order.
+OLDER_TABLE = """| Game | Title ID | Graphics | Build | SDK | Engine |
 |---|---|---|---|---|---|
-| [13 Sentinels: Aegis Rim](01003FC01670C000/README.md) | `01003FC01670C000` | 1.10 | 11.4.3 | Vanillaware's engine | NVN |
-| [13 Sentinels: Aegis Rim, Asian release](01008D7016438000/README.md) | `01008D7016438000` | 1.00 (base) | 11.4.3 | Vanillaware's engine | NVN |
-| [Mario Kart World](0400C3F00006E000/README.md) | `0400C3F00006E000` | 1.0.0 (base) | 19.3.3 | Nintendo EPD | NVN2 |
-| [Super Mario 3D All-Stars](010049900F546000/README.md) | `010049900F546000` | 1.1.4 | 10.8.1 | sead | NVN, Vulkan |
-| [Celeste](01002B30028F6000/README.md) | `01002B30028F6000` | 1.4.1.1 | 7.3.2 | Monocle | NVN |
+| [Celeste](01002B30028F6000/README.md) | `01002B30028F6000` | NVN | 1.4.1.1 | 7.3.2 | Monocle |
 """
 
 PROFILES = {
@@ -107,6 +120,30 @@ class NxnativeGamesTest(unittest.TestCase):
         self.assertEqual(nxnative_games.status("Game profile", "Plays on the Mac. The iPhone are not tested here."), "mac")
         self.assertEqual(nxnative_games.status("Game profile", "Brought up on the Mac and plays on the iPhone."), "iphone")
         self.assertEqual(nxnative_games.status("In bring-up", "Nothing said."), "bringup")
+
+    def test_the_columns_by_their_headings_wherever_they_are(self):
+        readme = Path(self.tmp.name) / "older.md"
+        readme.write_text(OLDER_TABLE, encoding="utf-8")
+        self.assertEqual(nxnative_games.read_table(readme), {"01002B30028F6000": {
+            "name": "Celeste", "build": "1.4.1.1", "sdk": "7.3.2", "engine": "Monocle", "graphics": "NVN"}})
+
+    def test_a_table_without_a_column_the_list_needs_stops(self):
+        readme = Path(self.tmp.name) / "older.md"
+        readme.write_text(OLDER_TABLE.replace("| SDK |", "| Version |"), encoding="utf-8")
+        with self.assertRaisesRegex(SystemExit, "no column SDK"):
+            nxnative_games.read_table(readme)
+
+    def test_a_game_whose_row_misses_a_cell_is_left_out(self):
+        games = Path(self.tmp.name) / "dm" / "games"
+        readme = games / "README.md"
+        readme.write_text(readme.read_text(encoding="utf-8")
+                          + "| [Romancing SaGa 3](0100D0400D27A000/README.md) | `0100D0400D27A000` | 1.0.2 | 7.3.0 "
+                            "| Unity | [60 fps option](0100D0400D27A000/README.md#frame-rate) |\n", encoding="utf-8")
+        (games / "0100D0400D27A000").mkdir()
+        (games / "0100D0400D27A000" / "game.tsv").write_text("title_id\t0100D0400D27A000\nname\tRomancing SaGa 3\n")
+        found = [game["titleId"] for game in nxnative_games.games(Path(self.tmp.name))]
+        self.assertNotIn("0100D0400D27A000", found)
+        self.assertEqual(len(found), len(self.games))
 
     def test_a_profile_missing_from_the_table_stops(self):
         games = Path(self.tmp.name) / "dm" / "games"

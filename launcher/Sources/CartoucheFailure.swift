@@ -100,6 +100,10 @@ struct CartoucheFailure: Codable, Equatable, Sendable {
         case database
         /// No newer version to install.
         case noUpdate
+        /// A new version's signature is missing or not the project's key's,
+        /// or the built-in SideStore found another file than the one whose
+        /// signature Cartouche checked (docs/update-signing.md).
+        case signature
         case noApps
         case timedOut
 
@@ -622,6 +626,10 @@ struct CartoucheSideStoreOutcome: Equatable, Sendable {
             case "noCredentials": return .credentialsMissing
             case "codeTimeout": return .verificationTimeout
             case "accountRepair": return .accountRepair
+            // Update Cartouche or Reinstall Cartouche found no version from
+            // Cartouche, or another one than Cartouche checked the
+            // signature of (app/patches/sidestore/0027).
+            case "noExpectedUpdate", "unexpectedVersion", "unexpectedFile": return .signature
             default: return .other
             }
         case "portal":

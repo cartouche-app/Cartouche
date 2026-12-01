@@ -55,6 +55,22 @@ class AppName(unittest.TestCase):
         self.assertIn('make_dmg.sh "build/builder/Cartouche.app" build/dmg', workflow)
         self.assertIn('"build/builder/Cartouche.app/Contents/MacOS/Cartouche" --gallery build/screens', workflow)
 
+    def test_the_screenshots_end_before_their_step_is_cut(self):
+        # 144 pictures in 909 s on 30 November, cut at the step's 15
+        # minutes with every picture taken (run 46482125076), as twice that
+        # day (runs 46439863889 and 46460100871); 782 to 894 s in the 13
+        # runs that passed before. A quarter more for a Mac slower still.
+        workflow = text(".github/workflows/builder.yml")
+        step = workflow.split("      - name: Take the screenshots\n", 1)[1].split("      - name:", 1)[0]
+        timeout = int(re.search(r"^        timeout-minutes: (\d+)$", step, re.M).group(1))
+        self.assertLessEqual(909 / 60 * 1.25, timeout, "the screenshots take up to 15 minutes")
+        # And the job, which took up to 52 minutes in those 13 runs, and 57
+        # with its screenshots cut (run 46460100871), with time for the
+        # screenshots' five minutes more.
+        job = workflow.split("\n  mac:\n", 1)[1].split("\n  keep:\n", 1)[0]
+        whole = int(re.search(r"^    timeout-minutes: (\d+)$", job, re.M).group(1))
+        self.assertLessEqual((3423 / 60 + timeout - 15) * 1.25, whole, "the Mac app's job takes up to an hour")
+
     def test_the_folder_on_the_mac_keeps_its_name(self):
         with mock.patch.dict("os.environ", {}, clear=False) as environment:
             environment.pop("CARTOUCHE_BUILDER_HOME", None)

@@ -49,7 +49,9 @@ targets:
           # The game actions, the game behind the console and the telemetry
           # need LiveContainer: its installer, its launcher, its scenes of a
           # game's own process and its list of apps.
+          - "CartoucheGameActionTypes.swift"
           - "CartoucheGameActions.swift"
+          - "CartoucheGameStart.swift"
           - "CartoucheGameHost.swift"
           - "CartoucheTelemetry.swift"
       - path: ../Sources/Cartouche.xcstrings

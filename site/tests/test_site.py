@@ -113,6 +113,13 @@ PRICE = re.compile(r"(?i)[$€£]\s?\d|\d(?:[\s\u00a0\u202f]?[$€£]|\s?(?:usd|
 # IGDB names, for the IDs of catalog/covers.json.
 IGDB = "https://images.igdb.com/igdb/image/upload/"
 IGDB_HOST = "https://images.igdb.com"
+# What the browser lets each page load and run, its Content Security Policy,
+# a <meta> as GitHub Pages sends no header of a site's own: its own inline
+# script and styles, its own icons, and IGDB's images on the showcase page;
+# nothing else, no request, no frame, no form.
+POLICY = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' " + IGDB_HOST
+          + "; base-uri 'none'; form-action 'none'")
+POLICY_OWN = POLICY.replace(" " + IGDB_HOST, "")
 IGDB_SIZES = {"t_cover_small", "t_cover_big", "t_cover_big_2x", "t_screenshot_med", "t_screenshot_big", "t_720p", "t_1080p"}
 
 # Files of games, keys, firmware and what carries them.
@@ -211,6 +218,15 @@ def check_the_mac_app_is_cartouche(test: unittest.TestCase, text: str) -> None:
     test.assertIn("Cartouche pour Mac", text)
 
 
+def check_policy(test: unittest.TestCase, page: "Page", policy: str) -> None:
+    """The page's Content Security Policy is policy, the first thing its head
+    says after its charset, before anything it could load or run."""
+    metas = [attrs for tag, attrs in page.tags if tag == "meta" and attrs.get("http-equiv", "").lower() == "content-security-policy"]
+    test.assertEqual(metas, [{"http-equiv": "Content-Security-Policy", "content": policy}])
+    head = [(tag, attrs) for tag, attrs in page.tags if tag not in ("html", "head")][:2]
+    test.assertEqual(head, [("meta", {"charset": "utf-8"}), ("meta", metas[0])])
+
+
 def read_page(path: Path = PAGE) -> tuple[str, Page]:
     text = path.read_text(encoding="utf-8")
     page = Page()
@@ -229,7 +245,10 @@ def check_shared(test: unittest.TestCase, page: Page, address: str) -> None:
     shows where it is shared (Discord, Reddit, Messages…): the site's own
     picture, social.png, and its icon for an iPhone's Home Screen."""
     links = {attrs.get("rel"): attrs.get("href", "") for tag, attrs in page.tags if tag == "link"}
-    metas = {attrs.get("property", attrs.get("name")): attrs.get("content", "") for tag, attrs in page.tags if tag == "meta"}
+    # What the page tells other sites, not what it tells the browser
+    # (http-equiv, its Content Security Policy).
+    metas = {attrs.get("property", attrs.get("name")): attrs.get("content", "") for tag, attrs in page.tags
+             if tag == "meta" and ("property" in attrs or "name" in attrs)}
     test.assertEqual(links.get("canonical"), address)
     test.assertEqual(metas.get("og:url"), address)
     test.assertEqual(metas.get("og:site_name"), "Cartouche")
@@ -392,6 +411,9 @@ class SiteTests(unittest.TestCase):
                 self.assertEqual(set(re.findall(r"navigator\.(\w+)", self.text)), {"languages", "language"})
                 continue
             self.assertNotIn(call, self.code)
+
+    def test_the_browser_holds_the_page_to_what_it_loads(self) -> None:
+        check_policy(self, self.page, POLICY)
 
     def test_a_shared_link_shows_the_sites_own_picture(self) -> None:
         check_shared(self, self.page, SITE_URL)
@@ -688,6 +710,9 @@ class DownloadPageTests(unittest.TestCase):
         self.assertEqual(set(re.findall(r"navigator\.(\w+)", self.text)), {"languages", "language"})
         self.assertEqual(re.findall(r"location\.href\s*=\s*([^;]+);", self.code), ["link.href"])
 
+    def test_the_browser_holds_the_page_to_what_it_loads(self) -> None:
+        check_policy(self, self.page, POLICY_OWN)
+
     def test_links_to_the_files_the_site_and_the_repository(self) -> None:
         for tag, attrs in self.page.tags:
             if tag != "a":
@@ -824,6 +849,11 @@ class SearchEngines(unittest.TestCase):
                 self.assertEqual(page.styles, self.page.styles)
                 self.assertEqual(page.ids, self.page.ids)
 
+    def test_each_language_keeps_the_pages_policy(self) -> None:
+        for language, (text, page) in self.pages.items():
+            with self.subTest(language=language):
+                check_policy(self, page, POLICY)
+
     def test_each_page_says_its_language_to_the_script(self) -> None:
         # The script shows the page's language, the English page sends a
         # visitor who reads another on to theirs, and the buttons lead to
@@ -926,6 +956,9 @@ class NotFoundPageTests(unittest.TestCase):
             self.assertNotIn(call, self.code)
         self.assertEqual(set(re.findall(r"navigator\.(\w+)", self.text)), {"languages", "language"})
 
+    def test_the_browser_holds_the_page_to_what_it_loads(self) -> None:
+        check_policy(self, self.page, POLICY_OWN)
+
     def test_links_back_to_the_site_from_any_address(self) -> None:
         hrefs = [attrs.get("href", "") for tag, attrs in self.page.tags if tag == "a"]
         self.assertIn("/", hrefs)
@@ -948,7 +981,37 @@ class NotFoundPageTests(unittest.TestCase):
 
 
 class Publication(unittest.TestCase):
-    """What the Showcase site workflow keeps on gh-pages, which Pages serves."""
+    """What the Showcase site workflow deploys on GitHub Pages, from main alone."""
+
+    def test_only_a_run_of_main_publishes_it(self) -> None:
+        # Pages' deployment of the run, through the environment github-pages,
+        # which takes main alone: no branch holds the site, which a push could
+        # change, nor its source for the players' SideStore
+        # (docs/decisions/199.md).
+        workflow = (SITE.parent / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8")
+        self.assertNotIn("git push", workflow)
+        self.assertNotIn("contents: write", workflow)
+        publish = job_text(SITE.parent / ".github" / "workflows" / "site.yml", "publish")
+        self.assertRegex(publish, r"\n    if: \$\{\{ !inputs\.full && github\.ref == 'refs/heads/main' \}\}\n")
+        self.assertRegex(publish, r"\n    environment:\n      name: github-pages\n")
+        self.assertRegex(publish, r"\n      pages: write #[^\n]*\n      id-token: write #[^\n]*\n    environment:")
+        self.assertRegex(publish, r"\n        uses: actions/deploy-pages@[0-9a-f]{40} # v\d")
+        self.assertNotIn("actions/checkout", publish)
+
+    def test_it_publishes_the_covers_cartouche_reads(self) -> None:
+        # The newest, which the Live covers workflow found, checked, and calls
+        # it with; else those the site serves, kept; else the catalog's. The
+        # job that makes the site installs nothing from a package index: what
+        # it uploads holds the source of the players' SideStore.
+        page = job_text(SITE.parent / ".github" / "workflows" / "site.yml", "page")
+        self.assertIn("name: ${{ inputs.covers }}", page)
+        self.assertIn(SITE_URL + "covers.json", page)
+        self.assertIn("cp catalog/covers.json build/covers/covers.json", page)
+        self.assertLess(page.index("cp build/covers/covers.json build/site/covers.json"), page.index("actions/upload-pages-artifact@"))
+        for installer in ("pip install", "npm ci", "npm install"):
+            self.assertNotIn(installer, page)
+        covers = job_text(SITE.parent / ".github" / "workflows" / "live-covers.yml", "covers")
+        self.assertIn("cartouche-guard --kind catalog build/live-covers/covers.json", covers)
 
     def test_it_publishes_every_file_the_site_serves(self) -> None:
         workflow = (SITE.parent / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8")
@@ -986,7 +1049,9 @@ class Publication(unittest.TestCase):
         # The address a player adds to their SideStore, source.<domain>: a
         # Worker that reads the file the site publishes (source/README.md),
         # which the workflow deploys after each publication, never in the
-        # Full test pass, and whose tests CI runs with the site's.
+        # Full test pass, nor when the Live covers workflow publishes the
+        # covers, the source being the same, and whose tests CI runs with the
+        # site's.
         root = SITE.parent
         worker = (root / "source" / "worker.js").read_text(encoding="utf-8")
         domain = (SITE / "CNAME").read_text(encoding="utf-8").strip()
@@ -994,12 +1059,16 @@ class Publication(unittest.TestCase):
         self.assertIn(f'export const HOST = "source.{domain}";', worker)
         deploy = job_text(root / ".github" / "workflows" / "site.yml", "source")
         self.assertRegex(deploy, r"\n    needs: publish\n")
-        self.assertRegex(deploy, r"\n    if: \$\{\{ !inputs\.full \}\}\n")
+        self.assertRegex(deploy, r"\n    if: \$\{\{ !inputs\.full && !inputs\.covers \}\}\n")
         self.assertRegex(deploy, r"\n    environment: cloudflare\n")
         self.assertRegex(deploy, r"\n        run: source/deploy\.sh\n")
-        # In the account of the zone, with the domain's token: a Worker's
-        # domain is in the account of its zone.
-        self.assertIn("CLOUDFLARE_DOMAIN_TOKEN: ${{ secrets.CLOUDFLARE_DOMAIN_TOKEN }}", deploy)
+        # In the account of the zone, with the Workers' token: a Worker's
+        # domain is in the account of its zone. Neither the domain's token,
+        # which changes the zone's records, nor one of the owner's own
+        # account (decision 206).
+        self.assertIn("CLOUDFLARE_WORKERS_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_TOKEN }}", deploy)
+        for secret in ("CLOUDFLARE_DOMAIN_TOKEN", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"):
+            self.assertNotIn(f"secrets.{secret}", deploy)
         for workflow, job in (("site.yml", "page"), ("ci.yml", "site")):
             runs = job_text(root / ".github" / "workflows" / workflow, job)
             self.assertIn("node --test source/test/worker.test.js", runs, workflow)
@@ -1009,8 +1078,8 @@ class Publication(unittest.TestCase):
 
 
 class Domain(unittest.TestCase):
-    """site/CNAME, the site's domain, which GitHub Pages reads on gh-pages to
-    serve the site there and send its old address on to it."""
+    """site/CNAME, the site's domain, which GitHub Pages serves the site at,
+    as its setting says, sending its old address on to it."""
 
     def test_it_names_the_domain_whose_records_point_to_github_pages(self) -> None:
         text = (SITE / "CNAME").read_text(encoding="utf-8")
@@ -1040,8 +1109,9 @@ class Domain(unittest.TestCase):
         self.assertIn("builder", read_page()[1].ids)
 
     def test_every_publication_keeps_it(self) -> None:
-        # gh-pages is made again at each publication: without CNAME, GitHub
-        # Pages would drop the domain, its records still pointing to GitHub.
+        # Pages takes the domain from its setting, and each deployment carries
+        # CNAME beside it, which says the same: the site never goes out
+        # without it, its records still pointing to GitHub.
         workflow = (SITE.parent / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8")
         self.assertRegex(workflow, r"\n\s+cp [^\n]*\bsite/CNAME\b[^\n]* build/site/\n")
         self.assertNotIn("github.io/${GITHUB_REPOSITORY", workflow)

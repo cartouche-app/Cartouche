@@ -26,9 +26,9 @@ background and closes with the game's process.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01MzPJor5tszRpawXWh4zM2U
 ---
- LiveContainerSwiftUI/App/AppDelegate.swift |  8 +++
- MultitaskSupport/AppSceneViewController.h  | 12 ++++
- MultitaskSupport/AppSceneViewController.m  | 80 ++++++++++++++++++++++
+ LiveContainerSwiftUI/App/AppDelegate.swift         |  8 +++
+ .../MultitaskSupport/AppSceneViewController.h      | 12 ++++
+ .../MultitaskSupport/AppSceneViewController.m      | 80 ++++++++++++++++++++++
  3 files changed, 100 insertions(+)
 
 diff --git a/LiveContainerSwiftUI/App/AppDelegate.swift b/LiveContainerSwiftUI/App/AppDelegate.swift
@@ -50,10 +50,10 @@ index 6cced77..a89347b 100644
          let configuration = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
          configuration.delegateClass = SceneDelegate.self
          return configuration
-diff --git a/MultitaskSupport/AppSceneViewController.h b/MultitaskSupport/AppSceneViewController.h
+diff --git a/LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.h b/LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.h
 index 1fbcd2b..66143b0 100644
---- a/MultitaskSupport/AppSceneViewController.h
-+++ b/MultitaskSupport/AppSceneViewController.h
+--- a/LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.h
++++ b/LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.h
 @@ -42,5 +42,17 @@ API_AVAILABLE(ios(16.0))
  - (void)openURLScheme:(NSString *)urlString;
  - (void)handleStatusBarTapAction:(UIAction *)action;
@@ -72,10 +72,10 @@ index 1fbcd2b..66143b0 100644
 +- (void)closeExternalDisplayScene;
  @end
  
-diff --git a/MultitaskSupport/AppSceneViewController.m b/MultitaskSupport/AppSceneViewController.m
-index 37a6137..d2b4396 100644
---- a/MultitaskSupport/AppSceneViewController.m
-+++ b/MultitaskSupport/AppSceneViewController.m
+diff --git a/LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.m b/LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.m
+index 35ba2c9..dbe0c2e 100644
+--- a/LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.m
++++ b/LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.m
 @@ -27,6 +27,9 @@
  @property(nonatomic) NSString *sceneID;
  @property(nonatomic) NSExtension* extension;

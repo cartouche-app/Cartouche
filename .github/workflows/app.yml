@@ -88,8 +88,10 @@ jobs:
           while IFS= read -r FILE; do
             case "$FILE" in
               # What swift test builds and reads (launcher/Package.swift,
-              # launcher/Tests), and the app with it.
-              launcher/Package.swift|launcher/Sources/*|launcher/Tests/*|catalog/covers.json|telemetry/test/app-*.json|.github/workflows/app.yml)
+              # launcher/Tests), and the app with it: the releases'
+              # signatures' key and vectors among them
+              # (docs/update-signing.md).
+              launcher/Package.swift|launcher/Sources/*|launcher/Tests/*|catalog/covers.json|telemetry/test/app-*.json|app/update-signing.env|app/update-signing-vectors.json|.github/workflows/app.yml)
                 BUILD=true; LAUNCHER=true ;;
               # Read by no build: the notes, the release workflow's pull
               # requests, which change only the source, and what the CI,
@@ -133,9 +135,17 @@ jobs:
         run: brew install ldid
       # The launcher's parts that need neither LiveContainer nor UIKit
       # (launcher/Package.swift), with their tests, before the app.
+      # Some must have run (.github/test-counts/count_tests.py), and the
+      # summary says how much of the code they ran (.github/coverage).
       - name: Launcher tests
         if: ${{ needs.changes.outputs.launcher != 'false' }}
-        run: swift test --package-path launcher
+        run: |
+          set -o pipefail
+          swift test --package-path launcher --enable-code-coverage 2>&1 | tee "$RUNNER_TEMP/launcher-tests.log"
+          python3 .github/test-counts/count_tests.py --name "The launcher's tests" --log "$RUNNER_TEMP/launcher-tests.log"
+          python3 .github/coverage/summary.py --name "The launcher's tests" \
+            --llvm-cov "$(swift test --package-path launcher --show-codecov-path)" --root launcher/Sources \
+            --summary "$GITHUB_STEP_SUMMARY"
       # The app's tests that need Foundation, CryptoKit or the iOS SDK, which
       # the CI workflow's App sources job skips on Linux. What they read, the
       # LiveContainer patches and the launcher's sources, builds the app; a

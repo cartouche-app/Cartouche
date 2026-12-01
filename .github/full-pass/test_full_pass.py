@@ -708,7 +708,7 @@ class VerdictTests(unittest.TestCase):
         self.assertIs(names[("Showcase site", "Check the page")], False)
         for skipped in (("Telemetry", "Deploy the telemetry server"), ("Builder", "Publish Cartouche Builder"),
                         ("Builder", "Full test pass on this commit"), ("Installer", "Publish the installer"),
-                        ("Launcher screens", "Keep the screenshots on a branch"), ("Showcase site", "Publish it on gh-pages"),
+                        ("Launcher screens", "Keep the screenshots on a branch"), ("Showcase site", "Publish it on GitHub Pages"),
                         ("Launcher screens", "Note that the UI tests and screenshots are done"),
                         ("Launcher harness", "Note that the harness passed")):
             self.assertIs(names[skipped], True, skipped)

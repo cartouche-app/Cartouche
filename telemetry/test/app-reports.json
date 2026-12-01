@@ -28,7 +28,8 @@
         "kind": "crash",
         "lr": "pthread_kill+0x10c",
         "pc": "__pthread_kill+0x8",
-        "signal": 6
+        "signal": 6,
+        "told": true
       },
       "fps": {
         "low5": 52,

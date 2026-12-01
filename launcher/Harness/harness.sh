@@ -39,6 +39,8 @@ OUT="$(cd "$1" && pwd)"
 shift
 BUILD="$HERE/Build"
 LC="$ROOT/app/LiveContainer"
+# The harness's app, as project.yml names it.
+HARNESS_APP=io.github.clabeuhtegrite.cartouche.harness
 
 for tool in xcodebuild xcodegen tar patch python3; do
   command -v "$tool" >/dev/null || { echo "missing tool: $tool" >&2; exit 1; }
@@ -148,16 +150,45 @@ rm -rf "$OUT/CartoucheHarness.xcresult"
 # heartbeat.py says it of the gallery's builds, with what the Mac has left of
 # its memory (memory_pressure) and disk: runs went on being cancelled in
 # their iPad step that morning, lines or not, by no one known.
+# Under 30 % of the memory free, it names the three processes that hold the
+# most of it, as top says them, as heartbeat.py does: the iPad's step was
+# cancelled on GitHub's Macs once the memory free fell from about 55 % to 9
+# or 11 % as its tests began, and a line came 180 to 290 s late (runs
+# 46565777833 and 46603328306, 1 December); the iPhone's main thread was
+# held up 1.5 s in madvise as it fell to 20 % (run 46610541336).
+# It also names the test that runs, which Xcode's log does not: as
+# HarnessCase writes it in the app's container (Sources/HarnessRunning.swift),
+# GitHub's log keeping it when it cancels the job. The memory free fell from
+# 48 to 20 % within a minute, 2.9 GB of it held by SimRenderServer, some time
+# among the last 60 tests on the iPhone (run 46614209630).
 # HEARTBEAT_SECONDS sets another time, for the tests
 # (launcher/Gallery/test_heartbeat.py).
+most_memory() {
+  top -l 1 -o mem -n 3 -stats command,mem 2>/dev/null | awk '
+    listed && NF >= 2 { mem = $NF; sub(/[+-]$/, "", mem); $NF = ""; sub(/ +$/, "")
+                        held = held (held == "" ? "" : ", ") $0 " " mem; if (++n == 3) exit }
+    $1 == "COMMAND" && $2 == "MEM" { listed = 1 }
+    END { print held }'
+}
 heartbeat() {
-  local since=$SECONDS free disk said
+  local since=$SECONDS free disk said held data="" running
   while sleep "${HEARTBEAT_SECONDS:-60}" >/dev/null 2>&1 && kill -0 $$ 2>/dev/null; do
     free="$(memory_pressure 2>/dev/null | sed -n 's/^System-wide memory free percentage: \([0-9]*%\).*/\1/p')"
     disk="$(df -Pk . 2>/dev/null | awk 'NR == 2 { printf "%.1f GB", $4 * 1024 / 1e9 }')"
     said=""
     if [ -n "$free" ]; then said="memory free $free"; fi
     if [ -n "$disk" ]; then said="${said:+$said, }disk free $disk"; fi
+    if [ -n "$free" ] && [ "${free%\%}" -lt 30 ]; then
+      held="$(most_memory)"
+      if [ -n "$held" ]; then said="$said, the most held by $held"; fi
+    fi
+    # The app's container, once xcodebuild has installed it.
+    [ -n "$data" ] || data="$(xcrun simctl get_app_container "$UDID" "$HARNESS_APP" data 2>/dev/null || true)"
+    running=""
+    if [ -n "$data" ] && [ -s "$data/Library/Logs/running.txt" ]; then
+      running="$(head -c 300 "$data/Library/Logs/running.txt" 2>/dev/null | tr -d '\n')"
+    fi
+    if [ -n "$running" ]; then said="${said:+$said; }during $running"; fi
     echo "   still building the harness and running its tests: $((SECONDS - since)) s${said:+ ($said)}"
   done
 }
@@ -197,7 +228,7 @@ STATUS="${STATUSES[0]}"
 
 # What the app wrote to its standard error, from its container.
 rm -f "$OUT/console.txt"
-DATA="$(xcrun simctl get_app_container "$UDID" io.github.clabeuhtegrite.cartouche.harness data 2>/dev/null || true)"
+DATA="$(xcrun simctl get_app_container "$UDID" "$HARNESS_APP" data 2>/dev/null || true)"
 if [ -n "$DATA" ] && [ -f "$DATA/Library/Logs/console.txt" ]; then
   cp "$DATA/Library/Logs/console.txt" "$OUT/console.txt"
 fi
@@ -254,5 +285,14 @@ with summary.open("a") as file:
     else:
         file.write(f"No harness test failed on the {device}.\n")
 PY
+
+# A run that tested nothing has not passed, though nothing failed in it: the
+# iPad's tests skip themselves anywhere but on an iPad, and -only-testing
+# runs nothing, and passes, for a class that no longer exists
+# (.github/test-counts/count_tests.py).
+if ! python3 "$ROOT/.github/test-counts/count_tests.py" --name "The harness's tests on the $DEVICE" \
+  --xcresult "$OUT/CartoucheHarness.xcresult" && [ "$STATUS" -eq 0 ]; then
+  STATUS=1
+fi
 
 exit "$STATUS"

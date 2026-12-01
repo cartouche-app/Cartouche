@@ -14,12 +14,14 @@ The project's standing rules, for whoever changes this repository, people and co
 - After the merge, follow the runs of main it started (the harness, the storage tests, App) to their end: a run it turned red is fixed, or the pull request reverted, at once. A run cancelled by the next merge is not red; the first run that holds the merge and finishes counts.
 - Never cancel a run of the Full test pass, Release, Installer or Builder on main. Cancel only the runs of your own pull request, and run again at most once a job that failed for a reason the change has nothing to do with.
 - Each fix comes with the test that failed without it, and a new screen or path with its UI test ([CONTRIBUTING.md](CONTRIBUTING.md#pull-requests)). A test is never skipped, disabled or loosened to make CI green.
+- A file over 1,400 lines gets no longer: a change that would add to it first moves a part of it into files of their own, in a pull request of its own; a fix that cannot wait raises its line in [`.github/sizes/ceilings.json`](.github/sizes/README.md), and the split comes right after ([decision 198](docs/decisions/198.md)).
 - A decision is a file `docs/decisions/NNN.md`, under the next free number; when two pull requests take the same number, the one that reaches main second takes the next ([docs/decisions/README.md](docs/decisions/README.md)).
 
 ## Versions
 
 - Only the pull request of a version raises `CARTOUCHE_VERSION`, Cartouche for Mac's or the Installer's version, and writes `app/releases/`; only it leads to the Release workflow; and only it merges the pull request *Source: Cartouche X* that follows ([app/releases/README.md](app/releases/README.md)). No other change does any of these.
 - Nothing is published before the [Full test pass](.github/full-pass/README.md) has passed on the commit, and the players' reports since the last version have been read. No beta channel.
+- Every release is signed by its workflow's signing job, with the key of the environment `update-signing`, which main alone reaches: a release starts from the Actions tab on main, never from a pushed tag, and the key's private half is never anywhere else ([docs/update-signing.md](docs/update-signing.md), [decision 191](docs/decisions/191.md)).
 
 ## Cartouche on the iPhone and on the Mac
 
@@ -38,10 +40,12 @@ The project's standing rules, for whoever changes this repository, people and co
 
 - The domain's DNS records change only in [`domain/records.json`](domain/README.md), by pull request, applied by the Domain workflow. The email routing of `contact@cartouche.cloud` is never touched.
 - Nothing is created at Cloudflare without the owner's approval and a token the owner made for it.
+- Each workflow that reaches Cloudflare takes the token of its use alone: the zone's records, the Workers, or a reading of the telemetry's database; no token of the owner's own account is kept ([domain/README.md](domain/README.md#the-tokens), [decision 206](docs/decisions/206.md)).
 - No repository is ever made under the account the project moved from, `clabeuhtegrite`: its old addresses redirect to `cartouche-app`, and every copy of Cartouche and of the Installer given out updates through them ([decision 111](docs/decisions/111.md), [decision 117](docs/decisions/117.md)).
 
 ## CI
 
 - The name of a check main requires never changes, and a required check runs on every pull request ([check_rulesets.py](.github/rulesets/check_rulesets.py)).
-- The Macs of the CI are the project's bottleneck: no build of main after each merge, no screenshots after a rebase that did not change what they show. A new file the launcher's tests read joins the paths of [`app.yml`](.github/workflows/app.yml); one the gallery shows joins those of [`screens.yml`](.github/workflows/screens.yml).
+- Every test job of a pull request on the CI's Macs is judged by a check main requires: its workflow's verdict, which a failed or cancelled test job fails ([decision 195](docs/decisions/195.md)). A test job that ran no test fails.
+- The Macs of the CI are the project's bottleneck: no build of main after each merge, no screenshots after a rebase that did not change what they show. A new file the launcher's tests read joins the paths of [`app.yml`](.github/workflows/app.yml); one the gallery shows joins the files the first job of [`screens.yml`](.github/workflows/screens.yml) looks at.
 - Every lock file is watched by Dependabot, and workflows install npm packages without their scripts ([.github/dependencies](.github/dependencies/README.md)).
