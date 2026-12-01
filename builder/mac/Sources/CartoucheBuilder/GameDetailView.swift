@@ -6,7 +6,8 @@
 //  that touched it since its build, its build and its IPA, its app for this
 //  Mac, and what can be done: rebuild it, follow it or not, build it for
 //  the iPhone, for this Mac or for both, name it as nxnative's commits do,
-//  play it on this Mac, its saves kept in step with the iPhone's.
+//  play it on this Mac, its saves kept in step with the iPhone's; its NUP's
+//  check, read whole before it is built.
 //  nxnative writes its commits in English, a paragraph each: the sheet says
 //  why in the player's words, and shows each commit's first lines, the
 //  rest when asked.
@@ -24,6 +25,9 @@ struct GameDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 header
+                if let check = game.check, check.state == .damaged {
+                    NupCheckCard(game: game, check: check)
+                }
                 // Before its Build button: no Mac built it (Unbuilt.swift).
                 if game.canBuild, game.build == nil, let never = model.unbuilt[game.titleID] {
                     UnbuiltCard(game: never)
@@ -35,8 +39,14 @@ struct GameDetailView: View {
                 if game.canBuild {
                     platforms
                 }
-                if !whyLines.isEmpty {
+                // Its NUP found damaged says why, above.
+                if !whyLines.isEmpty, game.check?.state != .damaged {
                     why
+                }
+                // Its NUP, read whole before it is built (NupCheckCard.swift);
+                // found damaged, first.
+                if let check = game.check, check.state != .damaged {
+                    NupCheckCard(game: game, check: check)
                 }
                 if let progress = model.progress(game.titleID) {
                     ProgressCard(progress: progress)

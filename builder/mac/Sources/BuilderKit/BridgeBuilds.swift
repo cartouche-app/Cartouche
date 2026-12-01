@@ -5,8 +5,9 @@
 //  What the Mac shows a paired iPhone of its builds over the bridge
 //  (CartoucheBridgeBuilds, launcher/Sources/CartoucheBridgeBuilds.swift):
 //  each game of the library, building now or waiting its turn in the batch
-//  running, or as the library has it, due, up to date, failed; when its IPA
-//  was last built, and when its last build failed and why, in the words
+//  running, or as the library has it, due, up to date, failed (its NUP
+//  found damaged too, NupCheck.swift); when its IPA was last built, and
+//  when its last build failed and why, in the words
 //  the Mac's window shows, cut; whether the Mac follows it, and whether its
 //  build can be stopped, or it be taken out of the queue, alone; how many
 //  games Build what is due builds, and the nightly build. Over the bridge
@@ -103,6 +104,14 @@ public enum BridgeBuilds {
         if game.onIOS, game.onMac {
             let app = Self.last(game.mac?.build, game.mac?.attempt)
             shared.mac = CartoucheBridgeBuilds.MacApp(built: app.built, failed: app.failed, error: app.error, due: game.dueForMacAppAlone)
+        }
+        if game.state == .damaged {
+            // Its NUP found damaged (NupCheck.swift): to an iPhone, which
+            // knows no such state, a failure in the Mac's words, from when
+            // the check found it, which no build tries again.
+            shared.state = GameState.failed.rawValue
+            shared.failed = (game.check?.date ?? Date()).timeIntervalSince1970
+            shared.error = cut(game.detail)
         }
         if game.dueForMacAppAlone {
             // Its IPA up to date: so it is to an iPhone, which reads that its

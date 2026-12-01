@@ -653,6 +653,41 @@ final class EngineAnswerTests: XCTestCase {
         XCTAssertNil(FailureDetails.place("a.b.c"))
     }
 
+    /// A NUP read whole before its build (NupCheck.swift): found damaged,
+    /// its check as the engine says it (api.py, checks.states); the NUPs
+    /// that wait for theirs; a check state the app does not know, not told.
+    func testANupFoundDamagedAndItsCheck() throws {
+        let json = #"""
+            {"nup_checks": 2, "games": [
+              {"title_id": "0100A3D008C5C000", "name": "A game", "kind": "nup", "state": "damaged", "reasons": ["damaged"],
+               "detail": "Damaged file: copy the game again or make its NUP again. 3 of the 214 files in its NUP are not the ones it says it holds",
+               "check": {"state": "damaged", "files": 214, "damaged": 3, "at": "2026-12-01T09:00:00+00:00", "commit": "b635080f1e2d",
+                         "log": "/tmp/logs/checks/0100A3D008C5C000.log", "key": "5f0e3b2a91c4d7e8"}},
+              {"title_id": "0100152000022000", "name": "Another", "kind": "nup", "state": "due", "reasons": ["new"],
+               "check": {"state": "checking", "files": 0, "damaged": 0, "at": "", "commit": "", "log": "", "key": ""}},
+              {"title_id": "01007EF00011E000", "name": "A third", "kind": "nup", "state": "due", "reasons": ["new"],
+               "check": {"state": "something_new", "files": "many"}},
+              {"title_id": "0100000000010000", "name": "Packages", "kind": "packages", "state": "due", "check": null}]}
+            """#
+        let library = try JSONDecoder().decode(Library.self, from: Data(json.utf8))
+        XCTAssertEqual(library.nupChecks, 2)
+        let damaged = library.games[0]
+        XCTAssertEqual(damaged.state, .damaged)
+        XCTAssertEqual(damaged.check, NupCheck(state: .damaged, files: 214, damaged: 3, at: "2026-12-01T09:00:00+00:00", commit: "b635080f1e2d",
+                                               log: "/tmp/logs/checks/0100A3D008C5C000.log", key: "5f0e3b2a91c4d7e8"))
+        XCTAssertEqual(damaged.check?.date, ISODate.parse("2026-12-01T09:00:00+00:00"))
+        XCTAssertEqual(damaged.check?.pending, false)
+        let checking = try XCTUnwrap(library.games[1].check)
+        XCTAssertEqual(checking.state, .checking)
+        XCTAssertTrue(checking.pending)
+        XCTAssertNil(checking.date)
+        XCTAssertEqual(library.games[2].check?.state, .unknown)
+        XCTAssertEqual(library.games[2].check?.files, 0)
+        XCTAssertNil(library.games[3].check)
+        // An engine without the check: none, and no NUP waiting.
+        XCTAssertNil(try JSONDecoder().decode(Library.self, from: Data(#"{"games": []}"#.utf8)).nupChecks)
+    }
+
     func testAGameStateTheAppDoesNotKnowIsUnknown() throws {
         let data = Data(#"{"title_id": "0100000000010000", "name": "A game", "state": "something_new"}"#.utf8)
         let game = try JSONDecoder().decode(Game.self, from: data)

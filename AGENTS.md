@@ -40,6 +40,7 @@ The project's standing rules, for whoever changes this repository, people and co
 
 - The domain's DNS records change only in [`domain/records.json`](domain/README.md), by pull request, applied by the Domain workflow. The email routing of `contact@cartouche.cloud` is never touched.
 - Nothing is created at Cloudflare without the owner's approval and a token the owner made for it.
+- Each workflow that reaches Cloudflare takes the token of its use alone: the zone's records, the Workers, or a reading of the telemetry's database; no token of the owner's own account is kept ([domain/README.md](domain/README.md#the-tokens), [decision 206](docs/decisions/206.md)).
 - No repository is ever made under the account the project moved from, `clabeuhtegrite`: its old addresses redirect to `cartouche-app`, and every copy of Cartouche and of the Installer given out updates through them ([decision 111](docs/decisions/111.md), [decision 117](docs/decisions/117.md)).
 
 ## CI

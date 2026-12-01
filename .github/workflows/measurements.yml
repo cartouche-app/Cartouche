@@ -6,7 +6,8 @@ name: Game measurements
 # least three iPhones played a game on in the last 28 days. A game of
 # nxnative's list that has no sheet gets one with its first result. It reads
 # the D1 database in the account of the zone cartouche.cloud (decision 158)
-# with the secret CLOUDFLARE_DOMAIN_TOKEN of the environment cloudflare, and
+# with the secret CLOUDFLARE_D1_READ_TOKEN of the environment cloudflare, a
+# token that may only read D1 and the zone (domain/README.md#the-tokens), and
 # does nothing while it is not set. main takes no push: the sheets that changed, and the new
 # ones, go on the branch catalog-measurements, and the summary links the pull
 # request to open from it, each Thursday morning, and lists the new sheets.
@@ -38,8 +39,8 @@ jobs:
       - name: Read the sessions and write the sheets
         id: sum
         env:
-          # The Domain workflow's token: the database is in the zone's account (decision 158).
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DOMAIN_TOKEN }}
+          # The token that reads the database, in the zone's account (decision 158, decision 206).
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_READ_TOKEN }}
         run: |
           CLOUDFLARE_ACCOUNT_ID="$(telemetry/account.sh)"
           export CLOUDFLARE_ACCOUNT_ID

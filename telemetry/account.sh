@@ -2,8 +2,9 @@
 # Prints the ID of the Cloudflare account that has the zone cartouche.cloud,
 # where the telemetry's database is (decision 158), read with
 # CLOUDFLARE_API_TOKEN, a token that sees the zone: the workflows that read
-# the database give it the Domain workflow's CLOUDFLARE_DOMAIN_TOKEN, and
-# hand this to export.py, sheets.py and nxnative.py as CLOUDFLARE_ACCOUNT_ID.
+# the database give it CLOUDFLARE_D1_READ_TOKEN, the token Cartouche D1 read
+# (domain/README.md#the-tokens, decision 206), and hand this to export.py,
+# sheets.py, nxnative.py and nobc.py as CLOUDFLARE_ACCOUNT_ID.
 # Without the token it prints nothing, and those do nothing.
 #
 #     CLOUDFLARE_ACCOUNT_ID="$(telemetry/account.sh)"; export CLOUDFLARE_ACCOUNT_ID

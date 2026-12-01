@@ -136,7 +136,8 @@ SESSIONS = (
     "json_extract(body, '$.end.exitCode') AS exitCode, "
     "json_extract(body, '$.process.limitMiB') AS processLimit, "
     "json_extract(body, '$.memoryLimitMiB') AS limitMiB, "
-    "json_extract(body, '$.reader') AS reader "
+    "json_extract(body, '$.reader') AS reader, "
+    "json_extract(body, '$.bcTextures') AS bc "
     f"FROM reports WHERE kind = 'session' AND day = ?1 AND id > ?2 ORDER BY id LIMIT {PAGE}"
 )
 
@@ -151,6 +152,7 @@ EVENTS = (
     "json_extract(body, '$.fields.stage') AS stage, "
     "json_extract(body, '$.fields.cause') AS cause, "
     "json_extract(body, '$.fields.forkOfNxnative') AS fork, "
+    "json_extract(body, '$.fields.noBC') AS noBC, "
     "json_extract(body, '$.fields.seconds') AS seconds, "
     "json_extract(body, '$.fields.ended') AS ended, game "
     "FROM reports WHERE kind = 'event' "
@@ -562,7 +564,9 @@ def page(catalog: Catalog, sessions: list[dict], events: list[dict], first: dt.d
     return "\n".join(lines), summary
 
 
-def crashes(catalog: Catalog, kept: list[dict]) -> list[str]:
+def crashes(catalog: Catalog, kept: list[dict], engine: str = "nxnative") -> list[str]:
+    """The crashes MIN_INSTALLS installs or more shared, ENGINE naming the
+    column of the commits they were built from."""
     crashed = [s for s in kept if s.get("ending") == "crash"]
     by_signal: dict[tuple, Group] = defaultdict(lambda: Group([]))
     exact: dict[tuple, Group] = defaultdict(lambda: Group([]))
@@ -578,7 +582,7 @@ def crashes(catalog: Catalog, kept: list[dict]) -> list[str]:
     rows = sorted(((k, g) for k, g in by_signal.items() if len(g.installs) >= MIN_INSTALLS),
                   key=lambda kv: (-len(kv[1].installs), kv[0]))
     if rows:
-        lines += ["| Game | Signal or exit | Cause | Installs | Sessions | Models | nxnative | Minutes in |",
+        lines += [f"| Game | Signal or exit | Cause | Installs | Sessions | Models | {engine} | Minutes in |",
                   "| --- | --- | --- | --- | --- | --- | --- | --- |"]
         for (game, signal, exit_code, cause), group in rows:
             models = most_shared(((s.get("device"), s["install"]) for s in group.sessions), "model")
@@ -593,7 +597,7 @@ def crashes(catalog: Catalog, kept: list[dict]) -> list[str]:
                   key=lambda kv: (-len(kv[1].installs), kv[0]))
     if rows:
         lines += ["The same crash, at the same place of the same build, on several installs:", "",
-                  "| Game | Version | nxnative | Signal | Cause | pc | lr | Installs | Sessions | Minutes in |",
+                  f"| Game | Version | {engine} | Signal | Cause | pc | lr | Installs | Sessions | Minutes in |",
                   "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
         for (game, version, commit, signal, cause, pc, lr), group in rows:
             lines.append(f"| {catalog.name(game)} | {version or '–'} | `{commit}` | {SIGNALS.get(signal, signal)} | "
@@ -711,13 +715,15 @@ NOT_NXNATIVES = ("stopped", "builder")
 
 
 class Builds(NamedTuple):
-    """A kind of build on players' Macs, as Cartouche Builder reports it."""
+    """A kind of build on players' Macs, as Cartouche Builder reports it,
+    from ENGINE, which names the column of their commits."""
     built: str
     failed: str
     what: str
     title: str
     about: str
     empty: str
+    engine: str = "nxnative"
 
 
 # The games' IPAs, and their apps for the Mac they are built on, which
@@ -744,7 +750,7 @@ def in_all(last: list[dict], kind: Builds) -> list[str]:
     built = [e for e in last if e["name"] == kind.built]
     failed = [e for e in last if e["name"] == kind.failed]
     built_on, failed_on = {e["install"] for e in built}, {e["install"] for e in failed}
-    said = f"In all, from {counted(len({e['nxnative'] for e in last}), 'nxnative commit')}: "
+    said = f"In all, from {counted(len({e['nxnative'] for e in last}), kind.engine + ' commit')}: "
     if len(built_on) >= MIN_INSTALLS:
         median = median_seconds(built)
         said += (f"{counted(len(built), kind.what)} of {counted(len({e.get('game') for e in built}), 'game')} built "
@@ -813,7 +819,7 @@ def builds(events: list[dict], forks: set[str], kind: Builds) -> list[str]:
     lines += in_all(once(tries, lambda e: (e["nxnative"],) + game_of_mac(e)), kind)
     if not rows:
         return lines + [kind.empty, ""]
-    lines += ["| nxnative | Macs | Built | Failed | Regressions | Where they failed |",
+    lines += [f"| {kind.engine} | Macs | Built | Failed | Regressions | Where they failed |",
               "| --- | --- | --- | --- | --- | --- |"]
     for commit, macs, built, failed, back in rows:
         # The steps at least MIN_INSTALLS Macs failed at, with how many

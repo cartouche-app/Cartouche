@@ -4,9 +4,10 @@
 # in the Cloudflare account that has the zone cartouche.cloud, as
 # source/deploy.sh deploys the source's Worker:
 #
-# 1. the zone's account, read with CLOUDFLARE_DOMAIN_TOKEN, the token the
-#    Domain workflow keeps the zone's records with (domain/README.md#the-token):
-#    a Worker's domain is in the account of its zone, and nowhere else;
+# 1. the zone's account, read with CLOUDFLARE_WORKERS_TOKEN, the token the
+#    project's Workers are deployed with, Cartouche Workers
+#    (domain/README.md#the-tokens): a Worker's domain is in the account of
+#    its zone, and nowhere else;
 # 2. the Worker and its files, with wrangler (wrangler.jsonc): no code of its
 #    own, no logs kept, no workers.dev or preview address, and its domain,
 #    docs.cartouche.cloud, for which Cloudflare makes the DNS record and the
@@ -14,14 +15,14 @@
 # 3. what https://docs.cartouche.cloud/ answers: the documentation, or a
 #    warning.
 #
-# The token needs what source/deploy.sh needs: besides the Domain workflow's
-# Zone › DNS › Edit and Zone › Zone › Read, Account › Workers Scripts › Edit
-# and Zone › Workers Routes › Edit. While it has not, the deploy warns with
-# what to add, and does not fail. Without it, it says so and does nothing.
-# The secret is the repository's environment cloudflare's, which
-# .github/workflows/docs.yml deploys from. Build first: npm ci && npm run build.
+# The token needs what source/deploy.sh needs: Zone › Zone › Read,
+# Account › Workers Scripts › Edit and Zone › Workers Routes › Edit. While it
+# has not, the deploy warns with what to add, and does not fail. Without it,
+# it says so and does nothing. The secret is the repository's environment
+# cloudflare's, which .github/workflows/docs.yml deploys from. Build first:
+# npm ci && npm run build.
 #
-#     CLOUDFLARE_DOMAIN_TOKEN=… docs-site/deploy.sh
+#     CLOUDFLARE_WORKERS_TOKEN=… docs-site/deploy.sh
 
 set -euo pipefail
 
@@ -31,10 +32,10 @@ HOST="docs.$ZONE"
 ADDRESS="${CARTOUCHE_DOCS_ADDRESS:-https://$HOST/}"
 TRIES="${CARTOUCHE_DOCS_TRIES:-8}"
 SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/null}"
-PERMISSIONS="Manage account › Account API Tokens › Cartouche domain › Edit: add Account › Workers Scripts › Edit and Zone › Workers Routes › Edit"
+PERMISSIONS="Manage account › Account API Tokens › Cartouche Workers › Edit: add Account › Workers Scripts › Edit and Zone › Workers Routes › Edit"
 
-if [ -z "${CLOUDFLARE_DOMAIN_TOKEN:-}" ]; then
-  echo "::notice::No CLOUDFLARE_DOMAIN_TOKEN: the documentation is not deployed."
+if [ -z "${CLOUDFLARE_WORKERS_TOKEN:-}" ]; then
+  echo "::notice::No CLOUDFLARE_WORKERS_TOKEN: the documentation is not deployed."
   exit 0
 fi
 if [ ! -f "$HERE/dist/index.html" ]; then
@@ -46,7 +47,7 @@ API="${CLOUDFLARE_API:-https://api.cloudflare.com/client/v4}"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 # The token goes to curl in a file, never on a command line.
-printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_DOMAIN_TOKEN" >"$WORK/authorization"
+printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_WORKERS_TOKEN" >"$WORK/authorization"
 
 # 1. The zone's account.
 if ! curl -sS -o "$WORK/zones.json" -H @"$WORK/authorization" "$API/zones?name=$ZONE" ||
@@ -65,11 +66,11 @@ echo "The zone $ZONE is in the account $account"
 # 2. The Worker, its files and its domain. Wrangler takes the token from its
 # environment, and sends Cloudflare no usage measures of its own.
 cd "$HERE"
-if ! CLOUDFLARE_API_TOKEN="$CLOUDFLARE_DOMAIN_TOKEN" CLOUDFLARE_ACCOUNT_ID="$account" WRANGLER_SEND_METRICS=false \
+if ! CLOUDFLARE_API_TOKEN="$CLOUDFLARE_WORKERS_TOKEN" CLOUDFLARE_ACCOUNT_ID="$account" WRANGLER_SEND_METRICS=false \
   npx --no-install wrangler deploy 2>&1 | tee "$WORK/wrangler.log"; then
   if grep -Eq 'code: (10000|9109|10001)\]|Authentication error' "$WORK/wrangler.log"; then
-    echo "::warning::The token Cartouche domain may not deploy the documentation yet. Once, in Cloudflare's dashboard: $PERMISSIONS (docs-site/README.md)."
-    echo "The documentation is not deployed: the token Cartouche domain may not do it yet. $PERMISSIONS." >>"$SUMMARY"
+    echo "::warning::The token Cartouche Workers may not deploy the documentation yet. Once, in Cloudflare's dashboard: $PERMISSIONS (docs-site/README.md)."
+    echo "The documentation is not deployed: the token Cartouche Workers may not do it yet. $PERMISSIONS." >>"$SUMMARY"
     exit 0
   fi
   echo "Wrangler could not deploy the documentation." >&2

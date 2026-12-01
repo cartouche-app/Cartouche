@@ -9,7 +9,9 @@ lets only the authorities GitHub Pages and Cloudflare use certify its names.
 The script, domain/sync.py, runs here against a stand-in for Cloudflare's API
 and for two resolvers over HTTPS: it changes only the records it made, in one
 batch, takes over a record made by hand that the file has too, leaves the
-others, and changes nothing without its token or with --plan.
+others, and changes nothing without its token or with --plan. And each
+workflow that reaches Cloudflare takes the token of its use alone, as the
+README says (decision 206).
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -558,6 +561,37 @@ class TheWorkflow(unittest.TestCase):
 
     def test_the_ci_runs_these_tests(self) -> None:
         self.assertIn("python3 -m unittest discover -s domain/tests -v", (ROOT / ".github/workflows/ci.yml").read_text())
+
+
+class TheTokens(unittest.TestCase):
+    """Each workflow that reaches Cloudflare takes the token of its use
+    alone (decision 206, README.md#the-tokens): the zone's records, the
+    Workers and the telemetry's database, or a reading of the database; the
+    owner's own account's only for a change of the telemetry's relay."""
+
+    USES = {
+        "CLOUDFLARE_DOMAIN_TOKEN": {"domain.yml"},
+        "CLOUDFLARE_WORKERS_TOKEN": {"docs.yml", "site.yml", "telemetry.yml", "telemetry-move.yml"},
+        "CLOUDFLARE_D1_READ_TOKEN": {"measurements.yml", "nxnative.yml", "nobc.yml", "telemetry-export.yml"},
+        "CLOUDFLARE_API_TOKEN": {"telemetry-move.yml"},
+        "CLOUDFLARE_ACCOUNT_ID": {"telemetry-move.yml"},
+    }
+
+    def test_each_workflow_takes_the_token_of_its_use_alone(self) -> None:
+        workflows = {path.name: path.read_text() for path in sorted((ROOT / ".github/workflows").glob("*.yml"))}
+        taken: dict[str, set[str]] = {}
+        for name, text in workflows.items():
+            for secret in re.findall(r"secrets\.(CLOUDFLARE_[A-Z0-9_]+)", text):
+                taken.setdefault(secret, set()).add(name)
+        self.assertEqual(taken, self.USES)
+
+    def test_the_readme_names_each_token_and_its_workflows(self) -> None:
+        readme = (ROOT / "domain/README.md").read_text()
+        section = readme.split("\n## The tokens\n", 1)[1].split("\n## ", 1)[0]
+        for secret in ("CLOUDFLARE_DOMAIN_TOKEN", "CLOUDFLARE_WORKERS_TOKEN", "CLOUDFLARE_D1_READ_TOKEN"):
+            self.assertIn(f"`{secret}`", section)
+            for name in self.USES[secret]:
+                self.assertIn(f"(../.github/workflows/{name})", section)
 
 
 if __name__ == "__main__":

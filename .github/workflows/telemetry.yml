@@ -5,8 +5,9 @@ name: Telemetry
 # from main to Cloudflare: the Worker at telemetry.cartouche.cloud and its D1
 # database in the EU jurisdiction, in the account of the zone cartouche.cloud
 # (telemetry/deploy.sh, decision 158). The deploy takes the secret
-# CLOUDFLARE_DOMAIN_TOKEN of the environment cloudflare, the Domain
-# workflow's, and does nothing while it is not set; the Telemetry move
+# CLOUDFLARE_WORKERS_TOKEN of the environment cloudflare, the token the
+# project's Workers are deployed with (domain/README.md#the-tokens), and does
+# nothing while it is not set; the Telemetry move
 # workflow brought the database from the account the telemetry started in,
 # and keeps the server's former address as a relay. Its secret
 # CARTOUCHE_REPORTS_TOKEN lets the
@@ -92,7 +93,7 @@ jobs:
           persist-credentials: false
       - name: Deploy
         env:
-          CLOUDFLARE_DOMAIN_TOKEN: ${{ secrets.CLOUDFLARE_DOMAIN_TOKEN }}
+          CLOUDFLARE_WORKERS_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_TOKEN }}
           CARTOUCHE_REPORTS_TOKEN: ${{ secrets.CARTOUCHE_REPORTS_TOKEN }}
           IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
           IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}

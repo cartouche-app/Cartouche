@@ -70,7 +70,7 @@ Cada juego conserva una carpeta de compilación que acelera su siguiente compila
 
 ## Cuando una compilación no sale
 
-El error bajo un juego en **Compilaciones** dice qué hacer cuando puedes actuar: un disco lleno, archivos del juego dañados que volver a copiar desde tu consola, o un Xcode que actualizar. Cuando el último cambio de nxnative rompe la compilación de un juego, el Builder lo compila con un cambio anterior que funcionaba, por sí solo.
+El error bajo un juego en **Compilaciones** dice qué hacer cuando puedes actuar: un disco lleno, archivos del juego dañados que volver a copiar desde tu consola, o un Xcode que actualizar. El NUP de un juego de Switch 2 se lee entero en segundo plano antes de compilarse: si está dañado, la biblioteca dice **Archivo dañado**, y el juego no se compila hasta que lo vuelvas a copiar o vuelvas a hacer su NUP. Cuando el último cambio de nxnative rompe la compilación de un juego, el Builder lo compila con un cambio anterior que funcionaba, por sí solo.
 
 ## Lo que nunca hace
 

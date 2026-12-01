@@ -70,7 +70,7 @@ Chaque jeu garde un dossier de construction qui rend sa prochaine construction r
 
 ## Quand une construction n'aboutit pas
 
-L'erreur sous un jeu, dans **Constructions**, dit quoi faire quand vous pouvez agir : un disque plein, des fichiers du jeu abîmés à recopier depuis votre console, ou un Xcode à mettre à jour. Quand le dernier changement de nxnative casse la construction d'un jeu, le Builder le construit tout seul à partir d'un changement antérieur qui marchait.
+L'erreur sous un jeu, dans **Constructions**, dit quoi faire quand vous pouvez agir : un disque plein, des fichiers du jeu abîmés à recopier depuis votre console, ou un Xcode à mettre à jour. Le NUP d'un jeu Switch 2 est relu en entier en tâche de fond avant d'être construit : s'il est abîmé, la bibliothèque dit **Fichier abîmé**, et le jeu n'est plus construit tant que vous ne l'avez pas recopié ou n'avez pas refait son NUP. Quand le dernier changement de nxnative casse la construction d'un jeu, le Builder le construit tout seul à partir d'un changement antérieur qui marchait.
 
 ## Ce qu'il ne fait jamais
 
