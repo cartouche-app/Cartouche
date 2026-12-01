@@ -65,6 +65,28 @@ class Screenshots(unittest.TestCase):
         self.assertEqual(second, sized[1::2])
         self.assertLessEqual(len(first) - len(second), 1)
 
+    def test_each_part_ends_before_its_job_is_cut(self):
+        # The slowest parts the CI took. Of the sized scenarios, part 2 of
+        # 3 on 28 November: 101 scenarios in 2255 s on the largest iPad,
+        # and 794 s more for the rest of its job, the gallery built, the
+        # iPad booted and the screenshots uploaded (run 46194074646, 51
+        # minutes). Of the devices', part 3 of 3 on 29 November: 23
+        # scenarios on 3 devices in 831 s, each device's boot and the
+        # gallery's install on it 558 s on average, and 223 s for the rest
+        # of its job (run 46259841972, 45 minutes). A quarter more for a
+        # Mac slower still.
+        workflow = (HERE.parents[1] / ".github/workflows/screens.yml").read_text()
+        block = re.search(r"^  shots:\n(.*?)(?=^  \w+:\n)", workflow, re.M | re.S).group(1)
+        count = len(re.search(r"^ +part: \[([^\]]*)\]", block, re.M).group(1).split(","))
+        timeout = int(re.search(r"^    timeout-minutes: (\d+)$", block, re.M).group(1))
+        sized = max(len(parts.scenarios(SCENARIOS, part, count)) for part in range(1, count))
+        devices = parts.scenarios(SCENARIOS, count, count)
+        for what, seconds in (("sized", 794 + 2255 / 101 * sized),
+                              ("devices'", 223 + 558 * len({s["device"] for s in devices}) + 831 / 23 * len(devices))):
+            self.assertLessEqual(seconds / 60 * 1.25, timeout,
+                                 f"A part of the {what} scenarios takes up to {seconds / 60:.0f} minutes: "
+                                 "raise the screenshots' timeout, or share them between more Macs (screens.yml)")
+
     def test_a_part_without_a_scenario_is_refused(self):
         sized = [{"name": "home"}, {"name": "system"}]
         with self.assertRaisesRegex(ValueError, "part 2 of 2 has no scenario"):

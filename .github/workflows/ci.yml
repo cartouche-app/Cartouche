@@ -85,6 +85,40 @@ jobs:
         working-directory: builder
         run: python3 -m unittest discover -s tests -t tests -v
 
+  # How much of the Python code the tests run, in the run's summary:
+  # measured, with no threshold (.github/coverage/README.md). The tests
+  # themselves pass or fail in the jobs above.
+  coverage:
+    name: Python coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install coverage.py and the publish guard
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet --require-hashes -r .github/coverage/requirements.txt
+          .venv/bin/pip install --quiet -e "guard[dev]"
+      - name: The Python tests, measured
+        run: |
+          COVERAGE_RCFILE="$PWD/.github/coverage/coveragerc"
+          COVERAGE_FILE="$PWD/build/coverage/.coverage"
+          export COVERAGE_RCFILE COVERAGE_FILE
+          mkdir -p build/coverage
+          measure() { (cd "$1" && shift && "$GITHUB_WORKSPACE/.venv/bin/python" -m coverage run -m unittest discover "$@") }
+          measure guard -s tests -t tests
+          measure builder -s tests -t tests
+          measure . -s catalog/tools
+          measure . -s launcher/Gallery -p 'test_*.py'
+          measure . -s domain/tests
+          measure . -s site/tests
+          .venv/bin/python -m coverage combine --quiet
+          .venv/bin/python -m coverage json --quiet -o build/coverage/python.json
+          .venv/bin/python .github/coverage/summary.py --name "The Python tests" \
+            --coverage-py build/coverage/python.json --summary "$GITHUB_STEP_SUMMARY"
+
   workflows:
     name: Workflow audit
     runs-on: ubuntu-latest
@@ -162,6 +196,10 @@ jobs:
         run: |
           .venv/bin/python .github/sizes/check_sizes.py
           .venv/bin/python -m unittest discover -s .github/sizes -v
+      # How much of the code the tests run, read from the reports of
+      # llvm-cov and coverage.py (.github/coverage/README.md).
+      - name: The coverage's summary
+        run: .venv/bin/python -m unittest discover -s .github/coverage -v
       # The pass runs on main only: here, that it calls every workflow that
       # tests, publishes nothing, and that every release waits for it.
       - name: The full test pass runs every test, and every release waits for it

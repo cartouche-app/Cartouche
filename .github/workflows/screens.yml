@@ -229,9 +229,11 @@ jobs:
       fail-fast: false
       matrix:
         part: [1, 2, 3]
-    # The gallery built, then about 20 minutes of screenshots for each part,
-    # 23 for the devices' with their three boots.
-    timeout-minutes: 60
+    # The gallery built and the simulator booted, then about 22 s a
+    # screenshot, and each device's boot in the last part: each part, at
+    # the slowest the CI took them, ends with a quarter of its time to
+    # spare, or a part more is needed (launcher/Gallery/test_parts.py).
+    timeout-minutes: 70
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
