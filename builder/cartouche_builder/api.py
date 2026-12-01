@@ -11,7 +11,8 @@ errno (failure.py), which the app's measurements send. A full disk is
 themselves run as `cartouche-builder build`, which the app starts and
 follows through status.json (status.py).
 
-  library [--update]     the games, what is due and why, nxnative's commits
+  library [--update]     the games, what is due and why, nxnative's commits;
+                         starts the check of the NUPs new or changed (checks.py)
   status                 the batch running now, or the last one
   storage                what the builder keeps on the Mac, by size
   clean WHAT [PATH ...]  frees extracted files, IPA copies, folders or logs
@@ -54,7 +55,7 @@ import zipfile
 from dataclasses import asdict, fields
 from pathlib import Path
 
-from . import __version__, batch, config as configs, disks, failure, fallback, ipa as ipas, macapps, schedule, shares, storage, build_for, titles, toolchain
+from . import __version__, batch, checks, config as configs, disks, failure, fallback, ipa as ipas, macapps, schedule, shares, storage, build_for, titles, toolchain
 from . import queue as queues
 from . import status as statuses
 from .engine import Commit, EngineError
@@ -331,6 +332,8 @@ def library(ctx: batch.Context, update: bool = False) -> dict:
         "issues": [],
         "notes": [],
         "games": [],
+        # The NUPs waiting for their check, or being read (checks.py).
+        "nup_checks": 0,
     }
     try:
         if update and not running:
@@ -362,11 +365,17 @@ def library(ctx: batch.Context, update: bool = False) -> dict:
         waiting = {g["title_id"] for g in asked["games"] if g["batch"] == status.get("pid")} - set(building)
     place = macapps.place(ctx.config)
     copies = place.copies()
+    checked = checks.states(ctx.paths, ctx.engine.root, [e.game for e in plan.entries], plan.head)
     for entry in plan.entries:
         progress = building.get(entry.title_id)
         if progress is None and entry.title_id in waiting:
             progress = {"title_id": entry.title_id, "name": entry.game.display_name, "state": "queued"}
-        data["games"].append(game_json(ctx, entry, progress, plan.profiles, place, copies))
+        data["games"].append(game_json(ctx, entry, progress, plan.profiles, place, copies, checked.get(entry.title_id)))
+    # Each NUP new or changed is read whole in the background, while no
+    # batch runs: one found damaged is built no longer (checks.py).
+    data["nup_checks"] = sum(1 for c in checked.values() if c["state"] in ("waiting", "checking"))
+    if data["nup_checks"] and not running:
+        checks.start(ctx.paths)
     data["games"] += ipa_only(ctx, {e.title_id for e in plan.entries}, plan.profiles, plan.head, place, copies)
     data["games"].sort(key=lambda g: g["name"].casefold())
     _keep(ctx, data)
@@ -465,10 +474,13 @@ def state_of(entry, running: dict | None) -> str:
     reason = entry.reasons[0] if entry.reasons else ""
     if entry.build:
         return "due"
-    return {"failed_here": "failed", "not_selected": "not_followed", "no_platform": "not_followed", "no_profile": "no_profile"}.get(reason, "up_to_date")
+    return {"failed_here": "failed", "not_selected": "not_followed", "no_platform": "not_followed", "no_profile": "no_profile",
+            "damaged": "damaged"}.get(reason, "up_to_date")
 
 
-def game_json(ctx: batch.Context, entry, running: dict | None, profiles: dict, place: macapps.Place | None = None, copies: dict | None = None) -> dict:
+def game_json(ctx: batch.Context, entry, running: dict | None, profiles: dict, place: macapps.Place | None = None, copies: dict | None = None,
+              check: dict | None = None) -> dict:
+    """The game as the app shows it; CHECK, its NUP's check (checks.states)."""
     game, record = entry.game, entry.record
     build = record.build if record else None
     attempt = record.attempt if record else None
@@ -496,6 +508,7 @@ def game_json(ctx: batch.Context, entry, running: dict | None, profiles: dict, p
         "progress": running,
         "platforms": platforms(ctx.config, entry.title_id),
         "mac": mac_json(ctx, entry.title_id, record, entry.mac_app, entry, place, copies),
+        "check": check,
     }
 
 

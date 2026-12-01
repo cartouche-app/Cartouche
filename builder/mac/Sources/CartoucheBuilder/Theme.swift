@@ -154,6 +154,11 @@ struct GameLook {
             text = tr("Build failed", "Échec de construction", "Compilación fallida", "Build fehlgeschlagen")
             color = .red
             symbol = "exclamationmark.triangle.fill"
+        case .damaged:
+            // Its NUP, read whole before its build: not built until it changes.
+            text = tr("Damaged file", "Fichier abîmé", "Archivo dañado", "Beschädigte Datei")
+            color = .red
+            symbol = "exclamationmark.triangle.fill"
         case .notFollowed:
             text = tr("Not followed", "Pas suivi", "Sin seguir", "Nicht verfolgt")
             color = .secondary
@@ -194,6 +199,8 @@ func reasonText(_ reason: String) -> String {
     case "toolchain": return tr("Xcode changed", "Xcode a changé", "Xcode cambió", "Xcode hat sich geändert")
     case "unknown_base": return tr("Built from a commit main no longer has", "Construit depuis un commit absent de main", "Compilado desde un commit que main ya no tiene", "Von einem Commit erstellt, den main nicht mehr hat")
     case "engine": return tr("Built from another nxnative than the one for this iPhone", "Construit avec un autre nxnative que celui de cet iPhone", "Compilado con otro nxnative que el de este iPhone", "Mit einem anderen nxnative erstellt als dem für dieses iPhone")
+    case "damaged": return tr("Damaged file: copy the game again or make its NUP again", "Fichier abîmé : recopiez le jeu ou refaites son NUP",
+                              "Archivo dañado: copia de nuevo el juego o vuelve a hacer su NUP", "Beschädigte Datei: Kopiere das Spiel erneut oder erstelle seine NUP neu")
     case "failed_here": return tr("Failed at this commit of nxnative", "Échec à ce commit de nxnative", "Falló en este commit de nxnative", "Bei diesem Commit von nxnative fehlgeschlagen")
     case "up_to_date": return tr("Up to date", "À jour", "Al día", "Aktuell")
     case "forced": return tr("Asked for", "Demandé", "Solicitado", "Angefordert")

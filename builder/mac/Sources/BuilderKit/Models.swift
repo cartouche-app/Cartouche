@@ -175,9 +175,11 @@ public struct Library: Codable, Equatable {
     public var issues: [String]
     public var notes: [Note]
     public var games: [Game]
+    /// The NUPs waiting for their check, or being read (NupCheck.swift).
+    public var nupChecks: Int?
 
     public init(checked: String? = nil, updated: Bool? = nil, language: String? = nil, folders: Folders? = nil, room: LibraryRoom? = nil,
-                engine: EngineCommit? = nil, problems: [String] = [], issues: [String] = [], notes: [Note] = [], games: [Game] = []) {
+                engine: EngineCommit? = nil, problems: [String] = [], issues: [String] = [], notes: [Note] = [], games: [Game] = [], nupChecks: Int? = nil) {
         self.checked = checked
         self.updated = updated
         self.language = language
@@ -188,9 +190,13 @@ public struct Library: Codable, Equatable {
         self.issues = issues
         self.notes = notes
         self.games = games
+        self.nupChecks = nupChecks
     }
 
-    enum CodingKeys: String, CodingKey { case checked, updated, language, folders, room, engine, problems, issues, notes, games }
+    enum CodingKeys: String, CodingKey {
+        case checked, updated, language, folders, room, engine, problems, issues, notes, games
+        case nupChecks = "nup_checks"
+    }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -204,6 +210,7 @@ public struct Library: Codable, Equatable {
         issues = try c.decodeIfPresent([String].self, forKey: .issues) ?? []
         notes = try c.decodeIfPresent([Note].self, forKey: .notes) ?? []
         games = try c.decodeIfPresent([Game].self, forKey: .games) ?? []
+        nupChecks = try? c.decodeIfPresent(Int.self, forKey: .nupChecks)
     }
 
     public var due: [Game] { games.filter { $0.state == .due } }
@@ -363,6 +370,8 @@ public struct Folders: Codable, Equatable {
 
 public enum GameState: String, Codable, CaseIterable {
     case due, upToDate = "up_to_date", failed, notFollowed = "not_followed", noProfile = "no_profile", noSource = "no_source", building, queued
+    /// Its NUP found damaged: not built until it changes (NupCheck.swift).
+    case damaged
     case unknown
 
     public init(from decoder: Decoder) throws {
@@ -582,11 +591,14 @@ public struct Game: Codable, Equatable, Identifiable {
     /// older than the Mac's builds, which builds its IPA alone.
     public var platforms: GamePlatforms?
     public var mac: GameMac?
+    /// Its NUP's check, read whole in the background before it is built:
+    /// nil for a game of another kind, or from an engine without it.
+    public var check: NupCheck?
 
     public var id: String { titleID }
 
     enum CodingKeys: String, CodingKey {
-        case name, kind, source, followed, profile, state, due, reasons, detail, ipa, build, attempt, changes, aliases, icon, progress, platforms, mac
+        case name, kind, source, followed, profile, state, due, reasons, detail, ipa, build, attempt, changes, aliases, icon, progress, platforms, mac, check
         case titleID = "title_id"
         case sourceSize = "source_size"
         case changeCounts = "change_counts"
@@ -595,7 +607,8 @@ public struct Game: Codable, Equatable, Identifiable {
     public init(titleID: String, name: String, kind: String, source: String? = nil, sourceSize: UInt64? = nil, followed: Bool = true,
                 profile: Bool? = true, state: GameState, reasons: [String] = [], detail: String = "", ipa: GameIPA? = nil,
                 build: GameBuild? = nil, attempt: GameAttempt? = nil, changes: [Change] = [], changeCounts: ChangeCounts? = nil,
-                aliases: [String] = [], icon: String? = nil, progress: GameProgress? = nil, platforms: GamePlatforms? = nil, mac: GameMac? = nil) {
+                aliases: [String] = [], icon: String? = nil, progress: GameProgress? = nil, platforms: GamePlatforms? = nil, mac: GameMac? = nil,
+                check: NupCheck? = nil) {
         self.titleID = titleID
         self.name = name
         self.kind = kind
@@ -617,6 +630,7 @@ public struct Game: Codable, Equatable, Identifiable {
         self.progress = progress
         self.platforms = platforms
         self.mac = mac
+        self.check = check
     }
 
     public init(from decoder: Decoder) throws {
@@ -642,6 +656,7 @@ public struct Game: Codable, Equatable, Identifiable {
         progress = try? c.decodeIfPresent(GameProgress.self, forKey: .progress)
         platforms = try? c.decodeIfPresent(GamePlatforms.self, forKey: .platforms)
         mac = try? c.decodeIfPresent(GameMac.self, forKey: .mac)
+        check = try? c.decodeIfPresent(NupCheck.self, forKey: .check)
     }
 
     /// The commits that touch the game itself: its profile, or a fix naming it.
