@@ -673,7 +673,7 @@ dependencies = [
 
 [[package]]
 name = "cartouche-installer"
-version = "0.2.5"
+version = "0.2.6"
 dependencies = [
  "aes-gcm",
  "apple-codesign-quick",

@@ -127,6 +127,9 @@ The decisions that are files of this folder, by number, as [`index.py`](index.py
 | [197](197.md) | 2026-11-30 | The telemetry export is its run's artifact for a day, and no longer goes on a branch |
 | [198](198.md) | 2026-11-30 | A file over 1,400 lines gets no longer |
 | [199](199.md) | 2026-11-30 | The site and the covers are GitHub Pages' deployments of main, and no branch holds them |
+| [202](202.md) | 2026-12-01 | A damaged NUP is found before its build, and is not built until it changes |
 | [203](203.md) | 2026-12-01 | Cartouche's repository is named in one file, and the copies built since take their updates at the project's address as well as at the former one |
 | [204](204.md) | 2026-12-01 | A version in doubt may reach a share of the iPhones first, and a broken one is withdrawn from the sources |
+| [205](205.md) | 2026-12-01 | nxnative-nobc's developers get a weekly page of their own, as nxnative's do |
+| [206](206.md) | 2026-12-01 | One Cloudflare token for each use, and none of the owner's own account |
 <!-- end of the list -->
