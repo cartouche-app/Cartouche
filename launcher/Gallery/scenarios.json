@@ -1489,6 +1489,72 @@
       ]
     },
     {
+      "name": "iphone-sheet-amiibo",
+      "comment": "The sheet of the player's game brought down under its saves, its mods and its cheats to its amiibo: the one it starts with.",
+      "screen": "sheet-saves",
+      "sheet": "0400C3F00006E000",
+      "work": "amiibo",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-amiibo",
+      "comment": "The player's amiibo, from the sheet of a game: two files just picked, a fourth figure added and a file that is no amiibo's refused, then the four, the game starting with the second, and the way to none.",
+      "screen": "amiibo",
+      "sheet": "0400C3F00006E000",
+      "work": "amiibo",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-amiibo-running",
+      "comment": "The player's amiibo, from the sheet of the game paused behind the console: each to place on its reader now, and the reader to empty, above the one it starts with.",
+      "screen": "amiibo",
+      "sheet": "0400C3F00006E000",
+      "work": "amiibo-running",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-sheet-album",
       "comment": "The sheet of the player's game brought down under its saves and its mods to its album: its newest pictures in a row, and the way to all 11.",
       "screen": "sheet-saves",

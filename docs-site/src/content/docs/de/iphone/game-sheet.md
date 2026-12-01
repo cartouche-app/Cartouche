@@ -31,6 +31,7 @@ Auf einem iPhone, dessen Grafikchip keine BC-Texturen liest (iPhone 15 und älte
 - **[Spielstände](/de/iphone/saves/):** wo sie aufbewahrt werden, eine ältere Kopie zurückspielen oder einen Spielstand von deiner Konsole holen.
 - **[Mods](#mods):** Dateien, die Texturen, Texte, Musik oder Level des Spiels ändern, eingeschaltet in der Reihenfolge, die du wählst.
 - **[Cheats](#cheats):** die Cheat-Datei von Atmosphère für das Spiel, mit den Cheats angehakt, die du willst.
+- **[Amiibo](#amiibo):** eines deiner Amiibo, aus den `.bin`-Dateien deiner eigenen Figuren, beim Start auf dem Lesegerät des Spiels, oder während es läuft.
 - **[Album](#album):** die Bilder, die das Spiel aus seinem Fotomodus gesichert hat, zum Behalten in Fotos oder zum Teilen.
 - **Infos des Spiels bearbeiten:** Gib deinem Spiel einen eigenen Namen, eine Plattform, ein Genre, eine Beschreibung und ein Cover, aus Fotos oder „Dateien“. Sie bleiben auf diesem iPhone. **Zu den Infos von Cartouche zurück** macht sie rückgängig. Ein Spiel außerhalb der Liste von nxnative, etwa mit einem Fork erstellt, findet sein Cover und sein Genre auf IGDB über seinen Namen.
 - **Siri und Home-Bildschirm:** was du Siri sagst, *„Spiele Stardew Valley in Cartouche“*, und wie du dem Spiel mit der Kurzbefehle-Aktion **Spiel starten** ein eigenes Symbol auf dem Home-Bildschirm gibst.
@@ -71,6 +72,19 @@ Ein Cheat ändert Werte im Speicher des Spiels, während es läuft: Leben, Geld,
 - Cheats bleiben auf diesem iPhone: Sie gehen nicht in deinen Spielstand-Ordner. **Diese Cheats löschen** entfernt die Datei.
 
 Cartouche lädt keinen Cheat herunter: Du bringst deine eigenen mit.
+
+## Amiibo
+
+Ein Amiibo ist eine Figur, die ein Spiel liest, um etwas freizuschalten: ein Kostüm, einen Gegenstand, eine Figur. Cartouche liest die `.bin`-Dateien, die aus deinen eigenen Figuren ausgelesen wurden, die Kopie des Chips der Figur, 520 bis 572 Byte. **Amiibo** auf der Infoseite sagt, mit welchem das Spiel startet. **Amiibo hinzufügen** holt eine oder mehrere Dateien aus Dateien, oder einen Ordner davon: Du fügst sie einmal hinzu, und jedes Spiel kann eines wählen.
+
+- Wähle das Amiibo, mit dem das Spiel startet, oder **Kein Amiibo**. Das Spiel findet es, wenn es nach seinem Start zum ersten Mal eines sucht, einmal pro Sitzung, wie eine auf den Controller gelegte und wieder abgenommene Figur.
+- Die Wahl gilt ab dem nächsten Start des Spiels. Während das Spiel hinter der Konsole pausiert, legt **Auflegen** sofort ein Amiibo auf sein Lesegerät, für den Moment, in dem das Spiel danach fragt; lege es jedes Mal erneut auf, wenn das Spiel fragt. **Vom Lesegerät nehmen** leert es. Ein Spiel, das gestartet wurde, bevor du dein erstes Amiibo hinzugefügt hast, muss dafür neu gestartet werden.
+- Was die Figur selbst speichert, kommt nicht mit: ihr Spitzname, ihr Mii und ihr Fortschritt. Das Spiel sieht sie neu und behält, was es für sie speichert, auf diesem iPhone.
+- Eine Datei, die nicht die eines Amiibo ist oder nicht seine Größe hat, bleibt draußen, und Cartouche sagt, warum.
+- Ein Spiel, das vor dem 30. November 2026 erstellt wurde, liest keine Amiibo: Erstelle es neu.
+- Deine Amiibo bleiben auf diesem iPhone. **Entfernen** löscht eines, für alle deine Spiele.
+
+Cartouche gibt keine Amiibo-Datei heraus: Du bringst deine eigenen mit.
 
 ## Album
 

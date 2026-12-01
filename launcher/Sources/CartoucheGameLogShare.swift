@@ -30,8 +30,10 @@ import Foundation
 /// a crash, or a thread's state, writes out word by word (nxnative's
 /// crash.c and hle_thread.c), which may hold whatever the game had in
 /// memory; and the names of the player's mods, in the paths of their
-/// folders (CartoucheMods), and of their cheats, in the quotes nxnative
-/// puts them in (CartoucheCheats). What tells where a game crashed stays: the
+/// folders (CartoucheMods), of their cheats, in the quotes nxnative puts
+/// them in (CartoucheCheats), and of their amiibo, the names of their files
+/// and the tag's UID nxnative names a figure's data by (CartoucheAmiibo).
+/// What tells where a game crashed stays: the
 /// crash line, the registers, the backtraces and the module offsets.
 struct CartoucheLogCleaning: Sendable {
     /// The player's own names and the shapes of a report.
@@ -48,6 +50,7 @@ struct CartoucheLogCleaning: Sendable {
     static let memory = "<memory>"
     static let mod = "<mod>"
     static let cheat = "\"<cheat>\""
+    static let amiibo = "<amiibo>"
 
     /// The longest line kept, in UTF-8 bytes: past it, a line loses its
     /// end, so that no line takes the expressions long.
@@ -72,6 +75,12 @@ struct CartoucheLogCleaning: Sendable {
             // cheats.
             if line.contains("cheat \"") || line.contains("cheats: ") {
                 line = Self.replace(Self.quoted, in: line, with: Self.cheat)
+            }
+            // An amiibo's name, its file's, and the UID of its tag, in
+            // nxnative's lines on the NFC reader and in their paths.
+            line = Self.replace(Self.amiiboFile, in: line, with: Self.amiibo)
+            if line.contains("nfp: ") {
+                line = Self.replace(Self.amiiboName, in: line, with: Self.amiibo)
             }
             // The folders of apps, then any other path whole, before what
             // is in it, such as an e-mail address, goes and splits it.
@@ -102,6 +111,19 @@ struct CartoucheLogCleaning: Sendable {
     /// The folder of one of the player's mods, which bears its name, in the
     /// game's mods folder: "…/Documents/mods/HD Textures/romfs".
     private static let modFolder = regex(#"(?<=/mods/)[^/\n]+(?=/)"#)
+    /// The file of an amiibo, named after the player's, in the game's
+    /// amiibo folder (CartoucheAmiibo), and the file nxnative keeps a
+    /// figure's game data in, named after its tag's UID:
+    /// "…/Documents/amiibo/Lou's Wolf.bin", "…/host/amiibo/04A1B2C3D4E5F6.area".
+    private static let amiiboFile = regex(#"(?<=/amiibo/)[^/\n]+?(?=\.(?:bin|area)\b)"#)
+    /// An amiibo's name, its file's, as nxnative's lines on its NFC reader
+    /// say it (hle_sdk16.c): "nfp: amiibo Wolf on the reader (model …)",
+    /// "found by the game", "taken off the reader", "<file> ignored: Wolf
+    /// is still active", "OpenApplicationArea(0x1) on Wolf → opened",
+    /// "Flush(0x1) on Wolf: 216 bytes".
+    private static let amiiboName = regex(
+        #"(?<=nfp: amiibo ).+?(?= on the reader| found by the game| taken off the reader)"#
+            + #"|(?<= ignored: ).+?(?= is still active on the reader)|(?<=\) on ).+?(?= → |: \d+ bytes)"#)
     /// What nxnative quotes in its lines on cheats: a cheat's name, or a
     /// word of its file: 'cheat "Max HP": …'.
     private static let quoted = regex(#""[^"\n]*""#)

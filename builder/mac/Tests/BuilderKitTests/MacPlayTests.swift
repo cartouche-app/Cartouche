@@ -177,6 +177,16 @@ final class MacPlayTests: XCTestCase {
         XCTAssertEqual(MacPlayEnvironment.make(app: app, keepsSaves: true, language: "en", documents: documents, cheats: cheats)["DM_CHEATS"],
                        cheats.path)
         XCTAssertNil(MacPlayEnvironment.make(app: app, keepsSaves: true, language: "en", documents: documents)["DM_CHEATS"])
+        // The copy of the amiibo chosen in its sheet, as for its cheats.
+        let amiibo = documents.appendingPathComponent("amiibo/Wolf.bin")
+        XCTAssertEqual(MacPlayEnvironment.make(app: app, keepsSaves: true, language: "en", documents: documents, amiibo: amiibo)["DM_AMIIBO"],
+                       amiibo.path)
+        XCTAssertNil(MacPlayEnvironment.make(app: app, keepsSaves: true, language: "en", documents: documents)["DM_AMIIBO"])
+        // And the file through which the console places one while it runs.
+        let reader = documents.appendingPathComponent("amiibo/reader.txt")
+        XCTAssertEqual(MacPlayEnvironment.make(app: app, keepsSaves: true, language: "en", documents: documents,
+                                               amiiboReader: reader)["DM_CTL"], reader.path)
+        XCTAssertNil(MacPlayEnvironment.make(app: app, keepsSaves: true, language: "en", documents: documents)["DM_CTL"])
         // The file nxnative tells how the game started and ended in.
         let events = documents.appendingPathComponent("session-events.jsonl")
         XCTAssertEqual(MacPlayEnvironment.make(app: app, keepsSaves: true, language: "en", events: events)["DM_EVENTS"], events.path)

@@ -16,7 +16,9 @@
 //  with the button that asks the Mac for one, the one that stops it, and
 //  the way to all the Mac's builds, once Cartouche reaches the Mac and its
 //  Cartouche Builder knows the game (CartoucheMacBuildsView),
-//  the copies of its saves, its mods (CartoucheModsView), the pictures the
+//  the copies of its saves, its mods (CartoucheModsView), its cheats
+//  (CartoucheCheatsView), the amiibo it finds as it starts
+//  (CartoucheAmiiboView), the pictures the
 //  game saved to its album, once it saved one (CartoucheAlbumView), Edit
 //  the game's info for the player's own game (CartoucheGameInfoView), with
 //  what IGDB has of a game Cartouche does not know, after which the sheet
@@ -189,7 +191,9 @@ struct CartoucheGameSheetView: View {
     static var galleryToMods = false
     /// Whether it goes to the row of its cheats, below its mods, instead.
     static var galleryToCheats = false
-    /// Whether it goes to the row of its album, below its cheats, instead.
+    /// Whether it goes to the row of its amiibo, below its cheats, instead.
+    static var galleryToAmiibo = false
+    /// Whether it goes to the row of its album, below its amiibo, instead.
     static var galleryToAlbum = false
     #endif
 
@@ -256,6 +260,9 @@ struct CartoucheGameSheetView: View {
                     // Its cheats, kept with them, for the build installed
                     // (CartoucheCheatsView).
                     CartoucheCheatsSection(game: game, isRunning: actions.isRunning(app))
+                    // The amiibo it finds as it starts, one of the player's
+                    // (CartoucheAmiiboView).
+                    CartoucheAmiiboSection(game: game, isRunning: actions.isRunning(app))
                 }
 
                 // The pictures the game saved to its album, once it saved
@@ -356,6 +363,7 @@ struct CartoucheGameSheetView: View {
             .task(id: entry.app != nil) {
                 guard entry.app != nil, let toSaves = Self.galleryToSaves else { return }
                 let row = Self.galleryToCheats ? CartoucheCheatsSection.row
+                    : Self.galleryToAmiibo ? CartoucheAmiiboSection.row
                     : Self.galleryToAlbum ? CartoucheAlbumSection.row
                     : Self.galleryToMods ? CartoucheModsSection.row : CartoucheSavesSection.switchRow
                 await toSaves { reader.scrollTo(row, anchor: .center) }
