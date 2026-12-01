@@ -1347,7 +1347,7 @@ final class CartoucheGameActions: ObservableObject {
                 }
                 work?.step = soon
                 work?.stage = "starting"
-                try Self.prepareStart(of: app, showingSettings: showingSettings)
+                try await Self.prepareStart(of: app, showingSettings: showingSettings)
                 if #available(iOS 18.0, *), try await startBehindConsole(app, showingSettings: showingSettings) {
                     signing = nil
                     work = nil

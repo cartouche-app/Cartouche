@@ -7,8 +7,9 @@
 //  the measurements switch turns (CartouchePrewarmUpload,
 //  docs/decisions/185.md), and the newest list of nxnative's, asked for as
 //  the game starts and put beside its saves (CartouchePrewarmList,
-//  docs/decisions/200.md). Cartouche for Mac does the same for the games
-//  played on the Mac (BuilderKit/MacGames.swift).
+//  docs/decisions/200.md), which prepareStart waits for
+//  (CartoucheGameStart.swift). Cartouche for Mac does the same for the
+//  games played on the Mac (BuilderKit/MacGames.swift).
 //
 
 import Foundation
@@ -18,20 +19,20 @@ extension CartoucheGameActions {
     /// first image, and puts it in its Documents, beside its saves
     /// (CartouchePrewarmList): a task the start waits for a few seconds at
     /// most, which goes on after it. Nil for a game that reads none: drawn
-    /// otherwise than with NVN, or built before nxnative read such a list.
-    /// What it did goes to the journal.
-    static func askPrewarmList(of app: LCAppModel) -> Task<CartouchePrewarmList.Outcome, Never>? {
+    /// otherwise than with NVN, built before nxnative read such a list, or
+    /// of an unknown title ID. What it did goes to the journal.
+    static func askPrewarmList(of app: LCAppModel, container: LCContainer) -> Task<CartouchePrewarmList.Outcome, Never>? {
         guard let bundle = app.appInfo.bundlePath(),
               CartouchePrewarmList.reads(resources: URL(fileURLWithPath: bundle, isDirectory: true)),
               CartouchePrewarmList.reads(builtAt: CartoucheInstalledBuilds.shared.build(of: app).builtAt),
               let titleID = CartoucheCatalog.shared.gameTitle(of: app),
-              let domain = app.appInfo.bundleIdentifier(),
-              let container = dataFolder(of: app) else { return nil }
+              CartouchePrewarmList.source(titleID: titleID) != nil,
+              let domain = app.appInfo.bundleIdentifier() else { return nil }
         let home = guestHome(of: container)
         let documents = container.containerURL.appendingPathComponent("Documents", isDirectory: true)
         let allowed = measuresOn
         let name = app.displayName
-        return Task.detached(priority: .userInitiated) {
+        return Task.detached(priority: .userInitiated) { () -> CartouchePrewarmList.Outcome in
             // The game's preferences, where nxnative's own button keeps the
             // list's ETag: those it reads.
             guard let choices = CartoucheGamePreferences(domain: domain, home: home) else {
