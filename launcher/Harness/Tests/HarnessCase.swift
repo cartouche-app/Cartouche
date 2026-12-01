@@ -31,6 +31,9 @@ class HarnessCase: XCTestCase {
     var model: SharedModel { DataManager.shared.model }
 
     override func setUp() async throws {
+        // For the lines harness.sh says while the tests run, should GitHub
+        // cancel the job (HarnessRunning.swift).
+        HarnessRunning.say(name)
         timings = HarnessTimings()
         try await super.setUp()
         // Standard error is the app's own file, whatever pointed it

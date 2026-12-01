@@ -123,6 +123,13 @@ The decisions that are files of this folder, by number, as [`index.py`](index.py
 | [192](192.md) | 2026-11-30 | The project's rules are written in the repository, and the roadmap says what was tried |
 | [193](193.md) | 2026-11-30 | The Installer refuses an IPA that holds a symbolic link, or a file compressed otherwise than stored or deflated |
 | [194](194.md) | 2026-11-30 | What Cartouche builds on moves to its upstream's newest commit each month |
+| [195](195.md) | 2026-11-30 | Main requires the verdicts of the Harness, Launcher screens and Builder, and a test job that ran no test fails |
 | [197](197.md) | 2026-11-30 | The telemetry export is its run's artifact for a day, and no longer goes on a branch |
+| [198](198.md) | 2026-11-30 | A file over 1,400 lines gets no longer |
+| [199](199.md) | 2026-11-30 | The site and the covers are GitHub Pages' deployments of main, and no branch holds them |
 | [200](200.md) | 2026-12-01 | Before each start, the newest prewarm list of nxnative's goes beside the game's saves, while the game measurements switch is on |
+| [202](202.md) | 2026-12-01 | A damaged NUP is found before its build, and is not built until it changes |
+| [203](203.md) | 2026-12-01 | Cartouche's repository is named in one file, and the copies built since take their updates at the project's address as well as at the former one |
+| [205](205.md) | 2026-12-01 | nxnative-nobc's developers get a weekly page of their own, as nxnative's do |
+| [206](206.md) | 2026-12-01 | One Cloudflare token for each use, and none of the owner's own account |
 <!-- end of the list -->

@@ -216,8 +216,10 @@ class CheckReleaseDownloadsTest(unittest.TestCase):
             "cat build/downloads.md",
         )]
         self.assertEqual(order, sorted(order))
-        # The addresses it checks are those add_release.py writes.
-        self.assertIn('--url "https://github.com/clabeuhtegrite/Cartouche/releases/download/$TAG/', step)
+        # The addresses it checks are those add_release.py writes, under the
+        # repository app/repository.env gives (app/tests/test_repository.py).
+        self.assertIn('DOWNLOADS="$(python3 app/scripts/repository.py downloads)$TAG"', step)
+        self.assertIn('--url "$DOWNLOADS/Cartouche-$VERSION.ipa"', step)
 
 
 if __name__ == "__main__":

@@ -39,6 +39,8 @@ OUT="$(cd "$1" && pwd)"
 shift
 BUILD="$HERE/Build"
 LC="$ROOT/app/LiveContainer"
+# The harness's app, as project.yml names it.
+HARNESS_APP=io.github.clabeuhtegrite.cartouche.harness
 
 for tool in xcodebuild xcodegen tar patch python3; do
   command -v "$tool" >/dev/null || { echo "missing tool: $tool" >&2; exit 1; }
@@ -154,6 +156,11 @@ rm -rf "$OUT/CartoucheHarness.xcresult"
 # or 11 % as its tests began, and a line came 180 to 290 s late (runs
 # 46565777833 and 46603328306, 1 December); the iPhone's main thread was
 # held up 1.5 s in madvise as it fell to 20 % (run 46610541336).
+# It also names the test that runs, which Xcode's log does not: as
+# HarnessCase writes it in the app's container (Sources/HarnessRunning.swift),
+# GitHub's log keeping it when it cancels the job. The memory free fell from
+# 48 to 20 % within a minute, 2.9 GB of it held by SimRenderServer, some time
+# among the last 60 tests on the iPhone (run 46614209630).
 # HEARTBEAT_SECONDS sets another time, for the tests
 # (launcher/Gallery/test_heartbeat.py).
 most_memory() {
@@ -164,7 +171,7 @@ most_memory() {
     END { print held }'
 }
 heartbeat() {
-  local since=$SECONDS free disk said held
+  local since=$SECONDS free disk said held data="" running
   while sleep "${HEARTBEAT_SECONDS:-60}" >/dev/null 2>&1 && kill -0 $$ 2>/dev/null; do
     free="$(memory_pressure 2>/dev/null | sed -n 's/^System-wide memory free percentage: \([0-9]*%\).*/\1/p')"
     disk="$(df -Pk . 2>/dev/null | awk 'NR == 2 { printf "%.1f GB", $4 * 1024 / 1e9 }')"
@@ -175,6 +182,13 @@ heartbeat() {
       held="$(most_memory)"
       if [ -n "$held" ]; then said="$said, the most held by $held"; fi
     fi
+    # The app's container, once xcodebuild has installed it.
+    [ -n "$data" ] || data="$(xcrun simctl get_app_container "$UDID" "$HARNESS_APP" data 2>/dev/null || true)"
+    running=""
+    if [ -n "$data" ] && [ -s "$data/Library/Logs/running.txt" ]; then
+      running="$(head -c 300 "$data/Library/Logs/running.txt" 2>/dev/null | tr -d '\n')"
+    fi
+    if [ -n "$running" ]; then said="${said:+$said; }during $running"; fi
     echo "   still building the harness and running its tests: $((SECONDS - since)) s${said:+ ($said)}"
   done
 }
@@ -214,7 +228,7 @@ STATUS="${STATUSES[0]}"
 
 # What the app wrote to its standard error, from its container.
 rm -f "$OUT/console.txt"
-DATA="$(xcrun simctl get_app_container "$UDID" io.github.clabeuhtegrite.cartouche.harness data 2>/dev/null || true)"
+DATA="$(xcrun simctl get_app_container "$UDID" "$HARNESS_APP" data 2>/dev/null || true)"
 if [ -n "$DATA" ] && [ -f "$DATA/Library/Logs/console.txt" ]; then
   cp "$DATA/Library/Logs/console.txt" "$OUT/console.txt"
 fi

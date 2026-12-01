@@ -264,22 +264,21 @@ jobs:
           BRANCH="release/v$VERSION"
           git fetch --no-tags origin main
           git switch --detach FETCH_HEAD
-          # The IPAs' address under the repository's first owner,
-          # clabeuhtegrite, wherever the repository lives now: GitHub
-          # redirects it to the release once the repository has moved to an
-          # organization, and the Cartouche Installers already given out take
-          # an IPA from that address alone (DOWNLOAD_PREFIX in
-          # installer/src-tauri/src/cartouche.rs), as Cartouche itself does
-          # for the IPA for the player's own certificate
-          # (CartoucheRelease.ownCertificateURL in
-          # launcher/Sources/CartoucheRelease.swift).
+          # The IPAs' address under the repository app/repository.env says
+          # the sources give them under (CARTOUCHE_DOWNLOADS,
+          # docs/decisions/203.md): the one the repository moved from, which
+          # GitHub redirects to the release, as long as copies of Cartouche,
+          # of the Installer and of Cartouche for Mac that take an IPA from
+          # that address alone are out there; the copies built since take it
+          # from either and download it from the project's.
+          DOWNLOADS="$(python3 app/scripts/repository.py downloads)$TAG"
           python3 app/scripts/add_release.py \
             --ipa "build/release/Cartouche-$VERSION.ipa" \
-            --url "https://github.com/clabeuhtegrite/Cartouche/releases/download/$TAG/Cartouche-$VERSION.ipa" \
+            --url "$DOWNLOADS/Cartouche-$VERSION.ipa" \
             --own-certificate-ipa "build/release/Cartouche-$VERSION-Own-Certificate.ipa" \
-            --own-certificate-url "https://github.com/clabeuhtegrite/Cartouche/releases/download/$TAG/Cartouche-$VERSION-Own-Certificate.ipa" \
+            --own-certificate-url "$DOWNLOADS/Cartouche-$VERSION-Own-Certificate.ipa" \
             --sidestore-ipa "build/release/Cartouche-$VERSION-SideStore.ipa" \
-            --sidestore-url "https://github.com/clabeuhtegrite/Cartouche/releases/download/$TAG/Cartouche-$VERSION-SideStore.ipa" \
+            --sidestore-url "$DOWNLOADS/Cartouche-$VERSION-SideStore.ipa" \
             --notes "app/releases/$VERSION.md" \
             --version "$VERSION" \
             --signatures build/signatures

@@ -25,7 +25,7 @@ on:
   # Publish builds them again. With the key of the releases' signatures it is
   # built with (update_signature.rs, docs/update-signing.md).
   pull_request:
-    paths: ["installer/**", "app/update-signing.env", "app/update-signing-vectors.json", ".github/workflows/installer.yml"]
+    paths: ["installer/**", "app/update-signing.env", "app/update-signing-vectors.json", "app/repository.env", ".github/workflows/installer.yml"]
   workflow_dispatch:
     inputs:
       publish:
