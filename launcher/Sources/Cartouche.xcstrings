@@ -2762,25 +2762,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Über deinen Spielstandordner folgen sie dir auf deine anderen Geräte, angehakt wie hier. Ein Cheat, den ein iPhone aus lässt, bleibt für deinen Mac angehakt."
+            "value" : "Über deinen Spielstandordner folgen sie dir auf deine anderen Geräte, angehakt wie hier. Ein Cheat, den dieses iPhone aus lässt, bleibt für deinen Mac angehakt."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Through your saves folder, they follow you to your other devices, ticked as here. A cheat an iPhone keeps off stays ticked for your Mac."
+            "value" : "Through your saves folder, they follow you to your other devices, ticked as here. A cheat this iPhone keeps off stays ticked for your Mac."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A través de tu carpeta de partidas guardadas, te siguen a tus otros dispositivos, marcados como aquí. Un truco que un iPhone deja desactivado sigue marcado para tu Mac."
+            "value" : "A través de tu carpeta de partidas guardadas, te siguen a tus otros dispositivos, marcados como aquí. Un truco que este iPhone deja desactivado sigue marcado para tu Mac."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Par votre dossier des sauvegardes, elles vous suivent sur vos autres appareils, cochées comme ici. Une triche qu’un iPhone garde désactivée reste cochée pour votre Mac."
+            "value" : "Par votre dossier des sauvegardes, elles vous suivent sur vos autres appareils, cochées comme ici. Une triche que cet iPhone garde désactivée reste cochée pour votre Mac."
           }
         }
       }
