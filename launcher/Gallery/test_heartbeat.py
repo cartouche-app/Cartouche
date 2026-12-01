@@ -225,9 +225,13 @@ class ScriptsCase(unittest.TestCase):
                         'printf "%b" "${FAKE_SAYS:-}"\n'
                         'exit "${FAKE_STATUS:-0}"\n'),
             # xcrun keeps what it was asked, one line each, and gives the
-            # summary of a results bundle FAKE_SUMMARY has.
+            # summary of a results bundle FAKE_SUMMARY has, and the app's
+            # container FAKE_DATA names, once installed.
             xcrun=(f'echo "$@" >> "{self.work}/xcrun-calls"\n'
-                   'case "$*" in *"test-results summary"*) printf "%s" "${FAKE_SUMMARY:-}" ;; esac\n'
+                   'case "$*" in\n'
+                   '  *"test-results summary"*) printf "%s" "${FAKE_SUMMARY:-}" ;;\n'
+                   '  *"get_app_container"*) [ -n "${FAKE_DATA:-}" ] && echo "$FAKE_DATA" ;;\n'
+                   'esac\n'
                    'exit 0\n'),
             xcodegen="exit 0\n",
             # The processor of an Apple silicon Mac.
@@ -280,7 +284,7 @@ class Scripts(ScriptsCase):
     def test_the_harness_says_its_build_and_tests_go_on(self):
         tests = step(ROOT / "launcher/Harness/harness.sh",
                      'echo "== building the harness and running its tests"', 'STATUS="${STATUSES[0]}"')
-        before = f'OUT="{self.work}" HERE="{self.work}" BUILD="{self.work}" UDID=UDID VERSION=1.0\nONLY=()'
+        before = f'OUT="{self.work}" HERE="{self.work}" BUILD="{self.work}" UDID=UDID HARNESS_APP=app VERSION=1.0\nONLY=()'
         after = f'echo "status $STATUS"\nsleep {PERIOD * 4}\necho "== after"'
         done = self.run_step(before, tests, after, FAKE_STATUS="65",
                              FAKE_SAYS="Compiling Console.swift\\n** TEST FAILED **\\nTesting done\\n")
@@ -316,10 +320,30 @@ class Scripts(ScriptsCase):
         for left in lefts(done.stdout, what):
             self.assertRegex(left, LOW_LEFT)
 
+        # And the test that runs, as HarnessCase writes it in the app's
+        # container (Sources/HarnessRunning.swift): GitHub's log keeps the
+        # line when it cancels the job, and Xcode's names no test.
+        data = self.work / "container"
+        (data / "Library/Logs").mkdir(parents=True)
+        (data / "Library/Logs/running.txt").write_text("-[TVTests testQuitClosesTheGamesSceneOnTheTV]")
+        (self.work / "xcrun-calls").unlink(missing_ok=True)
+        done = self.run_step(before, tests, after, FAKE_MEMORY="9%", FAKE_DATA=str(data))
+        self.assertGreaterEqual(len(lefts(done.stdout, what)), 3, done.stdout)
+        for left in lefts(done.stdout, what):
+            self.assertRegex(left, LOW_LEFT[:-1] + re.escape("; during -[TVTests testQuitClosesTheGamesSceneOnTheTV]") + "$")
+        # xcrun asked for the container once, not for each line.
+        self.assertEqual((self.work / "xcrun-calls").read_text().splitlines(),
+                         ["simctl get_app_container UDID app data"])
+        # Nothing of a test before the app has one.
+        (data / "Library/Logs/running.txt").unlink()
+        done = self.run_step(before, tests, after, FAKE_DATA=str(data))
+        for left in lefts(done.stdout, what):
+            self.assertRegex(left, LEFT)
+
     def test_the_harness_shuts_its_simulator_down_for_the_ipads_step(self):
         end = step(ROOT / "launcher/Harness/harness.sh",
                    "# What the app wrote to its standard error", 'exit "$STATUS"')
-        done = self.run_step(f'OUT="{self.work}" ROOT="{ROOT}" UDID=UDID DEVICE=iPhone STATUS=0', end,
+        done = self.run_step(f'OUT="{self.work}" ROOT="{ROOT}" UDID=UDID HARNESS_APP=app DEVICE=iPhone STATUS=0', end,
                              FAKE_SUMMARY=TESTS_RAN)
         self.assertEqual(done.returncode, 0, done.stderr + done.stdout)
         calls = (self.work / "xcrun-calls").read_text().splitlines()
@@ -332,7 +356,7 @@ class Scripts(ScriptsCase):
         # The iPad's tests skip themselves anywhere but on an iPad.
         end = step(ROOT / "launcher/Harness/harness.sh",
                    "# What the app wrote to its standard error", 'exit "$STATUS"')
-        before = f'OUT="{self.work}" ROOT="{ROOT}" UDID=UDID DEVICE=iPad STATUS=0'
+        before = f'OUT="{self.work}" ROOT="{ROOT}" UDID=UDID HARNESS_APP=app DEVICE=iPad STATUS=0'
         done = self.run_step(before, end, FAKE_SUMMARY=NO_TEST_RAN)
         self.assertEqual(done.returncode, 1, done.stdout)
         self.assertIn("::error::The harness's tests on the iPad ran no test (4 skipped)", done.stdout)
