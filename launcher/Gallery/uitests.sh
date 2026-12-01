@@ -36,8 +36,9 @@
 # its own rather than to XCTest (gallery-console.txt,
 # Sources/GalleryStandardError.swift).
 # The log ends with what matters most, as a tool that reads a job's log on
-# GitHub may get only its last few thousand lines: the main thread's waits
-# test by test, where it was in those that counted a second or more, the
+# GitHub may get only its last few thousand lines: the Metal pipelines
+# RenderBox took a while to build, the main thread's waits test by test,
+# where it was in those that counted a second or more, the
 # longest first, the minutes XCTest waited for the gallery's animations to
 # end, what the gallery's Documents and On My iPhone held, then each test
 # that failed with what it found on the screen, each test's result, and the
@@ -263,6 +264,12 @@ CONTAINER="$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data 2>/dev/null |
 WAITS="$CONTAINER/tmp/gallery-main-thread.txt"
 if [ -n "$CONTAINER" ] && [ -f "$CONTAINER/tmp/gallery-console.txt" ]; then
   cp "$CONTAINER/tmp/gallery-console.txt" "$OUT/"
+  # The pipelines of iOS's own drawing that RenderBox, SwiftUI's renderer,
+  # took a while to build, as it says in the gallery's console: the main
+  # thread's watch does not count the time it waited for them
+  # (Sources/GalleryHeldBy.swift).
+  echo "== The Metal pipelines RenderBox took a while to build, which the watch does not count"
+  grep -a "building pipeline" "$CONTAINER/tmp/gallery-console.txt" | head -n 100 || true
 fi
 if [ -n "$CONTAINER" ] && [ -f "$WAITS" ]; then
   cp "$WAITS" "$OUT/"

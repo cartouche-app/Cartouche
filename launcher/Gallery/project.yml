@@ -96,6 +96,9 @@ targets:
     platform: iOS
     sources:
       - path: UITests
+      # What the watch on the gallery's main thread makes of where it found
+      # it, which WatchUITests checks on stacks the CI's Macs saw.
+      - path: Sources/GalleryHeldBy.swift
     dependencies:
       - target: CartoucheGallery
     settings:
