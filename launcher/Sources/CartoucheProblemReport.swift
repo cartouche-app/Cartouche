@@ -112,11 +112,15 @@ struct CartoucheProblemReport {
     static let shortenedNote = "[Shortened for GitHub: send the report from Cartouche for all of it.]"
 
     /// The repository whose bug report form a report goes to, when Cartouche
-    /// does not say its own.
+    /// does not say its own: the project's, CARTOUCHE_REPOSITORY in
+    /// app/repository.env, where its releases are.
     static let repository = "cartouche-app/Cartouche"
     /// Where Cartouche's repository was before it moved to its organization
-    /// (decision 111). Cartouche's source keeps that address, which GitHub
-    /// redirects, so that the iPhones it is installed on keep their updates.
+    /// (decision 111), CARTOUCHE_FORMER_REPOSITORY in app/repository.env.
+    /// Cartouche's source keeps that address, which GitHub redirects, so
+    /// that the iPhones it is installed on keep their updates
+    /// (docs/decisions/203.md). app/tests/test_repository.py checks both
+    /// names against the file, which Swift cannot read as it builds.
     static let formerRepository = "clabeuhtegrite/Cartouche"
     /// The longest address issueURL makes: GitHub answers 414 URI Too Long
     /// past its server's limit, about 8 KB for the whole request line.

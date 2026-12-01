@@ -1,6 +1,10 @@
 //! GitHub as the installer reaches it: Cartouche's source on
 //! raw.githubusercontent.com, and its IPA from the releases on github.com,
-//! which redirect to the asset's host.
+//! which redirect to the asset's host, both under the project's repository
+//! (app/repository.env, docs/decisions/203.md). The source gives the IPA
+//! under the address the repository moved from, as the Release workflow
+//! writes it while copies that take no other are out there: this fake does
+//! not answer there, so that a test fails if the installer goes to it.
 //!
 //! The installer's HTTP client goes through this fake as an HTTPS proxy:
 //! it asks to CONNECT to a GitHub host, then speaks TLS to it, and the fake
@@ -24,7 +28,9 @@ use crate::{
     tls::TestCa,
 };
 
-pub const SOURCE_PATH: &str = "/clabeuhtegrite/Cartouche/main/app/sidestore-source.json";
+pub const SOURCE_PATH: &str = "/cartouche-app/Cartouche/main/app/sidestore-source.json";
+/// The project's releases' files, before v<version>/<name>.
+const RELEASES_PATH: &str = "/cartouche-app/Cartouche/releases/download/v";
 pub const BUNDLE_ID: &str = "io.github.clabeuhtegrite.cartouche";
 const HOSTS: [&str; 3] = ["raw.githubusercontent.com", "github.com", "release-assets.githubusercontent.com"];
 
@@ -107,8 +113,16 @@ impl FakeGithub {
         self.state().releases.push(Release { version: version.to_string(), ipa });
     }
 
+    /// The IPA's address as the source gives it, under the repository's
+    /// former owner.
     pub fn download_url(version: &str) -> String {
         format!("https://github.com/clabeuhtegrite/Cartouche/releases/download/v{version}/Cartouche-{version}.ipa")
+    }
+
+    /// The same IPA at the project's address, where the installer
+    /// downloads it from.
+    pub fn project_download_url(version: &str) -> String {
+        format!("https://github.com{RELEASES_PATH}{version}/Cartouche-{version}.ipa")
     }
 
     /// The source as the release workflow writes it, for the releases
@@ -199,8 +213,7 @@ impl FakeGithub {
                 Answer::Full(Response::new(status, "text/plain; charset=utf-8", self.source()))
             }
             "github.com" => {
-                let prefix = "/clabeuhtegrite/Cartouche/releases/download/v";
-                let Some(rest) = request.path().strip_prefix(prefix) else {
+                let Some(rest) = request.path().strip_prefix(RELEASES_PATH) else {
                     return Answer::Full(Response::text(404, "Not Found"));
                 };
                 let version = rest.split('/').next().unwrap_or("");

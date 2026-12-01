@@ -30,7 +30,7 @@ enum GalleryUpdates {
         case "update":
             let release = CartoucheRelease(
                 version: version, notes: "", size: 36_802_806,
-                ownCertificateURL: URL(string: "https://github.com/clabeuhtegrite/Cartouche/releases/download/v\(version)/Cartouche-\(version)-Own-Certificate.ipa"))
+                ownCertificateURL: CartoucheRelease.ownCertificateIPA(version: version))
             if screen == "system" {
                 updates.showOnSystemPageForGallery(release)
             } else {
