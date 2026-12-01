@@ -13,9 +13,10 @@ name: Telemetry
 # Worker file the problems players send in the organization's private
 # repository cartouche-app/cartouche-reports, or the variable
 # CARTOUCHE_REPORTS_REPOSITORY (decision 157).
-# The repository's secrets IGDB_CLIENT_ID and IGDB_CLIENT_SECRET, which the
-# Covers workflows use too, let the server find on IGDB the covers of the
-# games Cartouche does not know.
+# The secrets IGDB_CLIENT_ID and IGDB_CLIENT_SECRET, which the Covers
+# workflows take from the environment igdb, are the environment cloudflare's
+# too: they let the server find on IGDB the covers of the games Cartouche
+# does not know.
 # The dashboard, which shows the project what the database holds, goes
 # with the server, with the catalog's names and covers: the variables
 # CLOUDFLARE_ACCESS_TEAM and CLOUDFLARE_ACCESS_AUD are only for a

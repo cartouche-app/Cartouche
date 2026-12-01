@@ -100,6 +100,27 @@ jobs:
           python3 -m venv .venv
           .venv/bin/pip install --quiet zizmor==1.32.0 pyyaml actionlint-py==1.7.12.25 shellcheck-py==0.11.0.1
           .venv/bin/zizmor --offline --no-progress .github/workflows
+      # A secret goes only to the jobs of an environment, which only main's
+      # runs get, never to a workflow on a branch: zizmor's
+      # secrets-outside-env, one of the audits of its auditor persona, finds
+      # none (SECURITY.md).
+      - name: Secrets only in environments
+        run: |
+          .venv/bin/zizmor --offline --no-progress --persona=auditor --format=json .github/workflows > "$RUNNER_TEMP/auditor.json" || true
+          .venv/bin/python - "$RUNNER_TEMP/auditor.json" <<'EOF'
+          import json, sys
+          found = set()
+          for finding in json.load(open(sys.argv[1])):
+              if finding["ident"] == "secrets-outside-env":
+                  place = finding["locations"][0]
+                  found.add((place["symbolic"]["key"]["Local"]["verbatim_path"],
+                             place["concrete"]["location"]["start_point"]["row"] + 1,
+                             place["symbolic"]["route"]["route"][1]["Key"]))
+          for path, line, job in sorted(found):
+              print(f"::error file={path},line={line}::the job {job} reads a secret outside an environment: "
+                    "give it an environment that only main's runs get")
+          sys.exit(1 if found else 0)
+          EOF
       # actionlint checks what GitHub would refuse to start, as a workflow
       # called with an input it does not take, and the scripts with
       # shellcheck (.github/actionlint.yaml).
