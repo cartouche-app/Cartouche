@@ -18,6 +18,7 @@ With a saves folder chosen in **System › Storage**, Cartouche keeps each game'
 - **Each copy names the version of the game** that wrote it: an older version of the game never takes it, and the sheet says the copy comes once the game is updated.
 - **Every profile goes with them.** The saves of the game's other players, its profiles 2 to 8, go and come with its own, each with the room the game made for it.
 - **The shaders it prepared come back.** The list of what the game prepared as you played goes beside its copies, with what your other iPhones, iPads and Macs prepared: a game installed again, or on another device, prepares them before it starts, and stutters less in its first games. It makes no copy of its own.
+- **Mods and cheats come along.** A game's mods, in their order and each on or off, and its cheats, ticked as you left them, go beside its copies, and come before you play. They never come while the game runs, and a mod your device has no room for waits for room. They make no copy of their own.
 
 A saves folder that does not answer, a NAS while you are away, keeps your saves waiting: Cartouche copies them as soon as it answers again.
 

@@ -31,11 +31,11 @@ Sans dossier des sauvegardes de votre choix, Cartouche Builder garde les sauvega
 
 ## Mods
 
-La fiche d'un jeu a aussi **Mods** sur le Mac, comme sur l'iPhone ([La fiche d'un jeu](/fr/iphone/game-sheet/#mods)) : ajoutez un mod depuis un dossier ou un ZIP de ce Mac, activez-le ou désactivez-le et réglez l'ordre. Un mod qui change aussi le code du jeu, avec un dossier `exefs`, ne marche pas encore sur le Mac : Cartouche le dit et le laisse de côté. Les mods du Mac restent sur ce Mac.
+La fiche d'un jeu a aussi **Mods** sur le Mac, comme sur l'iPhone ([La fiche d'un jeu](/fr/iphone/game-sheet/#mods)) : ajoutez un mod depuis un dossier ou un ZIP de ce Mac, activez-le ou désactivez-le et réglez l'ordre. Un mod qui change aussi le code du jeu, avec un dossier `exefs`, ne marche pas encore sur le Mac : Cartouche le dit et le laisse de côté. Avec un dossier de sauvegardes sur une de vos connexions, ils vous suivent sur vos iPhone et iPad, dans le même ordre et chacun activé ou non comme ici, et les leurs arrivent ici.
 
 ## Triches
 
-La fiche d'un jeu a aussi **Triches** sur le Mac, comme sur l'iPhone ([La fiche d'un jeu](/fr/iphone/game-sheet/#triches)) : ajoutez le fichier de triches du jeu depuis ce Mac, en `.txt`, en dossier ou en ZIP, et cochez les triches que vous voulez. Sur le Mac, une triche qui change le code du jeu marche aussi. Les triches du Mac restent sur ce Mac.
+La fiche d'un jeu a aussi **Triches** sur le Mac, comme sur l'iPhone ([La fiche d'un jeu](/fr/iphone/game-sheet/#triches)) : ajoutez le fichier de triches du jeu depuis ce Mac, en `.txt`, en dossier ou en ZIP, et cochez les triches que vous voulez. Sur le Mac, une triche qui change le code du jeu marche aussi. Avec un dossier de sauvegardes sur une de vos connexions, elles vous suivent sur vos iPhone et iPad, cochées comme ici : une triche qui change le code du jeu y reste désactivée, et cochée ici.
 
 ## Amiibo
 

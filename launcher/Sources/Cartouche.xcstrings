@@ -2524,6 +2524,35 @@
         }
       }
     },
+    "cheats.delete.follows" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine anderen Geräte löschen sie auch, über deinen Spielstandordner."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your other devices delete it too, through your saves folder."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus otros dispositivos también lo eliminan, a través de tu carpeta de partidas guardadas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos autres appareils le suppriment aussi, par votre dossier des sauvegardes."
+          }
+        }
+      }
+    },
     "cheats.delete.message" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2723,6 +2752,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les triches n’ont pas été supprimées"
+          }
+        }
+      }
+    },
+    "cheats.follow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über deinen Spielstandordner folgen sie dir auf deine anderen Geräte, angehakt wie hier. Ein Cheat, den ein iPhone aus lässt, bleibt für deinen Mac angehakt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Through your saves folder, they follow you to your other devices, ticked as here. A cheat an iPhone keeps off stays ticked for your Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A través de tu carpeta de partidas guardadas, te siguen a tus otros dispositivos, marcados como aquí. Un truco que un iPhone deja desactivado sigue marcado para tu Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par votre dossier des sauvegardes, elles vous suivent sur vos autres appareils, cochées comme ici. Une triche qu’un iPhone garde désactivée reste cochée pour votre Mac."
           }
         }
       }
@@ -3303,6 +3361,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quittez le jeu pour changer ses triches."
+          }
+        }
+      }
+    },
+    "cheats.stay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie bleiben auf diesem iPhone: Mit einem Spielstandordner, gewählt unter System › Speicher, würden sie dir auf deine anderen Geräte folgen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They stay on this iPhone: with a saves folder, chosen in System › Storage, they would follow you to your other devices."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se quedan en este iPhone: con una carpeta de partidas guardadas, elegida en Sistema › Almacenamiento, te seguirían a tus otros dispositivos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elles restent sur cet iPhone : avec un dossier des sauvegardes, choisi dans Système › Stockage, elles vous suivraient sur vos autres appareils."
           }
         }
       }
@@ -14675,6 +14762,35 @@
         }
       }
     },
+    "mods.delete.follows" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine anderen Geräte löschen ihn auch, über deinen Spielstandordner."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your other devices delete it too, through your saves folder."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus otros dispositivos también lo eliminan, a través de tu carpeta de partidas guardadas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos autres appareils le suppriment aussi, par votre dossier des sauvegardes."
+          }
+        }
+      }
+    },
     "mods.delete.message" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14932,6 +15048,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 fichier, %@"
+          }
+        }
+      }
+    },
+    "mods.follow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über deinen Spielstandordner folgen sie dir auf deine anderen Geräte, in dieser Reihenfolge, jeder an oder aus wie hier."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Through your saves folder, they follow you to your other devices, in this order, each on or off as here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A través de tu carpeta de partidas guardadas, te siguen a tus otros dispositivos, en este orden, cada uno activado o no como aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par votre dossier des sauvegardes, ils vous suivent sur vos autres appareils, dans cet ordre, chacun activé ou non comme ici."
           }
         }
       }
@@ -15367,6 +15512,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quittez le jeu pour changer ses mods."
+          }
+        }
+      }
+    },
+    "mods.stay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie bleiben auf diesem iPhone: Mit einem Spielstandordner, gewählt unter System › Speicher, würden sie dir auf deine anderen Geräte folgen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They stay on this iPhone: with a saves folder, chosen in System › Storage, they would follow you to your other devices."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se quedan en este iPhone: con una carpeta de partidas guardadas, elegida en Sistema › Almacenamiento, te seguirían a tus otros dispositivos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ils restent sur cet iPhone : avec un dossier des sauvegardes, choisi dans Système › Stockage, ils vous suivraient sur vos autres appareils."
           }
         }
       }
@@ -42337,6 +42511,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gardez Cartouche ouvert : un gros jeu prend plusieurs minutes."
+          }
+        }
+      }
+    },
+    "work.kits.coming" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Mods und Cheats kommen von %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bringing your mods and cheats from %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trayendo tus mods y trucos desde %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Récupération de vos mods et triches depuis %@"
           }
         }
       }

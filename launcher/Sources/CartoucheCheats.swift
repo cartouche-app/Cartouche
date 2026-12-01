@@ -209,6 +209,15 @@ public enum CartoucheCheats {
         folder(in: documents).appendingPathComponent(buildId + ".enabled")
     }
 
+    /// The ticks of BUILDID's cheats that this device keeps off, as an
+    /// iPhone does those that write code, kept for the player's devices
+    /// that run them, a Mac's, where its cheats follow the player
+    /// (CartoucheKits): one key a line, as <build ID>.enabled holds them,
+    /// which nxnative never reads.
+    static func keptStates(of buildId: String, in documents: URL) -> URL {
+        folder(in: documents).appendingPathComponent(buildId + ".kept")
+    }
+
     // MARK: The game's build
 
     /// The build of the game in BUNDLE, as the rewriter wrote it in
@@ -521,8 +530,7 @@ public enum CartoucheCheats {
             guard let written = text(of: file(of: build, in: documents)) else { continue }
             if build == module?.buildId {
                 let cheats = parse(written, codeEnd: refusesCode ? module?.codeEnd : nil)
-                let ticks = text(of: states(of: build, in: documents)) ?? ""
-                shelf.cheats = turnedOn(cheats, states: ticks)
+                shelf.cheats = turnedOn(cheats, states: ticks(of: build, in: documents))
             } else {
                 shelf.others.append(CartoucheCheatsOther(buildId: build, cheats: parse(written).filter { $0.kind == .cheat }.count))
             }
@@ -544,6 +552,28 @@ public enum CartoucheCheats {
         return String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1)
     }
 
+    /// The ticks of BUILD's cheats: those nxnative reads, then those this
+    /// device keeps for another, but for those it reads already.
+    static func ticks(of build: String, in documents: URL) -> String {
+        let read = text(of: states(of: build, in: documents)) ?? ""
+        let lines = Set(read.components(separatedBy: .newlines))
+        let kept = (text(of: keptStates(of: build, in: documents)) ?? "").components(separatedBy: .newlines)
+            .filter { !$0.isEmpty && !lines.contains($0) }
+        return kept.isEmpty ? read : read + (read.isEmpty || read.hasSuffix("\n") ? "" : "\n") + kept.map { $0 + "\n" }.joined()
+    }
+
+    /// The keys of CHEATS, read with TICKS, that are ticked but write code,
+    /// which this device keeps off: one a line.
+    static func keptTicks(_ cheats: [CartoucheCheat], ticks: String) -> String {
+        var runnable = cheats
+        for index in runnable.indices {
+            runnable[index].isOn = false
+            if runnable[index].problem == .code { runnable[index].problem = nil }
+        }
+        let on = turnedOn(runnable, states: ticks)
+        return cheats.indices.filter { cheats[$0].problem == .code && on[$0].isOn }.map { cheats[$0].key + "\n" }.joined()
+    }
+
     /// Ticks the cheat KEY of BUILD's file, or takes its tick off, in
     /// DOCUMENTS: what the game runs at its next start.
     @discardableResult
@@ -557,30 +587,67 @@ public enum CartoucheCheats {
         return load(in: documents, module: module, refusesCode: refusesCode)
     }
 
+    /// Writes the ticks of MODULE's build again as this device takes them,
+    /// when they came from another: those of the cheats that write code,
+    /// which an iPhone keeps off, kept for the others, never read by its
+    /// nxnative; those a Mac kept so, ticked again for its own. Whether
+    /// they changed.
+    @discardableResult
+    static func settle(_ module: CartoucheGameModule, refusesCode: Bool, in documents: URL) throws -> Bool {
+        let build = module.buildId
+        guard let written = text(of: file(of: build, in: documents)) else { return false }
+        let read = text(of: states(of: build, in: documents)) ?? ""
+        let kept = text(of: keptStates(of: build, in: documents)) ?? ""
+        let cheats = turnedOn(parse(written, codeEnd: refusesCode ? module.codeEnd : nil), states: ticks(of: build, in: documents))
+        guard states(of: cheats) != read || keptTicks(parse(written, codeEnd: refusesCode ? module.codeEnd : nil),
+                                                       ticks: ticks(of: build, in: documents)) != kept else { return false }
+        try writeStates(cheats, of: build, in: documents)
+        return true
+    }
+
+    /// On a device that runs every cheat, a Mac: the ticks another device
+    /// kept off, as an iPhone does those that write code, ticked again
+    /// where nxnative reads them, for every build.
+    static func takeKept(in documents: URL) throws {
+        let fileManager = FileManager.default
+        for build in builds(in: documents) {
+            let kept = keptStates(of: build, in: documents)
+            guard fileManager.fileExists(atPath: kept.path) else { continue }
+            let ticks = ticks(of: build, in: documents)
+            if !ticks.isEmpty { try Data(ticks.utf8).write(to: states(of: build, in: documents), options: .atomic) }
+            try fileManager.removeItem(at: kept)
+        }
+    }
+
     /// Takes every tick of BUILD's file off.
     @discardableResult
     public static func turnAllOff(of module: CartoucheGameModule, refusesCode: Bool, in documents: URL) throws -> CartoucheCheatsShelf {
-        let file = states(of: module.buildId, in: documents)
-        if FileManager.default.fileExists(atPath: file.path) {
+        for file in [states(of: module.buildId, in: documents), keptStates(of: module.buildId, in: documents)]
+        where FileManager.default.fileExists(atPath: file.path) {
             try FileManager.default.removeItem(at: file)
         }
         return load(in: documents, module: module, refusesCode: refusesCode)
     }
 
+    /// Writes the ticks of CHEATS, as BUILDID's file reads here: those
+    /// nxnative runs in <build ID>.enabled, and those this device keeps off
+    /// in <build ID>.kept, from the ticks they had.
     private static func writeStates(_ cheats: [CartoucheCheat], of buildId: String, in documents: URL) throws {
-        let file = states(of: buildId, in: documents)
-        let text = states(of: cheats)
-        if text.isEmpty {
-            if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
-            return
+        let kept = keptTicks(cheats, ticks: ticks(of: buildId, in: documents))
+        for (file, text) in [(states(of: buildId, in: documents), states(of: cheats)), (keptStates(of: buildId, in: documents), kept)] {
+            if text.isEmpty {
+                if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
+                continue
+            }
+            if (try? Data(contentsOf: file)) == Data(text.utf8) { continue }
+            try Data(text.utf8).write(to: file, options: .atomic)
         }
-        try Data(text.utf8).write(to: file, options: .atomic)
     }
 
     /// Deletes the file of BUILDID, with the ticks and what nxnative keeps
     /// beside it.
     public static func delete(_ buildId: String, in documents: URL) throws {
-        for suffix in [".txt", ".enabled", ".values", ".meta.tsv"] {
+        for suffix in [".txt", ".enabled", ".kept", ".values", ".meta.tsv"] {
             let url = folder(in: documents).appendingPathComponent(buildId + suffix)
             if FileManager.default.fileExists(atPath: url.path) {
                 try FileManager.default.removeItem(at: url)
@@ -705,6 +772,12 @@ public enum CartoucheCheats {
         let value = hasFiles(in: documents) ? folder(in: gameDocuments).path : nil
         try CartoucheEnvLine.write(value, key: CartoucheCheatsLine.key, note: CartoucheCheatsLine.note, documents: documents)
         guard value != nil else { return 0 }
+        // Ticks that came from another device, as this one runs them.
+        if !refusesCode {
+            try takeKept(in: documents)
+        } else if let module {
+            try settle(module, refusesCode: refusesCode, in: documents)
+        }
         return load(in: documents, module: module, refusesCode: refusesCode).on
     }
 }

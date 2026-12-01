@@ -204,6 +204,35 @@
         }
       }
     },
+    "cheats.follow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über deinen Spielstandordner folgen sie dir auf deine anderen Geräte, angehakt wie hier. Ein Cheat, der den Code des Spiels schreibt, bleibt aus, wo er nicht laufen kann, und hier angehakt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Through your saves folder, they follow you to your other devices, ticked as here. A cheat that writes the game’s code stays off where it cannot run, and ticked here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A través de tu carpeta de partidas guardadas, te siguen a tus otros dispositivos, marcados como aquí. Un truco que escribe el código del juego sigue desactivado donde no puede funcionar, y marcado aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par votre dossier des sauvegardes, elles vous suivent sur vos autres appareils, cochées comme ici. Une triche qui écrit le code du jeu reste désactivée là où elle ne peut pas tourner, et cochée ici."
+          }
+        }
+      }
+    },
     "cheats.intro" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -229,6 +258,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une triche change des valeurs dans la mémoire du jeu pendant qu’il tourne : vies, argent, objets. Cartouche lit les fichiers de triches d’Atmosphère, tels qu’on les partage pour une Switch : ajoutez celui du jeu depuis ce Mac, en .txt, en dossier ou en ZIP, puis cochez les triches que vous voulez."
+          }
+        }
+      }
+    },
+    "cheats.stay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie bleiben auf diesem Mac: Mit einem Spielstandordner, gewählt unter System › Speicher, würden sie dir auf deine anderen Geräte folgen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They stay on this Mac: with a saves folder, chosen in System › Storage, they would follow you to your other devices."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se quedan en este Mac: con una carpeta de partidas guardadas, elegida en Sistema › Almacenamiento, te seguirían a tus otros dispositivos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elles restent sur ce Mac : avec un dossier des sauvegardes, choisi dans Système › Stockage, elles vous suivraient sur vos autres appareils."
           }
         }
       }
@@ -2143,6 +2201,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il n’y a pas assez de place sur ce Mac : il faut %1$@, et il reste %2$@."
+          }
+        }
+      }
+    },
+    "mods.stay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie bleiben auf diesem Mac: Mit einem Spielstandordner, gewählt unter System › Speicher, würden sie dir auf deine anderen Geräte folgen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They stay on this Mac: with a saves folder, chosen in System › Storage, they would follow you to your other devices."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se quedan en este Mac: con una carpeta de partidas guardadas, elegida en Sistema › Almacenamiento, te seguirían a tus otros dispositivos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ils restent sur ce Mac : avec un dossier des sauvegardes, choisi dans Système › Stockage, ils vous suivraient sur vos autres appareils."
           }
         }
       }

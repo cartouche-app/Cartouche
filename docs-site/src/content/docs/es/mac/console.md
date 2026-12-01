@@ -31,11 +31,11 @@ Sin una carpeta de partidas guardadas elegida por ti, Cartouche Builder guarda l
 
 ## Mods
 
-La ficha de un juego también tiene **Mods** en el Mac, como en el iPhone ([La ficha de un juego](/es/iphone/game-sheet/#mods)): añade un mod desde una carpeta o un ZIP de este Mac, actívalo o desactívalo y fija el orden. Un mod que también cambia el código del juego, con una carpeta `exefs`, aún no funciona en el Mac: Cartouche lo dice y lo deja fuera. Los mods del Mac se quedan en este Mac.
+La ficha de un juego también tiene **Mods** en el Mac, como en el iPhone ([La ficha de un juego](/es/iphone/game-sheet/#mods)): añade un mod desde una carpeta o un ZIP de este Mac, actívalo o desactívalo y fija el orden. Un mod que también cambia el código del juego, con una carpeta `exefs`, aún no funciona en el Mac: Cartouche lo dice y lo deja fuera. Con una carpeta de partidas guardadas en una de tus conexiones, te siguen a tus iPhone y iPad, en el mismo orden y cada uno activado o no como aquí, y los suyos llegan aquí.
 
 ## Trucos
 
-La ficha de un juego también tiene **Trucos** en el Mac, como en el iPhone ([La ficha de un juego](/es/iphone/game-sheet/#trucos)): añade el archivo de trucos del juego desde este Mac, como `.txt`, como carpeta o como ZIP, y marca los trucos que quieras. En el Mac, un truco que cambia el código del juego también funciona. Los trucos del Mac se quedan en este Mac.
+La ficha de un juego también tiene **Trucos** en el Mac, como en el iPhone ([La ficha de un juego](/es/iphone/game-sheet/#trucos)): añade el archivo de trucos del juego desde este Mac, como `.txt`, como carpeta o como ZIP, y marca los trucos que quieras. En el Mac, un truco que cambia el código del juego también funciona. Con una carpeta de partidas guardadas en una de tus conexiones, te siguen a tus iPhone y iPad, marcados como aquí: un truco que cambia el código del juego sigue desactivado allí, y marcado aquí.
 
 ## Amiibo
 

@@ -57,7 +57,7 @@ Un mod cambia las texturas, los textos, la música o los niveles de un juego: el
 - Los cambios se aplican la próxima vez que inicies el juego. Sal antes del juego si está en pausa detrás de la consola.
 - Un mod añadido con otra versión del juego lo indica: un mod hecho para una versión puede no funcionar con otra.
 - Un mod que también cambia el código del juego, con una carpeta `exefs`, no puede funcionar en un iPhone o un iPad: iOS solo ejecuta el código firmado con el juego. Cartouche lo dice y lo deja fuera.
-- Los mods se quedan en este iPhone: no van a tu carpeta de partidas guardadas. **Eliminar** quita un mod y sus archivos.
+- Con una carpeta de partidas guardadas, elegida en **Sistema › Almacenamiento**, tus mods te siguen a tus otros iPhone, iPad y Mac, en el mismo orden, cada uno activado o no como aquí: se van con las partidas guardadas del juego, y llegan cuando instalas el juego y antes de jugar. Un mod eliminado aquí desaparece también de tus otros dispositivos. Sin carpeta, se quedan en este iPhone. **Eliminar** quita un mod y sus archivos.
 
 Cartouche no descarga ningún mod: traes los tuyos.
 
@@ -69,7 +69,7 @@ Un truco cambia valores en la memoria del juego mientras se juega: vidas, dinero
 - Los trucos marcados se aplican la próxima vez que inicies el juego. Sal antes del juego si está en pausa detrás de la consola. Un truco puede hacer que un juego se comporte de forma extraña: si pasa, desmárcalo, o **Desmarcarlos todos**.
 - Un archivo de trucos está hecho para una versión del juego: la ficha muestra los trucos de la versión instalada y guarda aparte los archivos de otras versiones, que solo funcionan con la suya. Un `.txt` cuyo nombre no dice su versión se toma para la versión instalada.
 - En un iPhone o un iPad solo funcionan los trucos que cambian los datos del juego: uno que cambia su código se queda desactivado, ya que iOS solo ejecuta el código firmado con el juego. Un truco con una instrucción que nxnative no ejecuta, o una línea que no es código, también se queda desactivado, y dice por qué.
-- Los trucos se quedan en este iPhone: no van a tu carpeta de partidas guardadas. **Eliminar estos trucos** quita el archivo.
+- Con una carpeta de partidas guardadas, tus trucos te siguen a tus otros dispositivos, marcados como aquí. Un truco que cambia el código del juego, marcado en tu Mac, sigue desactivado en este iPhone, y marcado para tu Mac. Sin carpeta de partidas guardadas, se quedan en este iPhone. **Eliminar estos trucos** quita el archivo, aquí y en tus otros dispositivos.
 
 Cartouche no descarga ningún truco: traes los tuyos.
 

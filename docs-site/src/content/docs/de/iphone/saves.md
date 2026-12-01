@@ -18,6 +18,7 @@ Mit einem unter **System › Speicher** gewählten Spielstandordner hält Cartou
 - **Jede Kopie nennt die Version des Spiels**, die sie geschrieben hat: Eine ältere Version des Spiels nimmt sie nie, und die Infoseite sagt, dass die Kopie kommt, sobald das Spiel aktualisiert ist.
 - **Alle Profile gehen mit.** Die Spielstände der anderen Spieler des Spiels, seine Profile 2 bis 8, gehen und kommen mit seinen eigenen, jeder mit dem Platz, den das Spiel ihm gemacht hat.
 - **Die schon vorbereiteten Shader kommen wieder.** Die Liste dessen, was das Spiel beim Spielen vorbereitet hat, geht neben seine Kopien, mit dem, was deine anderen iPhones, iPads und Macs vorbereitet haben: Ein wieder installiertes Spiel, oder eines auf einem anderen Gerät, bereitet sie vor dem Start vor und ruckelt in seinen ersten Partien weniger. Sie macht allein keine Kopie.
+- **Mods und Cheats kommen mit.** Die Mods eines Spiels, in ihrer Reihenfolge und jeder an oder aus, und seine Cheats, angehakt, wie du sie gelassen hast, gehen neben seine Kopien und kommen, bevor du spielst. Sie kommen nie, während das Spiel läuft, und ein Mod, für den dein Gerät keinen Platz hat, wartet auf Platz. Sie machen allein keine Kopie.
 
 Ein Spielstandordner, der nicht antwortet, etwa ein NAS, während du unterwegs bist, lässt deine Spielstände warten: Cartouche kopiert sie, sobald er wieder antwortet.
 

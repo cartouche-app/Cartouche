@@ -57,7 +57,7 @@ Ein Mod ändert Texturen, Texte, Musik oder Level eines Spiels: Das Spiel liest 
 - Änderungen gelten ab dem nächsten Start des Spiels. Beende das Spiel vorher, wenn es hinter der Konsole pausiert.
 - Ein Mod, der mit einer anderen Version des Spiels hinzugefügt wurde, sagt es: Ein Mod für eine Version funktioniert vielleicht nicht mit einer anderen.
 - Ein Mod, der auch den Code des Spiels ändert, mit einem `exefs`-Ordner, kann auf einem iPhone oder iPad nicht funktionieren: iOS führt nur Code aus, der mit dem Spiel signiert ist. Cartouche sagt es und lässt ihn weg.
-- Mods bleiben auf diesem iPhone: Sie gehen nicht in deinen Spielstand-Ordner. **Löschen** entfernt einen Mod und seine Dateien.
+- Mit einem Spielstand-Ordner, gewählt unter **System › Speicher**, folgen dir deine Mods auf deine anderen iPhones, iPads und Macs, in derselben Reihenfolge, jeder an oder aus wie hier: Sie gehen mit den Spielständen des Spiels und kommen, wenn du das Spiel installierst und bevor du spielst. Ein hier gelöschter Mod verschwindet auch von deinen anderen Geräten. Ohne Ordner bleiben sie auf diesem iPhone. **Löschen** entfernt einen Mod und seine Dateien.
 
 Cartouche lädt keinen Mod herunter: Du bringst deine eigenen mit.
 
@@ -69,7 +69,7 @@ Ein Cheat ändert Werte im Speicher des Spiels, während es läuft: Leben, Geld,
 - Angehakte Cheats gelten ab dem nächsten Start des Spiels. Beende das Spiel vorher, wenn es hinter der Konsole pausiert. Ein Cheat kann ein Spiel seltsam reagieren lassen: Dann nimm seinen Haken weg, oder **Alle Haken entfernen**.
 - Eine Cheat-Datei ist für eine Version des Spiels gemacht: Die Infoseite listet die Cheats der installierten Version und hält die Dateien anderer Versionen getrennt, die nur mit ihrer funktionieren. Eine `.txt`, deren Name ihre Version nicht sagt, gilt für die installierte Version.
 - Auf einem iPhone oder iPad funktionieren nur Cheats, die die Daten des Spiels ändern: Einer, der seinen Code ändert, bleibt aus, denn iOS führt nur Code aus, der mit dem Spiel signiert ist. Ein Cheat mit einem Befehl, den nxnative nicht ausführt, oder einer Zeile, die kein Code ist, bleibt auch aus und sagt, warum.
-- Cheats bleiben auf diesem iPhone: Sie gehen nicht in deinen Spielstand-Ordner. **Diese Cheats löschen** entfernt die Datei.
+- Mit einem Spielstand-Ordner folgen dir deine Cheats auf deine anderen Geräte, angehakt wie hier. Ein Cheat, der den Code des Spiels ändert und auf deinem Mac angehakt ist, bleibt auf diesem iPhone aus und für deinen Mac angehakt. Ohne Spielstand-Ordner bleiben sie auf diesem iPhone. **Diese Cheats löschen** entfernt die Datei, hier und auf deinen anderen Geräten.
 
 Cartouche lädt keinen Cheat herunter: Du bringst deine eigenen mit.
 

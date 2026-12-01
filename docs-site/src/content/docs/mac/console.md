@@ -31,11 +31,11 @@ Without a saves folder of your choice, Cartouche Builder keeps the saves in its 
 
 ## Mods
 
-A game's sheet has **Mods** on the Mac too, as on the iPhone ([A game's sheet](/iphone/game-sheet/#mods)): add a mod from a folder or a ZIP on this Mac, turn it on or off and set the order. A mod that changes the game's code too, with an `exefs` folder, does not work on the Mac yet: Cartouche says so and leaves it out. The Mac's mods stay on this Mac.
+A game's sheet has **Mods** on the Mac too, as on the iPhone ([A game's sheet](/iphone/game-sheet/#mods)): add a mod from a folder or a ZIP on this Mac, turn it on or off and set the order. A mod that changes the game's code too, with an `exefs` folder, does not work on the Mac yet: Cartouche says so and leaves it out. With a saves folder on one of your connections, they follow you to your iPhones and iPads, in the same order and each on or off as here, and theirs come here.
 
 ## Cheats
 
-A game's sheet has **Cheats** on the Mac too, as on the iPhone ([A game's sheet](/iphone/game-sheet/#cheats)): add the game's cheat file from this Mac, as its `.txt`, its folder or its ZIP, and tick the cheats you want. On the Mac, a cheat that changes the game's code works too. The Mac's cheats stay on this Mac.
+A game's sheet has **Cheats** on the Mac too, as on the iPhone ([A game's sheet](/iphone/game-sheet/#cheats)): add the game's cheat file from this Mac, as its `.txt`, its folder or its ZIP, and tick the cheats you want. On the Mac, a cheat that changes the game's code works too. With a saves folder on one of your connections, they follow you to your iPhones and iPads, ticked as here: a cheat that changes the game's code stays off there, and ticked here.
 
 ## Amiibo
 

@@ -57,7 +57,7 @@ A mod changes a game's textures, texts, music or levels: the game reads its file
 - Changes take effect at the game's next start. Quit the game first if it is paused behind the console.
 - A mod added with another version of the game says so: a mod made for one version may not work with another.
 - A mod that changes the game's code too, with an `exefs` folder, cannot work on an iPhone or an iPad: iOS runs only the code signed with the game. Cartouche says so and leaves it out.
-- Mods stay on this iPhone: they do not go to your saves folder. **Delete** removes a mod and its files.
+- With a saves folder, chosen in **System › Storage**, your mods follow you to your other iPhones, iPads and Macs, in the same order, each on or off as here: they go with the game's saves, and come when you install the game and before you play. A mod deleted here goes from your other devices too. Without one, they stay on this iPhone. **Delete** removes a mod and its files.
 
 Cartouche downloads no mod: you bring your own.
 
@@ -69,7 +69,7 @@ A cheat changes values in the game's memory as it plays: lives, money, items. Ca
 - Ticked cheats run from the game's next start. Quit the game first if it is paused behind the console. A cheat can make a game behave strangely: if it does, untick it, or **Untick them all**.
 - A cheat file is made for one version of the game: the sheet lists the cheats of the version installed, and keeps the files of other versions apart, which work only with theirs. A `.txt` whose name does not say its version is taken for the version installed.
 - On an iPhone or an iPad, only cheats that change the game's data work: one that changes its code stays off, as iOS runs only the code signed with the game. A cheat with an instruction nxnative does not run, or a line that is not code, stays off too, and says why.
-- Cheats stay on this iPhone: they do not go to your saves folder. **Delete these cheats** removes the file.
+- With a saves folder, your cheats follow you to your other devices, ticked as here. A cheat that changes the game's code, ticked on your Mac, stays off on this iPhone, and ticked for your Mac. Without a saves folder, they stay on this iPhone. **Delete these cheats** removes the file, here and on your other devices.
 
 Cartouche downloads no cheat: you bring your own.
 

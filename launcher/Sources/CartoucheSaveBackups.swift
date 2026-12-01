@@ -17,6 +17,11 @@
 //    (CartoucheSaveSync.snapshot); each copy that goes then takes the place
 //    of the one before, so that each game leaves one copy. Cartouche
 //    leaving the screen sends at once what waits.
+//  - The game's mods and cheats go and come with its saves, but for those
+//    copies made while it plays (CartoucheKits): when it is installed and
+//    before it starts, those added or changed on another device come;
+//    after a game, and once the player changed them on the game's sheet,
+//    those changed here go.
 //  - After a game, the saves that changed go: when a game behind the
 //    console ends and, since a game in Cartouche's place is Cartouche
 //    itself while it plays, when Cartouche opens again after a game and
@@ -152,11 +157,21 @@ final class CartoucheSaveBackups: ObservableObject {
     /// here when it is the one to keep: when the game is installed and
     /// before it starts. A server known to be offline from here is left
     /// alone. What the sync did, unless it did not go through.
+    /// KITPROGRESS hears the bytes of the game's mods and cheats that came,
+    /// and of those to come, when some do.
     @discardableResult
-    func sync(_ target: CartoucheSaveTarget) async -> CartoucheSaveOutcome? {
+    func sync(_ target: CartoucheSaveTarget, kitProgress: ((UInt64, UInt64) -> Void)? = nil) async -> CartoucheSaveOutcome? {
         await turn {
-            await self.syncRound([target], fetching: true, onlyChanged: false, byPlayer: false, telling: .before).outcomes[target.key]
+            await self.syncRound([target], fetching: true, onlyChanged: false, byPlayer: false, telling: .before,
+                                 kitProgress: kitProgress).outcomes[target.key]
         }
+    }
+
+    /// After the player changed TARGET's mods or cheats on its sheet: they
+    /// go to the saves folder, with its saves if they changed too, unless
+    /// syncs are under way, which leaves them for the next.
+    func kitsChanged(_ target: CartoucheSaveTarget) {
+        copyChanged([target])
     }
 
     /// Syncs TARGET's saves now, as the player asked: whether it went
@@ -245,7 +260,8 @@ final class CartoucheSaveBackups: ObservableObject {
     /// saves went while it did.
     private func syncRound(_ targets: [CartoucheSaveTarget], fetching: Bool, onlyChanged: Bool, byPlayer: Bool,
                            playing: Bool = false, reporting: Bool = true, telling moment: CartoucheSavesSynced.Moment? = nil,
-                           played: (sent: Int, failed: Int)? = nil) async -> Round {
+                           played: (sent: Int, failed: Int)? = nil,
+                           kitProgress: ((UInt64, UInt64) -> Void)? = nil) async -> Round {
         var result = Round()
         guard let location = settings.location(.saves) else {
             result.failure = CartoucheStorageError(.noSavesFolder, CartoucheText.savesNoFolder)
@@ -257,8 +273,14 @@ final class CartoucheSaveBackups: ObservableObject {
             let base = savedBase(of: target, place: place)
             if onlyChanged {
                 // A game that never saved, or whose saves did not change
-                // since they were last in step, has nothing to send.
-                guard let look = await Self.look(of: target.documents), look != base?.look else {
+                // since they were last in step, has nothing to send, but
+                // for its mods and cheats changed since (CartoucheKits).
+                let look = await Self.look(of: target.documents)
+                var changed = look != nil && look != base?.look
+                if !changed && !playing {
+                    changed = await Self.kitsChanged(in: target.documents, place: place)
+                }
+                guard changed else {
                     waiting.remove(target.key)
                     if let look = base?.look { result.inStep[target.key] = look }
                     continue
@@ -320,8 +342,11 @@ final class CartoucheSaveBackups: ObservableObject {
                     defer {
                         if let snapshot { try? FileManager.default.removeItem(at: snapshot.documents) }
                     }
+                    // The game's mods and cheats, from its Documents, never
+                    // from a copy of its saves made while it plays.
                     var outcome = try await folder.sync(source, base: snapshot.map { $0.forCopy(base) } ?? base,
-                                                        fetching: fetching, replacing: playCopies[target.key])
+                                                        fetching: fetching, replacing: playCopies[target.key],
+                                                        kits: snapshot == nil && !playing, kitProgress: kitProgress)
                     if let snapshot { outcome.base = snapshot.forGame(outcome.base) }
                     record(outcome, of: target)
                     result.outcomes[target.key] = outcome
@@ -502,6 +527,13 @@ final class CartoucheSaveBackups: ObservableObject {
     /// game's saves.
     private static var scratch: URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("CartoucheSaves", isDirectory: true)
+    }
+
+    /// Whether the game's mods or cheats in DOCUMENTS changed since they
+    /// were last in step with the saves folder of PLACE, read off the main
+    /// thread: a mod's folder is walked.
+    nonisolated private static func kitsChanged(in documents: URL, place: String) async -> Bool {
+        await Task.detached(priority: .utility) { CartoucheKits.anyChangedHere(in: documents, place: place) }.value
     }
 
     /// How the saves in DOCUMENTS look, read off the main thread.
