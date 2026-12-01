@@ -38,6 +38,12 @@
 //  switch turns, and before each start, so that a start from the Dock
 //  follows it too.
 //
+//  Before each start, while that switch allows it, the newest list of the
+//  pipelines the game prepares before its first image comes from nxnative's
+//  repository, at most once a day, beside its saves, where the game reads
+//  it (askPrewarmList, CartouchePrewarmList; docs/decisions/200.md): the
+//  start waits for it a few seconds at most.
+//
 
 import AppKit
 import CartoucheCore
@@ -136,6 +142,8 @@ public final class MacGames: ObservableObject {
             if sendsShaderLists != oldValue { followShaderLists(Array(apps.values)) }
         }
     }
+    /// How the newest prewarm lists come: from GitHub, or the tests' own.
+    public var loadPrewarmList: CartouchePrewarmList.Load = CartouchePrewarmList.load
     public let store: MacSaveStore
     public let keeper: MacSaveKeeper
     /// nxnative's folder of the games' own (their saves) and of their logs.
@@ -222,6 +230,29 @@ public final class MacGames: ObservableObject {
         for app in apps {
             let choices = MacPrewarmChoices(domain: app.bundleID, read: flag, write: keepFlag)
             CartouchePrewarmUpload.follow(allowed: sendsShaderLists, in: choices)
+        }
+    }
+
+    /// Asks for the newest list of the pipelines APP prepares before its
+    /// first image, and puts it in its folder, beside its saves, as the
+    /// measurements switch allows (CartouchePrewarmList): a task the start
+    /// waits for a few seconds at most, which goes on after it. Nil for a
+    /// game that reads none: drawn otherwise than with NVN, or built before
+    /// nxnative read such a list, by the time of its Info.plist.
+    func askPrewarmList(_ app: MacGameApp) -> Task<CartouchePrewarmList.Outcome, Never>? {
+        let built = try? app.url.appendingPathComponent("Contents/Info.plist")
+            .resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+        guard !sample, CartouchePrewarmList.reads(resources: app.url.appendingPathComponent("Contents/Resources", isDirectory: true)),
+              CartouchePrewarmList.reads(builtAt: built) else { return nil }
+        let folder = games.appendingPathComponent(app.titleID, isDirectory: true)
+        let choices = MacGameChoices(domain: app.bundleID, read: preference, write: keep)
+        let allowed = sendsShaderLists
+        let load = loadPrewarmList
+        return Task {
+            let outcome = await CartouchePrewarmList.update(titleID: app.titleID, folder: folder, choices: choices,
+                                                            allowed: allowed, load: load)
+            if outcome != .notDue { NSLog("[Cartouche] %@: %@", app.name, outcome.note) }
+            return outcome
         }
     }
 
@@ -568,6 +599,9 @@ public final class MacGames: ObservableObject {
         if let run = followRunning(app) { return run }
         preparing.insert(titleID)
         defer { preparing.remove(titleID) }
+        // The newest list of the pipelines the game prepares before its
+        // first image, asked for while the saves come (CartouchePrewarmList).
+        let prewarmList = askPrewarmList(app)
         readCloud()
         let keeps = keepsSaves(titleID)
         if let folder, keeps {
@@ -598,6 +632,7 @@ public final class MacGames: ObservableObject {
         let events = try? CartoucheSessionEvents.prepareStart(macFolder: documents)
         // Its sending of its shader list, as the measurements switch says.
         followShaderLists([app])
+        if let prewarmList { await CartouchePrewarmList.wait(for: prewarmList, upTo: CartouchePrewarmList.wait) }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.arguments = MacPlayEnvironment.arguments(settings: settings)
         let own = games.standardizedFileURL.path == MacSavesFolder.nxnativeFolder.standardizedFileURL.path

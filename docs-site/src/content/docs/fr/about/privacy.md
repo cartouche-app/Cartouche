@@ -23,6 +23,8 @@ Jamais votre compte Apple, le nom de votre iPhone, vos fichiers, les adresses de
 
 Chaque jeu envoie aussi lui-même à nxnative la liste des shaders qu'il a préparés, avec le numéro et la version du jeu, pour que la première partie de chacun saccade moins : elle part dans la boîte de nxnative, jamais chez Cartouche, et ne dit rien de vous ni de votre appareil. Désactiver les mesures de jeu la coupe aussi.
 
+Une fois par jour avant une partie, Cartouche demande au dépôt de nxnative sur GitHub la liste la plus récente faite de celles de tous, par le seul numéro du jeu, et la pose à côté des sauvegardes du jeu. GitHub voit de quel jeu la liste est demandée, comme tout site voit ce qu'on lui demande. Désactiver les mesures de jeu la coupe aussi.
+
 **Système › Mesures de jeu** montre ce qui est envoyé et quand, le désactive, et **Effacer les envois de cet iPhone** supprime tous les rapports de cette copie de Cartouche. Sur le Mac, la page Système de la console a la même chose.
 
 Les rapports sont supprimés après 25 mois. Ils ne sont publiés qu'en chiffres d'au moins trois iPhone, ou trois Mac, chaque semaine : dans les fiches des jeux, et pour les développeurs de nxnative, pour qu'ils voient quels jeux tournent bien et où.

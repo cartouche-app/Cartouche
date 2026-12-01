@@ -52,6 +52,12 @@ A game nxnative built from 27 November 2026 sends nxnative, by itself, the list 
 
 Turning game measurements off turns it off too, on the iPhone and on the Mac: Cartouche then turns off the game's own switch, **Contribute prewarm lists automatically**, on nxnative's settings screen and in the iPhone's gear menu during a game, and gives it back when the measurements are on again. A game you turned off there yourself stays off ([decision 185](decisions/185.md)).
 
+### The newest shader list, from nxnative
+
+The lines nxnative adds from everyone's lists reach a game built before them through the newest list of the game, which nxnative keeps on GitHub, in its repository (`dm/games/<title ID>/pso_manifest.tsv.gz`). Before a game drawn with NVN starts, at most once a day for each game, Cartouche on the iPhone and Cartouche for Mac ask GitHub for it, by the game's title ID, with the tag of the list they have, so that a list that did not change is not downloaded again; a newer one is checked and put beside the game's saves, where the game reads it, from nxnative's build of 29 November 2026 on. The request carries nothing else: no number of this copy of Cartouche, nothing of you or your device. GitHub sees the address it comes from and which game's list it is, as any website's host sees what is asked of it. Without the network, the game starts as before.
+
+It follows game measurements too: off, nothing is asked, on the iPhone and on the Mac. With the measurements on, a session also says how many lines of that list the game read, and, on an iPhone, how many rows its preparation left out, never a path ([decision 200](decisions/200.md)).
+
 ### Erasing it
 
 **System › Game measurements › Erase what this iPhone sent** has the server delete every report of this copy of Cartouche, which then takes a new random number.

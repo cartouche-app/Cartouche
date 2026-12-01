@@ -104,6 +104,8 @@ export const SESSION = [
   "prebuild.seconds",
   "prebuild.built",
   "prebuild.archived",
+  "prewarmLists.downloaded",
+  "prewarmLists.skipped",
   "cpu.watts",
   "cpu.percent",
   "cpu.performanceCoresPercent",

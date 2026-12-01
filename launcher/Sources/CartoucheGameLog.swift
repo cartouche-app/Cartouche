@@ -79,6 +79,16 @@ struct CartoucheGameMeasures: Codable, Equatable {
         var archived: Int
     }
 
+    /// The prewarm lists a start read: the lines of the newest list of
+    /// nxnative's, which Cartouche put beside the saves (CartouchePrewarmList),
+    /// absent when the game read none, as a game built before nxnative's
+    /// 5ffc5907 does; and the rows nxnative left out of the prewarm past its
+    /// bound, an iPhone's, absent when it left none out.
+    struct PrewarmLists: Codable, Equatable {
+        var downloaded: Int?
+        var skipped: Int?
+    }
+
     struct CPU: Codable, Equatable {
         var watts: Double?
         /// 100 is one core.
@@ -181,6 +191,8 @@ struct CartoucheGameMeasures: Codable, Equatable {
     /// Never its path, nor the GPUs it has.
     var pipelineArchive: String?
     var prebuild: Prebuild?
+    /// The prewarm lists of the start (CartouchePrewarmList).
+    var prewarmLists: PrewarmLists?
     var cpu: CPU?
     var gpuBusyMsPerSecond: Double?
     var thermal: Thermal?
@@ -253,7 +265,10 @@ struct CartoucheGameLogReader {
     /// 8 counts the pictures the game saved to its album, and those
     /// nxnative did not save (album): before it, absent, whatever the game
     /// saved (decision 186).
-    static let version = 8
+    /// 9 reads the newest prewarm list the game read beside its saves and
+    /// the rows its prewarm left out (prewarmLists): before it, absent,
+    /// whatever the game read (decision 200).
+    static let version = 9
     /// A frame this long is a pause, not a slow frame: the game left behind
     /// the console, Cartouche in the background, or a freeze. nxnative
     /// times each stretch of 300 frames by the clock (power_line,
@@ -319,6 +334,7 @@ struct CartoucheGameLogReader {
     private var prepare: CartoucheGameMeasures.Prepare?
     private var pipelineArchive: String?
     private var prebuild: CartoucheGameMeasures.Prebuild?
+    private var prewarmLists = CartoucheGameMeasures.PrewarmLists()
     private var gpuAllocatedPeak: Int?
     private var headroomLowest: Int?
     private var lastHeadroom: Int?
@@ -421,6 +437,8 @@ struct CartoucheGameLogReader {
             readPipelineArchive(line)
         } else if line.contains("pipeline prebuild done: ") {
             readPrebuild(line)
+        } else if line.contains("pipeline prewarm") {
+            readPrewarmLists(line)
         } else if line.contains("present command buffer GPU time") {
             readPresent(line)
         } else if line.contains("audio #") {
@@ -654,6 +672,24 @@ struct CartoucheGameLogReader {
 
     /// The game's start, opening the pipeline archive bundled with it
     /// (pso_bundle_open): the first of its lines says it, for one start.
+    /// nvn_mtl.m's warm_parse_cap, for each list a start reads: "pipeline
+    /// prewarm list <path>: <n> lines". The newest list of nxnative's lies
+    /// beside the saves, pso_manifest.tsv.gz, where Cartouche puts it
+    /// (CartouchePrewarmList); the list the app carries has the same name,
+    /// in its dm folder. And, on an iPhone, the rows the prewarm left out
+    /// past its bound: "pipeline prewarm: capped at <n> rows (<m> more
+    /// skipped; user list prioritized; …)". The first of each, a start's.
+    private mutating func readPrewarmLists(_ line: String) {
+        if let groups = Self.groups(Self.prewarmList, line), let lines = Int(groups[1]) {
+            let file = "/pso_manifest.tsv.gz"
+            if prewarmLists.downloaded == nil, groups[0].hasSuffix(file), !groups[0].hasSuffix("/dm" + file) {
+                prewarmLists.downloaded = lines
+            }
+        } else if prewarmLists.skipped == nil, let groups = Self.groups(Self.prewarmCapped, line), let skipped = Int(groups[0]) {
+            prewarmLists.skipped = skipped
+        }
+    }
+
     private mutating func readPipelineArchive(_ line: String) {
         guard pipelineArchive == nil else { return }
         if line.contains("pipeline archive bundled with the app: none for this GPU (") {
@@ -762,6 +798,9 @@ struct CartoucheGameLogReader {
         measures.prepare = prepare
         measures.pipelineArchive = pipelineArchive
         measures.prebuild = prebuild
+        if prewarmLists != CartoucheGameMeasures.PrewarmLists() {
+            measures.prewarmLists = prewarmLists
+        }
         let cpu = CartoucheGameMeasures.CPU(watts: Self.median(watts).map { Self.rounded($0, 2) },
                                             percent: Self.median(cpuPercent).map { Self.rounded($0, 0) },
                                             performanceCoresPercent: Self.median(performancePercent).map { Self.rounded($0, 0) })
@@ -968,6 +1007,8 @@ struct CartoucheGameLogReader {
     /// its size and how long it took.
     private static let archiveOpened = expression(
         #"pipeline archive bundled with the app: .+, [0-9.]+ MB, opened in [0-9.]+ ms"#)
+    private static let prewarmList = expression(#"pipeline prewarm list (.+): ([0-9]+) lines"#)
+    private static let prewarmCapped = expression(#"pipeline prewarm: capped at [0-9]+ rows \(([0-9]+) more skipped"#)
     private static let prebuildDone = expression(
         #"pipeline prebuild done: [0-9]+ pairs, ([0-9]+) bases built, ([0-9]+) already archived, [0-9]+ left to the draws, [0-9]+ failed, ([0-9.]+) s"#)
     private static let present = expression(

@@ -239,6 +239,11 @@ const session = object(
       { seconds: number(0, 1e6), built: integer(0, 1e9), archived: integer(0, 1e9) },
       ["seconds", "built", "archived"],
     ),
+    // The lines of the newest prewarm list of nxnative's the game read beside
+    // its saves, and the rows an iPhone's bounded prewarm left out
+    // (launcher/Sources/CartouchePrewarmList.swift, from reader 9, decision
+    // 200): numbers only, never a path.
+    prewarmLists: object({ downloaded: integer(0, 1e9), skipped: integer(0, 1e9) }),
     cpu: object({ watts: number(0, 100), percent: number(0, 1e4), performanceCoresPercent: number(0, 100) }),
     gpuBusyMsPerSecond: number(0, 1000),
     thermal: object(

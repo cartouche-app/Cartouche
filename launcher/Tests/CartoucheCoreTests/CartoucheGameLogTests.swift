@@ -476,6 +476,36 @@ final class CartoucheGameLogTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(CartoucheGameLogReader.version, 8, "before 8, the album was absent whatever the game saved")
     }
 
+    /// The newest prewarm list of nxnative's, which Cartouche put beside the
+    /// saves, as the game read it at its start (warm_parse_cap in nvn_mtl.m,
+    /// at nxnative c3ff3e79): its lines, not those of the list the app
+    /// carries, of the same name in its dm folder, nor this device's own;
+    /// and the rows an iPhone's bounded prewarm left out. Never a path.
+    func testTheNewestPrewarmListTheGameRead() throws {
+        let iPhone = """
+        [dm] [nvn-mtl] pipeline prewarm list /var/mobile/Containers/Data/Application/0F1E/Documents/Data/Application/5A3C/Documents/pso_user.tsv: 2132 lines
+        [dm] [nvn-mtl] pipeline prewarm list /private/var/containers/Bundle/Application/5A3C/Zelda, Breath.app/dm/pso_manifest.tsv.gz: 16029 lines
+        [dm] [nvn-mtl] pipeline prewarm list /var/mobile/Containers/Data/Application/0F1E/Documents/Data/Application/5A3C/Documents/pso_manifest.tsv.gz: 16412 lines
+        [dm] [nvn-mtl] pipeline prewarm: capped at 6000 rows (12544 more skipped; user list prioritized; DM_PSO_WARM_MAX=0 disables)
+        """
+        let measures = measures(iPhone + "\n" + session)
+        XCTAssertEqual(measures.prewarmLists, CartoucheGameMeasures.PrewarmLists(downloaded: 16412, skipped: 12544))
+        let json = String(decoding: try JSONEncoder().encode(measures), as: UTF8.self)
+        XCTAssertFalse(json.contains("/var/") || json.contains("pso_"), json)
+        // On the Mac, every row is prepared.
+        let mac = """
+        [dm] [nvn-mtl] pipeline prewarm list /Users/player/Applications/Zelda.app/Contents/Resources/dm/pso_manifest.tsv.gz: 16029 lines
+        [dm] [nvn-mtl] pipeline prewarm list /Users/player/Library/Application Support/nxnative/01007EF00011E000/pso_manifest.tsv.gz: 16412 lines
+        [dm] [nvn-mtl] pipeline prewarm list /Users/player/Library/Application Support/nxnative/01007EF00011E000/pso_user.tsv: 812 lines
+        """
+        XCTAssertEqual(self.measures(mac).prewarmLists, CartoucheGameMeasures.PrewarmLists(downloaded: 16412, skipped: nil))
+        // A game that read only the list it carries, as one built before
+        // nxnative's 5ffc5907 does.
+        XCTAssertNil(self.measures("[dm] [nvn-mtl] pipeline prewarm list /x/Z.app/dm/pso_manifest.tsv.gz: 16029 lines").prewarmLists)
+        XCTAssertNil(self.measures(session).prewarmLists)
+        XCTAssertGreaterThanOrEqual(CartoucheGameLogReader.version, 9, "before 9, prewarmLists was absent whatever the game read")
+    }
+
     func testAnEmptyLogMeasuresNothing() {
         let measures = measures("", seconds: nil, limitMiB: nil)
         XCTAssertEqual(measures, CartoucheGameMeasures(dlc: false, end: CartoucheGameMeasures.End(kind: "unknown")))

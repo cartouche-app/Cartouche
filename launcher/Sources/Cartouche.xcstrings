@@ -38925,25 +38925,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Liste der Shader, die jedes Spiel vorbereitet hat, geht vom Spiel an nxnative, mit Nummer und Version des Spiels, damit die erste Partie aller weniger ruckelt."
+            "value" : "Die Liste der Shader, die jedes Spiel vorbereitet hat, geht vom Spiel an nxnative, mit Nummer und Version des Spiels, und einmal am Tag vor einer Partie kommt die neueste, aus den Listen aller erstellte Liste von nxnative auf GitHub zurück, abgefragt mit der Nummer des Spiels: Die erste Partie aller ruckelt weniger."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The list of the shaders each game prepared goes from the game to nxnative, with the game’s number and version, so that everyone’s first game stutters less."
+            "value" : "The list of the shaders each game prepared goes from the game to nxnative, with the game’s number and version, and, once a day before a game starts, the newest list made from everyone’s comes back from nxnative on GitHub, asked for by the game’s number: everyone’s first game stutters less."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La lista de los shaders que preparó cada juego va del juego a nxnative, con el número y la versión del juego, para que la primera partida de todos tenga menos tirones."
+            "value" : "La lista de los shaders que preparó cada juego va del juego a nxnative, con el número y la versión del juego, y, una vez al día antes de una partida, la lista más reciente hecha con las de todos vuelve de nxnative en GitHub, pedida por el número del juego: la primera partida de todos tiene menos tirones."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La liste des shaders que chaque jeu a préparés part du jeu vers nxnative, avec le numéro et la version du jeu, pour que la première partie de chacun saccade moins."
+            "value" : "La liste des shaders que chaque jeu a préparés part du jeu vers nxnative, avec le numéro et la version du jeu, et, une fois par jour avant une partie, la liste la plus récente faite de celles de tous revient de nxnative sur GitHub, demandée par le numéro du jeu : la première partie de chacun saccade moins."
           }
         }
       }

@@ -4,8 +4,9 @@
 //
 //  The games played on this Mac, on what needs no game: the processes the
 //  builder follows, the saves folder it uses, the sending of their shader
-//  lists, which follows the measurements switch (MacGames.swift). A game
-//  played from end to end is in EndToEndTests.swift.
+//  lists, which follows the measurements switch, and the newest list of the
+//  pipelines they prepare, which comes before each start (MacGames.swift).
+//  A game played from end to end is in EndToEndTests.swift.
 //
 
 import CartoucheCore
@@ -36,8 +37,27 @@ private final class Connection: MacConnectionSavesDriver, @unchecked Sendable {
 /// The games' preferences, in memory, as the tests give them to MacGames.
 private final class GamePreferences: @unchecked Sendable {
     var flags: [String: [String: Bool]] = [:]
+    var strings: [String: [String: String]] = [:]
 
     func sends(_ domain: String) -> Bool { flags[domain]?[CartouchePrewarmUpload.key] ?? true }
+}
+
+/// The requests a test's GitHub had.
+private final class Asked: @unchecked Sendable {
+    private let lock = NSLock()
+    private var requests: [URLRequest] = []
+
+    func add(_ request: URLRequest) {
+        lock.lock()
+        requests.append(request)
+        lock.unlock()
+    }
+
+    var count: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return requests.count
+    }
 }
 
 final class MacGamesTests: XCTestCase {
@@ -114,9 +134,15 @@ final class MacGamesTests: XCTestCase {
 
     /// An app of a game, NAME.app in ROOT, with its title ID and bundle
     /// identifier, as the builder makes them.
-    private func gameApp(_ name: String, titleID: String, in root: URL) throws -> MacGameApp {
+    /// A game's app, with RESOURCES, empty files in its Contents/Resources.
+    private func gameApp(_ name: String, titleID: String, in root: URL, resources: [String] = []) throws -> MacGameApp {
         let url = root.appendingPathComponent(name + ".app", isDirectory: true)
         try FileManager.default.createDirectory(at: url.appendingPathComponent("Contents"), withIntermediateDirectories: true)
+        for resource in resources {
+            let file = url.appendingPathComponent("Contents/Resources/" + resource)
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data().write(to: file)
+        }
         let info: [String: Any] = ["DMTitleID": titleID, "CFBundleName": name, "CFBundleIdentifier": "org.nxnative." + titleID]
         try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
             .write(to: url.appendingPathComponent("Contents/Info.plist"))
@@ -162,6 +188,59 @@ final class MacGamesTests: XCTestCase {
         games.sendsShaderLists = false
         games.sendsShaderLists = true
         XCTAssertFalse(preferences.sends(kirby.bundleID))
+    }
+
+    /// Before a start, the newest list of the pipelines a game drawn with
+    /// NVN prepares comes from nxnative's repository into its folder, beside
+    /// its saves, where it reads it, with its ETag in its preferences, where
+    /// nxnative's own button keeps it; nothing is asked while the
+    /// measurements are off, nor for a game drawn otherwise
+    /// (docs/decisions/200.md).
+    @MainActor
+    func testTheNewestPrewarmListComesBeforeAStartWhileTheMeasurementsAreOn() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("mac-games-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let preferences = GamePreferences()
+        let games = MacGames(store: root.appendingPathComponent("mac-saves.json"), scratch: root.appendingPathComponent("scratch"),
+                             games: root.appendingPathComponent("nxnative", isDirectory: true),
+                             logs: root.appendingPathComponent("logs", isDirectory: true),
+                             preference: { key, domain in preferences.strings[domain]?[key] },
+                             keep: { key, value, domain in preferences.strings[domain, default: [:]][key] = value },
+                             flag: { key, domain in preferences.flags[domain]?[key] },
+                             keepFlag: { key, value, domain in preferences.flags[domain, default: [:]][key] = value })
+        // One of nxnative's lists, gzipped as its repository keeps them: an
+        // R line and a C line.
+        let list = try XCTUnwrap(Data(base64Encoded: "H4sIAAAAAAAA/1NWCChKLU8sylUoTk1NUcjJLC7hCuJMTBqFo3AU0gpyOXMaGBoZm5iamVtYJiYlp6SmxSdxAQBTLI5TjAMAAA=="))
+        let asked = Asked()
+        games.loadPrewarmList = { request in
+            asked.add(request)
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["ETag": "\"seed\""])!
+            return (list, response)
+        }
+        let dread = try gameApp("Dread", titleID: "010093801237C000", in: root, resources: ["dm/c1_full.tsv", "dm/shader_map.tsv"])
+        let placed = root.appendingPathComponent("nxnative/010093801237C000/pso_manifest.tsv.gz")
+
+        games.sendsShaderLists = false
+        let off = await games.askPrewarmList(dread)?.value
+        XCTAssertEqual(off, .off)
+        XCTAssertEqual(asked.count, 0)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: placed.path))
+
+        games.sendsShaderLists = true
+        let on = await games.askPrewarmList(dread)?.value
+        XCTAssertEqual(on, .placed(rows: 2))
+        XCTAssertEqual(asked.count, 1)
+        XCTAssertEqual(try Data(contentsOf: placed), list)
+        XCTAssertEqual(preferences.strings[dread.bundleID]?[CartouchePrewarmList.etagKey], "\"seed\"")
+        XCTAssertEqual(preferences.strings[dread.bundleID]?[CartouchePrewarmList.rowsKey], "2")
+        let again = await games.askPrewarmList(dread)?.value
+        XCTAssertEqual(again, .notDue)
+
+        // Drawn with Vulkan, or with several programs: none is asked.
+        let vulkan = try gameApp("Galaxy", titleID: "010099C022B96000", in: root, resources: ["dm/shader_map.tsv"])
+        XCTAssertNil(games.askPrewarmList(vulkan))
+        let programs = try gameApp("Programs", titleID: "0100F2C0115B6000", in: root, resources: ["dm/c1_full.tsv", "dm/programs.txt"])
+        XCTAssertNil(games.askPrewarmList(programs))
     }
 
     /// The Bools of another app's preferences, through cfprefsd: a Bool,

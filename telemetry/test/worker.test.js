@@ -322,6 +322,17 @@ test("a session's album keeps how many pictures the game saved, and nothing else
   }
 });
 
+test("a session's prewarm lists keep the lines of the list the game read beside its saves and the rows left out, never a path", () => {
+  assert.deepEqual(clean(sessionReport({ prewarmLists: { downloaded: 16412, skipped: 12544 } })).prewarmLists,
+    { downloaded: 16412, skipped: 12544 });
+  assert.deepEqual(clean(sessionReport({ prewarmLists: { downloaded: 20113 } })).prewarmLists, { downloaded: 20113 });
+  assert.deepEqual(clean(sessionReport({ prewarmLists: { downloaded: 5, path: "/var/mobile/x/pso_manifest.tsv.gz" } })).prewarmLists,
+    { downloaded: 5 });
+  for (const prewarmLists of [{ downloaded: -1 }, { downloaded: 1.5 }, { downloaded: "12" }, { path: "/x" }, {}, 12]) {
+    assert.equal(clean(sessionReport({ prewarmLists })).prewarmLists, undefined, JSON.stringify(prewarmLists));
+  }
+});
+
 test("the device's language comes without its region", () => {
   assert.equal(clean(sessionReport({ deviceLanguage: "es" })).deviceLanguage, "es");
   assert.equal(clean(sessionReport({ deviceLanguage: "zh-Hant" })).deviceLanguage, "zh-Hant");

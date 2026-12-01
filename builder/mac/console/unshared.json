@@ -69,6 +69,11 @@
       "kind": "iphone",
       "why": "Which ways a game behind the console turns the screen: a Mac's screen does not turn."
     },
+    "CartoucheGamePrewarm.swift": {
+      "kind": "mac",
+      "why": "Play on the iPhone asking for the newest prewarm list of nxnative's and putting it in the game's container, beside its saves: on the Mac, the Builder asks for it before each start, in the game's folder of nxnative's, through CartoucheCore (BuilderKit/MacGames.swift), not the console.",
+      "mac": "BuilderKit/MacGames.swift"
+    },
     "CartoucheGameShortcutsView.swift": {
       "kind": "iphone",
       "why": "A game's Siri and Home Screen page, which the iPhone's sheet opens under #if os(iOS): on the Mac, each game is an app of its own, with its icon in the Dock, Launchpad and Spotlight."
@@ -134,6 +139,11 @@
     "CartouchePickerMeasures.swift": {
       "kind": "iphone",
       "why": "What Cartouche can measure of iOS's Files picker."
+    },
+    "CartouchePrewarmList.swift": {
+      "kind": "mac",
+      "why": "The newest prewarm list of nxnative's, asked for at most once a day and checked before it is put beside a game's saves: on the iPhone, Play does it; on the Mac, the Builder does it before each start through CartoucheCore (BuilderKit/MacGames.swift), not the console.",
+      "mac": "BuilderKit/MacGames.swift"
     },
     "CartouchePrewarmUpload.swift": {
       "kind": "mac",
