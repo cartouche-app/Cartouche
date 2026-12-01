@@ -572,7 +572,7 @@ class TheTokens(unittest.TestCase):
     USES = {
         "CLOUDFLARE_DOMAIN_TOKEN": {"domain.yml"},
         "CLOUDFLARE_WORKERS_TOKEN": {"docs.yml", "site.yml", "telemetry.yml", "telemetry-move.yml"},
-        "CLOUDFLARE_D1_READ_TOKEN": {"measurements.yml", "nxnative.yml", "telemetry-export.yml"},
+        "CLOUDFLARE_D1_READ_TOKEN": {"measurements.yml", "nxnative.yml", "nobc.yml", "telemetry-export.yml"},
         "CLOUDFLARE_API_TOKEN": {"telemetry-move.yml"},
         "CLOUDFLARE_ACCOUNT_ID": {"telemetry-move.yml"},
     }
