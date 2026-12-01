@@ -590,8 +590,11 @@ enum Gallery {
             if split || page == .gameSplit {
                 library.games.append(Gallery.splitGame)
             }
+            // First in the library, its tile beside its sheet.
             if page == .gameDamaged, let index = library.games.firstIndex(where: { $0.titleID == Gallery.damagedTitleID }) {
-                Gallery.damage(&library.games[index])
+                var damaged = library.games.remove(at: index)
+                Gallery.damage(&damaged)
+                library.games.insert(damaged, at: 0)
             }
             if split, let index = library.games.firstIndex(where: { $0.titleID == "01004D300C5AE000" }) {
                 library.games[index].state = .building
