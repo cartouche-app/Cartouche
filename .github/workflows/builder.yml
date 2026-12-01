@@ -10,10 +10,14 @@ name: Builder
 # a Mac, as the app runs it, with the end-to-end tests of both
 # (builder/README.md, Development).
 #
-# A pull request's app is built once for what it changes in the files below:
-# a rebase or a merge of main that leaves those changes as they were keeps
-# the build of the run before, as the Launcher screens workflow does. Not on
-# main after a pull request either: that one built the same files.
+# A pull request's app is built once for what it changes in the files the
+# first job lists: a rebase or a merge of main that leaves those changes as
+# they were keeps the build of the run before, as the Launcher screens
+# workflow does, and a pull request that changes none of them builds
+# nothing. Its last job, Builder verdict, which main requires
+# (.github/rulesets/main.json), passes when every job passed or had nothing
+# to do. Not on main after a pull request either: that one built the same
+# files.
 #
 # Run from the Actions tab, it builds everything; on main with Publish
 # ticked, it also publishes the disk image as the release builder-v<version>,
@@ -25,128 +29,10 @@ name: Builder
 # newest disk image (site/README.md). How to publish: builder/README.md.
 
 on:
-  # What the app is built from and its tests read (builder/mac/Package.swift,
-  # bundle.sh, the tests' fixtures).
+  # Every pull request, whose result main requires (Builder verdict, below):
+  # one that changes none of the files the app is built from and its tests
+  # read (the first job's list) builds nothing, and passes.
   pull_request:
-    paths:
-      - "builder/**"
-      - "launcher/Package.swift"
-      # The console's screens, the launcher's own files, which the app
-      # builds for the Mac (builder/mac/Sources/CartoucheConsole/Shared links
-      # them; app/tests/test_mac_console.py checks this list against it), and
-      # its words.
-      - "launcher/Sources/CartoucheAlbumView.swift"
-      - "launcher/Sources/CartoucheBCConversion.swift"
-      - "launcher/Sources/CartoucheBridge.swift"
-      - "launcher/Sources/CartoucheBridgeBuilds.swift"
-      - "launcher/Sources/CartoucheBridgeCable.swift"
-      - "launcher/Sources/CartoucheCatalog.swift"
-      - "launcher/Sources/CartoucheCheats.swift"
-      - "launcher/Sources/CartoucheCheatsView.swift"
-      - "launcher/Sources/CartoucheConnections.swift"
-      - "launcher/Sources/CartoucheConsoleFiles.swift"
-      - "launcher/Sources/CartoucheConsoleFilesView.swift"
-      - "launcher/Sources/CartoucheControllerLoss.swift"
-      - "launcher/Sources/CartoucheCoverList.swift"
-      - "launcher/Sources/CartoucheCovers.swift"
-      - "launcher/Sources/CartoucheDrive.swift"
-      - "launcher/Sources/CartoucheFTP.swift"
-      - "launcher/Sources/CartoucheFailure.swift"
-      - "launcher/Sources/CartoucheFreeSpace.swift"
-      - "launcher/Sources/CartoucheGameAlbum.swift"
-      - "launcher/Sources/CartoucheGameBuild.swift"
-      - "launcher/Sources/CartoucheGameCopies.swift"
-      - "launcher/Sources/CartoucheGameFileLanguages.swift"
-      - "launcher/Sources/CartoucheGameFit.swift"
-      - "launcher/Sources/CartoucheGameInfoView.swift"
-      - "launcher/Sources/CartoucheGameLanguage.swift"
-      - "launcher/Sources/CartoucheGameLog.swift"
-      - "launcher/Sources/CartoucheGameLogShare.swift"
-      - "launcher/Sources/CartoucheGameLogView.swift"
-      - "launcher/Sources/CartoucheGameLogZip.swift"
-      - "launcher/Sources/CartoucheGameLookup.swift"
-      - "launcher/Sources/CartoucheGamePlace.swift"
-      - "launcher/Sources/CartoucheGameResultsView.swift"
-      - "launcher/Sources/CartoucheGameRoom.swift"
-      - "launcher/Sources/CartoucheGameSettingList.swift"
-      - "launcher/Sources/CartoucheGameSettings.swift"
-      - "launcher/Sources/CartoucheGameSheetView.swift"
-      - "launcher/Sources/CartoucheGameStats.swift"
-      - "launcher/Sources/CartoucheGameSummaryView.swift"
-      - "launcher/Sources/CartoucheGameTexts.swift"
-      - "launcher/Sources/CartoucheGameWorkView.swift"
-      - "launcher/Sources/CartoucheGamepad.swift"
-      - "launcher/Sources/CartoucheGuideCard.swift"
-      - "launcher/Sources/CartoucheHomeFilter.swift"
-      - "launcher/Sources/CartoucheHomeView.swift"
-      - "launcher/Sources/CartoucheLibraryView.swift"
-      - "launcher/Sources/CartoucheMeasuredNote.swift"
-      - "launcher/Sources/CartoucheMods.swift"
-      - "launcher/Sources/CartoucheModsView.swift"
-      - "launcher/Sources/CartoucheNaming.swift"
-      - "launcher/Sources/CartoucheNamingView.swift"
-      - "launcher/Sources/CartoucheOffers.swift"
-      - "launcher/Sources/CartouchePlayTime.swift"
-      - "launcher/Sources/CartouchePlayerInfo.swift"
-      - "launcher/Sources/CartoucheProblemReport.swift"
-      - "launcher/Sources/CartoucheReport.swift"
-      - "launcher/Sources/CartoucheReportView.swift"
-      - "launcher/Sources/CartoucheReporting.swift"
-      - "launcher/Sources/CartoucheResumingSource.swift"
-      - "launcher/Sources/CartoucheRomfs.swift"
-      - "launcher/Sources/CartoucheS3.swift"
-      - "launcher/Sources/CartoucheSFTP.swift"
-      - "launcher/Sources/CartoucheSaveSync.swift"
-      - "launcher/Sources/CartoucheSavesView.swift"
-      - "launcher/Sources/CartoucheSessionEvents.swift"
-      - "launcher/Sources/CartoucheSignInMessage.swift"
-      - "launcher/Sources/CartoucheStorage.swift"
-      - "launcher/Sources/CartoucheStorageDrive.swift"
-      - "launcher/Sources/CartoucheStorageDriveView.swift"
-      - "launcher/Sources/CartoucheStorageFTP.swift"
-      - "launcher/Sources/CartoucheStorageFolder.swift"
-      - "launcher/Sources/CartoucheStorageMac.swift"
-      - "launcher/Sources/CartoucheStorageReach.swift"
-      - "launcher/Sources/CartoucheStorageS3.swift"
-      - "launcher/Sources/CartoucheStorageSFTP.swift"
-      - "launcher/Sources/CartoucheStorageSMB.swift"
-      - "launcher/Sources/CartoucheStorageSaves.swift"
-      - "launcher/Sources/CartoucheStorageView.swift"
-      - "launcher/Sources/CartoucheStoredGames.swift"
-      - "launcher/Sources/CartoucheSwitchSave.swift"
-      - "launcher/Sources/CartoucheSwitchSaveArchive.swift"
-      - "launcher/Sources/CartoucheSwitchSaveView.swift"
-      - "launcher/Sources/CartoucheSystemView.swift"
-      - "launcher/Sources/CartoucheTailscale.swift"
-      - "launcher/Sources/CartoucheTelemetryReport.swift"
-      - "launcher/Sources/CartoucheTelemetryView.swift"
-      - "launcher/Sources/CartoucheText.swift"
-      - "launcher/Sources/CartoucheTextAlbum.swift"
-      - "launcher/Sources/CartoucheTextCheats.swift"
-      - "launcher/Sources/CartoucheTextConsoleFiles.swift"
-      - "launcher/Sources/CartoucheTextDrive.swift"
-      - "launcher/Sources/CartoucheTextGameInfo.swift"
-      - "launcher/Sources/CartoucheTextGuide.swift"
-      - "launcher/Sources/CartoucheTextMac.swift"
-      - "launcher/Sources/CartoucheTextMods.swift"
-      - "launcher/Sources/CartoucheTextNaming.swift"
-      - "launcher/Sources/CartoucheTextResults.swift"
-      - "launcher/Sources/CartoucheTextSideStore.swift"
-      - "launcher/Sources/CartoucheTextSigning.swift"
-      - "launcher/Sources/CartoucheTextSwitchSave.swift"
-      - "launcher/Sources/CartoucheTheme.swift"
-      - "launcher/Sources/CartoucheTiles.swift"
-      - "launcher/Sources/CartoucheTransferSpeed.swift"
-      - "launcher/Sources/CartoucheTranslations.swift"
-      - "launcher/Sources/CartoucheZip.swift"
-      - "launcher/Sources/Cartouche.xcstrings"
-      # The SMB package the console's storage builds (builder/mac/Package.swift).
-      - "app/SMBClient"
-      - "telemetry/test/builder-reports.json"
-      # The Cartouche Installer's fakes of the iPhone, Apple and the anisette
-      # server, which cartouche-signer's tests run against (builder/mac/signer).
-      - "installer/src-tauri/fakes/**"
-      - ".github/workflows/builder.yml"
   workflow_dispatch:
     inputs:
       publish:
@@ -174,14 +60,20 @@ env:
   XCODE_VERSION: "27.2"
 
 jobs:
-  # The pull request's changes to the files in the paths above, as its merge
-  # into main has them, and whether a run of this pull request built them
-  # already. Its key goes to the Actions cache once they are.
+  # The pull request's changes to the files the app is built from and its
+  # tests read, as its merge into main has them: builder/, the launcher's
+  # files the console links (builder/mac/Sources/CartoucheConsole/Shared,
+  # app/tests/test_mac_console.py) and their words, the SMB package the
+  # console's storage builds (builder/mac/Package.swift), the fakes
+  # cartouche-signer's tests run against, and this workflow. Whether it has
+  # any, and whether a run of this pull request built them already. Its key
+  # goes to the Actions cache once they are.
   built:
     name: Built already?
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     outputs:
+      changed: ${{ steps.changes.outputs.changed }}
       key: ${{ steps.changes.outputs.key }}
       built: ${{ steps.memo.outputs.cache-hit }}
     steps:
@@ -195,12 +87,20 @@ jobs:
           # HEAD^1 is main, HEAD the pull request merged into it.
           # The launcher's files the console links, as the links name them.
           SHARED="$(find builder/mac/Sources/CartoucheConsole/Shared -name '*.swift' -exec basename {} \; | sort | sed 's|^|launcher/Sources/|')"
-          # shellcheck disable=SC2086
-          CHANGES="$(git diff --binary HEAD^1 HEAD -- builder launcher/Package.swift $SHARED launcher/Sources/Cartouche.xcstrings \
-            app/SMBClient telemetry/test/builder-reports.json installer/src-tauri/fakes .github/workflows/builder.yml | sha256sum | cut -c1-64)"
+          # shellcheck disable=SC2206
+          FILES=(builder launcher/Package.swift $SHARED launcher/Sources/Cartouche.xcstrings
+            app/SMBClient telemetry/test/builder-reports.json installer/src-tauri/fakes .github/workflows/builder.yml)
+          if git diff --quiet HEAD^1 HEAD -- "${FILES[@]}"; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "This pull request changes none of the files the Mac app is built from: nothing to build." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+          CHANGES="$(git diff --binary HEAD^1 HEAD -- "${FILES[@]}" | sha256sum | cut -c1-64)"
           echo "key=builder-xcode-$XCODE_VERSION-$CHANGES" >> "$GITHUB_OUTPUT"
       - name: Was it built?
         id: memo
+        if: ${{ steps.changes.outputs.changed == 'true' }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/builder-built
@@ -221,6 +121,10 @@ jobs:
   # About two minutes.
   signer:
     name: Signer
+    needs: built
+    # Unless the pull request changes none of the files above, so that a
+    # failure there cannot skip it.
+    if: ${{ !cancelled() && needs.built.outputs.changed != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -245,7 +149,7 @@ jobs:
   signer-mac:
     name: Signer for the Mac
     needs: built
-    if: ${{ !cancelled() && needs.built.outputs.built != 'true' }}
+    if: ${{ !cancelled() && needs.built.outputs.built != 'true' && needs.built.outputs.changed != 'false' }}
     runs-on: xcode-27
     timeout-minutes: 30
     env:
@@ -278,9 +182,9 @@ jobs:
   mac:
     name: Mac app
     needs: [built, signer-mac]
-    # Built unless the first job found it was, so that a failure there
-    # cannot skip it.
-    if: ${{ !cancelled() && needs.built.outputs.built != 'true' && needs.signer-mac.result == 'success' }}
+    # Built unless the first job found it was, or nothing to build, so that
+    # a failure there cannot skip it.
+    if: ${{ !cancelled() && needs.built.outputs.built != 'true' && needs.built.outputs.changed != 'false' && needs.signer-mac.result == 'success' }}
     runs-on: xcode-27
     timeout-minutes: 60
     env:
@@ -515,6 +419,25 @@ jobs:
         with:
           path: build/builder-built
           key: ${{ needs.built.outputs.key }}
+
+  # What main requires of every pull request (.github/rulesets/main.json):
+  # each job that tests or builds passed, or had nothing to do, as when the
+  # pull request changes none of the app's files or built them already. One
+  # that failed or was cancelled fails it (.github/verdicts/verdict.py).
+  verdict:
+    name: Builder verdict
+    needs: [signer, signer-mac, mac]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Did every job pass, or have nothing to do?
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: python3 .github/verdicts/verdict.py --needs "$NEEDS" --summary "$GITHUB_STEP_SUMMARY"
 
   # The only job that can write to a branch runs nothing from the pull
   # request: it commits the screenshots the job above uploaded. Not in the

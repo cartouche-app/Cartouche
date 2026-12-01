@@ -22,20 +22,16 @@ name: Launcher screens
 # screenshots with its run only (full-pass.yml).
 
 on:
+  # Every pull request, whose result main requires (Launcher screens
+  # verdict, below): one that changes none of what the gallery is built from
+  # and shows (launcher/Gallery/project.yml and capture.sh: launcher/Sources,
+  # launcher/Gallery, the catalog's devices, nxnative's games, covers and
+  # game sheets, and this workflow) runs no UI test and takes no screenshot,
+  # and passes. Not the release notes it shows too (project.sh): a version's
+  # pull request would take a Mac for What's new's screenshots alone, which
+  # the next change to the launcher, or the Full test pass, takes with the
+  # rest.
   pull_request:
-    # What the gallery is built from and shows (launcher/Gallery/project.yml
-    # and capture.sh); not the release notes it shows too (project.sh): a
-    # version's pull request would take a Mac for What's new's screenshots
-    # alone, which the next change to the launcher, or the Full test pass,
-    # takes with the rest.
-    paths:
-      - "launcher/Sources/**"
-      - "launcher/Gallery/**"
-      - "catalog/devices.json"
-      - "catalog/nxnative.json"
-      - "catalog/covers.json"
-      - "catalog/games/**"
-      - ".github/workflows/screens.yml"
   workflow_dispatch:
     inputs:
       screenshots:
@@ -68,15 +64,16 @@ env:
   XCODE_VERSION: "27.2"
 
 jobs:
-  # The pull request's changes to the files in the paths above, as its merge
-  # into main has them, and whether a run of this pull request passed their
-  # UI tests and took their screenshots already. Its key goes to the Actions
-  # cache once it has (memo).
+  # The pull request's changes to the files above, as its merge into main
+  # has them, whether it has any, and whether a run of this pull request
+  # passed their UI tests and took their screenshots already. Its key goes
+  # to the Actions cache once it has (memo).
   taken:
     name: UI tests and screenshots done already?
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     outputs:
+      changed: ${{ steps.changes.outputs.changed }}
       key: ${{ steps.changes.outputs.key }}
       taken: ${{ steps.memo.outputs.cache-hit }}
     steps:
@@ -88,12 +85,20 @@ jobs:
         id: changes
         run: |
           # HEAD^1 is main, HEAD the pull request merged into it.
-          CHANGES="$(git diff --binary HEAD^1 HEAD -- launcher/Sources launcher/Gallery \
-            catalog/devices.json catalog/nxnative.json catalog/covers.json catalog/games \
-            .github/workflows/screens.yml | sha256sum | cut -c1-64)"
+          FILES=(launcher/Sources launcher/Gallery
+            catalog/devices.json catalog/nxnative.json catalog/covers.json catalog/games
+            .github/workflows/screens.yml)
+          if git diff --quiet HEAD^1 HEAD -- "${FILES[@]}"; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "This pull request changes none of the files the gallery is built from and shows: no UI test to run, no screenshot to take." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+          CHANGES="$(git diff --binary HEAD^1 HEAD -- "${FILES[@]}" | sha256sum | cut -c1-64)"
           echo "key=ui-screens-xcode-$XCODE_VERSION-$CHANGES" >> "$GITHUB_OUTPUT"
       - name: Were they done?
         id: memo
+        if: ${{ steps.changes.outputs.changed == 'true' }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/screens-taken
@@ -125,7 +130,7 @@ jobs:
     needs: taken
     # Run unless the first job found them done, so that a failure there
     # cannot skip them.
-    if: ${{ !cancelled() && needs.taken.outputs.taken != 'true' }}
+    if: ${{ !cancelled() && needs.taken.outputs.taken != 'true' && needs.taken.outputs.changed != 'false' }}
     runs-on: xcode-27
     strategy:
       # Each part to its end, whatever the other's.
@@ -175,7 +180,7 @@ jobs:
     needs: taken
     # Run unless the first job found them done, so that a failure there
     # cannot skip them.
-    if: ${{ !cancelled() && needs.taken.outputs.taken != 'true' }}
+    if: ${{ !cancelled() && needs.taken.outputs.taken != 'true' && needs.taken.outputs.changed != 'false' }}
     runs-on: xcode-27
     # The gallery built, the iPad booted, then a quarter of an hour of
     # tests, a failed one running once more.
@@ -216,7 +221,7 @@ jobs:
     name: Screenshots
     needs: taken
     # Unless the first job found them done, or a run asked without them.
-    if: ${{ !cancelled() && needs.taken.outputs.taken != 'true' && (github.event_name != 'workflow_dispatch' || inputs.screenshots) }}
+    if: ${{ !cancelled() && needs.taken.outputs.taken != 'true' && needs.taken.outputs.changed != 'false' && (github.event_name != 'workflow_dispatch' || inputs.screenshots) }}
     runs-on: xcode-27
     strategy:
       # Each part to its end, whatever the others', so that every screen
@@ -277,6 +282,26 @@ jobs:
         with:
           path: build/screens-taken
           key: ${{ needs.taken.outputs.key }}
+
+  # What main requires of every pull request (.github/rulesets/main.json):
+  # the UI tests passed and every screenshot was taken, or there was nothing
+  # to run, as when the pull request changes none of the gallery's files or
+  # did all of it already. A job that failed or was cancelled fails it
+  # (.github/verdicts/verdict.py).
+  verdict:
+    name: Launcher screens verdict
+    needs: [screens, ipad, shots]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Did every job pass, or have nothing to run?
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: python3 .github/verdicts/verdict.py --needs "$NEEDS" --summary "$GITHUB_STEP_SUMMARY"
 
   # The only job that can write runs nothing from the pull request: it
   # commits the screenshots the Screenshots jobs uploaded, every part's

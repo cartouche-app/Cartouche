@@ -1,0 +1,105 @@
+"""Tests of verdict.py: a workflow's verdict passes when every job it needs passed or had nothing to run.
+
+Run from the repository root: python3 -m unittest discover -s .github/verdicts -v
+"""
+
+from __future__ import annotations
+
+import io
+import json
+import re
+import shlex
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import verdict  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def needs(**results: str | None) -> str:
+    return json.dumps({job: ({"result": result, "outputs": {}} if result is not None else {})
+                       for job, result in results.items()})
+
+
+class Verdict(unittest.TestCase):
+    def run_verdict(self, given: str) -> tuple[int, str, str]:
+        with tempfile.TemporaryDirectory() as folder:
+            summary = Path(folder) / "summary.md"
+            out = io.StringIO()
+            with redirect_stdout(out):
+                status = verdict.main(["--needs", given, "--summary", str(summary)])
+            return status, out.getvalue(), summary.read_text()
+
+    def test_jobs_that_passed_or_had_nothing_to_run_pass(self):
+        status, _, summary = self.run_verdict(needs(harness="success", ipad="skipped"))
+        self.assertEqual(status, 0)
+        self.assertIn("| harness | passed |", summary)
+        self.assertIn("| ipad | nothing to run |", summary)
+
+    def test_a_job_that_failed_fails_it(self):
+        status, out, summary = self.run_verdict(needs(harness="success", ipad="failure"))
+        self.assertEqual(status, 1)
+        self.assertIn("| ipad | failure: not passed |", summary)
+        self.assertIn("::error::", out)
+
+    def test_a_cancelled_run_fails_it(self):
+        # A run cancelled whole: a verdict skipped then would count as passed.
+        self.assertEqual(self.run_verdict(needs(screens="cancelled", ipad="cancelled", shots="skipped"))[0], 1)
+
+    def test_a_job_with_no_result_fails_it(self):
+        self.assertEqual(self.run_verdict(needs(mac=None, signer="success"))[0], 1)
+        self.assertEqual(self.run_verdict(needs(mac="neutral"))[0], 1)
+
+    def test_no_job_to_judge_fails_it(self):
+        status, _, summary = self.run_verdict("{}")
+        self.assertEqual(status, 1)
+        self.assertEqual(summary, "No job to judge.\n")
+
+
+class Workflows(unittest.TestCase):
+    """Each verdict main requires needs its workflow's test jobs and runs whatever their results."""
+
+    def test_each_verdict_needs_every_test_job_and_runs_always(self):
+        import yaml
+
+        expected = {
+            "harness.yml": ("Harness verdict", {"harness", "ipad"}),
+            "screens.yml": ("Launcher screens verdict", {"screens", "ipad", "shots"}),
+            "builder.yml": ("Builder verdict", {"signer", "signer-mac", "mac"}),
+        }
+        required = {check["context"] for rule in json.loads((ROOT / ".github/rulesets/main.json").read_text())["rules"]
+                    if rule["type"] == "required_status_checks" for check in rule["parameters"]["required_status_checks"]}
+        for name, (title, jobs) in expected.items():
+            with self.subTest(workflow=name):
+                workflow = yaml.safe_load((ROOT / ".github/workflows" / name).read_text())
+                job = workflow["jobs"]["verdict"]
+                self.assertEqual(job["name"], title)
+                self.assertIn(title, required)
+                self.assertEqual(set(job["needs"]), jobs)
+                self.assertEqual(job["if"], "${{ always() }}")
+                self.assertIn(".github/verdicts/verdict.py --needs \"$NEEDS\"", job["steps"][-1]["run"])
+                self.assertEqual(job["steps"][-1]["env"]["NEEDS"], "${{ toJSON(needs) }}")
+                # On every pull request, which may change none of its files.
+                triggers = workflow.get("on", workflow.get(True))
+                self.assertIsNone(triggers["pull_request"])
+
+    def test_the_harness_looks_at_the_same_files_on_main_and_in_a_pull_request(self):
+        # A file added to one list and not to the other would leave its
+        # changes untested on main, or in pull requests.
+        import yaml
+
+        workflow = yaml.safe_load((ROOT / ".github/workflows/harness.yml").read_text())
+        on_main = {path.removesuffix("/**") for path in workflow.get("on", workflow.get(True))["push"]["paths"]}
+        script = workflow["jobs"]["tested"]["steps"][1]["run"]
+        in_pull_requests = set(shlex.split(re.search(r"FILES=\((.*?)\)", script, re.DOTALL).group(1)))
+        self.assertEqual(in_pull_requests, on_main)
+
+
+if __name__ == "__main__":
+    unittest.main()

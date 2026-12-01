@@ -34,7 +34,11 @@
           { "context": "Shell scripts", "integration_id": 15368 },
           { "context": "Workflow audit", "integration_id": 15368 },
           { "context": "Build Cartouche.ipa", "integration_id": 15368 },
-          { "context": "Publish guard and source entry", "integration_id": 15368 }
+          { "context": "Publish guard and source entry", "integration_id": 15368 },
+          { "context": "Storage against real servers", "integration_id": 15368 },
+          { "context": "Harness verdict", "integration_id": 15368 },
+          { "context": "Launcher screens verdict", "integration_id": 15368 },
+          { "context": "Builder verdict", "integration_id": 15368 }
         ]
       }
     }
