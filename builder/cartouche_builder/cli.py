@@ -6,6 +6,7 @@
                                        the batch running, if one runs)
   cartouche-builder status             each game's last build, without moving nxnative
   cartouche-builder doctor             the Mac's tools
+  cartouche-builder check              reads whole each NUP new or changed (checks.py)
   cartouche-builder setup              nxnative's checkout and Python environment
   cartouche-builder schedule on|off    the nightly run
   cartouche-builder config [KEY [VALUE]]
@@ -53,6 +54,7 @@ def main(argv: list[str] | None = None) -> int:
     build_parser.add_argument("--scheduled", action="store_true", help=argparse.SUPPRESS)
     commands.add_parser("status", help=t("cli.status"))
     commands.add_parser("doctor", help=t("cli.doctor"))
+    commands.add_parser("check", help=t("cli.check"))
     commands.add_parser("setup", help=t("cli.setup"))
     schedule_parser = commands.add_parser("schedule", help=t("cli.schedule"))
     schedule_parser.add_argument("state", choices=("on", "off", "status"))
@@ -75,6 +77,10 @@ def main(argv: list[str] | None = None) -> int:
             return _plan(ctx, update=False, as_json=False)
         if command == "doctor":
             return _doctor(ctx)
+        if command == "check":
+            from . import checks
+
+            return checks.run(ctx, log=print)
         if command == "setup":
             return _setup(ctx)
         if command == "schedule":

@@ -256,6 +256,25 @@ final class BridgeBuildsTests: XCTestCase {
         XCTAssertFalse(BridgeBuilds.dueForMacAppAlone(game("A", .upToDate, reasons: ["mac_new"])))
     }
 
+    /// A NUP found damaged before its build (NupCheck.swift): to an iPhone,
+    /// which knows no such state, a failure in the Mac's words, dated from
+    /// the check; a build asked from it is forced, as the window's button.
+    func testANupFoundDamagedIsAFailureToTheIPhone() {
+        var damaged = game("A", .damaged, reasons: ["damaged"], built: "2026-11-10T07:00:00+00:00", kind: "nup")
+        damaged.detail = "Damaged file: copy the game again or make its NUP again. 3 of the 214 files in its NUP are not the ones it says it holds"
+        damaged.check = NupCheck(state: .damaged, files: 214, damaged: 3, at: "2026-12-01T09:00:00+00:00", key: "5f0e3b2a91c4d7e8")
+        let shared = BridgeBuilds.game(damaged, building: nil, turn: nil, stage: Self.stage)
+        XCTAssertEqual(shared.state, "failed")
+        XCTAssertEqual(shared.failedDate, ISODate.parse("2026-12-01T09:00:00+00:00"))
+        XCTAssertEqual(shared.error, damaged.detail)
+        XCTAssertEqual(shared.builtDate, ISODate.parse("2026-11-10T07:00:00+00:00"))
+        XCTAssertTrue(shared.buildable)
+        XCTAssertTrue(BridgeBuilds.forced(damaged, due: true))
+        // Being built anyway, asked for: as any game building.
+        let building = GameProgress(titleID: "A", name: "Game A", state: "building", stage: "unpack", frac: 0.1, overall: 0.1)
+        XCTAssertEqual(BridgeBuilds.game(damaged, building: building, turn: nil, stage: Self.stage).state, "building")
+    }
+
     func testABuildAskedFromTheIPhoneIsForcedAsTheWindowsButton() {
         // Up to date: built again; due: what is due.
         XCTAssertTrue(BridgeBuilds.forced(game("A", .upToDate, built: "2026-11-10T07:00:00+00:00"), due: false))

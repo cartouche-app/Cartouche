@@ -70,7 +70,7 @@ Jedes Spiel behält einen Build-Ordner, der seinen nächsten Build schnell macht
 
 ## Wenn ein Build nicht durchgeht
 
-Der Fehler unter einem Spiel in **Builds** sagt, was zu tun ist, wenn du etwas tun kannst: eine volle Festplatte, beschädigte Spieldateien, die du erneut von deiner Konsole kopierst, oder ein Xcode, das aktualisiert werden muss. Wenn die neueste Änderung von nxnative den Build eines Spiels kaputt macht, erstellt der Builder es von selbst mit einer früheren Änderung, die funktioniert hat.
+Der Fehler unter einem Spiel in **Builds** sagt, was zu tun ist, wenn du etwas tun kannst: eine volle Festplatte, beschädigte Spieldateien, die du erneut von deiner Konsole kopierst, oder ein Xcode, das aktualisiert werden muss. Die NUP eines Switch-2-Spiels wird vor dem Build im Hintergrund ganz gelesen: Ist sie beschädigt, zeigt die Bibliothek **Beschädigte Datei**, und das Spiel wird erst wieder erstellt, wenn du es erneut kopierst oder seine NUP neu erstellst. Wenn die neueste Änderung von nxnative den Build eines Spiels kaputt macht, erstellt der Builder es von selbst mit einer früheren Änderung, die funktioniert hat.
 
 ## Was er nie tut
 

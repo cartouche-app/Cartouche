@@ -109,6 +109,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             try? SMAppService.mainApp.register()
         }
         Task { @MainActor in
+            // The NUPs' checks, as the library says them (NupChecks.swift).
+            NupChecks.shared.start(AppModel.shared)
             await AppModel.shared.start()
         }
     }
