@@ -54,17 +54,30 @@ struct NupCheckCard: View {
                         Fact("nxnative", String(commit.prefix(12)), link: model.library?.engine?.page(of: commit))
                     }
                 }
-                HStack {
-                    Spacer()
-                    if let log = check.log, !log.isEmpty, !check.pending {
-                        Button(tr("Open its log", "Ouvrir son journal", "Abrir su registro", "Sein Protokoll öffnen")) { model.open(log) }
+                // Side by side, or one under the other in a narrow sheet,
+                // never cut.
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        Spacer()
+                        buttons
                     }
-                    if check.state == .damaged, let source = game.source, !source.isEmpty {
-                        Button(tr("Show in the Finder", "Afficher dans le Finder", "Mostrar en el Finder", "Im Finder zeigen")) { model.reveal(source) }
+                    VStack(alignment: .leading, spacing: 6) {
+                        buttons
                     }
                 }
                 .controlSize(.small)
             }
+        }
+    }
+
+    @ViewBuilder private var buttons: some View {
+        if let log = check.log, !log.isEmpty, !check.pending {
+            Button(tr("Open its log", "Ouvrir son journal", "Abrir su registro", "Sein Protokoll öffnen")) { model.open(log) }
+                .fixedSize()
+        }
+        if check.state == .damaged, let source = game.source, !source.isEmpty {
+            Button(tr("Show in the Finder", "Afficher dans le Finder", "Mostrar en el Finder", "Im Finder zeigen")) { model.reveal(source) }
+                .fixedSize()
         }
     }
 
