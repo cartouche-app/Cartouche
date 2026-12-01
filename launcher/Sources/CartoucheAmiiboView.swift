@@ -11,7 +11,7 @@
 //  game runs behind the console; the amiibo chosen is on the reader from
 //  the game's next start, as Cartouche names it to nxnative before it
 //  (CartoucheAmiibo.prepareStart). The same page in the console on the
-//  Mac, its words of a Mac (builder/mac/console/strings.json).
+//  Mac, its words of a Mac (builder/mac/console/Console.xcstrings).
 //
 
 import SwiftUI

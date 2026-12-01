@@ -5,7 +5,7 @@
 //  The words of a game's amiibo (CartoucheAmiiboView.swift,
 //  CartoucheAmiibo.swift), in Cartouche.xcstrings with the others
 //  (CartoucheText.swift). The console on the Mac says its own of a few
-//  (builder/mac/console/strings.json).
+//  (builder/mac/console/Console.xcstrings).
 //
 
 import Foundation
