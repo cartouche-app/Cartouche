@@ -30,14 +30,16 @@ describes it (docs/frontends.md) and its script does it (seedds/nxnative
   per translation chain (shaders/b-<chain>: a new chain rebuilds them, which
   shaders_stale says), the app's icon, and for the tests its process number
   (nxnative.pid);
-- the IPA at -o, written whole under another name then renamed: an app of
+- the IPA at -o, or without it beside the build folder, under the name of
+  the profile's ipa, else of the game's name's ASCII words ("PaperLantern.ipa",
+  its ipa_name), written whole under another name then renamed: an app of
   Payload/<name>.app whose Info.plist names the game (DMTitleID, its version,
   its bundle ID org.nxnative.<title ID>) and the build (DMCommit, "+dirty"
   for a checkout with changes, DMChain, DMLanguage), with the settings list
   dm/launcher.json, and sim/inputs.json: every file it was given, by name,
   size and SHA-256, for the tests to see what reached nxnative;
 - with --platform mac-app, the game's Mac app at -o instead, which must end
-  in .app (stages "Mac shaders", "Mac host" and "Mac app" in place of the
+  in .app (without it, beside the build folder, "<game name>.app") (stages "Mac shaders", "Mac host" and "Mac app" in place of the
   iOS shaders, the app build and the IPA pack; the extracted files kept
   whatever it is asked, the app being made of clones of them; the Mac
   shaders' cache in mac-shaders/b-<chain>): written as
@@ -495,6 +497,14 @@ def profile(title_id: str) -> dict[str, str]:
     return values
 
 
+def ipa_name(name: str, title_id: str) -> str:
+    """nxnative's name for a game's IPA, from its name (ipa_name): its ASCII
+    words joined, the title ID when none is left."""
+    words = re.findall(r"[A-Za-z0-9]+", name.replace("'", "").replace("\u2019", ""))
+    words = [w.capitalize() if w.isupper() and len(w) > 1 else w[:1].upper() + w[1:] for w in words]
+    return ("".join(words)[:48] or title_id) + ".ipa"
+
+
 def chain() -> str:
     try:
         found = re.search(r'DMSH_CHAIN\s+"([0-9a-f]+)"', (REPO / "dm/gfx/nvn/dmsh_chain.h").read_text(encoding="utf-8"))
@@ -552,19 +562,21 @@ def main(args: argparse.Namespace) -> None:
     family = scan(source, keys, args.title_id)
     title_id = family.title_id
     work = Path(args.work_dir) if args.work_dir else (source.parent if source.is_file() else source) / f"{title_id}_build"
-    out = Path(args.out) if args.out else (source.parent if source.is_file() else source) / f"{title_id}.ipa"
+    # Without -o, beside the build folder (the NSP folder), named once the
+    # game's name is known, as nxnative names them.
+    out = Path(args.out) if args.out else None
     logs = work / "logs"
     logs.mkdir(parents=True, exist_ok=True)
     # For the tests, which stop what a batch killed left running.
     (work / "nxnative.pid").write_text(f"{os.getpid()}\n")
     keep = args.keep_extracted is not False
     mac_app = args.platform == "mac-app"
-    if mac_app and out.suffix != ".app":
+    if mac_app and out is not None and out.suffix != ".app":
         raise BuildError(f"the Mac app (-o / OUT_IPA) must end in .app: {out}")
     if mac_app and not keep:
         say("keeping the extracted game files all the same: the game runs from them on the Mac and the app is made of clones of them")
         keep = True
-    say("Mac app: the Mac shaders and the Mac host, packed into a Mac app; no iOS shaders, Xcode project or IPA" if mac_app else f"output IPA: {out}")
+    say("Mac app: the Mac shaders and the Mac host, packed into a Mac app; no iOS shaders, Xcode project or IPA" if mac_app else f"output IPA: {out or 'beside the build folder'}")
     say(f"work folder (extracted game files in extract/, {'kept for the next build' if keep else 'deleted after the IPA is built'}): {work}")
 
     # The room the build needs, as nxnative counts it: the game's size and some slack.
@@ -602,6 +614,10 @@ def main(args: argparse.Namespace) -> None:
     # The game event, once its name, version and bundle ID are settled.
     values = profile(title_id)
     name = args.app_name or values.get("name") or family.name or title_id
+    if out is None:
+        # The profile's ipa (ipa_name of its name), or the app as the game is
+        # named, ":" and "/" as " - " (mac_app_name).
+        out = work.parent / (re.sub(r"\s*[:/]\s*", " - ", name) + ".app" if mac_app else values.get("ipa") or ipa_name(name, title_id))
     version = "1.0.0" if not family.version else f"1.{family.version // 65536}.0"
     bundle_id = args.bundle_id or f"org.nxnative.{title_id.lower()}"
     icon = None

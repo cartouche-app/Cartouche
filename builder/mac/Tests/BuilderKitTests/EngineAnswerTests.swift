@@ -688,6 +688,52 @@ final class EngineAnswerTests: XCTestCase {
         XCTAssertNil(try JSONDecoder().decode(Library.self, from: Data(#"{"games": []}"#.utf8)).nupChecks)
     }
 
+    /// Builds made with nxnative's commands beside a game's files
+    /// (Handmade.swift, decision 209), as the engine says them (api.py,
+    /// handmade.describe): its IPA in the games folder already, its build
+    /// saying where it was made; its Mac app being copied there; another
+    /// game's IPA waiting for room; an engine without them.
+    func testBuildsMadeWithNxnativesCommandsAndTheirCopy() throws {
+        let json = #"""
+            {"taking_in": 2, "games": [
+              {"title_id": "0100E2E000A10000", "name": "Paper Lantern", "kind": "packages", "state": "up_to_date", "reasons": ["up_to_date"],
+               "build": {"commit": "b635080f1e2d", "built_at": "2026-12-01T09:00:00+00:00", "origin": "handmade",
+                         "source": "/Games/Paper Lantern [0100E2E000A10000]/PaperLantern.ipa"},
+               "mac": {"reason": "handmade", "build": {"commit": "b635080f1e2d", "built_at": "2026-12-01T09:05:00+00:00", "origin": "handmade",
+                                                       "source": "/Games/Paper Lantern [0100E2E000A10000]/Paper Lantern.app"}},
+               "handmade": {"ipa": {"path": "/Games/Paper Lantern [0100E2E000A10000]/PaperLantern.ipa", "name": "PaperLantern.ipa",
+                                    "built_at": "2026-12-01T09:00:00+00:00", "commit": "b635080f1e2d", "due": false, "last": null},
+                            "app": {"path": "/Games/Paper Lantern [0100E2E000A10000]/Paper Lantern.app", "name": "Paper Lantern.app",
+                                    "built_at": "2026-12-01T09:05:00+00:00", "commit": "b635080f1e2d", "due": true, "last": null},
+                            "now": "app"}},
+              {"title_id": "0100F00000A20000", "name": "Stray Comet", "kind": "packages", "state": "no_profile", "reasons": ["no_profile"],
+               "handmade": {"ipa": {"path": "/Games/Stray Comet/StrayComet.ipa", "built_at": "2026-12-01T08:00:00+00:00", "commit": "b635080f1e2d",
+                                    "due": true, "last": {"result": "no_room", "needed": 31, "free": 12, "at": "2026-12-01T08:01:00+00:00"}},
+                            "app": null, "now": ""}},
+              {"title_id": "0100000000010000", "name": "Packages", "kind": "packages", "state": "due", "handmade": null}]}
+            """#
+        let library = try JSONDecoder().decode(Library.self, from: Data(json.utf8))
+        XCTAssertEqual(library.takingIn, 2)
+        let lantern = library.games[0]
+        XCTAssertEqual(lantern.build?.origin, "handmade")
+        XCTAssertEqual(lantern.build?.source, "/Games/Paper Lantern [0100E2E000A10000]/PaperLantern.ipa")
+        XCTAssertEqual(lantern.mac?.build?.source, "/Games/Paper Lantern [0100E2E000A10000]/Paper Lantern.app")
+        let made = try XCTUnwrap(lantern.handmade)
+        XCTAssertNil(made.ipaDue)
+        XCTAssertEqual(made.appDue?.name, "Paper Lantern.app")
+        XCTAssertEqual(made.appDue?.date, ISODate.parse("2026-12-01T09:05:00+00:00"))
+        XCTAssertEqual(made.now, "app")
+        let comet = try XCTUnwrap(library.games[1].handmade)
+        XCTAssertEqual(comet.ipaDue?.name, "StrayComet.ipa")
+        XCTAssertEqual(comet.ipaDue?.last, GameHandmade.Last(result: "no_room", needed: 31, free: 12))
+        XCTAssertNil(comet.app)
+        XCTAssertEqual(comet.now, "")
+        XCTAssertNil(library.games[2].handmade)
+        XCTAssertNil(library.games[2].build?.source)
+        // An engine without them: no build of the kind, none copied.
+        XCTAssertNil(try JSONDecoder().decode(Library.self, from: Data(#"{"games": []}"#.utf8)).takingIn)
+    }
+
     func testAGameStateTheAppDoesNotKnowIsUnknown() throws {
         let data = Data(#"{"title_id": "0100000000010000", "name": "A game", "state": "something_new"}"#.utf8)
         let game = try JSONDecoder().decode(Game.self, from: data)

@@ -9,6 +9,10 @@
 //  shows without waiting for the next look, and tells the measurements once
 //  of each NUP found damaged (NupCheck.events): builder.skipped, its cause
 //  damaged, at the step "check".
+//  It follows the same way the copy into the games folder of the builds
+//  made with nxnative's commands beside the games' files (decision 209,
+//  cartouche_builder/handmade.py), which writes handmade.json: a game's
+//  sheet shows its build there once it is.
 //
 
 import BuilderKit
@@ -41,7 +45,7 @@ final class NupChecks {
             .sink { [weak self, weak model] library in
                 guard let self, let model else { return }
                 self.tell(library, telemetry: model.telemetry)
-                self.pending = library.nupChecks ?? 0
+                self.pending = (library.nupChecks ?? 0) + (library.takingIn ?? 0)
                 if self.pending > 0 { self.followChecks(model) }
             }
     }
@@ -59,19 +63,20 @@ final class NupChecks {
         defaults.set(Array(told.suffix(Self.kept)), forKey: Self.toldKey)
     }
 
-    /// While NUPs wait for their check, the library read again when the
-    /// check writes its file, not while a batch runs (the check stops for
-    /// it, and the batch's end reads the library).
+    /// While NUPs wait for their check, or builds made by hand go to the
+    /// games folder, the library read again when the check or the copy
+    /// writes its file, not while a batch runs (both stop for it, and the
+    /// batch's end reads the library).
     private func followChecks(_ model: AppModel) {
         guard follow == nil else { return }
-        let file = model.home.root.appendingPathComponent("checks.json")
+        let files = ["checks.json", "handmade.json"].map { model.home.root.appendingPathComponent($0) }
         follow = Task { [weak self, weak model] in
-            var seen = NupChecks.written(file)
+            var seen = NupChecks.written(files)
             var read = Date.distantPast
             while !Task.isCancelled {
                 try? await Task.sleep(for: NupChecks.look)
                 guard let self, let model, self.pending > 0 else { break }
-                let now = NupChecks.written(file)
+                let now = NupChecks.written(files)
                 guard now != seen, !model.isBuilding, Date().timeIntervalSince(read) >= NupChecks.reads else { continue }
                 seen = now
                 read = Date()
@@ -81,7 +86,7 @@ final class NupChecks {
         }
     }
 
-    private static func written(_ file: URL) -> Date? {
-        (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+    private static func written(_ files: [URL]) -> [Date?] {
+        files.map { (try? $0.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate }
     }
 }

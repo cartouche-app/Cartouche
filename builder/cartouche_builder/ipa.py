@@ -276,7 +276,24 @@ def deliver(source: Path, folder: Path, name: str, stop=None, progress=None) -> 
     rename keeps the old one, as it does during a copy.
     """
     target = folder / name
-    partial = folder / f".{name}{PARTIAL_SUFFIX}"
+    partial = stage(source, folder / f".{name}{PARTIAL_SUFFIX}", stop, progress)
+    try:
+        _check(stop)
+        os.replace(partial, target)
+    except BaseException:
+        try:
+            partial.unlink()
+        except OSError:
+            pass
+        raise
+    return target
+
+
+def stage(source: Path, partial: Path, stop=None, progress=None) -> Path:
+    """Writes SOURCE whole as PARTIAL, a hidden file beside where it goes,
+    in place of one a copy stopped before left there: an APFS clone on the
+    same Mac volume, else a copy. Nothing is left of PARTIAL when it fails
+    or STOP stops it."""
     if partial.exists():
         partial.unlink()
     size = source.stat().st_size
@@ -289,15 +306,13 @@ def deliver(source: Path, folder: Path, name: str, stop=None, progress=None) -> 
             _copy(source, partial, size, stop, progress)
         if partial.stat().st_size != size:
             raise OSError(f"{partial}: {partial.stat().st_size} bytes written of {size}")
-        _check(stop)
-        os.replace(partial, target)
     except BaseException:
         try:
             partial.unlink()
         except OSError:
             pass
         raise
-    return target
+    return partial
 
 
 def _check(stop) -> None:

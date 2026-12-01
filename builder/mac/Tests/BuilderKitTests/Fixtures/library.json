@@ -1,15 +1,15 @@
 {
   "api": 1,
-  "checked": "2026-11-13T21:49:05+00:00",
+  "checked": "2026-12-01T17:26:58+00:00",
   "engine": {
     "branch": "main",
     "commit_url": "",
-    "head": "04354859e9553bdef84af008d1b37871eeef82bf",
-    "short": "04354859e955",
+    "head": "0f2e18e14e54f783cf15effdc4b17218b6768ff5",
+    "kind": "custom",
+    "short": "0f2e18e14e54",
     "subject": "Super Mario Odyssey: the cap (PR #4)",
-    "time": 1794606545,
-    "url": "/Users/player/Builder/remote",
-    "kind": "custom"
+    "time": 1796146017,
+    "url": "/Users/player/Builder/remote"
   },
   "folders": {
     "games": {
@@ -50,6 +50,7 @@
         "duration": 0,
         "origin": "ipa",
         "size": 698,
+        "source": "",
         "toolchain": "",
         "version": "1.5"
       },
@@ -63,6 +64,7 @@
       "detail": "Its sources are not in the sources folder: its IPA is shown, and built again once they are back.",
       "due": false,
       "followed": true,
+      "handmade": null,
       "icon": "",
       "ipa": {
         "name": "Hollow Knight [0100A0000E2F0000].ipa",
@@ -104,13 +106,14 @@
       "aliases": [],
       "attempt": null,
       "build": {
-        "built_at": "2026-11-13T21:49:05+00:00",
+        "built_at": "2026-12-01T17:26:57+00:00",
         "chain": "abcdef012345",
-        "commit": "387149ac481b",
+        "commit": "09c7d1812515",
         "dirty": false,
-        "duration": 0.038002123000296706,
+        "duration": 0.07805387400003383,
         "origin": "builder",
         "size": 846,
+        "source": "",
         "toolchain": "",
         "version": "1.0.0"
       },
@@ -122,23 +125,24 @@
       "changes": [
         {
           "kind": "named",
-          "sha": "24bc9406a3fc108c9d2f7a01029668125988cef0",
-          "short": "24bc9406a3fc",
+          "sha": "09ad1d23371426472c1225a3a1d3be3f57c1be7b",
+          "short": "09ad1d233714",
           "subject": "Mario Kart World: the menus (PR #3)",
-          "time": 1794606545
+          "time": 1796146017
         },
         {
           "kind": "shared",
-          "sha": "04354859e9553bdef84af008d1b37871eeef82bf",
-          "short": "04354859e955",
+          "sha": "0f2e18e14e54f783cf15effdc4b17218b6768ff5",
+          "short": "0f2e18e14e54",
           "subject": "Super Mario Odyssey: the cap (PR #4)",
-          "time": 1794606545
+          "time": 1796146017
         }
       ],
       "check": null,
       "detail": "An nxnative commit names it: Mario Kart World: the menus (PR #3)",
       "due": true,
       "followed": true,
+      "handmade": null,
       "icon": "/Users/player/Builder/home/icons/0400C3F00006E000.jpg",
       "ipa": {
         "name": "Mario Kart World [0400C3F00006E000].ipa",
@@ -151,11 +155,11 @@
         "alone": false,
         "app": null,
         "attempt": {
-          "at": "2026-11-13T21:49:05+00:00",
-          "commit": "387149ac481b",
+          "at": "2026-12-01T17:26:57+00:00",
+          "commit": "09c7d1812515",
           "error": "the Mac host did not build (exit 1): see mac_host.log",
-          "fingerprint": "6a436c7a759f3c0547379415",
-          "log": "/Users/player/Builder/home/logs/0400C3F00006E000/2026-11-13_21-49-05.log",
+          "fingerprint": "099f3c6785b2c90cee42e23e",
+          "log": "/Users/player/Builder/home/logs/0400C3F00006E000/2026-12-01_17-26-57.log",
           "result": "failed",
           "toolchain": ""
         },
@@ -187,22 +191,23 @@
     {
       "aliases": [],
       "attempt": {
-        "at": "2026-11-13T21:49:05+00:00",
-        "commit": "04354859e955",
+        "at": "2026-12-01T17:26:58+00:00",
+        "commit": "0f2e18e14e54",
         "error": "the fake build failed on purpose",
-        "fingerprint": "54206c15d7dd378429e4a872",
-        "log": "/Users/player/Builder/home/logs/0100000000010000/2026-11-13_21-49-05.log",
+        "fingerprint": "ef46ed080a63b8567e8f0d97",
+        "log": "/Users/player/Builder/home/logs/0100000000010000/2026-12-01_17-26-58.log",
         "result": "failed",
         "toolchain": ""
       },
       "build": {
-        "built_at": "2026-11-13T21:49:05+00:00",
+        "built_at": "2026-12-01T17:26:57+00:00",
         "chain": "abcdef012345",
-        "commit": "387149ac481b",
+        "commit": "09c7d1812515",
         "dirty": false,
-        "duration": 0.03770910699995511,
+        "duration": 0.07695602600006168,
         "origin": "builder",
         "size": 849,
+        "source": "",
         "toolchain": "",
         "version": "1.0.0"
       },
@@ -214,23 +219,24 @@
       "changes": [
         {
           "kind": "named",
-          "sha": "04354859e9553bdef84af008d1b37871eeef82bf",
-          "short": "04354859e955",
+          "sha": "0f2e18e14e54f783cf15effdc4b17218b6768ff5",
+          "short": "0f2e18e14e54",
           "subject": "Super Mario Odyssey: the cap (PR #4)",
-          "time": 1794606545
+          "time": 1796146017
         },
         {
           "kind": "shared",
-          "sha": "24bc9406a3fc108c9d2f7a01029668125988cef0",
-          "short": "24bc9406a3fc",
+          "sha": "09ad1d23371426472c1225a3a1d3be3f57c1be7b",
+          "short": "09ad1d233714",
           "subject": "Mario Kart World: the menus (PR #3)",
-          "time": 1794606545
+          "time": 1796146017
         }
       ],
       "check": null,
       "detail": "Failed at this nxnative commit (the fake build failed on purpose); tried again when nxnative or its files change",
       "due": false,
       "followed": true,
+      "handmade": null,
       "icon": "/Users/player/Builder/home/icons/0100000000010000.jpg",
       "ipa": {
         "name": "Super Mario Odyssey [0100000000010000].ipa",
@@ -250,12 +256,14 @@
         "attempt": null,
         "behind": false,
         "build": {
-          "built_at": "2026-11-13T21:49:05+00:00",
+          "built_at": "2026-12-01T17:26:57+00:00",
           "chain": "abcdef012345",
-          "commit": "387149ac481b",
+          "commit": "09c7d1812515",
           "dirty": false,
-          "duration": 0.0394491309998557,
+          "duration": 0.07607850799990956,
+          "origin": "builder",
           "size": 1604,
+          "source": "",
           "version": "1.0.0"
         },
         "detail": "Its Mac app is built once its IPA builds",
@@ -289,15 +297,14 @@
   ],
   "issues": [],
   "language": "en",
-  "nup_checks": 0,
   "notes": [],
+  "nup_checks": 0,
   "problems": [],
   "room": {
     "folders": 2,
-    "free_gb": 13,
-    "keep_gb": 20,
-    "text": "Cartouche starts a build only with 20 GB free on your Mac's disk, and only 13 GB are free there. It first removes the build folders of the games built longest ago (2), which may be enough. Free some room there (Storage shows what the build folders take), choose build folders on another disk, or lower “Keep at least 20 GB free”.",
-    "title": "7 GB missing to build"
+    "free_gb": 59,
+    "keep_gb": 0
   },
+  "taking_in": 0,
   "updated": false
 }

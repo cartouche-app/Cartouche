@@ -138,6 +138,11 @@ enum Gallery {
         // (decision 202): its tile in the library, and its sheet, which
         // says first what to do, in a window as tall as the sheet.
         case gameDamaged = "game-damaged"
+        // A game nxnative has no profile for, which the player surveyed and
+        // built with nxnative's commands, in Terminal, beside its files
+        // (decision 209): its IPA in the games folder already, its Mac app
+        // on its way there, in a window as tall as the sheet.
+        case gameHandmade = "game-handmade"
 
         /// Whether the page is the console's, which is always dark.
         var isConsole: Bool {
@@ -156,7 +161,7 @@ enum Gallery {
         /// as the page, which AppKit would fit to the screen.
         var isTall: Bool {
             isWholeSheet || [.storageMac, .storageNAS, .iphoneGames, .iphoneCable, .iphoneSending, .consoleSystem, .consoleStorage, .consoleMeasures, .consoleReport,
-                             .activitySplit, .gameSplit, .gameDamaged].contains(self)
+                             .activitySplit, .gameSplit, .gameDamaged, .gameHandmade].contains(self)
         }
 
         /// The page of the sheet's saves it opens over the sheet.
@@ -216,6 +221,8 @@ enum Gallery {
             case .gameSplit: return CGSize(width: 1024, height: 1150)
             // The sheet down to why: its NUP's check first.
             case .gameDamaged: return CGSize(width: 1024, height: 1000)
+            // The sheet down to its Mac app: where its build was made, and its copy.
+            case .gameHandmade: return CGSize(width: 1024, height: 1400)
             // The window at its smallest, with a game's sheet whose
             // nxnative commits are a paragraph each, as nxnative writes them.
             case .gameNarrow: return CGSize(width: Columns.window.width, height: 680)
@@ -226,7 +233,7 @@ enum Gallery {
 
         var inEnglish: Bool {
             [.library, .game, .gameQueue, .setup, .menubar, .assistantWelcome, .assistantGames, .console, .consoleStorage,
-             .consoleSavesOffer, .activitySplit, .gameSplit].contains(self)
+             .consoleSavesOffer, .activitySplit, .gameSplit, .gameHandmade].contains(self)
         }
 
         /// The window as the app opens it: the settings as the Settings
@@ -601,6 +608,9 @@ enum Gallery {
                 Gallery.damage(&damaged)
                 library.games.insert(damaged, at: 0)
             }
+            if page == .gameHandmade, let index = library.games.firstIndex(where: { $0.titleID == Gallery.handmadeTitleID }) {
+                Gallery.handmade(&library.games[index])
+            }
             if split, let index = library.games.firstIndex(where: { $0.titleID == "01004D300C5AE000" }) {
                 library.games[index].state = .building
             }
@@ -634,7 +644,8 @@ enum Gallery {
             case .iphoneTailscale, .iphoneGames, .iphoneCable, .iphoneSending, .iphoneRenewal, .iphoneRenewalSignIn, .iphoneRenewalInstall,
                  .iphoneRenewalTeam:
                 model.section = .iphone
-            case .libraryRoom, .game, .gameNarrow, .gameNewer, .gameQueue, .gameXcode, .gameUnbuilt, .gameAfterConsole, .gameSplit, .gameDamaged:
+            case .libraryRoom, .game, .gameNarrow, .gameNewer, .gameQueue, .gameXcode, .gameUnbuilt, .gameAfterConsole, .gameSplit, .gameDamaged,
+                 .gameHandmade:
                 model.section = .library
             case .setup, .setupXcode: model.section = .setup
             default: break
@@ -644,6 +655,7 @@ enum Gallery {
             if page == .gameUnbuilt { model.selection = Gallery.unbuilt.titleID }
             if page == .gameSplit { model.selection = Gallery.splitTitleID }
             if page == .gameDamaged { model.selection = Gallery.damagedTitleID }
+            if page == .gameHandmade { model.selection = Gallery.handmadeTitleID }
             // A game up to date, while a batch runs: added to its queue.
             if page == .gameQueue { model.selection = "01006F8002326000" }
             if page == .setup || page == .assistantTools || page == .assistantToolsSource {
@@ -900,6 +912,39 @@ enum Gallery {
                          "Beschädigte Datei: Kopiere das Spiel erneut oder erstelle seine NUP neu. 3 der 214 Dateien in seiner NUP sind nicht die, die sie angibt, und nxnative würde daran abbrechen. Sie wird erneut geprüft, sobald sich die Datei ändert, und dann erstellt")
         game.check = NupCheck(state: .damaged, files: 214, damaged: 3, at: ISO8601DateFormatter().string(from: Date().addingTimeInterval(-2 * 3_600)),
                               commit: String(head.prefix(12)), log: "/tmp/smash-check.log", key: "5f0e3b2a91c4d7e8")
+    }
+
+    /// Xenoblade Chronicles 3, which nxnative has no profile for: the player
+    /// surveyed it and built it with nxnative's commands, in Terminal, its
+    /// IPA and its Mac app beside its files (decision 209). Its IPA is in
+    /// the games folder already, under the name Cartouche gives it, its app
+    /// on its way there, as the engine says them (api.py, handmade.py,
+    /// texts.py). Its folders and sizes are made up.
+    static let handmadeTitleID = "010074F013262000"
+
+    static func handmade(_ game: inout Game) {
+        let commit = String(head.prefix(12))
+        let folder = "/Volumes/Jeux/Switch/Xenoblade 3"
+        let ipa = "Xenoblade Chronicles 3 [\(handmadeTitleID)].ipa"
+        let sample: [String: Any] = [
+            "title_id": handmadeTitleID, "name": game.name, "kind": game.kind, "source": folder, "source_size": 15_100_000_000,
+            "followed": true, "profile": false, "state": "no_profile", "reasons": ["no_profile"],
+            "detail": tr("Built with nxnative's commands, from a profile of its own: nxnative has none for it, so the builder leaves it as it is.",
+                         "Construit avec les commandes de nxnative, d'après un profil à lui : nxnative n'en a pas pour lui, donc le Builder le laisse tel quel.",
+                         "Compilado con los comandos de nxnative, con un perfil propio: nxnative no tiene ninguno para él, así que el Builder lo deja como está.",
+                         "Mit den Befehlen von nxnative erstellt, nach einem eigenen Profil: nxnative hat keines dafür, also lässt der Builder es, wie es ist."),
+            "ipa": ["name": ipa, "path": "/Volumes/Jeux/iPhone/\(ipa)", "size": 14_200_000_000, "present": true] as [String: Any],
+            "build": ["commit": commit, "built_at": "@-3600", "version": "2.2.0", "origin": "handmade", "size": 14_200_000_000,
+                      "source": "\(folder)/XenobladeChronicles3.ipa"] as [String: Any],
+            "platforms": ["ios": true, "mac": true],
+            "mac": ["folder": "/Volumes/Jeux/iPhone", "packed": true, "installs": "/Users/player/Applications",
+                    "build": ["commit": commit, "built_at": "@-2400", "origin": "handmade",
+                              "source": "\(folder)/Xenoblade Chronicles 3.app"] as [String: Any]] as [String: Any],
+            "handmade": ["ipa": ["path": "\(folder)/XenobladeChronicles3.ipa", "built_at": "@-3600", "commit": commit, "due": false] as [String: Any],
+                         "app": ["path": "\(folder)/Xenoblade Chronicles 3.app", "built_at": "@-2400", "commit": commit, "due": true] as [String: Any],
+                         "now": "app"] as [String: Any],
+        ]
+        game = decoded(Game.self, sample)
     }
 
     /// The batch that built it, as the engine says it (status.py, texts.py):

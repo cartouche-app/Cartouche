@@ -55,7 +55,7 @@ import zipfile
 from dataclasses import asdict, fields
 from pathlib import Path
 
-from . import __version__, batch, checks, config as configs, disks, failure, fallback, ipa as ipas, macapps, schedule, shares, storage, build_for, titles, toolchain
+from . import __version__, batch, checks, config as configs, disks, failure, fallback, handmade, ipa as ipas, macapps, schedule, shares, storage, build_for, titles, toolchain
 from . import queue as queues
 from . import status as statuses
 from .engine import Commit, EngineError
@@ -334,6 +334,8 @@ def library(ctx: batch.Context, update: bool = False) -> dict:
         "games": [],
         # The NUPs waiting for their check, or being read (checks.py).
         "nup_checks": 0,
+        # The games whose builds beside their files go to the games folder (handmade.py).
+        "taking_in": 0,
     }
     try:
         if update and not running:
@@ -366,11 +368,17 @@ def library(ctx: batch.Context, update: bool = False) -> dict:
     place = macapps.place(ctx.config)
     copies = place.copies()
     checked = checks.states(ctx.paths, ctx.engine.root, [e.game for e in plan.entries], plan.head)
+    taking = handmade.State.load(ctx.paths)
     for entry in plan.entries:
         progress = building.get(entry.title_id)
         if progress is None and entry.title_id in waiting:
             progress = {"title_id": entry.title_id, "name": entry.game.display_name, "state": "queued"}
-        data["games"].append(game_json(ctx, entry, progress, plan.profiles, place, copies, checked.get(entry.title_id)))
+        data["games"].append(game_json(ctx, entry, progress, plan.profiles, place, copies, checked.get(entry.title_id), taking))
+    # What nxnative's own commands built beside the games' files goes to the
+    # games folder, in the background, while no batch runs (handmade.py).
+    data["taking_in"] = sum(1 for e in plan.entries if e.handmade.due)
+    if data["taking_in"] and not running:
+        handmade.start(ctx.paths)
     # Each NUP new or changed is read whole in the background, while no
     # batch runs: one found damaged is built no longer (checks.py).
     data["nup_checks"] = sum(1 for c in checked.values() if c["state"] in ("waiting", "checking"))
@@ -479,13 +487,15 @@ def state_of(entry, running: dict | None) -> str:
 
 
 def game_json(ctx: batch.Context, entry, running: dict | None, profiles: dict, place: macapps.Place | None = None, copies: dict | None = None,
-              check: dict | None = None) -> dict:
-    """The game as the app shows it; CHECK, its NUP's check (checks.states)."""
-    game, record = entry.game, entry.record
-    build = record.build if record else None
+              check: dict | None = None, taking: handmade.State | None = None) -> dict:
+    """The game as the app shows it; CHECK, its NUP's check (checks.states);
+    TAKING, what the take-in of the builds beside the games' files did."""
+    game, record, made = entry.game, entry.record, entry.handmade
+    # A build nxnative's own commands made, on its way to the games folder.
+    build = made.build() if "ipa" in made.due else (record.build if record else None)
     attempt = record.attempt if record else None
     shown, counts = changes(entry.impact)
-    ipa = entry.ipa
+    ipa = made.ipa.path if "ipa" in made.due else entry.ipa
     return {
         "title_id": entry.title_id,
         "name": game.display_name,
@@ -509,6 +519,7 @@ def game_json(ctx: batch.Context, entry, running: dict | None, profiles: dict, p
         "platforms": platforms(ctx.config, entry.title_id),
         "mac": mac_json(ctx, entry.title_id, record, entry.mac_app, entry, place, copies),
         "check": check,
+        "handmade": handmade.describe(made, taking or handmade.State.load(ctx.paths), entry.title_id),
     }
 
 
@@ -526,9 +537,12 @@ def mac_json(ctx: batch.Context, title_id: str, record, kept: Path | None, entry
     and whether the next batch builds it (after its IPA, or alone), with why."""
     place = place or macapps.place(ctx.config)
     built = record.mac if record else None
+    if entry is not None and "app" in entry.handmade.due:
+        built = entry.handmade.mac_build()
     attempt = record.mac_attempt if record else None
     copied = record.mac_copy if record else None
-    library = _mac_file(kept, built.app if built else "", built.size if built and kept is not None and built.app == kept.name else 0)
+    pending = entry is not None and "app" in entry.handmade.due
+    library = _mac_file(kept, built.app if built and not pending else "", built.size if built and kept is not None and built.app == kept.name else 0)
     if place.packed:
         copy = place.copy(title_id, copied.app if copied else "", copies)
         app = _mac_file(copy, "", copied.size if copied and copy is not None and copied.app == copy.name else 0)
@@ -590,6 +604,8 @@ def _mac_build(built) -> dict | None:
         "chain": built.chain,
         "size": built.size,
         "dirty": built.dirty,
+        "origin": built.origin,
+        "source": built.source,
     }
 
 
@@ -616,6 +632,7 @@ def _build(build) -> dict | None:
         "chain": build.chain,
         "size": build.size,
         "dirty": build.dirty,
+        "source": build.source,
     }
 
 
@@ -668,7 +685,7 @@ def ipa_only(ctx: batch.Context, known: set[str], profiles: dict, head: str | No
             "reasons": ["no_source"],
             "detail": t("api.no_source"),
             "ipa": {"name": path.name, "path": str(path), "size": path.stat().st_size, "present": True},
-            "build": _build(build) or {"commit": commit or "", "built_at": built_at, "version": (info.version if info else "") or "", "duration": 0, "origin": "ipa", "toolchain": "", "chain": (info.chain if info else "") or "", "size": path.stat().st_size, "dirty": bool(info and info.dirty)},
+            "build": _build(build) or {"commit": commit or "", "built_at": built_at, "version": (info.version if info else "") or "", "duration": 0, "origin": "ipa", "toolchain": "", "chain": (info.chain if info else "") or "", "size": path.stat().st_size, "dirty": bool(info and info.dirty), "source": ""},
             "attempt": None,
             "changes": shown,
             "change_counts": counts,
@@ -677,6 +694,8 @@ def ipa_only(ctx: batch.Context, known: set[str], profiles: dict, head: str | No
             "progress": None,
             "platforms": platforms(ctx.config, title_id),
             "mac": mac_json(ctx, title_id, record, place.find(title_id, record.mac.app if record.mac else "", kept), place=place, copies=copies),
+            "check": None,
+            "handmade": None,
         }
     return list(found.values())
 

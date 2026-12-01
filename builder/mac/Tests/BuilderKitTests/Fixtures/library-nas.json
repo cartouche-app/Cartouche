@@ -1,15 +1,15 @@
 {
   "api": 1,
-  "checked": "2026-11-13T21:49:11+00:00",
+  "checked": "2026-12-01T17:26:59+00:00",
   "engine": {
     "branch": "main",
     "commit_url": "",
-    "head": "04354859e9553bdef84af008d1b37871eeef82bf",
-    "short": "04354859e955",
+    "head": "0f2e18e14e54f783cf15effdc4b17218b6768ff5",
+    "kind": "custom",
+    "short": "0f2e18e14e54",
     "subject": "Super Mario Odyssey: the cap (PR #4)",
-    "time": 1794606545,
-    "url": "/Users/player/Builder/remote",
-    "kind": "custom"
+    "time": 1796146017,
+    "url": "/Users/player/Builder/remote"
   },
   "folders": {
     "games": {
@@ -50,6 +50,7 @@
         "duration": 0,
         "origin": "ipa",
         "size": 698,
+        "source": "",
         "toolchain": "",
         "version": "1.5"
       },
@@ -63,6 +64,7 @@
       "detail": "Its sources are not in the sources folder: its IPA is shown, and built again once they are back.",
       "due": false,
       "followed": true,
+      "handmade": null,
       "icon": "",
       "ipa": {
         "name": "Hollow Knight [0100A0000E2F0000].ipa",
@@ -104,13 +106,14 @@
       "aliases": [],
       "attempt": null,
       "build": {
-        "built_at": "2026-11-13T21:49:08+00:00",
+        "built_at": "2026-12-01T17:26:58+00:00",
         "chain": "abcdef012345",
-        "commit": "04354859e955",
+        "commit": "0f2e18e14e54",
         "dirty": false,
-        "duration": 3.0446633569999904,
+        "duration": 0.5613279750000402,
         "origin": "builder",
         "size": 846,
+        "source": "",
         "toolchain": "",
         "version": "1.0.0"
       },
@@ -121,9 +124,10 @@
       },
       "changes": [],
       "check": null,
-      "detail": "Up to date (nxnative 04354859e955)",
+      "detail": "Up to date (nxnative 0f2e18e14e54)",
       "due": false,
       "followed": true,
+      "handmade": null,
       "icon": "/Users/player/Builder/home/icons/0400C3F00006E000.jpg",
       "ipa": {
         "name": "Mario Kart World [0400C3F00006E000].ipa",
@@ -143,15 +147,17 @@
         "attempt": null,
         "behind": false,
         "build": {
-          "built_at": "2026-11-13T21:49:11+00:00",
+          "built_at": "2026-12-01T17:26:59+00:00",
           "chain": "abcdef012345",
-          "commit": "04354859e955",
+          "commit": "0f2e18e14e54",
           "dirty": false,
-          "duration": 0.03918943300004685,
+          "duration": 0.05632568500004709,
+          "origin": "builder",
           "size": 2915,
+          "source": "",
           "version": "1.0.0"
         },
-        "detail": "On this Mac too (nxnative 04354859e955)",
+        "detail": "On this Mac too (nxnative 0f2e18e14e54)",
         "due": false,
         "folder": "/Users/player/Builder/games",
         "installs": "/Users/player/Builder/user/Applications",
@@ -183,13 +189,14 @@
       "aliases": [],
       "attempt": null,
       "build": {
-        "built_at": "2026-11-13T21:49:11+00:00",
+        "built_at": "2026-12-01T17:26:58+00:00",
         "chain": "abcdef012345",
-        "commit": "04354859e955",
+        "commit": "0f2e18e14e54",
         "dirty": false,
-        "duration": 3.045749085999887,
+        "duration": 0.06060985499993876,
         "origin": "builder",
         "size": 849,
+        "source": "",
         "toolchain": "",
         "version": "1.0.0"
       },
@@ -200,9 +207,10 @@
       },
       "changes": [],
       "check": null,
-      "detail": "Up to date (nxnative 04354859e955)",
+      "detail": "Up to date (nxnative 0f2e18e14e54)",
       "due": false,
       "followed": true,
+      "handmade": null,
       "icon": "/Users/player/Builder/home/icons/0100000000010000.jpg",
       "ipa": {
         "name": "Super Mario Odyssey [0100000000010000].ipa",
@@ -217,12 +225,14 @@
         "attempt": null,
         "behind": false,
         "build": {
-          "built_at": "2026-11-13T21:49:11+00:00",
+          "built_at": "2026-12-01T17:26:59+00:00",
           "chain": "abcdef012345",
-          "commit": "04354859e955",
+          "commit": "0f2e18e14e54",
           "dirty": false,
-          "duration": 0.03843213799973455,
+          "duration": 0.04891972199993688,
+          "origin": "builder",
           "size": 1604,
+          "source": "",
           "version": "1.0.0"
         },
         "detail": "",
@@ -256,13 +266,14 @@
   ],
   "issues": [],
   "language": "en",
-  "nup_checks": 0,
   "notes": [],
+  "nup_checks": 0,
   "problems": [],
   "room": {
-    "folders": 1,
-    "free_gb": 29,
+    "folders": 2,
+    "free_gb": 59,
     "keep_gb": 0
   },
+  "taking_in": 0,
   "updated": false
 }

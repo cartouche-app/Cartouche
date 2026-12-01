@@ -369,6 +369,16 @@ class World:
             path.write_text("#!/bin/sh\n# A tool of Cartouche Builder's end-to-end tests (world.py).\n" + body)
             path.chmod(0o755)
 
+    def by_hand(self, source: Path, *options: str) -> subprocess.CompletedProcess:
+        """nxnative's script as the player runs it in Terminal, from their own
+        checkout of nxnative (the repository the builder clones), on SOURCE,
+        with their prod.keys: what it makes goes beside SOURCE, its IPA (or
+        its Mac app, with --platform mac-app) and its build folder, as
+        nxnative puts them (handmade.py)."""
+        script = self.nxnative.folder / "scripts" / "build_ipa_from_nsp.py"
+        return subprocess.run([str(self.python), str(script), str(source), "-k", str(self.keys), *options], cwd=self.nxnative.folder,
+                              env=self.app.environment, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120, check=True)
+
     def scenario(self, **plan) -> None:
         """What the simulated nxnative does at its next builds
         (simulated_nxnative.py): {} builds every game."""

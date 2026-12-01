@@ -7,7 +7,9 @@
 //  Mac, and what can be done: rebuild it, follow it or not, build it for
 //  the iPhone, for this Mac or for both, name it as nxnative's commits do,
 //  play it on this Mac, its saves kept in step with the iPhone's; its NUP's
-//  check, read whole before it is built.
+//  check, read whole before it is built; a build the player made with
+//  nxnative's commands, in Terminal, and its copy to the games folder
+//  (HandmadeBuild.swift).
 //  nxnative writes its commits in English, a paragraph each: the sheet says
 //  why in the player's words, and shows each commit's first lines, the
 //  rest when asked.
@@ -257,6 +259,8 @@ struct GameDetailView: View {
     /// says when nxnative's shared changes are due.
     private var whyLines: [String] {
         let reasons = game.reasons.filter { $0 != "up_to_date" }
+        // Built with nxnative's commands from a profile of the player's own: the engine's words.
+        if reasons == ["no_profile"], game.build?.handmadeSource != nil, !game.detail.isEmpty { return [game.detail] }
         if reasons.isEmpty {
             return game.detail.split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         }
@@ -314,6 +318,7 @@ struct GameDetailView: View {
                     if let duration = build.duration, duration > 0 { Fact(tr("Took", "Durée", "Duración", "Dauer"), Format.duration(duration)) }
                     if let version = build.version, !version.isEmpty { Fact(tr("Version", "Version", "Versión", "Version"), version) }
                     if let toolchain = build.toolchain, !toolchain.isEmpty { Fact(tr("With", "Avec", "Con", "Mit"), toolchain) }
+                    if let source = build.handmadeSource { HandmadeOrigin(source: source, reveal: game.ipa?.path != source) }
                 } else {
                     Text(tr("Never built by Cartouche.", "Jamais construit par Cartouche.", "Nunca compilado por Cartouche.", "Nie von Cartouche erstellt."))
                         .font(.callout)
@@ -331,6 +336,8 @@ struct GameDetailView: View {
                             .controlSize(.small)
                     }
                 }
+                // Made with nxnative's commands, on its way to the games folder (HandmadeBuild.swift).
+                if let made = game.handmade?.ipaDue { HandmadeTakeIn(made: made, copying: game.handmade?.now == "ipa", app: false) }
                 if let size = game.sourceSize, size > 0 {
                     Fact(tr("Its dump", "Son dump", "Su dump", "Sein Dump"), Format.size(size))
                 }
@@ -344,13 +351,17 @@ struct GameDetailView: View {
     private var macApp: some View {
         SheetPart(title: tr("Its Mac app", "Son app Mac", "Su app de Mac", "Seine Mac-App")) {
             VStack(alignment: .leading, spacing: 8) {
-                if let mac = game.mac, mac.packed {
+                if let made = game.handmade?.appDue, !(game.mac?.playable ?? false) {
+                    // Made with nxnative's commands, not in the games folder yet.
+                    HandmadeApp(made: made, copying: game.handmade?.now == "app")
+                } else if let mac = game.mac, mac.packed {
                     packedMacApp(mac)
                 } else if let app = game.mac?.app, app.present {
                     if let build = game.mac?.build {
                         Fact(tr("Built", "Construite", "Compilada", "Erstellt"), build.date.map { Format.date($0) } ?? build.builtAt)
                         Fact("nxnative", String(build.commit.prefix(12)), link: model.library?.engine?.page(of: build.commit))
                         if let duration = build.duration, duration > 0 { Fact(tr("Took", "Durée", "Duración", "Dauer"), Format.duration(duration)) }
+                        if let source = build.handmadeSource { HandmadeOrigin(source: source) }
                     }
                     Fact(tr("Size", "Taille", "Tamaño", "Größe"), Format.size(app.size))
                     Text(app.name)
@@ -369,6 +380,9 @@ struct GameDetailView: View {
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
+                if let made = game.handmade?.appDue, game.mac?.playable ?? false {
+                    HandmadeTakeIn(made: made, copying: game.handmade?.now == "app", app: true)
+                }
                 if let folder = game.mac?.folder, !folder.isEmpty {
                     Fact(tr("Folder", "Dossier", "Carpeta", "Ordner"), (folder as NSString).abbreviatingWithTildeInPath)
                 }
@@ -384,6 +398,7 @@ struct GameDetailView: View {
             if let build = mac.build {
                 Fact(tr("Built", "Construite", "Compilada", "Erstellt"), build.date.map { Format.date($0) } ?? build.builtAt)
                 Fact("nxnative", String(build.commit.prefix(12)), link: model.library?.engine?.page(of: build.commit))
+                if let source = build.handmadeSource { HandmadeOrigin(source: source) }
             }
             Fact(model.gamesOnShare ? tr("On the NAS", "Sur le NAS", "En el NAS", "Auf dem NAS") : tr("In the games folder", "Dans le dossier des jeux", "En la carpeta de juegos", "Im Spieleordner"), Format.size(kept.size))
             Text(kept.name)

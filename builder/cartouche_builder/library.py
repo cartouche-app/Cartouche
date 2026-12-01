@@ -108,7 +108,7 @@ class Game:
     def _files(self) -> list[Path]:
         if self.kind != "dump":
             return sorted(self.inputs) + self.aoc
-        return sorted(p for p in self.folder.rglob("*") if p.is_file() and not p.name.startswith("._"))
+        return dump_files(self.folder)
 
 
 @dataclass
@@ -338,7 +338,7 @@ class _Look:
         if not title_id:
             self.issues.append(t("library.dump_without_id", name=self.shown(folder)))
             return
-        size = sum(p.stat().st_size for p in folder.rglob("*") if p.is_file())
+        size = sum(p.stat().st_size for p in dump_files(folder))
         self.games.append(Game(title_id, folder, "dump", [folder], size, titles.label(folder.name)))
 
     def _built(self, files: list[Path], builds: list[Path]) -> None:
@@ -363,6 +363,22 @@ class _Look:
                 self.issues.append(t("library.bad_zip", name=self.shown(path), error=error))
         except (OSError, ValueError, zipfile.BadZipFile, zipfile.LargeZipFile) as error:
             self.issues.append(t("library.bad_zip", name=self.shown(path), error=error))
+
+
+# What nxnative's own commands write in a dump's folder when it is given
+# there (handmade.py): its build folder, its IPA, its Mac app. No part of
+# the dump: neither its size nor what says it changed.
+MADE_BY_NXNATIVE = re.compile(r"(?i).*_build|.*\.ipa|.*\.app")
+
+
+def dump_files(folder: Path) -> list[Path]:
+    """The files of the dump in FOLDER, without what nxnative made there."""
+    found = []
+    for path in folder.rglob("*"):
+        if path.name.startswith("._") or MADE_BY_NXNATIVE.fullmatch(path.relative_to(folder).parts[0]) or not path.is_file():
+            continue
+        found.append(path)
+    return sorted(found)
 
 
 def _size(paths: list[Path]) -> int:

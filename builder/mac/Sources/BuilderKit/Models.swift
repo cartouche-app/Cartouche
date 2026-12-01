@@ -177,6 +177,8 @@ public struct Library: Codable, Equatable {
     public var games: [Game]
     /// The NUPs waiting for their check, or being read (NupCheck.swift).
     public var nupChecks: Int?
+    /// The games whose builds made with nxnative's commands go to the games folder (Handmade.swift).
+    public var takingIn: Int?
 
     public init(checked: String? = nil, updated: Bool? = nil, language: String? = nil, folders: Folders? = nil, room: LibraryRoom? = nil,
                 engine: EngineCommit? = nil, problems: [String] = [], issues: [String] = [], notes: [Note] = [], games: [Game] = [], nupChecks: Int? = nil) {
@@ -196,6 +198,7 @@ public struct Library: Codable, Equatable {
     enum CodingKeys: String, CodingKey {
         case checked, updated, language, folders, room, engine, problems, issues, notes, games
         case nupChecks = "nup_checks"
+        case takingIn = "taking_in"
     }
 
     public init(from decoder: Decoder) throws {
@@ -211,6 +214,7 @@ public struct Library: Codable, Equatable {
         notes = try c.decodeIfPresent([Note].self, forKey: .notes) ?? []
         games = try c.decodeIfPresent([Game].self, forKey: .games) ?? []
         nupChecks = try? c.decodeIfPresent(Int.self, forKey: .nupChecks)
+        takingIn = try? c.decodeIfPresent(Int.self, forKey: .takingIn)
     }
 
     public var due: [Game] { games.filter { $0.state == .due } }
@@ -422,9 +426,11 @@ public struct GameBuild: Codable, Equatable {
     public var chain: String?
     public var size: UInt64?
     public var dirty: Bool?
+    /// Made with nxnative's commands (origin "handmade"): the file beside the game's.
+    public var source: String?
 
     enum CodingKeys: String, CodingKey {
-        case commit, version, duration, origin, toolchain, chain, size, dirty
+        case commit, version, duration, origin, toolchain, chain, size, dirty, source
         case builtAt = "built_at"
     }
 
@@ -594,11 +600,13 @@ public struct Game: Codable, Equatable, Identifiable {
     /// Its NUP's check, read whole in the background before it is built:
     /// nil for a game of another kind, or from an engine without it.
     public var check: NupCheck?
+    /// What nxnative's commands built beside its files (Handmade.swift).
+    public var handmade: GameHandmade?
 
     public var id: String { titleID }
 
     enum CodingKeys: String, CodingKey {
-        case name, kind, source, followed, profile, state, due, reasons, detail, ipa, build, attempt, changes, aliases, icon, progress, platforms, mac, check
+        case name, kind, source, followed, profile, state, due, reasons, detail, ipa, build, attempt, changes, aliases, icon, progress, platforms, mac, check, handmade
         case titleID = "title_id"
         case sourceSize = "source_size"
         case changeCounts = "change_counts"
@@ -657,6 +665,7 @@ public struct Game: Codable, Equatable, Identifiable {
         platforms = try? c.decodeIfPresent(GamePlatforms.self, forKey: .platforms)
         mac = try? c.decodeIfPresent(GameMac.self, forKey: .mac)
         check = try? c.decodeIfPresent(NupCheck.self, forKey: .check)
+        handmade = try? c.decodeIfPresent(GameHandmade.self, forKey: .handmade)
     }
 
     /// The commits that touch the game itself: its profile, or a fix naming it.

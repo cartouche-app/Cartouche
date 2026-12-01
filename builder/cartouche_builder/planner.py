@@ -26,6 +26,11 @@ date; so is a game whose shaders the newest commit split otherwise than its
 profile says, built since from the commit before nxnative's splitter changed,
 with the same files, until nxnative has a newer commit (fallback.py too).
 
+A build nxnative's own commands made beside the game's files (handmade.py)
+counts as its build once it is newer than the game's last one: the game is
+no longer never built, nor missing from the games folder while the build
+goes there, and what nxnative changed since is counted from its commit.
+
 A game is built for the iPhone (its IPA) and for this Mac (its app,
 macapps.py), unless one of the two is turned off (config.on_ios, on_mac).
 Its Mac app is built in the same batch as its IPA, after it, whenever its
@@ -44,7 +49,7 @@ from pathlib import Path
 
 from . import fallback
 from . import ipa as ipas
-from . import build_for, macapps
+from . import build_for, handmade, macapps
 from .config import Config
 from .engine import Commit, Engine, Profile
 from .i18n import t
@@ -60,7 +65,7 @@ class Entry:
     reasons: list[str] = field(default_factory=list)
     detail: str = ""
     base: str | None = None  # the commit the game's IPA was made from
-    origin: str = ""  # where that is known from: builder, ipa
+    origin: str = ""  # where that is known from: builder, ipa, handmade
     impact: Impact | None = None
     ipa: Path | None = None  # its IPA in the games folder
     ipa_name: str = ""  # the name its new IPA gets there
@@ -75,6 +80,9 @@ class Entry:
     mac_detail: str = ""
     mac_app: Path | None = None  # its app as the games folder keeps it: an app, or its file when packed
     mac_name: str = ""
+    # What nxnative's own commands built beside its files (handmade.py), and
+    # of it what goes to the games folder (its due).
+    handmade: handmade.Handmade = field(default_factory=handmade.Handmade)
 
     @property
     def title_id(self) -> str:
@@ -123,18 +131,24 @@ def plan(
     entries: list[Entry] = []
     notes: dict[tuple[str, str, str], None] = {}
     kept = mac.index() if mac else {}
+    finder = handmade.Finder([games_folder] + ([mac.library, mac.installs] if mac else []))
     for game in games:
         record = store.get(game.title_id)
         entry = Entry(game=game, build=False, record=record, selected=config.selected(game.title_id))
         entries.append(entry)
         _locate(entry, games_folder, profiles)
+        made = entry.handmade = finder.find(game.folder, game.title_id)
+        if made:
+            app_kept = mac.find(game.title_id, record.mac.app if record.mac else "", kept) if mac else None
+            handmade.due(made, record, entry.ipa, app_kept, ios=config.on_ios(game.title_id) and games_folder is not None,
+                         mac=config.on_mac(game.title_id) and mac is not None)
         if not entry.selected and game.title_id not in force:
             built = record.build
             entry.reasons = ["not_selected"]
             entry.detail = t("plan.not_selected_built", commit=built.commit[:12]) if built else t("plan.not_selected")
             continue
         if game.title_id not in profiles and not config.unprofiled and game.title_id not in force:
-            entry.reasons, entry.detail = ["no_profile"], t("plan.no_profile")
+            entry.reasons, entry.detail = ["no_profile"], t("plan.no_profile_handmade" if made or (record.build and record.build.origin == "handmade") else "plan.no_profile")
             continue
         ios = config.on_ios(game.title_id)
         if not ios and not config.on_mac(game.title_id):
@@ -150,7 +164,10 @@ def plan(
         build: Build | MacBuild | None
         if ios:
             build = record.build
-            if build is None and entry.ipa is not None:
+            if "ipa" in made.due:
+                # Built with nxnative's commands, on its way to the games folder.
+                build = made.build()
+            elif build is None and entry.ipa is not None:
                 build = _from_ipa(entry.ipa)
                 if build:
                     record = store.built(game.title_id, build)
@@ -158,7 +175,7 @@ def plan(
             attempt = record.attempt
         else:
             # For this Mac alone: planned from its app's last build.
-            build = record.mac
+            build = made.mac_build() if "app" in made.due else record.mac
             entry.mac_app = mac.find(game.title_id, build.app if build else "", kept) if mac else None
             attempt = record.mac_attempt
         reasons: list[str] = []
@@ -172,10 +189,10 @@ def plan(
             _finish(entry, reasons, details, head, prints, attempt, None)
             continue
         entry.base, entry.origin = build.commit, getattr(build, "origin", "builder")
-        if ios and entry.ipa is None and games_folder is not None:
+        if ios and entry.ipa is None and games_folder is not None and "ipa" not in made.due:
             reasons.append("missing")
             details.append(t("plan.missing", name=build.ipa or entry.ipa_name))
-        elif not ios and entry.mac_app is None and mac is not None:
+        elif not ios and entry.mac_app is None and mac is not None and "app" not in made.due:
             reasons.append("mac_missing")
             details.append(t("plan.mac_missing", name=build.app, folder=mac.library))
         if build.fingerprint and build.fingerprint != _cached(game, prints):
@@ -185,7 +202,8 @@ def plan(
             reasons.append("toolchain")
             details.append(t("plan.toolchain", old=build.toolchain, new=toolchain))
         made_from = build_for.recorded(build.engine, config)
-        if ios and source and made_from != source:
+        # nxnative's own commands say not which nxnative they were: no claim.
+        if ios and source and made_from != source and build.origin != "handmade":
             # The fork converts the BC textures an iPhone without BC cannot
             # read: an IPA from nxnative's says Not supported there.
             reasons.append("engine")
@@ -282,7 +300,11 @@ def _mac(entry: Entry, config: Config, mac: macapps.Place | None, kept: dict[str
     if entry.build:
         entry.mac, entry.mac_reason, entry.mac_detail = True, "with_ipa", t("plan.mac_with_ipa")
         return
-    ipa = record.build if record else None
+    if "app" in entry.handmade.due:
+        # Built with nxnative's commands, on its way to the games folder.
+        entry.mac_reason, entry.mac_detail = "handmade", t("plan.mac_handmade")
+        return
+    ipa = (entry.handmade.build() if "ipa" in entry.handmade.due else None) or (record.build if record else None)
     if first == "failed_here" or ipa is None:
         entry.mac_reason, entry.mac_detail = "after_ipa", t("plan.mac_after_ipa")
         return
@@ -290,8 +312,11 @@ def _mac(entry: Entry, config: Config, mac: macapps.Place | None, kept: dict[str
         reason, detail = "mac_new", t("plan.mac_new")
     elif entry.mac_app is None:
         reason, detail = "mac_missing", t("plan.mac_missing", name=built.app, folder=folder)
-    elif built.commit[:12] != ipa.commit[:12] or (ipa.fingerprint and built.fingerprint and built.fingerprint != ipa.fingerprint) or built.time < ipa.time:
-        # Not made of the same commit and files as the IPA, or before it.
+    elif built.commit[:12] != ipa.commit[:12] or built.origin != "handmade" and (
+        ipa.fingerprint and built.fingerprint and built.fingerprint != ipa.fingerprint or built.time < ipa.time
+    ):
+        # Not made of the same commit and files as the IPA, or before it (an
+        # app nxnative's own commands made of the IPA's commit is as new).
         reason, detail = "mac_behind", t("plan.mac_behind")
     else:
         entry.mac_reason, entry.mac_detail = "up_to_date", t("plan.mac_up_to_date", commit=built.commit[:12])
