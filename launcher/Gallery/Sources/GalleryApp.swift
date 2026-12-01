@@ -237,6 +237,7 @@
 //                                        with its report to copy
 //        installed                       the word an update leaves when
 //                                        What's new has no notes to show
+//                                        (GalleryUpdates)
 //        installed-not-a-game            the same two apps (other-apps), and
 //                                        what Cartouche says once it has
 //                                        installed the first: where it is
@@ -444,7 +445,8 @@
 //                                        way
 //        update                          a new version of Cartouche on offer,
 //                                        over the console, or on the System
-//                                        page (screen system)
+//                                        page (screen system); the update-*
+//                                        works too (GalleryUpdates)
 //        update-no-liveprocess           the update of Cartouche to 0.4.0,
 //                                        failed as LiveProcess is missing
 //                                        from the app
@@ -869,40 +871,14 @@ struct GalleryScenario {
             if let notice = signingNotice() ?? roomNotice() {
                 CartoucheGameActions.shared.notice = notice
             }
-            if work == "update" {
-                // A higher version than the gallery's own (project.yml): on
-                // offer over the console, or on the System page, which opens
-                // on its updates.
-                let release = CartoucheRelease(
-                    version: "0.4.0", notes: "", size: 36_802_806,
-                    ownCertificateURL: URL(string: "https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.4.0/Cartouche-0.4.0-Own-Certificate.ipa"))
-                if screen == "system" {
-                    CartoucheUpdates.shared.showOnSystemPageForGallery(release)
-                } else {
-                    CartoucheUpdates.shared.offerForGallery(release)
-                }
-            }
+            // Cartouche's own updates, on offer, installed or stopped.
+            GalleryUpdates.show(screen: screen, work: work)
             if work == "whats-new" || work == "whats-new-several" {
                 let newest = Array(CartoucheWhatsNew.carried.prefix(work == "whats-new" ? 1 : 2))
                 // After two versions, scrolled to the last item of the newer
                 // one, the older one's name under it.
                 let scrolled = work == "whats-new-several" ? max((newest.first?.items.count ?? 0) - 1, 0) : 0
                 CartoucheWhatsNew.shared.showForGallery(newest, scrolledTo: scrolled)
-            }
-            if work == "installed" {
-                CartoucheUpdates.shared.showInstalledForGallery()
-            }
-            if work == "update-revoked" {
-                CartoucheUpdates.shared.showRevokedForGallery("0.4.0")
-            }
-            if work == "update-no-liveprocess" {
-                CartoucheUpdates.shared.showNoLiveProcessForGallery("0.4.0")
-            }
-            if work == "update-session-expired" {
-                CartoucheUpdates.shared.showSessionExpiredForGallery("0.4.0")
-            }
-            if work == "update-signature" {
-                CartoucheUpdates.shared.showSignatureRefusedForGallery("0.4.0")
             }
             if work == "code" {
                 CartoucheAccount.shared.requestCodeForGallery(.init(

@@ -1,7 +1,7 @@
 {
   "builder/cartouche_builder/batch.py": 1415,
   "builder/mac/Sources/CartoucheBuilder/AppModel.swift": 1602,
-  "launcher/Gallery/Sources/GalleryApp.swift": 2042,
+  "launcher/Gallery/Sources/GalleryApp.swift": 2018,
   "launcher/Sources/CartoucheGameActions.swift": 2247,
   "launcher/Sources/CartoucheGameHost.swift": 1427,
   "launcher/Sources/CartoucheHomeView.swift": 1480,
