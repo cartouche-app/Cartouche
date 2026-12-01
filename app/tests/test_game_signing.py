@@ -8,10 +8,13 @@ docs/decisions.md, 89):
   Objective-C class the launcher declares, never zsign's own list, which
   took every 64-bit Mach-O, a GPU's too (app/patches/livecontainer/0013);
   the harness signs the same files;
-- zsign and LiveContainer still say what Cartouche reads in their words:
-  the lines zsign writes for each file it could not sign or read, the
-  certificate it could not open, LiveContainer's keys and its sentences,
-  and LiveProcess's error as it ends a game's process;
+- zsign, LiveContainer and LiveProcess still say what Cartouche reads, in
+  the formats of launcher/Tests/livecontainer-words.json: the line zsign
+  writes for each file it could not sign or read, the certificate it could
+  not open, LiveContainer's sentences and keys, and LiveProcess's error as
+  it ends a game's process. What the launcher makes of each message, its
+  tests say, as they run it (CartoucheGameSigningTests.swift): nothing
+  here reads the launcher's code for them;
 - AppSceneViewController keeps that error before it says the game's
   process has ended (app/patches/livecontainer/0014), the game host reads
   it there, and the harness's stand-in keeps it the same way;
@@ -35,6 +38,9 @@ HARNESS = ROOT / "launcher" / "Harness" / "Sources"
 PATCHES = ROOT / "app" / "patches" / "livecontainer"
 LIVECONTAINER = ROOT / "app" / "LiveContainer"
 DASHBOARD = ROOT / "telemetry" / "dashboard" / "index.html"
+# What LiveContainer, LiveProcess and zsign say, which the launcher's tests
+# give CartoucheGameSigning too.
+WORDS = ROOT / "launcher" / "Tests" / "livecontainer-words.json"
 
 
 def patch_named(suffix: str) -> str:
@@ -51,6 +57,14 @@ def changed_lines(patch: str, path: str, sign: str) -> list[str]:
             return [line[1:] for line in hunk.splitlines()
                     if line.startswith(sign) and not line.startswith(sign * 3)]
     return []
+
+
+def format_pattern(format_: str) -> re.Pattern:
+    """A message in FORMAT, a string of LiveContainer's as its source has
+    it: %@ and %s stand for a text, %d for a number, \\n for a line's end."""
+    parts = re.split(r"(%@|%s|%d|\\n)", format_)
+    return re.compile("".join({"%@": ".+", "%s": ".+", "%d": r"-?\d+", "\\n": "\n"}.get(part, re.escape(part))
+                              for part in parts), re.S)
 
 
 def hunk_lines(patch: str, path: str) -> list[str]:
@@ -108,53 +122,30 @@ class GameSigningTest(unittest.TestCase):
 
     # MARK: The words Cartouche reads
 
-    def test_zsign_still_says_what_cartouche_reads(self):
-        zsign = (LIVECONTAINER / "ZSign" / "zsign.mm").read_text(encoding="utf-8")
-        self.assertIn('[NSString stringWithFormat:@"Failed to Sign %@", machoPath]', zsign)
-        self.assertIn('[NSString stringWithFormat:@"Invalid mach-o file! %@", machoPath]', zsign)
-        self.assertIn('[errorList componentsJoinedByString:@"\\n"]', zsign, "a line for each file")
-        self.assertIn('@"Failed to initialize zSignAsset. Maybe wrong password?"', zsign)
-        for read in ['"Failed to Sign "', '"Invalid mach-o file! "', '"zSignAsset"']:
-            self.assertIn(read, self.signing)
+    def test_livecontainer_zsign_and_liveprocess_still_say_what_cartouche_reads(self):
+        words = json.loads(WORDS.read_text(encoding="utf-8"))
+        self.assertTrue(words["signing"] and words["ending"] and words["keys"])
+        for said in words["signing"] + words["ending"]:
+            with self.subTest(said["format"]):
+                source = (LIVECONTAINER / said["file"]).read_text(encoding="utf-8")
+                self.assertTrue(f'@"{said["format"]}"' in source, f"{said['file']} no longer says {said['format']!r}")
+                # The message the launcher's tests read is one in that format.
+                self.assertIsNotNone(format_pattern(said["format"]).fullmatch(said["message"]), said["message"])
 
-    def test_livecontainer_still_says_what_cartouche_reads(self):
-        app_info = (LIVECONTAINER / "LiveContainerSwiftUI" / "Models" / "LCAppInfo.m").read_text(encoding="utf-8")
-        macho = (LIVECONTAINER / "LiveContainer" / "LCMachOUtils.m").read_text(encoding="utf-8")
-        lcutils = (LIVECONTAINER / "LiveContainerSwiftUI" / "Utilities" / "LCUtils.m").read_text(encoding="utf-8")
-        said = {
-            "The app you tried to install is encrypted": app_info,
-            '@"Info.plist not found"': app_info,
-            '@"Failed to map %s: %s"': macho,
-            '@"Failed to open %s: %s"': macho,
-            '@"Not a Mach-O file"': macho,
-            '@"Failed to load ZSign: ': lcutils,
-        }
-        for words, source in said.items():
-            self.assertIn(words, source)
-        for read in ['"The app you tried to install is encrypted"', '"Info.plist not found"', '"Failed to map "',
-                     '"Failed to open "', '"Not a Mach-O file"', '"Failed to load ZSign"']:
-            self.assertIn(read, self.signing)
+    def test_zsign_still_says_a_line_for_each_file(self):
+        zsign = (LIVECONTAINER / "ZSign" / "zsign.mm").read_text(encoding="utf-8")
+        self.assertIn('[errorList componentsJoinedByString:@"\\n"]', zsign, "a line for each file")
 
     def test_livecontainers_keys_are_still_its_own(self):
-        keys = re.findall(r'\("(lc\.signer\.\w+)", \.\w+\)', self.signing)
-        self.assertEqual(sorted(keys), ["lc.signer.crashDuringSignErr", "lc.signer.latestCertificateInvalidErr",
-                                        "lc.signer.noCertificateFoundErr"])
+        keys = [key["key"] for key in json.loads(WORDS.read_text(encoding="utf-8"))["keys"]]
         strings = json.loads((LIVECONTAINER / "Resources" / "Localizable.xcstrings").read_text(encoding="utf-8"))["strings"]
         for key in keys:
             self.assertIn(key, strings, f"LiveContainer no longer has {key}")
-        # The kinds they had in the measurements before stay theirs.
-        for reason, kind in [("noCertificate", "noCertificateFound"), ("certificateRefused", "latestCertificateInvalid"),
-                             ("interrupted", "crashDuringSign")]:
-            self.assertIn(f'case {reason} = "{kind}"', self.signing)
 
-    def test_liveprocess_still_says_why_it_ended_a_games_process(self):
+    def test_liveprocess_still_ends_a_games_process_on_its_error(self):
         bootstrap = (LIVECONTAINER / "LiveContainer" / "LCBootstrap.m").read_text(encoding="utf-8")
-        self.assertIn('@"App returned from its main function with code %d."', bootstrap)
-        self.assertIn('@"%@\\nCall stack: %@"', bootstrap)
         self.assertGreaterEqual(bootstrap.count('cancelRequestWithError:[NSError errorWithDomain:@"LiveProcess" code:1 '), 2,
                                 "an app LiveProcess could not run, and one that threw")
-        self.assertIn('"App returned from its main function with code "', self.signing)
-        self.assertIn('"\\nCall stack:"', self.signing)
 
     # MARK: Why the game's process ended
 

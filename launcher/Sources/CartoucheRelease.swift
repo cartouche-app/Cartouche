@@ -122,12 +122,27 @@ struct CartoucheRelease: Equatable {
                                 ownCertificateSignature: newest.ownCertificateSignature)
     }
 
+    /// The address of the project's releases' files on GitHub, before
+    /// <tag>/<name>, under REPOSITORY.
+    static func releasesPath(_ repository: String) -> String { "/\(repository)/releases/download/" }
+
     /// The address of an IPA for the player's own certificate, when it is
-    /// one of Cartouche's releases on GitHub.
+    /// one of Cartouche's releases on GitHub: under the project's
+    /// repository, or under the one it moved from, which the source gives
+    /// as long as copies that take no other are out there, at the
+    /// project's own address (app/repository.env, docs/decisions/203.md).
     static func ownCertificateURL(_ text: String) -> URL? {
-        guard let url = URL(string: text), url.scheme == "https", url.host == "github.com",
-              url.path.hasPrefix("/clabeuhtegrite/Cartouche/releases/download/"), url.path.hasSuffix(".ipa") else { return nil }
-        return url
+        guard let url = URL(string: text), url.scheme == "https", url.host == "github.com", url.path.hasSuffix(".ipa"),
+              var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
+        let path = components.percentEncodedPath
+        for repository in [CartoucheProblemReport.repository, CartoucheProblemReport.formerRepository] {
+            let prefix = releasesPath(repository)
+            if path.hasPrefix(prefix), path.count > prefix.count {
+                components.percentEncodedPath = releasesPath(CartoucheProblemReport.repository) + path.dropFirst(prefix.count)
+                return components.url
+            }
+        }
+        return nil
     }
 
     /// The IPA for the player's own certificate of VERSION, among
@@ -135,7 +150,7 @@ struct CartoucheRelease: Equatable {
     /// nil unless VERSION is numbers between dots.
     static func ownCertificateIPA(version: String) -> URL? {
         guard CartoucheVersion.numbers(version) != nil else { return nil }
-        return ownCertificateURL("https://github.com/clabeuhtegrite/Cartouche/releases/download/v\(version)/Cartouche-\(version)-Own-Certificate.ipa")
+        return ownCertificateURL("https://github.com\(releasesPath(CartoucheProblemReport.repository))v\(version)/Cartouche-\(version)-Own-Certificate.ipa")
     }
 
     private struct Source: Decodable {

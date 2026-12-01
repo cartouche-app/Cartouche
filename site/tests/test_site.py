@@ -1062,9 +1062,13 @@ class Publication(unittest.TestCase):
         self.assertRegex(deploy, r"\n    if: \$\{\{ !inputs\.full && !inputs\.covers \}\}\n")
         self.assertRegex(deploy, r"\n    environment: cloudflare\n")
         self.assertRegex(deploy, r"\n        run: source/deploy\.sh\n")
-        # In the account of the zone, with the domain's token: a Worker's
-        # domain is in the account of its zone.
-        self.assertIn("CLOUDFLARE_DOMAIN_TOKEN: ${{ secrets.CLOUDFLARE_DOMAIN_TOKEN }}", deploy)
+        # In the account of the zone, with the Workers' token: a Worker's
+        # domain is in the account of its zone. Neither the domain's token,
+        # which changes the zone's records, nor one of the owner's own
+        # account (decision 206).
+        self.assertIn("CLOUDFLARE_WORKERS_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_TOKEN }}", deploy)
+        for secret in ("CLOUDFLARE_DOMAIN_TOKEN", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"):
+            self.assertNotIn(f"secrets.{secret}", deploy)
         for workflow, job in (("site.yml", "page"), ("ci.yml", "site")):
             runs = job_text(root / ".github" / "workflows" / workflow, job)
             self.assertIn("node --test source/test/worker.test.js", runs, workflow)

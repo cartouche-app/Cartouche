@@ -68,8 +68,8 @@ fn reaches_only_github() {
     assert_eq!(
         github.requests,
         [
-            "raw.githubusercontent.com /clabeuhtegrite/Cartouche/main/app/sidestore-source.json".to_string(),
-            format!("github.com /clabeuhtegrite/Cartouche/releases/download/v{version}/Cartouche-{version}.ipa"),
+            "raw.githubusercontent.com /cartouche-app/Cartouche/main/app/sidestore-source.json".to_string(),
+            format!("github.com /cartouche-app/Cartouche/releases/download/v{version}/Cartouche-{version}.ipa"),
             format!("release-assets.githubusercontent.com /github-production-release-asset/1/{version}?sp=r&sig=fake"),
         ]
     );
@@ -190,7 +190,9 @@ fn names_the_release_it_installs() {
     let ipa = CartoucheIpa::new(&version).build();
     assert_eq!(release["version"], json!(version));
     assert_eq!(release["size"], json!(ipa.len()));
-    assert_eq!(release["downloadUrl"], json!(FakeGithub::download_url(&version)));
+    // The source gives it under the repository's former owner; the
+    // installer downloads it from the project's address.
+    assert_eq!(release["downloadUrl"], json!(FakeGithub::project_download_url(&version)));
     assert_eq!(release["notes"], json!(format!("Cartouche {version}")));
     assert_eq!(release["sha256"].as_str().map(str::len), Some(64));
 }

@@ -172,7 +172,7 @@ struct Launch {
     /// The player's games, installed: none for a player new to Cartouche.
     var owned = Games.owned
     /// What goes on as the gallery opens: a value of -GalleryWork, each of
-    /// which GalleryApp.swift says on a line of its own, such as "update",
+    /// which GalleryScenario.swift says on a line of its own, such as "update",
     /// a new version of Cartouche on offer.
     var work: String?
     /// The game being installed, or whose install failed.
@@ -189,7 +189,7 @@ struct Launch {
     /// (GalleryKeyboard, GalleryTesting.swift).
     var typing = false
     /// Cartouche signed with the player's own certificate (-GallerySigning,
-    /// GalleryApp.swift): "iphone", by a signing app on the iPhone, or
+    /// GalleryScenario.swift): "iphone", by a signing app on the iPhone, or
     /// "installer", by the Cartouche Installer.
     var signing: String?
     /// The title ID of the game Siri asks for as the gallery opens, before

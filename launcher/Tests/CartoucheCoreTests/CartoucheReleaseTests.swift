@@ -91,8 +91,10 @@ final class CartoucheReleaseTests: XCTestCase {
         let newest = try XCTUnwrap(CartoucheRelease.newest(in: data, bundleIdentifier: bundleIdentifier, systemVersion: "26.1"))
         XCTAssertEqual(newest.version, "0.13.0")
         XCTAssertEqual(newest.size, 36_802_806, "the size is still the IPA's")
+        // The source gives it under the repository's former owner; Cartouche
+        // sends the player to the project's address (docs/decisions/203.md).
         XCTAssertEqual(newest.ownCertificateURL?.absoluteString,
-                       "https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.13.0/Cartouche-0.13.0-Own-Certificate.ipa")
+                       "https://github.com/cartouche-app/Cartouche/releases/download/v0.13.0/Cartouche-0.13.0-Own-Certificate.ipa")
         // A version from before has none.
         let older = try source([version("0.12.0")])
         XCTAssertNil(try CartoucheRelease.newest(in: older, bundleIdentifier: bundleIdentifier, systemVersion: "26.1")?.ownCertificateURL)
@@ -104,6 +106,8 @@ final class CartoucheReleaseTests: XCTestCase {
         for url in ["http://github.com/clabeuhtegrite/Cartouche/releases/download/v0.13.0/Cartouche-0.13.0-Own-Certificate.ipa",
                     "https://example.com/clabeuhtegrite/Cartouche/releases/download/v0.13.0/Cartouche-0.13.0-Own-Certificate.ipa",
                     "https://github.com/someone/Cartouche/releases/download/v0.13.0/Cartouche-0.13.0-Own-Certificate.ipa",
+                    "https://github.com/cartouche-app/Cartouche-Fork/releases/download/v0.13.0/Cartouche-0.13.0-Own-Certificate.ipa",
+                    "https://github.com/cartouche-app/Cartouche/archive/v0.13.0/Cartouche-0.13.0-Own-Certificate.ipa",
                     "https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.13.0/notes.txt",
                     "not an address"] {
             let data = try source([withOwnCertificate(version("0.13.0"), url: url)])
@@ -113,13 +117,27 @@ final class CartoucheReleaseTests: XCTestCase {
         }
     }
 
+    /// The source gives the IPA under the repository's former owner as long
+    /// as copies that take no other are out there, then under the
+    /// project's: either is the project's release, at the project's own
+    /// address (app/repository.env, docs/decisions/203.md).
+    func testTheIPAForThePlayersOwnCertificateUnderEitherRepository() throws {
+        let project = "https://github.com/cartouche-app/Cartouche/releases/download/v0.19.0/Cartouche-0.19.0-Own-Certificate.ipa"
+        for given in [project, "https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.19.0/Cartouche-0.19.0-Own-Certificate.ipa"] {
+            XCTAssertEqual(CartoucheRelease.ownCertificateURL(given)?.absoluteString, project, given)
+            let data = try source([withOwnCertificate(version("0.19.0"), url: given)])
+            let newest = try XCTUnwrap(CartoucheRelease.newest(in: data, bundleIdentifier: bundleIdentifier, systemVersion: "26.1"))
+            XCTAssertEqual(newest.ownCertificateURL?.absoluteString, project, given)
+        }
+    }
+
     /// The IPA for the player's own certificate of a version, which a copy
     /// signed elsewhere offers to download: the Release workflow's name, on
     /// Cartouche's releases on GitHub, never for a version that is not
     /// numbers.
     func testTheIPAForThePlayersOwnCertificateOfAVersion() {
         XCTAssertEqual(CartoucheRelease.ownCertificateIPA(version: "0.13.0")?.absoluteString,
-                       "https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.13.0/Cartouche-0.13.0-Own-Certificate.ipa")
+                       "https://github.com/cartouche-app/Cartouche/releases/download/v0.13.0/Cartouche-0.13.0-Own-Certificate.ipa")
         for version in ["", "0.13.0/../../x", "0.13 beta", "latest"] {
             XCTAssertNil(CartoucheRelease.ownCertificateIPA(version: version), version)
         }

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Deploys the telemetry server (README.md) in the Cloudflare account that has
-# the zone cartouche.cloud, with CLOUDFLARE_DOMAIN_TOKEN, the token the
-# Domain workflow keeps the zone's records with (domain/README.md#the-token),
-# through Cloudflare's API, with curl and jq and nothing else (decision 158):
+# the zone cartouche.cloud, with CLOUDFLARE_WORKERS_TOKEN, the token the
+# project's Workers are deployed with, Cartouche Workers
+# (domain/README.md#the-tokens), through Cloudflare's API, with curl and jq
+# and nothing else (decision 158):
 #
 # 0. the zone, and the account it is in: the server's domain is in the
 #    account of its zone, and the project's Workers are all there;
@@ -40,13 +41,12 @@
 # secret of the repository's environment cloudflare, which
 # .github/workflows/telemetry.yml deploys from.
 #
-#     CLOUDFLARE_DOMAIN_TOKEN=… telemetry/deploy.sh
+#     CLOUDFLARE_WORKERS_TOKEN=… telemetry/deploy.sh
 #
-# The token needs, besides the Domain workflow's Zone › DNS › Edit and
-# Zone › Zone › Read, Account › Workers Scripts › Edit, Zone › Workers
-# Routes › Edit and Account › D1 › Edit. While it has not, the deploy warns
-# with what to add, and does not fail: that is the owner's to do, in
-# Cloudflare's dashboard.
+# The token needs Zone › Zone › Read, Account › Workers Scripts › Edit,
+# Zone › Workers Routes › Edit and Account › D1 › Edit. While it has not, the
+# deploy warns with what to add, and does not fail: that is the owner's to
+# do, in Cloudflare's dashboard.
 
 set -euo pipefail
 
@@ -57,14 +57,14 @@ DASHBOARD=cartouche-dashboard
 ZONE=cartouche.cloud
 HOST="telemetry.$ZONE"
 SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/null}"
-PERMISSIONS="Manage account › Account API Tokens › Cartouche domain › Edit: add Account › D1 › Edit, Account › Workers Scripts › Edit and Zone › Workers Routes › Edit"
+PERMISSIONS="Manage account › Account API Tokens › Cartouche Workers › Edit: add Account › D1 › Edit, Account › Workers Scripts › Edit and Zone › Workers Routes › Edit"
 # The Workers runtime worker.js is written for.
 COMPATIBILITY_DATE=2026-09-01
 # Every day at 03:17 UTC.
 SCHEDULE="17 3 * * *"
 
-if [ -z "${CLOUDFLARE_DOMAIN_TOKEN:-}" ]; then
-  echo "::notice::No CLOUDFLARE_DOMAIN_TOKEN: the telemetry server is not deployed."
+if [ -z "${CLOUDFLARE_WORKERS_TOKEN:-}" ]; then
+  echo "::notice::No CLOUDFLARE_WORKERS_TOKEN: the telemetry server is not deployed."
   exit 0
 fi
 
@@ -74,7 +74,7 @@ API="$ROOT"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 # The token goes to curl in a file, never on a command line.
-printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_DOMAIN_TOKEN" >"$WORK/authorization"
+printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_WORKERS_TOKEN" >"$WORK/authorization"
 # The run's own output, for what call says while its result goes to a file.
 exec 3>&1
 
@@ -93,8 +93,8 @@ ask() {
 call() {
   if ! ask "$@"; then
     if jq -e '[.errors[]?.code] | any(. == 10000 or . == 9109 or . == 10001)' "$WORK/answer.json" >/dev/null 2>&1; then
-      echo "::warning::The token Cartouche domain may not deploy the telemetry yet ($1 $2). Once, in Cloudflare's dashboard: $PERMISSIONS (telemetry/README.md#deploy)." >&3
-      echo "The telemetry is not deployed: the token Cartouche domain may not do it yet. $PERMISSIONS." >>"$SUMMARY"
+      echo "::warning::The token Cartouche Workers may not deploy the telemetry yet ($1 $2). Once, in Cloudflare's dashboard: $PERMISSIONS (telemetry/README.md#deploy)." >&3
+      echo "The telemetry is not deployed: the token Cartouche Workers may not do it yet. $PERMISSIONS." >>"$SUMMARY"
       exit 0
     fi
     echo "Cloudflare refused $1 $2:" >&2

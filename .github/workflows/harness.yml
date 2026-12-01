@@ -136,7 +136,9 @@ jobs:
       - name: Build the harness and run its tests
         run: launcher/Harness/harness.sh build/harness
       # Even from a job GitHub cancelled, as it cancelled the iPad's when the
-      # Mac's memory fell (harness.sh): test.log says which test ran then.
+      # Mac's memory fell (harness.sh): test.log, as far as xcodebuild got.
+      # Xcode's log names no test: the lines harness.sh says each minute, in
+      # the job's log, name the one that ran.
       - name: Upload the results
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -181,7 +183,9 @@ jobs:
           launcher/Harness/harness.sh --ipad build/harness/ipad \
             CartoucheHarnessTests/IPadTests CartoucheHarnessTests/BehindConsoleTests
       # Even from a job GitHub cancelled, as it cancelled the iPad's when the
-      # Mac's memory fell (harness.sh): test.log says which test ran then.
+      # Mac's memory fell (harness.sh): test.log, as far as xcodebuild got.
+      # Xcode's log names no test: the lines harness.sh says each minute, in
+      # the job's log, name the one that ran.
       - name: Upload the results
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

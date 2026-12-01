@@ -51,6 +51,7 @@ targets:
           # game's own process and its list of apps.
           - "CartoucheGameActionTypes.swift"
           - "CartoucheGameActions.swift"
+          - "CartoucheGameStart.swift"
           - "CartoucheGameHost.swift"
           - "CartoucheTelemetry.swift"
       - path: ../Sources/Cartouche.xcstrings

@@ -17,6 +17,8 @@ struct HarnessApp: App {
         // Before anything logs: what Cartouche logs never waits for Xcode
         // to read it (HarnessStandardError.swift).
         HarnessStandardError.start()
+        // No test runs yet (HarnessRunning.swift).
+        HarnessRunning.start()
         HarnessLC.start()
     }
 

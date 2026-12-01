@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "app" / "scripts"))
 
 import own_certificate_ipa  # noqa: E402
+import repository  # noqa: E402
 
 BUNDLE_ID = "io.github.clabeuhtegrite.cartouche"
 
@@ -61,7 +62,15 @@ enum CartoucheCertificate {
 }
 enum CartoucheText {
 ''' + "\n".join(f'static let {word} = "test"' for word in words) + "\n}\n"
-        sdk = subprocess.check_output(["xcrun", "--sdk", "iphoneos", "--show-sdk-path"], text=True).strip()
+        # CartoucheProblemReport.swift's names of the repository, under which
+        # CartoucheRelease takes the IPA for the player's own certificate
+        # (app/repository.env, docs/decisions/203.md).
+        settings = repository.read_settings()
+        stubs += ("enum CartoucheProblemReport {\n"
+                  f'    static let repository = "{settings["CARTOUCHE_REPOSITORY"]}"\n'
+                  f'    static let formerRepository = "{settings["CARTOUCHE_FORMER_REPOSITORY"]}"\n'
+                  "}\n")
+        sdk =subprocess.check_output(["xcrun", "--sdk", "iphoneos", "--show-sdk-path"], text=True).strip()
         with tempfile.TemporaryDirectory() as temporary:
             folder = Path(temporary)
             (folder / "Stubs.swift").write_text(stubs)

@@ -206,6 +206,38 @@ final class CartoucheSaveProfilesTests: XCTestCase {
                        "the saves alone: no working copy, no list of pipelines")
     }
 
+    /// The copy keeps each file's date to the nanosecond, as an APFS clone
+    /// does: the registry's, set again through Date, which keeps less of
+    /// it, made the copy look a millisecond older than the saves now and
+    /// then, and the test above failed (run 46630359661).
+    func testTheCopyKeepsEachDateToTheNanosecond() throws {
+        let documents = try documents()
+        let files = ["save.users", "save/progress.bin", "save_user2/progress.bin"]
+        // A date Date cannot hold to the nanosecond.
+        for (index, path) in files.enumerated() {
+            var times = [timespec](repeating: timespec(tv_sec: 1_764_583_200 + index, tv_nsec: 242_500_123), count: 2)
+            XCTAssertEqual(utimensat(AT_FDCWD, documents.appendingPathComponent(path).path, &times, 0), 0, path)
+        }
+        let into = folder.appendingPathComponent("copy", isDirectory: true)
+        let snapshot = try XCTUnwrap(CartoucheSaveSync.snapshot(ofSavesIn: documents, into: into))
+        XCTAssertEqual(snapshot.copyLook, snapshot.look)
+        for (index, path) in files.enumerated() {
+            let original = try modified(documents.appendingPathComponent(path))
+            XCTAssertEqual(original.tv_sec, 1_764_583_200 + index, path)
+            XCTAssertEqual(original.tv_nsec, 242_500_123, path)
+            let copied = try modified(into.appendingPathComponent(path))
+            XCTAssertEqual(copied.tv_sec, original.tv_sec, path)
+            XCTAssertEqual(copied.tv_nsec, original.tv_nsec, "\(path): the copy's date to the nanosecond")
+        }
+    }
+
+    /// FILE's date, as the disk keeps it.
+    private func modified(_ file: URL) throws -> timespec {
+        var info = stat()
+        XCTAssertEqual(stat(file.path, &info), 0, file.lastPathComponent)
+        return info.st_mtimespec
+    }
+
     // MARK: The pipelines
 
     func testThePipelinesAreNoSave() throws {

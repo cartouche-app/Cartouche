@@ -1,9 +1,11 @@
 """Cartouche's source (app/sidestore-source.json) as the Cartouche Installer
 reads it to find the IPA it installs: serde_json reads it into the structs
 Source, SourceApp and Release of installer/src-tauri/src/cartouche.rs, and
-latest_in takes the newest release of Cartouche there, whose signature by
-the project's key it checks with the key and the rule app/update-signing.env
-gives the build (update_signature.rs, docs/update-signing.md).
+latest_in takes the newest release of Cartouche there, among the project's
+releases under either address app/repository.env gives the build
+(repository.rs, docs/decisions/203.md), whose signature by the project's key
+it checks with the key and the rule app/update-signing.env gives the build
+(update_signature.rs, docs/update-signing.md).
 
 The Installer's workflow builds and tests the installer, on a Mac and on
 Windows, only for a pull request that changes installer/. A pull request
@@ -29,6 +31,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "app" / "scripts"))
 
+import repository  # noqa: E402
 import update_signing  # noqa: E402
 
 SOURCE = ROOT / "app" / "sidestore-source.json"
@@ -55,8 +58,9 @@ READS = {
 # The installer's functions that choose the release and check it, and its
 # test of the repository's source, which latest() and this file's tests do
 # as they do: READING is their digest, which a change to any of them changes.
-FUNCTIONS = ("version_key", "latest_in", "latest_signed_in", "reads_cartouches_own_source")
-READING = "66091edbc4167294"
+FUNCTIONS = ("version_key", "latest_in", "latest_signed_in", "reads_cartouches_own_source",
+             "takes_the_ipa_under_either_repository_from_the_projects")
+READING = "77c7bbebf1d7fcd3"
 
 
 class SourceError(ValueError):
@@ -223,15 +227,19 @@ def latest(text, rust, settings=None):
     except json.JSONDecodeError as error:
         raise SourceError(f"Cartouche's source does not read: {error}") from error
     source = read(document, "Source", "the source", reading(rust))
-    bundle_id, prefix = constant(rust, "BUNDLE_ID"), constant(rust, "DOWNLOAD_PREFIX")
+    bundle_id = constant(rust, "BUNDLE_ID")
     releases = [release for app in source["apps"] if app["bundleIdentifier"] == bundle_id
                 for release in app["versions"]]
     if not releases:
         raise SourceError("Cartouche's source lists no release")
     # max_by_key gives the last of equal versions, max the first.
     release = max(reversed(releases), key=lambda one: version_key(one["version"]))
-    if not release["downloadURL"].startswith(prefix):
+    # As repository::Repositories::release_download: under either repository,
+    # downloaded from the project's.
+    download = repository.release_download(release["downloadURL"], repository.read_settings())
+    if download is None:
         raise SourceError(f"Cartouche's source gives an IPA outside its GitHub releases: {release['downloadURL']}")
+    release = {**release, "downloadURL": download}
     # As update_signature::check_ipa: the signature of Cartouche-<version>.ipa,
     # at an address that ends with that name.
     settings = update_signing.read_settings() if settings is None else settings
@@ -267,6 +275,13 @@ class InstallerSourceTest(unittest.TestCase):
         theirs = raw_string(self.rust, "SOURCE")
         release = latest(theirs, self.rust)
         self.assertEqual((release["version"], release["size"]), ("0.10.0", 1))
+        # As their takes_the_ipa_under_either_repository_from_the_projects.
+        project = "https://github.com/cartouche-app/Cartouche/releases/download/v0.10.0/Cartouche-0.10.0.ipa"
+        self.assertEqual(release["downloadURL"], project)
+        moved = theirs.replace("https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.10.0/",
+                               "https://github.com/cartouche-app/Cartouche/releases/download/v0.10.0/")
+        self.assertNotEqual(moved, theirs)
+        self.assertEqual(latest(moved, self.rust)["downloadURL"], project)
         outside = theirs.replace("https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.10.0/",
                                  "https://example.com/")
         other = theirs.replace("io.github.clabeuhtegrite.cartouche", "com.example.other")
@@ -317,7 +332,7 @@ class InstallerSourceTest(unittest.TestCase):
 
         def source(version, signature):
             release = {"version": version, "size": 10, "sha256": case["sha256"], "signature": signature,
-                       "downloadURL": constant(self.rust, "DOWNLOAD_PREFIX") + "v0.19.0/Cartouche-0.19.0.ipa"}
+                       "downloadURL": "https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.19.0/Cartouche-0.19.0.ipa"}
             return json.dumps({"apps": [{"bundleIdentifier": constant(self.rust, "BUNDLE_ID"), "versions": [release]}]})
 
         def settings(rule):

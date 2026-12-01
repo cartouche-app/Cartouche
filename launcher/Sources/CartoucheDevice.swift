@@ -18,7 +18,7 @@ enum CartoucheDevice {
         #if CARTOUCHE_GALLERY
         // The gallery draws the screens as a device of catalog/devices.json
         // shows them: the iPhone, or the iPad a scenario names (-GalleryModel,
-        // launcher/Gallery/Sources/GalleryApp.swift).
+        // launcher/Gallery/Sources/GalleryScenario.swift).
         return UserDefaults.standard.string(forKey: "GalleryModel") ?? "iPhone19,4"
         #else
         if let simulated = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] {

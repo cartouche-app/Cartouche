@@ -1,10 +1,11 @@
 //! Cartouche's IPA, for an install over the copy on the iPhone: the newest
 //! release its source lists, the one Cartouche's built-in SideStore updates
-//! from (CARTOUCHE_SIDESTORE_SOURCE_URL in app/config.env), downloaded from
-//! the repository's releases on GitHub alone, its signature by the project's
-//! key checked first (update_signature.rs, docs/update-signing.md), and
-//! checked against the source's size and SHA-256, as the Cartouche Installer
-//! does (installer/src-tauri/src/cartouche.rs).
+//! from, read on main of the project's repository and downloaded from its
+//! releases on GitHub alone (repository.rs, app/repository.env,
+//! docs/decisions/203.md), its signature by the project's key checked first
+//! (update_signature.rs, docs/update-signing.md), and checked against the
+//! source's size and SHA-256, as the Cartouche Installer does
+//! (installer/src-tauri/src/cartouche.rs).
 
 use std::path::Path;
 
@@ -12,15 +13,9 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use tokio::io::AsyncWriteExt;
 
+use crate::repository;
 use crate::update_signature::{self, Outcome, Settings};
 use crate::{BUNDLE_ID, Environment, Failure, Kind, Result, Stage};
-
-/// The source Cartouche's built-in SideStore reads for its updates.
-pub const SOURCE_URL: &str =
-    "https://raw.githubusercontent.com/clabeuhtegrite/Cartouche/main/app/sidestore-source.json";
-
-/// Only GitHub serves Cartouche's IPA, from the repository's releases.
-pub const DOWNLOAD_PREFIX: &str = "https://github.com/clabeuhtegrite/Cartouche/releases/download/";
 
 /// A release of Cartouche, as its source lists it.
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -76,12 +71,16 @@ fn latest_signed_in(source: &str, settings: &Settings) -> Result<Release> {
         .flat_map(|app| app.versions)
         .max_by_key(|release| version_key(&release.version))
         .ok_or_else(|| download_failure("Cartouche's source lists no release"))?;
-    if !release.download_url.starts_with(DOWNLOAD_PREFIX) {
+    // Only GitHub serves Cartouche's IPA, from the project's releases, under
+    // the address the source gives or the one the repository moved from:
+    // downloaded from the project's own.
+    let Some(download_url) = repository::repositories().release_download(&release.download_url) else {
         return Err(download_failure(format!(
             "Cartouche's source gives an IPA outside its GitHub releases: {}",
             release.download_url
         )));
-    }
+    };
+    let release = Release { download_url, ..release };
     if let Outcome::Refused(refusal) = update_signature::check_ipa(
         &release.version,
         &release.download_url,
@@ -106,7 +105,7 @@ fn network(e: reqwest::Error) -> Failure {
 
 /// The newest Cartouche its source lists.
 pub async fn latest(env: &Environment) -> Result<Release> {
-    let response = env.http.get(SOURCE_URL).send().await.map_err(network)?;
+    let response = env.http.get(repository::repositories().source_url()).send().await.map_err(network)?;
     if !response.status().is_success() {
         return Err(download_failure(format!("Cartouche's source answered HTTP {}", response.status())));
     }
@@ -172,6 +171,13 @@ mod tests {
     use super::*;
     use crate::update_signature::Rule;
 
+    /// What the source gives a release's IPAs under: the address the
+    /// repository moved from, which copies given out before take alone
+    /// (docs/decisions/203.md).
+    const FORMER: &str = "https://github.com/clabeuhtegrite/Cartouche/releases/download/";
+    /// Where the signer downloads them from.
+    const PROJECT: &str = "https://github.com/cartouche-app/Cartouche/releases/download/";
+
     /// The newest release of SOURCE, whose entries carry no signature, as a
     /// build that accepts them reads it.
     fn unsigned(source: &str) -> Result<Release> {
@@ -187,7 +193,7 @@ mod tests {
             .collect();
         serde_json::json!({ "apps": [
             { "bundleIdentifier": "io.github.clabeuhtegrite.cartouche.other", "versions": [
-                { "version": "9.0.0", "downloadURL": format!("{DOWNLOAD_PREFIX}v9.0.0/Other.ipa"), "size": 1, "sha256": "00" }
+                { "version": "9.0.0", "downloadURL": format!("{FORMER}v9.0.0/Other.ipa"), "size": 1, "sha256": "00" }
             ] },
             { "bundleIdentifier": BUNDLE_ID, "versions": versions },
         ] })
@@ -196,11 +202,24 @@ mod tests {
 
     #[test]
     fn the_newest_of_cartouches_releases() {
-        let url = |v: &str| format!("{DOWNLOAD_PREFIX}v{v}/Cartouche-{v}.ipa");
+        let url = |v: &str| format!("{FORMER}v{v}/Cartouche-{v}.ipa");
         let listed = source(&[("0.9.0", &url("0.9.0")), ("0.16.2", &url("0.16.2")), ("0.16.10", &url("0.16.10"))]);
         let release = unsigned(&listed).expect("a release");
         assert_eq!(release.version, "0.16.10");
-        assert_eq!(release.download_url, url("0.16.10"));
+        assert_eq!(release.download_url, format!("{PROJECT}v0.16.10/Cartouche-0.16.10.ipa"));
+    }
+
+    #[test]
+    fn from_the_projects_releases_under_either_address() {
+        for given in [FORMER, PROJECT] {
+            let listed = source(&[("0.19.0", &format!("{given}v0.19.0/Cartouche-0.19.0.ipa"))]);
+            let release = unsigned(&listed).expect("a release");
+            assert_eq!(release.download_url, format!("{PROJECT}v0.19.0/Cartouche-0.19.0.ipa"), "{given}");
+        }
+        assert_eq!(
+            repository::repositories().source_url(),
+            "https://raw.githubusercontent.com/cartouche-app/Cartouche/main/app/sidestore-source.json"
+        );
     }
 
     #[test]
@@ -226,7 +245,7 @@ mod tests {
         let source = |version: &str, signature: Option<&str>| {
             serde_json::json!({ "apps": [{
             "bundleIdentifier": BUNDLE_ID,
-            "versions": [{ "version": version, "downloadURL": format!("{DOWNLOAD_PREFIX}v0.19.0/Cartouche-0.19.0.ipa"),
+            "versions": [{ "version": version, "downloadURL": format!("{FORMER}v0.19.0/Cartouche-0.19.0.ipa"),
                            "size": 10, "sha256": case["sha256"], "signature": signature }],
         }] })
             .to_string()

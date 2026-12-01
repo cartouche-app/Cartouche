@@ -91,12 +91,15 @@ jobs:
           SHARED="$(find builder/mac/Sources/CartoucheConsole/Shared -name '*.swift' -exec basename {} \; | sort | sed 's|^|launcher/Sources/|')"
           # With the signatures of the releases (docs/update-signing.md): the
           # key the app is built with, the check its updater makes through
-          # CartoucheCore, and cartouche-signer's, the Installer's file.
+          # CartoucheCore, and cartouche-signer's, the Installer's file; and
+          # the repository cartouche-signer reads Cartouche's source and IPA
+          # in, the Installer's file too (docs/decisions/203.md).
           # shellcheck disable=SC2206
           FILES=(builder launcher/Package.swift $SHARED launcher/Sources/Cartouche.xcstrings
             app/SMBClient telemetry/test/builder-reports.json installer/src-tauri/fakes
             launcher/Sources/CartoucheReleaseSignature.swift app/update-signing.env app/update-signing-vectors.json
-            installer/src-tauri/src/update_signature.rs .github/workflows/builder.yml)
+            installer/src-tauri/src/update_signature.rs app/repository.env installer/src-tauri/src/repository.rs
+            .github/workflows/builder.yml)
           if git diff --quiet HEAD^1 HEAD -- "${FILES[@]}"; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "This pull request changes none of the files the Mac app is built from: nothing to build." >> "$GITHUB_STEP_SUMMARY"

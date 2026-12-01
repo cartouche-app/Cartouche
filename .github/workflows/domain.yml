@@ -6,7 +6,8 @@ name: Domain
 # change nothing. It changes only the records it made itself, in one batch,
 # and leaves the zone's others as they are. It takes the secret
 # CLOUDFLARE_DOMAIN_TOKEN of the environment cloudflare, an account token
-# limited to the zone, and does nothing while it is not set. Then it asks
+# limited to the zone's records, which no other workflow takes
+# (domain/README.md#the-tokens), and does nothing while it is not set. Then it asks
 # public resolvers whether they answer the file's records, as GitHub Pages
 # reads them for the site's certificate. The CI tests the file and the script
 # on every pull request (ci.yml, Domain), and the Full test pass with it.

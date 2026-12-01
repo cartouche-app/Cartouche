@@ -1,11 +1,14 @@
 """What a copy of Cartouche Builder already installed looks for to update
 itself, and what the Builder workflow publishes: they must stay one.
 
-A copy finds only what it was built to find (mac/Sources/BuilderKit/
-Updater.swift): the releases builder-v<version> of the repository, or of the
-one GitHub answers for once it moved, neither drafts nor pre-releases, each
-with its disk image Cartouche-Builder-<version>.dmg and that image's SHA-256
-beside it, and in the image an app whose bundle identifier is its own. A
+A copy finds only what it was built to find, the names of
+installed-copies.json: the releases builder-v<version> of the repository, or
+of the one GitHub answers for once it moved, neither drafts nor
+pre-releases, each with its disk image Cartouche-Builder-<version>.dmg and
+that image's SHA-256 beside it, and in the image an app whose bundle
+identifier is its own. The app's updater looks for them as it runs, in
+mac/Tests/BuilderKitTests/UpdaterTests.swift; here, what builds and
+publishes the app gives them. A
 release named otherwise is never found, and each player has to download the
 app again by hand, as with 0.5.0 and older, which took their disk images
 from github.com/clabeuhtegrite/Cartouche alone and find none since the
@@ -21,6 +24,7 @@ Cartouche on the iPhone sends a Mac whose app is 0.5.0 or older the link to
 the disk image of a version that finds its updates, 0.6.0's (decision 118):
 that release stays published for as long as such Macs run."""
 
+import json
 import re
 import unittest
 from pathlib import Path
@@ -29,12 +33,7 @@ BUILDER = Path(__file__).resolve().parents[1]
 ROOT = BUILDER.parent
 
 # What every copy of the app since 0.6.0 looks for.
-INSTALLED = {
-    "repository": "cartouche-app/Cartouche",
-    "tag": "builder-v",
-    "image": "Cartouche-Builder-{version}.dmg",
-    "identifier": "io.github.clabeuhtegrite.cartouche-builder",
-}
+INSTALLED = json.loads((BUILDER / "installed-copies.json").read_text(encoding="utf-8"))
 
 WHY = ("the copies of Cartouche Builder already installed look for these names to update themselves: "
        "a release named otherwise is never found, and each player has to download the app again by hand "
@@ -47,7 +46,6 @@ def text(path: str) -> str:
 
 class Updates(unittest.TestCase):
     def setUp(self):
-        self.updater = text("builder/mac/Sources/BuilderKit/Updater.swift")
         self.bundle = text("builder/mac/bundle.sh")
         self.image = text("builder/mac/make_dmg.sh")
         self.workflow = text(".github/workflows/builder.yml")
@@ -56,17 +54,6 @@ class Updates(unittest.TestCase):
         match = re.search(pattern, source, re.M)
         self.assertIsNotNone(match, f"{what} is no longer where this test reads it: {pattern}")
         return match.group(1)
-
-    def test_the_app_looks_for_what_the_installed_copies_look_for(self):
-        swift = self.updater
-        self.assertEqual(self.found(r'static let repository = "([^"]+)"', swift, "the repository"), INSTALLED["repository"], WHY)
-        self.assertEqual(self.found(r'static let tagPrefix = "([^"]+)"', swift, "the tag"), INSTALLED["tag"], WHY)
-        image = self.found(r'func imageName\(_ version: String\) -> String \{\s*"([^"]+)"', swift, "the disk image's name")
-        self.assertEqual(image, INSTALLED["image"].replace("{version}", r"\(version)"), WHY)
-        self.assertIn('asset(imageName(version) + ".sha256")', swift, WHY)
-        self.assertEqual(self.found(r'static let identifier = "([^"]+)"', swift, "the bundle identifier"), INSTALLED["identifier"], WHY)
-        # Neither drafts nor pre-releases.
-        self.assertIn("release.draft != true && release.prerelease != true && release.tag_name.hasPrefix(tagPrefix)", swift)
 
     def test_the_app_is_built_with_the_identifier_they_check_and_its_version(self):
         identifier = self.found(r"<key>CFBundleIdentifier</key>\s*<string>([^<]+)</string>", self.bundle, "bundle.sh's identifier")
@@ -79,7 +66,7 @@ class Updates(unittest.TestCase):
         self.assertIn('version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Contents/Info.plist")', self.image)
         name = self.found(r'^name="([^"]+)"$', self.image, "make_dmg.sh's name")
         self.assertEqual(name, INSTALLED["image"].replace("{version}", "$version"), WHY)
-        self.assertIn('shasum -a 256 "$name" >"$name.sha256"', self.image, WHY)
+        self.assertIn(f'shasum -a 256 "$name" >"$name{INSTALLED["checksum"]}"', self.image, WHY)
 
     def test_the_workflow_publishes_a_release_they_take(self):
         start = self.workflow.index("- name: Publish the release")
@@ -89,10 +76,10 @@ class Updates(unittest.TestCase):
         self.assertEqual(tag, INSTALLED["tag"], WHY)
         image = INSTALLED["image"].replace("{version}", "$VERSION")
         self.assertIn(f'test -f "build/dmg/{image}"', step, WHY)
-        self.assertIn(f'test -f "build/dmg/{image}.sha256"', step, WHY)
+        self.assertIn(f'test -f "build/dmg/{image}{INSTALLED["checksum"]}"', step, WHY)
         # Its signature by the project's key, which copies check before they
         # download the image (docs/update-signing.md).
-        self.assertIn(f'test -s "build/dmg/{image}.sig"', step, WHY)
+        self.assertIn(f'test -s "build/dmg/{image}{INSTALLED["signature"]}"', step, WHY)
         self.assertIn('gh release create "$TAG" build/dmg/*', step)
         # Published to the repository the workflow runs in, which the copies
         # read, or which GitHub answers for once it moved.
@@ -100,9 +87,6 @@ class Updates(unittest.TestCase):
         self.assertIn('--repo "$REPOSITORY"', step)
         for flag in ("--prerelease", "--draft"):
             self.assertNotIn(flag, step, WHY)
-
-    def test_the_app_looks_for_the_signature_the_workflow_publishes(self):
-        self.assertIn('signature: asset(imageName(version) + ".sig")?.url', self.updater)
 
     def test_the_iphone_sends_a_mac_too_old_a_disk_image_that_updates_itself(self):
         # The link Cartouche shares for a Mac whose app no longer finds its
