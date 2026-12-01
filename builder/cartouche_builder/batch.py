@@ -41,7 +41,7 @@ from pathlib import Path
 from . import build as builds
 from . import config as configs
 from . import ipa as ipas
-from . import causes, disks, failure, fallback, library, macapps, notify, pipelines, report, schedule, shares, build_for, toolchain
+from . import causes, checks, disks, failure, fallback, library, macapps, notify, pipelines, report, schedule, shares, build_for, toolchain
 from . import shelf as shelves
 from . import storage
 from . import queue as queues
@@ -234,7 +234,7 @@ def survey(ctx: Context, update: bool = True, force: set[str] | None = None, log
     identity = toolchain.identity(toolchain.environment(ctx.paths)) if sys.platform == "darwin" else ""
     games = [g for g in found.games if g.title_id in only] if only else found.games
     result = plan(games, ctx.engine, head, profiles, ctx.store, ctx.config, ctx.config.path("games"), identity, force, mac=macapps.place(ctx.config),
-                  held=fallback.splits(ctx.paths), source=ctx.source_key)
+                  held=fallback.splits(ctx.paths), source=ctx.source_key, damaged=checks.damaged(ctx.paths, games))
     result.issues = found.issues
     return result
 

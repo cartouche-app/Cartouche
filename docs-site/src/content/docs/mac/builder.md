@@ -70,7 +70,7 @@ Each game keeps a build folder that makes its next build fast. The Builder keeps
 
 ## When a build does not go through
 
-The error under a game in **Builds** says what to do when you can act on it: a full disk, damaged game files to copy again from your console, or an Xcode to update. When nxnative's newest change breaks a game's build, the Builder builds it from an earlier change that worked, by itself.
+The error under a game in **Builds** says what to do when you can act on it: a full disk, damaged game files to copy again from your console, or an Xcode to update. A Switch 2 game's NUP is read whole in the background before it is built: one found damaged says **Damaged file** in the library, and the game is not built until you copy it again or make its NUP again. When nxnative's newest change breaks a game's build, the Builder builds it from an earlier change that worked, by itself.
 
 ## What it never does
 

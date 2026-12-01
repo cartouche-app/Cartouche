@@ -3,7 +3,8 @@ name: Telemetry export
 # Exports the telemetry database for one of the project's sessions, which
 # cannot reach Cloudflare (telemetry/README.md#export): the job reads it in
 # the account of the zone cartouche.cloud (decision 158) with the secret
-# CLOUDFLARE_DOMAIN_TOKEN of the environment cloudflare, encrypts it for the
+# CLOUDFLARE_D1_READ_TOKEN of the environment cloudflare, a token that may
+# only read D1 and the zone (domain/README.md#the-tokens), encrypts it for the
 # public key the run is given (telemetry/export.py), and keeps it as the
 # run's artifact telemetry-export for one day, where the session that holds
 # the private key downloads it, and alone can open it. Nothing is written to
@@ -42,8 +43,8 @@ jobs:
           persist-credentials: false
       - name: Export
         env:
-          # The Domain workflow's token: the database is in the zone's account (decision 158).
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DOMAIN_TOKEN }}
+          # The token that reads the database, in the zone's account (decision 158, decision 206).
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_READ_TOKEN }}
           KEY: ${{ inputs.key }}
           DAYS: ${{ inputs.days }}
         run: |

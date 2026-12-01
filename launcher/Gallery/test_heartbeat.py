@@ -67,7 +67,22 @@ MEMORY_PRESSURE = ('echo "The system has 7516192768 (1835008 pages with a page s
                    'echo "Pages free: 12345"\n'
                    '[ -n "$FAKE_MEMORY" ] && echo "System-wide memory free percentage: $FAKE_MEMORY"\n'
                    'exit 0\n')
-LEFT = r"^memory free 23%, disk free \d+\.\d GB$"
+LEFT = r"^memory free 41%, disk free \d+\.\d GB$"
+# top as macOS prints it with -l 1 -o mem -n 3 -stats command,mem: the
+# processes that hold the most memory, under the Mac's own lines.
+TOP_PRINTS = ("Processes: 512 total, 3 running, 509 sleeping, 2716 threads \n"
+              "2026/12/01 08:34:57\n"
+              "Load Avg: 5.01, 4.10, 3.00 \n"
+              "PhysMem: 6900M used (1200M wired, 3000M compressor), 100M unused.\n"
+              "\n"
+              "COMMAND          MEM   \n"
+              "launchd_sim      2155M+\n"
+              "Simulator        912M  \n"
+              "Google Chrome He 640M- \n")
+TOP = f"printf '%s' '{TOP_PRINTS}'\n"
+HELD = "launchd_sim 2155M, Simulator 912M, Google Chrome He 640M"
+# Under 30 % of the memory free, what holds the most of it.
+LOW_LEFT = rf"^memory free 9%, disk free \d+\.\d GB, the most held by {re.escape(HELD)}$"
 # xcresulttool's summaries of a run whose tests ran, and of one where none did.
 TESTS_RAN = '{"passedTests": 2, "failedTests": 1, "skippedTests": 0, "totalTestCount": 3}'
 NO_TEST_RAN = '{"passedTests": 0, "failedTests": 0, "skippedTests": 4, "totalTestCount": 4}'
@@ -108,9 +123,9 @@ class Heartbeat(unittest.TestCase):
     def setUp(self):
         self.work = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.work, True)
-        self.path = f"{tools(self.work / 'bin', memory_pressure=MEMORY_PRESSURE)}:{os.environ['PATH']}"
+        self.path = f"{tools(self.work / 'bin', memory_pressure=MEMORY_PRESSURE, top=TOP)}:{os.environ['PATH']}"
 
-    def run_heartbeat(self, *command, seconds=PERIOD, memory="23%"):
+    def run_heartbeat(self, *command, seconds=PERIOD, memory="41%"):
         return subprocess.run([sys.executable, str(HERE / "heartbeat.py"), "building", *command],
                               capture_output=True, text=True, timeout=60,
                               env=dict(os.environ, HEARTBEAT_SECONDS=str(seconds), PATH=self.path,
@@ -131,6 +146,24 @@ class Heartbeat(unittest.TestCase):
         self.assertTrue(lefts(done.stdout, "building"), done.stdout)
         for left in lefts(done.stdout, "building"):
             self.assertRegex(left, DISK_ALONE)
+        # Under 30 % free, what holds the most of it; not at 41 %, above.
+        done = self.run_heartbeat("sh", "-c", "sleep 0.5", memory="9%")
+        self.assertTrue(lefts(done.stdout, "building"), done.stdout)
+        for left in lefts(done.stdout, "building"):
+            self.assertRegex(left, LOW_LEFT)
+
+    def test_names_what_holds_the_most_memory_as_top_says_it(self):
+        with mock.patch.object(heartbeat.subprocess, "run", return_value=mock.Mock(stdout=TOP_PRINTS)) as run:
+            self.assertEqual(heartbeat.most(), HELD)
+        self.assertEqual(run.call_args.args[0], ["top", "-l", "1", "-o", "mem", "-n", "3", "-stats", "command,mem"])
+        # Three at most, and nothing where top lists none or cannot be run.
+        more = TOP_PRINTS + "WindowServer     300M\n"
+        with mock.patch.object(heartbeat.subprocess, "run", return_value=mock.Mock(stdout=more)):
+            self.assertEqual(heartbeat.most(), HELD)
+        with mock.patch.object(heartbeat.subprocess, "run", return_value=mock.Mock(stdout="Processes: 512 total\n")):
+            self.assertEqual(heartbeat.most(), "")
+        with mock.patch.object(heartbeat.subprocess, "run", side_effect=subprocess.TimeoutExpired("top", 30)):
+            self.assertEqual(heartbeat.most(), "")
 
     def test_says_what_the_mac_has_left_of_what_it_can_tell(self):
         printed = "Pages free: 12345\nSystem-wide memory free percentage: 23%\n"
@@ -192,16 +225,20 @@ class ScriptsCase(unittest.TestCase):
                         'printf "%b" "${FAKE_SAYS:-}"\n'
                         'exit "${FAKE_STATUS:-0}"\n'),
             # xcrun keeps what it was asked, one line each, and gives the
-            # summary of a results bundle FAKE_SUMMARY has.
+            # summary of a results bundle FAKE_SUMMARY has, and the app's
+            # container FAKE_DATA names, once installed.
             xcrun=(f'echo "$@" >> "{self.work}/xcrun-calls"\n'
-                   'case "$*" in *"test-results summary"*) printf "%s" "${FAKE_SUMMARY:-}" ;; esac\n'
+                   'case "$*" in\n'
+                   '  *"test-results summary"*) printf "%s" "${FAKE_SUMMARY:-}" ;;\n'
+                   '  *"get_app_container"*) [ -n "${FAKE_DATA:-}" ] && echo "$FAKE_DATA" ;;\n'
+                   'esac\n'
                    'exit 0\n'),
             xcodegen="exit 0\n",
             # The processor of an Apple silicon Mac.
             uname='[ "$1" = -m ] && echo arm64 || echo Darwin\n',
-            memory_pressure=MEMORY_PRESSURE)
+            memory_pressure=MEMORY_PRESSURE, top=TOP)
         self.env = dict(os.environ, PATH=f"{found}:{os.environ['PATH']}", HEARTBEAT_SECONDS=str(PERIOD),
-                        FAKE_SECONDS=str(PERIOD * 6), FAKE_MEMORY="23%",
+                        FAKE_SECONDS=str(PERIOD * 6), FAKE_MEMORY="41%",
                         GITHUB_STEP_SUMMARY=str(self.work / "summary.md"))
 
     def run_step(self, before, script, after="", **env):
@@ -247,7 +284,7 @@ class Scripts(ScriptsCase):
     def test_the_harness_says_its_build_and_tests_go_on(self):
         tests = step(ROOT / "launcher/Harness/harness.sh",
                      'echo "== building the harness and running its tests"', 'STATUS="${STATUSES[0]}"')
-        before = f'OUT="{self.work}" HERE="{self.work}" BUILD="{self.work}" UDID=UDID VERSION=1.0\nONLY=()'
+        before = f'OUT="{self.work}" HERE="{self.work}" BUILD="{self.work}" UDID=UDID HARNESS_APP=app VERSION=1.0\nONLY=()'
         after = f'echo "status $STATUS"\nsleep {PERIOD * 4}\necho "== after"'
         done = self.run_step(before, tests, after, FAKE_STATUS="65",
                              FAKE_SAYS="Compiling Console.swift\\n** TEST FAILED **\\nTesting done\\n")
@@ -275,10 +312,38 @@ class Scripts(ScriptsCase):
         for left in lefts(done.stdout, what):
             self.assertRegex(left, DISK_ALONE)
 
+        # Under 30 % free, what holds the most of it, as heartbeat.py
+        # says it: the iPad's step was cancelled once it fell to 9 % (run
+        # 46603328306).
+        done = self.run_step(before, tests, after, FAKE_MEMORY="9%")
+        self.assertTrue(lefts(done.stdout, what), done.stdout)
+        for left in lefts(done.stdout, what):
+            self.assertRegex(left, LOW_LEFT)
+
+        # And the test that runs, as HarnessCase writes it in the app's
+        # container (Sources/HarnessRunning.swift): GitHub's log keeps the
+        # line when it cancels the job, and Xcode's names no test.
+        data = self.work / "container"
+        (data / "Library/Logs").mkdir(parents=True)
+        (data / "Library/Logs/running.txt").write_text("-[TVTests testQuitClosesTheGamesSceneOnTheTV]")
+        (self.work / "xcrun-calls").unlink(missing_ok=True)
+        done = self.run_step(before, tests, after, FAKE_MEMORY="9%", FAKE_DATA=str(data))
+        self.assertGreaterEqual(len(lefts(done.stdout, what)), 3, done.stdout)
+        for left in lefts(done.stdout, what):
+            self.assertRegex(left, LOW_LEFT[:-1] + re.escape("; during -[TVTests testQuitClosesTheGamesSceneOnTheTV]") + "$")
+        # xcrun asked for the container once, not for each line.
+        self.assertEqual((self.work / "xcrun-calls").read_text().splitlines(),
+                         ["simctl get_app_container UDID app data"])
+        # Nothing of a test before the app has one.
+        (data / "Library/Logs/running.txt").unlink()
+        done = self.run_step(before, tests, after, FAKE_DATA=str(data))
+        for left in lefts(done.stdout, what):
+            self.assertRegex(left, LEFT)
+
     def test_the_harness_shuts_its_simulator_down_for_the_ipads_step(self):
         end = step(ROOT / "launcher/Harness/harness.sh",
                    "# What the app wrote to its standard error", 'exit "$STATUS"')
-        done = self.run_step(f'OUT="{self.work}" ROOT="{ROOT}" UDID=UDID DEVICE=iPhone STATUS=0', end,
+        done = self.run_step(f'OUT="{self.work}" ROOT="{ROOT}" UDID=UDID HARNESS_APP=app DEVICE=iPhone STATUS=0', end,
                              FAKE_SUMMARY=TESTS_RAN)
         self.assertEqual(done.returncode, 0, done.stderr + done.stdout)
         calls = (self.work / "xcrun-calls").read_text().splitlines()
@@ -291,7 +356,7 @@ class Scripts(ScriptsCase):
         # The iPad's tests skip themselves anywhere but on an iPad.
         end = step(ROOT / "launcher/Harness/harness.sh",
                    "# What the app wrote to its standard error", 'exit "$STATUS"')
-        before = f'OUT="{self.work}" ROOT="{ROOT}" UDID=UDID DEVICE=iPad STATUS=0'
+        before = f'OUT="{self.work}" ROOT="{ROOT}" UDID=UDID HARNESS_APP=app DEVICE=iPad STATUS=0'
         done = self.run_step(before, end, FAKE_SUMMARY=NO_TEST_RAN)
         self.assertEqual(done.returncode, 1, done.stdout)
         self.assertIn("::error::The harness's tests on the iPad ran no test (4 skipped)", done.stdout)

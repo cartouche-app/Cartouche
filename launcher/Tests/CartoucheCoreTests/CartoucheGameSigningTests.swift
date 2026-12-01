@@ -295,6 +295,64 @@ final class CartoucheGameSigningTests: XCTestCase {
         }
     }
 
+    // MARK: What LiveContainer, LiveProcess and zsign say
+
+    /// launcher/Tests/livecontainer-words.json: what they say, each format
+    /// with a message of theirs, which app/tests/test_game_signing.py finds
+    /// in LiveContainer's sources, and what the launcher makes of it.
+    private struct Words: Decodable {
+        struct Said: Decodable {
+            let format: String
+            let message: String
+            let reason: String?
+            let files: Int?
+            let kind: String?
+            let code: Int?
+        }
+
+        struct Key: Decodable {
+            let key: String
+            let reason: String
+        }
+
+        let signing: [Said]
+        let ending: [Said]
+        let keys: [Key]
+    }
+
+    private func livecontainerWords() throws -> Words {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../livecontainer-words.json").standardizedFileURL
+        return try JSONDecoder().decode(Words.self, from: Data(contentsOf: url))
+    }
+
+    func testWhatLiveContainerAndZsignSayAsTheyFailToSignGivesItsReason() throws {
+        let words = try livecontainerWords()
+        XCTAssertFalse(words.signing.isEmpty)
+        for said in words.signing {
+            let failure = CartoucheGameSigning.failure(said.message)
+            XCTAssertEqual(failure.reason.rawValue, said.reason, said.format)
+            XCTAssertEqual(failure.files, said.files, said.format)
+        }
+        // Every key of LiveContainer's the launcher reads, which
+        // test_game_signing.py finds in LiveContainer's strings, with the
+        // kind the measurements gave it.
+        XCTAssertEqual(CartoucheGameSigning.keys.map { $0.key }.sorted(), words.keys.map { $0.key }.sorted())
+        for key in words.keys {
+            XCTAssertEqual(CartoucheGameSigning.failure(key.key).reason.rawValue, key.reason, key.key)
+        }
+    }
+
+    func testWhatLiveProcessSaysAsItEndsAGameGivesItsKind() throws {
+        let words = try livecontainerWords()
+        XCTAssertFalse(words.ending.isEmpty)
+        for said in words.ending {
+            let ended = CartoucheGameSigning.startFailure(said.message)
+            XCTAssertEqual(ended.kind.rawValue, said.kind, said.format)
+            XCTAssertEqual(ended.code, said.code, said.format)
+        }
+    }
+
     // MARK: Why the game's process ended on an error
 
     func testLiveProcesssWordsGiveWhyTheGameDidNotStart() {

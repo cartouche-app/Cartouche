@@ -85,6 +85,46 @@ final class UpdaterTests: XCTestCase {
         XCTAssertThrowsError(try BuilderReleases.newest(in: Data("{\"message\": \"API rate limit exceeded\"}".utf8)))
     }
 
+    /// builder/installed-copies.json: what every copy since 0.6.0 looks for
+    /// to update itself, which builder/tests/test_updates.py holds the
+    /// Builder workflow, bundle.sh and make_dmg.sh to.
+    private struct InstalledCopies: Decodable {
+        let repository: String
+        let tag: String
+        let image: String
+        let checksum: String
+        let signature: String
+        let identifier: String
+    }
+
+    func testTheAppLooksForWhatTheInstalledCopiesLookFor() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../../installed-copies.json").standardizedFileURL
+        let copies = try JSONDecoder().decode(InstalledCopies.self, from: Data(contentsOf: url))
+        XCTAssertEqual(BuilderReleases.repository, copies.repository)
+        XCTAssertEqual(Updater.identifier, copies.identifier)
+        // A release under their names, beside a draft and a pre-release of
+        // newer versions, which they never take.
+        let host = "https://github.com/\(copies.repository)/releases/download"
+        let page = "https://github.com/\(copies.repository)"
+        func names(_ version: String) -> [String] {
+            let image = copies.image.replacingOccurrences(of: "{version}", with: version)
+            return [image, image + copies.checksum, image + copies.signature]
+        }
+        let releases = [
+            release(copies.tag + "0.9.2", draft: true, files: names("0.9.2"), host: host, page: page),
+            release(copies.tag + "0.9.1", prerelease: true, files: names("0.9.1"), host: host, page: page),
+            release(copies.tag + "0.9.0", files: names("0.9.0"), host: host, page: page),
+        ]
+        let newest = try XCTUnwrap(try BuilderReleases.newest(in: JSONSerialization.data(withJSONObject: releases)))
+        XCTAssertEqual(newest.version, "0.9.0")
+        XCTAssertEqual(newest.tag, copies.tag + "0.9.0")
+        let found = names("0.9.0").map { "\(host)/\(copies.tag)0.9.0/\($0)" }
+        XCTAssertEqual(newest.image.absoluteString, found[0])
+        XCTAssertEqual(newest.checksum.absoluteString, found[1])
+        XCTAssertEqual(newest.signature?.absoluteString, found[2])
+    }
+
     func testAMovedRepositorysReleasesComeFromWhereGitHubAnswered() throws {
         // GitHub redirects the API of a repository that moved to an
         // organization, and its answer gives the new place's addresses.

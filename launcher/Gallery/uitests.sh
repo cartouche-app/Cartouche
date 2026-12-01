@@ -199,7 +199,7 @@ if [ -n "$LOCAL" ]; then
   # a player keeps one too, named as the test has it (GalleryWords.switchExport
   # in UITests/SavesUITests.swift), of the first of the player's games (Games.owned):
   # JKSV's fiche, a file and a folder with a file, as the gallery writes it
-  # in its own folder (GallerySaves.writeSwitchExport in Sources/GalleryApp.swift),
+  # in its own folder (GallerySaves.writeSwitchExport in Sources/GallerySaves.swift),
   # which a Files picker that takes folders as well did not open on a tap.
   if python3 -I - "$LOCAL/Player - 2026-11-13_15-20-00.zip" 0400C3F00006E000 <<'PY'
 import os, struct, sys, zipfile

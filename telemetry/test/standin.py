@@ -141,7 +141,7 @@ class Cloudflare:
         if (method, path) == ("GET", "/client/v4/zones"):
             if authorization not in (f"Bearer {TOKEN}", f"Bearer {FORMER_TOKEN}"):
                 return 403, {"success": False, "errors": [{"code": 10000, "message": "Authentication error"}]}
-            # The zone is in the account the domain's token reaches.
+            # The zone is in the account TOKEN reaches.
             seen = authorization == f"Bearer {TOKEN}" and query.get("name", [""])[0] == ZONE
             zones = [{"id": ZONE_ID, "name": ZONE, "account": {"id": ACCOUNT}}] if seen else []
             return 200, {"success": True, "result": zones}

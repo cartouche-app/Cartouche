@@ -132,6 +132,10 @@ enum Gallery {
         // as tall as the page; and its sheet once built, held there, down to
         // its build.
         case activitySplit = "activity-split", gameSplit = "game-split"
+        // A game whose NUP, read whole before its build, was found damaged
+        // (decision 202): its tile in the library, and its sheet, which
+        // says first what to do, in a window as tall as the sheet.
+        case gameDamaged = "game-damaged"
 
         /// Whether the page is the console's, which is always dark.
         var isConsole: Bool {
@@ -149,7 +153,7 @@ enum Gallery {
         /// as the page, which AppKit would fit to the screen.
         var isTall: Bool {
             isWholeSheet || [.storageMac, .storageNAS, .iphoneGames, .iphoneCable, .iphoneSending, .consoleSystem, .consoleStorage, .consoleMeasures, .consoleReport,
-                             .activitySplit, .gameSplit].contains(self)
+                             .activitySplit, .gameSplit, .gameDamaged].contains(self)
         }
 
         /// The page of the sheet's saves it opens over the sheet.
@@ -206,6 +210,8 @@ enum Gallery {
             // The sheet down to its build: why it is up to date, and the
             // commit it was built from.
             case .gameSplit: return CGSize(width: 1024, height: 1150)
+            // The sheet down to why: its NUP's check first.
+            case .gameDamaged: return CGSize(width: 1024, height: 1000)
             // The window at its smallest, with a game's sheet whose
             // nxnative commits are a paragraph each, as nxnative writes them.
             case .gameNarrow: return CGSize(width: Columns.window.width, height: 680)
@@ -584,6 +590,12 @@ enum Gallery {
             if split || page == .gameSplit {
                 library.games.append(Gallery.splitGame)
             }
+            // First in the library, its tile beside its sheet.
+            if page == .gameDamaged, let index = library.games.firstIndex(where: { $0.titleID == Gallery.damagedTitleID }) {
+                var damaged = library.games.remove(at: index)
+                Gallery.damage(&damaged)
+                library.games.insert(damaged, at: 0)
+            }
             if split, let index = library.games.firstIndex(where: { $0.titleID == "01004D300C5AE000" }) {
                 library.games[index].state = .building
             }
@@ -617,7 +629,7 @@ enum Gallery {
             case .iphoneTailscale, .iphoneGames, .iphoneCable, .iphoneSending, .iphoneRenewal, .iphoneRenewalSignIn, .iphoneRenewalInstall,
                  .iphoneRenewalTeam:
                 model.section = .iphone
-            case .libraryRoom, .game, .gameNarrow, .gameNewer, .gameQueue, .gameXcode, .gameUnbuilt, .gameAfterConsole, .gameSplit:
+            case .libraryRoom, .game, .gameNarrow, .gameNewer, .gameQueue, .gameXcode, .gameUnbuilt, .gameAfterConsole, .gameSplit, .gameDamaged:
                 model.section = .library
             case .setup, .setupXcode: model.section = .setup
             default: break
@@ -626,6 +638,7 @@ enum Gallery {
             if page == .gameXcode { model.selection = "01004D300C5AE000" }
             if page == .gameUnbuilt { model.selection = Gallery.unbuilt.titleID }
             if page == .gameSplit { model.selection = Gallery.splitTitleID }
+            if page == .gameDamaged { model.selection = Gallery.damagedTitleID }
             // A game up to date, while a batch runs: added to its queue.
             if page == .gameQueue { model.selection = "01006F8002326000" }
             if page == .setup || page == .assistantTools || page == .assistantToolsSource {
@@ -863,6 +876,25 @@ enum Gallery {
                               "size": 18_600_000_000] as [String: Any]] as [String: Any],
         ]
         return decoded(Game.self, game)
+    }
+
+    /// Super Smash Bros. Ultimate, its NUP copied again since its build and
+    /// read whole before the next (decision 202): 3 of its 214 files are
+    /// not the ones it says it holds, as the engine says it (checks.py,
+    /// texts.py), and it is not built until the file changes. Its numbers
+    /// are made up.
+    static let damagedTitleID = "01006A800016E000"
+
+    static func damage(_ game: inout Game) {
+        game.state = .damaged
+        game.due = false
+        game.reasons = ["damaged"]
+        game.detail = tr("Damaged file: copy the game again or make its NUP again. 3 of the 214 files in its NUP are not the ones it says it holds, and nxnative would stop on them. It is checked again once the file changes, then built",
+                         "Fichier abîmé : recopiez le jeu ou refaites son NUP. 3 des 214 fichiers de son NUP ne sont pas ceux qu'il annonce, et nxnative s'arrêterait dessus. Il sera vérifié de nouveau quand le fichier changera, puis construit",
+                         "Archivo dañado: copia de nuevo el juego o vuelve a hacer su NUP. 3 de los 214 archivos de su NUP no son los que dice contener, y nxnative se detendría en ellos. Se vuelve a comprobar cuando el archivo cambie, y luego se compila",
+                         "Beschädigte Datei: Kopiere das Spiel erneut oder erstelle seine NUP neu. 3 der 214 Dateien in seiner NUP sind nicht die, die sie angibt, und nxnative würde daran abbrechen. Sie wird erneut geprüft, sobald sich die Datei ändert, und dann erstellt")
+        game.check = NupCheck(state: .damaged, files: 214, damaged: 3, at: ISO8601DateFormatter().string(from: Date().addingTimeInterval(-2 * 3_600)),
+                              commit: String(head.prefix(12)), log: "/tmp/smash-check.log", key: "5f0e3b2a91c4d7e8")
     }
 
     /// The batch that built it, as the engine says it (status.py, texts.py):

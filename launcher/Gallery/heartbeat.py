@@ -20,6 +20,16 @@ until it ends, then exits as COMMAND did:
 
     python3 launcher/Gallery/heartbeat.py WHAT COMMAND [ARGUMENT...]
 
+Under 30 % of the memory free, the line names the three processes that
+hold the most of it, as top says them: "(memory free 9%, disk free 44.6 GB,
+the most held by launchd_sim 2155M, Simulator 912M, xcodebuild 640M)". The
+iPad's step of the harness and the screenshots' were cancelled on GitHub's
+Macs once the memory free fell from about 55 % to 9 to 13 % within a few
+minutes, and a line came 180 to 290 s late (runs 46565777833, 46565852853
+and 46603328306, 1 December); the harness's main thread was held up 1.5 s
+in madvise as it fell to 20 % (run 46610541336): the line says what took
+it.
+
 Python says the same of a block within beating(). The memory is macOS's
 memory_pressure's, left out where it says nothing. HEARTBEAT_SECONDS sets
 another time than a minute, for the tests (test_heartbeat.py). The harness,
@@ -42,21 +52,52 @@ def every():
     return float(os.environ.get("HEARTBEAT_SECONDS", "60"))
 
 
+# The share of the memory free under which the line names what holds it.
+LOW = 30
+
+
+def most():
+    """The three processes that hold the most memory, as top says them,
+    "launchd_sim 2155M, Simulator 912M, xcodebuild 640M"; "" when top says
+    nothing."""
+    try:
+        printed = subprocess.run(["top", "-l", "1", "-o", "mem", "-n", "3", "-stats", "command,mem"],
+                                 capture_output=True, text=True, timeout=30).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    held, listed = [], False
+    for line in printed.splitlines():
+        words = line.split()
+        if listed and len(words) >= 2:
+            # The memory last, a process's name of more than one word first.
+            held.append(f"{' '.join(words[:-1])} {words[-1].rstrip('+-')}")
+        elif words[:2] == ["COMMAND", "MEM"]:
+            listed = True
+    return ", ".join(held[:3])
+
+
 def left():
-    """What the Mac has left, " (memory free 23%, disk free 12.4 GB)", of
-    what it says."""
+    """What the Mac has left, " (memory free 41%, disk free 12.4 GB)", of
+    what it says, and under LOW % of the memory free, what holds the most
+    of it."""
     said = []
+    free = None
     try:
         printed = subprocess.run(["memory_pressure"], capture_output=True, text=True, timeout=30).stdout
-        found = re.search(r"^System-wide memory free percentage: (\d+%)", printed, re.M)
+        found = re.search(r"^System-wide memory free percentage: (\d+)%", printed, re.M)
         if found:
-            said.append(f"memory free {found.group(1)}")
+            free = int(found.group(1))
+            said.append(f"memory free {free}%")
     except (OSError, subprocess.SubprocessError):
         pass
     try:
         said.append(f"disk free {shutil.disk_usage('.').free / 1e9:.1f} GB")
     except OSError:
         pass
+    if free is not None and free < LOW:
+        held = most()
+        if held:
+            said.append(f"the most held by {held}")
     return f" ({', '.join(said)})" if said else ""
 
 
