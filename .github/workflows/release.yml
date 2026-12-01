@@ -29,6 +29,15 @@ on:
         description: "The version to publish, CARTOUCHE_VERSION in app/config.env (such as 0.1.1)"
         required: true
         type: string
+      # The share of the iPhones the version reaches at first: all of them,
+      # unless the version is in doubt; a pull request then raises it with
+      # app/scripts/rollout.py (docs/decisions/204.md).
+      rollout:
+        description: "The share of the iPhones it reaches at first, in percent: 100, all of them, unless the version is in doubt"
+        required: true
+        type: choice
+        options: ["100", "50", "25"]
+        default: "100"
 
 permissions:
   contents: read
@@ -218,6 +227,7 @@ jobs:
       contents: write # the release, and the branch release/v<version>
     env:
       VERSION: ${{ needs.build.outputs.version }}
+      ROLLOUT: ${{ inputs.rollout }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -281,7 +291,8 @@ jobs:
             --sidestore-url "$DOWNLOADS/Cartouche-$VERSION-SideStore.ipa" \
             --notes "app/releases/$VERSION.md" \
             --version "$VERSION" \
-            --signatures build/signatures
+            --signatures build/signatures \
+            --rollout "$ROLLOUT"
           # Both IPAs downloaded again, as iPhones and the Cartouche Installer
           # will, from the addresses the source gives: their size and SHA-256
           # are the source's and GitHub's for the assets, and their signatures
@@ -301,10 +312,15 @@ jobs:
           gh auth setup-git
           git push --force origin "HEAD:refs/heads/$BRANCH"
           COMPARE="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$BRANCH?expand=1"
+          if [ "$ROLLOUT" = 100 ]; then
+            REACHES="all of them"
+          else
+            REACHES="$ROLLOUT % of them, until a pull request raises the share (app/scripts/rollout.py)"
+          fi
           {
             echo "## Cartouche $VERSION is published"
             echo
-            echo "iPhones see it once [the pull request from \`$BRANCH\`]($COMPARE), \"Source: Cartouche $VERSION\", is merged, after CI."
+            echo "iPhones see it once [the pull request from \`$BRANCH\`]($COMPARE), \"Source: Cartouche $VERSION\", is merged, after CI: $REACHES."
             echo "Its IPAs were downloaded again from the addresses the source gives, and checked: it can be opened now, with these lines in its *How it was tested*:"
             echo
             cat build/downloads.md
