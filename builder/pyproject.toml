@@ -16,3 +16,7 @@ cartouche-builder = "cartouche_builder.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["cartouche_builder*"]
+
+# The engine's words (cartouche_builder/i18n.py).
+[tool.setuptools.package-data]
+cartouche_builder = ["*.xcstrings"]

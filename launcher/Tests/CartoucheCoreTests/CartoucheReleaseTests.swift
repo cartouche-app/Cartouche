@@ -167,6 +167,45 @@ final class CartoucheReleaseTests: XCTestCase {
         XCTAssertEqual(read.apps.first?.versions?.first?.size, 36_802_806)
     }
 
+    // MARK: A version given to a share of the iPhones
+
+    /// A version the Release workflow, or app/scripts/rollout.py, gives to
+    /// a share of the iPhones reaches those whose number is below the
+    /// share; the others see the version before it (docs/decisions/204.md).
+    func testAVersionGivenToAShareReachesTheIPhonesBelowIt() throws {
+        var partial = version("0.20.0")
+        partial["rollout"] = 25
+        let data = try source([partial, version("0.19.0")])
+        func newest(_ draw: Int?) throws -> String? {
+            try CartoucheRelease.newest(in: data, bundleIdentifier: bundleIdentifier, systemVersion: "26.1", draw: draw)?.version
+        }
+        XCTAssertEqual(try newest(0), "0.20.0")
+        XCTAssertEqual(try newest(24), "0.20.0")
+        XCTAssertEqual(try newest(25), "0.19.0")
+        XCTAssertEqual(try newest(99), "0.19.0")
+        // Without a number, as SideStore reads it: every version.
+        XCTAssertEqual(try newest(nil), "0.20.0")
+        // Held back at 0: no iPhone takes it.
+        partial["rollout"] = 0
+        let held = try source([partial, version("0.19.0")])
+        XCTAssertEqual(try CartoucheRelease.newest(in: held, bundleIdentifier: bundleIdentifier, systemVersion: "26.1", draw: 0)?.version,
+                       "0.19.0")
+    }
+
+    /// The number is drawn once and kept, so that the iPhone sees the same
+    /// version each time it reads the source.
+    func testTheIPhonesNumberIsDrawnOnceAndKept() throws {
+        let suite = "CartoucheReleaseTests.rollout.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let drawn = CartoucheRelease.rolloutDraw(defaults)
+        XCTAssertTrue((0 ..< 100).contains(drawn))
+        for _ in 0 ..< 5 { XCTAssertEqual(CartoucheRelease.rolloutDraw(defaults), drawn) }
+        // A number out of range is drawn again.
+        defaults.set(150, forKey: CartoucheRelease.rolloutDrawKey)
+        XCTAssertTrue((0 ..< 100).contains(CartoucheRelease.rolloutDraw(defaults)))
+    }
+
     func testVersionsCompareNumberByNumber() {
         XCTAssertTrue(CartoucheVersion.isHigher("0.10.0", than: "0.9.9"))
         XCTAssertTrue(CartoucheVersion.isHigher("0.4.0", than: "0.3.0"))

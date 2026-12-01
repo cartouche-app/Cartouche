@@ -31,6 +31,11 @@
 //                                        from the System page: a ZIP copied
 //                                        from a Switch, picked as the page
 //                                        opens (GalleryConsoleFiles)
+//        controller-pause                Cartouche's screen over a game in
+//                                        its place, the sheet's, whose last
+//                                        controller disconnected, as the
+//                                        game's process shows it
+//                                        (GalleryControllerPause)
 //        gameinfo                        what the player says of the sheet's
 //                                        game
 //        gamelog                         the log of the sheet's game, with

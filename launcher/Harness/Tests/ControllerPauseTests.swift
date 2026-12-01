@@ -13,6 +13,10 @@
 //  Cartouche's own. The Simulator has no controller: the tests connect and
 //  disconnect them as CartoucheGamepad counts them.
 //
+//  A game in Cartouche's place pauses from inside its own process
+//  (InPlacePauseTests, docs/decisions/207.md): its pauses reach the journal
+//  and the measurements as Cartouche opens again after it.
+//
 //  Without the rule, nothing pauses a game whose controller goes: it plays
 //  on under the controls on the screen.
 //
@@ -171,6 +175,43 @@ final class ControllerPauseTests: HarnessCase {
         XCTAssertEqual(actions.running?.isInFront, true)
     }
 
+    // MARK: In Cartouche's place
+
+    /// A game in Cartouche's place pauses from inside its own process,
+    /// which records each pause in its data folder (InPlacePauseTests):
+    /// Cartouche, opening again after the game, says each in its journal
+    /// and its measurements, as behind the console, once.
+    func testThePausesOfAGameInCartouchesPlaceReachTheJournalAndTheMeasurementsOnce() async throws {
+        let app = try await installed(.plain())
+        // Its data folder, as Play makes it.
+        _ = actions.settings(for: app, tileKey: "")
+        let folder = try dataFolder(of: app)
+        let record = folder.appendingPathComponent(CartoucheControllerPauseInPlace.recordFile)
+        try FileManager.default.createDirectory(at: record.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let paused = Date().addingTimeInterval(-600)
+        let entries: [[String: Any]] = [
+            ["paused": paused, "seconds": 12.4, "ending": "controller"],
+            // The game ended in it.
+            ["paused": paused.addingTimeInterval(120), "seconds": 30.0],
+        ]
+        try PropertyListSerialization.data(fromPropertyList: entries, format: .binary, options: 0).write(to: record)
+
+        CartoucheTelemetry.shared.collect()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: record.path), "each pause is told once")
+        XCTAssertTrue(journal().contains(app.displayName + ": in Cartouche's place, no controller for 3 seconds, "
+            + "the game paused; a controller connected after 12 s, the game came back"))
+        XCTAssertTrue(journal().contains(app.displayName + ": in Cartouche's place, no controller for 3 seconds, "
+            + "the game paused; the game ended in it, 30 s or more after it began"))
+        try await waitUntil("the pauses are reported") { self.reports(named: "game.controllerPause").count == 2 }
+        let fields = reports(named: "game.controllerPause").compactMap { $0["fields"] as? [String: Any] }
+        XCTAssertEqual(fields.compactMap { $0["ended"] as? String }, ["controller", "ended"])
+        XCTAssertEqual(fields.compactMap { $0["seconds"] as? Double }, [12, 30])
+
+        CartoucheTelemetry.shared.collect()
+        try await pause(1)
+        XCTAssertEqual(reports(named: "game.controllerPause").count, 2, "not told again")
+    }
+
     // MARK: Helpers
 
     /// The steps Cartouche noted for its reports since this test started,
@@ -186,11 +227,17 @@ final class ControllerPauseTests: HarnessCase {
 
     /// The last report named NAME the telemetry's server got, as JSON.
     private func report(named name: String) -> [String: Any]? {
+        reports(named: name).last
+    }
+
+    /// The reports named NAME the telemetry's server got, as JSON, in their
+    /// order.
+    private func reports(named name: String) -> [[String: Any]] {
         HarnessNetwork.requests.filter { $0.url.path == "/v1/reports" }
             .flatMap { request -> [[String: Any]] in
                 let body = (try? JSONSerialization.jsonObject(with: request.body)) as? [String: Any]
                 return body?["reports"] as? [[String: Any]] ?? []
             }
-            .last { $0["name"] as? String == name }
+            .filter { $0["name"] as? String == name }
     }
 }

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from cartouche_builder import cli, schedule
 from cartouche_builder.paths import Paths
-from cartouche_builder.texts import TEXTS
+from cartouche_builder.i18n import TEXTS
 
 from support import MKW, UNREADABLE_INFO_PLIST, Home, make_dump, make_engine_remote
 

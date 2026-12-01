@@ -716,7 +716,7 @@ enum CartoucheText {
     static var keepConsoleOpen: String { s("system.playing.keep", "Keep Cartouche open behind the game") }
     static var pauseForController: String { s("system.playing.controller", "Pause when the controller disconnects") }
     static var pauseForControllerDetail: String {
-        s("system.playing.controller.detail", "When the last controller disconnects during a game, the game pauses 3 seconds later and the console shows. A controller connected again brings it back.")
+        s("system.playing.controller.detail", "When the last controller disconnects during a game, the game pauses 3 seconds later and Cartouche says so. A controller connected again brings it back.")
     }
     static var behindLimit: String { s("system.playing.limit", "Memory for a game behind Cartouche") }
     static var behindLimitUnknown: String { s("system.playing.limit.unknown", "Measured at the next game") }

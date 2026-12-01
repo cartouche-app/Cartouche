@@ -51,15 +51,9 @@ public enum DiskSpace {
     /// The player's words for the Mac's disk, full, with FREE left on it.
     public static func message(free: Int64?) -> String {
         guard let free else {
-            return tr("Your Mac's disk is full. Free some room, on the Storage page for example, then try again.",
-                      "Le disque du Mac est plein. Libérez de la place, par exemple dans Stockage, puis réessayez.",
-                      "El disco del Mac está lleno. Libera espacio, por ejemplo en Almacenamiento, y vuelve a intentarlo.",
-                      "Die Festplatte des Mac ist voll. Gib Platz frei, zum Beispiel unter „Speicher“, und versuche es dann erneut.")
+            return tr("diskSpace.yourMacsDiskIsFull", "Your Mac's disk is full. Free some room, on the Storage page for example, then try again.")
         }
         let left = amount(free)
-        return tr("Your Mac's disk is full (\(left) left). Free some room, on the Storage page for example, then try again.",
-                  "Le disque du Mac est plein (il reste \(left)). Libérez de la place, par exemple dans Stockage, puis réessayez.",
-                  "El disco del Mac está lleno (quedan \(left)). Libera espacio, por ejemplo en Almacenamiento, y vuelve a intentarlo.",
-                  "Die Festplatte des Mac ist voll (noch \(left) frei). Gib Platz frei, zum Beispiel unter „Speicher“, und versuche es dann erneut.")
+        return trf("diskSpace.yourMacsDiskIsFull2", "Your Mac's disk is full (%@ left). Free some room, on the Storage page for example, then try again.", "\(left)")
     }
 }

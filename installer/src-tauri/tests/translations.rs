@@ -1,32 +1,30 @@
 //! The window's texts: every text it names exists in English, and French,
 //! Spanish and German have the same texts, with the same {{values}},
 //! links and platforms. A missing one shows as its key in the window
-//! (en.json, fr.json, es.json, de.json).
+//! (src/Installer.xcstrings, the window's String Catalog, which
+//! src/catalog.ts gives i18next; an error's suggestions are a list, each
+//! under its place: error.suggestions.trust.0).
 
 use std::{collections::BTreeMap, path::Path};
 
 use serde_json::Value;
 
-fn locale(language: &str) -> BTreeMap<String, Value> {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../src/locales/{language}.json"));
-    let value: Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("locale")).expect("JSON");
-    let mut flat = BTreeMap::new();
-    flatten("", &value, &mut flat);
-    flat
+fn catalog() -> Value {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/Installer.xcstrings");
+    serde_json::from_str(&std::fs::read_to_string(&path).expect("catalog")).expect("JSON")
 }
 
-fn flatten(prefix: &str, value: &Value, out: &mut BTreeMap<String, Value>) {
-    match value {
-        Value::Object(map) => {
-            for (key, value) in map {
-                let key = if prefix.is_empty() { key.clone() } else { format!("{prefix}.{key}") };
-                flatten(&key, value, out);
-            }
-        }
-        other => {
-            out.insert(prefix.to_string(), other.clone());
-        }
-    }
+/// LANGUAGE's texts, by key.
+fn locale(language: &str) -> BTreeMap<String, Value> {
+    catalog()["strings"]
+        .as_object()
+        .expect("strings")
+        .iter()
+        .filter_map(|(key, entry)| {
+            let value = &entry["localizations"][language]["stringUnit"]["value"];
+            value.is_string().then(|| (key.clone(), value.clone()))
+        })
+        .collect()
 }
 
 /// The {{values}} of a text, sorted.
@@ -80,12 +78,15 @@ fn the_window_offers_every_language() {
     for code in ["en"].into_iter().chain(LANGUAGES.iter().map(|(code, _)| *code)) {
         assert!(i18next.contains(&format!("[\"{code}\", ")), "src/i18next.ts does not offer {code}");
     }
-    let locales: Vec<String> = std::fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/locales"))
-        .expect("locales")
-        .flatten()
-        .map(|entry| entry.file_name().to_string_lossy().trim_end_matches(".json").to_string())
+    let mut locales: Vec<String> = catalog()["strings"]
+        .as_object()
+        .expect("strings")
+        .values()
+        .flat_map(|entry| entry["localizations"].as_object().expect("localizations").keys().cloned())
         .collect();
-    assert_eq!(locales.len(), LANGUAGES.len() + 1, "a locale the test does not check: {locales:?}");
+    locales.sort();
+    locales.dedup();
+    assert_eq!(locales.len(), LANGUAGES.len() + 1, "a language the test does not check: {locales:?}");
 }
 
 /// Every key the frontend names literally: t("…"), the operations' keys,
@@ -139,5 +140,5 @@ fn every_text_the_window_names_exists() {
         .iter()
         .filter(|(key, _)| !en.contains_key(key) && !en.keys().any(|k| k.starts_with(&format!("{key}."))))
         .collect();
-    assert!(missing.is_empty(), "named in the window, missing from en.json: {missing:?}");
+    assert!(missing.is_empty(), "named in the window, missing from Installer.xcstrings: {missing:?}");
 }

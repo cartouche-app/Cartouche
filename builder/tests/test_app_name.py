@@ -108,7 +108,7 @@ class AppName(unittest.TestCase):
                       for unit in entry.get("localizations", {}).values() if "stringUnit" in unit]
         said = [word for word in words if "Cartouche Builder" in word]
         self.assertEqual(said, [])
-        self.assertNotIn("Cartouche Builder", text("builder/cartouche_builder/texts.py"))
+        self.assertNotIn("Cartouche Builder", text("builder/cartouche_builder/Engine.xcstrings"))
 
     def test_its_notifications_say_cartouche(self):
         scripts = []

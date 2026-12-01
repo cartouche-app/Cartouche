@@ -132,7 +132,9 @@ The decisions that are files of this folder, by number, as [`index.py`](index.py
 | [201](201.md) | 2026-12-01 | A game's amiibo: its sheet chooses one of the player's for its start, and places one on its reader while it runs |
 | [202](202.md) | 2026-12-01 | A damaged NUP is found before its build, and is not built until it changes |
 | [203](203.md) | 2026-12-01 | Cartouche's repository is named in one file, and the copies built since take their updates at the project's address as well as at the former one |
+| [204](204.md) | 2026-12-01 | A version in doubt may reach a share of the iPhones first, and a broken one is withdrawn from the sources |
 | [205](205.md) | 2026-12-01 | nxnative-nobc's developers get a weekly page of their own, as nxnative's do |
 | [206](206.md) | 2026-12-01 | One Cloudflare token for each use, and none of the owner's own account |
+| [207](207.md) | 2026-12-01 | A game started in Cartouche's place pauses too as it loses its last controller, under a screen of Cartouche's own |
 | [208](208.md) | 2026-12-01 | A game starts when the controller connects, by an automation of Shortcuts that its Siri and Home Screen page guides |
 <!-- end of the list -->

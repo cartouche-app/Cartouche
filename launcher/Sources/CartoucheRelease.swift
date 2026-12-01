@@ -104,14 +104,19 @@ struct CartoucheRelease: Equatable {
     /// The newest version of the app BUNDLE_IDENTIFIER that the source in
     /// DATA lists for an iOS of SYSTEM_VERSION, as SideStore picks it:
     /// none older than its minOSVersion or newer than its maxOSVersion.
-    /// Nil when the source lists none.
-    static func newest(in data: Data, bundleIdentifier: String, systemVersion: String) throws -> CartoucheRelease? {
+    /// With DRAW, this iPhone's own number (rolloutDraw), none given to a
+    /// share of the iPhones ("rollout", in percent) that the number is not
+    /// below (app/scripts/rollout.py, docs/decisions/204.md); without it,
+    /// every version, as SideStore takes them. Nil when the source lists
+    /// none.
+    static func newest(in data: Data, bundleIdentifier: String, systemVersion: String, draw: Int? = nil) throws -> CartoucheRelease? {
         let source = try JSONDecoder().decode(Source.self, from: data)
         let versions = source.apps.first { $0.bundleIdentifier == bundleIdentifier }?.versions ?? []
         let runnable = versions.filter { version in
             guard CartoucheVersion.numbers(version.version) != nil else { return false }
             if let minimum = version.minOSVersion, CartoucheVersion.isHigher(minimum, than: systemVersion) { return false }
             if let maximum = version.maxOSVersion, CartoucheVersion.isHigher(systemVersion, than: maximum) { return false }
+            if let draw, let rollout = version.rollout, draw >= rollout { return false }
             return true
         }
         guard let newest = runnable.max(by: { CartoucheVersion.isHigher($1.version, than: $0.version) }) else { return nil }
@@ -120,6 +125,21 @@ struct CartoucheRelease: Equatable {
                                 sha256: newest.sha256, signature: newest.signature,
                                 ownCertificateSHA256: newest.ownCertificateSHA256,
                                 ownCertificateSignature: newest.ownCertificateSignature)
+    }
+
+    /// The UserDefaults key of this iPhone's own number.
+    static let rolloutDrawKey = "Cartouche.update.rolloutDraw"
+
+    /// This iPhone's own number, from 0 to 99, drawn the first time and
+    /// kept in DEFAULTS: a version given to a share of the iPhones reaches
+    /// it when the number is below the share, the same version each time
+    /// it reads the source (docs/decisions/204.md). It stays on the
+    /// iPhone: never sent, never in a report.
+    static func rolloutDraw(_ defaults: UserDefaults = .standard) -> Int {
+        if let kept = defaults.object(forKey: rolloutDrawKey) as? Int, (0 ..< 100).contains(kept) { return kept }
+        let drawn = Int.random(in: 0 ..< 100)
+        defaults.set(drawn, forKey: rolloutDrawKey)
+        return drawn
     }
 
     /// The address of the project's releases' files on GitHub, before
@@ -173,6 +193,9 @@ struct CartoucheRelease: Equatable {
         let signature: String?
         let ownCertificateSHA256: String?
         let ownCertificateSignature: String?
+        /// The share of the iPhones the version reaches, in percent; every
+        /// iPhone without it.
+        let rollout: Int?
     }
 }
 

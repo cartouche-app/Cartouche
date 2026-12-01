@@ -291,7 +291,11 @@ final class CartoucheUpdates: ObservableObject {
         }
         let system = ProcessInfo.processInfo.operatingSystemVersion
         let systemVersion = "\(system.majorVersion).\(system.minorVersion).\(system.patchVersion)"
-        return try CartoucheRelease.newest(in: data, bundleIdentifier: bundleIdentifier, systemVersion: systemVersion)
+        // A version given to a share of the iPhones only when this one's
+        // number is below it: neither offered nor installed above
+        // (docs/decisions/204.md).
+        return try CartoucheRelease.newest(in: data, bundleIdentifier: bundleIdentifier, systemVersion: systemVersion,
+                                           draw: CartoucheRelease.rolloutDraw())
     }
 
     /// Offered once a day at most, and only once Cartouche is set up: with

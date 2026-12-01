@@ -4,9 +4,45 @@ import react from "@vitejs/plugin-react";
 // @ts-expect-error process is a nodejs global
 const host = process.env.TAURI_DEV_HOST;
 
+type Catalog = {
+  strings: Record<
+    string,
+    { localizations: Record<string, { stringUnit: { value: string } }> }
+  >;
+};
+
+// The window's words, src/Installer.xcstrings, a String Catalog: imported as
+// its texts alone, each under its key in each language, as src/catalog.ts
+// reads them, without what Xcode keeps beside them.
+const catalogs = {
+  name: "cartouche-catalogs",
+  enforce: "pre" as const,
+  transform(code: string, id: string) {
+    if (!id.endsWith(".xcstrings")) return null;
+    const { strings } = JSON.parse(code) as Catalog;
+    const texts = Object.fromEntries(
+      Object.entries(strings).map(([key, { localizations }]) => [
+        key,
+        {
+          localizations: Object.fromEntries(
+            Object.entries(localizations).map(([language, unit]) => [
+              language,
+              { stringUnit: { value: unit.stringUnit.value } },
+            ]),
+          ),
+        },
+      ]),
+    );
+    return {
+      code: `export default ${JSON.stringify({ strings: texts })};`,
+      map: null,
+    };
+  },
+};
+
 // https://vite.dev/config/
 export default defineConfig(async () => ({
-  plugins: [react()],
+  plugins: [catalogs, react()],
 
   build: {
     target: "es2018",
