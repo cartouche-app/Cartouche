@@ -188,12 +188,10 @@ heartbeat() {
       if [ -n "$held" ]; then said="$said, the most held by $held"; fi
     fi
     # In the app's container, once xcodebuild has installed it.
-    file="$(ls -t "$SIMULATORS/$UDID"/data/Containers/Data/Application/*/Library/Logs/running.txt 2>/dev/null |
-      head -n 1 || true)"
     running=""
-    if [ -n "$file" ] && [ -s "$file" ]; then
-      running="$(head -c 300 "$file" 2>/dev/null | tr -d '\n' || true)"
-    fi
+    for file in "$SIMULATORS/$UDID"/data/Containers/Data/Application/*/Library/Logs/running.txt; do
+      if [ -s "$file" ]; then running="$(head -c 300 "$file" 2>/dev/null | tr -d '\n' || true)"; fi
+    done
     if [ -n "$running" ]; then said="${said:+$said; }during $running"; fi
     echo "   still building the harness and running its tests: $((SECONDS - since)) s${said:+ ($said)}"
   done
