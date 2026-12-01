@@ -38943,7 +38943,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La liste des shaders que chaque jeu a préparés part du jeu vers nxnative, avec le numéro et la version du jeu, et, une fois par jour avant une partie, la liste la plus récente faite de celles de tous revient de nxnative sur GitHub, demandée par le numéro du jeu : la première partie de chacun saccade moins."
+            "value" : "La liste des shaders que chaque jeu a préparés part du jeu vers nxnative, avec le numéro et la version du jeu, et, une fois par jour avant une partie, la liste la plus récente faite de celles de tous revient de nxnative sur GitHub, demandée par le numéro du jeu : la première partie de chacun saccade moins."
           }
         }
       }
