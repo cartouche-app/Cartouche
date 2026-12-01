@@ -1,0 +1,9 @@
+{
+  "about": "What every copy of Cartouche Builder since 0.6.0 looks for to update itself, and its signature by the project's key since decision 191: the releases <tag><version> of the repository, each with its disk image <image>, that image's SHA-256 under <image><checksum> and its signature under <image><signature>, and in the image an app whose bundle identifier is <identifier>. builder/tests/test_updates.py holds the Builder workflow, bundle.sh and make_dmg.sh to these names, UpdaterTests.swift the app's updater, as it runs. Never renamed for as long as such copies run (decision 117).",
+  "repository": "cartouche-app/Cartouche",
+  "tag": "builder-v",
+  "image": "Cartouche-Builder-{version}.dmg",
+  "checksum": ".sha256",
+  "signature": ".sig",
+  "identifier": "io.github.clabeuhtegrite.cartouche-builder"
+}
