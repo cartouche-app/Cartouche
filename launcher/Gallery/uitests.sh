@@ -31,7 +31,10 @@
 # again. OUT keeps the results (UITests.xcresult), with the screen and the
 # accessibility tree of each test that failed, and where the gallery's main
 # thread was in each wait of a second or more of this run
-# (gallery-main-thread.txt, GalleryWatch in Sources/GalleryTesting.swift).
+# (gallery-main-thread.txt, GalleryWatch in Sources/GalleryTesting.swift),
+# and what the gallery wrote to its standard error, which goes to a file of
+# its own rather than to XCTest (gallery-console.txt,
+# Sources/GalleryStandardError.swift).
 # The log ends with what matters most, as a tool that reads a job's log on
 # GitHub may get only its last few thousand lines: the main thread's waits
 # test by test, where it was in those that counted a second or more, the
@@ -224,10 +227,11 @@ elif [ "$DEVICE" = iPhone ]; then
   echo "::warning::the simulator has no local storage for On My iPhone: the IPA and the save to pick are in the gallery's folder alone"
 fi
 
-# The main thread's waits of this run alone: on a Mac whose simulator stays
-# from a run to the next, as Ad's, the gallery's container keeps those of
-# the runs before, which pushed this run's out of the log.
-rm -f "$CONTAINER/tmp/gallery-main-thread.txt"
+# The main thread's waits of this run alone, and what the gallery wrote to
+# its standard error: on a Mac whose simulator stays from a run to the next,
+# as Ad's, the gallery's container keeps those of the runs before, which
+# pushed this run's out of the log.
+rm -f "$CONTAINER/tmp/gallery-main-thread.txt" "$CONTAINER/tmp/gallery-console.txt"
 
 # Ten minutes for a test, fifteen at most: a test that runs out of them is
 # not run again. On Ad's Mac, where a query of the screen can take 3 to 5 s,
@@ -257,6 +261,9 @@ echo "== UI tests: $((SECONDS - started)) s in all"
 # The tests installed the gallery again, in a container of its own.
 CONTAINER="$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data 2>/dev/null || true)"
 WAITS="$CONTAINER/tmp/gallery-main-thread.txt"
+if [ -n "$CONTAINER" ] && [ -f "$CONTAINER/tmp/gallery-console.txt" ]; then
+  cp "$CONTAINER/tmp/gallery-console.txt" "$OUT/"
+fi
 if [ -n "$CONTAINER" ] && [ -f "$WAITS" ]; then
   cp "$WAITS" "$OUT/"
   # Each wait is a paragraph: its first line, then where the main thread

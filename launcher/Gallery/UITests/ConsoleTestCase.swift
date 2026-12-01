@@ -227,6 +227,10 @@ struct MainThreadReading {
     /// Whether the watch has started counting, a second after the gallery
     /// became active.
     let counting: Bool
+    /// Whether the gallery writes its standard error to a file of its own,
+    /// where a line never waits for XCTest to read it
+    /// (GalleryStandardError.swift).
+    let standardErrorInItsFile: Bool
 
     init?(_ text: String) {
         guard let expression = try? NSRegularExpression(pattern: "longest ([0-9]+) ms, ([0-9]+) stalls"),
@@ -237,6 +241,7 @@ struct MainThreadReading {
         self.longest = longest
         self.stalls = stalls
         counting = !text.contains("not counting yet")
+        standardErrorInItsFile = !text.contains("standard error not in")
     }
 }
 
@@ -671,6 +676,11 @@ class ConsoleTestCase: XCTestCase {
         print("== \(name): \(reading.text)")
         expect(reading.counting, "The main thread's watch never started counting: \(reading.text)", in: app,
                file: file, line: line)
+        // The lines QuartzCore logged held the main thread 2.5 s as XCTest
+        // read nothing of them (run 46643420098).
+        expect(reading.standardErrorInItsFile,
+               "The gallery's standard error is not its own file, where a line never waits for XCTest: \(reading.text)",
+               in: app, file: file, line: line)
         expect(reading.longest < Self.longestWait,
                "The main thread took \(reading.longest) ms to answer, \(Self.longestWait) ms at most: \(reading.text)",
                in: app, file: file, line: line)

@@ -70,6 +70,9 @@ enum GalleryTest {
     /// reads its defaults.
     static func start() {
         guard isOn else { return }
+        // Before anything logs: what the gallery logs never waits for the
+        // tests' runner to read it (GalleryStandardError.swift).
+        GalleryStandardError.start()
         if let bundleIdentifier = Bundle.main.bundleIdentifier {
             defaults.removePersistentDomain(forName: bundleIdentifier)
         }
@@ -367,6 +370,8 @@ final class GalleryWatch: @unchecked Sendable {
                 text += "; for the tests' accessibility: longest \(Self.milliseconds(testsLongest)) ms, \(testsStalls) times"
             }
             if countsFrom == nil { text += ", not counting yet" }
+            // Where a line logged would wait for the tests' runner.
+            if !GalleryStandardError.isTheFile { text += "; standard error not in gallery-console.txt" }
             return text
         }
     }
