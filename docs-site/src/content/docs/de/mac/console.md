@@ -37,6 +37,10 @@ Die Infoseite eines Spiels hat **Mods** auch auf dem Mac, wie auf dem iPhone ([D
 
 Die Infoseite eines Spiels hat **Cheats** auch auf dem Mac, wie auf dem iPhone ([Die Infoseite eines Spiels](/de/iphone/game-sheet/#cheats)): Füge die Cheat-Datei des Spiels von diesem Mac hinzu, als `.txt`, als Ordner oder als ZIP, und hake die Cheats an, die du willst. Auf dem Mac funktioniert auch ein Cheat, der den Code des Spiels ändert. Die Cheats des Mac bleiben auf diesem Mac.
 
+## Amiibo
+
+Die Infoseite eines Spiels hat **Amiibo** auch auf dem Mac, wie auf dem iPhone ([Die Infoseite eines Spiels](/de/iphone/game-sheet/#amiibo)): Füge die `.bin`-Dateien deiner eigenen Figuren von diesem Mac hinzu und wähle das, das das Spiel beim Start auf seinem Lesegerät findet, oder lege, während es läuft, eines von der Konsole aus auf sein Lesegerät, wie es das Amiibo-Menü des Spielfensters tut. Die Amiibo des Mac bleiben auf diesem Mac.
+
 ## Album
 
 Die Infoseite eines Spiels zeigt sein **Album** auch auf dem Mac, wie auf dem iPhone ([Die Infoseite eines Spiels](/de/iphone/game-sheet/#album)): die Bilder, die das Spiel aus seinem Fotomodus gesichert hat und die nxnative im Ordner Bilder dieses Mac aufbewahrt, unter `nxnative`, in einem Ordner für jedes Spiel. **In Fotos sichern**, **Teilen** und **Im Finder zeigen** für jedes Bild oder für alle; **Löschen** legt ein Bild in den Papierkorb.

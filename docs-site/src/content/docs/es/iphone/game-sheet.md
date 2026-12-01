@@ -31,6 +31,7 @@ En un iPhone cuyo chip gráfico no lee texturas BC (iPhone 15 y anteriores), la 
 - **[Partidas guardadas](/es/iphone/saves/):** dónde se guardan, restaurar una copia anterior o traer una partida de tu consola.
 - **[Mods](#mods):** archivos que cambian las texturas, los textos, la música o los niveles del juego, activados en el orden que elijas.
 - **[Trucos](#trucos):** el archivo de trucos de Atmosphère del juego, con los trucos que quieras marcados.
+- **[Amiibo](#amiibo):** uno de tus amiibo, de los archivos `.bin` de tus propias figuras, en el lector del juego cuando se inicia, o mientras se juega.
 - **[Álbum](#álbum):** las capturas que el juego guardó desde su modo foto, para conservarlas en Fotos o compartirlas.
 - **Editar la información del juego:** da a tu juego un nombre, una plataforma, un género, una descripción y una portada propios, desde Fotos o Archivos. Se quedan en este iPhone. **Volver a la información de Cartouche** los deshace. Un juego fuera de la lista de nxnative, compilado con una bifurcación por ejemplo, encuentra su portada y su género en IGDB por su nombre.
 - **Siri y pantalla de inicio:** qué decirle a Siri, *«Juega a Stardew Valley en Cartouche»*, y cómo dar al juego su propio icono en la pantalla de inicio con la acción de Atajos **Jugar a un juego**.
@@ -71,6 +72,19 @@ Un truco cambia valores en la memoria del juego mientras se juega: vidas, dinero
 - Los trucos se quedan en este iPhone: no van a tu carpeta de partidas guardadas. **Eliminar estos trucos** quita el archivo.
 
 Cartouche no descarga ningún truco: traes los tuyos.
+
+## Amiibo
+
+Un amiibo es una figura que un juego lee para desbloquear algo: un traje, un objeto, un personaje. Cartouche lee los archivos `.bin` extraídos de tus propias figuras, la copia del chip de la figura, de 520 a 572 bytes. **Amiibo**, en la ficha, dice con cuál se inicia el juego. **Añadir amiibo** toma uno o varios archivos de Archivos, o una carpeta que los contiene: los añades una vez, y cada juego puede elegir uno.
+
+- Elige el amiibo con el que se inicia el juego, o **Ningún amiibo**. El juego lo encuentra la primera vez que busca uno tras iniciarse, una vez por partida, como una figura que se coloca en el mando y se retira.
+- La elección se aplica la próxima vez que inicies el juego. Mientras el juego está en pausa detrás de la consola, **Colocar** pone un amiibo en su lector al momento, para cuando el juego pida uno; colócalo de nuevo cada vez que el juego lo pida. **Quitarlo del lector** lo vacía. Un juego iniciado antes de que añadieras tu primer amiibo tiene que volver a iniciarse para ello.
+- Lo que la figura guarda de sí misma no pasa: su apodo, su Mii y su progreso. El juego la ve nueva, y guarda en este iPhone lo que registra para ella.
+- Un archivo que no es el de un amiibo, o que no tiene su tamaño, se queda fuera, y Cartouche dice por qué.
+- Un juego compilado antes del 30 de noviembre de 2026 no lee amiibo: vuelve a compilarlo.
+- Tus amiibo se quedan en este iPhone. **Quitar** elimina uno, para todos tus juegos.
+
+Cartouche no da ningún archivo de amiibo: traes los tuyos.
 
 ## Álbum
 

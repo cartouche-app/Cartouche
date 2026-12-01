@@ -638,6 +638,8 @@ public struct CartoucheMacConsoleView: View {
                 CartoucheModsView(game: sheetGame(entry, app), isRunning: actions.isRunning(app))
             case .cheats:
                 CartoucheCheatsView(game: sheetGame(entry, app), isRunning: actions.isRunning(app))
+            case .amiibo:
+                CartoucheAmiiboView(game: sheetGame(entry, app), isRunning: actions.isRunning(app))
             case .album:
                 CartoucheAlbumFolderView(game: entry.name, folder: actions.album(of: app))
             case nil:
@@ -646,7 +648,7 @@ public struct CartoucheMacConsoleView: View {
         }
     }
 
-    /// The game, for the pages of its saves, of its mods and of its cheats,
+    /// The game, for the pages of its saves, of its mods, of its cheats and of its amiibo,
     /// as the sheet has it (CartoucheGameSheetView.switchGame).
     private func sheetGame(_ entry: CartoucheEntry, _ app: LCAppModel) -> CartoucheSwitchSaveGame {
         CartoucheSwitchSaveGame(name: entry.name, titleId: entry.titleId,

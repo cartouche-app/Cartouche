@@ -19,6 +19,10 @@
 //        album                           the album of the sheet's game, from
 //                                        its sheet (work: album)
 //        album-picture                   its newest picture, open
+//        amiibo                          the player's amiibo, from the
+//                                        sheet of its game, with work:
+//                                        amiibo: two files picked as it
+//                                        opens, one refused (GalleryAmiibo)
 //        cloud                           Cartouche Cloud, as System opens
 //                                        it: for an iPhone not linked yet,
 //                                        or with a work cloud-* below
@@ -131,6 +135,13 @@
 //                                        days, two in the same second,
 //                                        landscapes drawn by the gallery
 //                                        (GalleryAlbum.swift)
+//        amiibo                          the saves of the sheet's game, as
+//                                        for saves, and the player's amiibo:
+//                                        three, the game starting with the
+//                                        second (GalleryAmiibo)
+//        amiibo-running                  the same, the game paused behind
+//                                        the console, started with its
+//                                        reader (GalleryAmiibo)
 //        build-skipped                   No thanks said to the guide's Mac
 //                                        step
 //        cannot-complete                 a sign-in Apple refused without

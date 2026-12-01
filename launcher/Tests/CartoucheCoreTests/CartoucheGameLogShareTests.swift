@@ -110,6 +110,29 @@ final class CartoucheGameLogShareTests: XCTestCase {
         XCTAssertEqual(cleaning.clean("[dm] audio: device \"Speaker\" opened"), "[dm] audio: device \"Speaker\" opened")
     }
 
+    /// An amiibo's name is its file's, and nxnative names the file of a
+    /// figure's game data after its tag's UID; the lines still say what the
+    /// reader did.
+    func testTheAmiibosNamesAndTheirTagsGo() {
+        let documents = "\(container)/Documents/Data/Application/\(dataFolder)/Documents"
+        XCTAssertEqual(cleaning.clean("boot: env DM_AMIIBO=\(documents)/amiibo/Lou's Wolf (2).bin (env.txt)"),
+                       "boot: env DM_AMIIBO=<container>/Documents/Data/Application/<id>/Documents/amiibo/<amiibo>.bin (env.txt)")
+        XCTAssertEqual(cleaning.clean("[dm] nfp: amiibo Lou's Wolf (2) on the reader (model 01030000 03520502)"),
+                       "[dm] nfp: amiibo <amiibo> on the reader (model 01030000 03520502)")
+        XCTAssertEqual(cleaning.clean("[dm] nfp: amiibo Wolf found by the game"), "[dm] nfp: amiibo <amiibo> found by the game")
+        XCTAssertEqual(cleaning.clean("[dm] nfp: amiibo Wolf taken off the reader"), "[dm] nfp: amiibo <amiibo> taken off the reader")
+        XCTAssertEqual(cleaning.clean("[dm] nfp: \(documents)/amiibo/Knight.bin ignored: Wolf is still active on the reader (remove it or wait for the game to finish)"),
+                       "[dm] nfp: <container>/Documents/Data/Application/<id>/Documents/amiibo/<amiibo>.bin ignored: <amiibo> is still active on the reader (remove it or wait for the game to finish)")
+        XCTAssertEqual(cleaning.clean("[dm] nfp: OpenApplicationArea(0x1019c800) on Wolf → opened"),
+                       "[dm] nfp: OpenApplicationArea(0x1019c800) on <amiibo> → opened")
+        XCTAssertEqual(cleaning.clean("[dm] nfp: Flush(0x1019c800) on Wolf: 216 bytes"), "[dm] nfp: Flush(0x1019c800) on <amiibo>: 216 bytes")
+        XCTAssertEqual(cleaning.clean("[dm] [RED] nfp: cannot write \(documents)/system/host/amiibo/04A1B2C3D4E5F6.area: No space left on device"),
+                       "[dm] [RED] nfp: cannot write <container>/Documents/Data/Application/<id>/Documents/system/host/amiibo/<amiibo>.area: No space left on device")
+        // What says how the reader ran stays.
+        XCTAssertEqual(cleaning.clean("[dm] nfp::Initialize: one NFC device, which finds a scanned amiibo file"),
+                       "[dm] nfp::Initialize: one NFC device, which finds a scanned amiibo file")
+    }
+
     func testThePlayersOwnNamesAndAnyAddressGo() {
         let player = CartoucheLogCleaning(redaction: CartoucheRedaction(servers: ["nas.local"], names: ["NAS d'Élodie"],
                                                                         accounts: ["player@icloud.com"]))

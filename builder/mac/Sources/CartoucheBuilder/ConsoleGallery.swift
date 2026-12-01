@@ -391,6 +391,10 @@ enum ConsoleGallery {
         writeMods(in: console.dataFolder.appendingPathComponent(sheetGame, isDirectory: true))
         // Its cheats, three ticked, for its sheet's row and its page.
         writeCheats(in: console.dataFolder.appendingPathComponent(sheetGame, isDirectory: true))
+        // The player's amiibo, in the gallery's own folder, and the one it
+        // starts with, for its sheet's row and its page.
+        writeAmiibo(store: folder.appendingPathComponent("Cartouche/Amiibo", isDirectory: true),
+                    documents: console.dataFolder.appendingPathComponent(sheetGame, isDirectory: true))
         writeStartCopies(in: console.dataFolder.appendingPathComponent(sheetGame, isDirectory: true))
         // The player's console files, in nxnative's own folder of them.
         writeConsoleFiles(in: console.dataFolder.appendingPathComponent(CartoucheConsoleFiles.gameFolder, isDirectory: true))
@@ -434,6 +438,31 @@ enum ConsoleGallery {
             }
         }
         try? CartoucheMods.save(mods, in: documents)
+    }
+
+    /// The player's amiibo in STORE, made up as a figure's dump is laid out
+    /// (CartoucheAmiibo): three of them, their tags and models invented,
+    /// the sheet's game in DOCUMENTS starting with the second.
+    private static func writeAmiibo(store: URL, documents: URL) {
+        CartoucheAmiibo.store = store
+        do {
+            try FileManager.default.createDirectory(at: store, withIntermediateDirectories: true)
+            for (index, name) in ["Blue knight", "Racer", "Wolf"].enumerated() {
+                var bytes = [UInt8](repeating: 0, count: 540)
+                bytes[0] = 0x04
+                bytes[1] = UInt8(0x30 + index)
+                bytes[0x0C] = 0xF1
+                bytes[0x0D] = 0x10
+                bytes[0x0E] = 0xFF
+                bytes[0x0F] = 0xEE
+                bytes[0x55] = UInt8(0x10 + index)
+                bytes[0x5B] = 0x02
+                try Data(bytes).write(to: store.appendingPathComponent(name + ".bin"))
+            }
+            try CartoucheAmiibo.choose("Racer.bin", in: documents)
+        } catch {
+            FileHandle.standardError.write(Data("gallery: the player's amiibo: \(error)\n".utf8))
+        }
     }
 
     /// The build of the sheet's game, in its main.fixups.tsv: made up.

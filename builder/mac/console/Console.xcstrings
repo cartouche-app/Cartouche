@@ -117,6 +117,64 @@
         }
       }
     },
+    "amiibo.intro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Amiibo schaltet Boni in den Spielen frei, die Amiibo lesen. Cartouche liest die .bin-Dateien, die aus deinen eigenen Figuren ausgelesen wurden: Füge sie einmal von diesem Mac hinzu und wähle dann eines für jedes Spiel."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An amiibo unlocks bonuses in the games that read them. Cartouche reads the .bin files dumped from your own figures: add them from this Mac once, then choose one for each game."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un amiibo desbloquea extras en los juegos que los leen. Cartouche lee los archivos .bin extraídos de tus propias figuras: añádelos una vez desde este Mac y luego elige uno para cada juego."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un amiibo débloque des bonus dans les jeux qui les lisent. Cartouche lit les fichiers .bin tirés de vos propres figurines : ajoutez-les une fois depuis ce Mac, puis choisissez-en un pour chaque jeu."
+          }
+        }
+      }
+    },
+    "amiibo.remove.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seine Datei wird von diesem Mac gelöscht, für alle deine Spiele."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its file is deleted from this Mac, for all your games."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su archivo se elimina de este Mac, para todos tus juegos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son fichier est supprimé de ce Mac, pour tous vos jeux."
+          }
+        }
+      }
+    },
     "cheats.delete.message" : {
       "extractionState" : "manual",
       "localizations" : {
