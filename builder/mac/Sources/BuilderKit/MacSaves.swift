@@ -200,7 +200,7 @@ public final class MacSavesFolder: MacSavesPlace {
     /// plays (reading).
     let keepsKits: Bool
 
-    public init(root: URL, games: URL = MacSavesFolder.nxnativeFolder, scratch: URL) {
+    public convenience init(root: URL, games: URL = MacSavesFolder.nxnativeFolder, scratch: URL) {
         self.init(root: root, games: games, scratch: scratch, keepsKits: true)
     }
 

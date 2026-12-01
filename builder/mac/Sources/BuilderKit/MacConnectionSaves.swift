@@ -86,7 +86,7 @@ public final class MacConnectionSaves: MacSavesPlace {
     /// from a copy of the saves made while a game plays (reading).
     let keepsKits: Bool
 
-    public init(driver: any MacConnectionSavesDriver, games: URL = MacSavesFolder.nxnativeFolder, scratch: URL) {
+    public convenience init(driver: any MacConnectionSavesDriver, games: URL = MacSavesFolder.nxnativeFolder, scratch: URL) {
         self.init(driver: driver, games: games, scratch: scratch, keepsKits: true)
     }
 
