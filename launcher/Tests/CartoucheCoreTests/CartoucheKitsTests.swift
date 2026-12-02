@@ -269,6 +269,25 @@ final class CartoucheKitsTests: XCTestCase {
         XCTAssertEqual(shelf.cheats?.filter(\.runs).map(\.name), ["Data"])
     }
 
+    func testAValueTypedAndTheMetaFileComeToTheOtherDevice() async throws {
+        // A file nxnative's cheat_anchor.py compiled, its meta file beside
+        // it, and a value typed on the Mac (decision 214).
+        let module = CartoucheGameModule(buildId: build, codeEnd: 0x100000)
+        try file("cheats/" + build + ".txt", in: mac, cheatFile)
+        try file("cheats/" + build + ".meta.tsv", in: mac,
+                 "# cheat_anchor.py: compiled from Game.cheats.toml for build \(build) on 2026-12-02\n"
+                    + "name\tkind\ttype\taction\tvalue\task\tvalue_words\tnote\n"
+                    + "Data\tdata\tu32\tfreeze\t99\t0..999\t2\tCoins.\n")
+        try CartoucheCheats.setValue("500", for: "Data", of: module, refusesCode: false, in: mac)
+        try await sync(mac, .cheats)
+        try await sync(iPhone, .cheats)
+        XCTAssertEqual(text("cheats/" + build + ".values", in: iPhone), "Data\t500\n")
+        let data = CartoucheCheats.load(in: iPhone, module: module, refusesCode: true).cheats?.first { $0.name == "Data" }
+        XCTAssertEqual(data?.value?.current, "500")
+        XCTAssertEqual(data?.value?.highest, 999)
+        XCTAssertEqual(data?.note, "Coins.")
+    }
+
     func testAnIPhoneKeepsTheMacsTickOfACheatThatWritesCodeForTheMac() async throws {
         let module = CartoucheGameModule(buildId: build, codeEnd: 0x100000)
         try file("cheats/" + build + ".txt", in: mac, cheatFile)

@@ -35,7 +35,7 @@ A game's sheet has **Mods** on the Mac too, as on the iPhone ([A game's sheet](/
 
 ## Cheats
 
-A game's sheet has **Cheats** on the Mac too, as on the iPhone ([A game's sheet](/iphone/game-sheet/#cheats)): add the game's cheat file from this Mac, as its `.txt`, its folder or its ZIP, and tick the cheats you want. On the Mac, a cheat that changes the game's code works too. With a saves folder on one of your connections, they follow you to your iPhones and iPads, ticked as here: a cheat that changes the game's code stays off there, and ticked here.
+A game's sheet has **Cheats** on the Mac too, as on the iPhone ([A game's sheet](/iphone/game-sheet/#cheats)): add the game's cheat file from this Mac, as its `.txt`, its folder or its ZIP, and tick the cheats you want. On the Mac, a cheat that changes the game's code works too. With a saves folder on one of your connections, they follow you to your iPhones and iPads, ticked as here: a cheat that changes the game's code stays off there, and ticked here. A cheat that runs once, from a file nxnative's `cheat_anchor.py` made, applies while the game plays: in the game's menu bar, choose **Cheats › Show Cheats Window** (⇧⌘C), then **Apply**.
 
 ## Amiibo
 

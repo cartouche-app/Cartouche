@@ -2408,6 +2408,35 @@
         }
       }
     },
+    "cheats.carried" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So angehakt, wie du sie für eine andere Version des Spiels hattest."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ticked as you had them for another version of the game."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marcados como los tenías para otra versión del juego."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cochées comme vous les aviez pour une autre version du jeu."
+          }
+        }
+      }
+    },
     "cheats.count.many" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2756,6 +2785,35 @@
         }
       }
     },
+    "cheats.failed.value" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Wert wurde nicht übernommen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The value was not kept"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El valor no se guardó"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La valeur n’a pas été gardée"
+          }
+        }
+      }
+    },
     "cheats.follow" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2814,6 +2872,35 @@
         }
       }
     },
+    "cheats.holdsHighest" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lässt den Wert nie unter den höchsten fallen, den er erreicht hat."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keeps its value from going below the highest it reached."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impide que su valor baje del más alto que alcanzó."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empêche sa valeur de redescendre sous la plus haute qu’elle a atteinte."
+          }
+        }
+      }
+    },
     "cheats.installed.header" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2868,6 +2955,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une triche change des valeurs dans la mémoire du jeu pendant qu’il tourne : vies, argent, objets. Cartouche lit les fichiers de triches d’Atmosphère, tels qu’on les partage pour une Switch : ajoutez celui du jeu depuis Fichiers, en .txt, en dossier ou en ZIP, puis cochez les triches que vous voulez."
+          }
+        }
+      }
+    },
+    "cheats.leftOut.footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als diese Datei für diese Version des Spiels erstellt wurde, wurde ihre Stelle in seinem Code nicht gefunden: Sie fehlen darin."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When this file was made for this version of the game, their place in its code was not found: they are not in it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando se hizo este archivo para esta versión del juego, no se encontró su sitio en su código: no están en él."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand ce fichier a été fait pour cette version du jeu, leur place dans son code n’a pas été trouvée : elles n’y sont pas."
+          }
+        }
+      }
+    },
+    "cheats.leftOut.header" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht in dieser Version"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not in this version"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No están en esta versión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Absentes de cette version"
           }
         }
       }
@@ -2959,6 +3104,35 @@
         }
       }
     },
+    "cheats.once" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er wirkt einmal, während das Spiel läuft, über das Cheats-Fenster von nxnative auf einem Mac: Dieses iPhone kann ihn nicht anwenden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It applies once, while the game plays, from nxnative’s Cheats window on a Mac: this iPhone cannot apply it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se aplica una vez, mientras el juego está en marcha, desde la ventana Cheats de nxnative en un Mac: este iPhone no puede aplicarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle s’applique une fois, pendant que le jeu tourne, depuis la fenêtre Cheats de nxnative sur un Mac : cet iPhone ne peut pas l’appliquer."
+          }
+        }
+      }
+    },
     "cheats.others.build" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3042,6 +3216,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Autres versions du jeu"
+          }
+        }
+      }
+    },
+    "cheats.others.version" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versión %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@"
           }
         }
       }
@@ -3568,6 +3771,180 @@
         }
       }
     },
+    "cheats.value" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Value"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valeur"
+          }
+        }
+      }
+    },
+    "cheats.value.atLeast" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ oder mehr"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ or more"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ o más"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ou plus"
+          }
+        }
+      }
+    },
+    "cheats.value.atMost" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ oder weniger"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ or less"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ o menos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ou moins"
+          }
+        }
+      }
+    },
+    "cheats.value.range" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von %1$@ bis %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From %1$@ to %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De %1$@ a %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De %1$@ à %2$@"
+          }
+        }
+      }
+    },
+    "cheats.value.refused.number" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht übernommen: Gib eine Zahl in diesen Grenzen ein."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not kept: type a number within these bounds."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No guardado: escribe un número dentro de estos límites."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas gardée : tapez un nombre dans ces limites."
+          }
+        }
+      }
+    },
+    "cheats.value.refused.whole" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht übernommen: Gib eine ganze Zahl in diesen Grenzen ein."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not kept: type a whole number within these bounds."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No guardado: escribe un número entero dentro de estos límites."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas gardée : tapez un nombre entier dans ces limites."
+          }
+        }
+      }
+    },
     "cheats.version.header" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3593,6 +3970,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pour la version %@ du jeu"
+          }
+        }
+      }
+    },
+    "cheats.weak" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seine Stelle in dieser Version wurde weniger sicher gefunden: Reagiert das Spiel seltsam, nimm seinen Haken weg."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its place in this version was found with less certainty: if the game behaves strangely, untick it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su sitio en esta versión se encontró con menos certeza: si el juego se comporta de forma extraña, desmárcalo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sa place dans cette version a été trouvée avec moins de certitude : si le jeu se dérègle, décochez-la."
           }
         }
       }

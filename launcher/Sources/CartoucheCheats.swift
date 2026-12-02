@@ -86,15 +86,53 @@ public struct CartoucheCheat: Hashable, Identifiable, Sendable {
     /// <build ID>.enabled says; a master always.
     public var isOn: Bool
 
+    // What its file's meta file says of it (CartoucheCheatsMeta).
+
+    /// Its author's note.
+    public var note: String?
+    /// Whether the script that made the file for this build found where it
+    /// goes with less certainty.
+    public var isWeak = false
+    /// Whether it runs once while the game plays, from nxnative's Cheats
+    /// window ("set"): never ticked.
+    public var runsOnce = false
+    /// Whether it is nxnative's own, without code: it keeps a value from
+    /// going below the highest it reached ("never-decrease").
+    public var holdsHighest = false
+    /// The value the player types, nil for a cheat that takes none.
+    public var value: CartoucheCheatValue?
+    /// The other half of its on and off pair, by its place in the file.
+    public var pair: Int?
+    /// Whether it is the off half of a pair, which puts the game back as
+    /// it was: the page shows the pair as its on half.
+    public var isOffHalf = false
+
+    /// Whether its entry is a {Name}, as nxnative keeps it.
+    var master = false
+    /// Its code words.
+    var words: [UInt32] = []
+    /// The other half the meta file names.
+    var pairName: String?
+
     public enum SectionMark: Hashable, Sendable { case start, end }
 
     public var id: Int { index }
 
+    /// Whether the page leaves it out: the off half of a pair, whose on
+    /// half's row is the pair's switch.
+    public var isHidden: Bool { pair != nil && isOffHalf }
+
+    /// Its name on the page: a pair's without its " - on".
+    public var shownName: String {
+        guard pair != nil, !isOffHalf, let split = CartoucheCheatsMeta.onOff(name) else { return name }
+        return split.base
+    }
+
     /// Whether the player can tick it.
-    public var canTurn: Bool { kind == .cheat && problem == nil }
+    public var canTurn: Bool { kind == .cheat && problem == nil && !runsOnce && !isHidden }
 
     /// Whether it runs at the game's next start.
-    public var runs: Bool { kind != .label && problem == nil && isOn }
+    public var runs: Bool { kind != .label && problem == nil && isOn && !runsOnce }
 }
 
 /// What keeps a cheat off.
@@ -148,6 +186,8 @@ public struct CartoucheCheatsCandidate: Hashable, Sendable {
     /// Its path in what was picked.
     public var path: String
     public var buildId: String
+    /// The path of its meta file beside it, if it has one.
+    public var metaPath: String?
 }
 
 /// What the player picked, read.
@@ -159,12 +199,17 @@ public struct CartoucheCheatsPick: Sendable {
     public var refused: [CartoucheCheatsRefused]
     /// The text of each file found, by its build.
     var texts: [String: String]
+    /// The text of the meta file of each file found that has one, by its
+    /// build.
+    var metas: [String: String] = [:]
 }
 
 /// A cheat file of the game kept for a build other than the one installed.
 public struct CartoucheCheatsOther: Hashable, Identifiable, Sendable {
     public var buildId: String
     public var cheats: Int
+    /// The version of the game it is, as a meta file names it.
+    public var version: String?
     public var id: String { buildId }
 }
 
@@ -174,14 +219,22 @@ public struct CartoucheCheatsShelf: Hashable, Sendable {
     public var cheats: [CartoucheCheat]?
     /// The files of other builds.
     public var others: [CartoucheCheatsOther]
+    /// The cheats the script left out of the installed build's file.
+    public var leftOut: [CartoucheCheatLeftOut]
+    /// Whether the ticks are those of another build of the game, as
+    /// nxnative takes them for a file made for a new one.
+    public var carried: Bool
 
-    public init(cheats: [CartoucheCheat]? = nil, others: [CartoucheCheatsOther] = []) {
+    public init(cheats: [CartoucheCheat]? = nil, others: [CartoucheCheatsOther] = [],
+                leftOut: [CartoucheCheatLeftOut] = [], carried: Bool = false) {
         self.cheats = cheats
         self.others = others
+        self.leftOut = leftOut
+        self.carried = carried
     }
 
     /// How many of the installed build's the player turned on.
-    public var on: Int { cheats?.filter { $0.kind == .cheat && $0.runs }.count ?? 0 }
+    public var on: Int { cheats?.filter { $0.kind == .cheat && $0.runs && !$0.isHidden }.count ?? 0 }
 }
 
 public enum CartoucheCheats {
@@ -352,18 +405,31 @@ public enum CartoucheCheats {
                 kind = entry.master ? .master : .cheat
                 problem = verdict(entry.words, codeEnd: codeEnd)
             }
-            return CartoucheCheat(index: index, name: entry.name, key: entry.dup > 0 ? entry.name + " #" + String(entry.dup + 1) : entry.name,
-                                  kind: kind, section: entry.section, marksSection: kind == .label ? entry.mark : nil,
-                                  problem: problem, isOn: kind == .master)
+            var cheat = CartoucheCheat(index: index, name: entry.name,
+                                       key: entry.dup > 0 ? entry.name + " #" + String(entry.dup + 1) : entry.name,
+                                       kind: kind, section: entry.section, marksSection: kind == .label ? entry.mark : nil,
+                                       problem: problem, isOn: kind == .master)
+            cheat.master = entry.master
+            cheat.words = entry.words
+            return cheat
         }
+    }
+
+    /// The entries of a cheat file's TEXT, as nxnative reads it with its
+    /// META file, if it has one, and its on and off pairs linked.
+    public static func parse(_ text: String, codeEnd: UInt64? = nil, meta: CartoucheCheatsMeta?) -> [CartoucheCheat] {
+        var cheats = parse(text, codeEnd: codeEnd)
+        if let meta { cheats = CartoucheCheatsMeta.apply(meta, to: cheats, codeEnd: codeEnd) }
+        return CartoucheCheatsMeta.pairs(cheats)
     }
 
     /// TEXT in pieces: its lines, and a header glued to the code word
     /// before it ("00000008[Next]") in a piece of its own, as nxnative
-    /// splits them (read_text).
+    /// splits them (read_text). A line ends at "\n", its "\r" before it
+    /// too, which Swift's characters would keep together.
     private static func pieces(of text: String) -> [Substring] {
         var pieces: [Substring] = []
-        for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
+        for line in text.components(separatedBy: "\n").map({ Substring($0) }) {
             var start = line.startIndex
             var index = line.startIndex
             while index < line.endIndex {
@@ -410,70 +476,98 @@ public enum CartoucheCheats {
     /// write into the main module's code.
     static func verdict(_ words: [UInt32], codeEnd: UInt64?) -> CartoucheCheatProblem? {
         // nxnative seals the code to the end of its last page.
-        let sealed = codeEnd.map { ($0 + iPhonePage - 1) / iPhonePage * iPhonePage }
+        let sealed = codeEnd.map(sealed)
         var writesCode = false
         var at = 0
         while at < words.count {
-            let left = words.count - at
-            let word = words[at]
-            let width = (word >> 24) & 0xF
-            let widthOK = [1, 2, 4, 8].contains(width)
-            // Memory types 0 and 5 to F are the main module's.
-            func isMain(_ type: UInt32) -> Bool { type == 0 || type >= 5 }
-            var length = 1
-            switch kind(of: word) {
-            case 0x0:
-                guard widthOK, left >= 2 else { return .unsupported }
-                length = width == 8 ? 4 : 3
-                let offset = UInt64(word & 0xFF) << 32 | UInt64(words[at + 1])
-                if let sealed, isMain((word >> 20) & 0xF), offset < sealed { writesCode = true }
-            case 0x1:
-                let condition = (word >> 16) & 0xF
-                guard widthOK, (1...6).contains(condition) else { return .unsupported }
-                length = width == 8 ? 4 : 3
-            case 0x2, 0x8, 0xC1, 0xC2, 0xC3:
-                length = 1
-            case 0x3:
-                length = (word >> 24) & 0xF == 0 ? 2 : 1
-            case 0x4, 0xC4:
-                length = 3
-            case 0x5:
-                guard widthOK, (word >> 12) & 0xF <= 3 else { return .unsupported }
-                length = 2
-            case 0x6:
-                guard widthOK else { return .unsupported }
-                length = 3
-            case 0x7:
-                guard widthOK, (word >> 12) & 0xF <= 4 else { return .unsupported }
-                length = 2
-            case 0x9:
-                guard widthOK else { return .unsupported }
-                length = (word >> 8) & 0xF != 0 ? (width == 8 ? 3 : 2) : 1
-            case 0xA:
-                let operand = (word >> 8) & 0xF
-                guard widthOK, operand <= 5 else { return .unsupported }
-                length = [2, 4, 5].contains(operand) ? 2 : 1
-                if operand == 4, length <= left, let sealed, isMain((word >> 4) & 0xF) {
-                    let offset = UInt64(word & 0xF) << 32 | UInt64(words[at + 1])
-                    if offset < sealed { writesCode = true }
-                }
-            case 0xC0:
-                let condition = (word >> 16) & 0xF
-                guard [1, 2, 4, 8].contains((word >> 20) & 0xF), (1...6).contains(condition) else { return .unsupported }
-                switch (word >> 8) & 0xF {
-                case 0, 2: length = 2
-                case 1, 3, 5: length = 1
-                case 4: length = (word >> 20) & 0xF == 8 ? 3 : 2
-                default: return .unsupported
-                }
-            default:
-                // B, C5 to CF, D, E and F: pause, resume, the debug log.
-                return .unsupported
-            }
-            guard length <= left else { return .unsupported }
-            at += length
+            guard let instruction = instruction(words, at: at) else { return .unsupported }
+            if let sealed, let offset = instruction.writesMain, offset < sealed { writesCode = true }
+            at += instruction.length
         }
         return writesCode ? .code : nil
+    }
+
+    /// Where nxnative seals the game's code, from CODEEND: the end of its
+    /// last page.
+    static func sealed(_ codeEnd: UInt64) -> UInt64 { (codeEnd + iPhonePage - 1) / iPhonePage * iPhonePage }
+
+    /// The instruction of WORDS at AT, as nxnative's ins_dec decodes it: its
+    /// length in words, the first of its words that holds its value, if it
+    /// has one (value_word), and the offset into the main module it writes
+    /// to, when it writes there at a fixed offset; nil for one nxnative does
+    /// not run, or cut short.
+    static func instruction(_ words: [UInt32], at: Int) -> (length: Int, value: Int?, writesMain: UInt64?)? {
+        let left = words.count - at
+        guard left > 0 else { return nil }
+        let word = words[at]
+        let width = (word >> 24) & 0xF
+        let widthOK = [1, 2, 4, 8].contains(width)
+        // Memory types 0 and 5 to F are the main module's.
+        func isMain(_ type: UInt32) -> Bool { type == 0 || type >= 5 }
+        var length = 1
+        var value: Int?
+        var writesMain: UInt64?
+        switch kind(of: word) {
+        case 0x0:
+            guard widthOK, left >= 2 else { return nil }
+            length = width == 8 ? 4 : 3
+            value = at + 2
+            if isMain((word >> 20) & 0xF) { writesMain = UInt64(word & 0xFF) << 32 | UInt64(words[at + 1]) }
+        case 0x1:
+            let condition = (word >> 16) & 0xF
+            guard widthOK, (1...6).contains(condition) else { return nil }
+            length = width == 8 ? 4 : 3
+            value = at + 2
+        case 0x2, 0x8, 0xC1, 0xC2, 0xC3:
+            length = 1
+        case 0x3:
+            length = (word >> 24) & 0xF == 0 ? 2 : 1
+        case 0x4:
+            length = 3
+            value = at + 1
+        case 0xC4:
+            length = 3
+        case 0x5:
+            guard widthOK, (word >> 12) & 0xF <= 3 else { return nil }
+            length = 2
+        case 0x6:
+            guard widthOK else { return nil }
+            length = 3
+            value = at + 1
+        case 0x7:
+            guard widthOK, (word >> 12) & 0xF <= 4 else { return nil }
+            length = 2
+            value = at + 1
+        case 0x9:
+            guard widthOK else { return nil }
+            if (word >> 8) & 0xF != 0 {
+                length = width == 8 ? 3 : 2
+                value = at + 1
+            }
+        case 0xA:
+            let operand = (word >> 8) & 0xF
+            guard widthOK, operand <= 5 else { return nil }
+            length = [2, 4, 5].contains(operand) ? 2 : 1
+            if operand == 4, length <= left, isMain((word >> 4) & 0xF) {
+                writesMain = UInt64(word & 0xF) << 32 | UInt64(words[at + 1])
+            }
+        case 0xC0:
+            let condition = (word >> 16) & 0xF
+            guard [1, 2, 4, 8].contains((word >> 20) & 0xF), (1...6).contains(condition) else { return nil }
+            switch (word >> 8) & 0xF {
+            case 0, 2: length = 2
+            case 1, 3, 5: length = 1
+            case 4:
+                length = (word >> 20) & 0xF == 8 ? 3 : 2
+                value = at + 1
+            default: return nil
+            }
+        default:
+            // B, C5 to CF, D, E and F: pause, resume, the debug log.
+            return nil
+        }
+        guard length <= left else { return nil }
+        return (length, value, writesMain)
     }
 
     /// An instruction's kind: its first digit, its first two from C, its
@@ -498,7 +592,9 @@ public enum CartoucheCheats {
                 cheats[hit].isOn = true
             }
         }
-        for index in cheats.indices where cheats[index].problem != nil && cheats[index].kind == .cheat {
+        // What cannot run stays off, and a cheat that runs once runs from
+        // nxnative's Cheats window alone, never from the start.
+        for index in cheats.indices where (cheats[index].problem != nil || cheats[index].runsOnce) && cheats[index].kind == .cheat {
             cheats[index].isOn = false
         }
         return cheats
@@ -506,7 +602,7 @@ public enum CartoucheCheats {
 
     /// The text of a <build ID>.enabled for CHEATS: the keys of those on.
     static func states(of cheats: [CartoucheCheat]) -> String {
-        cheats.filter { $0.kind == .cheat && $0.isOn && $0.problem == nil }.map { $0.key + "\n" }.joined()
+        cheats.filter { $0.kind == .cheat && $0.isOn && $0.problem == nil && !$0.runsOnce }.map { $0.key + "\n" }.joined()
     }
 
     // MARK: The game's cheats
@@ -522,20 +618,48 @@ public enum CartoucheCheats {
     public static func hasFiles(in documents: URL) -> Bool { !builds(in: documents).isEmpty }
 
     /// The game's cheats in DOCUMENTS: those of MODULE's build, the one
-    /// installed, with the player's ticks, and the files of other builds; a
-    /// cheat that writes code kept off when REFUSESCODE, as on the iPhone.
+    /// installed, with the player's ticks and values and what its meta file
+    /// says, and the files of other builds; a cheat that writes code kept
+    /// off when REFUSESCODE, as on the iPhone.
     public static func load(in documents: URL, module: CartoucheGameModule?, refusesCode: Bool) -> CartoucheCheatsShelf {
         var shelf = CartoucheCheatsShelf()
-        for build in builds(in: documents) {
+        let builds = builds(in: documents)
+        var metas: [String: CartoucheCheatsMeta] = [:]
+        for build in builds { metas[build] = meta(of: build, in: documents) }
+        // The versions the meta files name: a file's own first.
+        var versions: [String: String] = [:]
+        for (build, meta) in metas {
+            for (named, version) in meta.versions where versions[named] == nil || named == build { versions[named] = version }
+        }
+        for build in builds {
             guard let written = text(of: file(of: build, in: documents)) else { continue }
             if build == module?.buildId {
-                let cheats = parse(written, codeEnd: refusesCode ? module?.codeEnd : nil)
-                shelf.cheats = turnedOn(cheats, states: ticks(of: build, in: documents))
+                let meta = metas[build]
+                let cheats = parse(written, codeEnd: refusesCode ? module?.codeEnd : nil, meta: meta)
+                let carried = carriedTicks(of: build, in: documents)
+                shelf.cheats = withValues(turnedOn(cheats, states: ticks(of: build, in: documents)), of: build, in: documents)
+                shelf.carried = carried != nil
+                shelf.leftOut = (meta?.leftOut ?? []).enumerated().map {
+                    CartoucheCheatLeftOut(index: $0.offset, name: $0.element.name, section: $0.element.section.isEmpty ? nil : $0.element.section)
+                }
             } else {
-                shelf.others.append(CartoucheCheatsOther(buildId: build, cheats: parse(written).filter { $0.kind == .cheat }.count))
+                let count = parse(written, meta: metas[build]).filter { $0.kind == .cheat && !$0.isHidden }.count
+                shelf.others.append(CartoucheCheatsOther(buildId: build, cheats: count, version: versions[build]))
             }
         }
         return shelf
+    }
+
+    /// The cheats of BUILD's file in DOCUMENTS, as nxnative reads it with
+    /// its meta file, before the ticks; nil without a file.
+    static func entries(of build: String, codeEnd: UInt64?, in documents: URL) -> [CartoucheCheat]? {
+        guard let written = text(of: file(of: build, in: documents)) else { return nil }
+        return parse(written, codeEnd: codeEnd, meta: meta(of: build, in: documents))
+    }
+
+    /// The meta file of BUILD's file in DOCUMENTS, if it has one.
+    static func meta(of build: String, in documents: URL) -> CartoucheCheatsMeta? {
+        text(of: CartoucheCheatsMeta.file(of: build, in: folder(in: documents))).map(CartoucheCheatsMeta.parse)
     }
 
     /// The text of FILE, nil when it is not a cheat file nxnative reads.
@@ -552,14 +676,93 @@ public enum CartoucheCheats {
         return String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1)
     }
 
-    /// The ticks of BUILD's cheats: those nxnative reads, then those this
-    /// device keeps for another, but for those it reads already.
+    /// The ticks of BUILD's cheats: those nxnative reads, else those it
+    /// takes from another build for a file made for a new one, then those
+    /// this device keeps for another, but for those it reads already.
     static func ticks(of build: String, in documents: URL) -> String {
-        let read = text(of: states(of: build, in: documents)) ?? ""
+        let read = text(of: states(of: build, in: documents)) ?? carriedTicks(of: build, in: documents) ?? ""
         let lines = Set(read.components(separatedBy: .newlines))
         let kept = (text(of: keptStates(of: build, in: documents)) ?? "").components(separatedBy: .newlines)
             .filter { !$0.isEmpty && !lines.contains($0) }
         return kept.isEmpty ? read : read + (read.isEmpty || read.hasSuffix("\n") ? "" : "\n") + kept.map { $0 + "\n" }.joined()
+    }
+
+    /// The ticks nxnative takes for BUILD's file in DOCUMENTS when it has
+    /// none of its own (newest_other_enabled): a file the script compiled
+    /// takes those of the newest other build compiled from the same source;
+    /// nil for any other file, or none to take.
+    static func carriedTicks(of build: String, in documents: URL) -> String? {
+        let fileManager = FileManager.default
+        let folder = folder(in: documents)
+        guard !fileManager.fileExists(atPath: states(of: build, in: documents).path),
+              let source = meta(of: build, in: documents)?.source, !source.isEmpty else { return nil }
+        var newest: (date: Date, name: String)?
+        for name in (try? fileManager.contentsOfDirectory(atPath: folder.path)) ?? []
+        where name.utf8.count == 24 && name.lowercased().hasSuffix(".enabled") {
+            let other = String(name.prefix(16))
+            guard other.uppercased() != build.uppercased(),
+                  let otherMeta = text(of: folder.appendingPathComponent(other + ".meta.tsv")).map(CartoucheCheatsMeta.parse),
+                  otherMeta.source == source,
+                  let date = (try? fileManager.attributesOfItem(atPath: folder.appendingPathComponent(name).path))?[.modificationDate] as? Date
+            else { continue }
+            if newest == nil || date >= newest!.date { newest = (date, name) }
+        }
+        return newest.flatMap { text(of: folder.appendingPathComponent($0.name)) }
+    }
+
+    /// Whether BUILD's file is one the script compiled: its ticks are then
+    /// kept in a file even when none is ticked, so that nxnative does not
+    /// take another build's.
+    static func isCompiled(_ build: String, in documents: URL) -> Bool {
+        meta(of: build, in: documents)?.source.map { !$0.isEmpty } ?? false
+    }
+
+    // MARK: Values
+
+    /// The file of the values the player typed for BUILD's cheats,
+    /// <build ID>.values, which nxnative reads as the game starts and its
+    /// Cheats window writes: "key<TAB>value" a line.
+    static func values(of buildId: String, in documents: URL) -> URL {
+        folder(in: documents).appendingPathComponent(buildId + ".values")
+    }
+
+    /// CHEATS with the values typed for BUILD's, as nxnative applies them
+    /// (values_load): each line to the cheat of its key, a value that does
+    /// not fit it leaving the file's own.
+    static func withValues(_ cheats: [CartoucheCheat], of build: String, in documents: URL) -> [CartoucheCheat] {
+        guard let text = text(of: values(of: build, in: documents)) else { return cheats }
+        var cheats = cheats
+        for line in text.components(separatedBy: "\n") {
+            guard let tab = line.firstIndex(of: "\t") else { continue }
+            let key = String(line[..<tab])
+            let typed = line[line.index(after: tab)...].trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let index = cheats.firstIndex(where: { $0.key == key }), let value = cheats[index].value else { continue }
+            if CartoucheCheatsMeta.raw(typed, for: value) != nil { cheats[index].value?.typed = typed }
+        }
+        return cheats
+    }
+
+    /// Keeps TEXT as the value of the cheat KEY of MODULE's build, in
+    /// DOCUMENTS, for the game's next start; nil or nothing typed gives it
+    /// back the file's. Throws CartoucheCheatsValueRefusal for a value it
+    /// does not take.
+    @discardableResult
+    public static func setValue(_ text: String?, for key: String, of module: CartoucheGameModule, refusesCode: Bool,
+                                in documents: URL) throws -> CartoucheCheatsShelf {
+        let shelf = load(in: documents, module: module, refusesCode: refusesCode)
+        guard let cheat = shelf.cheats?.first(where: { $0.key == key }), let value = cheat.value else { return shelf }
+        let typed = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if !typed.isEmpty, CartoucheCheatsMeta.raw(typed, for: value) == nil { throw CartoucheCheatsValueRefusal(value: value) }
+        let file = values(of: module.buildId, in: documents)
+        var lines = (self.text(of: file) ?? "").components(separatedBy: "\n").filter { !$0.isEmpty }
+        lines.removeAll { $0.hasPrefix(key + "\t") }
+        if !typed.isEmpty { lines.append(key + "\t" + typed) }
+        if lines.isEmpty {
+            if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
+        } else {
+            try Data(lines.map { $0 + "\n" }.joined().utf8).write(to: file, options: .atomic)
+        }
+        return load(in: documents, module: module, refusesCode: refusesCode)
     }
 
     /// The keys of CHEATS, read with TICKS, that are ticked but write code,
@@ -583,6 +786,9 @@ public enum CartoucheCheats {
         guard var cheats = shelf.cheats, let index = cheats.firstIndex(where: { $0.key == key }), cheats[index].canTurn
         else { return shelf }
         cheats[index].isOn = on
+        // A pair is one switch: its off half, which puts the game back as
+        // it was while it plays, has nothing to put back at its start.
+        if let pair = cheats[index].pair { cheats[pair].isOn = false }
         try writeStates(cheats, of: module.buildId, in: documents)
         return load(in: documents, module: module, refusesCode: refusesCode)
     }
@@ -595,12 +801,11 @@ public enum CartoucheCheats {
     @discardableResult
     static func settle(_ module: CartoucheGameModule, refusesCode: Bool, in documents: URL) throws -> Bool {
         let build = module.buildId
-        guard let written = text(of: file(of: build, in: documents)) else { return false }
+        guard let parsed = entries(of: build, codeEnd: refusesCode ? module.codeEnd : nil, in: documents) else { return false }
         let read = text(of: states(of: build, in: documents)) ?? ""
         let kept = text(of: keptStates(of: build, in: documents)) ?? ""
-        let cheats = turnedOn(parse(written, codeEnd: refusesCode ? module.codeEnd : nil), states: ticks(of: build, in: documents))
-        guard states(of: cheats) != read || keptTicks(parse(written, codeEnd: refusesCode ? module.codeEnd : nil),
-                                                       ticks: ticks(of: build, in: documents)) != kept else { return false }
+        let cheats = turnedOn(parsed, states: ticks(of: build, in: documents))
+        guard states(of: cheats) != read || keptTicks(parsed, ticks: ticks(of: build, in: documents)) != kept else { return false }
         try writeStates(cheats, of: build, in: documents)
         return true
     }
@@ -622,10 +827,12 @@ public enum CartoucheCheats {
     /// Takes every tick of BUILD's file off.
     @discardableResult
     public static func turnAllOff(of module: CartoucheGameModule, refusesCode: Bool, in documents: URL) throws -> CartoucheCheatsShelf {
+        let compiled = isCompiled(module.buildId, in: documents)
         for file in [states(of: module.buildId, in: documents), keptStates(of: module.buildId, in: documents)]
         where FileManager.default.fileExists(atPath: file.path) {
             try FileManager.default.removeItem(at: file)
         }
+        if compiled { try Data().write(to: states(of: module.buildId, in: documents), options: .atomic) }
         return load(in: documents, module: module, refusesCode: refusesCode)
     }
 
@@ -634,8 +841,11 @@ public enum CartoucheCheats {
     /// in <build ID>.kept, from the ticks they had.
     private static func writeStates(_ cheats: [CartoucheCheat], of buildId: String, in documents: URL) throws {
         let kept = keptTicks(cheats, ticks: ticks(of: buildId, in: documents))
+        let compiled = isCompiled(buildId, in: documents)
         for (file, text) in [(states(of: buildId, in: documents), states(of: cheats)), (keptStates(of: buildId, in: documents), kept)] {
-            if text.isEmpty {
+            // A compiled file keeps its ticks, none too: without them,
+            // nxnative would take another build's.
+            if text.isEmpty, !(compiled && file == states(of: buildId, in: documents)) {
                 if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
                 continue
             }
@@ -686,7 +896,15 @@ public enum CartoucheCheats {
                 continue
             }
             guard seen.insert(build).inserted else { continue }
-            found.append(CartoucheCheatsCandidate(path: item.path, buildId: build))
+            // The meta file the script wrote beside a file it compiled.
+            let folder = parts.dropLast().joined(separator: "/")
+            let meta = items.first { other in
+                let otherParts = other.path.split(separator: "/", omittingEmptySubsequences: true)
+                return !other.isFolder && !other.isLink && other.size <= UInt64(largest)
+                    && otherParts.dropLast().joined(separator: "/") == folder
+                    && otherParts.last?.lowercased() == build.lowercased() + ".meta.tsv"
+            }
+            found.append(CartoucheCheatsCandidate(path: item.path, buildId: build, metaPath: meta?.path))
         }
         if found.isEmpty {
             throw refused.first?.refusal ?? CartoucheCheatsRefusal.noFile
@@ -703,12 +921,16 @@ public enum CartoucheCheats {
             throw CocoaError(.fileReadNoSuchFile, userInfo: [NSFilePathErrorKey: url.path])
         }
         var pick = CartoucheCheatsPick(url: url, isArchive: false, found: [], refused: [], texts: [:])
-        // Each file's path, build, text, and whether it came renamed.
-        var read: [(path: String, buildId: String, text: String?, renamed: Bool)] = []
+        // Each file's path, build, text, whether it came renamed, and its
+        // meta file's text.
+        var read: [(path: String, buildId: String, text: String?, renamed: Bool, meta: String?)] = []
         if isFolder.boolValue {
             let planned = try plan(try CartoucheMods.items(inFolder: url), titleIds: titleIds)
             pick.refused = planned.refused
-            read = planned.found.map { ($0.path, $0.buildId, text(of: url.appendingPathComponent($0.path)), false) }
+            read = planned.found.map {
+                ($0.path, $0.buildId, text(of: url.appendingPathComponent($0.path)), false,
+                 $0.metaPath.flatMap { text(of: url.appendingPathComponent($0)) })
+            }
         } else if url.pathExtension.lowercased() == "zip" {
             let source = try CartoucheFileSource(url)
             let entries = try await CartoucheZip.entries(of: source)
@@ -718,15 +940,19 @@ public enum CartoucheCheats {
             for file in planned.found {
                 guard let entry = entries.first(where: { $0.name == file.path }) else { continue }
                 let data = try await CartoucheZip.data(of: entry, in: source, limit: largest)
-                read.append((file.path, file.buildId, text(of: data), false))
+                var meta: String?
+                if let path = file.metaPath, let metaEntry = entries.first(where: { $0.name == path }) {
+                    meta = text(of: try await CartoucheZip.data(of: metaEntry, in: source, limit: largest))
+                }
+                read.append((file.path, file.buildId, text(of: data), false, meta))
             }
         } else {
             // A .txt picked alone: of its build, else of the installed one.
             guard let text = text(of: url) else { throw CartoucheCheatsRefusal.notText }
             if let build = buildId(ofFileName: url.lastPathComponent) {
-                read = [("", build, text, false)]
+                read = [("", build, text, false, nil)]
             } else if let build = module?.buildId {
-                read = [("", build, text, true)]
+                read = [("", build, text, true, nil)]
             } else {
                 throw CartoucheCheatsRefusal.noBuild
             }
@@ -737,13 +963,14 @@ public enum CartoucheCheats {
                 pick.refused.append(CartoucheCheatsRefused(name: name, refusal: .notText))
                 continue
             }
-            let count = parse(text).filter { $0.kind == .cheat }.count
+            let count = parse(text, meta: file.meta.map(CartoucheCheatsMeta.parse)).filter { $0.kind == .cheat && !$0.isHidden }.count
             guard count > 0 else {
                 pick.refused.append(CartoucheCheatsRefused(name: name, refusal: .noCheats))
                 continue
             }
             pick.found.append(CartoucheCheatsFound(buildId: file.buildId, path: file.path, cheats: count, renamed: file.renamed))
             pick.texts[file.buildId] = text
+            if let meta = file.meta { pick.metas[file.buildId] = meta }
         }
         if pick.found.isEmpty, let first = pick.refused.first { throw first.refusal }
         return pick
@@ -751,12 +978,20 @@ public enum CartoucheCheats {
 
     /// Keeps the files PICK found in the game's cheats, in DOCUMENTS, laid
     /// flat: each in place of the one of its build, if there was one, the
-    /// player's ticks kept, by name.
+    /// player's ticks and values kept, by name; with its meta file, which
+    /// one that came without, and changed, no longer has.
     public static func add(_ pick: CartoucheCheatsPick, to documents: URL) throws {
         try FileManager.default.createDirectory(at: folder(in: documents), withIntermediateDirectories: true)
         for found in pick.found {
             guard let text = pick.texts[found.buildId] else { continue }
-            try Data(text.utf8).write(to: file(of: found.buildId, in: documents), options: .atomic)
+            let file = file(of: found.buildId, in: documents)
+            let meta = CartoucheCheatsMeta.file(of: found.buildId, in: folder(in: documents))
+            if let metaText = pick.metas[found.buildId] {
+                try Data(metaText.utf8).write(to: meta, options: .atomic)
+            } else if FileManager.default.fileExists(atPath: meta.path), (try? Data(contentsOf: file)) != Data(text.utf8) {
+                try FileManager.default.removeItem(at: meta)
+            }
+            try Data(text.utf8).write(to: file, options: .atomic)
         }
     }
 

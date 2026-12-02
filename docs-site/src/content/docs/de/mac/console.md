@@ -35,7 +35,7 @@ Die Infoseite eines Spiels hat **Mods** auch auf dem Mac, wie auf dem iPhone ([D
 
 ## Cheats
 
-Die Infoseite eines Spiels hat **Cheats** auch auf dem Mac, wie auf dem iPhone ([Die Infoseite eines Spiels](/de/iphone/game-sheet/#cheats)): Füge die Cheat-Datei des Spiels von diesem Mac hinzu, als `.txt`, als Ordner oder als ZIP, und hake die Cheats an, die du willst. Auf dem Mac funktioniert auch ein Cheat, der den Code des Spiels ändert. Mit einem Spielstand-Ordner auf einer deiner Verbindungen folgen sie dir auf deine iPhones und iPads, angehakt wie hier: Ein Cheat, der den Code des Spiels ändert, bleibt dort aus und hier angehakt.
+Die Infoseite eines Spiels hat **Cheats** auch auf dem Mac, wie auf dem iPhone ([Die Infoseite eines Spiels](/de/iphone/game-sheet/#cheats)): Füge die Cheat-Datei des Spiels von diesem Mac hinzu, als `.txt`, als Ordner oder als ZIP, und hake die Cheats an, die du willst. Auf dem Mac funktioniert auch ein Cheat, der den Code des Spiels ändert. Mit einem Spielstand-Ordner auf einer deiner Verbindungen folgen sie dir auf deine iPhones und iPads, angehakt wie hier: Ein Cheat, der den Code des Spiels ändert, bleibt dort aus und hier angehakt. Ein Cheat, der einmal wirkt, aus einer Datei, die `cheat_anchor.py` von nxnative gemacht hat, wirkt, während das Spiel läuft: Wähle in der Menüleiste des Spiels **Cheats › Show Cheats Window** (⇧⌘C), dann **Apply**.
 
 ## Amiibo
 

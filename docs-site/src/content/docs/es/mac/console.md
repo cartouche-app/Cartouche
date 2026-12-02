@@ -35,7 +35,7 @@ La ficha de un juego también tiene **Mods** en el Mac, como en el iPhone ([La f
 
 ## Trucos
 
-La ficha de un juego también tiene **Trucos** en el Mac, como en el iPhone ([La ficha de un juego](/es/iphone/game-sheet/#trucos)): añade el archivo de trucos del juego desde este Mac, como `.txt`, como carpeta o como ZIP, y marca los trucos que quieras. En el Mac, un truco que cambia el código del juego también funciona. Con una carpeta de partidas guardadas en una de tus conexiones, te siguen a tus iPhone y iPad, marcados como aquí: un truco que cambia el código del juego sigue desactivado allí, y marcado aquí.
+La ficha de un juego también tiene **Trucos** en el Mac, como en el iPhone ([La ficha de un juego](/es/iphone/game-sheet/#trucos)): añade el archivo de trucos del juego desde este Mac, como `.txt`, como carpeta o como ZIP, y marca los trucos que quieras. En el Mac, un truco que cambia el código del juego también funciona. Con una carpeta de partidas guardadas en una de tus conexiones, te siguen a tus iPhone y iPad, marcados como aquí: un truco que cambia el código del juego sigue desactivado allí, y marcado aquí. Un truco que se aplica una vez, de un archivo que hizo `cheat_anchor.py` de nxnative, se aplica mientras el juego está en marcha: en la barra de menús del juego, elige **Cheats › Show Cheats Window** (⇧⌘C) y después **Apply**.
 
 ## Amiibo
 
