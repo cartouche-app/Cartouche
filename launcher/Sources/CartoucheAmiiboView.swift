@@ -10,8 +10,11 @@
 //  Cartouche, for every game, after a question. Nothing changes while the
 //  game runs behind the console; the amiibo chosen is on the reader from
 //  the game's next start, as Cartouche names it to nxnative before it
-//  (CartoucheAmiibo.prepareStart). The same page in the console on the
-//  Mac, its words of a Mac (builder/mac/console/Console.xcstrings).
+//  (CartoucheAmiibo.prepareStart). With a saves folder, the player's
+//  amiibo and the game's choice follow them to their other devices
+//  (CartoucheKits), which the page says under Add amiibo; leaving it sends
+//  what changed. The same page in the console on the Mac, its words of a
+//  Mac (builder/mac/console/Console.xcstrings).
 //
 
 import SwiftUI
@@ -118,6 +121,29 @@ struct CartoucheAmiiboView: View {
     /// A choice is the next start's: the game may run meanwhile.
     private var isBusy: Bool { working }
 
+    /// Whether the player's amiibo and the game's choice follow them to
+    /// their other devices, through the saves folder they chose
+    /// (CartoucheKits): on a Mac, not the one the Builder keeps there alone.
+    private var follows: Bool {
+        let backups = CartoucheSaveBackups.shared
+        #if os(macOS)
+        return backups.isOn && !backups.keepsOnThisMacAlone
+        #else
+        return backups.isOn
+        #endif
+    }
+
+    /// Leaving the page: what changed goes to the saves folder now, the
+    /// player's amiibo with the game's choice, rather than after the game's
+    /// next start (CartoucheSaveBackups.kitsChanged); nothing while the
+    /// game runs, whose kits go after it. A Mac sends it within a minute.
+    private func sendChanges() {
+        #if os(iOS)
+        guard !isRunning, !game.isRunningNow(), let target = game.target ?? (made != nil ? game.makeTarget() : nil) else { return }
+        CartoucheSaveBackups.shared.kitsChanged(target)
+        #endif
+    }
+
     var body: some View {
         List {
             addSection
@@ -158,8 +184,9 @@ struct CartoucheAmiiboView: View {
             }
             Button(CartoucheText.cancel, role: .cancel) {}
         } message: { _ in
-            Text(CartoucheText.amiiboRemoveMessage)
+            Text(CartoucheText.amiiboRemoveMessage + (follows ? " " + CartoucheText.amiiboRemoveFollows : ""))
         }
+        .onDisappear(perform: sendChanges)
         .task {
             await look()
             #if CARTOUCHE_GALLERY
@@ -184,6 +211,9 @@ struct CartoucheAmiiboView: View {
             // The player's amiibo are every game's: one added while the game
             // runs changes nothing of it.
             .disabled(working)
+            Text(follows ? CartoucheText.amiiboFollow : CartoucheText.amiiboStay)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
         }
     }
 

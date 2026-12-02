@@ -267,7 +267,9 @@ final class EndToEndTests: XCTestCase {
         let root = try XCTUnwrap(folder)
         let games = root.appendingPathComponent("nxnative", isDirectory: true)
         let logs = root.appendingPathComponent("Logs", isDirectory: true)
-        let macGames = MacGames(store: home.macSaves, scratch: home.savesScratch, games: games, logs: logs)
+        // The amiibo of the world too, never those of the Mac the tests run on.
+        let macGames = MacGames(store: home.macSaves, scratch: home.savesScratch, games: games, logs: logs,
+                                amiibo: root.appendingPathComponent("Amiibo", isDirectory: true))
         macGames.environment = ["NXSIM_LOGS": logs.path, "NXSIM_EXIT": "0"]
         macGames.language = "fr"
         var heard: [String] = []

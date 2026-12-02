@@ -39,7 +39,7 @@ La fiche d'un jeu a aussi **Triches** sur le Mac, comme sur l'iPhone ([La fiche 
 
 ## Amiibo
 
-La fiche d'un jeu a aussi **Amiibo** sur le Mac, comme sur l'iPhone ([La fiche d'un jeu](/fr/iphone/game-sheet/#amiibo)) : ajoutez les fichiers `.bin` de vos propres figurines depuis ce Mac, et choisissez celui que le jeu trouve sur son lecteur à son démarrage, ou, pendant la partie, posez-en un sur son lecteur depuis la console, comme le fait le menu Amiibo de la fenêtre du jeu. Les amiibo du Mac restent sur ce Mac.
+La fiche d'un jeu a aussi **Amiibo** sur le Mac, comme sur l'iPhone ([La fiche d'un jeu](/fr/iphone/game-sheet/#amiibo)) : ajoutez les fichiers `.bin` de vos propres figurines depuis ce Mac, et choisissez celui que le jeu trouve sur son lecteur à son démarrage, ou, pendant la partie, posez-en un sur son lecteur depuis la console, comme le fait le menu Amiibo de la fenêtre du jeu. Avec un dossier de sauvegardes, vos amiibo et celui avec lequel chaque jeu démarre vous suivent entre ce Mac et vos iPhone et iPad ; sans dossier, ils restent sur ce Mac.
 
 ## Album
 

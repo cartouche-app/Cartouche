@@ -25,6 +25,9 @@ extension CartoucheText {
     static func amiiboRemoveOne(_ name: String) -> String { f("amiibo.remove.one", "Remove %@", name) }
     static var amiiboRemoveQuestion: String { s("amiibo.remove.question", "Remove this amiibo?") }
     static var amiiboRemoveMessage: String { s("amiibo.remove.message", "Its file is deleted from this iPhone, for all your games.") }
+    static var amiiboRemoveFollows: String { s("amiibo.remove.follows", "Your other devices delete it too, through your saves folder.") }
+    static var amiiboFollow: String { s("amiibo.follow", "Through your saves folder, your amiibo follow you to your other devices, and so does the one each game starts with.") }
+    static var amiiboStay: String { s("amiibo.stay", "They stay on this iPhone: with a saves folder, chosen in System › Storage, they would follow you to your other devices.") }
 
     // MARK: While the game runs
 

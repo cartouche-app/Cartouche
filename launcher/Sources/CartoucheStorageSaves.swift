@@ -28,10 +28,13 @@
 //  keepPipelines). An older Cartouche, which looks at the copies only,
 //  leaves it as it is.
 //
-//  Beside them too, "<game> [<title ID>]/mods" and ".../cheats" hold the
-//  game's mods and cheats, which follow the player to their other devices
-//  with its saves, when the sync is asked to (CartoucheKits): never from a
-//  copy of the saves made while the game plays, which holds neither.
+//  Beside them too, "<game> [<title ID>]/mods", ".../cheats" and
+//  ".../amiibo" hold the game's mods, its cheats and the amiibo its sheet
+//  chose, which follow the player to their other devices with its saves,
+//  when the sync is asked to (CartoucheKits): never from a copy of the
+//  saves made while the game plays, which holds none of them. The player's
+//  amiibo, every game's, go and come with the first game's of a round, in a
+//  folder of their own beside the games', "Amiibo" (CartoucheKit.figures).
 //
 //  Cartouche Builder keeps the saves of the games played on a Mac in step
 //  with the iPhone's saves folder on the same connection by this code too
@@ -112,9 +115,12 @@ struct CartoucheSaveOutcome {
     /// What moved of the list of pipelines the game prepared, beside the
     /// copies (CartoucheSaveSync.keepPipelines).
     var pipelines = CartouchePipelinesMoved()
-    /// What moved of the game's mods and cheats, beside the copies
+    /// What moved of the game's mods, cheats and amiibo, beside the copies
     /// (CartoucheKits).
     var kits = CartoucheKitsMoved()
+    /// What moved of the player's amiibo, beside the games, when this sync
+    /// was the round's first to keep the game's kits (CartoucheKit.figures).
+    var figures = CartoucheKitsMoved()
 }
 
 /// The player's saves folder on a server signed in to, for a round of
@@ -130,12 +136,19 @@ final class CartoucheSavesFolder {
     let scratch: URL
     /// The folders in the saves folder, listed once.
     private var gameFolders: Set<String>?
+    /// The folder of the player's amiibo here (CartoucheAmiibo.store), which
+    /// go and come with the first game's kits of the round; nil leaves them
+    /// out, as the storage tests but their own do.
+    let amiibo: URL?
+    /// Whether the player's amiibo were kept in step in this round.
+    private var amiiboKept = false
 
-    init(remote: CartoucheRemote, path: String, place: String, scratch: URL) {
+    init(remote: CartoucheRemote, path: String, place: String, scratch: URL, amiibo: URL? = nil) {
         self.remote = remote
         self.path = path
         self.place = place
         self.scratch = scratch
+        self.amiibo = amiibo
     }
 
     /// The folder of a game's copies: "<game> [<title ID>]".
@@ -183,9 +196,10 @@ final class CartoucheSavesFolder {
     /// REPLACING: the copy the saves here went to earlier in the same game,
     /// while it played, which the copy that goes now takes the place of
     /// when it is still the newest one there: one copy for each game.
-    /// KITS: the game's mods and cheats are kept in step too, from TARGET's
-    /// Documents, never a copy of its saves (CartoucheKits); KITPROGRESS
-    /// hears the bytes of those that came, and of those to come.
+    /// KITS: the game's mods, cheats and amiibo are kept in step too, from
+    /// TARGET's Documents, never a copy of its saves (CartoucheKits), and,
+    /// once a round, the player's amiibo (amiibo); KITPROGRESS hears the
+    /// bytes of the game's that came, and of those to come.
     func sync(_ target: CartoucheSaveTarget, base given: CartoucheSaveBase?, fetching: Bool,
               leaving: (() -> Bool)? = nil, quiet: () -> Bool = { true },
               replacing: String? = nil, kits: Bool = false,
@@ -304,12 +318,40 @@ final class CartoucheSavesFolder {
                 outcome.kits.failure = error.localizedDescription
             }
             if outcome.kits.moved || outcome.kits.failure != nil {
-                NSLog("[Cartouche] mods and cheats of %@: %ld sent, %ld deleted there, %ld came, %ld deleted here, %ld without room%@",
+                NSLog("[Cartouche] mods, cheats and amiibo of %@: %ld sent, %ld deleted there, %ld came, %ld deleted here, %ld without room%@",
                       target.name, outcome.kits.sent, outcome.kits.dropped, outcome.kits.fetched, outcome.kits.removed,
                       outcome.kits.noRoom, outcome.kits.failure.map { "; not through: " + $0 } ?? "")
             }
+            if let amiibo, !amiiboKept {
+                amiiboKept = true
+                outcome.figures = await keepFigures(amiibo)
+            }
         }
         return outcome
+    }
+
+    /// Keeps the player's amiibo, in STORE here, in step with the folder of
+    /// them beside the games' there, "<saves folder>/Amiibo": what was added
+    /// or removed on one side goes to the other, whatever game it is for,
+    /// as amiibo never come under a game, but by a copy of their own
+    /// (CartoucheKit.figures). Their names are never said: the journal
+    /// hears how many moved, and why they did not, without a path.
+    private func keepFigures(_ store: URL) async -> CartoucheKitsMoved {
+        let kit = CartoucheKit.figures
+        var moved = CartoucheKitsMoved()
+        do {
+            let there = CartoucheRemoteKit(remote: remote, path: CartoucheStoragePath.join(path, kit.folderName),
+                                           isThere: try await folders().contains(kit.folderName))
+            moved = try await CartoucheKits.keep(kit, folder: store, there: there, place: place, fetching: true, quiet: { true })
+        } catch {
+            let failed = error as NSError
+            moved.failure = failed.domain + " " + String(failed.code)
+        }
+        if moved.moved || moved.failure != nil {
+            NSLog("[Cartouche] the player's amiibo: %ld sent, %ld deleted there, %ld came, %ld deleted here%@",
+                  moved.sent, moved.dropped, moved.fetched, moved.removed, moved.failure.map { "; not through: " + $0 } ?? "")
+        }
+        return moved
     }
 
     /// Puts the copy NAME back as TARGET's saves, as the player chose it: the
@@ -526,8 +568,9 @@ final class CartoucheSavesFolder {
     }
 }
 
-/// A game's mods or cheats beside its copies, in the saves folder on a
-/// server Cartouche signed in to (CartoucheKits).
+/// A game's mods, cheats or amiibo beside its copies, or the player's amiibo
+/// beside the games, in the saves folder on a server Cartouche signed in to
+/// (CartoucheKits).
 final class CartoucheRemoteKit: CartoucheKitStore {
     let remote: CartoucheRemote
     /// The kit's folder there.

@@ -39,7 +39,7 @@ La ficha de un juego también tiene **Trucos** en el Mac, como en el iPhone ([La
 
 ## Amiibo
 
-La ficha de un juego también tiene **Amiibo** en el Mac, como en el iPhone ([La ficha de un juego](/es/iphone/game-sheet/#amiibo)): añade los archivos `.bin` de tus propias figuras desde este Mac, y elige el que el juego encuentra en su lector cuando se inicia, o, mientras se juega, coloca uno en su lector desde la consola, como hace el menú Amiibo de la ventana del juego. Los amiibo del Mac se quedan en este Mac.
+La ficha de un juego también tiene **Amiibo** en el Mac, como en el iPhone ([La ficha de un juego](/es/iphone/game-sheet/#amiibo)): añade los archivos `.bin` de tus propias figuras desde este Mac, y elige el que el juego encuentra en su lector cuando se inicia, o, mientras se juega, coloca uno en su lector desde la consola, como hace el menú Amiibo de la ventana del juego. Con una carpeta de partidas guardadas, tus amiibo y el amiibo con el que empieza cada juego te siguen entre este Mac y tus iPhone y iPad; sin carpeta, se quedan en este Mac.
 
 ## Álbum
 

@@ -175,6 +175,35 @@
         }
       }
     },
+    "amiibo.stay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie bleiben auf diesem Mac: Mit einem Spielstandordner, gewählt unter System › Speicher, würden sie dir auf deine anderen Geräte folgen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They stay on this Mac: with a saves folder, chosen in System › Storage, they would follow you to your other devices."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se quedan en este Mac: con una carpeta de partidas guardadas, elegida en Sistema › Almacenamiento, te seguirían a tus otros dispositivos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ils restent sur ce Mac : avec un dossier des sauvegardes, choisi dans Système › Stockage, ils vous suivraient sur vos autres appareils."
+          }
+        }
+      }
+    },
     "cheats.delete.message" : {
       "extractionState" : "manual",
       "localizations" : {

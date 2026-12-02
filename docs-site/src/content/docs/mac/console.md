@@ -39,7 +39,7 @@ A game's sheet has **Cheats** on the Mac too, as on the iPhone ([A game's sheet]
 
 ## Amiibo
 
-A game's sheet has **Amiibo** on the Mac too, as on the iPhone ([A game's sheet](/iphone/game-sheet/#amiibo)): add the `.bin` files of your own figures from this Mac, and choose the one the game finds on its reader as it starts, or, while it runs, place one on its reader from the console, as the game window's Amiibo menu does. The Mac's amiibo stay on this Mac.
+A game's sheet has **Amiibo** on the Mac too, as on the iPhone ([A game's sheet](/iphone/game-sheet/#amiibo)): add the `.bin` files of your own figures from this Mac, and choose the one the game finds on its reader as it starts, or, while it runs, place one on its reader from the console, as the game window's Amiibo menu does. With a saves folder, your amiibo and the one each game starts with follow you between this Mac and your iPhones and iPads; without one, they stay on this Mac.
 
 ## Album
 

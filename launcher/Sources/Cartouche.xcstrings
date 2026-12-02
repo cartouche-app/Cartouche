@@ -1306,6 +1306,35 @@
         }
       }
     },
+    "amiibo.follow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über deinen Spielstandordner folgen dir deine Amiibo auf deine anderen Geräte, ebenso das Amiibo, mit dem jedes Spiel startet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Through your saves folder, your amiibo follow you to your other devices, and so does the one each game starts with."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A través de tu carpeta de partidas guardadas, tus amiibo te siguen a tus otros dispositivos, y también el amiibo con el que empieza cada juego."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par votre dossier des sauvegardes, vos amiibo vous suivent sur vos autres appareils, et celui avec lequel chaque jeu démarre aussi."
+          }
+        }
+      }
+    },
     "amiibo.footer" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1828,6 +1857,35 @@
         }
       }
     },
+    "amiibo.remove.follows" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine anderen Geräte löschen es auch, über deinen Spielstandordner."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your other devices delete it too, through your saves folder."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus otros dispositivos también lo eliminan, a través de tu carpeta de partidas guardadas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos autres appareils le suppriment aussi, par votre dossier des sauvegardes."
+          }
+        }
+      }
+    },
     "amiibo.remove.message" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1911,6 +1969,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retirer cet amiibo ?"
+          }
+        }
+      }
+    },
+    "amiibo.stay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie bleiben auf diesem iPhone: Mit einem Spielstandordner, gewählt unter System › Speicher, würden sie dir auf deine anderen Geräte folgen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They stay on this iPhone: with a saves folder, chosen in System › Storage, they would follow you to your other devices."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se quedan en este iPhone: con una carpeta de partidas guardadas, elegida en Sistema › Almacenamiento, te seguirían a tus otros dispositivos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ils restent sur cet iPhone : avec un dossier des sauvegardes, choisi dans Système › Stockage, ils vous suivraient sur vos autres appareils."
           }
         }
       }

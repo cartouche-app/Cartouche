@@ -17,11 +17,13 @@
 //    (CartoucheSaveSync.snapshot); each copy that goes then takes the place
 //    of the one before, so that each game leaves one copy. Cartouche
 //    leaving the screen sends at once what waits.
-//  - The game's mods and cheats go and come with its saves, but for those
-//    copies made while it plays (CartoucheKits): when it is installed and
-//    before it starts, those added or changed on another device come;
+//  - The game's mods, cheats and amiibo go and come with its saves, but for
+//    those copies made while it plays (CartoucheKits): when it is installed
+//    and before it starts, those added or changed on another device come;
 //    after a game, and once the player changed them on the game's sheet,
-//    those changed here go.
+//    those changed here go. The player's amiibo, every game's, go and come
+//    with the first of them in a round, and the player adding or removing
+//    one makes a round of its own.
 //  - After a game, the saves that changed go: when a game behind the
 //    console ends and, since a game in Cartouche's place is Cartouche
 //    itself while it plays, when Cartouche opens again after a game and
@@ -269,22 +271,29 @@ final class CartoucheSaveBackups: ObservableObject {
         }
         let place = Self.place(location)
         var due: [(target: CartoucheSaveTarget, base: CartoucheSaveBase?)] = []
+        // The player's amiibo changed since they were last in step, which go
+        // with the first game whose kits go.
+        var amiiboChanged = false
+        if onlyChanged && !playing { amiiboChanged = await Self.amiiboChanged(place: place) }
         for target in targets {
             let base = savedBase(of: target, place: place)
             if onlyChanged {
                 // A game that never saved, or whose saves did not change
                 // since they were last in step, has nothing to send, but
-                // for its mods and cheats changed since (CartoucheKits).
+                // for its mods, cheats and amiibo changed since
+                // (CartoucheKits), or the player's amiibo, with the first.
                 let look = await Self.look(of: target.documents)
                 var changed = look != nil && look != base?.look
                 if !changed && !playing {
                     changed = await Self.kitsChanged(in: target.documents, place: place)
                 }
-                guard changed else {
+                guard changed || amiiboChanged else {
                     waiting.remove(target.key)
                     if let look = base?.look { result.inStep[target.key] = look }
                     continue
                 }
+                // The player's amiibo go with this one.
+                amiiboChanged = false
             }
             due.append((target, base))
         }
@@ -316,7 +325,8 @@ final class CartoucheSaveBackups: ObservableObject {
             if await settings.checkAccess(connected, server: location.server.id, path: location.path) == false {
                 throw CartoucheStorageError(.readOnly, CartoucheText.savesReadOnly)
             }
-            let folder = CartoucheSavesFolder(remote: connected, path: location.path, place: place, scratch: Self.scratch)
+            let folder = CartoucheSavesFolder(remote: connected, path: location.path, place: place, scratch: Self.scratch,
+                                              amiibo: CartoucheAmiibo.store)
             // One game that fails leaves the others to go.
             var failed: Error?
             for (target, base) in due {
@@ -529,11 +539,18 @@ final class CartoucheSaveBackups: ObservableObject {
         FileManager.default.temporaryDirectory.appendingPathComponent("CartoucheSaves", isDirectory: true)
     }
 
-    /// Whether the game's mods or cheats in DOCUMENTS changed since they
-    /// were last in step with the saves folder of PLACE, read off the main
-    /// thread: a mod's folder is walked.
+    /// Whether the game's mods, cheats or amiibo in DOCUMENTS changed since
+    /// they were last in step with the saves folder of PLACE, read off the
+    /// main thread: a mod's folder is walked.
     nonisolated private static func kitsChanged(in documents: URL, place: String) async -> Bool {
         await Task.detached(priority: .utility) { CartoucheKits.anyChangedHere(in: documents, place: place) }.value
+    }
+
+    /// Whether the player added or removed an amiibo since theirs were last
+    /// in step with the saves folder of PLACE, read off the main thread.
+    nonisolated private static func amiiboChanged(place: String) async -> Bool {
+        let store = CartoucheAmiibo.store
+        return await Task.detached(priority: .utility) { CartoucheKits.changedHere(.figures, folder: store, place: place) }.value
     }
 
     /// How the saves in DOCUMENTS look, read off the main thread.
