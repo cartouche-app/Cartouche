@@ -361,7 +361,10 @@ struct CartoucheCheatsView: View {
 
     #if os(macOS)
     /// A button for each other build's file, which this Mac makes for the
-    /// version installed; while it does, what it does.
+    /// version installed; while it does, what it does. The buttons are one
+    /// row: as rows of their own, they would share their builds' identity
+    /// with the rows of Other versions of the game, in the same form, which
+    /// then showed these buttons in their place.
     @ViewBuilder
     private var carryRows: some View {
         if module != nil, !shelf.others.isEmpty {
@@ -373,14 +376,16 @@ struct CartoucheCheatsView: View {
                         .foregroundStyle(.secondary)
                 }
             } else {
-                ForEach(shelf.others) { other in
-                    Button {
-                        Task { await carry(other.buildId) }
-                    } label: {
-                        Label(other.version.map { CartoucheText.macCheatsCarry(version: $0) }
-                              ?? CartoucheText.macCheatsCarry(build: other.buildId), systemImage: "wand.and.stars")
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(shelf.others) { other in
+                        Button {
+                            Task { await carry(other.buildId) }
+                        } label: {
+                            Label(other.version.map { CartoucheText.macCheatsCarry(version: $0) }
+                                  ?? CartoucheText.macCheatsCarry(build: other.buildId), systemImage: "wand.and.stars")
+                        }
+                        .disabled(isBusy)
                     }
-                    .disabled(isBusy)
                 }
             }
         }
