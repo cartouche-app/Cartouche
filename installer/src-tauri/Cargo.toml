@@ -52,7 +52,7 @@ sha2 = "0.11.0"
 hex = "0.4.3"
 # The signature of Cartouche's IPA by the project's key (update_signature.rs),
 # with the versions isideload already builds.
-ed25519-dalek = "2.2.0"
+ed25519-dalek = "3.0.0"
 base64 = "0.23"
 # The zip isideload unpacks IPAs with, so that what the Installer checks in an
 # IPA is what isideload unpacks (decision 193): zip 9 once isideload takes it.
