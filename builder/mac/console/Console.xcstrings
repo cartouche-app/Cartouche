@@ -262,6 +262,35 @@
         }
       }
     },
+    "cheats.once" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er wirkt einmal, während das Spiel läuft: Wähle in der Menüleiste des Spiels Cheats › Show Cheats Window (⇧⌘C), dann Apply."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It applies once, while the game plays: in the game’s menu bar, choose Cheats › Show Cheats Window (⇧⌘C), then Apply."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se aplica una vez, mientras el juego está en marcha: en la barra de menús del juego, elige Cheats › Show Cheats Window (⇧⌘C) y después Apply."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle s’applique une fois, pendant que le jeu tourne : dans la barre des menus du jeu, choisissez Cheats › Show Cheats Window (⇧⌘C), puis Apply."
+          }
+        }
+      }
+    },
     "cheats.stay" : {
       "extractionState" : "manual",
       "localizations" : {

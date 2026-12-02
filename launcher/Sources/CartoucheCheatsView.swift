@@ -8,13 +8,19 @@
 //  order, a section's cheats under its name, the master code always on,
 //  and what keeps a cheat off: an instruction nxnative does not run, a line
 //  that is not code, and on an iPhone, a cheat that writes the game's code.
-//  Untick them all, Delete these cheats, and the files of other versions of
-//  the game, which work only with theirs. Nothing changes while the game
-//  runs behind the console; what is ticked runs from its next start, as
-//  Cartouche names the folder to nxnative before it
-//  (CartoucheCheats.prepareStart). The same page in the console on the
-//  Mac, its words of a Mac (builder/mac/console/Console.xcstrings), where a
-//  cheat of the game's code runs too.
+//  An on and off pair is one switch; a file nxnative's cheat_anchor.py
+//  compiled says more in its meta file (CartoucheCheatsMeta.swift): a
+//  cheat's note, a value the player types under it, a cheat that runs once
+//  from nxnative's Cheats window while the game plays, on a Mac, one whose
+//  place in this version was found with less certainty, and the cheats
+//  left out of it. Untick them all, Delete these cheats, and the files of
+//  other versions of the game, which work only with theirs. Nothing
+//  changes while the game runs behind the console; what is ticked and
+//  typed runs from its next start, as Cartouche names the folder to
+//  nxnative before it (CartoucheCheats.prepareStart). The same page in the
+//  console on the Mac, its words of a Mac
+//  (builder/mac/console/Console.xcstrings), where a cheat of the game's
+//  code runs too.
 //
 
 import SwiftUI
@@ -172,6 +178,9 @@ struct CartoucheCheatsView: View {
             }
             if loaded {
                 installedSection
+                if !shelf.leftOut.isEmpty, shelf.cheats != nil {
+                    leftOutSection
+                }
                 if !shelf.others.isEmpty {
                     othersSection
                 }
@@ -282,8 +291,14 @@ struct CartoucheCheatsView: View {
                 Text(CartoucheText.cheatsNoBuild)
                     .foregroundStyle(.secondary)
             } else if let cheats = shelf.cheats {
-                ForEach(cheats.filter { $0.marksSection != .end }) { cheat in
+                ForEach(cheats.filter { $0.marksSection != .end && !$0.isHidden }) { cheat in
                     row(cheat)
+                    if let value = cheat.value, cheat.problem == nil, !(cheat.runsOnce && Self.refusesCode) {
+                        CartoucheCheatValueRow(value: value, indent: Self.indent(of: cheat), isBusy: isBusy) { typed in
+                            await setValue(typed, of: cheat)
+                        }
+                        .id(cheat.key + "\t" + value.current)
+                    }
                 }
                 if cheats.contains(where: { $0.kind == .cheat && $0.runs }) {
                     Button {
@@ -307,14 +322,40 @@ struct CartoucheCheatsView: View {
             Text(game.version.map(CartoucheText.cheatsVersionHeader) ?? CartoucheText.cheatsInstalledHeader)
         } footer: {
             if shelf.cheats != nil {
-                Text(CartoucheText.cheatsFooter)
+                Text(shelf.carried ? CartoucheText.cheatsFooter + " " + CartoucheText.cheatsCarried : CartoucheText.cheatsFooter)
             }
+        }
+    }
+
+    /// How far a cheat's row is set in: under its section's name.
+    static func indent(of cheat: CartoucheCheat) -> CGFloat {
+        cheat.section != nil && cheat.marksSection == nil ? 22 : 0
+    }
+
+    /// What the meta file says of a cheat, under its name: its note, and
+    /// whether it is nxnative's own, or was placed with less certainty.
+    @ViewBuilder
+    private func details(_ cheat: CartoucheCheat) -> some View {
+        if cheat.holdsHighest {
+            Text(CartoucheText.cheatsHoldsHighest)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        if let note = cheat.note {
+            Text(verbatim: note)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        if cheat.isWeak {
+            Label(CartoucheText.cheatsWeak, systemImage: "exclamationmark.triangle")
+                .font(.footnote)
+                .foregroundStyle(Color.orange)
         }
     }
 
     @ViewBuilder
     private func row(_ cheat: CartoucheCheat) -> some View {
-        let indent: CGFloat = cheat.section != nil && cheat.marksSection == nil ? 22 : 0
+        let indent = Self.indent(of: cheat)
         switch cheat.kind {
         case .label:
             // A section's name, or a line of the file that names what
@@ -330,11 +371,29 @@ struct CartoucheCheatsView: View {
                         .imageScale(.large)
                         .foregroundStyle(.secondary)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(verbatim: cheat.name)
+                        Text(verbatim: cheat.shownName)
                             .foregroundStyle(.secondary)
                         Label(Self.text(of: problem), systemImage: "exclamationmark.triangle.fill")
                             .font(.footnote)
                             .foregroundStyle(Color.orange)
+                    }
+                }
+                .padding(.leading, indent)
+                .accessibilityElement(children: .combine)
+            } else if cheat.runsOnce {
+                // Applied once while the game plays, from nxnative's Cheats
+                // window: on a Mac, where it has one.
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Image(systemName: Self.refusesCode ? "circle.slash" : "bolt.circle")
+                        .imageScale(.large)
+                        .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(verbatim: cheat.shownName)
+                            .foregroundStyle(Self.refusesCode ? Color.secondary : Color.primary)
+                        Text(CartoucheText.cheatsOnce)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        details(cheat)
                     }
                 }
                 .padding(.leading, indent)
@@ -361,9 +420,12 @@ struct CartoucheCheatsView: View {
                         Image(systemName: cheat.isOn ? "checkmark.circle.fill" : "circle")
                             .imageScale(.large)
                             .foregroundStyle(cheat.isOn ? Color.accentColor : Color.secondary)
-                        Text(verbatim: cheat.name)
-                            .foregroundStyle(Color.primary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(verbatim: cheat.shownName)
+                                .foregroundStyle(Color.primary)
+                            details(cheat)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .contentShape(Rectangle())
                 }
@@ -376,16 +438,51 @@ struct CartoucheCheatsView: View {
         }
     }
 
+    /// The cheats the script left out when it made the file for this
+    /// version: their place in its code was not found.
+    private var leftOutSection: some View {
+        CartoucheSection {
+            ForEach(shelf.leftOut) { cheat in
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Image(systemName: "minus.circle")
+                        .imageScale(.large)
+                        .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: cheat.name)
+                            .foregroundStyle(.secondary)
+                        if let section = cheat.section {
+                            Text(verbatim: section)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        } header: {
+            Text(CartoucheText.cheatsLeftOutHeader)
+        } footer: {
+            Text(CartoucheText.cheatsLeftOutFooter)
+        }
+    }
+
     private var othersSection: some View {
         CartoucheSection {
             ForEach(shelf.others) { other in
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(CartoucheText.cheatsBuild(other.buildId))
-                            .font(.body.monospacedDigit())
-                        Text(CartoucheText.cheatsCount(other.cheats))
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                        if let version = other.version {
+                            Text(CartoucheText.cheatsOtherVersion(version))
+                            Text(CartoucheText.cheatsBuild(other.buildId) + " · " + CartoucheText.cheatsCount(other.cheats))
+                                .font(.footnote.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Text(CartoucheText.cheatsBuild(other.buildId))
+                                .font(.body.monospacedDigit())
+                            Text(CartoucheText.cheatsCount(other.cheats))
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                     Spacer(minLength: 8)
                     Button(role: .destructive) {
@@ -489,6 +586,18 @@ struct CartoucheCheatsView: View {
         }
     }
 
+    /// Keeps TYPED as CHEAT's value for the game's next start; nil gives
+    /// it back the file's. Whether it was kept.
+    private func setValue(_ typed: String?, of cheat: CartoucheCheat) async -> Bool {
+        guard let module else { return false }
+        let key = cheat.key
+        await change(CartoucheText.cheatsValueFailed, step: "Typing a value of a cheat of " + game.name,
+                     stage: "cheatsValue") { documents in
+            try CartoucheCheats.setValue(typed, for: key, of: module, refusesCode: Self.refusesCode, in: documents)
+        }
+        return failure == nil && refusals.isEmpty
+    }
+
     private func turnAllOff() async {
         guard let module else { return }
         await change(CartoucheText.cheatsChangeFailed, step: "Unticking the cheats of " + game.name,
@@ -563,5 +672,97 @@ struct CartoucheCheatsView: View {
         case .malformed: return CartoucheText.cheatsMalformed
         case .code: return CartoucheText.cheatsCode
         }
+    }
+}
+
+// MARK: A value to type
+
+/// The value a cheat takes, under its row: the file's, or the one the
+/// player typed, which the game starts with; its bounds under it, and a
+/// sentence when what is typed does not fit them. Nothing typed gives back
+/// the file's.
+@available(iOS 17.0, *)
+struct CartoucheCheatValueRow: View {
+    let value: CartoucheCheatValue
+    let indent: CGFloat
+    let isBusy: Bool
+    /// Keeps what was typed, nil for the file's value; whether it was kept.
+    let keep: (String?) async -> Bool
+
+    @State private var text = ""
+    @State private var refused = false
+    @FocusState private var focused: Bool
+
+    init(value: CartoucheCheatValue, indent: CGFloat, isBusy: Bool, keep: @escaping (String?) async -> Bool) {
+        self.value = value
+        self.indent = indent
+        self.isBusy = isBusy
+        self.keep = keep
+        _text = State(initialValue: value.typed ?? "")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 12) {
+                Text(CartoucheText.cheatsValue)
+                Spacer(minLength: 8)
+                TextField(value.initial, text: $text)
+                    .multilineTextAlignment(.trailing)
+                    .font(.body.monospacedDigit())
+                    .frame(maxWidth: 160)
+                    #if os(iOS)
+                    .keyboardType(.numbersAndPunctuation)
+                    #else
+                    .labelsHidden()
+                    #endif
+                    .autocorrectionDisabled()
+                    .submitLabel(.done)
+                    .focused($focused)
+                    .disabled(isBusy)
+                    .accessibilityLabel(CartoucheText.cheatsValue)
+                    .onSubmit { Task { await submit() } }
+                    .onChange(of: focused) { _, now in
+                        if !now { Task { await submit() } }
+                    }
+            }
+            if let bounds = Self.bounds(of: value) {
+                Text(bounds)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            if refused {
+                Label(value.isWhole ? CartoucheText.cheatsValueRefusedWhole : CartoucheText.cheatsValueRefusedNumber,
+                      systemImage: "exclamationmark.triangle.fill")
+                    .font(.footnote)
+                    .foregroundStyle(Color.orange)
+            }
+        }
+        .padding(.leading, indent + 34)
+    }
+
+    /// What the page says of VALUE's bounds: from one to the other, or the
+    /// one it has.
+    static func bounds(of value: CartoucheCheatValue) -> String? {
+        switch value.shownBounds {
+        case let (lowest?, highest?): return CartoucheText.cheatsValueRange(lowest, highest)
+        case let (lowest?, nil): return CartoucheText.cheatsValueAtLeast(lowest)
+        case let (nil, highest?): return CartoucheText.cheatsValueAtMost(highest)
+        default: return nil
+        }
+    }
+
+    private func submit() async {
+        let typed = text.trimmingCharacters(in: .whitespaces)
+        guard typed != (value.typed ?? "") else {
+            refused = false
+            return
+        }
+        guard typed.isEmpty || CartoucheCheatsMeta.raw(typed, for: value) != nil else {
+            refused = true
+            return
+        }
+        refused = false
+        let kept = await keep(typed.isEmpty ? nil : typed)
+        if !kept { text = value.typed ?? "" }
     }
 }

@@ -1468,7 +1468,7 @@
     },
     {
       "name": "iphone-cheats",
-      "comment": "A game's cheats, from its sheet: the list of the version installed, the master code always on, a section of two, three ticked, one of which writes the game's code and stays off on an iPhone, and a file of an older build of the game.",
+      "comment": "A game's cheats, from its sheet: the list of the version installed, compiled for its build by nxnative's cheat_anchor.py, the master code always on, a value typed under its cheat, a cheat's note, a section of two, one of which was placed with less certainty, as far as the screen goes (decision 214).",
       "screen": "cheats",
       "sheet": "0400C3F00006E000",
       "work": "cheats",
@@ -1487,6 +1487,22 @@
         34,
         0
       ]
+    },
+    {
+      "name": "ipad-cheats",
+      "comment": "The same page on an iPad, which shows it whole: an on and off pair as one switch, nxnative's own never-decrease, a cheat that runs once, which an iPad cannot apply, one that writes the game's code and stays off, three ticked, the cheat left out of this version, and the file of an older build, its version named (decision 214).",
+      "model": "iPad15,3",
+      "device": "iPad Pro 13-inch (M5)",
+      "screen": "cheats",
+      "sheet": "0400C3F00006E000",
+      "work": "cheats",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
     },
     {
       "name": "iphone-sheet-amiibo",
