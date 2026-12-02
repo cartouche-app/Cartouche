@@ -231,8 +231,9 @@ class Carry(Home):
         # On a Mac, the temporary folder /var/folders/… is /private/var/folders/…
         # once resolved, as the script names it: a root taken out of it left
         # "/private" glued to the file's name.
-        link = self.tmp / "link"
-        real = Path(f"{self.tmp}/private{link}")
+        # The test's own folder resolved first: on a Mac, it is under /var too.
+        link = self.tmp.resolve() / "link"
+        real = Path(f"{self.tmp.resolve()}/private{link}")
         real.mkdir(parents=True)
         link.symlink_to(real)
         said = f"no unique function holds the anchor of Max coins in {real}/scratch/main"
