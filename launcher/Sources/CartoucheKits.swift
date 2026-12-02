@@ -37,7 +37,10 @@
 //  beside the others, then takes its place at once; one this device has no
 //  room for stays there, and comes once there is. A mod that changes the
 //  game's code comes as any other: an iPhone keeps refusing to turn it on
-//  (CartoucheMods.problem), and its switch stays as the Mac set it.
+//  (CartoucheMods.problem), and its switch stays as the Mac set it. What
+//  nxnative wrote of its code for a Mac, exefs/nxnative/, never goes, and
+//  counts for nothing in what the mod holds: each Mac prepares it for its
+//  own build of the game (CartoucheModCode).
 //
 //  An amiibo chosen for a game can follow it the same way, as a kit of its
 //  own (CartoucheAmiibo).
@@ -242,6 +245,11 @@ public enum CartoucheKits {
             let parts = path.split(separator: "/")
             if parts.contains(where: isLeftOut) {
                 if isLeftOut(parts.last ?? "") { walker.skipDescendants() }
+                continue
+            }
+            // What nxnative wrote of a mod's code for this Mac.
+            if CartoucheModCode.isPrepared(parts) {
+                if parts.count == 2 { walker.skipDescendants() }
                 continue
             }
             guard let values = try? item.resourceValues(forKeys: Set(keys)), values.isSymbolicLink != true,

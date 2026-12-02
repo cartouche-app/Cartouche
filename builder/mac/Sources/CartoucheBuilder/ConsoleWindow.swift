@@ -233,6 +233,7 @@ enum ConsoleLink {
             .receive(on: DispatchQueue.main)
             .sink { CartoucheMacConsole.shared.isSetUp = $0 }
         startSaves(model)
+        startModCode(model)
         startMeasures(model)
         startUpdates(model.updater)
         startIPhoneGames(model.iPhoneGames)
@@ -456,6 +457,26 @@ enum ConsoleLink {
     /// Storage page shows under This Mac.
     static func showFolders(games: URL?, saves: URL?) {
         CartoucheMacConsole.shared.showFolders(games: games, saves: saves)
+    }
+
+    // MARK: A mod's code
+
+    /// What prepares the code of the games' mods for this Mac's builds of
+    /// them (MacModCode): once a mod with code is added on a game's Mods
+    /// page, or again, and before a game starts, by the engine the app has
+    /// then.
+    private static func startModCode(_ model: AppModel) {
+        // The gallery's console prepares nothing.
+        guard !model.sample else { return }
+        let modCode = MacModCode(engine: { [weak model] in await model?.engine })
+        model.macGames.modCode = modCode
+        CartoucheMacConsole.shared.onPrepareModCode = { mod, app in
+            do {
+                try await modCode.prepare(mod, app: app)
+            } catch let failure as EngineFailure {
+                throw CartoucheMacModCodeError(message: failure.message)
+            }
+        }
     }
 
     // MARK: A game's saves

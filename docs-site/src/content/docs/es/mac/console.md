@@ -31,7 +31,7 @@ Sin una carpeta de partidas guardadas elegida por ti, Cartouche Builder guarda l
 
 ## Mods
 
-La ficha de un juego también tiene **Mods** en el Mac, como en el iPhone ([La ficha de un juego](/es/iphone/game-sheet/#mods)): añade un mod desde una carpeta o un ZIP de este Mac, actívalo o desactívalo y fija el orden. Un mod que también cambia el código del juego, con una carpeta `exefs`, aún no funciona en el Mac: Cartouche lo dice y lo deja fuera. Con una carpeta de partidas guardadas en una de tus conexiones, te siguen a tus iPhone y iPad, en el mismo orden y cada uno activado o no como aquí, y los suyos llegan aquí.
+La ficha de un juego también tiene **Mods** en el Mac, como en el iPhone ([La ficha de un juego](/es/iphone/game-sheet/#mods)): añade un mod desde una carpeta o un ZIP de este Mac, actívalo o desactívalo y fija el orden. Un mod que también cambia el código del juego, con una carpeta `exefs` de módulos, funciona en el Mac: Cartouche prepara su código para la compilación del juego de este Mac al añadirlo, con nxnative, y de nuevo antes de que el juego arranque si se volvió a compilar. Bajo el mod, la ficha dice si su código está preparado; si nxnative no pudo prepararlo, el mod queda fuera del juego, y la ficha dice por qué, con **Volver a preparar** y **Copiar el informe**. Hace falta que el Builder haya instalado nxnative. Un mod que reemplaza el propio código del juego, su `main`, no funciona. Con una carpeta de partidas guardadas en una de tus conexiones, te siguen a tus iPhone y iPad, en el mismo orden y cada uno activado o no como aquí, y los suyos llegan aquí.
 
 ## Trucos
 

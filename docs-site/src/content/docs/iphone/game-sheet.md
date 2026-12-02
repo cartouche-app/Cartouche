@@ -56,7 +56,7 @@ A mod changes a game's textures, texts, music or levels: the game reads its file
 - Turn each mod on or off. Where two change the same file, the one higher up wins: **Move up** and **Move down** set the order. Up to 16 can be on at once.
 - Changes take effect at the game's next start. Quit the game first if it is paused behind the console.
 - A mod added with another version of the game says so: a mod made for one version may not work with another.
-- A mod that changes the game's code too, with an `exefs` folder, cannot work on an iPhone or an iPad: iOS runs only the code signed with the game. Cartouche says so and leaves it out.
+- A mod that changes the game's code too, with an `exefs` folder, cannot work on an iPhone or an iPad: iOS runs only the code signed with the game. Cartouche says so and leaves it out. Cartouche on the Mac takes it ([The console on the Mac](/mac/console/)); one that comes from your Mac through your saves folder stays off here.
 - With a saves folder, chosen in **System › Storage**, your mods follow you to your other iPhones, iPads and Macs, in the same order, each on or off as here: they go with the game's saves, and come when you install the game and before you play. A mod deleted here goes from your other devices too. Without one, they stay on this iPhone. **Delete** removes a mod and its files.
 
 Cartouche downloads no mod: you bring your own.

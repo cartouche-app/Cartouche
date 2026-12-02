@@ -15261,25 +15261,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Er ändert auch den Code des Spiels, in seinem exefs-Ordner: iOS führt nur Code aus, der mit dem Spiel signiert ist, und das Spiel bliebe auf einem schwarzen Bildschirm stehen. Hier funktionieren nur Mods, die die Dateien des Spiels ändern."
+            "value" : "Er ändert auch den Code des Spiels, in seinem exefs-Ordner: iOS führt nur Code aus, der mit dem Spiel signiert ist, und das Spiel bliebe auf einem schwarzen Bildschirm stehen. Cartouche für Mac nimmt ihn an; hier funktionieren nur Mods, die die Dateien des Spiels ändern."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It changes the game’s code too, in its exefs folder: iOS runs only the code signed with the game, and the game would stop on a black screen. Only mods that change the game’s files work here."
+            "value" : "It changes the game’s code too, in its exefs folder: iOS runs only the code signed with the game, and the game would stop on a black screen. Cartouche for Mac plays it; here, only mods that change the game’s files work."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "También cambia el código del juego, en su carpeta exefs: iOS solo ejecuta el código firmado con el juego, y el juego se quedaría en una pantalla negra. Aquí solo funcionan los mods que cambian los archivos del juego."
+            "value" : "También cambia el código del juego, en su carpeta exefs: iOS solo ejecuta el código firmado con el juego, y el juego se quedaría en una pantalla negra. Cartouche para Mac lo acepta; aquí solo funcionan los mods que cambian los archivos del juego."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il change aussi le code du jeu, dans son dossier exefs : iOS n’exécute que le code signé avec le jeu, et le jeu s’arrêterait sur un écran noir. Seuls les mods qui changent les fichiers du jeu marchent ici."
+            "value" : "Il change aussi le code du jeu, dans son dossier exefs : iOS n’exécute que le code signé avec le jeu, et le jeu s’arrêterait sur un écran noir. Cartouche pour Mac le prend ; ici, seuls les mods qui changent les fichiers du jeu marchent."
           }
         }
       }
@@ -15396,6 +15396,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "C’est un mod d’un autre jeu : %@."
+          }
+        }
+      }
+    },
+    "mods.problem.replacesCode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er ersetzt den eigenen Code des Spiels, in seinem exefs-Ordner, was nxnative nie ausführt: Nur Mods, die dem Code des Spiels eigenen hinzufügen, als subsdk-Module, funktionieren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It replaces the game’s own code, in its exefs folder, which nxnative never runs: only mods that add code to the game’s, as subsdk plugins, work."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reemplaza el propio código del juego, en su carpeta exefs, algo que nxnative nunca ejecuta: solo funcionan los mods que añaden código al del juego, como módulos subsdk."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il remplace le code du jeu lui-même, dans son dossier exefs, ce que nxnative ne fait jamais : seuls marchent les mods qui ajoutent du code à celui du jeu, en modules subsdk."
           }
         }
       }

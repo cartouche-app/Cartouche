@@ -11079,6 +11079,35 @@
         }
       }
     },
+    "macModCode.notReady" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Builder hat nxnative auf diesem Mac noch nicht eingerichtet, das den Code eines Mods vorbereitet: Richte es im Builder ein und bereite den Mod dann erneut vor."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Builder has not set up nxnative on this Mac yet, which prepares a mod’s code: set it up in the Builder, then prepare the mod again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Builder aún no ha instalado nxnative en este Mac, que prepara el código de un mod: instálalo desde el Builder y vuelve a preparar el mod."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Builder n’a pas encore installé nxnative sur ce Mac, qui prépare le code d’un mod : installez-le depuis le Builder, puis préparez à nouveau le mod."
+          }
+        }
+      }
+    },
     "macPlay.stoppedItsMemoryWhichNxnative" : {
       "extractionState" : "manual",
       "localizations" : {
