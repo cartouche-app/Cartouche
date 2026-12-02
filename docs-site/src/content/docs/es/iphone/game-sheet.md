@@ -56,7 +56,7 @@ Un mod cambia las texturas, los textos, la música o los niveles de un juego: el
 - Activa o desactiva cada mod. Cuando dos cambian el mismo archivo, gana el de más arriba: **Subir** y **Bajar** fijan el orden. Puede haber hasta 16 activados a la vez.
 - Los cambios se aplican la próxima vez que inicies el juego. Sal antes del juego si está en pausa detrás de la consola.
 - Un mod añadido con otra versión del juego lo indica: un mod hecho para una versión puede no funcionar con otra.
-- Un mod que también cambia el código del juego, con una carpeta `exefs`, no puede funcionar en un iPhone o un iPad: iOS solo ejecuta el código firmado con el juego. Cartouche lo dice y lo deja fuera.
+- Un mod que también cambia el código del juego, con una carpeta `exefs`, no puede funcionar en un iPhone o un iPad: iOS solo ejecuta el código firmado con el juego. Cartouche lo dice y lo deja fuera. Cartouche en el Mac lo acepta ([La consola en el Mac](/es/mac/console/)); uno que llega desde tu Mac por tu carpeta de partidas guardadas queda desactivado aquí.
 - Con una carpeta de partidas guardadas, elegida en **Sistema › Almacenamiento**, tus mods te siguen a tus otros iPhone, iPad y Mac, en el mismo orden, cada uno activado o no como aquí: se van con las partidas guardadas del juego, y llegan cuando instalas el juego y antes de jugar. Un mod eliminado aquí desaparece también de tus otros dispositivos. Sin carpeta, se quedan en este iPhone. **Eliminar** quita un mod y sus archivos.
 
 Cartouche no descarga ningún mod: traes los tuyos.

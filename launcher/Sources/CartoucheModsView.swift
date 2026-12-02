@@ -11,7 +11,10 @@
 //  changes while the game runs behind the console; what changes takes
 //  effect at its next start, as Cartouche writes the line nxnative reads
 //  before it (CartoucheMods.prepareStart). The same page in the console on
-//  the Mac, its words of a Mac (builder/mac/console/Console.xcstrings).
+//  the Mac, its words of a Mac (builder/mac/console/Console.xcstrings),
+//  where a mod's code comes too: the Builder prepares it for the game's
+//  build once the mod is added, and the page says where it is, why it
+//  could not be prepared, and prepares it again (ConsoleModCode.swift).
 //
 
 import SwiftUI
@@ -60,8 +63,9 @@ struct CartoucheModsSection: View {
                 taken = 0
                 return
             }
+            let host = CartoucheModsView.host(of: game)
             taken = await Task.detached(priority: .utility) {
-                CartoucheMods.load(in: documents).filter(\.isTaken).count
+                CartoucheMods.load(in: documents, host: host).filter(\.isOnHere).count
             }.value
         }
     }
@@ -92,6 +96,12 @@ struct CartoucheModsView: View {
     /// The game's Documents, once made for a mod that came before its
     /// first start.
     @State private var made: URL?
+    #if os(macOS)
+    /// The mods whose code the Builder prepares now, by folder.
+    @State private var preparingCode: Set<String> = []
+    /// The report on why each mod's code was not prepared, by folder.
+    @State private var codeReports: [String: CartoucheReport] = [:]
+    #endif
 
     #if CARTOUCHE_GALLERY
     /// What the gallery picks as the page opens, for its screenshot.
@@ -113,6 +123,18 @@ struct CartoucheModsView: View {
     }
 
     private var isBusy: Bool { isRunning || working }
+
+    /// Where GAME's mods are played: on a Mac, where their code runs, for
+    /// the build of the game's app.
+    static func host(of game: CartoucheSwitchSaveGame) -> CartoucheModsHost {
+        #if os(macOS)
+        return .mac(build: game.bundle.flatMap(CartoucheModCode.build(ofApp:)))
+        #else
+        return .iOS
+        #endif
+    }
+
+    private var host: CartoucheModsHost { Self.host(of: game) }
 
     /// Whether the game's mods follow the player to their other devices,
     /// through the saves folder they chose (CartoucheKits): on a Mac, not
@@ -280,7 +302,7 @@ struct CartoucheModsView: View {
                         .imageScale(.large)
                 }
                 .disabled(isBusy)
-                Toggle(isOn: Binding(get: { mod.isTaken }, set: { on in Task { await turn(mod, on: on) } })) {
+                Toggle(isOn: Binding(get: { mod.isOnHere }, set: { on in Task { await turn(mod, on: on) } })) {
                     Text(verbatim: mod.name)
                 }
                 .labelsHidden()
@@ -298,8 +320,70 @@ struct CartoucheModsView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+            #if os(macOS)
+            if mod.problem == nil, let code = mod.code {
+                codeNote(mod, code)
+            }
+            #endif
         }
     }
+
+    #if os(macOS)
+    /// Where the mod's code is, on a Mac: prepared for the game's build,
+    /// waiting for its start, or not prepared, why, and its report.
+    @ViewBuilder
+    private func codeNote(_ mod: CartoucheMod, _ code: CartoucheModCodeState) -> some View {
+        switch code {
+        case .prepared:
+            Label(CartoucheText.macModsCodePrepared, systemImage: "checkmark.seal")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        case .toPrepare:
+            if preparingCode.contains(mod.folder) {
+                Label {
+                    Text(CartoucheText.macModsCodePreparing)
+                } icon: {
+                    ProgressView()
+                        .controlSize(.small)
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            } else {
+                Label(CartoucheText.macModsCodeWaits, systemImage: "clock")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Button(CartoucheText.macModsCodePrepare) {
+                    Task { await prepareCode([mod.folder]) }
+                }
+                .font(.footnote)
+                .disabled(isBusy || !preparingCode.isEmpty)
+            }
+        case .failed(let message):
+            Label(CartoucheText.macModsCodeFailed, systemImage: "exclamationmark.triangle.fill")
+                .font(.footnote)
+                .foregroundStyle(Color.orange)
+            Text(verbatim: message)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+            HStack(spacing: 16) {
+                if preparingCode.contains(mod.folder) {
+                    ProgressView()
+                        .controlSize(.small)
+                } else {
+                    Button(CartoucheText.macModsCodeAgain) {
+                        Task { await prepareCode([mod.folder]) }
+                    }
+                    .disabled(isBusy || !preparingCode.isEmpty)
+                }
+                if let report = codeReports[mod.folder] {
+                    CartoucheReportButton(report: report)
+                }
+            }
+            .font(.footnote)
+        }
+    }
+    #endif
 
     // MARK: Steps
 
@@ -312,13 +396,26 @@ struct CartoucheModsView: View {
             taken = 0
             return
         }
-        show(await Task.detached(priority: .userInitiated) { CartoucheMods.load(in: documents) }.value)
+        let host = host
+        show(await Task.detached(priority: .userInitiated) { CartoucheMods.load(in: documents, host: host) }.value)
     }
 
     private func show(_ mods: [CartoucheMod]) {
         self.mods = mods
         loaded = true
-        taken = min(mods.filter(\.isTaken).count, CartoucheMods.mostOn)
+        taken = min(mods.filter(\.isOnHere).count, CartoucheMods.mostOn)
+        #if os(macOS)
+        // Why each mod's code was not prepared, as the Builder noted it: a
+        // report on it, made once for each.
+        var reports: [String: CartoucheReport] = [:]
+        for mod in mods {
+            guard case .failed(let message) = mod.code else { continue }
+            reports[mod.folder] = codeReports[mod.folder].flatMap { $0.message == message ? $0 : nil }
+                ?? CartoucheReports.make(.mods, CartoucheText.macModsCodeNotPrepared, message: message,
+                                         step: "Preparing a mod's code for " + game.name, stage: "modCode", inBackground: true)
+        }
+        codeReports = reports
+        #endif
     }
 
     private func clear() {
@@ -344,12 +441,13 @@ struct CartoucheModsView: View {
         }
         let titleIds = titleIds
         let version = game.version
-        let roomForOne = mods.filter(\.isTaken).count < CartoucheMods.mostOn
+        let host = host
+        let roomForOne = mods.filter(\.isOnHere).count < CartoucheMods.mostOn
         do {
             let (pick, came) = try await Task.detached(priority: .userInitiated) { () -> (CartoucheModPick, [CartoucheMod]) in
                 let accessing = url.startAccessingSecurityScopedResource()
                 defer { if accessing { url.stopAccessingSecurityScopedResource() } }
-                let pick = try await CartoucheMods.read(url, titleIds: titleIds)
+                let pick = try await CartoucheMods.read(url, titleIds: titleIds, host: host)
                 let needed = pick.found.reduce(UInt64(0)) { $0 + $1.size }
                 if let free = CartoucheFreeSpace.forImportantUsage(at: documents), free >= 0, UInt64(free) < needed {
                     throw NoRoom(needed: needed, free: UInt64(free))
@@ -377,25 +475,75 @@ struct CartoucheModsView: View {
                                             error: error, step: "Adding a mod to " + game.name, stage: "modAdd")
         }
         await look()
+        #if os(macOS)
+        // Their code, prepared for the game's build by the Builder.
+        if let added {
+            let came = mods.prefix(added.count).filter { $0.code != nil && $0.code?.isPrepared == false }.map(\.folder)
+            await prepareCode(came, clearing: false)
+        }
+        #endif
     }
 
+    #if os(macOS)
+    /// Has the Builder prepare the code of the mods in FOLDERS for the
+    /// game's build, one after the other (CartoucheMacConsole
+    /// .onPrepareModCode): why nxnative could not shows on the mod's row,
+    /// anything else that stopped it here, each with its report.
+    private func prepareCode(_ folders: [String], clearing: Bool = true) async {
+        guard !folders.isEmpty, let documents, let app = game.bundle else { return }
+        if clearing { clear() }
+        let modsFolder = CartoucheMods.folder(in: documents)
+        for folder in folders {
+            guard !game.isRunningNow() else {
+                refusals = [CartoucheText.modsRunning]
+                break
+            }
+            preparingCode.insert(folder)
+            var stopped: Error?
+            do {
+                try await CartoucheModCodeLink.shared.prepare(modsFolder.appendingPathComponent(folder, isDirectory: true), app)
+            } catch is CancellationError {
+                preparingCode.remove(folder)
+                break
+            } catch {
+                stopped = error
+            }
+            preparingCode.remove(folder)
+            await look()
+            if let stopped, !Self.isFailed(mods.first(where: { $0.folder == folder })?.code) {
+                failure = CartoucheReports.make(.mods, CartoucheText.macModsCodeNotPrepared, message: stopped.localizedDescription,
+                                                error: stopped, step: "Preparing a mod's code for " + game.name, stage: "modCode")
+            }
+        }
+    }
+
+    /// Whether CODE says nxnative could not prepare it, which its row shows.
+    private static func isFailed(_ code: CartoucheModCodeState?) -> Bool {
+        if case .failed = code { return true }
+        return false
+    }
+    #endif
+
     private func turn(_ mod: CartoucheMod, on: Bool) async {
+        let host = host
         await change(CartoucheText.modsChangeFailed, step: "Turning a mod of " + game.name + (on ? " on" : " off"),
                      stage: "modTurn") { documents in
-            try CartoucheMods.turn(mod.folder, on: on, in: documents)
+            try CartoucheMods.turn(mod.folder, on: on, in: documents, host: host)
         }
     }
 
     private func move(_ mod: CartoucheMod, by offset: Int) async {
+        let host = host
         await change(CartoucheText.modsChangeFailed, step: "Moving a mod of " + game.name, stage: "modMove") { documents in
-            try CartoucheMods.move(mod.folder, by: offset, in: documents)
+            try CartoucheMods.move(mod.folder, by: offset, in: documents, host: host)
         }
     }
 
     private func delete(_ mod: CartoucheMod) async {
         deleting = nil
+        let host = host
         await change(CartoucheText.modsDeleteFailed, step: "Deleting a mod of " + game.name, stage: "modDelete") { documents in
-            try CartoucheMods.delete(mod.folder, in: documents)
+            try CartoucheMods.delete(mod.folder, in: documents, host: host)
         }
     }
 
@@ -433,6 +581,7 @@ struct CartoucheModsView: View {
             case .noRomfs: return "no romfs"
             case .empty: return "empty"
             case .code: return "code"
+            case .replacesCode: return "the game's own code replaced"
             case .otherGame(let titleId): return "another game, " + titleId
             case .unsafe: return "a link or a path out of it"
             }
@@ -445,6 +594,7 @@ struct CartoucheModsView: View {
         case .noRomfs: return CartoucheText.modsNoRomfs
         case .empty: return CartoucheText.modsEmptyRomfs
         case .code: return CartoucheText.modsCode
+        case .replacesCode: return CartoucheText.modsReplacesCode
         case .otherGame(let titleId):
             return CartoucheText.modsOtherGame(CartoucheCatalog.shared.game(titleId: titleId)?.name ?? titleId)
         case .unsafe: return CartoucheText.modsUnsafe

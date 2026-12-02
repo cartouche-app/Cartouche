@@ -31,7 +31,7 @@ Without a saves folder of your choice, Cartouche Builder keeps the saves in its 
 
 ## Mods
 
-A game's sheet has **Mods** on the Mac too, as on the iPhone ([A game's sheet](/iphone/game-sheet/#mods)): add a mod from a folder or a ZIP on this Mac, turn it on or off and set the order. A mod that changes the game's code too, with an `exefs` folder, does not work on the Mac yet: Cartouche says so and leaves it out. With a saves folder on one of your connections, they follow you to your iPhones and iPads, in the same order and each on or off as here, and theirs come here.
+A game's sheet has **Mods** on the Mac too, as on the iPhone ([A game's sheet](/iphone/game-sheet/#mods)): add a mod from a folder or a ZIP on this Mac, turn it on or off and set the order. A mod that changes the game's code too, with an `exefs` folder of plugins, works on the Mac: Cartouche prepares its code for this Mac's build of the game as you add it, with nxnative, and again before the game starts once it was built anew. Under the mod, the sheet says whether its code is prepared; if nxnative could not prepare it, the mod stays out of the game, and the sheet says why, with **Prepare again** and **Copy the report**. This takes nxnative set up by the Builder. A mod that replaces the game's own code, its `main`, does not work. With a saves folder on one of your connections, they follow you to your iPhones and iPads, in the same order and each on or off as here, and theirs come here.
 
 ## Cheats
 

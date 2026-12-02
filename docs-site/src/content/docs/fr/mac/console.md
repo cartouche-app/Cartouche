@@ -31,7 +31,7 @@ Sans dossier des sauvegardes de votre choix, Cartouche Builder garde les sauvega
 
 ## Mods
 
-La fiche d'un jeu a aussi **Mods** sur le Mac, comme sur l'iPhone ([La fiche d'un jeu](/fr/iphone/game-sheet/#mods)) : ajoutez un mod depuis un dossier ou un ZIP de ce Mac, activez-le ou désactivez-le et réglez l'ordre. Un mod qui change aussi le code du jeu, avec un dossier `exefs`, ne marche pas encore sur le Mac : Cartouche le dit et le laisse de côté. Avec un dossier de sauvegardes sur une de vos connexions, ils vous suivent sur vos iPhone et iPad, dans le même ordre et chacun activé ou non comme ici, et les leurs arrivent ici.
+La fiche d'un jeu a aussi **Mods** sur le Mac, comme sur l'iPhone ([La fiche d'un jeu](/fr/iphone/game-sheet/#mods)) : ajoutez un mod depuis un dossier ou un ZIP de ce Mac, activez-le ou désactivez-le et réglez l'ordre. Un mod qui change aussi le code du jeu, avec un dossier `exefs` de modules, marche sur le Mac : Cartouche prépare son code pour la version du jeu de ce Mac quand vous l'ajoutez, avec nxnative, et à nouveau avant que le jeu démarre s'il a été reconstruit. Sous le mod, la fiche dit si son code est préparé ; si nxnative n'a pas pu le préparer, le mod reste hors du jeu, et la fiche dit pourquoi, avec **Préparer à nouveau** et **Copier le rapport**. Il faut que le Builder ait installé nxnative. Un mod qui remplace le code du jeu lui-même, son `main`, ne marche pas. Avec un dossier de sauvegardes sur une de vos connexions, ils vous suivent sur vos iPhone et iPad, dans le même ordre et chacun activé ou non comme ici, et les leurs arrivent ici.
 
 ## Triches
 

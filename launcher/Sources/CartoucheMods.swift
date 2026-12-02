@@ -20,13 +20,17 @@
 //  own folder, or under atmosphere/contents/<title ID>/, as on a Switch's
 //  microSD card. One that holds several romfs folders, as a pack of
 //  variants does, gives several mods, turned off. A mod of another game, by
-//  the title ID in its path, does not come; nor does a mod that changes the
-//  game's code too, beside its romfs (exefs/): iOS runs only the code signed
-//  with the game, and nxnative leaves such a plugin out there, so the game
-//  waits for it on a black screen (nxnative's docs/reference/rewriter.md, A
-//  mod's exefs plugin is left out); the Mac would need the plugin rewritten
-//  first (scripts/prepare_mod.py), which Cartouche does not do yet. A
-//  folder copied into mods/ by hand shows too, turned off.
+//  the title ID in its path, does not come. A mod that changes the game's
+//  code too, beside its romfs (exefs/, CartoucheModCode), does not come to
+//  an iPhone or an iPad: iOS runs only the code signed with the game, and
+//  nxnative leaves such a plugin out there, so the game waits for it on a
+//  black screen (nxnative's docs/reference/rewriter.md, A mod's exefs
+//  plugin is left out). On a Mac it comes with its code plugins, which
+//  Cartouche Builder prepares for the game's build before the mod is
+//  taken; one with code nxnative never runs, the game's main replaced, does
+//  not. One that comes to an iPhone from a Mac, through the player's saves
+//  folder (CartoucheKits), stays there, off, as the Mac set it. A folder
+//  copied into mods/ by hand shows too, turned off.
 //
 //  Platform-independent: tested on its own by launcher/Package.swift; the
 //  console on the Mac shows the same page, and Cartouche Builder writes the
@@ -52,11 +56,14 @@ public struct CartoucheMod: Codable, Hashable, Identifiable, Sendable {
     public var added: Date
     /// What stops it, read from its folder each time, never kept.
     public var problem: CartoucheModProblem?
+    /// Its code, on a Mac: whether it is prepared for the game's build,
+    /// read from its folder each time, never kept; nil for a mod without.
+    public var code: CartoucheModCodeState?
 
     public var id: String { folder }
 
     public init(folder: String, name: String, isOn: Bool, files: Int, size: UInt64, gameVersion: String? = nil,
-                added: Date, problem: CartoucheModProblem? = nil) {
+                added: Date, problem: CartoucheModProblem? = nil, code: CartoucheModCodeState? = nil) {
         self.folder = folder
         self.name = name
         self.isOn = isOn
@@ -65,14 +72,21 @@ public struct CartoucheMod: Codable, Hashable, Identifiable, Sendable {
         self.gameVersion = gameVersion
         self.added = added
         self.problem = problem
+        self.code = code
     }
 
     private enum CodingKeys: String, CodingKey {
         case folder, name, isOn = "on", files, size, gameVersion, added
     }
 
-    /// Whether the game takes it: on, with nothing that stops it.
-    public var isTaken: Bool { isOn && problem == nil }
+    /// Whether it is on here: turned on, with nothing that stops it. A mod
+    /// whose code waits to be prepared is on, and the game takes it once
+    /// it is.
+    public var isOnHere: Bool { isOn && problem == nil }
+
+    /// Whether the game takes it: on, with nothing that stops it, its code
+    /// prepared for the game's build if it has any.
+    public var isTaken: Bool { isOnHere && (code?.isPrepared ?? true) }
 }
 
 /// Why a mod cannot be added, or turned on.
@@ -82,8 +96,11 @@ public enum CartoucheModProblem: Error, Hashable, Sendable {
     /// Its romfs folder holds no file.
     case empty
     /// It changes the game's code too: a folder exefs with files, beside
-    /// its romfs.
+    /// its romfs, which no iPhone or iPad runs.
     case code
+    /// Its code replaces the game's own (exefs/main), or is a module
+    /// nxnative never runs, on a Mac either.
+    case replacesCode
     /// A mod of another game, by the title ID in its path.
     case otherGame(String)
     /// A link, or a path that would land outside the mod.
@@ -113,6 +130,12 @@ public struct CartoucheModFound: Hashable, Sendable {
     public var romfs: String
     public var files: Int
     public var size: UInt64
+    /// The path of its exefs folder in what was picked, with code a Mac
+    /// runs: nil without.
+    public var exefs: String? = nil
+    /// Whether it has a romfs folder: a mod of code alone, on a Mac, has
+    /// none.
+    public var hasRomfs = true
 }
 
 /// A mod in what the player picked that does not come, and why.
@@ -138,7 +161,7 @@ public enum CartoucheMods {
     /// Where nxnative reads a mod's files, in its folder.
     static let romfsName = "romfs"
     /// The folder of a mod's code, which nxnative cannot run on an iPhone.
-    static let exefsName = "exefs"
+    static let exefsName = CartoucheModCode.exefsName
     /// The most mods on at once: nxnative keeps the line in 4,096 bytes
     /// (hle_fs.c), and each path takes a hundred or two on an iPhone.
     public static let mostOn = 16
@@ -158,8 +181,9 @@ public enum CartoucheMods {
 
     /// The game's mods, in their order: those its list names, whose folder
     /// is there, then the folders it does not name, turned off, as a player
-    /// may copy one there; each with what stops it.
-    public static func load(in documents: URL) -> [CartoucheMod] {
+    /// may copy one there; each with what stops it on HOST, and where its
+    /// code is on a Mac.
+    public static func load(in documents: URL, host: CartoucheModsHost = .iOS) -> [CartoucheMod] {
         let fileManager = FileManager.default
         let folder = folder(in: documents)
         let names = ((try? fileManager.contentsOfDirectory(atPath: folder.path)) ?? []).filter { name in
@@ -182,7 +206,11 @@ public enum CartoucheMods {
                                      added: attributes?[.creationDate] as? Date ?? Date()))
         }
         for index in mods.indices {
-            mods[index].problem = problem(of: folder.appendingPathComponent(mods[index].folder, isDirectory: true))
+            let mod = folder.appendingPathComponent(mods[index].folder, isDirectory: true)
+            mods[index].problem = problem(of: mod, host: host)
+            if mods[index].problem == nil, host.runsCode {
+                mods[index].code = CartoucheModCode.state(of: mod, build: host.build)
+            }
         }
         return mods
     }
@@ -221,10 +249,16 @@ public enum CartoucheMods {
         return FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) && isFolder.boolValue ? url : nil
     }
 
-    /// What stops the mod in FOLDER: no romfs folder, or code beside it.
-    static func problem(of folder: URL) -> CartoucheModProblem? {
+    /// What stops the mod in FOLDER on HOST: code beside its romfs, which
+    /// an iPhone never runs, and on a Mac code nxnative never runs; no romfs
+    /// folder, unless it is a mod of code alone, on a Mac.
+    static func problem(of folder: URL, host: CartoucheModsHost = .iOS) -> CartoucheModProblem? {
+        if let code = CartoucheModCode.files(of: folder) {
+            guard host.runsCode else { return .code }
+            // Its plugins, which a Mac runs, with or without romfs.
+            return code.refused.isEmpty ? nil : .replacesCode
+        }
         guard romfs(of: folder) != nil else { return .noRomfs }
-        if let exefs = child(exefsName, of: folder), count(exefs).files > 0 { return .code }
         return nil
     }
 
@@ -247,7 +281,9 @@ public enum CartoucheMods {
 
     /// The line's value for MODS, in DOCUMENTS: the romfs folders of those
     /// the game takes, in their order, under GAMEDOCUMENTS, the same
-    /// Documents as the game sees them; nil when it takes none.
+    /// Documents as the game sees them; nil when it takes none. A mod of
+    /// code alone has none: its folder's romfs, which nxnative finds
+    /// missing, still names the mod whose exefs it reads (hle_exl.c).
     public static func overlay(_ mods: [CartoucheMod], documents: URL, gameDocuments: URL) -> String? {
         let paths = mods.filter(\.isTaken).prefix(mostOn).map { mod -> String in
             // Its folder's own letters, read where Cartouche reaches it.
@@ -260,12 +296,13 @@ public enum CartoucheMods {
     }
 
     /// Before the game starts: the line of its env.txt that names the mods
-    /// it takes, written again, in DOCUMENTS, its Documents as Cartouche
-    /// reaches them, with the paths of GAMEDOCUMENTS, the same as the game
-    /// sees them. How many it takes.
+    /// it takes on HOST, written again, in DOCUMENTS, its Documents as
+    /// Cartouche reaches them, with the paths of GAMEDOCUMENTS, the same as
+    /// the game sees them: on a Mac, those of code once it is prepared for
+    /// the game's build. How many it takes.
     @discardableResult
-    public static func prepareStart(documents: URL, gameDocuments: URL) throws -> Int {
-        let mods = load(in: documents)
+    public static func prepareStart(documents: URL, gameDocuments: URL, host: CartoucheModsHost = .iOS) throws -> Int {
+        let mods = load(in: documents, host: host)
         try CartoucheModsLine.write(overlay(mods, documents: documents, gameDocuments: gameDocuments), documents: documents)
         return min(mods.filter(\.isTaken).count, mostOn)
     }
@@ -297,22 +334,32 @@ public enum CartoucheMods {
     }
 
     /// The mods in ITEMS, what the player picked, named PICKNAME, in a
-    /// folder named PARENTNAME: the romfs folders in it, each a mod, the
-    /// outermost only, those of another game than TITLEIDS (the game's, its
-    /// regions' too; none for a game Cartouche does not know) and those
-    /// with code beside them refused. Picking a romfs folder itself takes
-    /// it as the mod, named after its folder. Throws when no mod comes.
+    /// folder named PARENTNAME, for HOST: the romfs folders in it, each a
+    /// mod, the outermost only, with the code beside them on a Mac, and on a
+    /// Mac a folder of code alone too; those of another game than TITLEIDS
+    /// (the game's, its regions' too; none for a game Cartouche does not
+    /// know) refused, and those with code an iPhone does not run, or a Mac
+    /// either. Picking a romfs folder itself takes it as the mod, named
+    /// after its folder. Throws when no mod comes.
     public static func plan(_ items: [CartoucheModItem], pickName: String, parentName: String = "",
-                            titleIds: [String]) throws -> (found: [CartoucheModFound], refused: [CartoucheModRefused]) {
+                            titleIds: [String], host: CartoucheModsHost = .iOS) throws
+        -> (found: [CartoucheModFound], refused: [CartoucheModRefused]) {
         var files: [(parts: [Substring], size: UInt64)] = []
         var romfsFolders = Set<[Substring]>()
+        // The exefs folders with a file in them, out of any romfs folder.
+        var exefsFolders = Set<[Substring]>()
         for item in items {
             let parts = item.path.split(separator: "/", omittingEmptySubsequences: true)
             guard !item.path.hasPrefix("/"), !item.path.contains("\\"), !parts.isEmpty,
                   !parts.contains(where: { $0 == ".." || $0 == "." }) else { throw CartoucheModProblem.unsafe(item.path) }
             guard !isJunk(parts) else { continue }
-            if let index = parts.firstIndex(where: { $0.lowercased() == romfsName }), index < parts.count - 1 || item.isFolder {
+            let romfsIndex = parts.firstIndex(where: { $0.lowercased() == romfsName })
+            if let index = romfsIndex, index < parts.count - 1 || item.isFolder {
                 romfsFolders.insert(Array(parts[...index]))
+            }
+            if !item.isFolder, let index = parts.firstIndex(where: { $0.lowercased() == exefsName }),
+               index == parts.count - 2, romfsIndex.map({ $0 > index }) ?? true {
+                exefsFolders.insert(Array(parts[...index]))
             }
             if item.isLink {
                 // A mod's files are files: a link may point anywhere.
@@ -323,14 +370,24 @@ public enum CartoucheMods {
         let picksRomfs = pickName.lowercased() == romfsName
         if picksRomfs {
             romfsFolders = [[]]
+            exefsFolders = []
         }
-        guard !romfsFolders.isEmpty else { throw CartoucheModProblem.noRomfs }
+        // Each mod by its folder: that of its romfs, or of its code alone.
+        let withCode = exefsFolders.filter { exefs in
+            CartoucheModCode.classify(codeFiles(in: exefs, of: files).compactMap { $0.parts.last.map(String.init) }) != nil
+        }
+        var parents = Set(romfsFolders.map { Array($0.dropLast()) })
+        if host.runsCode {
+            parents.formUnion(withCode.map { Array($0.dropLast()) })
+        }
+        guard !parents.isEmpty else { throw withCode.isEmpty ? CartoucheModProblem.noRomfs : CartoucheModProblem.code }
         let gameIds = Set(titleIds.compactMap(application))
-        let ordered = romfsFolders.sorted { $0.joined(separator: "/") < $1.joined(separator: "/") }
+        let ordered = parents.sorted { $0.joined(separator: "/") < $1.joined(separator: "/") }
         var found: [CartoucheModFound] = []
         var refused: [CartoucheModRefused] = []
-        for romfs in ordered {
-            let parent = romfs.dropLast()
+        for parent in ordered {
+            let romfs = romfsFolders.first { Array($0.dropLast()) == parent }
+            let exefs = exefsFolders.first { Array($0.dropLast()) == parent }
             let name: String
             if picksRomfs {
                 name = parentName.isEmpty ? pickName : parentName
@@ -340,25 +397,34 @@ public enum CartoucheMods {
                 name = parent.last(where: { titleId(in: $0) == nil && !["contents", "atmosphere"].contains($0.lowercased()) })
                     .map(String.init) ?? pickName
             }
-            let inside = files.filter { $0.parts.count > romfs.count && Array($0.parts.prefix(romfs.count)) == romfs }
-            let code = files.contains { file in
-                file.parts.count > parent.count + 1 && Array(file.parts.prefix(parent.count)) == Array(parent)
-                    && file.parts[parent.count].lowercased() == exefsName
-            }
+            let inside = romfs.map { romfs in
+                files.filter { $0.parts.count > romfs.count && Array($0.parts.prefix(romfs.count)) == romfs }
+            } ?? []
+            let codeFiles = exefs.map { codeFiles(in: $0, of: files) } ?? []
+            let code = CartoucheModCode.classify(codeFiles.compactMap { $0.parts.last.map(String.init) })
             if let other = parent.compactMap(titleId(in:)).first, !gameIds.isEmpty,
                let id = application(other), !gameIds.contains(id) {
                 refused.append(CartoucheModRefused(name: name, problem: .otherGame(other)))
-            } else if code && !picksRomfs {
-                refused.append(CartoucheModRefused(name: name, problem: .code))
-            } else if inside.isEmpty {
+            } else if let code, !host.runsCode || !code.refused.isEmpty {
+                refused.append(CartoucheModRefused(name: name, problem: host.runsCode ? .replacesCode : .code))
+            } else if inside.isEmpty && code == nil {
                 refused.append(CartoucheModRefused(name: name, problem: .empty))
             } else {
-                found.append(CartoucheModFound(name: name, romfs: romfs.joined(separator: "/"), files: inside.count,
-                                               size: inside.reduce(0) { $0 + $1.size }))
+                let brought = inside + (code == nil ? [] : codeFiles)
+                found.append(CartoucheModFound(name: name, romfs: romfs?.joined(separator: "/") ?? "", files: brought.count,
+                                               size: brought.reduce(0) { $0 + $1.size },
+                                               exefs: code == nil ? nil : exefs?.joined(separator: "/"),
+                                               hasRomfs: romfs != nil))
             }
         }
         if found.isEmpty, let first = refused.first { throw first.problem }
         return (found, refused)
+    }
+
+    /// The files of FILES at the top of the folder EXEFS: a mod's code.
+    private static func codeFiles(in exefs: [Substring], of files: [(parts: [Substring], size: UInt64)])
+        -> [(parts: [Substring], size: UInt64)] {
+        files.filter { $0.parts.count == exefs.count + 1 && Array($0.parts.prefix(exefs.count)) == exefs }
     }
 
     /// The title ID a folder's name is, as Atmosphère names a game's folder
@@ -374,8 +440,8 @@ public enum CartoucheMods {
     }
 
     /// Reads URL, a folder or a ZIP archive the player picked, with access
-    /// to it granted: the mods in it.
-    public static func read(_ url: URL, titleIds: [String]) async throws -> CartoucheModPick {
+    /// to it granted: the mods in it, for HOST.
+    public static func read(_ url: URL, titleIds: [String], host: CartoucheModsHost = .iOS) async throws -> CartoucheModPick {
         var isFolder: ObjCBool = false
         guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) else {
             throw CocoaError(.fileReadNoSuchFile, userInfo: [NSFilePathErrorKey: url.path])
@@ -383,12 +449,12 @@ public enum CartoucheMods {
         let parentName = url.deletingLastPathComponent().lastPathComponent
         if isFolder.boolValue {
             let planned = try plan(try items(inFolder: url), pickName: url.lastPathComponent, parentName: parentName,
-                                   titleIds: titleIds)
+                                   titleIds: titleIds, host: host)
             return CartoucheModPick(url: url, isArchive: false, found: planned.found, refused: planned.refused)
         }
         let entries = try await CartoucheZip.entries(of: try CartoucheFileSource(url))
         let planned = try plan(entries.map(item), pickName: url.deletingPathExtension().lastPathComponent, parentName: parentName,
-                               titleIds: titleIds)
+                               titleIds: titleIds, host: host)
         return CartoucheModPick(url: url, isArchive: true, found: planned.found, refused: planned.refused)
     }
 
@@ -422,7 +488,9 @@ public enum CartoucheMods {
     /// order, turned on when it is the only one that came (ON), with the
     /// game's version, GAMEVERSION; access to the pick granted. Its files
     /// are copied, or unpacked, beside the game's mods first, then moved in
-    /// at once: an add cut short leaves no half a mod.
+    /// at once: an add cut short leaves no half a mod. A mod's code comes
+    /// with it, on a Mac, as the files at the top of its exefs folder, which
+    /// nxnative reads in lower case.
     public static func add(_ found: [CartoucheModFound], of pick: CartoucheModPick, to documents: URL, on: Bool,
                            gameVersion: String?, now: Date = Date()) async throws -> [CartoucheMod] {
         let fileManager = FileManager.default
@@ -449,7 +517,9 @@ public enum CartoucheMods {
             let made = staging.appendingPathComponent(String(index), isDirectory: true)
             let romfs = made.appendingPathComponent(romfsName, isDirectory: true)
             try fileManager.createDirectory(at: made, withIntermediateDirectories: true)
-            if let source {
+            if !mod.hasRomfs {
+                // A mod of code alone, on a Mac.
+            } else if let source {
                 let prefix = mod.romfs.split(separator: "/").map(String.init)
                 let taken = entries.filter { entry in
                     let parts = entry.name.split(separator: "/", omittingEmptySubsequences: true)
@@ -465,6 +535,9 @@ public enum CartoucheMods {
                 removeJunk(in: romfs)
             }
             try? fileManager.removeItem(at: made.appendingPathComponent("unpacked", isDirectory: true))
+            if let exefs = mod.exefs {
+                try await addCode(exefs, of: pick, entries: entries, source: source, to: made)
+            }
             try fileManager.moveItem(at: made, to: folder.appendingPathComponent(name, isDirectory: true))
             added.append(CartoucheMod(folder: name, name: mod.name, isOn: on, files: mod.files, size: mod.size,
                                       gameVersion: gameVersion, added: now))
@@ -473,6 +546,41 @@ public enum CartoucheMods {
         mods.insert(contentsOf: added, at: 0)
         try save(mods, in: documents)
         return added
+    }
+
+    /// Copies, or unpacks, the files at the top of EXEFS, the path of a
+    /// mod's exefs folder in PICK, into the exefs folder of the mod MADE:
+    /// its plugins and their main.npdm, without a folder in it, as what
+    /// nxnative wrote for another Mac.
+    private static func addCode(_ exefs: String, of pick: CartoucheModPick, entries: [CartoucheZipEntry],
+                                source: CartoucheFileSource?, to made: URL) async throws {
+        let fileManager = FileManager.default
+        let target = made.appendingPathComponent(exefsName, isDirectory: true)
+        try fileManager.createDirectory(at: target, withIntermediateDirectories: true)
+        let prefix = exefs.split(separator: "/").map(String.init)
+        func taken(_ name: Substring) -> Bool { !name.hasPrefix(".") && !isJunk([name]) }
+        if let source {
+            let code = entries.filter { entry in
+                let parts = entry.name.split(separator: "/", omittingEmptySubsequences: true)
+                return !entry.isDirectory && !entry.isSymlink && parts.count == prefix.count + 1
+                    && parts.prefix(prefix.count).map(String.init) == prefix && !isJunk(parts) && taken(parts[prefix.count])
+            }
+            let unpacked = made.appendingPathComponent("unpacked-code", isDirectory: true)
+            try await CartoucheZip.extract(source, entries: code, into: unpacked)
+            let inside = unpacked.appendingPathComponent(exefs, isDirectory: true)
+            for name in try fileManager.contentsOfDirectory(atPath: inside.path) {
+                try fileManager.moveItem(at: inside.appendingPathComponent(name), to: target.appendingPathComponent(name))
+            }
+            try? fileManager.removeItem(at: unpacked)
+            return
+        }
+        let inside = pick.url.appendingPathComponent(exefs, isDirectory: true)
+        for name in try fileManager.contentsOfDirectory(atPath: inside.path) where taken(Substring(name)) {
+            let file = inside.appendingPathComponent(name)
+            let values = try? file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+            guard values?.isRegularFile == true, values?.isSymbolicLink != true else { continue }
+            try fileManager.copyItem(at: file, to: target.appendingPathComponent(name))
+        }
     }
 
     /// Takes out of FOLDER what a Mac adds beside files: ._ files and
@@ -490,15 +598,17 @@ public enum CartoucheMods {
 
     // MARK: Changing them
 
-    /// Turns the mod in FOLDER on or off, in DOCUMENTS. Throws tooMany when
-    /// mostOn are on already, or what stops it.
+    /// Turns the mod in FOLDER on or off, in DOCUMENTS, on HOST. Throws
+    /// tooMany when mostOn are on already, or what stops it. A mod whose
+    /// code waits to be prepared turns on.
     @discardableResult
-    public static func turn(_ folder: String, on: Bool, in documents: URL) throws -> [CartoucheMod] {
-        var mods = load(in: documents)
+    public static func turn(_ folder: String, on: Bool, in documents: URL, host: CartoucheModsHost = .iOS) throws
+        -> [CartoucheMod] {
+        var mods = load(in: documents, host: host)
         guard let index = mods.firstIndex(where: { $0.folder == folder }) else { return mods }
         if on {
             if let problem = mods[index].problem { throw problem }
-            guard mods.filter(\.isTaken).count < mostOn else { throw CartoucheModsFull() }
+            guard mods.filter(\.isOnHere).count < mostOn else { throw CartoucheModsFull() }
         }
         mods[index].isOn = on
         try save(mods, in: documents)
@@ -506,10 +616,11 @@ public enum CartoucheMods {
     }
 
     /// Moves the mod in FOLDER up the order (BY -1), where it wins over
-    /// those under it, or down (+1).
+    /// those under it, or down (+1): the mods as HOST shows them.
     @discardableResult
-    public static func move(_ folder: String, by offset: Int, in documents: URL) throws -> [CartoucheMod] {
-        var mods = load(in: documents)
+    public static func move(_ folder: String, by offset: Int, in documents: URL, host: CartoucheModsHost = .iOS) throws
+        -> [CartoucheMod] {
+        var mods = load(in: documents, host: host)
         guard let index = mods.firstIndex(where: { $0.folder == folder }) else { return mods }
         let target = min(max(index + offset, 0), mods.count - 1)
         guard target != index else { return mods }
@@ -518,10 +629,11 @@ public enum CartoucheMods {
         return mods
     }
 
-    /// Deletes the mod in FOLDER, its files with it.
+    /// Deletes the mod in FOLDER, its files with it: the mods left, as HOST
+    /// shows them.
     @discardableResult
-    public static func delete(_ folder: String, in documents: URL) throws -> [CartoucheMod] {
-        var mods = load(in: documents)
+    public static func delete(_ folder: String, in documents: URL, host: CartoucheModsHost = .iOS) throws -> [CartoucheMod] {
+        var mods = load(in: documents, host: host)
         guard let mod = mods.first(where: { $0.folder == folder }) else { return mods }
         try FileManager.default.removeItem(at: self.folder(in: documents).appendingPathComponent(mod.folder, isDirectory: true))
         mods.removeAll { $0.folder == folder }

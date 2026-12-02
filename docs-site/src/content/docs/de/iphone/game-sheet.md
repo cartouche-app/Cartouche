@@ -56,7 +56,7 @@ Ein Mod ändert Texturen, Texte, Musik oder Level eines Spiels: Das Spiel liest 
 - Schalte jeden Mod ein oder aus. Ändern zwei dieselbe Datei, gewinnt der weiter oben: **Nach oben** und **Nach unten** legen die Reihenfolge fest. Bis zu 16 können gleichzeitig aktiv sein.
 - Änderungen gelten ab dem nächsten Start des Spiels. Beende das Spiel vorher, wenn es hinter der Konsole pausiert.
 - Ein Mod, der mit einer anderen Version des Spiels hinzugefügt wurde, sagt es: Ein Mod für eine Version funktioniert vielleicht nicht mit einer anderen.
-- Ein Mod, der auch den Code des Spiels ändert, mit einem `exefs`-Ordner, kann auf einem iPhone oder iPad nicht funktionieren: iOS führt nur Code aus, der mit dem Spiel signiert ist. Cartouche sagt es und lässt ihn weg.
+- Ein Mod, der auch den Code des Spiels ändert, mit einem `exefs`-Ordner, kann auf einem iPhone oder iPad nicht funktionieren: iOS führt nur Code aus, der mit dem Spiel signiert ist. Cartouche sagt es und lässt ihn weg. Cartouche auf dem Mac nimmt ihn an ([Die Konsole auf dem Mac](/de/mac/console/)); einer, der über deinen Spielstand-Ordner von deinem Mac kommt, bleibt hier aus.
 - Mit einem Spielstand-Ordner, gewählt unter **System › Speicher**, folgen dir deine Mods auf deine anderen iPhones, iPads und Macs, in derselben Reihenfolge, jeder an oder aus wie hier: Sie gehen mit den Spielständen des Spiels und kommen, wenn du das Spiel installierst und bevor du spielst. Ein hier gelöschter Mod verschwindet auch von deinen anderen Geräten. Ohne Ordner bleiben sie auf diesem iPhone. **Löschen** entfernt einen Mod und seine Dateien.
 
 Cartouche lädt keinen Mod herunter: Du bringst deine eigenen mit.

@@ -182,6 +182,17 @@ public struct BundleIPAAnswer: Decodable {
         case titleID = "title_id"
     }
 }
+/// A mod's code, rewritten by nxnative for the game's app on this Mac
+/// (cartouche_builder/modcode.py).
+public struct ModCodeAnswer: Decodable, Equatable, Sendable {
+    /// How many plugins it rewrote.
+    public var plugins: Int
+    /// The nxnative commit whose rewriter rewrote them, 12 characters.
+    public var nxnative: String
+    /// Whether that commit built the game's app: false for a commit the
+    /// builder's checkout does not know, whose rewriter is the checkout's.
+    public var matched: Bool
+}
 public struct QueueAnswer: Decodable {
     /// For an add: false when no batch runs, and nothing was kept.
     public var queued: Bool?
@@ -356,6 +367,15 @@ public final class Engine: @unchecked Sendable {
     /// a batch put another build in its place meanwhile.
     public func packMac(_ titleID: String, into folder: URL, line: (@Sendable (String) -> Void)? = nil) async throws -> MacPackAnswer {
         try await api(MacPackAnswer.self, ["mac-pack", titleID, "--into", folder.path], timeout: 6 * 3600, line: line)
+    }
+
+    /// Rewrites the code plugins of the mod in FOLDER for the game's app
+    /// that nxnative's commit BUILD made, its DMCommit (MacModCode): blocked
+    /// while the Builder has not set nxnative up, "mod_code" with
+    /// nxnative's words when it could not. No batch stops it, nor waits for
+    /// it.
+    public func prepareMod(_ folder: URL, build: String?, line: (@Sendable (String) -> Void)? = nil) async throws -> ModCodeAnswer {
+        try await api(ModCodeAnswer.self, ["prepare-mod", folder.path] + (build.map { ["--build", $0] } ?? []), timeout: 3600, line: line)
     }
 
     // MARK: Batches

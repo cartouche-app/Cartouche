@@ -141,6 +141,12 @@ public final class MacGames: ObservableObject {
     }
     /// How the newest prewarm lists come: from GitHub, or the tests' own.
     public var loadPrewarmList: CartouchePrewarmList.Load = CartouchePrewarmList.load
+    /// What prepares the code of the games' mods for their builds
+    /// (MacModCode): none, and a mod's code waits.
+    public var modCode: MacModCode?
+    /// The build of each game's app, its DMCommit, as last seen: another
+    /// one is the game built anew, whose mods' code is prepared again.
+    private var builds: [String: String?] = [:]
     public let store: MacSaveStore
     public let keeper: MacSaveKeeper
     /// nxnative's folder of the games' own (their saves) and of their logs.
@@ -261,6 +267,7 @@ public final class MacGames: ObservableObject {
         for app in list { apps[app.titleID] = app }
         self.apps = apps
         followShaderLists(list)
+        prepareModCode(of: list)
         var last: [String: MacSaveEvent] = [:]
         for titleID in apps.keys {
             if let event = store.record(titleID).last { last[titleID] = event }
@@ -268,6 +275,25 @@ public final class MacGames: ObservableObject {
         if last != self.last { self.last = last }
         readCloud()
         noticeRunning()
+    }
+
+    /// The games of LIST built anew since they were last seen: the code
+    /// of their mods on is prepared for their new build now, and the line
+    /// of their env.txt written again, for a start from the Dock too,
+    /// unless they play. The first look notes their builds: a start
+    /// prepares what waits.
+    private func prepareModCode(of list: [MacGameApp]) {
+        for app in list {
+            let build = CartoucheModCode.build(ofApp: app.url)
+            guard let before = builds.updateValue(build, forKey: app.titleID), before != build,
+                  let modCode, !sample, playing[app.titleID] == nil else { continue }
+            let documents = games.appendingPathComponent(app.titleID, isDirectory: true)
+            Task { [weak self] in
+                await modCode.prepareBeforeStart(documents: documents, app: app.url)
+                guard let self, self.playing[app.titleID] == nil, !self.preparing.contains(app.titleID) else { return }
+                try? CartoucheMods.prepareStart(documents: documents, gameDocuments: documents, host: .mac(build: build))
+            }
+        }
     }
 
     /// The saves folder, ROOT, or none: the saves stay as they are.
@@ -613,8 +639,12 @@ public final class MacGames: ObservableObject {
         // The mods the player turned on in its sheet, in their order, in
         // the env.txt of its folder, which nxnative's launcher reads first
         // (CartoucheMods); the game sees the folder as the console does.
-        // A line not written leaves the game without them.
-        try? CartoucheMods.prepareStart(documents: documents, gameDocuments: documents)
+        // A line not written leaves the game without them. Their code
+        // first, prepared for the game's build if it waits (MacModCode): a
+        // mod whose code is not stays out.
+        await modCode?.prepareBeforeStart(documents: documents, app: app.url)
+        try? CartoucheMods.prepareStart(documents: documents, gameDocuments: documents,
+                                        host: .mac(build: CartoucheModCode.build(ofApp: app.url)))
         // Its cheats, those ticked in its sheet, from its folder
         // (CartoucheCheats): named in its env.txt, for a start from the
         // Dock, and in this start's environment, which reaches the game in
