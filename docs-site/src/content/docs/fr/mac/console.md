@@ -35,7 +35,7 @@ La fiche d'un jeu a aussi **Mods** sur le Mac, comme sur l'iPhone ([La fiche d'u
 
 ## Triches
 
-La fiche d'un jeu a aussi **Triches** sur le Mac, comme sur l'iPhone ([La fiche d'un jeu](/fr/iphone/game-sheet/#triches)) : ajoutez le fichier de triches du jeu depuis ce Mac, en `.txt`, en dossier ou en ZIP, et cochez les triches que vous voulez. Sur le Mac, une triche qui change le code du jeu marche aussi. Avec un dossier de sauvegardes sur une de vos connexions, elles vous suivent sur vos iPhone et iPad, cochées comme ici : une triche qui change le code du jeu y reste désactivée, et cochée ici.
+La fiche d'un jeu a aussi **Triches** sur le Mac, comme sur l'iPhone ([La fiche d'un jeu](/fr/iphone/game-sheet/#triches)) : ajoutez le fichier de triches du jeu depuis ce Mac, en `.txt`, en dossier ou en ZIP, et cochez les triches que vous voulez. Sur le Mac, une triche qui change le code du jeu marche aussi. Avec un dossier de sauvegardes sur une de vos connexions, elles vous suivent sur vos iPhone et iPad, cochées comme ici : une triche qui change le code du jeu y reste désactivée, et cochée ici. Une triche qui s'applique une fois, d'un fichier que `cheat_anchor.py` de nxnative a fait, s'applique pendant que le jeu tourne : dans la barre des menus du jeu, choisissez **Cheats › Show Cheats Window** (⇧⌘C), puis **Apply**.
 
 ## Amiibo
 

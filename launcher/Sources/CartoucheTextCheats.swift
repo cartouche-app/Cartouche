@@ -42,6 +42,23 @@ extension CartoucheText {
     static func cheatsCount(_ count: Int) -> String {
         count == 1 ? s("cheats.count.one", "1 cheat") : f("cheats.count.many", "%lld cheats", count)
     }
+    static func cheatsOtherVersion(_ version: String) -> String { f("cheats.others.version", "Version %@", version) }
+    static var cheatsCarried: String { s("cheats.carried", "Ticked as you had them for another version of the game.") }
+
+    // MARK: What a compiled file says
+
+    static var cheatsHoldsHighest: String { s("cheats.holdsHighest", "Keeps its value from going below the highest it reached.") }
+    static var cheatsWeak: String { s("cheats.weak", "Its place in this version was found with less certainty: if the game behaves strangely, untick it.") }
+    static var cheatsOnce: String { s("cheats.once", "It applies once, while the game plays, from nxnative’s Cheats window on a Mac: this iPhone cannot apply it.") }
+    static var cheatsValue: String { s("cheats.value", "Value") }
+    static func cheatsValueRange(_ lowest: String, _ highest: String) -> String { f("cheats.value.range", "From %1$@ to %2$@", lowest, highest) }
+    static func cheatsValueAtLeast(_ lowest: String) -> String { f("cheats.value.atLeast", "%@ or more", lowest) }
+    static func cheatsValueAtMost(_ highest: String) -> String { f("cheats.value.atMost", "%@ or less", highest) }
+    static var cheatsValueRefusedWhole: String { s("cheats.value.refused.whole", "Not kept: type a whole number within these bounds.") }
+    static var cheatsValueRefusedNumber: String { s("cheats.value.refused.number", "Not kept: type a number within these bounds.") }
+    static var cheatsLeftOutHeader: String { s("cheats.leftOut.header", "Not in this version") }
+    static var cheatsLeftOutFooter: String { s("cheats.leftOut.footer", "When this file was made for this version of the game, their place in its code was not found: they are not in it.") }
+
     static var cheatsOthersFooter: String { s("cheats.others.footer", "A cheat file is made for one version of the game: these work only with the version they were made for.") }
 
     // MARK: What came
@@ -75,4 +92,5 @@ extension CartoucheText {
     static var cheatsAddFailed: String { s("cheats.failed.add", "The cheats were not added") }
     static var cheatsChangeFailed: String { s("cheats.failed.change", "The cheats were not changed") }
     static var cheatsDeleteFailed: String { s("cheats.failed.delete", "The cheats were not deleted") }
+    static var cheatsValueFailed: String { s("cheats.failed.value", "The value was not kept") }
 }

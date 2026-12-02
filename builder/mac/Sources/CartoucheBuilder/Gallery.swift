@@ -49,8 +49,10 @@ enum Gallery {
         // waiting for the game's update, a newer version having written it,
         // with the copies of its saves and its Switch saves, the pages its
         // saves open, its log, its mods, one of them made for an older
-        // version of the game, its cheats, a few ticked, one of them
-        // writing the game's code, which a Mac runs, its amiibo, made-up
+        // version of the game, its cheats, compiled for its build, with
+        // notes, a value typed, an on and off pair and one that runs once,
+        // a few ticked, one of them writing the game's code, which a Mac
+        // runs, in a window as tall as their page, its amiibo, made-up
         // files of the player's, one chosen, and its album, pictures
         // drawn by the gallery, never a game's; its System page, and the Storage page
         // that one opens, with the player's connections, its Game
@@ -161,7 +163,7 @@ enum Gallery {
         /// as the page, which AppKit would fit to the screen.
         var isTall: Bool {
             isWholeSheet || [.storageMac, .storageNAS, .iphoneGames, .iphoneCable, .iphoneSending, .consoleSystem, .consoleStorage, .consoleMeasures, .consoleReport,
-                             .activitySplit, .gameSplit, .gameDamaged, .gameHandmade].contains(self)
+                             .consoleCheats, .activitySplit, .gameSplit, .gameDamaged, .gameHandmade].contains(self)
         }
 
         /// The page of the sheet's saves it opens over the sheet.
@@ -214,6 +216,8 @@ enum Gallery {
             case .consoleReport: return CGSize(width: 1024, height: 1500)
             // The whole System page, down to Report a problem.
             case .consoleSystem: return CGSize(width: 1024, height: 1080)
+            // A game's cheats, down to the files of its other versions.
+            case .consoleCheats: return CGSize(width: 1220, height: 1300)
             // The game building, the games built, and what the batch said.
             case .activitySplit: return CGSize(width: 1024, height: 1060)
             // The sheet down to its build: why it is up to date, and the

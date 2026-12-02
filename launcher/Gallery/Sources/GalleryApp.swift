@@ -955,10 +955,12 @@ struct CartoucheGalleryApp: App {
                 }
             }
         case "cheats":
-            // The game's cheats, from its sheet: with work: cheats, the
-            // master code, a section of two, three ticked, one that writes
-            // the game's code, which an iPhone keeps off, and a file of an
-            // older build (GalleryCheats).
+            // The game's cheats, from its sheet: with work: cheats, a file
+            // compiled for its build and its meta file, the master code, a
+            // value typed, notes, a section of two, an on and off pair, a
+            // cheat that runs once, three ticked, one that writes the
+            // game's code, which an iPhone keeps off, one left out, and a
+            // file of an older build (GalleryCheats).
             if let entry = entries.owned.first(where: { $0.titleId == (scenario.sheet ?? scenario.ownedTitles.first) }),
                let app = entry.app {
                 NavigationStack {
