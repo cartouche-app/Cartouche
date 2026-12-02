@@ -226,3 +226,14 @@ class Carry(Home):
         self.assertEqual(cheats.build_of(module), NEW)
         module.write_bytes(b"code")
         self.assertIsNone(cheats.build_of(module))
+
+    def test_a_path_the_script_resolved_through_a_link_leaves_only_its_files_name(self):
+        # On a Mac, the temporary folder /var/folders/… is /private/var/folders/…
+        # once resolved, as the script names it: a root taken out of it left
+        # "/private" glued to the file's name.
+        link = self.tmp / "link"
+        real = Path(f"{self.tmp}/private{link}")
+        real.mkdir(parents=True)
+        link.symlink_to(real)
+        said = f"no unique function holds the anchor of Max coins in {real}/scratch/main"
+        self.assertEqual(cheats._without_paths(said, [link]), "no unique function holds the anchor of Max coins in main")

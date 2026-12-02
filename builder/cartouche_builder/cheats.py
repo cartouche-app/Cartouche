@@ -195,8 +195,11 @@ def _run(args: list[str], cwd: Path, env: dict[str, str], roots: list[Path]) -> 
 def _without_paths(text: str, roots: list[Path]) -> str:
     """TEXT, each path in it replaced by its file's name: a report holds none.
     A path under one of ROOTS may hold spaces (a game's folder in the sources
-    folder); any other ends at the first."""
-    for root in sorted({str(root) for root in roots if str(root) not in ("", "/")}, key=len, reverse=True):
+    folder); any other ends at the first. A root is taken out as the script
+    may name it too, resolved: /private/var/folders/… for a Mac's
+    /var/folders/…, which would otherwise leave "/private" behind."""
+    names = {str(root) for root in roots} | {str(root.resolve()) for root in roots if root.is_absolute()}
+    for root in sorted(names - {"", "/", "."}, key=len, reverse=True):
         # A folder's name may hold a space, never one before another path.
         text = re.sub(re.escape(root) + r"(?:/(?:[^/\s]| (?!/))*)*/", "", text)
     return re.sub(r"(?:/[^\s/:'\"()]+)+/([^\s/:'\"()]+)", r"\1", text)
