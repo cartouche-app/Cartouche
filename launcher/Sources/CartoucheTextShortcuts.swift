@@ -3,13 +3,13 @@
 //  Cartouche
 //
 //  The words of Siri and the Home Screen: the page of a game's sheet that
-//  says how to start the game with Siri or from an icon of its own
-//  (CartoucheGameShortcutsView.swift), and what Siri says when Cartouche
-//  cannot start it (CartoucheShortcuts.swift), in Cartouche.xcstrings with
-//  the others (CartoucheText.swift). The words Siri and Shortcuts show of
-//  Cartouche's action, its title and phrases, are the action's own, with
-//  their French, Spanish and German in launcher/AppIntents: the steps below
-//  name the action as Shortcuts does.
+//  says how to start the game with Siri, from an icon of its own or when
+//  the controller connects (CartoucheGameShortcutsView.swift), and what
+//  Siri says when Cartouche cannot start it (CartoucheShortcuts.swift), in
+//  Cartouche.xcstrings with the others (CartoucheText.swift). The words
+//  Siri and Shortcuts show of Cartouche's action, its title and phrases,
+//  are the action's own, with their French, Spanish and German in
+//  launcher/AppIntents: the steps below name the action as Shortcuts does.
 //
 
 import Foundation
@@ -38,6 +38,34 @@ extension CartoucheText {
     }
     static var shortcutsStepHome: String {
         s("shortcuts.step5", "Tap the Share button, then Add to Home Screen. Its icon starts the game as Play does.")
+    }
+
+    // MARK: When the controller connects
+
+    static var shortcutsController: String { s("shortcuts.controller", "When the controller connects") }
+    /// The automation's trigger, as Shortcuts shows it once made.
+    static var shortcutsControllerTrigger: String { s("shortcuts.controller.trigger", "Your controller connects") }
+    /// Its action, with the game's NAME, as Shortcuts shows Play a Game.
+    static func shortcutsControllerAction(_ name: String) -> String { f("shortcuts.controller.action", "Play %@", name) }
+    /// iOS 27: an automation is a trigger at the top of a shortcut.
+    static func shortcutsControllerOpen(_ name: String) -> String {
+        f("shortcuts.controller.open", "In Shortcuts, open the shortcut of %@ you made above, or make it, steps 1 to 3.", name)
+    }
+    static var shortcutsControllerBluetooth: String { s("shortcuts.controller.bluetooth", "Tap Edit, then Automation, and choose Bluetooth.") }
+    static var shortcutsControllerDevice: String {
+        s("shortcuts.controller.device", "Choose your controller, by its name in Settings › Bluetooth, for when it connects.")
+    }
+    static var shortcutsControllerConfirm: String { s("shortcuts.controller.confirm", "Turn off Confirm Before Run, then tap Done.") }
+    /// Before iOS 27, after Open Automation, then +, as for the nightly
+    /// renewal (dailyStepAutomation).
+    static var shortcutsControllerBluetoothBefore27: String {
+        s("shortcuts.controller.bluetooth.ios26", "Choose Bluetooth, then your controller, by its name in Settings › Bluetooth, for when it connects. Choose Run Immediately, then tap Next.")
+    }
+    static func shortcutsControllerActionBefore27(_ name: String) -> String {
+        f("shortcuts.controller.action.ios26", "Tap New Blank Automation, add Play a Game, among Cartouche’s actions, choose %@, then tap Done.", name)
+    }
+    static func shortcutsControllerFooter(_ name: String) -> String {
+        f("shortcuts.controller.footer", "Each time the controller connects by Bluetooth, the iPhone unlocked, Cartouche opens and starts %@ as Play does, even from another app. Joy-Con 2 and Pro Controller 2, which pair during the game, do not start it.", name)
     }
 
     // MARK: What Siri says

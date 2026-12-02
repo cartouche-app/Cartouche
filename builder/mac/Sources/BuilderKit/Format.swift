@@ -67,7 +67,7 @@ public enum Format {
 
     /// "il y a 2 heures", "yesterday".
     public static func relative(_ date: Date, now: Date = Date()) -> String {
-        if abs(now.timeIntervalSince(date)) < 60 { return tr("just now", "à l’instant", "ahora mismo", "gerade eben") }
+        if abs(now.timeIntervalSince(date)) < 60 { return tr("format.justNow", "just now") }
         let formatter = RelativeDateTimeFormatter()
         formatter.locale = L10n.locale
         formatter.unitsStyle = .full

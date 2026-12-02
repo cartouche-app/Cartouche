@@ -34,7 +34,7 @@ Sur un iPhone dont la puce graphique ne lit pas les textures BC (iPhone 15 et pl
 - **[Amiibo](#amiibo) :** l'un de vos amiibo, depuis les fichiers `.bin` de vos propres figurines, sur le lecteur du jeu à son démarrage, ou pendant la partie.
 - **[Album](#album) :** les captures que le jeu a enregistrées depuis son mode photo, à garder dans Photos ou à partager.
 - **Modifier les infos du jeu :** donnez à votre jeu un nom, une plateforme, un genre, une description et une jaquette à vous, depuis Photos ou Fichiers. Ils restent sur cet iPhone. **Revenir aux infos de Cartouche** les annule. Un jeu hors de la liste de nxnative, construit avec une fourche par exemple, trouve sa jaquette et son genre sur IGDB par son nom.
-- **Siri et écran d'accueil :** ce qu'il faut dire à Siri, *« Lance Stardew Valley dans Cartouche »*, et comment donner au jeu sa propre icône sur l'écran d'accueil avec l'action Raccourcis **Lancer un jeu**.
+- **Siri et écran d'accueil :** ce qu'il faut dire à Siri, *« Lance Stardew Valley dans Cartouche »*, comment donner au jeu sa propre icône sur l'écran d'accueil avec l'action Raccourcis **Lancer un jeu**, et comment le lancer quand votre manette se connecte.
 - **Partager le journal :** le journal du jeu, pour qui vous aide, par Messages, Mail ou AirDrop, ou **Envoyer à Cartouche**, qui retire d'abord vos chemins, adresses et noms. Vous voyez ce qui part avant que ça parte.
 - **Constructions sur** votre Mac : avec un Mac associé, où en est la construction du jeu là-bas, et un bouton pour la lancer ou l'arrêter. Voir [Votre iPhone et votre Mac](/fr/mac/iphone/).
 - **Copier vers** votre dossier de jeux, et **Désinstaller**, qui demande si ses sauvegardes restent.
@@ -57,7 +57,7 @@ Un mod change les textures, les textes, la musique ou les niveaux d'un jeu : le 
 - Les changements valent au prochain lancement du jeu. Quittez d'abord le jeu s'il est en pause derrière la console.
 - Un mod ajouté avec une autre version du jeu le dit : un mod fait pour une version peut ne pas marcher avec une autre.
 - Un mod qui change aussi le code du jeu, avec un dossier `exefs`, ne peut pas marcher sur un iPhone ou un iPad : iOS n'exécute que le code signé avec le jeu. Cartouche le dit et le laisse de côté.
-- Les mods restent sur cet iPhone : ils ne vont pas dans votre dossier de sauvegardes. **Supprimer** retire un mod et ses fichiers.
+- Avec un dossier de sauvegardes, choisi dans **Système › Stockage**, vos mods vous suivent sur vos autres iPhone, iPad et Mac, dans le même ordre, chacun activé ou non comme ici : ils partent avec les sauvegardes du jeu, et arrivent quand vous installez le jeu et avant de jouer. Un mod supprimé ici disparaît aussi de vos autres appareils. Sans dossier, ils restent sur cet iPhone. **Supprimer** retire un mod et ses fichiers.
 
 Cartouche ne télécharge aucun mod : vous apportez les vôtres.
 
@@ -69,7 +69,7 @@ Une triche change des valeurs dans la mémoire du jeu pendant qu'il tourne : vie
 - Les triches cochées s'appliquent au prochain lancement du jeu. Quittez d'abord le jeu s'il est en pause derrière la console. Une triche peut dérégler un jeu : si c'est le cas, décochez-la, ou **Tout décocher**.
 - Un fichier de triches est fait pour une version du jeu : la fiche liste les triches de la version installée et garde à part les fichiers des autres versions, qui ne marchent qu'avec la leur. Un `.txt` dont le nom ne dit pas sa version est pris pour la version installée.
 - Sur un iPhone ou un iPad, seules les triches qui changent les données du jeu marchent : une triche qui change son code reste désactivée, car iOS n'exécute que le code signé avec le jeu. Une triche avec une instruction que nxnative n'exécute pas, ou une ligne qui n'est pas du code, reste désactivée aussi, et dit pourquoi.
-- Les triches restent sur cet iPhone : elles ne vont pas dans votre dossier de sauvegardes. **Supprimer ces triches** retire le fichier.
+- Avec un dossier de sauvegardes, vos triches vous suivent sur vos autres appareils, cochées comme ici. Une triche qui change le code du jeu, cochée sur votre Mac, reste désactivée sur cet iPhone, et cochée pour votre Mac. Sans dossier de sauvegardes, elles restent sur cet iPhone. **Supprimer ces triches** retire le fichier, ici et sur vos autres appareils.
 
 Cartouche ne télécharge aucune triche : vous apportez les vôtres.
 

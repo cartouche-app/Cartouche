@@ -42,10 +42,14 @@ SideStore (app/scripts/sidestore_ipa.py, docs/decisions/147.md): the player's
 SideStore installs that one, and Cartouche installed from it updates from
 that source. Each source names its own IPA, never the other's.
 
+With --rollout, the version reaches that share of the iPhones, in percent,
+in both sources: app/scripts/rollout.py raises it later, or withdraws the
+version (docs/decisions/204.md).
+
 usage: add_release.py --ipa Cartouche.ipa --url URL --notes FILE [--version X.Y.Z]
                       [--own-certificate-ipa FILE --own-certificate-url URL]
                       [--sidestore-ipa FILE --sidestore-url URL [--player-source FILE]]
-                      [--signatures DIR [--signing-settings FILE]]
+                      [--signatures DIR [--signing-settings FILE]] [--rollout PERCENT]
                       [--date 2026-11-07T08:00:00Z] [--source FILE] [--config FILE]
 """
 
@@ -233,9 +237,19 @@ def with_version(source: dict, entry: dict, bundle_id: str) -> dict:
     return source
 
 
+def given_to(entry: dict, rollout: int | None) -> None:
+    """ENTRY given to ROLLOUT percent of the iPhones, below 100
+    (app/scripts/rollout.py)."""
+    if rollout is None or rollout >= 100:
+        return
+    if not 0 <= rollout:
+        raise ReleaseError(f"a share is a whole number from 0 to 100: {rollout}")
+    entry["rollout"] = rollout
+
+
 def add_sidestore_release(source: dict, *, ipa: Path, url: str, notes: str, date: str,
                           bundle_id: str, version: str, source_url: str,
-                          signatures: Signatures | None = None) -> dict:
+                          signatures: Signatures | None = None, rollout: int | None = None) -> dict:
     """The source for the player's SideStore with this release first, its
     IPA for the player's SideStore for an IPA."""
     if not url.startswith("https://"):
@@ -254,12 +268,14 @@ def add_sidestore_release(source: dict, *, ipa: Path, url: str, notes: str, date
     signed(entry, "signature", url, f"Cartouche-{version}-SideStore.ipa", entry["sha256"], signatures)
     if info.get("MinimumOSVersion"):
         entry["minOSVersion"] = info["MinimumOSVersion"]
+    given_to(entry, rollout)
     return with_version(source, entry, bundle_id)
 
 
 def add_release(source: dict, *, ipa: Path, url: str, notes: str, date: str,
                 bundle_id: str, version: str, own_certificate_ipa: Path | None = None,
-                own_certificate_url: str | None = None, signatures: Signatures | None = None) -> dict:
+                own_certificate_url: str | None = None, signatures: Signatures | None = None,
+                rollout: int | None = None) -> dict:
     """The source with this release first among Cartouche's versions."""
     if not url.startswith("https://"):
         raise ReleaseError(f"the download address must be https: {url!r}")
@@ -295,6 +311,7 @@ def add_release(source: dict, *, ipa: Path, url: str, notes: str, date: str,
         entry["ownCertificateSHA256"] = sha256(own_certificate_ipa)
         signed(entry, "ownCertificateSignature", own_certificate_url, f"Cartouche-{version}-Own-Certificate.ipa",
                entry["ownCertificateSHA256"], signatures)
+    given_to(entry, rollout)
     return with_version(source, entry, bundle_id)
 
 
@@ -319,6 +336,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="the folder of each IPA's <published name>.sig, from the Release workflow's signing job")
     parser.add_argument("--signing-settings", type=Path, default=update_signing.SETTINGS,
                         help="the public key that checks them")
+    parser.add_argument("--rollout", type=int, choices=range(0, 101), metavar="PERCENT",
+                        help="the share of the iPhones the version reaches at first (default: all)")
     args = parser.parse_args(argv)
 
     settings = read_config(args.config)
@@ -345,6 +364,7 @@ def main(argv: list[str] | None = None) -> int:
             own_certificate_ipa=args.own_certificate_ipa,
             own_certificate_url=args.own_certificate_url,
             signatures=signatures,
+            rollout=args.rollout,
         )
         if args.sidestore_ipa is not None:
             player_source = json.loads(args.player_source.read_text(encoding="utf-8"))
@@ -358,6 +378,7 @@ def main(argv: list[str] | None = None) -> int:
                 version=version,
                 source_url=settings["CARTOUCHE_PLAYER_SIDESTORE_SOURCE_URL"],
                 signatures=signatures,
+                rollout=args.rollout,
             )
     except (ReleaseError, KeyError, OSError, zipfile.BadZipFile) as exc:
         print(f"add_release: {exc}", file=sys.stderr)

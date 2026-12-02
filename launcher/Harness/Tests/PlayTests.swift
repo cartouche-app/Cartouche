@@ -5,8 +5,8 @@
 //  Play, in Cartouche's place, as LiveContainer's Run does
 //  (CartoucheGameActions.play, LCAppModel.runApp): the game's data folder
 //  on its first start, nxnative's switch for its settings screen, the
-//  game's language, nxnative's texts in Cartouche's language, the
-//  signature, and what the player reads when the game cannot start. LiveContainer then quits Cartouche for the game: the
+//  game's language, nxnative's texts in Cartouche's language, the pause
+//  for its controller, the signature, and what the player reads when the game cannot start. LiveContainer then quits Cartouche for the game: the
 //  harness records what it would open (HarnessLC.launches).
 //
 
@@ -136,6 +136,31 @@ final class PlayTests: HarnessCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
         XCTAssertFalse(HarnessOtherAudio.isKept(home: folder))
         XCTAssertEqual(HarnessLC.launches.count, 3)
+    }
+
+    /// The pause as the game's last controller disconnects, in Cartouche's
+    /// place (docs/decisions/207.md): Play tells the game in its data
+    /// folder whether the player's switch is on, System › While a game
+    /// runs, and the words of Cartouche's screen, in Cartouche's language,
+    /// where Cartouche's code in the game's process reads them
+    /// (launcher/Guest/CartoucheControllerPauseScreen.m, InPlacePauseTests).
+    func testPlayTellsTheGameWhetherItPausesForItsControllerAndTheScreensWords() async throws {
+        let app = try await installed(.plain())
+        try await play(app)
+        let folder = try dataFolder(of: app)
+        XCTAssertEqual(CartoucheControllerPauseInPlace.file, HarnessControllerPause.file, "the file the game's process reads")
+        XCTAssertEqual(CartoucheControllerPauseInPlace.recordFile, HarnessControllerPause.recordFile, "and the record it writes")
+        XCTAssertEqual(HarnessControllerPause.delay, CartoucheControllerLoss.delay, "the same 3 seconds as behind the console")
+        let written = try XCTUnwrap(CartoucheControllerPauseInPlace.written(home: folder))
+        XCTAssertEqual(written["pauses"] as? Bool, true, "on until the player turns it off")
+        XCTAssertEqual(written["game"] as? String, app.displayName)
+        XCTAssertEqual(written["message"] as? String, CartoucheText.pausedForController)
+        XCTAssertEqual(written["resume"] as? String, CartoucheText.resume)
+
+        UserDefaults.standard.set(false, forKey: CartoucheControllerLoss.settingKey)
+        try await play(app)
+        XCTAssertEqual(CartoucheControllerPauseInPlace.written(home: folder)?["pauses"] as? Bool, false)
+        XCTAssertEqual(HarnessLC.launches.count, 2)
     }
 
     /// nxnative's prompt that waits for more players and its gear menu over

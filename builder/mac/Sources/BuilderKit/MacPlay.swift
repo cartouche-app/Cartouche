@@ -133,16 +133,10 @@ extension MacGameEnding {
     public static func roomWords(game: String, exit: Int?, free: Int64?) -> String? {
         guard exit == roomExit else { return nil }
         guard let free else {
-            return tr("\(game) stopped: its memory, which nxnative keeps in files on your Mac's disk, ran out of room there. Free some room, on the Storage page for example, then play again. Your progress is kept up to its last save.",
-                      "\(game) s’est arrêté\u{00A0}: sa mémoire, que nxnative garde dans des fichiers sur le disque du Mac, n’y avait plus de place. Libérez de la place, par exemple dans Stockage, puis rejouez. Votre progression est gardée jusqu’à sa dernière sauvegarde.",
-                      "\(game) se detuvo: su memoria, que nxnative guarda en archivos en el disco del Mac, se quedó sin espacio. Libera espacio, por ejemplo en Almacenamiento, y vuelve a jugar. Tu progreso se conserva hasta su último guardado.",
-                      "\(game) wurde beendet: Sein Speicher, den nxnative in Dateien auf der Festplatte des Mac ablegt, hatte dort keinen Platz mehr. Gib Platz frei, zum Beispiel unter „Speicher“, und spiele dann erneut. Dein Fortschritt bleibt bis zur letzten Sicherung erhalten.")
+            return trf("macPlay.stoppedItsMemoryWhichNxnative", "%@ stopped: its memory, which nxnative keeps in files on your Mac's disk, ran out of room there. Free some room, on the Storage page for example, then play again. Your progress is kept up to its last save.", "\(game)")
         }
         let left = DiskSpace.amount(free)
-        return tr("\(game) stopped: its memory, which nxnative keeps in files on your Mac's disk, ran out of room there (\(left) left). Free some room, on the Storage page for example, then play again. Your progress is kept up to its last save.",
-                  "\(game) s’est arrêté\u{00A0}: sa mémoire, que nxnative garde dans des fichiers sur le disque du Mac, n’y avait plus de place (il reste \(left)). Libérez de la place, par exemple dans Stockage, puis rejouez. Votre progression est gardée jusqu’à sa dernière sauvegarde.",
-                  "\(game) se detuvo: su memoria, que nxnative guarda en archivos en el disco del Mac, se quedó sin espacio (quedan \(left)). Libera espacio, por ejemplo en Almacenamiento, y vuelve a jugar. Tu progreso se conserva hasta su último guardado.",
-                  "\(game) wurde beendet: Sein Speicher, den nxnative in Dateien auf der Festplatte des Mac ablegt, hatte dort keinen Platz mehr (noch \(left) frei). Gib Platz frei, zum Beispiel unter „Speicher“, und spiele dann erneut. Dein Fortschritt bleibt bis zur letzten Sicherung erhalten.")
+        return trf("macPlay.stoppedItsMemoryWhichNxnative2", "%@ stopped: its memory, which nxnative keeps in files on your Mac's disk, ran out of room there (%@ left). Free some room, on the Storage page for example, then play again. Your progress is kept up to its last save.", "\(game)", "\(left)")
     }
 }
 

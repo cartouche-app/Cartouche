@@ -89,10 +89,7 @@ extension MacPlayError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .noApp:
-            return tr("This game’s app is no longer on this Mac: build it for this Mac again.",
-                      "L’app de ce jeu n’est plus sur ce Mac : construisez-le à nouveau pour ce Mac.",
-                      "La app de este juego ya no está en este Mac: vuelve a compilarlo para este Mac.",
-                      "Die App dieses Spiels ist nicht mehr auf diesem Mac: Erstelle es erneut für diesen Mac.")
+            return tr("macGames.thisGamesAppIsNo", "This game’s app is no longer on this Mac: build it for this Mac again.")
         }
     }
 }

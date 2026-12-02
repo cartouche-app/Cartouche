@@ -34,7 +34,7 @@ Auf einem iPhone, dessen Grafikchip keine BC-Texturen liest (iPhone 15 und älte
 - **[Amiibo](#amiibo):** eines deiner Amiibo, aus den `.bin`-Dateien deiner eigenen Figuren, beim Start auf dem Lesegerät des Spiels, oder während es läuft.
 - **[Album](#album):** die Bilder, die das Spiel aus seinem Fotomodus gesichert hat, zum Behalten in Fotos oder zum Teilen.
 - **Infos des Spiels bearbeiten:** Gib deinem Spiel einen eigenen Namen, eine Plattform, ein Genre, eine Beschreibung und ein Cover, aus Fotos oder „Dateien“. Sie bleiben auf diesem iPhone. **Zu den Infos von Cartouche zurück** macht sie rückgängig. Ein Spiel außerhalb der Liste von nxnative, etwa mit einem Fork erstellt, findet sein Cover und sein Genre auf IGDB über seinen Namen.
-- **Siri und Home-Bildschirm:** was du Siri sagst, *„Spiele Stardew Valley in Cartouche“*, und wie du dem Spiel mit der Kurzbefehle-Aktion **Spiel starten** ein eigenes Symbol auf dem Home-Bildschirm gibst.
+- **Siri und Home-Bildschirm:** was du Siri sagst, *„Spiele Stardew Valley in Cartouche“*, wie du dem Spiel mit der Kurzbefehle-Aktion **Spiel starten** ein eigenes Symbol auf dem Home-Bildschirm gibst, und wie es startet, sobald sich dein Controller verbindet.
 - **Protokoll teilen:** das Protokoll des Spiels, für die Person, die dir hilft, per Nachrichten, Mail oder AirDrop, oder **An Cartouche senden**, das vorher deine Pfade, Adressen und Namen entfernt. Du siehst, was gesendet wird, bevor es gesendet wird.
 - **Builds auf** deinem Mac: Mit einem gekoppelten Mac, wie weit der Build des Spiels dort ist, und eine Taste, um ihn zu starten oder zu stoppen. Siehe [Dein iPhone und dein Mac](/de/mac/iphone/).
 - **Nach … kopieren** in deinen Spieleordner und **Deinstallieren**, das fragt, ob seine Spielstände bleiben.
@@ -57,7 +57,7 @@ Ein Mod ändert Texturen, Texte, Musik oder Level eines Spiels: Das Spiel liest 
 - Änderungen gelten ab dem nächsten Start des Spiels. Beende das Spiel vorher, wenn es hinter der Konsole pausiert.
 - Ein Mod, der mit einer anderen Version des Spiels hinzugefügt wurde, sagt es: Ein Mod für eine Version funktioniert vielleicht nicht mit einer anderen.
 - Ein Mod, der auch den Code des Spiels ändert, mit einem `exefs`-Ordner, kann auf einem iPhone oder iPad nicht funktionieren: iOS führt nur Code aus, der mit dem Spiel signiert ist. Cartouche sagt es und lässt ihn weg.
-- Mods bleiben auf diesem iPhone: Sie gehen nicht in deinen Spielstand-Ordner. **Löschen** entfernt einen Mod und seine Dateien.
+- Mit einem Spielstand-Ordner, gewählt unter **System › Speicher**, folgen dir deine Mods auf deine anderen iPhones, iPads und Macs, in derselben Reihenfolge, jeder an oder aus wie hier: Sie gehen mit den Spielständen des Spiels und kommen, wenn du das Spiel installierst und bevor du spielst. Ein hier gelöschter Mod verschwindet auch von deinen anderen Geräten. Ohne Ordner bleiben sie auf diesem iPhone. **Löschen** entfernt einen Mod und seine Dateien.
 
 Cartouche lädt keinen Mod herunter: Du bringst deine eigenen mit.
 
@@ -69,7 +69,7 @@ Ein Cheat ändert Werte im Speicher des Spiels, während es läuft: Leben, Geld,
 - Angehakte Cheats gelten ab dem nächsten Start des Spiels. Beende das Spiel vorher, wenn es hinter der Konsole pausiert. Ein Cheat kann ein Spiel seltsam reagieren lassen: Dann nimm seinen Haken weg, oder **Alle Haken entfernen**.
 - Eine Cheat-Datei ist für eine Version des Spiels gemacht: Die Infoseite listet die Cheats der installierten Version und hält die Dateien anderer Versionen getrennt, die nur mit ihrer funktionieren. Eine `.txt`, deren Name ihre Version nicht sagt, gilt für die installierte Version.
 - Auf einem iPhone oder iPad funktionieren nur Cheats, die die Daten des Spiels ändern: Einer, der seinen Code ändert, bleibt aus, denn iOS führt nur Code aus, der mit dem Spiel signiert ist. Ein Cheat mit einem Befehl, den nxnative nicht ausführt, oder einer Zeile, die kein Code ist, bleibt auch aus und sagt, warum.
-- Cheats bleiben auf diesem iPhone: Sie gehen nicht in deinen Spielstand-Ordner. **Diese Cheats löschen** entfernt die Datei.
+- Mit einem Spielstand-Ordner folgen dir deine Cheats auf deine anderen Geräte, angehakt wie hier. Ein Cheat, der den Code des Spiels ändert und auf deinem Mac angehakt ist, bleibt auf diesem iPhone aus und für deinen Mac angehakt. Ohne Spielstand-Ordner bleiben sie auf diesem iPhone. **Diese Cheats löschen** entfernt die Datei, hier und auf deinen anderen Geräten.
 
 Cartouche lädt keinen Cheat herunter: Du bringst deine eigenen mit.
 

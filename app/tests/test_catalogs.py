@@ -9,13 +9,17 @@ Each program reads its own and fills in its values its own way:
   values its program fills in: a new one says it here;
 - each is written as Xcode writes it, English its source language, and each
   of its texts was added by hand (extractionState manual, which Xcode leaves
-  alone), translated in every language of LANGUAGES and never empty;
+  alone), with a comment for its translators or none, translated in every
+  language of LANGUAGES and never empty;
 - each language's text has the values its English has, as its program fills
-  them in: printf's (%@, %lld, %1$@) for Swift.
+  them in: printf's (%@, %lld, %1$@) for Swift, {name} for Python and the
+  site's script, {{name}} for i18next, ${name} for App Intents, and none
+  in the questions of an Info.plist, which the system shows as they are.
 
 What each program says of its own words stays in its own tests: that its code
 uses the keys its catalog has, with the same English
-(test_launcher_strings.py, test_mac_console.py), and its rules of spacing.
+(test_launcher_strings.py, test_mac_console.py, test_mac_words.py), and its
+rules of spacing.
 
 A language more is a line of LANGUAGES, and its texts in every catalog.
 
@@ -23,6 +27,8 @@ Run from the repository root: python3 -m unittest discover -s app/tests -v
 """
 
 import json
+import re
+import string
 import subprocess
 import unittest
 from pathlib import Path
@@ -38,13 +44,64 @@ CATALOGS = {
     # The app on the iPhone and the iPad, and the console's screens on the
     # Mac (CartoucheText.s and f).
     "launcher/Sources/Cartouche.xcstrings": "printf",
+    # What iOS asks for it, the questions of its Info.plist
+    # (app/scripts/info_plist_words.py).
+    "app/InfoPlist.xcstrings": "none",
+    # The words of its App Intents, which Siri and the Shortcuts app show:
+    # their titles, and Siri's phrases (app/scripts/app_intents.py).
+    "launcher/AppIntents/Localizable.xcstrings": "intents",
+    "launcher/AppIntents/AppShortcuts.xcstrings": "intents",
     # The Mac's words over the launcher's in the console, and the console's
     # own (builder/mac/console/strings.py).
     "builder/mac/console/Console.xcstrings": "printf",
+    # The windows of Cartouche for Mac, its menu bar and its messages
+    # (builder/mac/Sources/BuilderKit/L10n.swift).
+    "builder/mac/Resources/Mac.xcstrings": "printf",
+    # What macOS asks for Cartouche for Mac, the questions of its Info.plist
+    # (builder/mac/info_plist.py).
+    "builder/mac/Resources/InfoPlist.xcstrings": "none",
+    # The builder's engine, whose messages the Mac shows
+    # (builder/cartouche_builder/i18n.py).
+    "builder/cartouche_builder/Engine.xcstrings": "python",
+    # The Cartouche Installer's window (installer/src/catalog.ts).
+    "installer/src/Installer.xcstrings": "i18next",
+    # The showcase site's pages, as HTML (site/tools/words.py).
+    "site/Site.xcstrings": "site",
 }
+
+
+def python_values(text: str) -> list[str]:
+    """The fields of a text str.format fills in, {name}, by name."""
+    return sorted(field for _, field, _, _ in string.Formatter().parse(text) if field is not None)
+
+
+def site_values(text: str) -> list[str]:
+    """The values the site's script fills in, {name}, by name."""
+    return sorted(re.findall(r"\{(\w+)\}", text))
+
+
+def i18next_values(text: str) -> list[str]:
+    """The values i18next fills in, {{name}}, by name."""
+    return sorted(re.findall(r"\{\{\s*([^{}]+?)\s*\}\}", text))
+
+
+def intents_values(text: str) -> list[str]:
+    """The parameters of an App Intent's words, ${name}, by name."""
+    return sorted(re.findall(r"\$\{(\w+)\}", text))
+
+
+def no_values(text: str) -> list[str]:
+    """The signs a value would begin with, in a text nothing fills in."""
+    return re.findall(r"[%{}]", text)
+
 
 VALUES = {
     "printf": printf_values,
+    "python": python_values,
+    "i18next": i18next_values,
+    "site": site_values,
+    "intents": intents_values,
+    "none": no_values,
 }
 
 
@@ -82,8 +139,9 @@ class Catalogs(unittest.TestCase):
         for path, catalog in self.catalogs.items():
             for key, entry in catalog["strings"].items():
                 with self.subTest(catalog=path, key=key):
-                    self.assertEqual(sorted(entry), ["extractionState", "localizations"])
+                    self.assertEqual(sorted(set(entry) - {"comment"}), ["extractionState", "localizations"])
                     self.assertEqual(entry["extractionState"], "manual")
+                    self.assertTrue(entry.get("comment", "-").strip())
                     self.assertEqual(sorted(entry["localizations"]), sorted(LANGUAGES))
                     for language in LANGUAGES:
                         localization = entry["localizations"][language]

@@ -11,9 +11,11 @@ docs/decisions.md, 90):
   German of every title and phrase beside LiveContainer's strings; it stops
   the build when the launcher's intents are missing, clash with SideStore's
   or lack their words in one of these languages;
-- launcher/AppIntents/fr.json, es.json and de.json translate every title
-  and phrase the Swift file declares, each phrase with Cartouche's name and
-  its game;
+- the String Catalogs of launcher/AppIntents, Localizable.xcstrings for the
+  titles and AppShortcuts.xcstrings for Siri's phrases, each under its
+  English, translate every title and phrase the Swift file declares in
+  French, Spanish and German, each phrase with Cartouche's name and its
+  game, and the merge reads them so;
 - package.sh runs the merge once SideStore's intents are in place, then
   checks the app as it will ship: SideStore's intents as package.sh put
   them, under the same identifiers and types, Refresh All Apps among them,
@@ -40,7 +42,6 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "app" / "scripts" / "app_intents.py"
 PACKAGE = ROOT / "app" / "scripts" / "package.sh"
 TRANSLATIONS = ROOT / "launcher" / "AppIntents"
-FRENCH = TRANSLATIONS / "fr.json"
 LANGUAGES = ["de", "es", "fr"]
 SWIFT = ROOT / "launcher" / "Sources" / "CartoucheShortcuts.swift"
 
@@ -329,7 +330,7 @@ class MergeTest(unittest.TestCase):
         with self.assertRaises(app_intents.MergeError) as failure:
             app_intents.check_translation(launcher_metadata(), self.french, "fr")
         self.assertIn("${applicationName}", str(failure.exception))
-        self.french = json.loads(FRENCH.read_text(encoding="utf-8"))
+        self.french = app_intents.load_translations(TRANSLATIONS)["fr"]
         self.french["phrases"]["Play ${game} in ${applicationName}"] = "Lance un jeu dans ${applicationName}"
         with self.assertRaises(app_intents.MergeError) as failure:
             app_intents.check_translation(launcher_metadata(), self.french, "fr")
@@ -343,7 +344,10 @@ class MergeTest(unittest.TestCase):
         self.assertIn("German", str(failure.exception))
         self.translations = app_intents.load_translations(TRANSLATIONS)
         del self.translations["es"]["phrases"]["Play a game in ${applicationName}"]
-        self.merge_fails("no Spanish in launcher/AppIntents/es.json", "'Play a game in ${applicationName}'")
+        self.merge_fails("no Spanish in launcher/AppIntents/AppShortcuts.xcstrings", "'Play a game in ${applicationName}'")
+        self.translations = app_intents.load_translations(TRANSLATIONS)
+        del self.translations["de"]["strings"]["Play a Game"]
+        self.merge_fails("no German in launcher/AppIntents/Localizable.xcstrings", "'Play a Game'")
 
     def test_it_never_changes_a_string_of_livecontainers(self):
         (self.app / "fr.lproj" / "Localizable.strings").write_bytes(
@@ -461,6 +465,31 @@ class SourcesTest(unittest.TestCase):
 
     def test_the_languages_are_french_spanish_and_german(self):
         self.assertEqual(sorted(self.translations), LANGUAGES)
+
+    def test_the_catalogs_are_read_under_their_english(self):
+        for name in app_intents.CATALOGS.values():
+            catalog = json.loads((TRANSLATIONS / name).read_text(encoding="utf-8"))
+            for key, entry in catalog["strings"].items():
+                with self.subTest(catalog=name, key=key):
+                    self.assertEqual(entry["localizations"]["en"]["stringUnit"]["value"], key)
+        self.assertEqual(self.french["strings"]["Which game?"], "Quel jeu\u00a0?")
+        self.assertEqual(self.translations["de"]["phrases"]["Play ${game} in ${applicationName}"],
+                         "Spiele ${game} in ${applicationName}")
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            for name in app_intents.CATALOGS.values():
+                shutil.copy(TRANSLATIONS / name, folder / name)
+            catalog = json.loads((folder / "AppShortcuts.xcstrings").read_text(encoding="utf-8"))
+            english = catalog["strings"]["Play ${game} in ${applicationName}"]["localizations"]["en"]["stringUnit"]
+            english["value"] = "Start ${game} in ${applicationName}"
+            (folder / "AppShortcuts.xcstrings").write_text(json.dumps(catalog), encoding="utf-8")
+            with self.assertRaises(app_intents.MergeError) as failure:
+                app_intents.load_translations(folder)
+            self.assertIn("each key is the English as the intents give it", str(failure.exception))
+            (folder / "AppShortcuts.xcstrings").unlink()
+            with self.assertRaises(app_intents.MergeError) as failure:
+                app_intents.load_translations(folder)
+            self.assertIn("AppShortcuts.xcstrings is missing", str(failure.exception))
 
     def declared_phrases(self):
         block = re.search(r"phrases: \[(.*?)\]", self.swift, re.DOTALL)

@@ -62,9 +62,11 @@ public protocol MacConnectionSavesDriver: AnyObject, Sendable {
     /// still in the folder left). QUIET, just before a copy takes the place
     /// of the saves. REPLACING: the copy they went to earlier in the same
     /// game, which the one that goes now takes the place of when it is
-    /// still the newest there.
+    /// still the newest there. KITS: the game's mods and cheats in
+    /// DOCUMENTS go and come with its saves (CartoucheKits), never from a
+    /// copy of them made while it plays.
     func sync(_ game: MacSaveGame, documents: URL, base: Data?, fetching: Bool, leaving: @escaping @Sendable () -> Bool,
-              quiet: @Sendable () -> Bool, replacing: String?) async throws -> MacConnectionOutcome
+              quiet: @Sendable () -> Bool, replacing: String?, kits: Bool) async throws -> MacConnectionOutcome
     /// Puts the copy NAME back as GAME's saves in DOCUMENTS.
     func putBack(_ name: String, of game: MacSaveGame, documents: URL, base: Data?,
                  quiet: @Sendable () -> Bool) async throws -> MacConnectionOutcome
@@ -80,11 +82,19 @@ public final class MacConnectionSaves: MacSavesPlace {
     public let games: URL
     /// A folder of the Mac's, where a folder of its own left is looked at.
     private let scratch: URL
+    /// Whether the games' mods and cheats go and come with their saves: not
+    /// from a copy of the saves made while a game plays (reading).
+    let keepsKits: Bool
 
-    public init(driver: any MacConnectionSavesDriver, games: URL = MacSavesFolder.nxnativeFolder, scratch: URL) {
+    public convenience init(driver: any MacConnectionSavesDriver, games: URL = MacSavesFolder.nxnativeFolder, scratch: URL) {
+        self.init(driver: driver, games: games, scratch: scratch, keepsKits: true)
+    }
+
+    init(driver: any MacConnectionSavesDriver, games: URL, scratch: URL, keepsKits: Bool) {
         self.driver = driver
         self.games = games
         self.scratch = scratch
+        self.keepsKits = keepsKits
     }
 
     public var place: String { driver.place }
@@ -98,7 +108,7 @@ public final class MacConnectionSaves: MacSavesPlace {
     }
 
     public func reading(games: URL) -> any MacSavesPlace {
-        MacConnectionSaves(driver: driver, games: games, scratch: scratch)
+        MacConnectionSaves(driver: driver, games: games, scratch: scratch, keepsKits: false)
     }
 
     public func sync(_ game: MacSaveGame, base given: CartoucheSaveBase?, fetching: Bool,
@@ -113,7 +123,8 @@ public final class MacConnectionSaves: MacSavesPlace {
             return MacSavesFolder.copyIsThere(base, of: game, games: games, scratch: scratch)
         }
         let outcome = try await driver.sync(game, documents: documents(of: game.titleID), base: given.flatMap(Self.encode),
-                                            fetching: fetching, leaving: leaving, quiet: quiet, replacing: replacing)
+                                            fetching: fetching, leaving: leaving, quiet: quiet, replacing: replacing,
+                                            kits: keepsKits)
         return try Self.outcome(outcome)
     }
 

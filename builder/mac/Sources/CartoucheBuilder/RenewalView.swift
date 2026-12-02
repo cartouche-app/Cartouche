@@ -40,7 +40,7 @@ struct RenewalSection: View {
     var body: some View {
         if renewals.available {
             VStack(alignment: .leading, spacing: 10) {
-                Text(tr("Renewing Cartouche", "Renouvellement de Cartouche", "Renovación de Cartouche", "Erneuerung von Cartouche").uppercased())
+                Text(tr("renewal.renewingCartouche", "Renewing Cartouche").uppercased())
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Card(padding: 6) {
@@ -88,10 +88,10 @@ struct RenewalSection: View {
             }
             Spacer(minLength: 12)
             if renewals.signedIn, !renewals.sessionEnded {
-                Button(tr("Sign Out", "Se déconnecter", "Cerrar sesión", "Abmelden")) { renewals.signOut() }
+                Button(tr("renewal.signOut", "Sign Out")) { renewals.signOut() }
                     .controlSize(.small)
             } else if renewals.step == nil {
-                Button(tr("Sign In…", "Se connecter…", "Iniciar sesión…", "Anmelden …")) {
+                Button(tr("renewal.signIn", "Sign In…")) {
                     email = renewals.session?.email ?? email
                     renewals.step = .form
                 }
@@ -109,25 +109,22 @@ struct RenewalSection: View {
             switch step {
             case .form, .signingIn:
                 let busy = step == .signingIn
-                TextField(tr("Apple Account", "Compte Apple", "Cuenta de Apple", "Apple Account"), text: $email, prompt: Text(verbatim: "name@example.com"))
+                TextField(tr("common.appleAccount", "Apple Account"), text: $email, prompt: Text(verbatim: "name@example.com"))
                     .frame(maxWidth: 320)
                     .disabled(busy)
-                SecureField(tr("Password", "Mot de passe", "Contraseña", "Passwort"), text: $password)
+                SecureField(tr("renewal.password", "Password"), text: $password)
                     .frame(maxWidth: 320)
                     .disabled(busy)
                     .onSubmit(send)
-                Text(tr("Sent to Apple alone, once: this Mac keeps the session Apple gives, never the password.",
-                        "Envoyé à Apple seul, une fois : ce Mac garde la session qu’Apple donne, jamais le mot de passe.",
-                        "Enviada solo a Apple, una vez: este Mac guarda la sesión que da Apple, nunca la contraseña.",
-                        "Nur an Apple gesendet, einmal: Dieser Mac behält die Sitzung, die Apple gibt, nie das Passwort."))
+                Text(tr("renewal.sentToAppleAloneOnce", "Sent to Apple alone, once: this Mac keeps the session Apple gives, never the password."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 8) {
-                    Button(tr("Sign In", "Se connecter", "Iniciar sesión", "Anmelden"), action: send)
+                    Button(tr("renewal.signIn2", "Sign In"), action: send)
                         .keyboardShortcut(.defaultAction)
                         .disabled(busy || email.isEmpty || password.isEmpty)
-                    Button(tr("Cancel", "Annuler", "Cancelar", "Abbrechen")) { renewals.closeSignIn() }
+                    Button(tr("common.cancel", "Cancel")) { renewals.closeSignIn() }
                         .disabled(busy)
                     if busy {
                         ProgressView().controlSize(.small)
@@ -138,18 +135,18 @@ struct RenewalSection: View {
                 Text(SignerWords.codeLine(request))
                     .font(.callout)
                     .fixedSize(horizontal: false, vertical: true)
-                TextField(tr("Code", "Code", "Código", "Code"), text: $code, prompt: Text(verbatim: "123456"))
+                TextField(tr("renewal.code", "Code"), text: $code, prompt: Text(verbatim: "123456"))
                     .frame(maxWidth: 160)
                     .onSubmit(sendCode)
                 HStack(spacing: 8) {
-                    Button(tr("Continue", "Valider", "Continuar", "Weiter"), action: sendCode)
+                    Button(tr("renewal.continue", "Continue"), action: sendCode)
                         .keyboardShortcut(.defaultAction)
                         .disabled(code.trimmingCharacters(in: .whitespaces).count < 6)
                     if !request.bySms, let number = request.numbers.first {
-                        Button(tr("By Text Message", "Par SMS", "Por SMS", "Per SMS")) { renewals.answer(.sms(number.id)) }
+                        Button(tr("renewal.byTextMessage", "By Text Message")) { renewals.answer(.sms(number.id)) }
                     }
-                    Button(tr("Send Again", "Renvoyer", "Reenviar", "Erneut senden")) { renewals.answer(.resend) }
-                    Button(tr("Cancel", "Annuler", "Cancelar", "Abbrechen")) { renewals.closeSignIn() }
+                    Button(tr("renewal.sendAgain", "Send Again")) { renewals.answer(.resend) }
+                    Button(tr("common.cancel", "Cancel")) { renewals.closeSignIn() }
                 }
                 .controlSize(.small)
             }
@@ -231,13 +228,13 @@ struct RenewalSection: View {
             }
             Spacer(minLength: 12)
             if renewable, let copy = row.copy {
-                Button(tr("Renew", "Renouveler", "Renovar", "Erneuern")) {
+                Button(tr("renewal.renew", "Renew")) {
                     Task { await renewals.renew(iphone, copy, asked: true) }
                 }
                 .controlSize(.small)
                 .disabled(renewals.isWorking(iphone, copy))
             } else if ready, installs, let copy = row.copy {
-                Button(tr("Reinstall", "Réinstaller", "Reinstalar", "Neu installieren")) {
+                Button(tr("renewal.reinstall", "Reinstall")) {
                     Task { await renewals.reinstall(iphone, copy, asked: true) }
                 }
                 .controlSize(.small)

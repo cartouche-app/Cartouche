@@ -28,7 +28,7 @@ When the last controller disconnects during a game, because its battery ran out 
 - A game you play on the screen alone, without a controller, never pauses for one.
 - A controller that comes back within the 3 seconds pauses nothing.
 - **System › While a game runs › Pause when the controller disconnects** turns it off.
-- A game that starts in Cartouche's place does not pause for its controller yet.
+- A game that starts in Cartouche's place pauses the same way, with a screen of Cartouche's over the game rather than the console, which says why and has **Resume**. If the controller went while the iPhone was locked or another app was open, the game pauses 3 seconds after you come back to it.
 
 ## A game that needs more memory
 
@@ -53,6 +53,8 @@ Hold the iPhone upright, and a game built by a recent nxnative turns with it, it
 ## Siri and the Home Screen
 
 Say *"Play Stardew Valley in Cartouche"* to Siri, or use **Play a Game**, Cartouche's action in Shortcuts: the game starts as **Play** starts it. A shortcut of it added to the Home Screen gives the game an icon of its own. Each game's sheet shows how, under **Siri and Home Screen**.
+
+The same page shows how to have the game start when your controller connects: an automation of Shortcuts, set off by the controller as a Bluetooth device, that runs **Play a Game**. Each time the controller connects, the iPhone unlocked, Cartouche opens and starts the game, even from another app. Joy-Con 2 and Pro Controller 2, which pair during the game, do not set it off.
 
 ## Installing and updating a game
 

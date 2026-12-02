@@ -26,6 +26,8 @@ private final class Console: MacConnectionSavesDriver, @unchecked Sendable {
         /// What LEAVING said.
         var leftThere: Bool
         var documents: URL
+        /// Whether the game's mods and cheats go and come with its saves.
+        var kits = true
     }
 
     let connection = UUID(uuidString: "AAAAAAAA-0000-4000-8000-000000000001")!
@@ -42,9 +44,9 @@ private final class Console: MacConnectionSavesDriver, @unchecked Sendable {
     }
 
     func sync(_ game: MacSaveGame, documents: URL, base: Data?, fetching: Bool, leaving: @escaping @Sendable () -> Bool,
-              quiet: @Sendable () -> Bool, replacing: String?) async throws -> MacConnectionOutcome {
+              quiet: @Sendable () -> Bool, replacing: String?, kits: Bool) async throws -> MacConnectionOutcome {
         asked.append(Asked(base: base.flatMap { try? JSONDecoder().decode(CartoucheSaveBase.self, from: $0) }, fetching: fetching,
-                           leftThere: leaving(), documents: documents))
+                           leftThere: leaving(), documents: documents, kits: kits))
         return try answer()
     }
 
@@ -127,6 +129,28 @@ final class MacConnectionSavesTests: XCTestCase {
         XCTAssertEqual(putBack.step, MacSaveEvent.putBack)
         XCTAssertEqual(putBack.fetched, fetched)
         XCTAssertEqual(store.record(game.titleID).base, after)
+    }
+
+    /// The game's mods and cheats go and come with its saves, from the
+    /// game's folder of nxnative's, never from a copy of its saves made
+    /// while it plays, which holds neither (decision 207).
+    func testTheModsAndCheatsGoWithTheSavesButNeverFromACopyMadeWhileTheGamePlays() async throws {
+        let console = Console()
+        let place = MacConnectionSaves(driver: console, games: games, scratch: scratch)
+        let keeper = keeper()
+        _ = await keeper.sync(game, in: place, when: .before, now: t0)
+        XCTAssertEqual(console.asked.last?.kits, true)
+        let documents = games.appendingPathComponent(game.titleID, isDirectory: true)
+        let slot = documents.appendingPathComponent("save/slot0.bin")
+        try FileManager.default.createDirectory(at: slot.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("mac".utf8).write(to: slot)
+        _ = await keeper.sendPlaying(game, from: documents, in: place, scratch: scratch, now: t0 + 600)
+        XCTAssertEqual(console.asked.count, 2)
+        XCTAssertNotEqual(console.asked.last?.documents, documents, "a copy of the saves")
+        XCTAssertEqual(console.asked.last?.kits, false)
+        _ = await keeper.sync(game, in: place, when: .after, now: t0 + 700)
+        XCTAssertEqual(console.asked.last?.documents, documents)
+        XCTAssertEqual(console.asked.last?.kits, true)
     }
 
     func testSavesKeptInStepWithAFolderOfThisMacSayWhetherTheirCopyIsStillThere() async throws {

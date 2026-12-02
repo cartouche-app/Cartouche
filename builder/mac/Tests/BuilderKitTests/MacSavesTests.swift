@@ -667,6 +667,43 @@ final class MacSavesTests: XCTestCase {
                                                CartoucheSaveSync.fileName(t0.addingTimeInterval(2_400))])
     }
 
+    /// The game's mods and cheats go and come with its saves, beside its
+    /// copies (CartoucheKits), where the iPhone takes them and puts its own:
+    /// never from a copy of the saves made while it plays (decision 207).
+    func testTheModsAndCheatsGoWithTheSavesButNeverFromACopyMadeWhileTheGamePlays() async throws {
+        let folder = try makeFolder()
+        let keeper = MacSaveKeeper(store: MacSaveStore(url: root.appendingPathComponent("saves.json")))
+        let scratch = root.appendingPathComponent("scratch", isDirectory: true)
+        try write(["slot0.bin": "mac 1"], in: mac, at: t0)
+        let hud = mac.appendingPathComponent("mods/Better HUD/romfs/UI/hud.bntx")
+        try FileManager.default.createDirectory(at: hud.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("hud".utf8).write(to: hud)
+        try CartoucheMods.turn("Better HUD", on: true, in: mac)
+        // While it plays, its saves go, not its mods.
+        try write(["slot0.bin": "mac 2"], in: mac, at: t0.addingTimeInterval(600))
+        let played = await keeper.sendPlaying(game, from: mac, in: folder, scratch: scratch, now: t0.addingTimeInterval(605))
+        XCTAssertEqual(played.event?.step, "send")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: gameFolder.appendingPathComponent("mods").path))
+        // After it, they go.
+        _ = await keeper.sync(game, in: folder, when: .after, now: t0.addingTimeInterval(700))
+        XCTAssertEqual(names(in: gameFolder.appendingPathComponent("mods")), ["Better HUD.zip", "kit.json", "mods.json"])
+        // The iPhone takes them, on and in their order, and adds a cheat file.
+        let iPhoneMods = CartoucheKitFolder(gameFolder.appendingPathComponent("mods", isDirectory: true))
+        let came = try await CartoucheKits.keep(.mods, in: iPhone, there: iPhoneMods, place: "iPhone", fetching: true, quiet: { true })
+        XCTAssertEqual(came.fetched, 2)
+        XCTAssertEqual(CartoucheMods.load(in: iPhone).map(\.isTaken), [true])
+        let build = "0123456789ABCDEF"
+        let cheats = iPhone.appendingPathComponent("cheats/" + build + ".txt")
+        try FileManager.default.createDirectory(at: cheats.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("[Lives]\n04000000 00200000 00000063\n".utf8).write(to: cheats)
+        let iPhoneCheats = CartoucheKitFolder(gameFolder.appendingPathComponent("cheats", isDirectory: true))
+        _ = try await CartoucheKits.keep(.cheats, in: iPhone, there: iPhoneCheats, place: "iPhone", fetching: true, quiet: { true })
+        // They come to the Mac before its next game, and only while it does
+        // not run.
+        _ = await keeper.sync(game, in: folder, when: .before, now: t0.addingTimeInterval(800))
+        XCTAssertEqual(names(in: mac.appendingPathComponent("cheats")).filter { !$0.hasPrefix(".") }, [build + ".txt"])
+    }
+
     /// While the saves folder is away, the saves a game makes while it
     /// plays stay where they are, said once; they go after the game, or as
     /// soon as the folder is back.

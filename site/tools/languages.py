@@ -2,11 +2,12 @@
 
     python3 site/tools/languages.py build/site
 
-site/index.html holds every text in French, English, Spanish and German,
-side by side, and shows the visitor's language. A search engine finds a page
-by its address and reads it in one language: for the publication, this
-writes the page once per language, from the copy of index.html in the folder
-it is given, which it replaces with the English one (decision 175).
+The page, as tools/words.py writes it from site/index.html and the site's
+catalog, holds every text in French, English, Spanish and German, side by
+side, and shows the visitor's language. A search engine finds a page by its
+address and reads it in one language: for the publication, this writes the
+page once per language, from the copy of index.html in the folder it is
+given, which it replaces with the English one (decision 175).
 
 - English at the root, index.html; French, Spanish and German in fr/, es/
   and de/, each an index.html.

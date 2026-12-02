@@ -114,6 +114,28 @@ struct CartoucheModsView: View {
 
     private var isBusy: Bool { isRunning || working }
 
+    /// Whether the game's mods follow the player to their other devices,
+    /// through the saves folder they chose (CartoucheKits): on a Mac, not
+    /// the one the Builder keeps there alone.
+    private var follows: Bool {
+        let backups = CartoucheSaveBackups.shared
+        #if os(macOS)
+        return backups.isOn && !backups.keepsOnThisMacAlone
+        #else
+        return backups.isOn
+        #endif
+    }
+
+    /// Leaving the page: what changed goes to the saves folder now, rather
+    /// than after the game's next start (CartoucheSaveBackups.kitsChanged);
+    /// a Mac sends it within a minute.
+    private func sendChanges() {
+        #if os(iOS)
+        guard !isRunning, !game.isRunningNow(), let target = game.target ?? (made != nil ? game.makeTarget() : nil) else { return }
+        CartoucheSaveBackups.shared.kitsChanged(target)
+        #endif
+    }
+
     var body: some View {
         List {
             addSection
@@ -151,8 +173,9 @@ struct CartoucheModsView: View {
             }
             Button(CartoucheText.cancel, role: .cancel) {}
         } message: { _ in
-            Text(CartoucheText.modsDeleteMessage)
+            Text(CartoucheText.modsDeleteMessage + (follows ? " " + CartoucheText.modsDeleteFollows : ""))
         }
+        .onDisappear(perform: sendChanges)
         .task {
             await look()
             #if CARTOUCHE_GALLERY
@@ -172,6 +195,9 @@ struct CartoucheModsView: View {
                 Label(CartoucheText.modsAdd, systemImage: "plus.circle")
             }
             .disabled(isBusy)
+            Text(follows ? CartoucheText.modsFollow : CartoucheText.modsStay)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
             if isRunning {
                 Text(CartoucheText.modsRunning)
                     .font(.footnote)

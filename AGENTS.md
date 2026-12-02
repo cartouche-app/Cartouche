@@ -21,6 +21,7 @@ The project's standing rules, for whoever changes this repository, people and co
 
 - Only the pull request of a version raises `CARTOUCHE_VERSION`, Cartouche for Mac's or the Installer's version, and writes `app/releases/`; only it leads to the Release workflow; and only it merges the pull request *Source: Cartouche X* that follows ([app/releases/README.md](app/releases/README.md)). No other change does any of these.
 - Nothing is published before the [Full test pass](.github/full-pass/README.md) has passed on the commit, and the players' reports since the last version have been read. No beta channel.
+- A version reaches every iPhone at once. One in doubt may be given to a share of them at its release, then to all of them once the reports show nothing that stops it; a broken one is withdrawn from the sources at once. Each of these is a pull request that changes only the sources, with [`rollout.py`](app/scripts/rollout.py) ([decision 204](docs/decisions/204.md)).
 - Every release is signed by its workflow's signing job, with the key of the environment `update-signing`, which main alone reaches: a release starts from the Actions tab on main, never from a pushed tag, and the key's private half is never anywhere else ([docs/update-signing.md](docs/update-signing.md), [decision 191](docs/decisions/191.md)).
 
 ## Cartouche on the iPhone and on the Mac

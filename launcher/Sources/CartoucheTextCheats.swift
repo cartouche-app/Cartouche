@@ -34,6 +34,9 @@ extension CartoucheText {
     static var cheatsDeleteOne: String { s("cheats.delete.one", "Delete") }
     static var cheatsDeleteQuestion: String { s("cheats.delete.question", "Delete these cheats?") }
     static var cheatsDeleteMessage: String { s("cheats.delete.message", "Their file is deleted from this iPhone.") }
+    static var cheatsDeleteFollows: String { s("cheats.delete.follows", "Your other devices delete it too, through your saves folder.") }
+    static var cheatsFollow: String { s("cheats.follow", "Through your saves folder, they follow you to your other devices, ticked as here. A cheat this iPhone keeps off stays ticked for your Mac.") }
+    static var cheatsStay: String { s("cheats.stay", "They stay on this iPhone: with a saves folder, chosen in System › Storage, they would follow you to your other devices.") }
     static var cheatsOthersHeader: String { s("cheats.others.header", "Other versions of the game") }
     static func cheatsBuild(_ build: String) -> String { f("cheats.others.build", "Build %@", build) }
     static func cheatsCount(_ count: Int) -> String {

@@ -2,19 +2,34 @@
 
 t("key", name=value) gives the text in the builder's language: the one the
 settings name, else the system's (French, Spanish or German when it is one
-of them, English otherwise). The catalog is texts.py.
+of them, English otherwise). The catalog is Engine.xcstrings, next to this
+file: a String Catalog, as every program of Cartouche keeps its words
+(docs/decisions/196.md), each text under its key in the four languages, with
+its values to fill in as {name}.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
 import sys
-
-from .texts import TEXTS
+from pathlib import Path
 
 LANGUAGES = ("en", "fr", "es", "de")
+CATALOG = Path(__file__).with_name("Engine.xcstrings")
+
+
+def read_catalog(path: Path = CATALOG) -> dict[str, tuple[str, ...]]:
+    """Each text of the catalog at PATH, by key: its words in LANGUAGES'
+    order."""
+    catalog = json.loads(path.read_text(encoding="utf-8"))
+    return {key: tuple(entry["localizations"][language]["stringUnit"]["value"] for language in LANGUAGES)
+            for key, entry in catalog["strings"].items()}
+
+
+TEXTS = read_catalog()
 _language: str | None = None
 
 

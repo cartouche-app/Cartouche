@@ -20,7 +20,8 @@ InfoPlist.strings, in French, Spanish and German, and in English in the
 app's other languages. LiveProcess has no localization of LiveContainer's:
 it gets the four of Cartouche's, which hold these words alone. A
 localization's other words, Cartouche's name among them, stay, in the
-format the file had.
+format the file had. The words are those of app/InfoPlist.xcstrings, the
+catalog of every question iOS asks for Cartouche.
 """
 
 from __future__ import annotations
@@ -29,20 +30,15 @@ import plistlib
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import info_plist_words  # noqa: E402
+
 KEY = "NSBluetoothAlwaysUsageDescription"
 
-# Cartouche's words, by localization; English in any other. The setting's
-# name is the one its page shows (Cartouche.xcstrings, setting.switch2).
-WORDS = {
-    "en": "Cartouche connects your Joy-Con 2 and Pro Controller 2 over Bluetooth, in the games where you turn on "
-          "“Switch 2 controllers”.",
-    "fr": "Cartouche connecte vos Joy-Con 2 et votre manette Pro 2 en Bluetooth, dans les jeux où vous activez "
-          "«\u00a0Manettes Switch 2\u00a0».",
-    "es": "Cartouche conecta tus Joy-Con 2 y tu Pro Controller 2 por Bluetooth en los juegos en los que activas "
-          "«Mandos de Switch 2».",
-    "de": "Cartouche verbindet deine Joy-Con 2 und deinen Pro Controller 2 über Bluetooth in den Spielen, in denen du "
-          "„Switch 2-Controller“ einschaltest.",
-}
+# Cartouche's words, by language, English first: those of
+# app/InfoPlist.xcstrings, which holds every question iOS asks for Cartouche
+# (info_plist_words.py).
+WORDS = {language: info_plist_words.words(KEY, language) for language in ("en", "fr", "es", "de")}
 
 # The extension a game runs in behind the console (app/patches/livecontainer/0008).
 LIVE_PROCESS = Path("PlugIns") / "LiveProcess.appex"

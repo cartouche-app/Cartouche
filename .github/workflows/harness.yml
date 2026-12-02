@@ -30,6 +30,7 @@ on:
       - "launcher/LiveProcessSupport/CartoucheGuestControllers.*"
       - "launcher/Guest/CartoucheOtherAudioSession.*"
       - "launcher/Guest/CartoucheGameTextsEnvironment.*"
+      - "launcher/Guest/CartoucheControllerPauseScreen.*"
       - "app/LiveContainer"
       - "app/patches/livecontainer/**"
       - "catalog/devices.json"
@@ -82,7 +83,7 @@ jobs:
           # HEAD^1 is main, HEAD the pull request merged into it.
           FILES=(launcher/Sources launcher/Harness
             'launcher/LiveProcessSupport/CartoucheGuestControllers.*' 'launcher/Guest/CartoucheOtherAudioSession.*'
-            'launcher/Guest/CartoucheGameTextsEnvironment.*'
+            'launcher/Guest/CartoucheGameTextsEnvironment.*' 'launcher/Guest/CartoucheControllerPauseScreen.*'
             app/LiveContainer
             app/patches/livecontainer catalog/devices.json catalog/nxnative.json catalog/covers.json catalog/games
             .github/workflows/harness.yml)

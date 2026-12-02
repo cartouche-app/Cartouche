@@ -17,7 +17,7 @@ final class FormatTests: XCTestCase {
 
     func testInEnglish() {
         L10n.use("en")
-        XCTAssertEqual(tr("Library", "Bibliothèque", "Biblioteca", "Bibliothek"), "Library")
+        XCTAssertEqual(tr("common.library", "Library"), "Library")
         XCTAssertEqual(L10n.code, "en")
         XCTAssertEqual(Format.size(999), "999 bytes")
         XCTAssertEqual(Format.size(1_234_567), "1.23 MB")
@@ -29,7 +29,7 @@ final class FormatTests: XCTestCase {
 
     func testInFrench() {
         L10n.use("fr")
-        XCTAssertEqual(tr("Library", "Bibliothèque", "Biblioteca", "Bibliothek"), "Bibliothèque")
+        XCTAssertEqual(tr("common.library", "Library"), "Bibliothèque")
         XCTAssertEqual(L10n.code, "fr")
         XCTAssertEqual(Format.size(15_800_000_000), "15,8 Go")
         XCTAssertEqual(Format.size(999), "999 o")
@@ -41,14 +41,14 @@ final class FormatTests: XCTestCase {
 
     func testInSpanishAndGerman() {
         L10n.use("es")
-        XCTAssertEqual(tr("Library", "Bibliothèque", "Biblioteca", "Bibliothek"), "Biblioteca")
+        XCTAssertEqual(tr("common.library", "Library"), "Biblioteca")
         XCTAssertEqual(L10n.code, "es")
         XCTAssertEqual(Format.size(15_800_000_000), "15,8 GB")
         XCTAssertEqual(Format.size(999), "999 bytes")
         XCTAssertEqual(Format.percent(0.684), "68 %")
         XCTAssertEqual(DiskSpace.amount(400_000_000), "0,4 GB")
         L10n.use("de")
-        XCTAssertEqual(tr("Library", "Bibliothèque", "Biblioteca", "Bibliothek"), "Bibliothek")
+        XCTAssertEqual(tr("common.library", "Library"), "Bibliothek")
         XCTAssertEqual(Format.size(15_800_000_000), "15,8 GB")
         XCTAssertEqual(Format.size(999), "999 Byte")
         XCTAssertEqual(Format.percent(0.684), "68 %")
@@ -56,6 +56,31 @@ final class FormatTests: XCTestCase {
     }
 
     /// The Mac's language, as the app speaks it: English for any other.
+    func testTextsWithValues() {
+        L10n.use("en")
+        XCTAssertEqual(trf("library.games", "%@ games", "12"), "12 games")
+        L10n.use("fr")
+        XCTAssertEqual(trf("library.games", "%@ games", "12"), "12 jeux")
+        // Values by their place, which a language may put in another order.
+        XCTAssertEqual(trf("missing.text", "%2$@ then %1$@", "first", "second"), "second then first")
+    }
+
+    func testATextTheCatalogLacksIsInEnglish() {
+        L10n.use("de")
+        XCTAssertEqual(tr("missing.text", "Missing"), "Missing")
+        XCTAssertEqual(trf("missing.text", "%@ missing", "3"), "3 missing")
+    }
+
+    func testTheCatalogsTexts() {
+        let catalog = Data(#"""
+        {"sourceLanguage" : "en", "strings" : {"a.b" : {"extractionState" : "manual", "localizations" : {
+        "en" : {"stringUnit" : {"state" : "translated", "value" : "Library"}},
+        "fr" : {"stringUnit" : {"state" : "translated", "value" : "Bibliothèque"}}}}}, "version" : "1.0"}
+        """#.utf8)
+        XCTAssertEqual(L10n.texts(ofCatalog: catalog), ["a.b": ["en": "Library", "fr": "Bibliothèque"]])
+        XCTAssertEqual(L10n.texts(ofCatalog: Data("{}".utf8)), [:])
+    }
+
     func testTheMacsLanguage() {
         XCTAssertEqual(L10n.language(of: "fr-CA"), "fr")
         XCTAssertEqual(L10n.language(of: "es-419"), "es")

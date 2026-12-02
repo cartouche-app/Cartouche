@@ -28,7 +28,7 @@ Cuando el último mando se desconecta durante una partida, porque se le acabó l
 - Un juego al que juegas solo en la pantalla, sin mando, nunca se pone en pausa por él.
 - Un mando que vuelve en esos 3 segundos no pone nada en pausa.
 - **Sistema › Mientras funciona un juego › Pausar si el mando se desconecta** lo desactiva.
-- Un juego que se abre en lugar de Cartouche aún no se pone en pausa por su mando.
+- Un juego que se abre en lugar de Cartouche se pone en pausa del mismo modo, con una pantalla de Cartouche sobre el juego en lugar de la consola, que dice por qué y tiene **Reanudar**. Si el mando se fue mientras el iPhone estaba bloqueado u otra app estaba abierta, el juego se pone en pausa 3 segundos después de que vuelvas a él.
 
 ## Un juego que necesita más memoria
 
@@ -53,6 +53,8 @@ Sostén el iPhone en vertical, y un juego compilado con un nxnative reciente gir
 ## Siri y la pantalla de inicio
 
 Di *«Juega a Stardew Valley en Cartouche»* a Siri, o usa **Jugar a un juego**, la acción de Cartouche en Atajos: el juego se abre como lo abre **Jugar**. Un atajo de ella añadido a la pantalla de inicio da al juego su propio icono. La ficha de cada juego muestra cómo, en **Siri y pantalla de inicio**.
+
+La misma página muestra cómo abrir el juego cuando tu mando se conecta: una automatización de Atajos, activada por el mando como dispositivo Bluetooth, que ejecuta **Jugar a un juego**. Cada vez que el mando se conecta, con el iPhone desbloqueado, Cartouche se abre e inicia el juego, incluso desde otra app. Los Joy-Con 2 y el Pro Controller 2, que se emparejan durante la partida, no la activan.
 
 ## Instalar y actualizar un juego
 

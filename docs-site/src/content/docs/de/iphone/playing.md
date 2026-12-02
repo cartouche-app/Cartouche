@@ -28,7 +28,7 @@ Wird der letzte Controller während eines Spiels getrennt, weil sein Akku leer i
 - Ein Spiel, das du nur auf dem Bildschirm spielst, ohne Controller, pausiert nie für einen.
 - Ein Controller, der innerhalb der 3 Sekunden zurückkommt, pausiert nichts.
 - **System › Während ein Spiel läuft › Pausieren, wenn der Controller getrennt wird** schaltet es aus.
-- Ein Spiel, das an Cartouches Stelle startet, pausiert noch nicht für seinen Controller.
+- Ein Spiel, das an Cartouches Stelle startet, pausiert genauso, mit einem Bildschirm von Cartouche über dem Spiel statt der Konsole, der sagt, warum, und **Fortsetzen** anbietet. Wurde der Controller getrennt, während das iPhone gesperrt oder eine andere App geöffnet war, pausiert das Spiel 3 Sekunden, nachdem du zu ihm zurückkehrst.
 
 ## Ein Spiel, das mehr Arbeitsspeicher braucht
 
@@ -53,6 +53,8 @@ Halte das iPhone aufrecht, und ein mit einem neueren nxnative erstelltes Spiel d
 ## Siri und der Home-Bildschirm
 
 Sag Siri *„Spiele Stardew Valley in Cartouche“* oder nutze **Spiel starten**, die Aktion von Cartouche in Kurzbefehle: Das Spiel startet, wie **Spielen** es startet. Ein Kurzbefehl davon auf dem Home-Bildschirm gibt dem Spiel ein eigenes Symbol. Die Infoseite jedes Spiels zeigt unter **Siri und Home-Bildschirm**, wie.
+
+Dieselbe Seite zeigt, wie das Spiel startet, sobald sich dein Controller verbindet: eine Automation in Kurzbefehle, die der Controller als Bluetooth-Gerät auslöst und die **Spiel starten** ausführt. Jedes Mal, wenn sich der Controller verbindet und das iPhone entsperrt ist, öffnet sich Cartouche und startet das Spiel, auch aus einer anderen App. Joy-Con 2 und Pro Controller 2, die sich erst im Spiel koppeln, lösen sie nicht aus.
 
 ## Ein Spiel installieren und aktualisieren
 

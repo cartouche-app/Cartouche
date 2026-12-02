@@ -30,11 +30,11 @@ enum AppSection: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .library: return tr("Library", "Bibliothèque", "Biblioteca", "Bibliothek")
-        case .activity: return tr("Builds", "Constructions", "Compilaciones", "Builds")
-        case .storage: return tr("Storage", "Stockage", "Almacenamiento", "Speicher")
+        case .library: return tr("common.library", "Library")
+        case .activity: return tr("common.builds", "Builds")
+        case .storage: return tr("common.storage", "Storage")
         case .iphone: return "iPhone"
-        case .setup: return tr("This Mac’s tools", "Outils du Mac", "Herramientas de este Mac", "Werkzeuge dieses Mac")
+        case .setup: return tr("common.thisMacsTools", "This Mac’s tools")
         }
     }
 
@@ -343,10 +343,7 @@ final class AppModel: ObservableObject {
     func makeEngine(_ python: URL) -> Engine? {
         if let engine, engine.python == python { return engine }
         guard let package = Engine.bundledPackage() else {
-            banner = Banner(kind: .error, text: tr("The app is incomplete: its engine is missing. Download it again.",
-                                                   "L’app est incomplète : son moteur manque. Téléchargez-la à nouveau.",
-                                                   "La app está incompleta: le falta su motor. Vuelve a descargarla.",
-                                                   "Die App ist unvollständig: Ihre Engine fehlt. Lade sie erneut."))
+            banner = Banner(kind: .error, text: tr("appModel.appIsIncompleteItsEngine", "The app is incomplete: its engine is missing. Download it again."))
             return nil
         }
         let made = Engine(package: package, python: python, home: home, language: L10n.code)
@@ -481,8 +478,8 @@ final class AppModel: ObservableObject {
         let others: [String]
 
         var title: String {
-            never.count == 1 ? tr("Build \(never[0].name) anyway?", "Construire \(never[0].name) quand même ?", "¿Compilar \(never[0].name) de todos modos?", "\(never[0].name) trotzdem erstellen?")
-                : tr("Build these \(never.count) games anyway?", "Construire ces \(never.count) jeux quand même ?", "¿Compilar estos \(never.count) juegos de todos modos?", "Diese \(never.count) Spiele trotzdem erstellen?")
+            never.count == 1 ? trf("appModel.buildAnyway", "Build %@ anyway?", "\(never[0].name)")
+                : trf("appModel.buildTheseGamesAnyway", "Build these %@ games anyway?", "\(never.count)")
         }
     }
 
@@ -500,11 +497,8 @@ final class AppModel: ObservableObject {
     func unbuiltMessage(_ ask: UnbuiltAsk) -> String {
         ask.never.map { game in
             let macs = unbuilt[game.titleID]?.macs ?? 0
-            return tr("No Mac has built \(game.name) yet: its builds failed on \(macs) Macs in the last 4 weeks",
-                      "Aucun Mac n’a encore construit \(game.name) : ses constructions ont échoué sur \(macs) Mac ces 4 dernières semaines",
-                      "Ningún Mac ha compilado aún \(game.name): sus compilaciones fallaron en \(macs) Mac en las últimas 4 semanas",
-                      "Noch kein Mac hat \(game.name) erstellt: Seine Builds sind in den letzten 4 Wochen auf \(macs) Macs fehlgeschlagen")
-                + (unbuilt[game.titleID]?.hours.map { tr(", after about \(UnbuiltGames.hoursText($0)) hours", ", après \(UnbuiltGames.hoursText($0)) h environ", ", tras unas \(UnbuiltGames.hoursText($0)) horas", ", nach etwa \(UnbuiltGames.hoursText($0)) Stunden") } ?? "")
+            return trf("appModel.noMacHasBuiltYet", "No Mac has built %@ yet: its builds failed on %@ Macs in the last 4 weeks", "\(game.name)", "\(macs)")
+                + (unbuilt[game.titleID]?.hours.map { trf("common.afterAboutHours", ", after about %@ hours", "\(UnbuiltGames.hoursText($0))") } ?? "")
                 + "."
         }.joined(separator: "\n")
     }
@@ -762,7 +756,7 @@ final class AppModel: ObservableObject {
                 if let exception = FailureDetails.exception(in: lastLogLines(80)) { fields["exception"] = .text(exception) }
                 let said = lastLogLines()
                 startingDone()
-                banner = Banner(kind: .error, text: tr("The build did not start: ", "La construction n’a pas démarré : ", "La compilación no empezó: ", "Der Build hat nicht begonnen: ") + said)
+                banner = Banner(kind: .error, text: tr("appModel.buildDidNotStart", "The build did not start: ") + said)
                 telemetry.event("builder.error", fields: fields)
             }
         }
@@ -798,17 +792,17 @@ final class AppModel: ObservableObject {
         if config?.notifications ?? true, !built.isEmpty || !failed.isEmpty {
             var lines: [String] = []
             if !built.isEmpty {
-                lines.append(tr("Built: ", "Construits : ", "Compilados: ", "Erstellt: ") + built.map(\.name).joined(separator: ", "))
+                lines.append(tr("appModel.built", "Built: ") + built.map(\.name).joined(separator: ", "))
             }
             if !failed.isEmpty {
-                lines.append(tr("Failed: ", "Échecs : ", "Fallidos: ", "Fehlgeschlagen: ") + failed.map(\.name).joined(separator: ", "))
+                lines.append(tr("appModel.failed", "Failed: ") + failed.map(\.name).joined(separator: ", "))
             }
             if !macFailed.isEmpty {
-                lines.append(tr("Mac app failed: ", "App Mac en échec : ", "App de Mac fallida: ", "Mac-App fehlgeschlagen: ") + macFailed.map(\.name).joined(separator: ", "))
+                lines.append(tr("appModel.macAppFailed", "Mac app failed: ") + macFailed.map(\.name).joined(separator: ", "))
             }
             let title = failed.isEmpty && macFailed.isEmpty
-                ? tr("Your games are ready", "Vos jeux sont prêts", "Tus juegos están listos", "Deine Spiele sind bereit")
-                : tr("Builds ended, with failures", "Constructions terminées, avec des échecs", "Compilaciones terminadas, con fallos", "Builds beendet, mit Fehlern")
+                ? tr("appModel.yourGamesAreReady", "Your games are ready")
+                : tr("appModel.buildsEndedWithFailures", "Builds ended, with failures")
             notify(title: title, body: lines.joined(separator: "\n"), section: .activity)
         }
         Task {
@@ -849,10 +843,10 @@ final class AppModel: ObservableObject {
         let news = due.filter { !told.contains($0.titleID) }
         guard !news.isEmpty, config?.notifications ?? true else { return }
         let title = news.count == 1
-            ? tr("nxnative improved \(news[0].name)", "nxnative a amélioré \(news[0].name)", "nxnative mejoró \(news[0].name)", "nxnative hat \(news[0].name) verbessert")
-            : tr("nxnative improved \(news.count) of your games", "nxnative a amélioré \(news.count) de vos jeux", "nxnative mejoró \(news.count) de tus juegos", "nxnative hat \(news.count) deiner Spiele verbessert")
+            ? trf("appModel.nxnativeImproved", "nxnative improved %@", "\(news[0].name)")
+            : trf("common.nxnativeImprovedOfYourGames", "nxnative improved %@ of your games", "\(news.count)")
         let body = news.count == 1
-            ? tr("A rebuild is ready to start.", "Une reconstruction est prête à lancer.", "Una nueva compilación está lista para empezar.", "Ein neuer Build ist startbereit.")
+            ? tr("appModel.rebuildIsReadyToStart", "A rebuild is ready to start.")
             : news.prefix(4).map(\.name).joined(separator: ", ") + (news.count > 4 ? "…" : "")
         notify(title: title, body: body, section: .library, game: news.count == 1 ? news[0].titleID : nil)
     }
@@ -981,7 +975,7 @@ final class AppModel: ObservableObject {
         guard !sample else { return }
         let url = URL(fileURLWithPath: app.path)
         if NSWorkspace.shared.runningApplications.contains(where: { $0.bundleURL?.standardizedFileURL == url.standardizedFileURL }) {
-            banner = Banner(kind: .error, text: tr("Quit \(app.name) first: it is open on this Mac.", "Quittez d’abord \(app.name) : il est ouvert sur ce Mac.", "Cierra primero \(app.name): está abierto en este Mac.", "Beende zuerst \(app.name): Es ist auf diesem Mac geöffnet."))
+            banner = Banner(kind: .error, text: trf("appModel.quitFirstItIsOpen", "Quit %@ first: it is open on this Mac.", "\(app.name)"))
             return
         }
         Task {
@@ -995,14 +989,8 @@ final class AppModel: ObservableObject {
                                                         "freedMB": .number((Double(app.size) / 1_000_000).rounded())])
             if app.isInstalledCopy {
                 banner = Banner(kind: .info, text: gamesOnShare
-                    ? tr("\(app.name) is in the Trash. The NAS keeps its app: it is installed again when you play it.",
-                         "\(app.name) est dans la Corbeille. Le NAS garde son app : elle se réinstalle quand vous y jouez.",
-                         "\(app.name) está en la Papelera. El NAS guarda su app: se vuelve a instalar cuando juegues.",
-                         "\(app.name) ist im Papierkorb. Das NAS behält seine App: Sie wird wieder installiert, wenn du es spielst.")
-                    : tr("\(app.name) is in the Trash. The games folder keeps its app: it is installed again when you play it.",
-                         "\(app.name) est dans la Corbeille. Le dossier des jeux garde son app : elle se réinstalle quand vous y jouez.",
-                         "\(app.name) está en la Papelera. La carpeta de juegos guarda su app: se vuelve a instalar cuando juegues.",
-                         "\(app.name) ist im Papierkorb. Der Spieleordner behält seine App: Sie wird wieder installiert, wenn du es spielst."))
+                    ? trf("appModel.isInTheTrashThe", "%@ is in the Trash. The NAS keeps its app: it is installed again when you play it.", "\(app.name)")
+                    : trf("appModel.isInTheTrashThe2", "%@ is in the Trash. The games folder keeps its app: it is installed again when you play it.", "\(app.name)"))
                 await loadStorage()
                 await refreshLibrary(update: false)
                 return
@@ -1018,7 +1006,7 @@ final class AppModel: ObservableObject {
                     show(error, origin: "platform")
                 }
             }
-            banner = Banner(kind: .info, text: tr("\(app.name) is in the Trash.", "\(app.name) est dans la Corbeille.", "\(app.name) está en la Papelera.", "\(app.name) ist im Papierkorb."))
+            banner = Banner(kind: .info, text: trf("appModel.isInTheTrash", "%@ is in the Trash.", "\(app.name)"))
             await loadConfig()
             await loadStorage()
             await refreshLibrary(update: false)
@@ -1032,7 +1020,7 @@ final class AppModel: ObservableObject {
             defer { cleaning = false }
             do {
                 let cleaned = try await engine.clean(what, paths: paths)
-                banner = Banner(kind: .info, text: tr("Freed \(Format.size(cleaned.freed)).", "\(Format.size(cleaned.freed)) libérés.", "Se liberaron \(Format.size(cleaned.freed)).", "\(Format.size(cleaned.freed)) freigegeben."))
+                banner = Banner(kind: .info, text: trf("appModel.freed", "Freed %@.", "\(Format.size(cleaned.freed))"))
                 telemetry.event("builder.cleaned", fields: ["what": .text(what), "items": .count(max(paths.count, cleaned.removed.count)),
                                                             "freedMB": .number((Double(cleaned.freed) / 1_000_000).rounded())])
                 await loadStorage()
@@ -1045,10 +1033,10 @@ final class AppModel: ObservableObject {
 
     func bundleIPA(_ ipa: URL, image: URL) async throws -> String {
         guard let engine, !sample, !isBuilding, !bundling else {
-            throw EngineFailure(kind: "busy", message: tr("Wait for the current operation to finish.", "Attendez la fin de l’opération en cours.", "Espera a que termine la operación en curso.", "Warte, bis der laufende Vorgang beendet ist."))
+            throw EngineFailure(kind: "busy", message: tr("appModel.waitForTheCurrentOperation", "Wait for the current operation to finish."))
         }
         bundling = true
-        bundleMessage = tr("Checking the IPA and game data…", "Vérification de l’IPA et des fichiers du jeu…", "Comprobando la IPA y los archivos del juego…", "IPA und Spieldateien werden geprüft …")
+        bundleMessage = tr("appModel.checkingTheIpaAndGame", "Checking the IPA and game data…")
         defer { bundling = false }
         let started = Date()
         let answer: BundleIPAAnswer
@@ -1185,7 +1173,7 @@ final class AppModel: ObservableObject {
         // The Mac apps another Mac sent there, of the games it has none of.
         let offers = iPhoneGames.offers.filter { !built.contains($0.titleID) }
         ConsoleLink.show(games: apps, kept: kept, offers: offers, keptIn: ConnectionGames.shownPlace(
-            kept: kept.isEmpty ? nil : (gamesOnShare ? tr("the NAS", "le NAS", "el NAS", "das NAS") : tr("the games folder", "le dossier des jeux", "la carpeta de juegos", "der Spieleordner")),
+            kept: kept.isEmpty ? nil : (gamesOnShare ? tr("common.nas", "the NAS") : tr("common.gamesFolder", "the games folder")),
             offers: offers.isEmpty ? nil : iPhoneGames.placeName(of: offers)))
         // The sessions of the games it shows, played since the app last
         // read them, from the Finder or the Dock too: the console reads the
@@ -1249,10 +1237,7 @@ final class AppModel: ObservableObject {
                     } catch {
                         guard mac.hasApp else { throw error }
                         show(error, origin: "install")
-                        banner = Banner(kind: .error, text: tr("\(game.name) could not be updated on this Mac (\(DiskSpace.words(for: error))): the version already here starts.",
-                                                               "\(game.name) n’a pas pu être mis à jour sur ce Mac (\(DiskSpace.words(for: error))) : la version déjà là démarre.",
-                                                               "No se pudo actualizar \(game.name) en este Mac (\(DiskSpace.words(for: error))): se inicia la versión que ya está.",
-                                                               "\(game.name) konnte auf diesem Mac nicht aktualisiert werden (\(DiskSpace.words(for: error))): Die bereits vorhandene Version startet."))
+                        banner = Banner(kind: .error, text: trf("appModel.couldNotBeUpdatedOn", "%@ could not be updated on this Mac (%@): the version already here starts.", "\(game.name)", "\(DiskSpace.words(for: error))"))
                     }
                 }
                 try await macGames.play(game.titleID, settings: settings)
@@ -1274,10 +1259,10 @@ final class AppModel: ObservableObject {
     func installMac(_ game: Game) async throws {
         guard let engine, !sample else { return }
         guard installing == nil else {
-            throw EngineFailure(kind: "busy", message: tr("Wait for the installation under way to finish.", "Attendez la fin de l’installation en cours.", "Espera a que termine la instalación en curso.", "Warte, bis die laufende Installation beendet ist."))
+            throw EngineFailure(kind: "busy", message: tr("appModel.waitForTheInstallationUnder", "Wait for the installation under way to finish."))
         }
         installing = game.titleID
-        installMessage = tr("Installing \(game.name) on this Mac…", "Installation de \(game.name) sur ce Mac…", "Instalando \(game.name) en este Mac…", "\(game.name) wird auf diesem Mac installiert …")
+        installMessage = trf("appModel.installingOnThisMac", "Installing %@ on this Mac…", "\(game.name)")
         defer {
             installing = nil
             installMessage = ""
@@ -1360,13 +1345,10 @@ final class AppModel: ObservableObject {
         guard !sample, let game = self.game(ofApp: app), macGames.isPlaying(game.titleID) else { return }
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = tr("Quit \(game.name)?", "Quitter \(game.name) ?", "¿Salir de \(game.name)?", "\(game.name) beenden?")
-        alert.informativeText = tr("Progress since the game last saved will be lost.",
-                                   "La progression depuis la dernière sauvegarde du jeu sera perdue.",
-                                   "Se perderá el progreso desde la última vez que el juego guardó.",
-                                   "Der Fortschritt seit dem letzten Speichern des Spiels geht verloren.")
-        alert.addButton(withTitle: tr("Quit the game", "Quitter le jeu", "Salir del juego", "Spiel beenden")).hasDestructiveAction = true
-        alert.addButton(withTitle: tr("Cancel", "Annuler", "Cancelar", "Abbrechen"))
+        alert.messageText = trf("appModel.quit", "Quit %@?", "\(game.name)")
+        alert.informativeText = tr("appModel.progressSinceTheGameLast", "Progress since the game last saved will be lost.")
+        alert.addButton(withTitle: tr("appModel.quitTheGame", "Quit the game")).hasDestructiveAction = true
+        alert.addButton(withTitle: tr("common.cancel", "Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         macGames.quit(game.titleID)
     }
@@ -1381,25 +1363,16 @@ final class AppModel: ObservableObject {
         let packed = game.mac?.packed ?? false
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = tr("Remove \(game.name) from this Mac?", "Retirer \(game.name) de ce Mac ?", "¿Quitar \(game.name) de este Mac?", "\(game.name) von diesem Mac entfernen?")
+        alert.messageText = trf("appModel.removeFromThisMac", "Remove %@ from this Mac?", "\(game.name)")
         if !packed {
-            alert.informativeText = tr("Its app goes to the Trash, and the builder no longer builds it for this Mac. Its saves stay on this Mac and in the saves folder.",
-                                       "Son app va à la Corbeille, et le Builder ne le construit plus pour ce Mac. Ses sauvegardes restent sur ce Mac et dans le dossier des sauvegardes.",
-                                       "Su app va a la Papelera, y el Builder ya no lo compila para este Mac. Sus partidas guardadas se quedan en este Mac y en la carpeta de partidas guardadas.",
-                                       "Seine App kommt in den Papierkorb, und der Builder erstellt es nicht mehr für diesen Mac. Seine Spielstände bleiben auf diesem Mac und im Spielstandordner.")
+            alert.informativeText = tr("appModel.itsAppGoesToThe", "Its app goes to the Trash, and the builder no longer builds it for this Mac. Its saves stay on this Mac and in the saves folder.")
         } else if gamesOnShare {
-            alert.informativeText = tr("Its app goes to the Trash. The NAS keeps it: it is installed again when you play the game. Its saves stay on this Mac and in the saves folder.",
-                                       "Son app va à la Corbeille. Le NAS la garde : elle se réinstalle quand vous jouez au jeu. Ses sauvegardes restent sur ce Mac et dans le dossier des sauvegardes.",
-                                       "Su app va a la Papelera. El NAS la guarda: se vuelve a instalar cuando juegues al juego. Sus partidas guardadas se quedan en este Mac y en la carpeta de partidas guardadas.",
-                                       "Seine App kommt in den Papierkorb. Das NAS behält sie: Sie wird wieder installiert, wenn du das Spiel spielst. Seine Spielstände bleiben auf diesem Mac und im Spielstandordner.")
+            alert.informativeText = tr("appModel.itsAppGoesToThe2", "Its app goes to the Trash. The NAS keeps it: it is installed again when you play the game. Its saves stay on this Mac and in the saves folder.")
         } else {
-            alert.informativeText = tr("Its app goes to the Trash. The games folder keeps it: it is installed again when you play the game. Its saves stay on this Mac and in the saves folder.",
-                                       "Son app va à la Corbeille. Le dossier des jeux la garde : elle se réinstalle quand vous jouez au jeu. Ses sauvegardes restent sur ce Mac et dans le dossier des sauvegardes.",
-                                       "Su app va a la Papelera. La carpeta de juegos la guarda: se vuelve a instalar cuando juegues al juego. Sus partidas guardadas se quedan en este Mac y en la carpeta de partidas guardadas.",
-                                       "Seine App kommt in den Papierkorb. Der Spieleordner behält sie: Sie wird wieder installiert, wenn du das Spiel spielst. Seine Spielstände bleiben auf diesem Mac und im Spielstandordner.")
+            alert.informativeText = tr("appModel.itsAppGoesToThe3", "Its app goes to the Trash. The games folder keeps it: it is installed again when you play the game. Its saves stay on this Mac and in the saves folder.")
         }
-        alert.addButton(withTitle: tr("Move to the Trash", "Mettre à la Corbeille", "Mover a la Papelera", "In den Papierkorb legen")).hasDestructiveAction = true
-        alert.addButton(withTitle: tr("Cancel", "Annuler", "Cancelar", "Abbrechen"))
+        alert.addButton(withTitle: tr("common.moveToTheTrash", "Move to the Trash")).hasDestructiveAction = true
+        alert.addButton(withTitle: tr("common.cancel", "Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         removeMacApp(MacAppCopy(path: built.path, titleID: game.titleID, name: game.name, size: built.size,
                                 on: game.platforms?.mac ?? true, packed: packed))
@@ -1427,11 +1400,11 @@ final class AppModel: ObservableObject {
     /// a time, what it says shown on the console and on the game's page.
     func runInstall(of titleID: String, name: String, _ work: (@escaping @Sendable (String) -> Void) async throws -> Void) async throws {
         guard installing == nil else {
-            throw EngineFailure(kind: "busy", message: tr("Wait for the installation under way to finish.", "Attendez la fin de l’installation en cours.", "Espera a que termine la instalación en curso.", "Warte, bis die laufende Installation beendet ist."))
+            throw EngineFailure(kind: "busy", message: tr("appModel.waitForTheInstallationUnder", "Wait for the installation under way to finish."))
         }
         installing = titleID
         installingName = name
-        installMessage = tr("Installing \(name) on this Mac…", "Installation de \(name) sur ce Mac…", "Instalando \(name) en este Mac…", "\(name) wird auf diesem Mac installiert …")
+        installMessage = trf("appModel.installingOnThisMac", "Installing %@ on this Mac…", "\(name)")
         defer {
             installing = nil
             installingName = nil
@@ -1489,10 +1462,7 @@ final class AppModel: ObservableObject {
                 banner = Banner(kind: .error, text: MacGameEnding.roomWords(game: run.app.name, exit: code, free: free) ?? "")
             } else if ending == .crashed {
                 let log = "~/Library/Logs/nxnative/\(run.app.titleID).log"
-                banner = Banner(kind: .error, text: tr("\(run.app.name) stopped unexpectedly. Its log: \(log)",
-                                                       "\(run.app.name) s’est arrêté de façon inattendue. Son journal : \(log)",
-                                                       "\(run.app.name) se cerró inesperadamente. Su registro: \(log)",
-                                                       "\(run.app.name) wurde unerwartet beendet. Sein Protokoll: \(log)"))
+                banner = Banner(kind: .error, text: trf("appModel.stoppedUnexpectedlyItsLog", "%@ stopped unexpectedly. Its log: %@", "\(run.app.name)", "\(log)"))
             }
         case let .saves(titleID: titleID, event: event, onShare: onShare):
             telemetry.event("builder.saves", game: titleID,

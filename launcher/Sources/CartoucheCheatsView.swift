@@ -135,6 +135,28 @@ struct CartoucheCheatsView: View {
 
     private var isBusy: Bool { isRunning || working }
 
+    /// Whether the game's cheats follow the player to their other devices,
+    /// through the saves folder they chose (CartoucheKits): on a Mac, not
+    /// the one the Builder keeps there alone.
+    private var follows: Bool {
+        let backups = CartoucheSaveBackups.shared
+        #if os(macOS)
+        return backups.isOn && !backups.keepsOnThisMacAlone
+        #else
+        return backups.isOn
+        #endif
+    }
+
+    /// Leaving the page: what changed goes to the saves folder now, rather
+    /// than after the game's next start (CartoucheSaveBackups.kitsChanged);
+    /// a Mac sends it within a minute.
+    private func sendChanges() {
+        #if os(iOS)
+        guard !isRunning, !game.isRunningNow(), let target = game.target ?? (made != nil ? game.makeTarget() : nil) else { return }
+        CartoucheSaveBackups.shared.kitsChanged(target)
+        #endif
+    }
+
     /// What the sheet's row says of SHELF: none for the version installed,
     /// all off, or how many are ticked.
     static func summary(of shelf: CartoucheCheatsShelf) -> String {
@@ -182,8 +204,9 @@ struct CartoucheCheatsView: View {
             }
             Button(CartoucheText.cancel, role: .cancel) {}
         } message: { _ in
-            Text(CartoucheText.cheatsDeleteMessage)
+            Text(CartoucheText.cheatsDeleteMessage + (follows ? " " + CartoucheText.cheatsDeleteFollows : ""))
         }
+        .onDisappear(perform: sendChanges)
         .task {
             await look()
             #if CARTOUCHE_GALLERY
@@ -208,6 +231,9 @@ struct CartoucheCheatsView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+            Text(follows ? CartoucheText.cheatsFollow : CartoucheText.cheatsStay)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
             if isRunning {
                 Text(CartoucheText.cheatsRunning)
                     .font(.footnote)

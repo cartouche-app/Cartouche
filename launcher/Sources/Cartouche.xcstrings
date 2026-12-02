@@ -2524,6 +2524,35 @@
         }
       }
     },
+    "cheats.delete.follows" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine anderen Geräte löschen sie auch, über deinen Spielstandordner."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your other devices delete it too, through your saves folder."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus otros dispositivos también lo eliminan, a través de tu carpeta de partidas guardadas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos autres appareils le suppriment aussi, par votre dossier des sauvegardes."
+          }
+        }
+      }
+    },
     "cheats.delete.message" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2723,6 +2752,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les triches n’ont pas été supprimées"
+          }
+        }
+      }
+    },
+    "cheats.follow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über deinen Spielstandordner folgen sie dir auf deine anderen Geräte, angehakt wie hier. Ein Cheat, den dieses iPhone aus lässt, bleibt für deinen Mac angehakt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Through your saves folder, they follow you to your other devices, ticked as here. A cheat this iPhone keeps off stays ticked for your Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A través de tu carpeta de partidas guardadas, te siguen a tus otros dispositivos, marcados como aquí. Un truco que este iPhone deja desactivado sigue marcado para tu Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par votre dossier des sauvegardes, elles vous suivent sur vos autres appareils, cochées comme ici. Une triche que cet iPhone garde désactivée reste cochée pour votre Mac."
           }
         }
       }
@@ -3303,6 +3361,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quittez le jeu pour changer ses triches."
+          }
+        }
+      }
+    },
+    "cheats.stay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie bleiben auf diesem iPhone: Mit einem Spielstandordner, gewählt unter System › Speicher, würden sie dir auf deine anderen Geräte folgen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They stay on this iPhone: with a saves folder, chosen in System › Storage, they would follow you to your other devices."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se quedan en este iPhone: con una carpeta de partidas guardadas, elegida en Sistema › Almacenamiento, te seguirían a tus otros dispositivos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elles restent sur cet iPhone : avec un dossier des sauvegardes, choisi dans Système › Stockage, elles vous suivraient sur vos autres appareils."
           }
         }
       }
@@ -14675,6 +14762,35 @@
         }
       }
     },
+    "mods.delete.follows" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine anderen Geräte löschen ihn auch, über deinen Spielstandordner."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your other devices delete it too, through your saves folder."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus otros dispositivos también lo eliminan, a través de tu carpeta de partidas guardadas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos autres appareils le suppriment aussi, par votre dossier des sauvegardes."
+          }
+        }
+      }
+    },
     "mods.delete.message" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14932,6 +15048,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 fichier, %@"
+          }
+        }
+      }
+    },
+    "mods.follow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über deinen Spielstandordner folgen sie dir auf deine anderen Geräte, in dieser Reihenfolge, jeder an oder aus wie hier."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Through your saves folder, they follow you to your other devices, in this order, each on or off as here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A través de tu carpeta de partidas guardadas, te siguen a tus otros dispositivos, en este orden, cada uno activado o no como aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par votre dossier des sauvegardes, ils vous suivent sur vos autres appareils, dans cet ordre, chacun activé ou non comme ici."
           }
         }
       }
@@ -15367,6 +15512,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quittez le jeu pour changer ses mods."
+          }
+        }
+      }
+    },
+    "mods.stay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie bleiben auf diesem iPhone: Mit einem Spielstandordner, gewählt unter System › Speicher, würden sie dir auf deine anderen Geräte folgen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They stay on this iPhone: with a saves folder, chosen in System › Storage, they would follow you to your other devices."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se quedan en este iPhone: con una carpeta de partidas guardadas, elegida en Sistema › Almacenamiento, te seguirían a tus otros dispositivos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ils restent sur cet iPhone : avec un dossier des sauvegardes, choisi dans Système › Stockage, ils vous suivraient sur vos autres appareils."
           }
         }
       }
@@ -25517,6 +25691,296 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ n’est plus installé dans Cartouche."
+          }
+        }
+      }
+    },
+    "shortcuts.controller" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn sich der Controller verbindet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When the controller connects"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando el mando se conecta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand la manette se connecte"
+          }
+        }
+      }
+    },
+    "shortcuts.controller.action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ spielen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jugar a %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lancer %@"
+          }
+        }
+      }
+    },
+    "shortcuts.controller.action.ios26" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf „Neue leere Automation“, füge „Spiel starten“ unter den Aktionen von Cartouche hinzu, wähle %@ und tippe auf „Fertig“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap New Blank Automation, add Play a Game, among Cartouche’s actions, choose %@, then tap Done."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca Nueva automatización vacía, añade Jugar a un juego, entre las acciones de Cartouche, elige %@ y toca OK."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez Nouvelle automatisation vide, ajoutez Lancer un jeu, parmi les actions de Cartouche, choisissez %@, puis touchez OK."
+          }
+        }
+      }
+    },
+    "shortcuts.controller.bluetooth" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf „Bearbeiten“, dann auf „Automation“, und wähle „Bluetooth“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap Edit, then Automation, and choose Bluetooth."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca Editar, luego Automatización, y elige Bluetooth."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez Modifier, puis Automatisation, et choisissez Bluetooth."
+          }
+        }
+      }
+    },
+    "shortcuts.controller.bluetooth.ios26" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle „Bluetooth“ und dann deinen Controller mit seinem Namen unter „Einstellungen“ › „Bluetooth“, für den Moment, in dem er sich verbindet. Wähle „Sofort ausführen“ und tippe auf „Weiter“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Bluetooth, then your controller, by its name in Settings › Bluetooth, for when it connects. Choose Run Immediately, then tap Next."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige Bluetooth y luego tu mando, por su nombre en Ajustes › Bluetooth, para cuando se conecte. Elige Ejecutar inmediatamente y toca Siguiente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez Bluetooth, puis votre manette, sous son nom dans Réglages › Bluetooth, pour quand elle se connecte. Choisissez Exécuter immédiatement, puis touchez Suivant."
+          }
+        }
+      }
+    },
+    "shortcuts.controller.confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deaktiviere die Bestätigung vor dem Ausführen und tippe auf „Fertig“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn off Confirm Before Run, then tap Done."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactiva la confirmación antes de ejecutar y toca OK."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivez la confirmation avant l’exécution, puis touchez OK."
+          }
+        }
+      }
+    },
+    "shortcuts.controller.device" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle deinen Controller mit seinem Namen unter „Einstellungen“ › „Bluetooth“, für den Moment, in dem er sich verbindet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose your controller, by its name in Settings › Bluetooth, for when it connects."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige tu mando, por su nombre en Ajustes › Bluetooth, para cuando se conecte."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez votre manette, sous son nom dans Réglages › Bluetooth, pour quand elle se connecte."
+          }
+        }
+      }
+    },
+    "shortcuts.controller.footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jedes Mal, wenn sich der Controller per Bluetooth verbindet und das iPhone entsperrt ist, öffnet sich Cartouche und startet %@ wie „Spielen“, auch aus einer anderen App. Joy-Con 2 und Pro Controller 2, die sich erst im Spiel koppeln, starten es nicht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each time the controller connects by Bluetooth, the iPhone unlocked, Cartouche opens and starts %@ as Play does, even from another app. Joy-Con 2 and Pro Controller 2, which pair during the game, do not start it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada vez que el mando se conecta por Bluetooth, con el iPhone desbloqueado, Cartouche se abre e inicia %@ como Jugar, incluso desde otra app. Los Joy-Con 2 y el Pro Controller 2, que se emparejan durante la partida, no lo inician."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À chaque connexion de la manette en Bluetooth, l’iPhone déverrouillé, Cartouche s’ouvre et lance %@ comme Jouer, même depuis une autre app. Les Joy-Con 2 et la manette Pro 2, associés pendant la partie, ne le lancent pas."
+          }
+        }
+      }
+    },
+    "shortcuts.controller.open" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne in Kurzbefehle den Kurzbefehl für %@, den du oben erstellt hast, oder erstelle ihn mit den Schritten 1 bis 3."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Shortcuts, open the shortcut of %@ you made above, or make it, steps 1 to 3."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Atajos, abre el atajo de %@ que creaste arriba, o créalo, pasos 1 a 3."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Raccourcis, ouvrez le raccourci de %@ créé plus haut, ou créez-le, étapes 1 à 3."
+          }
+        }
+      }
+    },
+    "shortcuts.controller.trigger" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Controller verbindet sich"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your controller connects"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu mando se conecta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre manette se connecte"
           }
         }
       }
@@ -38113,25 +38577,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wenn der letzte Controller während eines Spiels getrennt wird, pausiert das Spiel 3 Sekunden später und die Konsole erscheint. Ein wieder verbundener Controller setzt es fort."
+            "value" : "Wenn der letzte Controller während eines Spiels getrennt wird, pausiert das Spiel 3 Sekunden später und Cartouche zeigt es an. Ein wieder verbundener Controller setzt es fort."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When the last controller disconnects during a game, the game pauses 3 seconds later and the console shows. A controller connected again brings it back."
+            "value" : "When the last controller disconnects during a game, the game pauses 3 seconds later and Cartouche says so. A controller connected again brings it back."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cuando el último mando se desconecta durante una partida, el juego se pone en pausa 3 segundos después y aparece la consola. Un mando conectado de nuevo lo reanuda."
+            "value" : "Cuando el último mando se desconecta durante una partida, el juego se pone en pausa 3 segundos después y Cartouche lo indica. Un mando conectado de nuevo lo reanuda."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quand la dernière manette se déconnecte en pleine partie, le jeu se met en pause 3 secondes plus tard et la console s’affiche. Une manette reconnectée le relance."
+            "value" : "Quand la dernière manette se déconnecte en pleine partie, le jeu se met en pause 3 secondes plus tard et Cartouche le signale. Une manette reconnectée le relance."
           }
         }
       }
@@ -42337,6 +42801,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gardez Cartouche ouvert : un gros jeu prend plusieurs minutes."
+          }
+        }
+      }
+    },
+    "work.kits.coming" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Mods und Cheats kommen von %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bringing your mods and cheats from %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trayendo tus mods y trucos desde %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Récupération de vos mods et triches depuis %@"
           }
         }
       }

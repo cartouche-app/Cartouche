@@ -515,6 +515,53 @@ fn capture_window(_: &AppHandle<Wry>, _: &std::path::Path) -> Result<(), String>
     Err("no captures on this system".to_string())
 }
 
+/// LANGUAGE's texts as the window has them (src/catalog.ts): from the
+/// window's String Catalog, src/Installer.xcstrings, by the parts of their
+/// keys, "steps.iphone_title" under "steps", a part that is a number a place
+/// in a list, as an error's suggestions are.
+fn texts_of(language: &str) -> Value {
+    let catalog: Value = serde_json::from_str(
+        &std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/Installer.xcstrings"))
+            .expect("translations"),
+    )
+    .expect("translations");
+    let mut root = serde_json::Map::new();
+    for (key, entry) in catalog["strings"].as_object().expect("strings") {
+        let Some(text) = entry["localizations"][language]["stringUnit"]["value"].as_str() else { continue };
+        let parts: Vec<&str> = key.split('.').collect();
+        let mut node = &mut root;
+        for part in &parts[..parts.len() - 1] {
+            node = node
+                .entry(part.to_string())
+                .or_insert_with(|| Value::Object(serde_json::Map::new()))
+                .as_object_mut()
+                .expect("a text where a group is");
+        }
+        node.insert(parts[parts.len() - 1].to_string(), Value::String(text.to_string()));
+    }
+    listed(Value::Object(root))
+}
+
+/// A group whose parts are 0, 1, 2… is a list, in that order.
+fn listed(value: Value) -> Value {
+    let Value::Object(map) = value else { return value };
+    let mut map: Vec<(String, Value)> = map.into_iter().map(|(part, value)| (part, listed(value))).collect();
+    let numbered = |map: &[(String, Value)]| -> Option<Vec<usize>> {
+        map.iter().map(|(part, _)| part.parse::<usize>().ok().filter(|n| n.to_string() == *part)).collect()
+    };
+    match numbered(&map) {
+        Some(mut places) if !places.is_empty() => {
+            places.sort_unstable();
+            if places.iter().enumerate().all(|(at, place)| at == *place) {
+                map.sort_by_key(|(part, _)| part.parse::<usize>().unwrap_or(usize::MAX));
+                return Value::Array(map.into_iter().map(|(_, value)| value).collect());
+            }
+            Value::Object(map.into_iter().collect())
+        }
+        _ => Value::Object(map.into_iter().collect()),
+    }
+}
+
 fn js(text: &str) -> String {
     serde_json::to_string(text).expect("JSON")
 }
@@ -639,13 +686,7 @@ fn run_in_window(scenario: &Scenario) -> ! {
     )
     .expect("preferences");
 
-    let texts: Value = serde_json::from_str(
-        &std::fs::read_to_string(
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../src/locales/{language}.json")),
-        )
-        .expect("translations"),
-    )
-    .expect("translations");
+    let texts = texts_of(language);
 
     let handle = app.handle().clone();
     keep_event_listeners_busy(handle.clone());

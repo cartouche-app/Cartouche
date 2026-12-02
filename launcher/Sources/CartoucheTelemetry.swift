@@ -324,6 +324,7 @@ final class CartoucheTelemetry: ObservableObject {
     /// Reads the sessions of the games' logs not read yet, then sends.
     /// Without REPORTING, only notes them as read.
     func collect(reporting: Bool = true) {
+        notePausesInPlace()
         guard collecting == false else {
             collectAgain = true
             return
@@ -372,6 +373,30 @@ final class CartoucheTelemetry: ObservableObject {
                 collect()
             } else {
                 send()
+            }
+        }
+    }
+
+    /// The pauses for the controller of the games that ran in Cartouche's
+    /// place since Cartouche last looked, as each game's process recorded
+    /// them in its data folder (CartoucheControllerPauseInPlace,
+    /// docs/decisions/207.md): each goes in the journal, and in the
+    /// measurements as game.controllerPause, as a pause behind the console
+    /// does as it ends, then leaves the data folder. The game in Cartouche's
+    /// place was this process: none of them runs now.
+    private func notePausesInPlace() {
+        let catalog = CartoucheCatalog.shared
+        let model = DataManager.shared.model
+        for app in model.apps + model.hiddenApps {
+            for container in app.uiContainers {
+                let pauses = CartoucheControllerPauseInPlace.take(home: container.containerURL)
+                guard !pauses.isEmpty else { continue }
+                let name = app.displayName
+                let title = catalog.gameTitle(of: app).flatMap { $0.isEmpty ? catalog.titleId(matchingName: name) : $0 }
+                for pause in pauses {
+                    CartoucheReports.note(CartoucheControllerPauseInPlace.note(pause, game: name))
+                    event("game.controllerPause", game: title, fields: CartoucheControllerLoss.fields(of: pause.pause))
+                }
             }
         }
     }

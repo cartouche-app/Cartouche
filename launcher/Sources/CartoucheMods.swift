@@ -187,11 +187,24 @@ public enum CartoucheMods {
         return mods
     }
 
-    /// Keeps MODS, in their order, as the game's list.
-    public static func save(_ mods: [CartoucheMod], in documents: URL) throws {
+    /// Keeps MODS, in their order, as the game's list. A mod the list names
+    /// whose folder is not here, as one that has yet to come from another
+    /// device (CartoucheKits), keeps its place and its switch, but for those
+    /// DROPPED, deleted.
+    public static func save(_ mods: [CartoucheMod], in documents: URL, dropping dropped: Set<String> = []) throws {
+        let fileManager = FileManager.default
         let folder = folder(in: documents)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let data = try JSONEncoder.cartoucheMods.encode(ListFile(mods: mods))
+        try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+        let old = (try? Data(contentsOf: folder.appendingPathComponent(listName)))
+            .flatMap { try? JSONDecoder.cartoucheMods.decode(ListFile.self, from: $0) }?.mods ?? []
+        var kept = mods
+        var named = Set(mods.map(\.folder))
+        for (index, mod) in old.enumerated() where !named.contains(mod.folder) && !dropped.contains(mod.folder)
+            && !fileManager.fileExists(atPath: folder.appendingPathComponent(mod.folder).path) {
+            kept.insert(mod, at: min(index, kept.count))
+            named.insert(mod.folder)
+        }
+        let data = try JSONEncoder.cartoucheMods.encode(ListFile(mods: kept))
         try data.write(to: folder.appendingPathComponent(listName), options: .atomic)
     }
 
@@ -512,7 +525,7 @@ public enum CartoucheMods {
         guard let mod = mods.first(where: { $0.folder == folder }) else { return mods }
         try FileManager.default.removeItem(at: self.folder(in: documents).appendingPathComponent(mod.folder, isDirectory: true))
         mods.removeAll { $0.folder == folder }
-        try save(mods, in: documents)
+        try save(mods, in: documents, dropping: [folder])
         return mods
     }
 }

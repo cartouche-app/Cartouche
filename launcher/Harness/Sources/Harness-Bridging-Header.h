@@ -12,8 +12,10 @@
 //  game's process asks for the keyboard, which brings it the controllers
 //  (launcher/LiveProcessSupport/CartoucheGuestControllers.h); and how it
 //  mixes its sound with other apps' (launcher/Guest/
-//  CartoucheOtherAudioSession.h), and puts nxnative's texts in its
-//  environment (launcher/Guest/CartoucheGameTextsEnvironment.h).
+//  CartoucheOtherAudioSession.h), puts nxnative's texts in its
+//  environment (launcher/Guest/CartoucheGameTextsEnvironment.h), and
+//  pauses a game in Cartouche's place as its last controller disconnects
+//  (launcher/Guest/CartoucheControllerPauseScreen.h).
 //
 
 #import <Foundation/Foundation.h>
@@ -22,6 +24,7 @@
 #import "../../LiveProcessSupport/CartoucheGuestControllers.h"
 #import "../../Guest/CartoucheOtherAudioSession.h"
 #import "../../Guest/CartoucheGameTextsEnvironment.h"
+#import "../../Guest/CartoucheControllerPauseScreen.h"
 
 @interface NSUserDefaults (HarnessPrivate)
 - (instancetype)_initWithSuiteName:(NSString *)suiteName container:(NSURL *)container;

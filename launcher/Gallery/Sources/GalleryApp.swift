@@ -84,6 +84,7 @@ extension GalleryScenario {
             CartoucheSystemView.openingSection = screen == "system" ? category : nil
             CartoucheStorageView.opensOnTailscale = screen == "storage" && category == "tailscale"
             CartoucheNightlyRenewalView.opensOnTailscale = screen == "nightly" && category == "tailscale"
+            CartoucheGameShortcutsView.opensOnController = screen == "shortcuts" && category == "controller"
             CartoucheSetupView.opensAtEnd = screen == "setup" && category == "nightly"
             CartoucheNoP12.opensOpen = work == "no-p12"
             // Tailscale as the scenario has it, never as the Mac the
@@ -837,6 +838,10 @@ struct CartoucheGalleryApp: App {
             }
         case "system", "mac-builds":
             CartoucheSystemView()
+        case "controller-pause":
+            if let entry = entries.owned.first(where: { $0.titleId == (scenario.sheet ?? scenario.ownedTitles.first) }) {
+                GalleryControllerPause(name: entry.name, tileKey: entry.tileKey)
+            }
         case "console-files":
             // As System opens it.
             NavigationStack {

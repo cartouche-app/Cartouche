@@ -596,6 +596,70 @@ class StorageServerTests: XCTestCase {
                        "the list is no copy of the saves")
     }
 
+    /// A game's mods and cheats follow the player from one iPhone to
+    /// another beside its copies, a mod as one ZIP of its files, with the
+    /// saves, never as a copy of them; a mod deleted on one goes from the
+    /// other at its next start (CartoucheKits, decision 207).
+    func testKeepsModsAndCheatsInStepAcrossIPhones() async throws {
+        let remote = try await signIn()
+        let folder = try await scratchFolder(remote)
+        let scratchHere = try localFolder()
+        func round() -> CartoucheSavesFolder {
+            CartoucheSavesFolder(remote: remote, path: folder, place: "test|" + folder, scratch: scratchHere)
+        }
+        let gameFolder = CartoucheStoragePath.join(folder, "Essai de stockage [0100CA27C0DE0000]")
+        let morning = Date(timeIntervalSince1970: 1_794_292_800)
+        func write(_ text: String, _ path: String, in documents: URL) throws {
+            let url = documents.appendingPathComponent(path)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(text.utf8).write(to: url)
+        }
+        func text(_ path: String, in documents: URL) -> String? {
+            (try? Data(contentsOf: documents.appendingPathComponent(path))).map { String(decoding: $0, as: UTF8.self) }
+        }
+        final class Heard { var last: (UInt64, UInt64)? }
+
+        let first = CartoucheSaveTarget(key: "first", name: "Essai de stockage", titleId: "0100CA27C0DE0000",
+                                        documents: try play("partie 1", written: morning))
+        try write("texture", "mods/Better: HUD/romfs/UI/hud.bntx", in: first.documents)
+        try write("musique", "mods/Better: HUD/romfs/Sound/bgm.bfstm", in: first.documents)
+        try write("{}", "mods/mods.json", in: first.documents)
+        try write("[Vies]\n04000000 00200000 00000063\n", "cheats/0123456789ABCDEF.txt", in: first.documents)
+        let sent = try await round().sync(first, base: nil, fetching: false, kits: true)
+        XCTAssertEqual(sent.step, .send)
+        XCTAssertEqual(sent.kits.sent, 3)
+        XCTAssertNil(sent.kits.failure)
+        let mods = try await remote.list(CartoucheStoragePath.join(gameFolder, "mods")).map(\.name)
+            .filter { !$0.hasSuffix(".partial") }.sorted()
+        XCTAssertEqual(mods, ["Better HUD.zip", "kit.json", "mods.json"], "a name every server takes")
+
+        // Another iPhone: the saves, the mod and the cheats come.
+        let second = CartoucheSaveTarget(key: "second", name: "Essai de stockage", titleId: "0100CA27C0DE0000",
+                                         documents: try localFolder())
+        let heard = Heard()
+        let fetched = try await round().sync(second, base: nil, fetching: true, kits: true,
+                                             kitProgress: { heard.last = ($0, $1) })
+        XCTAssertEqual(fetched.step, .fetch)
+        XCTAssertEqual(fetched.kits.fetched, 3)
+        XCTAssertNil(fetched.kits.failure)
+        XCTAssertEqual(text("mods/Better: HUD/romfs/UI/hud.bntx", in: second.documents), "texture")
+        XCTAssertEqual(text("mods/Better: HUD/romfs/Sound/bgm.bfstm", in: second.documents), "musique")
+        XCTAssertEqual(text("cheats/0123456789ABCDEF.txt", in: second.documents), "[Vies]\n04000000 00200000 00000063\n")
+        XCTAssertEqual(heard.last?.0, heard.last?.1)
+
+        // The mod deleted there goes from the first at its next start.
+        try FileManager.default.removeItem(at: second.documents.appendingPathComponent("mods/Better: HUD"))
+        let after = try await round().sync(second, base: fetched.base, fetching: false, kits: true)
+        XCTAssertEqual(after.kits.dropped, 1)
+        let starts = try await round().sync(first, base: sent.base, fetching: true, kits: true)
+        XCTAssertEqual(starts.kits.removed, 1)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: first.documents.appendingPathComponent("mods/Better: HUD").path))
+        XCTAssertEqual(text("cheats/0123456789ABCDEF.txt", in: first.documents), "[Vies]\n04000000 00200000 00000063\n")
+        let copies = try await round().copies(of: first)
+        XCTAssertEqual(copies.map { CartoucheStoragePath.name($0.path) }, [CartoucheSaveSync.fileName(morning)],
+                       "neither is a copy of the saves")
+    }
+
     /// While a game plays behind the console, its saves go a few seconds
     /// after it saves, from a copy of them made at one moment; each copy
     /// that goes in the same game takes the place of the one that went

@@ -18,6 +18,7 @@ Avec un dossier des sauvegardes choisi dans **Système › Stockage**, Cartouche
 - **Chaque copie nomme la version du jeu** qui l'a écrite : une version plus ancienne du jeu ne la prend jamais, et la fiche dit que la copie arrivera une fois le jeu mis à jour.
 - **Tous les profils suivent.** Les sauvegardes des autres joueurs du jeu, ses profils 2 à 8, partent et arrivent avec les siennes, chacune avec la place que le jeu lui a faite.
 - **Les shaders déjà préparés reviennent.** La liste de ce que le jeu a préparé pendant que vous jouiez part à côté de ses copies, avec ce qu'ont préparé vos autres iPhone, iPad et Mac : un jeu réinstallé, ou sur un autre appareil, les prépare avant de démarrer, et saccade moins à ses premières parties. Elle ne fait aucune copie à elle seule.
+- **Les mods et les triches suivent.** Les mods d'un jeu, dans leur ordre et chacun activé ou non, et ses triches, cochées comme vous les avez laissées, partent à côté de ses copies, et arrivent avant de jouer. Ils n'arrivent jamais pendant que le jeu tourne, et un mod sans place sur votre appareil attend qu'il y en ait. Ils ne font aucune copie à eux seuls.
 
 Un dossier des sauvegardes qui ne répond pas, un NAS pendant que vous êtes ailleurs, garde vos sauvegardes en attente : Cartouche les copie dès qu'il répond de nouveau.
 

@@ -28,6 +28,11 @@
 //  keepPipelines). An older Cartouche, which looks at the copies only,
 //  leaves it as it is.
 //
+//  Beside them too, "<game> [<title ID>]/mods" and ".../cheats" hold the
+//  game's mods and cheats, which follow the player to their other devices
+//  with its saves, when the sync is asked to (CartoucheKits): never from a
+//  copy of the saves made while the game plays, which holds neither.
+//
 //  Cartouche Builder keeps the saves of the games played on a Mac in step
 //  with the iPhone's saves folder on the same connection by this code too
 //  (builder/mac, ConsoleSaves.swift), with what a Mac adds: a game started
@@ -107,6 +112,9 @@ struct CartoucheSaveOutcome {
     /// What moved of the list of pipelines the game prepared, beside the
     /// copies (CartoucheSaveSync.keepPipelines).
     var pipelines = CartouchePipelinesMoved()
+    /// What moved of the game's mods and cheats, beside the copies
+    /// (CartoucheKits).
+    var kits = CartoucheKitsMoved()
 }
 
 /// The player's saves folder on a server signed in to, for a round of
@@ -175,9 +183,13 @@ final class CartoucheSavesFolder {
     /// REPLACING: the copy the saves here went to earlier in the same game,
     /// while it played, which the copy that goes now takes the place of
     /// when it is still the newest one there: one copy for each game.
+    /// KITS: the game's mods and cheats are kept in step too, from TARGET's
+    /// Documents, never a copy of its saves (CartoucheKits); KITPROGRESS
+    /// hears the bytes of those that came, and of those to come.
     func sync(_ target: CartoucheSaveTarget, base given: CartoucheSaveBase?, fetching: Bool,
               leaving: (() -> Bool)? = nil, quiet: () -> Bool = { true },
-              replacing: String? = nil) async throws -> CartoucheSaveOutcome {
+              replacing: String? = nil, kits: Bool = false,
+              kitProgress: ((UInt64, UInt64) -> Void)? = nil) async throws -> CartoucheSaveOutcome {
         let base = given?.place == place ? given : nil
         // The saves folder a Mac kept the game in step with before this one.
         let left = leaving != nil && given?.place != place ? given : nil
@@ -277,6 +289,25 @@ final class CartoucheSavesFolder {
                 in: target.documents, there: there, fetching: fetching, quiet: quiet,
                 read: { try await remote.read(path, limit: CartoucheSaveSync.pipelinesLimit) },
                 write: { try await remote.write($0, to: path) })
+        }
+        if kits {
+            let remote = self.remote
+            do {
+                // The kits' folders there, listed once.
+                let there = try await hasFolder(folder) ? Set(try await remote.list(folder).filter(\.isFolder).map(\.name)) : []
+                outcome.kits = await CartoucheKits.keep(in: target.documents, place: place, fetching: fetching, quiet: quiet,
+                                                        progress: kitProgress) { kit in
+                    CartoucheRemoteKit(remote: remote, path: CartoucheStoragePath.join(folder, kit.folderName),
+                                       isThere: there.contains(kit.folderName))
+                }
+            } catch {
+                outcome.kits.failure = error.localizedDescription
+            }
+            if outcome.kits.moved || outcome.kits.failure != nil {
+                NSLog("[Cartouche] mods and cheats of %@: %ld sent, %ld deleted there, %ld came, %ld deleted here, %ld without room%@",
+                      target.name, outcome.kits.sent, outcome.kits.dropped, outcome.kits.fetched, outcome.kits.removed,
+                      outcome.kits.noRoom, outcome.kits.failure.map { "; not through: " + $0 } ?? "")
+            }
         }
         return outcome
     }
@@ -492,5 +523,73 @@ final class CartoucheSavesFolder {
         for name in others.dropFirst(CartoucheSaveSync.kept - 1) where name != sparing {
             try await remote.delete(CartoucheStoragePath.join(folder, name))
         }
+    }
+}
+
+/// A game's mods or cheats beside its copies, in the saves folder on a
+/// server Cartouche signed in to (CartoucheKits).
+final class CartoucheRemoteKit: CartoucheKitStore {
+    let remote: CartoucheRemote
+    /// The kit's folder there.
+    let path: String
+    /// Whether it is there: some servers refuse to list a folder that is
+    /// not.
+    private var isThere: Bool
+
+    init(remote: CartoucheRemote, path: String, isThere: Bool) {
+        self.remote = remote
+        self.path = path
+        self.isThere = isThere
+    }
+
+    func files() async throws -> [String: UInt64]? {
+        guard isThere else { return nil }
+        var files: [String: UInt64] = [:]
+        for item in try await remote.list(path) where !item.isFolder {
+            files[item.name] = item.size
+        }
+        return files
+    }
+
+    func makeFolder() async throws {
+        try await remote.makeFolders(path)
+        isThere = true
+    }
+
+    func read(_ name: String, limit: Int) async throws -> Data {
+        try await remote.read(CartoucheStoragePath.join(path, name), limit: limit)
+    }
+
+    func create(_ name: String, size: UInt64?) async throws -> CartoucheKitUpload {
+        CartoucheRemoteKitUpload(try await remote.create(CartoucheStoragePath.join(path, name), size: size))
+    }
+
+    func open(_ name: String) async throws -> CartoucheByteSource {
+        try await remote.open(CartoucheStoragePath.join(path, name))
+    }
+
+    func delete(_ name: String) async throws {
+        try await remote.delete(CartoucheStoragePath.join(path, name))
+    }
+}
+
+/// A file being written beside a game's copies, for its mods or cheats.
+private final class CartoucheRemoteKitUpload: CartoucheKitUpload {
+    let upload: CartoucheRemoteUpload
+
+    init(_ upload: CartoucheRemoteUpload) {
+        self.upload = upload
+    }
+
+    func write(_ data: Data) async throws {
+        try await upload.write(data)
+    }
+
+    func finish() async throws {
+        try await upload.finish()
+    }
+
+    func cancel() async {
+        await upload.cancel()
     }
 }

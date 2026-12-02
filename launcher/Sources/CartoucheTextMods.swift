@@ -32,6 +32,13 @@ extension CartoucheText {
     static var modsDeleteQuestion: String { s("mods.delete.question", "Delete this mod?") }
     static var modsDeleteMessage: String { s("mods.delete.message", "Its files are deleted from this iPhone.") }
 
+    // MARK: On the player's other devices
+
+    static func kitsComing(_ server: String) -> String { f("work.kits.coming", "Bringing your mods and cheats from %@", server) }
+    static var modsFollow: String { s("mods.follow", "Through your saves folder, they follow you to your other devices, in this order, each on or off as here.") }
+    static var modsStay: String { s("mods.stay", "They stay on this iPhone: with a saves folder, chosen in System › Storage, they would follow you to your other devices.") }
+    static var modsDeleteFollows: String { s("mods.delete.follows", "Your other devices delete it too, through your saves folder.") }
+
     // MARK: What came
 
     static var modsAddedOne: String { s("mods.added.one", "The mod is added and turned on: it takes effect at the game’s next start.") }

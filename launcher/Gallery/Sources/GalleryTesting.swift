@@ -15,8 +15,9 @@
 //    element of the accessibility tree that the tests read
 //    (gallery.watch): a test fails when the main thread was held, even if
 //    the screen came back afterwards, but for the time it spent answering
-//    the tests' own accessibility queries, which the watch tells by where
-//    the main thread is (GalleryMainThread.c);
+//    the tests' own accessibility queries, or waiting for Metal to build
+//    the pipelines of iOS's own drawing, which the watch tells by where
+//    the main thread is (GalleryMainThread.c, GalleryHeldBy.swift);
 //  - the main thread held on purpose, once, a second after the watch
 //    starts counting (-GalleryHoldMainThread 1.5, in seconds), which the
 //    watch must see: a watch that saw nothing would let every test pass;
@@ -282,10 +283,13 @@ enum GalleryTried {
 /// screen and waits for the gallery, which no player asks, and one of
 /// which can hold the main thread for seconds while the Files picker is
 /// open; or loading the code of iOS's accessibility, which the tests turn
-/// on, and no player without VoiceOver loads. The readout says how long
-/// the tests' accessibility held it, apart, and gallery-main-thread.txt,
-/// in the gallery's tmp folder, where the main thread was during each wait
-/// of a second or more, which uitests.sh shows.
+/// on, and no player without VoiceOver loads. Nor does the time it finds
+/// Metal building a pipeline for RenderBox, SwiftUI's renderer, as Core
+/// Animation commits what changed on the screen: the pipelines of iOS's own
+/// drawing, which a simulator builds again in each process (GalleryHeldBy).
+/// The readout says how long each held it, apart, and
+/// gallery-main-thread.txt, in the gallery's tmp folder, where the main
+/// thread was during each wait of a second or more, which uitests.sh shows.
 final class GalleryWatch: @unchecked Sendable {
     static let shared = GalleryWatch()
 
@@ -318,6 +322,10 @@ final class GalleryWatch: @unchecked Sendable {
     /// more.
     private var testsLongest: TimeInterval = 0
     private var testsStalls = 0
+    /// The time spent waiting for Metal to build RenderBox's pipelines, as
+    /// for the tests' accessibility.
+    private var metalLongest: TimeInterval = 0
+    private var metalStalls = 0
     private var observers: [NSObjectProtocol] = []
     /// How long to hold the main thread, once, on purpose.
     private var hold: TimeInterval?
@@ -353,13 +361,14 @@ final class GalleryWatch: @unchecked Sendable {
 
     /// What the tests read: the longest wait in milliseconds, and the
     /// stalls, each with when it began, in seconds from the start; then the
-    /// time spent for the tests' accessibility, apart.
+    /// time spent for the tests' accessibility, and waiting for Metal's
+    /// pipelines, apart.
     var readout: String {
         lock.withLock {
             var longest = self.longest
             // A wait still going on, as the tests read this.
             if let asked, let countsFrom, asked >= countsFrom {
-                longest = max(longest, Self.ownPart(of: Self.now - asked, looks).own)
+                longest = max(longest, Self.parts(of: Self.now - asked, looks).own)
             }
             var text = "longest \(Self.milliseconds(longest)) ms, \(stalls.count) stalls"
             if !stalls.isEmpty {
@@ -368,6 +377,9 @@ final class GalleryWatch: @unchecked Sendable {
             }
             if testsStalls > 0 {
                 text += "; for the tests' accessibility: longest \(Self.milliseconds(testsLongest)) ms, \(testsStalls) times"
+            }
+            if metalStalls > 0 {
+                text += "; for Metal's pipelines, not counted: longest \(Self.milliseconds(metalLongest)) ms, \(metalStalls) times"
             }
             if countsFrom == nil { text += ", not counting yet" }
             // Where a line logged would wait for the tests' runner.
@@ -379,16 +391,10 @@ final class GalleryWatch: @unchecked Sendable {
     fileprivate static func milliseconds(_ seconds: TimeInterval) -> Int { Int((seconds * 1000).rounded()) }
 
     /// Of a wait of WAIT seconds during which the watch saw the main thread
-    /// where LOOKS say: the part that counts, and the part spent for the
-    /// tests' accessibility.
-    private static func ownPart(of wait: TimeInterval, _ looks: [GalleryLook])
-        -> (own: TimeInterval, tests: TimeInterval) {
-        var tests: TimeInterval = 0
-        for (index, look) in looks.enumerated() where look.stack.answersTheTests {
-            tests += GalleryLook.span(of: index, in: looks, upTo: wait)
-        }
-        tests = min(tests, wait)
-        return (wait - tests, tests)
+    /// where LOOKS say: the part that counts, the part spent for the tests'
+    /// accessibility, and the part waiting for Metal's pipelines.
+    private static func parts(of wait: TimeInterval, _ looks: [GalleryLook]) -> GalleryWaitParts {
+        GalleryWaitParts(of: wait, looks: looks.map { (at: $0.at, heldBy: $0.stack.heldBy) })
     }
 
     /// On the main thread, as the gallery becomes active: counts from a
@@ -467,7 +473,7 @@ final class GalleryWatch: @unchecked Sendable {
             self.looks = []
             guard let countsFrom, asked >= countsFrom else { return nil }
             let wait = now - asked
-            let part = Self.ownPart(of: wait, looks)
+            let part = Self.parts(of: wait, looks)
             longest = max(longest, part.own)
             if part.own >= Self.stall {
                 stalls.append((at: asked - started, wait: part.own))
@@ -475,18 +481,21 @@ final class GalleryWatch: @unchecked Sendable {
             }
             testsLongest = max(testsLongest, part.tests)
             if part.tests >= Self.stall { testsStalls += 1 }
+            metalLongest = max(metalLongest, part.metal)
+            if part.metal >= Self.stall { metalStalls += 1 }
             return wait >= Self.stall ? (wait: wait, at: asked - started, looks: looks) : nil
         }
         guard let record else { return }
-        let part = Self.ownPart(of: record.wait, record.looks)
-        NSLog("[Gallery] the main thread took %ld ms to answer, %ld ms of them for the tests' accessibility",
-              Self.milliseconds(record.wait), Self.milliseconds(part.tests))
+        let part = Self.parts(of: record.wait, record.looks)
+        NSLog("[Gallery] the main thread took %ld ms to answer, %ld ms of them for the tests' accessibility, %ld ms for Metal's pipelines",
+              Self.milliseconds(record.wait), Self.milliseconds(part.tests), Self.milliseconds(part.metal))
         guard record.wait >= Self.writeFrom, !record.looks.isEmpty else { return }
         // Written down from the watch's queue, not to hold the main thread.
         queue.async {
-            var text = String(format: "%@ the main thread took %ld ms to answer, from %.1f s: %ld ms counted, %ld ms for the tests' accessibility; where it was:",
+            var text = String(format: "%@ the main thread took %ld ms to answer, from %.1f s: %ld ms counted, %ld ms for the tests' accessibility, "
+                                  + "%ld ms for Metal's pipelines; where it was:",
                               GalleryMainStack.clock(), Self.milliseconds(record.wait), record.at,
-                              Self.milliseconds(part.own), Self.milliseconds(part.tests))
+                              Self.milliseconds(part.own), Self.milliseconds(part.tests), Self.milliseconds(part.metal))
             text += GalleryLook.describe(record.looks, upTo: record.wait)
             GalleryMainStack.writeDown(text)
         }
@@ -583,23 +592,16 @@ struct GalleryLook {
     let at: TimeInterval
     let stack: GalleryMainStack
 
-    /// How long the look at INDEX of a wait of WAIT seconds stands for:
-    /// from it to the next one, or to the answer; the first, from the
-    /// question.
-    static func span(of index: Int, in looks: [GalleryLook], upTo wait: TimeInterval) -> TimeInterval {
-        let from = index == 0 ? 0 : min(looks[index].at, wait)
-        let to = index + 1 < looks.count ? min(looks[index + 1].at, wait) : wait
-        return max(0, to - from)
-    }
-
     /// LOOKS of a wait of WAIT seconds, those in a row that saw the same
     /// told once, from when, with how long they stand for: of the places
     /// that count, eight at most, spread over the wait, with their frames;
-    /// of those for the tests' accessibility, the longest, more briefly.
+    /// of those for the tests' accessibility, and of those waiting for
+    /// Metal's pipelines, the longest, more briefly.
     static func describe(_ looks: [GalleryLook], upTo wait: TimeInterval) -> String {
         var places: [(stack: GalleryMainStack, from: TimeInterval, looks: Int, seconds: TimeInterval)] = []
+        let at = looks.map(\.at)
         for (index, look) in looks.enumerated() {
-            let seconds = span(of: index, in: looks, upTo: wait)
+            let seconds = GalleryWaitParts.span(of: index, in: at, upTo: wait)
             if let last = places.last, last.stack == look.stack {
                 places[places.count - 1].looks += 1
                 places[places.count - 1].seconds += seconds
@@ -607,8 +609,7 @@ struct GalleryLook {
                 places.append((stack: look.stack, from: look.at, looks: 1, seconds: seconds))
             }
         }
-        let counted = places.filter { !$0.stack.answersTheTests }
-        let answering = places.filter { $0.stack.answersTheTests }
+        let counted = places.filter { $0.stack.heldBy == .gallery }
         let most = 8
         let shown = counted.count <= most ? Array(counted.indices)
             : (0..<most).map { $0 * (counted.count - 1) / (most - 1) }
@@ -622,12 +623,17 @@ struct GalleryLook {
         if counted.count > shown.count {
             text += "\n  and \(counted.count - shown.count) places more that count, among those above"
         }
-        if let longest = answering.max(by: { $0.seconds < $1.seconds }) {
-            let all = answering.reduce(TimeInterval(0)) { $0 + $1.seconds }
-            let count = answering.count == 1 ? "1 place" : "\(answering.count) places"
-            text += "\n  for the tests' accessibility, \(GalleryWatch.milliseconds(all)) ms in \(count); the longest, "
+        // RenderBox's frames, which tell what Metal built a pipeline for,
+        // lie under Metal's.
+        for (heldBy, what, lines) in [(GalleryHeldBy.theTests, "for the tests' accessibility", 16),
+                                      (GalleryHeldBy.metal, "for Metal's pipelines, not counted", 64)] {
+            let apart = places.filter { $0.stack.heldBy == heldBy }
+            guard let longest = apart.max(by: { $0.seconds < $1.seconds }) else { continue }
+            let all = apart.reduce(TimeInterval(0)) { $0 + $1.seconds }
+            let count = apart.count == 1 ? "1 place" : "\(apart.count) places"
+            text += "\n  \(what), \(GalleryWatch.milliseconds(all)) ms in \(count); the longest, "
                 + "from \(seconds(longest.from)) s, \(GalleryWatch.milliseconds(longest.seconds)) ms:"
-            for line in longest.stack.summary(most: 16) { text += "\n    " + line }
+            for line in longest.stack.summary(most: lines) { text += "\n    " + line }
         }
         return text
     }
@@ -642,17 +648,10 @@ struct GalleryMainStack: Equatable {
     let addresses: [UInt]
     /// The outermost frame in iOS's accessibility or XCTest's, if any.
     let entry: Int?
-    /// Whether the main thread was busy for the tests' accessibility alone:
-    /// answering their questions, in iOS's accessibility or XCTest's,
-    /// called by the run loop or a queue, with none of the gallery's own
-    /// code above them; or loading code for iOS's accessibility, dyld
-    /// called by it. iOS's accessibility also stands in for some of UIKit's
-    /// methods, as the tests turn it on: there UIKit calls it, and the wait
-    /// counts, but for what it loads. The first menu of a sheet's bar took
-    /// 4.5 s on a CI Mac as an accessibility bundle, asked for the label of
-    /// its action, loaded SpringBoardHome (Launcher screens, the run of
-    /// b5abee9): with VoiceOver off, iOS loads none of it.
-    let answersTheTests: Bool
+    /// What held the main thread: the gallery, which counts, the tests'
+    /// accessibility or Metal building RenderBox's pipelines, which do not
+    /// (GalleryHeldBy.swift).
+    let heldBy: GalleryHeldBy
 
     private static let capacity = 256
     /// Read into from the watch's queue alone.
@@ -668,9 +667,8 @@ struct GalleryMainStack: Equatable {
         }
     }
 
-    /// From the watch's queue: where the main thread is now, and whether
-    /// it is busy for the tests' accessibility, from the images its frames
-    /// are in.
+    /// From the watch's queue: where the main thread is now, and what held
+    /// it, from the images its frames are in.
     static func take() -> GalleryMainStack? {
         let count = Int(GalleryMainThreadStack(buffer, Int32(capacity)))
         guard count > 0 else { return nil }
@@ -684,32 +682,16 @@ struct GalleryMainStack: Equatable {
             guard dladdr(UnsafeRawPointer(bitPattern: address), &info) != 0, let file = info.dli_fname else { return "" }
             return String(cString: file)
         }
-        let entry = images.lastIndex(where: isAccessibility)
-        var answers = false
-        if let entry, entry + 1 < images.count {
-            let caller = (images[entry + 1] as NSString).lastPathComponent
-            let gallery = images[..<entry].contains { $0.hasPrefix(galleryPath) }
-            answers = ["CoreFoundation", "Foundation", "libdispatch.dylib", "libxpc.dylib"].contains(caller) && !gallery
+        // The name of a function, from dyld's symbols, more slowly: asked
+        // of a frame of RenderBox's alone.
+        let symbol = { (index: Int) -> String? in
+            var info = Dl_info()
+            guard dladdr(UnsafeRawPointer(bitPattern: inCall(addresses, index)), &info) != 0,
+                  let name = info.dli_sname else { return nil }
+            return String(cString: name)
         }
-        // Loading: the innermost frames of dyld's, whatever they run, asked
-        // for by iOS's accessibility, through a bundle of Foundation's or not.
-        if !answers, let loading = images.firstIndex(where: isLoader) {
-            let caller = images[loading...].firstIndex { !isLoader($0) && !isGoBetween($0) }
-            answers = caller.map { isAccessibility(images[$0]) } ?? false
-        }
-        return GalleryMainStack(addresses: addresses, entry: entry, answersTheTests: answers)
-    }
-
-    /// dyld, and what loads an image through it: dlopen, and the soft
-    /// links by which a framework loads another the first time it needs it.
-    private static func isLoader(_ image: String) -> Bool {
-        ["dyld", "dyld_sim", "libdyld.dylib", "SoftLinking"].contains((image as NSString).lastPathComponent)
-    }
-
-    /// What can stand between dyld and the code that has an image loaded:
-    /// a bundle loaded, and the messages that ask for it.
-    private static func isGoBetween(_ image: String) -> Bool {
-        ["Foundation", "CoreFoundation", "libobjc.A.dylib"].contains((image as NSString).lastPathComponent)
+        let heldBy = GalleryHeldBy.of(images: images, symbol: symbol, gallery: galleryPath)
+        return GalleryMainStack(addresses: addresses, entry: GalleryHeldBy.accessibilityEntry(images), heldBy: heldBy)
     }
 
     /// The address of the call frame INDEX is in: where a caller goes on
@@ -717,14 +699,6 @@ struct GalleryMainStack: Equatable {
     /// function.
     private static func inCall(_ addresses: [UInt], _ index: Int) -> UInt {
         index == 0 ? addresses[index] : addresses[index] &- 1
-    }
-
-    /// iOS's accessibility, which answers the tests' queries, and XCTest's
-    /// part in the gallery, which waits for it to settle.
-    private static func isAccessibility(_ image: String) -> Bool {
-        let name = (image as NSString).lastPathComponent
-        return image.contains("Accessibility") || image.contains(".axbundle/")
-            || ["AX", "libAX", "XCT", "libXCT", "XCUI"].contains { name.hasPrefix($0) }
     }
 
     /// Each frame as "image symbol + offset", from dyld's symbols, and

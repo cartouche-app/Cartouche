@@ -25,8 +25,9 @@ on:
   # Every pull request, whose result main requires (Launcher screens
   # verdict, below): one that changes none of what the gallery is built from
   # and shows (launcher/Gallery/project.yml and capture.sh: launcher/Sources,
-  # launcher/Gallery, the catalog's devices, nxnative's games, covers and
-  # game sheets, and this workflow) runs no UI test and takes no screenshot,
+  # launcher/Gallery, Cartouche's screen over a game in its place whose
+  # controller disconnected, the catalog's devices, nxnative's games, covers
+  # and game sheets, and this workflow) runs no UI test and takes no screenshot,
   # and passes. Not the release notes it shows too (project.sh): a version's
   # pull request would take a Mac for What's new's screenshots alone, which
   # the next change to the launcher, or the Full test pass, takes with the
@@ -85,7 +86,7 @@ jobs:
         id: changes
         run: |
           # HEAD^1 is main, HEAD the pull request merged into it.
-          FILES=(launcher/Sources launcher/Gallery
+          FILES=(launcher/Sources launcher/Gallery 'launcher/Guest/CartoucheControllerPauseScreen.*'
             catalog/devices.json catalog/nxnative.json catalog/covers.json catalog/games
             .github/workflows/screens.yml)
           if git diff --quiet HEAD^1 HEAD -- "${FILES[@]}"; then

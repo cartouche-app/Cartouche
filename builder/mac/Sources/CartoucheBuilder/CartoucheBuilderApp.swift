@@ -162,25 +162,25 @@ struct AppCommands: Commands {
             Divider()
         }
         CommandGroup(after: .newItem) {
-            Button(tr("Check nxnative", "Vérifier nxnative", "Comprobar nxnative", "nxnative prüfen")) {
+            Button(tr("cartoucheBuilderApp.checkNxnative", "Check nxnative")) {
                 Task { await model.refreshLibrary(update: true) }
             }
             .keyboardShortcut("r")
             .disabled(model.engine == nil || model.checking)
-            Button(tr("Build what is due", "Construire ce qui est à reconstruire", "Compilar lo pendiente", "Fälliges erstellen")) {
+            Button(tr("cartoucheBuilderApp.buildWhatIsDue", "Build what is due")) {
                 model.build()
             }
             .keyboardShortcut("b")
             .disabled(!model.canBuild || model.dueOutsideBatch.isEmpty)
-            Button(tr("Stop the builds", "Arrêter les constructions", "Detener las compilaciones", "Builds stoppen")) {
+            Button(tr("cartoucheBuilderApp.stopTheBuilds", "Stop the builds")) {
                 model.stop()
             }
             .keyboardShortcut(".")
             .disabled(!model.isBuilding)
         }
         CommandGroup(replacing: .help) {
-            Link(tr("The Builder’s guide", "Guide du Builder", "Guía del Builder", "Anleitung des Builder"), destination: AppModel.guide)
-            Link(tr("nxnative on GitHub", "nxnative sur GitHub", "nxnative en GitHub", "nxnative auf GitHub"), destination: URL(string: "https://github.com/seedds/nxnative")!)
+            Link(tr("cartoucheBuilderApp.buildersGuide", "The Builder’s guide"), destination: AppModel.guide)
+            Link(tr("cartoucheBuilderApp.nxnativeOnGithub", "nxnative on GitHub"), destination: URL(string: "https://github.com/seedds/nxnative")!)
         }
     }
 }

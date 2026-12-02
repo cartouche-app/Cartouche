@@ -28,7 +28,7 @@ Quand la dernière manette se déconnecte en pleine partie, parce que sa batteri
 - Un jeu auquel vous jouez sur l'écran seul, sans manette, ne se met jamais en pause pour elle.
 - Une manette qui revient dans les 3 secondes ne met rien en pause.
 - **Système › Pendant une partie › Mettre en pause si la manette se déconnecte** le désactive.
-- Un jeu qui démarre à la place de Cartouche ne se met pas encore en pause pour sa manette.
+- Un jeu qui démarre à la place de Cartouche se met en pause de la même façon, avec un écran de Cartouche par-dessus le jeu au lieu de la console, qui dit pourquoi et propose **Reprendre**. Si la manette est partie pendant que l'iPhone était verrouillé ou qu'une autre app était ouverte, le jeu se met en pause 3 secondes après votre retour.
 
 ## Un jeu qui demande plus de mémoire
 
@@ -53,6 +53,8 @@ Tenez l'iPhone debout, et un jeu construit par un nxnative récent tourne avec l
 ## Siri et l'écran d'accueil
 
 Dites *« Lance Stardew Valley dans Cartouche »* à Siri, ou utilisez **Lancer un jeu**, l'action de Cartouche dans Raccourcis : le jeu démarre comme avec **Jouer**. Un raccourci ajouté à l'écran d'accueil donne au jeu sa propre icône. La fiche de chaque jeu montre comment, sous **Siri et écran d'accueil**.
+
+La même page montre comment lancer le jeu quand votre manette se connecte : une automatisation de Raccourcis, déclenchée par la manette comme appareil Bluetooth, qui exécute **Lancer un jeu**. À chaque connexion de la manette, l'iPhone déverrouillé, Cartouche s'ouvre et lance le jeu, même depuis une autre app. Les Joy-Con 2 et la manette Pro 2, associés pendant la partie, ne la déclenchent pas.
 
 ## Installer et mettre à jour un jeu
 

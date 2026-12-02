@@ -1781,10 +1781,10 @@ final class CartoucheGameActions: ObservableObject {
     /// Syncs the game's saves with the player's saves folder, if they chose
     /// one, the newest copy coming when it is the one to play: when the game
     /// is installed, as after Cartouche was installed again, and before it
-    /// starts, as when another iPhone played it since. The game gets its
-    /// data folder for it, as on its first start. A server offline from
-    /// here is left alone: the game plays with the saves it has. What did
-    /// not go through shows on the game's sheet.
+    /// starts, as when another iPhone played it since; its mods and cheats
+    /// with them, how far they came shown (CartoucheKits). The game gets its
+    /// data folder for it. A server offline from here is left alone: the
+    /// game plays with the saves it has. What did not go through shows.
     private func fetchSaves(of app: LCAppModel) async {
         let backups = CartoucheSaveBackups.shared
         guard backups.isOn, CartoucheCatalog.shared.gameTitle(of: app) != nil,
@@ -1792,10 +1792,10 @@ final class CartoucheGameActions: ObservableObject {
               !CartoucheStorageReach.shared.isOffline(location.server.id) else { return }
         _ = Self.dataFolder(of: app)
         guard let target = saves(of: app) else { return }
-        work?.step = CartoucheText.savesSyncing(location.server.name)
-        work?.stage = "savesSync"
-        work?.fraction = nil
-        await backups.sync(target)
+        work?.syncSaves(with: location.server.name)
+        await backups.sync(target) { done, total in
+            Task { @MainActor [weak self] in self?.work?.kitsCome(done, of: total, from: location.server.name) }
+        }
     }
 
     // MARK: Size and play time

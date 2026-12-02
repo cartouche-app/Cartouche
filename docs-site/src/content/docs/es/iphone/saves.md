@@ -18,6 +18,7 @@ Con una carpeta de partidas guardadas elegida en **Sistema › Almacenamiento**,
 - **Cada copia indica la versión del juego** que la escribió: una versión más antigua del juego nunca la toma, y la ficha dice que la copia llegará cuando el juego se actualice.
 - **Todos los perfiles van con ellas.** Las partidas de los otros jugadores del juego, sus perfiles 2 a 8, se van y llegan con las suyas, cada una con el espacio que el juego le hizo.
 - **Los shaders ya preparados vuelven.** La lista de lo que el juego preparó mientras jugabas se va junto a sus copias, con lo que prepararon tus otros iPhone, iPad y Mac: un juego instalado de nuevo, o en otro dispositivo, los prepara antes de empezar, y da menos tirones en sus primeras partidas. No hace ninguna copia por sí sola.
+- **Los mods y los trucos te acompañan.** Los mods de un juego, en su orden y cada uno activado o no, y sus trucos, marcados como los dejaste, se van junto a sus copias, y llegan antes de jugar. Nunca llegan mientras el juego está en marcha, y un mod para el que tu dispositivo no tiene espacio espera a que lo haya. No hacen ninguna copia por sí solos.
 
 Una carpeta de partidas guardadas que no responde, un NAS mientras estás fuera, deja tus partidas en espera: Cartouche las copia en cuanto vuelve a responder.
 

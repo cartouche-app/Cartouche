@@ -52,6 +52,23 @@ struct CartoucheGameWork: Equatable {
     /// Whether it comes slowly (CartoucheTransferMeter.isSlow).
     var slow = false
 
+    /// The game's saves syncing with the saves folder on SERVER, before it
+    /// starts or once it is installed.
+    mutating func syncSaves(with server: String) {
+        step = CartoucheText.savesSyncing(server)
+        stage = "savesSync"
+        fraction = nil
+    }
+
+    /// Its mods and cheats coming from the saves folder on SERVER, with its
+    /// saves (CartoucheKits): DONE bytes of TOTAL.
+    mutating func kitsCome(_ done: UInt64, of total: UInt64, from server: String) {
+        guard stage == "savesSync" || stage == "kitsComing", total > 0 else { return }
+        step = CartoucheText.kitsComing(server)
+        stage = "kitsComing"
+        fraction = min(Double(done) / Double(total), 1)
+    }
+
     /// "Installing Mario Kart World".
     var title: String {
         switch kind {

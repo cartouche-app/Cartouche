@@ -51,6 +51,10 @@
 //    goes into the one beside the copies, which every device adds its lines
 //    to, and its lines this Mac lacks come before the game starts
 //    (CartoucheSaveSync.keepPipelines).
+//  - The game's mods and cheats, mods/ and cheats/ of its folder, go and
+//    come with its saves, from and to mods/ and cheats/ of its folder of
+//    copies (CartoucheKits), as on the iPhone: never with a copy of the
+//    saves made while the game plays, which holds neither.
 //
 //  Platform-independent: Foundation and CartoucheCore only.
 //
@@ -93,9 +97,12 @@ public struct MacSaveOutcome: Equatable {
     /// What moved of the list of pipelines the game prepared, beside the
     /// copies (CartoucheSaveSync.keepPipelines).
     public var pipelines: CartouchePipelinesMoved
+    /// What moved of the game's mods and cheats (CartoucheKits).
+    public var kits: CartoucheKitsMoved
 
     public init(step: CartoucheSaveStep, base: CartoucheSaveBase? = nil, sent: String? = nil, kept: String? = nil, fetched: String? = nil,
-                newer: String? = nil, pipelines: CartouchePipelinesMoved = CartouchePipelinesMoved()) {
+                newer: String? = nil, pipelines: CartouchePipelinesMoved = CartouchePipelinesMoved(),
+                kits: CartoucheKitsMoved = CartoucheKitsMoved()) {
         self.step = step
         self.base = base
         self.sent = sent
@@ -103,6 +110,7 @@ public struct MacSaveOutcome: Equatable {
         self.fetched = fetched
         self.newer = newer
         self.pipelines = pipelines
+        self.kits = kits
     }
 
     /// Whether a copy went or came.
@@ -187,12 +195,21 @@ public final class MacSavesFolder: MacSavesPlace {
     public let place: String
     /// A folder of the Mac's for the copies that come, unpacked there first.
     private let scratch: URL
+    /// Whether the games' mods and cheats go and come with their saves
+    /// (CartoucheKits): not from a copy of the saves made while a game
+    /// plays (reading).
+    let keepsKits: Bool
 
-    public init(root: URL, games: URL = MacSavesFolder.nxnativeFolder, scratch: URL) {
+    public convenience init(root: URL, games: URL = MacSavesFolder.nxnativeFolder, scratch: URL) {
+        self.init(root: root, games: games, scratch: scratch, keepsKits: true)
+    }
+
+    init(root: URL, games: URL, scratch: URL, keepsKits: Bool) {
         self.root = root.standardizedFileURL
         self.games = games
         place = "mac|" + self.root.path
         self.scratch = scratch
+        self.keepsKits = keepsKits
     }
 
     /// Whether the saves folder is there: a share not mounted is not, nor
@@ -219,7 +236,7 @@ public final class MacSavesFolder: MacSavesPlace {
     }
 
     public func reading(games: URL) -> any MacSavesPlace {
-        MacSavesFolder(root: root, games: games, scratch: scratch)
+        MacSavesFolder(root: root, games: games, scratch: scratch, keepsKits: false)
     }
 
     /// The game's folder on this Mac, nxnative's, holding its saves.
@@ -401,6 +418,11 @@ public final class MacSavesFolder: MacSavesPlace {
                     return data
                 },
                 write: { try $0.write(to: list, options: .atomic) })
+        }
+        if keepsKits {
+            outcome.kits = await CartoucheKits.keep(in: documents, place: place, fetching: fetching, quiet: quiet) { kit in
+                CartoucheKitFolder(folder.appendingPathComponent(kit.folderName, isDirectory: true))
+            }
         }
         return outcome
     }
@@ -1024,10 +1046,7 @@ public actor MacSaveKeeper {
             event = MacSaveEvent(at: now, when: when, step: "offline")
         } catch MacSavesError.unreadable(let name) {
             event = MacSaveEvent(at: now, when: when, step: "failed",
-                                 failure: tr("The copy \(name) does not read as a copy of saves: the saves of this Mac stay as they are.",
-                                             "La copie \(name) ne se lit pas comme une copie de sauvegardes : celles de ce Mac restent telles quelles.",
-                                             "La copia \(name) no se puede leer como copia de partidas guardadas: las de este Mac se quedan como están.",
-                                             "Die Kopie \(name) lässt sich nicht als Kopie von Spielständen lesen: Die Spielstände dieses Mac bleiben, wie sie sind."))
+                                 failure: trf("macSaves.copyDoesNotReadAs", "The copy %@ does not read as a copy of saves: the saves of this Mac stay as they are.", "\(name)"))
         } catch {
             event = MacSaveEvent(at: now, when: when, step: "failed", failure: error.localizedDescription)
         }

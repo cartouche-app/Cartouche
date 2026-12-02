@@ -77,15 +77,16 @@ public actor CartoucheMacConnectionSaves {
     /// folder is still there; QUIET, just before a copy takes the place of
     /// the saves, that the game still does not run; REPLACING, the copy
     /// they went to earlier in the same game, which the one that goes now
-    /// takes the place of when it is still the newest.
+    /// takes the place of when it is still the newest. KITS: the game's mods
+    /// and cheats in DOCUMENTS go and come with its saves (CartoucheKits).
     public func sync(titleID: String, name: String, version: String?, documents: URL, base: Data?, fetching: Bool,
                      leaving: @escaping @Sendable () -> Bool, quiet: @Sendable () -> Bool,
-                     replacing: String? = nil) async throws -> CartoucheMacConnectionOutcome {
+                     replacing: String? = nil, kits: Bool = false) async throws -> CartoucheMacConnectionOutcome {
         let target = Self.target(titleID: titleID, name: name, version: version, documents: documents)
         let given = base.flatMap(Self.decode)
         return try await withFolder { folder in
             Self.outcome(try await folder.sync(target, base: given, fetching: fetching, leaving: leaving, quiet: quiet,
-                                               replacing: replacing))
+                                               replacing: replacing, kits: kits))
         }
     }
 

@@ -9,10 +9,15 @@
 //  And where the main thread is, which the UI tests' watch looks at while
 //  the main thread is held (GalleryMainThread.h).
 //
+//  And Cartouche's screen over a game in its place whose controller
+//  disconnected, which the game's process shows
+//  (launcher/Guest/CartoucheControllerPauseScreen.h).
+//
 
 #include <CoreFoundation/CoreFoundation.h>
 
 #include "GalleryMainThread.h"
+#import "../../Guest/CartoucheControllerPauseScreen.h"
 
 static inline void *SecTaskCreateFromSelf(CFAllocatorRef allocator) {
     return NULL;

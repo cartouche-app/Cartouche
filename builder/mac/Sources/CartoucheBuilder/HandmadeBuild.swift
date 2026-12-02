@@ -20,9 +20,7 @@ struct HandmadeOrigin: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Label(tr("Made with nxnative’s commands, in Terminal", "Faite avec les commandes de nxnative, dans le Terminal",
-                     "Hecha con los comandos de nxnative, en Terminal", "Mit den Befehlen von nxnative erstellt, im Terminal"),
-                  systemImage: "terminal")
+            Label(tr("handmade.madeWithNxnativesCommands", "Made with nxnative’s commands, in Terminal"), systemImage: "terminal")
                 .font(.callout)
             Text((source as NSString).abbreviatingWithTildeInPath)
                 .font(.caption)
@@ -30,7 +28,7 @@ struct HandmadeOrigin: View {
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
             if reveal {
-                Button(tr("Show the original", "Afficher l’original", "Mostrar el original", "Original zeigen")) { model.reveal(source) }
+                Button(tr("handmade.showTheOriginal", "Show the original")) { model.reveal(source) }
                     .controlSize(.small)
             }
         }
@@ -66,35 +64,22 @@ struct HandmadeTakeIn: View {
 
     private var text: String {
         if copying {
-            return app ? tr("Its app goes to the games folder now…", "Son app part dans le dossier des jeux…",
-                            "Su app va ahora a la carpeta de juegos…", "Seine App kommt jetzt in den Spieleordner …")
-                       : tr("Its IPA goes to the games folder now…", "Son IPA part dans le dossier des jeux…",
-                            "Su IPA va ahora a la carpeta de juegos…", "Seine IPA kommt jetzt in den Spieleordner …")
+            return app ? tr("handmade.itsAppGoesToTheGamesFolder", "Its app goes to the games folder now…")
+                       : tr("handmade.itsIpaGoesToTheGamesFolder", "Its IPA goes to the games folder now…")
         }
         guard let last = made.last else {
-            return tr("Goes to the games folder in a moment, for your iPhones and this Mac.",
-                      "Part dans un instant dans le dossier des jeux, pour vos iPhone et ce Mac.",
-                      "Va en un momento a la carpeta de juegos, para tus iPhone y este Mac.",
-                      "Kommt gleich in den Spieleordner, für deine iPhones und diesen Mac.")
+            return tr("handmade.goesToTheGamesFolderInAMoment", "Goes to the games folder in a moment, for your iPhones and this Mac.")
         }
         switch last.result {
         case "no_room":
             let needed = last.needed ?? 0, free = last.free ?? 0
-            return tr("Not enough room in the games folder: \(needed) GB needed, \(free) GB free. Copied once there is.",
-                      "Pas assez de place dans le dossier des jeux : \(needed) Go nécessaires, \(free) Go libres. Copiée dès qu’il y en aura.",
-                      "No hay espacio suficiente en la carpeta de juegos: se necesitan \(needed) GB, hay \(free) GB libres. Se copia en cuanto lo haya.",
-                      "Nicht genug Platz im Spieleordner: \(needed) GB nötig, \(free) GB frei. Wird kopiert, sobald genug da ist.")
+            return trf("handmade.notEnoughRoomInTheGamesFolder", "Not enough room in the games folder: %@ GB needed, %@ GB free. Copied once there is.",
+                       "\(needed)", "\(free)")
         case "open":
-            return tr("The game is open from its app in the games folder: copied once you quit it.",
-                      "Le jeu est ouvert depuis son app du dossier des jeux : copiée une fois le jeu quitté.",
-                      "El juego está abierto desde su app de la carpeta de juegos: se copia cuando lo cierres.",
-                      "Das Spiel ist aus seiner App im Spieleordner geöffnet: Wird kopiert, sobald du es beendest.")
+            return tr("handmade.theGameIsOpenFromItsApp", "The game is open from its app in the games folder: copied once you quit it.")
         default:
             let error = last.error ?? ""
-            return tr("The copy to the games folder failed (\(error)): tried again at the next look.",
-                      "La copie dans le dossier des jeux a échoué (\(error)) : nouvel essai au prochain coup d’œil.",
-                      "La copia a la carpeta de juegos falló (\(error)): se vuelve a intentar en la próxima revisión.",
-                      "Das Kopieren in den Spieleordner ist fehlgeschlagen (\(error)): Neuer Versuch beim nächsten Blick.")
+            return trf("handmade.theCopyToTheGamesFolderFailed", "The copy to the games folder failed (%@): tried again at the next look.", "\(error)")
         }
     }
 }
@@ -108,7 +93,7 @@ struct HandmadeApp: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Fact(tr("Built", "Construite", "Compilada", "Erstellt"), made.date.map { Format.date($0) } ?? made.builtAt)
+            Fact(tr("gameDetail.built2", "Built"), made.date.map { Format.date($0) } ?? made.builtAt)
             if !made.commit.isEmpty {
                 Fact("nxnative", String(made.commit.prefix(12)), link: model.library?.engine?.page(of: made.commit))
             }
