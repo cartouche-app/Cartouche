@@ -15,7 +15,7 @@ Cartouche is built from these projects. Each keeps its own licence; their licenc
 | [OpenSSL](https://www.openssl.org), packaged by [krzyzanowskim/OpenSSL](https://github.com/krzyzanowskim/OpenSSL) (the xcframework of its release that LiveContainer's build downloads) | Cryptography for on-device signing | Apache-2.0 |
 | ZSign (inside LiveContainer's tree) | On-device code signing | see LiveContainer |
 | [SMBClient](https://github.com/kishikawakatsumi/SMBClient) (`app/SMBClient`, pinned at `66eafaa`) | Reads and writes the player's shared folders (SMB 2 and 3) for their games and saves | MIT |
-| [swift-nio-ssh](https://github.com/apple/swift-nio-ssh) 0.15.1, by Apple (linked by `app/patches/livecontainer/0007`) | Speaks SSH to the player's SFTP servers for their games and saves | Apache-2.0 |
+| [swift-nio-ssh](https://github.com/apple/swift-nio-ssh) 0.15.2, by Apple (linked by `app/patches/livecontainer/0007`) | Speaks SSH to the player's SFTP servers for their games and saves | Apache-2.0 |
 | [swift-nio](https://github.com/apple/swift-nio), [swift-crypto](https://github.com/apple/swift-crypto), [swift-asn1](https://github.com/apple/swift-asn1), [swift-atomics](https://github.com/apple/swift-atomics), [swift-collections](https://github.com/apple/swift-collections) and [swift-system](https://github.com/apple/swift-system), by Apple (what swift-nio-ssh needs, pinned in the `Package.resolved` of 0007) | Networking and cryptography under swift-nio-ssh | Apache-2.0 |
 
 The Swift packages that LiveContainer and SideStore resolve at build time are listed in their `Package.resolved` files.
@@ -27,7 +27,7 @@ The Mac app that builds the player's games with nxnative and shows Cartouche's c
 | Component | What it does in Cartouche Builder | Licence |
 | --- | --- | --- |
 | [SMBClient](https://github.com/kishikawakatsumi/SMBClient) (`app/SMBClient`, the app's own pin) | The console's connections to the player's shared folders (SMB 2 and 3) | MIT |
-| [swift-nio-ssh](https://github.com/apple/swift-nio-ssh) 0.15.1 and [swift-nio](https://github.com/apple/swift-nio) 2.105.0, by Apple, with swift-crypto, swift-asn1, swift-atomics, swift-collections and swift-system (pinned in [`builder/mac/Package.resolved`](builder/mac/Package.resolved)) | The console's connections to the player's SFTP servers | Apache-2.0 |
+| [swift-nio-ssh](https://github.com/apple/swift-nio-ssh) 0.15.2 and [swift-nio](https://github.com/apple/swift-nio) 2.105.2, by Apple, with swift-crypto, swift-asn1, swift-atomics, swift-collections and swift-system (pinned in [`builder/mac/Package.resolved`](builder/mac/Package.resolved)) | The console's connections to the player's SFTP servers | Apache-2.0 |
 | [isideload](https://crates.io/crates/isideload) 0.5.2, in its helper `cartouche-signer` ([`builder/mac/signer`](builder/mac/signer/README.md)) | Signs in to the Apple account once, keeps its session, and asks Apple for Cartouche's new provisioning profile | MIT |
 | [idevice](https://crates.io/crates/idevice) 0.1.68, in the same helper | Talks to the iPhone: the apps installed, its profiles through `misagent`, Cartouche's Documents for the renewal's date | MIT |
 

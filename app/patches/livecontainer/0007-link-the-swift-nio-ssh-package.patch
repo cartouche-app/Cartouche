@@ -71,7 +71,7 @@ index 11364a4..69c98e6 100644
 +			repositoryURL = "https://github.com/apple/swift-nio-ssh.git";
 +			requirement = {
 +				kind = exactVersion;
-+				version = 0.15.1;
++				version = 0.15.2;
 +			};
 +		};
 +		CA27C0DE2F5C000000000011 /* XCRemoteSwiftPackageReference "swift-nio" */ = {
@@ -79,7 +79,7 @@ index 11364a4..69c98e6 100644
 +			repositoryURL = "https://github.com/apple/swift-nio.git";
 +			requirement = {
 +				kind = exactVersion;
-+				version = 2.105.0;
++				version = 2.105.2;
 +			};
 +		};
 +/* End XCRemoteSwiftPackageReference section */
@@ -157,8 +157,8 @@ index 0000000..0225f60
 +      "kind" : "remoteSourceControl",
 +      "location" : "https://github.com/apple/swift-nio.git",
 +      "state" : {
-+        "revision" : "2f58d8ef84438d6517fc78bcea2f8527e3c72936",
-+        "version" : "2.105.0"
++        "revision" : "b003027fc38b649a43e9aad77c3d4e4a2c5b6997",
++        "version" : "2.105.2"
 +      }
 +    },
 +    {
@@ -166,8 +166,8 @@ index 0000000..0225f60
 +      "kind" : "remoteSourceControl",
 +      "location" : "https://github.com/apple/swift-nio-ssh.git",
 +      "state" : {
-+        "revision" : "d1985926494b624e751b379009dc83f3395fd88a",
-+        "version" : "0.15.1"
++        "revision" : "e8de09a26d3d0a6ecf509fe0554bd27a6f9ee3d0",
++        "version" : "0.15.2"
 +      }
 +    },
 +    {
