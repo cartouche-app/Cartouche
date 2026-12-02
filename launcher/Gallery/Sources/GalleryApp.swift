@@ -338,9 +338,9 @@ extension GalleryScenario {
                     CartoucheAmiiboView.galleryPick = { await GalleryAmiibo.pick() }
                 }
             }
-            if work == "cheats", let titleId = sheet ?? ownedTitles.first {
+            if work == "cheats" || work == "cheats-older", let titleId = sheet ?? ownedTitles.first {
                 GallerySaves.prepare(titleId: titleId)
-                GalleryCheats.prepare()
+                GalleryCheats.prepare(olderAlone: work == "cheats-older")
             }
             if work == "languages-from-files" || work == "languages-unlisted" {
                 GalleryLanguages.prepare(fromFiles: work == "languages-from-files")
@@ -960,7 +960,8 @@ struct CartoucheGalleryApp: App {
             // value typed, notes, a section of two, an on and off pair, a
             // cheat that runs once, three ticked, one that writes the
             // game's code, which an iPhone keeps off, one left out, and a
-            // file of an older build (GalleryCheats).
+            // file of an older build; with work: cheats-older, that file
+            // alone (GalleryCheats).
             if let entry = entries.owned.first(where: { $0.titleId == (scenario.sheet ?? scenario.ownedTitles.first) }),
                let app = entry.app {
                 NavigationStack {

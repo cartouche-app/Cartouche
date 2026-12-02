@@ -6294,6 +6294,35 @@
         }
       }
     },
+    "consoleWindow.cheatsNotReady" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Builder hat nxnative auf diesem Mac noch nicht eingerichtet, das die Cheats für eine andere Version macht: Richte es im Builder ein und versuche es dann erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Builder has not set up nxnative on this Mac yet, which makes cheats for another version: set it up in the Builder, then try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Builder aún no ha instalado nxnative en este Mac, que hace los trucos para otra versión: instálalo en el Builder y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Builder n’a pas encore installé nxnative sur ce Mac, qui fait les triches pour une autre version : installez-le dans le Builder, puis réessayez."
+          }
+        }
+      }
+    },
     "consoleWindow.itsSavesCouldNotBe" : {
       "extractionState" : "manual",
       "localizations" : {

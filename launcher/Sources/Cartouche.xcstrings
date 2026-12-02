@@ -2437,6 +2437,64 @@
         }
       }
     },
+    "cheats.carry.onMac" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Skript von nxnative, das aus der Datei einer anderen Version eine für diese macht, läuft auf einem Mac, nicht auf diesem iPhone: Auf deinem Mac, mit dieser Version des Spiels installiert, macht sie die Seite Cheats des Spiels, und sie kommt über deinen Spielstandordner hierher."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative’s script that makes a file for this version from another version’s runs on a Mac, not on this iPhone: on your Mac, with this version of the game installed, the game’s Cheats page makes it, and it comes here through your saves folder."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El script de nxnative que hace un archivo para esta versión a partir del de otra funciona en un Mac, no en este iPhone: en tu Mac, con esta versión del juego instalada, la página Trucos del juego lo hace, y llega aquí a través de tu carpeta de partidas guardadas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le script de nxnative qui fait un fichier pour cette version à partir de celui d’une autre tourne sur un Mac, pas sur cet iPhone : sur votre Mac, avec cette version du jeu installée, la page Triches du jeu le fait, et il arrive ici par votre dossier des sauvegardes."
+          }
+        }
+      }
+    },
+    "cheats.carry.onMac.noFolder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Skript von nxnative, das aus der Datei einer anderen Version eine für diese macht, läuft auf einem Mac, nicht auf diesem iPhone: Auf deinem Mac, mit dieser Version des Spiels installiert, macht sie die Seite Cheats des Spiels. Mit einem Spielstandordner, gewählt unter System › Speicher auf beiden, käme sie hierher."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative’s script that makes a file for this version from another version’s runs on a Mac, not on this iPhone: on your Mac, with this version of the game installed, the game’s Cheats page makes it. With a saves folder, chosen in System › Storage on both, it would come here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El script de nxnative que hace un archivo para esta versión a partir del de otra funciona en un Mac, no en este iPhone: en tu Mac, con esta versión del juego instalada, la página Trucos del juego lo hace. Con una carpeta de partidas guardadas, elegida en Sistema › Almacenamiento en los dos, llegaría aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le script de nxnative qui fait un fichier pour cette version à partir de celui d’une autre tourne sur un Mac, pas sur cet iPhone : sur votre Mac, avec cette version du jeu installée, la page Triches du jeu le fait. Avec un dossier des sauvegardes, choisi dans Système › Stockage sur les deux, il arriverait ici."
+          }
+        }
+      }
+    },
     "cheats.count.many" : {
       "extractionState" : "manual",
       "localizations" : {

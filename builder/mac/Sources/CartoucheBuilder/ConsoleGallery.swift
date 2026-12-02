@@ -226,11 +226,15 @@ enum ConsoleGallery {
     /// faded in, as its first page did (English, 25 November).
     /// With SAVESOFFER, the saves are in the builder's own folder, on this
     /// Mac alone, and the home offers a saves folder (decision 178), which
-    /// no other page shows.
+    /// no other page shows. With OLDERCHEATS, the sheet's game has the cheat
+    /// file of an older build alone, which this Mac makes for the version
+    /// installed (decision 215).
     static func prepare(language: String, newer: Bool = false, firstGame: Bool = false, savesOffer: Bool = false,
-                        languages: Languages? = nil) {
+                        languages: Languages? = nil, olderCheats: Bool = false) {
         let covers = makeGames() ?? loadCovers()
         writeLanguages(languages)
+        writeCheats(in: CartoucheMacConsole.shared.dataFolder.appendingPathComponent(sheetGame, isDirectory: true),
+                    olderAlone: olderCheats)
         let deadline = Date().addingTimeInterval(60)
         while !covers.loaded && Date() < deadline {
             RunLoop.main.run(until: Date().addingTimeInterval(0.05))
@@ -250,6 +254,7 @@ enum ConsoleGallery {
                 try? await Task.sleep(for: .milliseconds(50))
             }
         }
+        writeCheats(in: CartoucheMacConsole.shared.dataFolder.appendingPathComponent(sheetGame, isDirectory: true), olderAlone: false)
         show(language: language, newer: newer, firstGame: false, savesOffer: false)
     }
 
@@ -389,8 +394,8 @@ enum ConsoleGallery {
         try? Data(repeating: 0x2A, count: 4_096).write(to: saves.appendingPathComponent("save.dat"))
         // Its mods, two on, for its sheet's row and its page.
         writeMods(in: console.dataFolder.appendingPathComponent(sheetGame, isDirectory: true))
-        // Its cheats, three ticked, for its sheet's row and its page.
-        writeCheats(in: console.dataFolder.appendingPathComponent(sheetGame, isDirectory: true))
+        // Its cheats, three ticked, for its sheet's row and its page, as
+        // each page asks them (prepare).
         // The player's amiibo, in the gallery's own folder, and the one it
         // starts with, for its sheet's row and its page.
         writeAmiibo(store: folder.appendingPathComponent("Cartouche/Amiibo", isDirectory: true),
@@ -478,9 +483,12 @@ enum ConsoleGallery {
     /// cheat that runs once, from nxnative's Cheats window, one that writes
     /// the game's code, which a Mac runs, one left out of this version, and
     /// three ticked; a file of an older build beside it, its version named
-    /// by the meta file. Their names and their code are made up.
-    private static func writeCheats(in documents: URL) {
+    /// by the meta file. Their names and their code are made up. With
+    /// OLDERALONE, the file of the older build alone, as shared, two of its
+    /// cheats ticked and a value typed: the version installed has none yet.
+    private static func writeCheats(in documents: URL, olderAlone: Bool) {
         let folder = CartoucheCheats.folder(in: documents)
+        try? FileManager.default.removeItem(at: folder)
         let build = "F3B1A6E2C49D0857", olderBuild = "8A41C2F09B3D7E15"
         let installed = """
             {Master code}
@@ -539,11 +547,16 @@ enum ConsoleGallery {
         let older = "[Max coins]\n04100000 0012A3B0 000003E7\n\n[Every character]\n04100000 0012AF00 FFFFFFFF\n"
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try Data(older.utf8).write(to: folder.appendingPathComponent(olderBuild + ".txt"))
+            if olderAlone {
+                try Data("Max coins\nEvery character\n".utf8).write(to: folder.appendingPathComponent(olderBuild + ".enabled"))
+                try Data("Max coins\t500\n".utf8).write(to: folder.appendingPathComponent(olderBuild + ".values"))
+                return
+            }
             try Data(installed.utf8).write(to: folder.appendingPathComponent(build + ".txt"))
             try Data(meta.utf8).write(to: folder.appendingPathComponent(build + ".meta.tsv"))
             try Data("Max coins\nAlways three items\nFaster karts\n".utf8).write(to: folder.appendingPathComponent(build + ".enabled"))
             try Data("Max coins\t500\n".utf8).write(to: folder.appendingPathComponent(build + ".values"))
-            try Data(older.utf8).write(to: folder.appendingPathComponent(olderBuild + ".txt"))
         } catch {
             FileHandle.standardError.write(Data("gallery: the sheet's game's cheats: \(error)\n".utf8))
         }

@@ -33,6 +33,11 @@ follows through status.json (status.py).
                          packs in one file in FOLDER the game's app the games folder
                          keeps as it is, for the app to send it to the iPhone's
                          games folder
+  cheats-carry TITLE_ID --folder FOLDER --build BUILD --from OLD
+                         makes the game's cheats of build OLD, in its cheats
+                         FOLDER, for BUILD, the one installed on this Mac, with
+                         nxnative's cheat_anchor.py and the game's code of both
+                         (cheats.py)
   bundle-romfs --ipa IPA --romfs IMAGE
                          packages matching external game data without compiling
   queue                  the games asked for while a batch runs (queue.py)
@@ -55,7 +60,7 @@ import zipfile
 from dataclasses import asdict, fields
 from pathlib import Path
 
-from . import __version__, batch, checks, config as configs, disks, failure, fallback, handmade, ipa as ipas, macapps, schedule, shares, storage, build_for, titles, toolchain
+from . import __version__, batch, checks, cheats, config as configs, disks, failure, fallback, handmade, ipa as ipas, macapps, schedule, shares, storage, build_for, titles, toolchain
 from . import queue as queues
 from . import status as statuses
 from .engine import Commit, EngineError
@@ -101,6 +106,11 @@ def main(argv: list[str]) -> int:
     pack_parser = commands.add_parser("mac-pack")
     pack_parser.add_argument("title_id")
     pack_parser.add_argument("--into", required=True, type=Path)
+    cheats_parser = commands.add_parser("cheats-carry")
+    cheats_parser.add_argument("title_id")
+    cheats_parser.add_argument("--folder", required=True, type=Path)
+    cheats_parser.add_argument("--build", required=True)
+    cheats_parser.add_argument("--from", dest="old", required=True)
     bundle_parser = commands.add_parser("bundle-romfs")
     bundle_parser.add_argument("--ipa", required=True, type=Path)
     bundle_parser.add_argument("--romfs", required=True, type=Path)
@@ -132,6 +142,7 @@ def main(argv: list[str]) -> int:
             "mount": lambda: mount(ctx),
             "mac-install": lambda: mac_install(ctx, args.title_id, args.source),
             "mac-pack": lambda: mac_pack(ctx, args.title_id, args.into),
+            "cheats-carry": lambda: cheats_carry(ctx, args.title_id, args.folder, args.build, args.old),
             "bundle-romfs": lambda: bundle_romfs(ctx, args.ipa, args.romfs),
             "queue": lambda: queue(ctx, args.action, getattr(args, "title_ids", []), getattr(args, "force", False)),
         }[args.command]
@@ -172,6 +183,16 @@ def _answer(data: dict, code: int = 0) -> int:
 
 def _say(message: str) -> None:
     print(message, file=sys.stderr, flush=True)
+
+
+def cheats_carry(ctx: batch.Context, title_id: str, folder: Path, build: str, old: str) -> dict:
+    """The game's cheats of build OLD, in FOLDER, made for BUILD, the one
+    installed on this Mac (cheats.py): what it says along the way goes to
+    stderr, for the app to show."""
+    try:
+        return cheats.carry(ctx, title_id, folder, build, old, log=_say)
+    except cheats.Unasked as error:
+        raise BadRequest(str(error)) from error
 
 
 def bundle_romfs(ctx: batch.Context, source: Path, image: Path) -> dict:

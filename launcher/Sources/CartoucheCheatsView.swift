@@ -109,6 +109,13 @@ struct CartoucheCheatsView: View {
     /// The game's Documents, once made for cheats that came before its
     /// first start.
     @State private var made: URL?
+    /// Whether the last file made for the version installed, from another
+    /// build's, came (on a Mac, decision 215).
+    @State private var carried = false
+    #if os(macOS)
+    /// The build whose file this Mac makes for the version installed now.
+    @State private var carrying: String?
+    #endif
 
     #if CARTOUCHE_GALLERY
     /// What the gallery picks as the page opens, for its screenshot.
@@ -139,7 +146,15 @@ struct CartoucheCheatsView: View {
         return CartoucheCatalog.shared.game(titleId: titleId)?.titleIds ?? [titleId]
     }
 
-    private var isBusy: Bool { isRunning || working }
+    private var isBusy: Bool { isRunning || working || isCarrying }
+
+    private var isCarrying: Bool {
+        #if os(macOS)
+        return carrying != nil
+        #else
+        return false
+        #endif
+    }
 
     /// Whether the game's cheats follow the player to their other devices,
     /// through the saves folder they chose (CartoucheKits): on a Mac, not
@@ -173,7 +188,7 @@ struct CartoucheCheatsView: View {
     var body: some View {
         List {
             addSection
-            if added != nil || !refusals.isEmpty || failure != nil {
+            if added != nil || carried || !refusals.isEmpty || failure != nil {
                 outcomeSection
             }
             if loaded {
@@ -268,6 +283,12 @@ struct CartoucheCheatsView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            #if os(macOS)
+            if carried {
+                Label(CartoucheText.macCheatsMade, systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(Color.green)
+            }
+            #endif
             ForEach(refusals, id: \.self) { refusal in
                 Label(refusal, systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(Color.orange)
@@ -317,15 +338,54 @@ struct CartoucheCheatsView: View {
             } else {
                 Text(CartoucheText.cheatsEmpty)
                     .foregroundStyle(.secondary)
+                #if os(macOS)
+                carryRows
+                #endif
             }
         } header: {
             Text(game.version.map(CartoucheText.cheatsVersionHeader) ?? CartoucheText.cheatsInstalledHeader)
         } footer: {
             if shelf.cheats != nil {
                 Text(shelf.carried ? CartoucheText.cheatsFooter + " " + CartoucheText.cheatsCarried : CartoucheText.cheatsFooter)
+            } else if module != nil, !shelf.others.isEmpty {
+                // A file of another version, made for this one by nxnative's
+                // script, which runs on a Mac alone (decision 215).
+                #if os(macOS)
+                Text(CartoucheText.macCheatsCarryNote)
+                #else
+                Text(follows ? CartoucheText.cheatsCarryOnMac : CartoucheText.cheatsCarryOnMacNoFolder)
+                #endif
             }
         }
     }
+
+    #if os(macOS)
+    /// A button for each other build's file, which this Mac makes for the
+    /// version installed; while it does, what it does.
+    @ViewBuilder
+    private var carryRows: some View {
+        if module != nil, !shelf.others.isEmpty {
+            if carrying != nil {
+                HStack(spacing: 10) {
+                    ProgressView()
+                        .controlSize(.small)
+                    Text(CartoucheText.macCheatsCarrying)
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                ForEach(shelf.others) { other in
+                    Button {
+                        Task { await carry(other.buildId) }
+                    } label: {
+                        Label(other.version.map { CartoucheText.macCheatsCarry(version: $0) }
+                              ?? CartoucheText.macCheatsCarry(build: other.buildId), systemImage: "wand.and.stars")
+                    }
+                    .disabled(isBusy)
+                }
+            }
+        }
+    }
+    #endif
 
     /// How far a cheat's row is set in: under its section's name.
     static func indent(of cheat: CartoucheCheat) -> CGFloat {
@@ -526,6 +586,7 @@ struct CartoucheCheatsView: View {
 
     private func clear() {
         added = nil
+        carried = false
         refusals = []
         failure = nil
     }
@@ -576,6 +637,32 @@ struct CartoucheCheatsView: View {
         }
         await look()
     }
+
+    #if os(macOS)
+    /// Has the Builder make OLD's file for the build installed, with
+    /// nxnative's script and the game's code of both, the ticks and values
+    /// typed going with it (CartoucheMacConsole.onCarryCheats, decision 215).
+    private func carry(_ old: String) async {
+        clear()
+        guard let module, let documents, let titleId = game.titleId, !titleId.isEmpty else { return }
+        guard !game.isRunningNow() else {
+            refusals = [CartoucheText.cheatsRunning]
+            return
+        }
+        carrying = old
+        defer { carrying = nil }
+        do {
+            try await CartoucheMacConsole.shared.onCarryCheats(titleId, CartoucheCheats.folder(in: documents), module.buildId, old)
+            carried = true
+            CartoucheReports.note("Cheats of " + game.name + ": made for the build installed from another build's")
+        } catch {
+            failure = CartoucheReports.make(.cheats, CartoucheText.macCheatsCarryFailed, message: error.localizedDescription,
+                                            error: error, step: "Making the cheats of " + game.name + " for the build installed",
+                                            stage: "cheatsCarry")
+        }
+        await look()
+    }
+    #endif
 
     private func turn(_ cheat: CartoucheCheat, on: Bool) async {
         guard let module else { return }

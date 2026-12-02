@@ -12,8 +12,10 @@
 //  code, which an iPhone keeps off, one left out of this version, and three
 //  ticked; and a file of an older build beside it, its version named by
 //  the meta file. The build is the one the game's bundle says, in the
-//  main.fixups.tsv the gallery gives it. Their names and their code are
-//  made up.
+//  main.fixups.tsv the gallery gives it. With work: cheats-older, the file
+//  of the older build alone, two of its cheats ticked and a value typed,
+//  which a Mac makes for the version installed (decision 215). Their names
+//  and their code are made up.
 //
 
 import Foundation
@@ -30,7 +32,7 @@ enum GalleryCheats {
     /// nxnative's rewriter writes in its dm folder: the build of its code
     /// and where its code ends.
     static func install(_ info: LCAppInfo, work: String?) {
-        guard work == "cheats" else { return }
+        guard work == "cheats" || work == "cheats-older" else { return }
         if info.infoPlist == nil {
             info.infoPlist = NSMutableDictionary(dictionary: ["CFBundleExecutable": "Game"])
         }
@@ -109,12 +111,19 @@ enum GalleryCheats {
     /// The file of the older build, shared as it is.
     static let older = "[Max coins]\n04100000 0012A3B0 000003E7\n\n[Every character]\n04100000 0012AF00 FFFFFFFF\n"
 
-    /// The game's cheats, in the Documents GallerySaves made for it.
+    /// The game's cheats, in the Documents GallerySaves made for it: with
+    /// OLDERALONE, the older build's file alone.
     @MainActor
-    static func prepare() {
+    static func prepare(olderAlone: Bool = false) {
         let folder = CartoucheCheats.folder(in: GallerySaves.documents)
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            if olderAlone {
+                try Data(older.utf8).write(to: folder.appendingPathComponent(olderBuild + ".txt"))
+                try Data("Max coins\nEvery character\n".utf8).write(to: folder.appendingPathComponent(olderBuild + ".enabled"))
+                try Data("Max coins\t500\n".utf8).write(to: folder.appendingPathComponent(olderBuild + ".values"))
+                return
+            }
             try Data(installed.utf8).write(to: folder.appendingPathComponent(build + ".txt"))
             try Data(meta.utf8).write(to: folder.appendingPathComponent(build + ".meta.tsv"))
             try Data("Max coins\nAlways three items\nFaster karts\n".utf8).write(to: folder.appendingPathComponent(build + ".enabled"))

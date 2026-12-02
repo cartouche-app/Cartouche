@@ -1505,6 +1505,28 @@
       "controller": false
     },
     {
+      "name": "iphone-cheats-older",
+      "comment": "A game's cheats, from its sheet, when the version installed has none and the file of an older version is there: nxnative's script that makes it for this version runs on a Mac, whose Cheats page does it (decision 215).",
+      "screen": "cheats",
+      "sheet": "0400C3F00006E000",
+      "work": "cheats-older",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-sheet-amiibo",
       "comment": "The sheet of the player's game brought down under its saves, its mods and its cheats to its amiibo: the one it starts with.",
       "screen": "sheet-saves",

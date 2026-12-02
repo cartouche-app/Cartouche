@@ -1681,6 +1681,336 @@
         }
       }
     },
+    "cheats.compiling" : {
+      "comment" : "A game's cheats made for another build (cheats.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Cheats werden für die installierte Version gemacht …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Making the cheats for the version installed…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creando los trucos para la versión instalada…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fabrication des triches pour la version installée…"
+          }
+        }
+      }
+    },
+    "cheats.exists" : {
+      "comment" : "A game's cheats made for another build (cheats.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die installierte Version des Spiels hat ihre Cheats schon."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The version of the game installed has its cheats already."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La versión del juego instalada ya tiene sus trucos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La version du jeu installée a déjà ses triches."
+          }
+        }
+      }
+    },
+    "cheats.failed" : {
+      "comment" : "A game's cheats made for another build (cheats.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cheat_anchor.py von nxnative hat sie nicht gemacht: {why}"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative's cheat_anchor.py did not make them: {why}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cheat_anchor.py de nxnative no los creó: {why}"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cheat_anchor.py de nxnative ne les a pas faites : {why}"
+          }
+        }
+      }
+    },
+    "cheats.importing" : {
+      "comment" : "A game's cheats made for another build (cheats.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Cheats werden im Code der Version verankert, für die sie gemacht wurden …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anchoring the cheats to the code of the version they were made for…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anclando los trucos al código de la versión para la que se hicieron…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ancrage des triches dans le code de la version pour laquelle elles ont été faites…"
+          }
+        }
+      }
+    },
+    "cheats.no_code_installed" : {
+      "comment" : "A game's cheats made for another build (cheats.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Code der installierten Version des Spiels ist nicht unter seinen Dateien: in seinem Dump, seinen Paketen (NSP oder XCI, mit deinem prod.keys) oder dem, was ein Build entpackt behalten hat."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The code of the version of the game installed is not among its files: in its dump, its packages (NSP or XCI, with your prod.keys) or what a build kept extracted."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El código de la versión del juego instalada no está entre sus archivos: su dump, sus paquetes (NSP o XCI, con tu prod.keys) o lo que una compilación guardó extraído."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le code de la version du jeu installée n'est pas dans ses fichiers : son dump, ses paquets (NSP ou XCI, avec ton prod.keys) ou ce qu'une construction a gardé extrait."
+          }
+        }
+      }
+    },
+    "cheats.no_code_old" : {
+      "comment" : "A game's cheats made for another build (cheats.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Code der Version, für die diese Cheats gemacht wurden, ist nicht unter den Dateien des Spiels: in seinem Dump, seinen Paketen (NSP oder XCI, mit deinem prod.keys) oder dem, was ein Build entpackt behalten hat."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The code of the version these cheats were made for is not among the game's files: in its dump, its packages (NSP or XCI, with your prod.keys) or what a build kept extracted."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El código de la versión para la que se hicieron estos trucos no está entre los archivos del juego: su dump, sus paquetes (NSP o XCI, con tu prod.keys) o lo que una compilación guardó extraído."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le code de la version pour laquelle ces triches ont été faites n'est pas dans les fichiers du jeu : son dump, ses paquets (NSP ou XCI, avec ton prod.keys) ou ce qu'une construction a gardé extrait."
+          }
+        }
+      }
+    },
+    "cheats.no_python" : {
+      "comment" : "A game's cheats made for another build (cheats.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Python von nxnative ist auf diesem Mac noch nicht eingerichtet: Das geschieht beim ersten Build."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative's Python is not set up on this Mac yet: it is, with the first build."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Python de nxnative aún no está instalado en este Mac: lo estará con la primera compilación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Python de nxnative n'est pas encore installé sur ce Mac : il l'est à la première construction."
+          }
+        }
+      }
+    },
+    "cheats.no_script" : {
+      "comment" : "A game's cheats made for another build (cheats.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative auf diesem Mac kann Cheats noch nicht auf eine andere Version eines Spiels übertragen: Sein scripts/cheat_anchor.py kommt mit seinem nächsten Update, beim nächsten Build."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative on this Mac cannot carry cheats to another version of a game yet: its scripts/cheat_anchor.py comes with its next update, at the next build."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative en este Mac aún no sabe pasar trucos a otra versión de un juego: su scripts/cheat_anchor.py llega con su próxima actualización, en la próxima compilación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative sur ce Mac ne sait pas encore reporter des triches sur une autre version d'un jeu : son scripts/cheat_anchor.py arrive avec sa prochaine mise à jour, à la prochaine construction."
+          }
+        }
+      }
+    },
+    "cheats.not_written" : {
+      "comment" : "A game's cheats made for another build (cheats.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "es hat keine Datei für die installierte Version geschrieben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it wrote no file for the version installed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no escribió ningún archivo para la versión instalada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il n'a écrit aucun fichier pour la version installée."
+          }
+        }
+      }
+    },
+    "cheats.reading_packages" : {
+      "comment" : "A game's cheats made for another build (cheats.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Code des Spiels wird aus seinen Paketen gelesen …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading the game's code in its packages…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leyendo el código del juego en sus paquetes…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecture du code du jeu dans ses paquets…"
+          }
+        }
+      }
+    },
+    "cheats.too_long" : {
+      "comment" : "A game's cheats made for another build (cheats.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "es arbeitete nach einer halben Stunde noch."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "it was still at work after half an hour."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "seguía trabajando al cabo de media hora."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il travaillait encore au bout d'une demi-heure."
+          }
+        }
+      }
+    },
     "check.dotnet" : {
       "comment" : "Tools (toolchain.py)",
       "extractionState" : "manual",

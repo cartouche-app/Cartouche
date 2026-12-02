@@ -52,7 +52,9 @@ enum Gallery {
         // version of the game, its cheats, compiled for its build, with
         // notes, a value typed, an on and off pair and one that runs once,
         // a few ticked, one of them writing the game's code, which a Mac
-        // runs, in a window as tall as their page, its amiibo, made-up
+        // runs, in a window as tall as their page, and the file of an older
+        // version alone, which this Mac makes for the version installed
+        // (decision 215), its amiibo, made-up
         // files of the player's, one chosen, and its album, pictures
         // drawn by the gallery, never a game's; its System page, and the Storage page
         // that one opens, with the player's connections, its Game
@@ -69,7 +71,8 @@ enum Gallery {
         case consoleSettingsLanguages = "console-settings-languages", consoleSettingsUnlisted = "console-settings-languages-unlisted"
         case consoleSheet = "console-sheet", consoleSheetNewer = "console-sheet-newer"
         case consoleSaves = "console-saves", consoleSwitchSave = "console-switch-save", consoleGameLog = "console-game-log"
-        case consoleMods = "console-mods", consoleCheats = "console-cheats", consoleAmiibo = "console-amiibo"
+        case consoleMods = "console-mods", consoleCheats = "console-cheats", consoleCheatsCarry = "console-cheats-carry"
+        case consoleAmiibo = "console-amiibo"
         case consoleAlbum = "console-album"
         case consoleSystem = "console-system", consoleStorage = "console-storage", consoleMeasures = "console-measures"
         case consoleReport = "console-report", consoleGuide = "console-guide", consoleFirstGame = "console-first-game"
@@ -150,8 +153,8 @@ enum Gallery {
         var isConsole: Bool {
             [.console, .consoleLibrary, .consoleSettings, .consoleSettingsLanguages, .consoleSettingsUnlisted, .consoleInfo,
              .consoleSheet, .consoleSheetNewer, .consoleSaves,
-             .consoleSwitchSave, .consoleGameLog, .consoleMods, .consoleCheats, .consoleAmiibo, .consoleAlbum, .consoleSystem,
-             .consoleStorage, .consoleMeasures,
+             .consoleSwitchSave, .consoleGameLog, .consoleMods, .consoleCheats, .consoleCheatsCarry, .consoleAmiibo, .consoleAlbum,
+             .consoleSystem, .consoleStorage, .consoleMeasures,
              .consoleReport, .consoleGuide, .consoleFirstGame, .consoleSavesOffer,
              .consoleFiles].contains(self)
         }
@@ -173,7 +176,7 @@ enum Gallery {
             case .consoleSwitchSave: return .switchSaves
             case .consoleGameLog: return .log
             case .consoleMods: return .mods
-            case .consoleCheats: return .cheats
+            case .consoleCheats, .consoleCheatsCarry: return .cheats
             case .consoleAmiibo: return .amiibo
             case .consoleAlbum: return .album
             default: return nil
@@ -343,14 +346,15 @@ enum Gallery {
             controller = settings(model, open: page == .settings ? .general : .builds)
         case .console, .consoleLibrary, .consoleSettings, .consoleSettingsLanguages, .consoleSettingsUnlisted, .consoleInfo,
              .consoleSheet, .consoleSheetNewer, .consoleSaves, .consoleSwitchSave,
-             .consoleGameLog, .consoleMods, .consoleCheats, .consoleAmiibo, .consoleAlbum, .consoleSystem, .consoleStorage,
-             .consoleMeasures, .consoleReport,
+             .consoleGameLog, .consoleMods, .consoleCheats, .consoleCheatsCarry, .consoleAmiibo, .consoleAlbum, .consoleSystem,
+             .consoleStorage, .consoleMeasures, .consoleReport,
              .consoleGuide, .consoleFirstGame, .consoleSavesOffer, .consoleFiles:
             ConsoleGallery.prepare(language: L10n.code, newer: page == .consoleSheetNewer,
                                    firstGame: page == .consoleGuide || page == .consoleFirstGame,
                                    savesOffer: page == .consoleSavesOffer,
                                    languages: page == .consoleSettingsLanguages ? .fromFiles
-                                       : page == .consoleSettingsUnlisted ? .unlisted : nil)
+                                       : page == .consoleSettingsUnlisted ? .unlisted : nil,
+                                   olderCheats: page == .consoleCheatsCarry)
             model.show(.console)
             let sheet = page.isWholeSheet || page.savesPage != nil
             let settings = [.consoleSettings, .consoleSettingsLanguages, .consoleSettingsUnlisted].contains(page)

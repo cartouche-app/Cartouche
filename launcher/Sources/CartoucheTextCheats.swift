@@ -44,6 +44,14 @@ extension CartoucheText {
     }
     static func cheatsOtherVersion(_ version: String) -> String { f("cheats.others.version", "Version %@", version) }
     static var cheatsCarried: String { s("cheats.carried", "Ticked as you had them for another version of the game.") }
+    /// A file of another version, which nxnative's script makes for this
+    /// one on a Mac alone (decision 215).
+    static var cheatsCarryOnMac: String {
+        s("cheats.carry.onMac", "nxnative’s script that makes a file for this version from another version’s runs on a Mac, not on this iPhone: on your Mac, with this version of the game installed, the game’s Cheats page makes it, and it comes here through your saves folder.")
+    }
+    static var cheatsCarryOnMacNoFolder: String {
+        s("cheats.carry.onMac.noFolder", "nxnative’s script that makes a file for this version from another version’s runs on a Mac, not on this iPhone: on your Mac, with this version of the game installed, the game’s Cheats page makes it. With a saves folder, chosen in System › Storage on both, it would come here.")
+    }
 
     // MARK: What a compiled file says
 

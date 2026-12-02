@@ -236,6 +236,7 @@ enum ConsoleLink {
         startMeasures(model)
         startUpdates(model.updater)
         startIPhoneGames(model.iPhoneGames)
+        startCheats(model)
         speak()
     }
 
@@ -258,6 +259,27 @@ enum ConsoleLink {
     }
 
     private static var gamesWatch: AnyCancellable?
+
+    // MARK: A game's cheats
+
+    /// A game's cheats of another build, made for the one installed by the
+    /// engine the app has then, as its Cheats page asks (decision 215).
+    private static func startCheats(_ model: AppModel) {
+        // The gallery's console makes none.
+        guard !model.sample else { return }
+        let currentEngine: @Sendable () async -> Engine? = { [weak model] in await model?.engine }
+        CartoucheMacConsole.shared.onCarryCheats = { titleID, folder, build, old in
+            guard let engine = await currentEngine() else {
+                throw CartoucheMacCheatsError(message: tr("consoleWindow.cheatsNotReady",
+                                                          "The Builder has not set up nxnative on this Mac yet, which makes cheats for another version: set it up in the Builder, then try again."))
+            }
+            do {
+                _ = try await engine.carryCheats(titleID, folder: folder, build: build, from: old)
+            } catch let failure as EngineFailure {
+                throw CartoucheMacCheatsError(message: failure.message)
+            }
+        }
+    }
 
     /// GAMES' folder as the Storage page shows it: the file going, why none
     /// goes, or how many went.

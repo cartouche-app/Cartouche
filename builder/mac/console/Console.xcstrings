@@ -494,6 +494,209 @@
         }
       }
     },
+    "mac.cheats.carry.build" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus der Datei von Build %@ machen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make them from the file of build %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hacerlos a partir del archivo de la build %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les faire à partir du fichier de la build %@"
+          }
+        }
+      }
+    },
+    "mac.cheats.carry.failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Cheats wurden nicht für diese Version gemacht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The cheats were not made for this version"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los trucos no se hicieron para esta versión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les triches n’ont pas été faites pour cette version"
+          }
+        }
+      }
+    },
+    "mac.cheats.carry.note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit dem Skript von nxnative und dem Code des Spiels beider Versionen, den der Builder unter den Dateien des Spiels findet, macht dieser Mac sie für diese Version: Deine Haken und Werte gehen mit, und ein Cheat, dessen Stelle in seinem Code nicht gefunden wird, bleibt draußen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With nxnative’s script and the game’s code of both versions, which the Builder finds among the game’s files, this Mac makes them for this version: your ticks and values go with them, and a cheat whose place is not found in its code is left out."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con el script de nxnative y el código del juego de las dos versiones, que el Builder encuentra entre los archivos del juego, este Mac los hace para esta versión: tus marcas y valores van con ellos, y un truco cuyo sitio no se encuentra en su código se queda fuera."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec le script de nxnative et le code du jeu des deux versions, que le Builder trouve parmi les fichiers du jeu, ce Mac les fait pour cette version : vos coches et vos valeurs suivent, et une triche dont la place n’est pas trouvée dans son code est laissée de côté."
+          }
+        }
+      }
+    },
+    "mac.cheats.carry.version" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus der Datei von Version %@ machen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make them from the file of version %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hacerlos a partir del archivo de la versión %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les faire à partir du fichier de la version %@"
+          }
+        }
+      }
+    },
+    "mac.cheats.carrying" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie werden für diese Version gemacht … Das kann ein paar Minuten dauern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Making them for this version… It can take a few minutes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creándolos para esta versión… Puede tardar unos minutos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fabrication pour cette version… Cela peut prendre quelques minutes."
+          }
+        }
+      }
+    },
+    "mac.cheats.made" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für die installierte Version gemacht, mit deinen Haken und Werten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Made for the version installed, with your ticks and values."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hechos para la versión instalada, con tus marcas y valores."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites pour la version installée, avec vos coches et vos valeurs."
+          }
+        }
+      }
+    },
+    "mac.cheats.noBuilder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Mac kann im Moment keine Cheats für diese Version machen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Mac cannot make cheats for this version for now."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este Mac no puede hacer trucos para esta versión por ahora."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce Mac ne peut pas faire de triches pour cette version pour l’instant."
+          }
+        }
+      }
+    },
     "mac.current" : {
       "extractionState" : "manual",
       "localizations" : {
