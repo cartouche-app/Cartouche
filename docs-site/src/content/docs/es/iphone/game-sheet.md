@@ -83,7 +83,7 @@ Un amiibo es una figura que un juego lee para desbloquear algo: un traje, un obj
 - Lo que la figura guarda de sí misma no pasa: su apodo, su Mii y su progreso. El juego la ve nueva, y guarda en este iPhone lo que registra para ella.
 - Un archivo que no es el de un amiibo, o que no tiene su tamaño, se queda fuera, y Cartouche dice por qué.
 - Un juego compilado antes del 30 de noviembre de 2026 no lee amiibo: vuelve a compilarlo.
-- Tus amiibo se quedan en este iPhone. **Quitar** elimina uno, para todos tus juegos.
+- Con una carpeta de partidas guardadas, elegida en **Sistema › Almacenamiento**, tus amiibo te siguen a tus otros iPhone, iPad y Mac, y también el amiibo con el que empieza cada juego: llegan cuando instalas un juego y antes de jugar. Un amiibo quitado aquí desaparece también de tus otros dispositivos, y dos amiibo con el mismo nombre añadidos en dos dispositivos se conservan los dos, uno con un número después de su nombre. Sin carpeta de partidas guardadas, se quedan en este iPhone. **Quitar** elimina uno, para todos tus juegos.
 
 Cartouche no da ningún archivo de amiibo: traes los tuyos.
 

@@ -51,10 +51,12 @@
 //    goes into the one beside the copies, which every device adds its lines
 //    to, and its lines this Mac lacks come before the game starts
 //    (CartoucheSaveSync.keepPipelines).
-//  - The game's mods and cheats, mods/ and cheats/ of its folder, go and
-//    come with its saves, from and to mods/ and cheats/ of its folder of
-//    copies (CartoucheKits), as on the iPhone: never with a copy of the
-//    saves made while the game plays, which holds neither.
+//  - The game's mods, cheats and amiibo, mods/, cheats/ and amiibo/ of its
+//    folder, go and come with its saves, from and to the same folders of
+//    its folder of copies (CartoucheKits), as on the iPhone: never with a
+//    copy of the saves made while the game plays, which holds none of them.
+//    The player's amiibo, every game's (CartoucheAmiibo.store), go and come
+//    with them, from and to the saves folder's Amiibo/, beside the games'.
 //
 //  Platform-independent: Foundation and CartoucheCore only.
 //
@@ -97,8 +99,11 @@ public struct MacSaveOutcome: Equatable {
     /// What moved of the list of pipelines the game prepared, beside the
     /// copies (CartoucheSaveSync.keepPipelines).
     public var pipelines: CartouchePipelinesMoved
-    /// What moved of the game's mods and cheats (CartoucheKits).
+    /// What moved of the game's mods, cheats and amiibo (CartoucheKits).
     public var kits: CartoucheKitsMoved
+    /// What moved of the player's amiibo, beside the games
+    /// (CartoucheKit.figures).
+    public var figures = CartoucheKitsMoved()
 
     public init(step: CartoucheSaveStep, base: CartoucheSaveBase? = nil, sent: String? = nil, kept: String? = nil, fetched: String? = nil,
                 newer: String? = nil, pipelines: CartouchePipelinesMoved = CartouchePipelinesMoved(),
@@ -195,21 +200,28 @@ public final class MacSavesFolder: MacSavesPlace {
     public let place: String
     /// A folder of the Mac's for the copies that come, unpacked there first.
     private let scratch: URL
-    /// Whether the games' mods and cheats go and come with their saves
-    /// (CartoucheKits): not from a copy of the saves made while a game
-    /// plays (reading).
+    /// Whether the games' mods, cheats and amiibo go and come with their
+    /// saves (CartoucheKits): not from a copy of the saves made while a
+    /// game plays (reading).
     let keepsKits: Bool
+    /// The folder of the player's amiibo on this Mac (CartoucheAmiibo.store),
+    /// which go and come with each game's kits; nil leaves them out.
+    let amiibo: URL?
 
-    public convenience init(root: URL, games: URL = MacSavesFolder.nxnativeFolder, scratch: URL) {
-        self.init(root: root, games: games, scratch: scratch, keepsKits: true)
+    /// AMIIBO: the folder of the player's amiibo on this Mac, which follow
+    /// them through this saves folder with the games' kits; nil leaves
+    /// them out.
+    public convenience init(root: URL, games: URL = MacSavesFolder.nxnativeFolder, scratch: URL, amiibo: URL? = nil) {
+        self.init(root: root, games: games, scratch: scratch, keepsKits: true, amiibo: amiibo)
     }
 
-    init(root: URL, games: URL, scratch: URL, keepsKits: Bool) {
+    init(root: URL, games: URL, scratch: URL, keepsKits: Bool, amiibo: URL? = nil) {
         self.root = root.standardizedFileURL
         self.games = games
         place = "mac|" + self.root.path
         self.scratch = scratch
         self.keepsKits = keepsKits
+        self.amiibo = keepsKits ? amiibo : nil
     }
 
     /// Whether the saves folder is there: a share not mounted is not, nor
@@ -423,8 +435,30 @@ public final class MacSavesFolder: MacSavesPlace {
             outcome.kits = await CartoucheKits.keep(in: documents, place: place, fetching: fetching, quiet: quiet) { kit in
                 CartoucheKitFolder(folder.appendingPathComponent(kit.folderName, isDirectory: true))
             }
+            if let amiibo {
+                outcome.figures = await keepFigures(amiibo)
+            }
         }
         return outcome
+    }
+
+    /// Keeps the player's amiibo, in STORE on this Mac, in step with the
+    /// folder of them beside the games', Amiibo/ of the saves folder, as
+    /// the iPhone does (its CartoucheSavesFolder.keepFigures): what was
+    /// added or removed on one side goes to the other, at any time, as no
+    /// game reads them there, but a copy of its own.
+    private func keepFigures(_ store: URL) async -> CartoucheKitsMoved {
+        let kit = CartoucheKit.figures
+        do {
+            return try await CartoucheKits.keep(kit, folder: store,
+                                                there: CartoucheKitFolder(root.appendingPathComponent(kit.folderName, isDirectory: true)),
+                                                place: place, fetching: true, quiet: { true })
+        } catch {
+            var moved = CartoucheKitsMoved()
+            let failed = error as NSError
+            moved.failure = failed.domain + " " + String(failed.code)
+            return moved
+        }
     }
 
     /// Puts the copy NAME back as GAME's saves on this Mac, as the player

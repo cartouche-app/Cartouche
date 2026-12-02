@@ -83,7 +83,7 @@ Un amiibo est une figurine qu'un jeu lit pour débloquer quelque chose : une ten
 - Ce que la figurine garde d'elle-même ne passe pas : son surnom, son Mii et ses progrès. Le jeu la voit neuve, et garde ce qu'il enregistre pour elle sur cet iPhone.
 - Un fichier qui n'est pas celui d'un amiibo, ou pas de sa taille, reste dehors, et Cartouche dit pourquoi.
 - Un jeu construit avant le 30 novembre 2026 ne lit pas les amiibo : construisez-le à nouveau.
-- Vos amiibo restent sur cet iPhone. **Retirer** en supprime un, pour tous vos jeux.
+- Avec un dossier de sauvegardes, choisi dans **Système › Stockage**, vos amiibo vous suivent sur vos autres iPhone, iPad et Mac, et celui avec lequel chaque jeu démarre aussi : ils arrivent quand vous installez un jeu et avant de jouer. Un amiibo retiré ici disparaît aussi de vos autres appareils, et deux amiibo du même nom ajoutés sur deux appareils restent tous les deux, l'un avec un numéro après son nom. Sans dossier de sauvegardes, ils restent sur cet iPhone. **Retirer** en supprime un, pour tous vos jeux.
 
 Cartouche ne fournit aucun fichier d'amiibo : vous apportez les vôtres.
 

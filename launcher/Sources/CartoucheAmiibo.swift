@@ -30,6 +30,15 @@
 //  Each start of a player who keeps an amiibo names that file in the game's
 //  env.txt, empty but for the game's amiibo folder as the game sees it.
 //
+//  The player's amiibo and each game's choice follow them to their other
+//  iPhones, iPads and Macs through their saves folder (CartoucheKits): the
+//  choice with the game's saves, its amiibo/amiibo.json in the game's
+//  folder of copies; the amiibo in a folder of the player's beside the
+//  games', "<saves folder>/Amiibo". The choice names the amiibo by its file
+//  and by its bytes: a device that keeps it under another name, as two
+//  amiibo of one name added on two devices are both kept, one renamed,
+//  finds it all the same (chosenFigure).
+//
 //  Platform-independent: tested on its own by launcher/Package.swift; the
 //  console on the Mac shows the same page (CartoucheAmiiboView.swift), and
 //  Cartouche Builder writes the line before it starts a game there
@@ -249,6 +258,16 @@ public enum CartoucheAmiibo {
     private struct Choice: Codable {
         var schema = 1
         var file: String
+        /// The SHA-256 of the amiibo's bytes, as its kit names it
+        /// (CartoucheKits.hash): the same amiibo under another name, on
+        /// another device. Nil in a choice made before it was written.
+        var hash: String?
+    }
+
+    private static func choice(in documents: URL) -> Choice? {
+        guard let data = try? Data(contentsOf: folder(in: documents).appendingPathComponent(choiceName)),
+              let choice = try? JSONDecoder().decode(Choice.self, from: data), !choice.file.isEmpty else { return nil }
+        return choice
     }
 
     public static func folder(in documents: URL) -> URL {
@@ -258,20 +277,30 @@ public enum CartoucheAmiibo {
     /// The file of the amiibo the game in DOCUMENTS starts with, as its
     /// sheet chose it; nil for none.
     public static func chosen(in documents: URL) -> String? {
-        guard let data = try? Data(contentsOf: folder(in: documents).appendingPathComponent(choiceName)),
-              let choice = try? JSONDecoder().decode(Choice.self, from: data), !choice.file.isEmpty else { return nil }
-        return choice.file
+        choice(in: documents)?.file
     }
 
     /// The amiibo of STORE the game in DOCUMENTS starts with: its choice,
-    /// while the store keeps it.
+    /// while the store keeps it, by its file when it holds the bytes chosen,
+    /// else by those bytes under another name, as another device may keep
+    /// it; by its file alone for a choice that does not name its bytes, or
+    /// whose bytes the store no longer has, as when the player put another
+    /// file of its name in its place.
     public static func chosenFigure(store: URL, documents: URL) -> CartoucheAmiiboFigure? {
-        guard let file = chosen(in: documents) else { return nil }
-        return load(store: store).first { $0.file == file }
+        guard let choice = choice(in: documents) else { return nil }
+        let figures = load(store: store)
+        let named = figures.first { $0.file == choice.file }
+        guard let hash = choice.hash else { return named }
+        func holds(_ figure: CartoucheAmiiboFigure) -> Bool {
+            (try? Data(contentsOf: store.appendingPathComponent(figure.file))).map(CartoucheKits.hash) == hash
+        }
+        if let named, holds(named) { return named }
+        return figures.first(where: holds) ?? named
     }
 
-    /// Makes FILE the game's choice, in DOCUMENTS; nil for none.
-    public static func choose(_ file: String?, in documents: URL) throws {
+    /// Makes FILE, one of the amiibo of STORE, the game's choice, in
+    /// DOCUMENTS, with its bytes' SHA-256; nil for none.
+    public static func choose(_ file: String?, in documents: URL, store: URL = CartoucheAmiibo.store) throws {
         let url = folder(in: documents).appendingPathComponent(choiceName)
         guard let file else {
             if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
@@ -280,7 +309,8 @@ public enum CartoucheAmiibo {
         try FileManager.default.createDirectory(at: folder(in: documents), withIntermediateDirectories: true)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try encoder.encode(Choice(file: file)).write(to: url, options: .atomic)
+        let hash = (try? Data(contentsOf: store.appendingPathComponent(file))).map(CartoucheKits.hash)
+        try encoder.encode(Choice(file: file, hash: hash)).write(to: url, options: .atomic)
     }
 
     // MARK: Before a start

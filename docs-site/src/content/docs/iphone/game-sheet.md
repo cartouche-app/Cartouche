@@ -83,7 +83,7 @@ An amiibo is a figure a game reads to unlock something: a costume, an item, a ch
 - What the figure keeps of its own does not come: its nickname, its Mii and its progress. The game sees it new, and keeps what it saves for it on this iPhone.
 - A file that is not an amiibo's, or not of its size, stays out, and Cartouche says why.
 - A game built before 30 November 2026 does not read amiibo: build it again.
-- Your amiibo stay on this iPhone. **Remove** deletes one, for all your games.
+- With a saves folder, chosen in **System › Storage**, your amiibo follow you to your other iPhones, iPads and Macs, and so does the one each game starts with: they come when you install a game and before you play. An amiibo removed here goes from your other devices too, and two of the same name added on two devices are both kept, one with a number after its name. Without a saves folder, they stay on this iPhone. **Remove** deletes one, for all your games.
 
 Cartouche gives no amiibo file: you bring your own.
 

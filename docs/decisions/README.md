@@ -141,6 +141,7 @@ The decisions that are files of this folder, by number, as [`index.py`](index.py
 | [210](210.md) | 2026-12-01 | A game's mods and cheats follow the player to their other devices through their saves folder, in their order and ticked as they were |
 | [211](211.md) | 2026-12-01 | The UI tests' watch names the main thread's wait for Metal to build iOS's own pipelines, and does not count it |
 | [212](212.md) | 2026-12-02 | On the Mac, a mod that changes a game's code comes, its code prepared by nxnative for the game's build |
+| [213](213.md) | 2026-12-02 | The player's amiibo, and the one each game starts with, follow the player to their other devices through their saves folder |
 | [214](214.md) | 2026-12-02 | A game's Cheats page shows what nxnative's cheat_anchor.py says of a cheat: its note, an on and off pair as one switch, a value the player types, a cheat that runs once |
 | [215](215.md) | 2026-12-02 | Cartouche for Mac makes a game's cheats of another version for the version installed, with nxnative's cheat_anchor.py and the game's code of both |
 <!-- end of the list -->

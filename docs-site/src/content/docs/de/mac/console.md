@@ -41,7 +41,7 @@ Eine Cheat-Datei ist für eine Version des Spiels gemacht: Aus einer anderen Ver
 
 ## Amiibo
 
-Die Infoseite eines Spiels hat **Amiibo** auch auf dem Mac, wie auf dem iPhone ([Die Infoseite eines Spiels](/de/iphone/game-sheet/#amiibo)): Füge die `.bin`-Dateien deiner eigenen Figuren von diesem Mac hinzu und wähle das, das das Spiel beim Start auf seinem Lesegerät findet, oder lege, während es läuft, eines von der Konsole aus auf sein Lesegerät, wie es das Amiibo-Menü des Spielfensters tut. Die Amiibo des Mac bleiben auf diesem Mac.
+Die Infoseite eines Spiels hat **Amiibo** auch auf dem Mac, wie auf dem iPhone ([Die Infoseite eines Spiels](/de/iphone/game-sheet/#amiibo)): Füge die `.bin`-Dateien deiner eigenen Figuren von diesem Mac hinzu und wähle das, das das Spiel beim Start auf seinem Lesegerät findet, oder lege, während es läuft, eines von der Konsole aus auf sein Lesegerät, wie es das Amiibo-Menü des Spielfensters tut. Mit einem Spielstand-Ordner folgen dir deine Amiibo und das Amiibo, mit dem jedes Spiel startet, zwischen diesem Mac und deinen iPhones und iPads; ohne Ordner bleiben sie auf diesem Mac.
 
 ## Album
 

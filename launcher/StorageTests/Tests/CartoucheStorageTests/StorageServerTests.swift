@@ -660,6 +660,78 @@ class StorageServerTests: XCTestCase {
                        "neither is a copy of the saves")
     }
 
+    /// The player's amiibo follow them from one iPhone to another, in a
+    /// folder of their own beside the games', once a round, with the first
+    /// game's kits; the amiibo a game's sheet chose follows the game, but
+    /// for the copy its start made and the file of its reader; one removed
+    /// on one iPhone goes from the other (CartoucheKit.figures and amiibo,
+    /// decision 213).
+    func testKeepsThePlayersAmiiboAndAGamesChoiceInStepAcrossIPhones() async throws {
+        let remote = try await signIn()
+        let folder = try await scratchFolder(remote)
+        let scratchHere = try localFolder()
+        func round(_ amiibo: URL) -> CartoucheSavesFolder {
+            CartoucheSavesFolder(remote: remote, path: folder, place: "test|" + folder, scratch: scratchHere, amiibo: amiibo)
+        }
+        let gameFolder = CartoucheStoragePath.join(folder, "Essai de stockage [0100CA27C0DE0000]")
+        let morning = Date(timeIntervalSince1970: 1_794_292_800)
+        func write(_ text: String, _ path: String, in documents: URL) throws {
+            let url = documents.appendingPathComponent(path)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(text.utf8).write(to: url)
+        }
+        func listed(_ path: String) async throws -> [String] {
+            try await remote.list(path).map(\.name).filter { !$0.hasSuffix(".partial") }.sorted()
+        }
+        // A file of an amiibo's size: what the kit carries is the file.
+        let knight = Data(repeating: 0x4B, count: 540)
+
+        let firstAmiibo = try localFolder()
+        try knight.write(to: firstAmiibo.appendingPathComponent("Blue knight.bin"))
+        let first = CartoucheSaveTarget(key: "first", name: "Essai de stockage", titleId: "0100CA27C0DE0000",
+                                        documents: try play("partie 1", written: morning))
+        let choice = #"{"file":"Blue knight.bin","schema":1}"#
+        try write(choice, "amiibo/amiibo.json", in: first.documents)
+        try write("# folder /var/mobile/Documents/amiibo\n", "amiibo/reader.txt", in: first.documents)
+        let firstRound = round(firstAmiibo)
+        let sent = try await firstRound.sync(first, base: nil, fetching: false, kits: true)
+        XCTAssertEqual(sent.kits.sent, 1, "the game's choice")
+        XCTAssertEqual(sent.figures.sent, 1)
+        XCTAssertNil(sent.figures.failure)
+        let amiiboThere = try await listed(CartoucheStoragePath.join(folder, "Amiibo"))
+        XCTAssertEqual(amiiboThere, ["Blue knight.bin", "kit.json"])
+        let choiceThere = try await listed(CartoucheStoragePath.join(gameFolder, "amiibo"))
+        XCTAssertEqual(choiceThere, ["amiibo.json", "kit.json"])
+        // Once a round: the next game of the same round leaves them.
+        try Data(repeating: 0x57, count: 540).write(to: firstAmiibo.appendingPathComponent("Wolf.bin"))
+        let other = CartoucheSaveTarget(key: "other", name: "Autre essai", titleId: "0100CA27C0DE1000",
+                                        documents: try play("partie 2", written: morning))
+        let next = try await firstRound.sync(other, base: nil, fetching: false, kits: true)
+        XCTAssertFalse(next.figures.moved)
+        try FileManager.default.removeItem(at: firstAmiibo.appendingPathComponent("Wolf.bin"))
+
+        // Another iPhone: the amiibo and the choice come, not the reader.
+        let secondAmiibo = try localFolder()
+        let second = CartoucheSaveTarget(key: "second", name: "Essai de stockage", titleId: "0100CA27C0DE0000",
+                                         documents: try localFolder())
+        let fetched = try await round(secondAmiibo).sync(second, base: nil, fetching: true, kits: true)
+        XCTAssertEqual(fetched.figures.fetched, 1)
+        XCTAssertEqual(fetched.kits.fetched, 1)
+        XCTAssertEqual(try Data(contentsOf: secondAmiibo.appendingPathComponent("Blue knight.bin")), knight)
+        XCTAssertEqual(try String(contentsOf: second.documents.appendingPathComponent("amiibo/amiibo.json"), encoding: .utf8), choice)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: second.documents.appendingPathComponent("amiibo/reader.txt").path))
+
+        // Removed there, it goes from the first at its next round.
+        try FileManager.default.removeItem(at: secondAmiibo.appendingPathComponent("Blue knight.bin"))
+        let after = try await round(secondAmiibo).sync(second, base: fetched.base, fetching: false, kits: true)
+        XCTAssertEqual(after.figures.dropped, 1)
+        let starts = try await round(firstAmiibo).sync(first, base: sent.base, fetching: true, kits: true)
+        XCTAssertEqual(starts.figures.removed, 1)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: firstAmiibo.appendingPathComponent("Blue knight.bin").path))
+        let left = try await listed(CartoucheStoragePath.join(folder, "Amiibo"))
+        XCTAssertEqual(left, ["kit.json"])
+    }
+
     /// While a game plays behind the console, its saves go a few seconds
     /// after it saves, from a copy of them made at one moment; each copy
     /// that goes in the same game takes the place of the one that went

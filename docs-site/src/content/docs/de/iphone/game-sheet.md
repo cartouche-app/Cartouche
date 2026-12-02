@@ -83,7 +83,7 @@ Ein Amiibo ist eine Figur, die ein Spiel liest, um etwas freizuschalten: ein Kos
 - Was die Figur selbst speichert, kommt nicht mit: ihr Spitzname, ihr Mii und ihr Fortschritt. Das Spiel sieht sie neu und behält, was es für sie speichert, auf diesem iPhone.
 - Eine Datei, die nicht die eines Amiibo ist oder nicht seine Größe hat, bleibt draußen, und Cartouche sagt, warum.
 - Ein Spiel, das vor dem 30. November 2026 erstellt wurde, liest keine Amiibo: Erstelle es neu.
-- Deine Amiibo bleiben auf diesem iPhone. **Entfernen** löscht eines, für alle deine Spiele.
+- Mit einem Spielstand-Ordner, gewählt unter **System › Speicher**, folgen dir deine Amiibo auf deine anderen iPhones, iPads und Macs, ebenso das Amiibo, mit dem jedes Spiel startet: Sie kommen, wenn du ein Spiel installierst und bevor du spielst. Ein hier entferntes Amiibo verschwindet auch von deinen anderen Geräten, und zwei Amiibo mit demselben Namen, auf zwei Geräten hinzugefügt, bleiben beide, eines mit einer Nummer nach seinem Namen. Ohne Spielstand-Ordner bleiben sie auf diesem iPhone. **Entfernen** löscht eines, für alle deine Spiele.
 
 Cartouche gibt keine Amiibo-Datei heraus: Du bringst deine eigenen mit.
 

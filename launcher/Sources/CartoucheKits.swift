@@ -42,8 +42,16 @@
 //  counts for nothing in what the mod holds: each Mac prepares it for its
 //  own build of the game (CartoucheModCode).
 //
-//  An amiibo chosen for a game can follow it the same way, as a kit of its
-//  own (CartoucheAmiibo).
+//  A game's amiibo, the one its sheet chose (CartoucheAmiibo), follows it
+//  the same way, as a kit of its own: amiibo/amiibo.json, "<game> [<title
+//  ID>]/amiibo" there. The player's amiibo themselves are no game's: they
+//  follow them as a kit of the player's, from the folder Cartouche keeps
+//  them in for every game (CartoucheAmiibo.store) to "<saves folder>/Amiibo",
+//  apart from the games' folders, once a round with the first game whose
+//  kits go (CartoucheSavesFolder, MacSavesFolder). A figure is never
+//  changed, only added or removed: two of the same name, each changed on
+//  its side, are two figures, and both stay, the one here under another
+//  name (keepsBoth), which the games' choices find by its bytes.
 //
 //  Platform-independent: tested on its own by launcher/Package.swift; the
 //  iPhone takes it through its connections (CartoucheStorageSaves), the
@@ -54,20 +62,34 @@
 import CryptoKit
 import Foundation
 
-/// A kind of a game's things that follow it to the player's other devices.
+/// A kind of things that follow the player to their other devices: a
+/// game's, beside its saves, or the player's own, beside the games.
 public enum CartoucheKit: String, CaseIterable, Codable, Sendable {
     case mods
     case cheats
+    /// The amiibo the game's sheet chose (CartoucheAmiibo).
+    case amiibo
+    /// The player's amiibo, every game's: in the folder Cartouche keeps them
+    /// in here (CartoucheAmiibo.store), in a folder of the player's beside
+    /// the games' there, "<saves folder>/Amiibo". No game's kit.
+    case figures
+
+    /// A game's kits: in its Documents here, in its folder of copies there.
+    public static let ofGame: [CartoucheKit] = [.mods, .cheats, .amiibo]
 
     /// Its folder: in the game's Documents here, in the game's folder of
-    /// copies there.
-    public var folderName: String { rawValue }
+    /// copies there; the player's amiibo's, in the saves folder there.
+    public var folderName: String {
+        self == .figures ? "Amiibo" : rawValue
+    }
 
     /// Whether its entries may be folders, each going as one ZIP: a mod.
     var takesFolders: Bool { self == .mods }
 
-    /// The largest file of its own it takes.
-    var largestFile: Int { 4 << 20 }
+    /// The largest file of its own it takes: of an amiibo, the largest dump
+    /// nxnative reads (CartoucheAmiibo.sizes, 572 bytes, is the largest it
+    /// keeps).
+    var largestFile: Int { self == .figures ? 4096 : 4 << 20 }
 
     /// Whether NAME, a file in its folder here, is one of its entries.
     func takesFile(_ name: String) -> Bool {
@@ -79,8 +101,24 @@ public enum CartoucheKit: String, CaseIterable, Codable, Sendable {
             // The cheat files, their ticks, and what nxnative keeps beside
             // them on a Mac.
             return true
+        case .amiibo:
+            // The choice; not the copy of the chosen amiibo made for the
+            // game, nor the file the console places one through.
+            return name == "amiibo.json"
+        case .figures:
+            return (name as NSString).pathExtension == "bin"
         }
     }
+
+    /// Whether two of its entries of the same name, each changed on its side
+    /// since both last had the same, are two things to keep, not one changed
+    /// twice: a figure, which Cartouche never changes, only adds or removes.
+    var keepsBoth: Bool { self == .figures }
+
+    /// Whether its folder is left out of the iPhone's iCloud backups as it
+    /// comes, as the games are (CartoucheBackup): a game's mods, gigabytes,
+    /// and its cheats beside them; not a few hundred bytes of amiibo.
+    var leftOutOfBackups: Bool { self == .mods || self == .cheats }
 }
 
 /// An entry of a kit: a file, or a folder of files.
@@ -315,7 +353,12 @@ public enum CartoucheKits {
     /// in the saves folder of PLACE: after a game, its saves unchanged, it
     /// still goes.
     public static func changedHere(_ kit: CartoucheKit, in documents: URL, place: String) -> Bool {
-        let folder = folder(of: kit, in: documents)
+        changedHere(kit, folder: folder(of: kit, in: documents), place: place)
+    }
+
+    /// Whether KIT changed here, in its FOLDER, since it was last the same
+    /// as in the saves folder of PLACE: the player's amiibo, in theirs.
+    public static func changedHere(_ kit: CartoucheKit, folder: URL, place: String) -> Bool {
         let here = entries(of: kit, in: folder)
         let base = bases(in: folder).places[place] ?? [:]
         return here.mapValues(\.hash) != base
@@ -324,7 +367,7 @@ public enum CartoucheKits {
     /// Whether any of the game's kits changed here since it was last the
     /// same as in the saves folder of PLACE.
     public static func anyChangedHere(in documents: URL, place: String) -> Bool {
-        CartoucheKit.allCases.contains { changedHere($0, in: documents, place: place) }
+        CartoucheKit.ofGame.contains { changedHere($0, in: documents, place: place) }
     }
 
     private static func bases(in folder: URL) -> Bases {
@@ -339,7 +382,7 @@ public enum CartoucheKits {
     /// one that fails leaves the others to go, and says why. FETCHING lets
     /// what changed there come, while the game is QUIET; PROGRESS hears the
     /// bytes that came and those to come.
-    public static func keep(_ kits: [CartoucheKit] = CartoucheKit.allCases, in documents: URL, place: String, fetching: Bool,
+    public static func keep(_ kits: [CartoucheKit] = CartoucheKit.ofGame, in documents: URL, place: String, fetching: Bool,
                             quiet: () -> Bool, progress: ((UInt64, UInt64) -> Void)? = nil,
                             store: (CartoucheKit) -> CartoucheKitStore) async -> CartoucheKitsMoved {
         var moved = CartoucheKitsMoved()
@@ -359,9 +402,17 @@ public enum CartoucheKits {
     public static func keep(_ kit: CartoucheKit, in documents: URL, there store: CartoucheKitStore, place: String,
                             fetching: Bool, quiet: () -> Bool, progress: ((UInt64, UInt64) -> Void)? = nil) async throws
         -> CartoucheKitsMoved {
+        try await keep(kit, folder: folder(of: kit, in: documents), there: store, place: place, fetching: fetching, quiet: quiet,
+                       progress: progress)
+    }
+
+    /// Keeps KIT, in its FOLDER here, in step with its folder THERE, for the
+    /// saves folder of PLACE: a game's, or the player's amiibo.
+    public static func keep(_ kit: CartoucheKit, folder: URL, there store: CartoucheKitStore, place: String,
+                            fetching: Bool, quiet: () -> Bool, progress: ((UInt64, UInt64) -> Void)? = nil) async throws
+        -> CartoucheKitsMoved {
         let fileManager = FileManager.default
-        let folder = folder(of: kit, in: documents)
-        let here = entries(of: kit, in: folder)
+        var here = entries(of: kit, in: folder)
         let listed = try await store.files()
         // Without a list there, nothing there is known to be deleted.
         var manifest: Manifest?
@@ -378,6 +429,9 @@ public enum CartoucheKits {
         for (name, entry) in there where entry.file.map({ listed?[$0] == nil }) ?? true {
             there[name] = nil
             base[name] = nil
+        }
+        if kit.keepsBoth {
+            here = try keepBoth(here: here, there: there, base: base, in: folder)
         }
         let steps = plan(here: here, there: there, base: base, fetching: fetching)
         var moved = CartoucheKitsMoved()
@@ -449,7 +503,7 @@ public enum CartoucheKits {
                 #if os(iOS)
                 // Gigabytes, which the player has elsewhere: out of iCloud,
                 // as the games are (CartoucheBackup).
-                CartoucheBackup.leaveOut([folder])
+                if kit.leftOutOfBackups { CartoucheBackup.leaveOut([folder]) }
                 #endif
                 let target = folder.appendingPathComponent(name, isDirectory: entry.isFolder)
                 if entry.isFolder {
@@ -489,6 +543,44 @@ public enum CartoucheKits {
         let data = try JSONEncoder.cartoucheKits.encode(bases)
         try data.write(to: folder.appendingPathComponent(basesName), options: .atomic)
         return moved
+    }
+
+    /// For a kit whose entries are never changed, only added or removed
+    /// (keepsBoth), HERE, its entries in FOLDER, once those that THERE has
+    /// under the same name, but other bytes, each changed on its side since
+    /// BASE, or never synced, have taken another name here: both stay, the
+    /// one there coming under its own name, and the one here going under
+    /// its new one. Two amiibo of one name, added on two devices, are two
+    /// figures; a game that chose the one here finds it by its bytes
+    /// (CartoucheAmiibo.chosenFigure).
+    static func keepBoth(here: [String: CartoucheKitEntry], there: [String: CartoucheKitEntry], base: [String: String],
+                         in folder: URL) throws -> [String: CartoucheKitEntry] {
+        var kept = here
+        var taken = Set(here.keys.map { $0.lowercased() }).union(there.keys.map { $0.lowercased() })
+        for name in here.keys.sorted() {
+            guard let mine = here[name], let theirs = there[name], mine.hash != theirs.hash,
+                  base[name] != mine.hash, base[name] != theirs.hash else { continue }
+            let other = otherName(for: name, taken: taken)
+            try FileManager.default.moveItem(at: folder.appendingPathComponent(name), to: folder.appendingPathComponent(other))
+            taken.insert(other.lowercased())
+            kept[other] = mine
+            kept[name] = nil
+        }
+        return kept
+    }
+
+    /// The name NAME takes beside another of its name, as a second amiibo
+    /// of one name is added (CartoucheAmiibo.add): " 2", " 3"… before its
+    /// extension, the first not TAKEN, in any letter case.
+    static func otherName(for name: String, taken: Set<String>) -> String {
+        let ending = (name as NSString).pathExtension
+        let stem = ending.isEmpty ? name : String(name.dropLast(ending.count + 1))
+        var number = 2
+        while true {
+            let candidate = stem + " " + String(number) + (ending.isEmpty ? "" : "." + ending)
+            if !taken.contains(candidate.lowercased()) { return candidate }
+            number += 1
+        }
     }
 
     /// Whether FILE, an entry's file there, is still its own for NAME.

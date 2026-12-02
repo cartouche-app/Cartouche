@@ -137,7 +137,9 @@ public actor CartoucheMacConnectionSaves {
             remote = try await Self.mapped { try await self.signIn() }
             self.remote = remote
         }
-        let folder = CartoucheSavesFolder(remote: remote, path: path, place: place, scratch: scratch)
+        // The player's amiibo on this Mac go and come with the first game's
+        // kits of a sync, as on the iPhone (CartoucheKit.figures).
+        let folder = CartoucheSavesFolder(remote: remote, path: path, place: place, scratch: scratch, amiibo: CartoucheAmiibo.store)
         do {
             return try await Self.mapped { try await work(folder) }
         } catch let error as CartoucheMacSaveError where error != .offline {

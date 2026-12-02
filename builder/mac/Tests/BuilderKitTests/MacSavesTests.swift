@@ -704,6 +704,58 @@ final class MacSavesTests: XCTestCase {
         XCTAssertEqual(names(in: mac.appendingPathComponent("cheats")).filter { !$0.hasPrefix(".") }, [build + ".txt"])
     }
 
+    /// The player's amiibo go and come with the games' kits, from the Mac's
+    /// to the saves folder's Amiibo/, beside the games', and the game's
+    /// choice with its saves, where the iPhone takes them and puts its own
+    /// (CartoucheKit.figures and amiibo, decision 213).
+    func testThePlayersAmiiboAndTheGamesChoiceGoWithTheSaves() async throws {
+        try FileManager.default.createDirectory(at: saves, withIntermediateDirectories: true)
+        let macAmiibo = root.appendingPathComponent("Mac amiibo", isDirectory: true)
+        let iPhoneAmiibo = root.appendingPathComponent("iPhone amiibo", isDirectory: true)
+        let folder = MacSavesFolder(root: saves, games: root.appendingPathComponent("nxnative", isDirectory: true),
+                                    scratch: root.appendingPathComponent("scratch", isDirectory: true), amiibo: macAmiibo)
+        let keeper = MacSaveKeeper(store: MacSaveStore(url: root.appendingPathComponent("saves.json")))
+        func dump(_ seed: UInt8) -> Data {
+            var bytes = [UInt8](repeating: 0, count: 540)
+            bytes[1] = seed
+            bytes[0x0C] = 0xF1
+            bytes[0x0D] = 0x10
+            bytes[0x0E] = 0xFF
+            bytes[0x0F] = 0xEE
+            bytes[0x5B] = 0x02
+            return Data(bytes)
+        }
+        func add(_ seed: UInt8, _ name: String, to store: URL) throws {
+            let picked = root.appendingPathComponent("picked/" + name + ".bin")
+            try FileManager.default.createDirectory(at: picked.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try dump(seed).write(to: picked)
+            _ = try CartoucheAmiibo.add([picked], to: store)
+        }
+        try write(["slot0.bin": "mac 1"], in: mac, at: t0)
+        try add(1, "Knight", to: macAmiibo)
+        try CartoucheAmiibo.choose("Knight.bin", in: mac, store: macAmiibo)
+        _ = await keeper.sync(game, in: folder, when: .after, now: t0.addingTimeInterval(60))
+        XCTAssertEqual(names(in: saves.appendingPathComponent("Amiibo")), ["Knight.bin", "kit.json"])
+        XCTAssertEqual(names(in: gameFolder.appendingPathComponent("amiibo")), ["amiibo.json", "kit.json"])
+
+        // The iPhone takes them, and adds one of its own.
+        let iPhoneFigures = CartoucheKitFolder(saves.appendingPathComponent("Amiibo", isDirectory: true))
+        let came = try await CartoucheKits.keep(.figures, folder: iPhoneAmiibo, there: iPhoneFigures, place: "iPhone", fetching: true,
+                                                quiet: { true })
+        XCTAssertEqual(came.fetched, 1)
+        let iPhoneChoice = CartoucheKitFolder(gameFolder.appendingPathComponent("amiibo", isDirectory: true))
+        _ = try await CartoucheKits.keep(.amiibo, in: iPhone, there: iPhoneChoice, place: "iPhone", fetching: true, quiet: { true })
+        XCTAssertEqual(CartoucheAmiibo.chosenFigure(store: iPhoneAmiibo, documents: iPhone)?.name, "Knight")
+        try add(2, "Wolf", to: iPhoneAmiibo)
+        _ = try await CartoucheKits.keep(.figures, folder: iPhoneAmiibo, there: iPhoneFigures, place: "iPhone", fetching: true,
+                                         quiet: { true })
+        // It comes to the Mac with its next round.
+        _ = await keeper.sync(game, in: folder, when: .round, now: t0.addingTimeInterval(120))
+        XCTAssertEqual(CartoucheAmiibo.load(store: macAmiibo).map(\.name), ["Knight", "Wolf"])
+        // A folder read for another, without the games' kits, leaves them.
+        XCTAssertNil((folder.reading(games: root) as? MacSavesFolder)?.amiibo)
+    }
+
     /// While the saves folder is away, the saves a game makes while it
     /// plays stay where they are, said once; they go after the game, or as
     /// soon as the folder is back.

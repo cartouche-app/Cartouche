@@ -153,6 +153,10 @@ public final class MacGames: ObservableObject {
     public let games: URL
     public let logs: URL
     private let scratch: URL
+    /// The folder of the player's amiibo on this Mac, which follow them
+    /// through the saves folder (MacSavesFolder): Cartouche's, or the tests'
+    /// own; nil leaves them out.
+    private let amiibo: URL?
     private let preference: (String, String) -> String?
     private let keep: (String, String?, String) -> Void
     private let flag: (String, String) -> Bool?
@@ -177,10 +181,12 @@ public final class MacGames: ObservableObject {
     private var away = false
 
     /// STORE, the file of what the Mac knows of each game's saves; SCRATCH,
-    /// a folder of the builder's for the copies that come. PREFERENCE and
-    /// KEEP read and write the games' preferences, strings, FLAG and
-    /// KEEPFLAG their Bools.
+    /// a folder of the builder's for the copies that come; AMIIBO, the
+    /// player's amiibo, which follow them through the saves folder.
+    /// PREFERENCE and KEEP read and write the games' preferences, strings,
+    /// FLAG and KEEPFLAG their Bools.
     public init(store: URL, scratch: URL, games: URL = MacSavesFolder.nxnativeFolder, logs: URL = MacGames.nxnativeLogs,
+                amiibo: URL? = CartoucheAmiibo.store,
                 sample: Bool = false, preference: @escaping (String, String) -> String? = MacGames.preference,
                 keep: @escaping (String, String?, String) -> Void = MacGames.keep,
                 flag: @escaping (String, String) -> Bool? = MacGames.flag,
@@ -188,6 +194,7 @@ public final class MacGames: ObservableObject {
         self.store = MacSaveStore(url: store)
         keeper = MacSaveKeeper(store: self.store)
         self.scratch = scratch
+        self.amiibo = amiibo
         self.games = games
         self.logs = logs
         self.sample = sample
@@ -298,7 +305,7 @@ public final class MacGames: ObservableObject {
 
     /// The saves folder, ROOT, or none: the saves stay as they are.
     public func use(saves root: URL?) {
-        use(place: root.map { MacSavesFolder(root: $0, games: games, scratch: scratch) })
+        use(place: root.map { MacSavesFolder(root: $0, games: games, scratch: scratch, amiibo: amiibo) })
     }
 
     /// The iPhone's saves folder on one of the player's connections, as
