@@ -248,7 +248,7 @@ public enum CartoucheKits {
                 continue
             }
             // What nxnative wrote of a mod's code for this Mac.
-            if CartoucheModCode.isPrepared(parts) {
+            if isPreparedCode(parts) {
                 if parts.count == 2 { walker.skipDescendants() }
                 continue
             }
@@ -257,6 +257,15 @@ public enum CartoucheKits {
             found.append((path, item, UInt64(max(values.fileSize ?? 0, 0)), values.contentModificationDate))
         }
         return found.sorted { $0.path < $1.path }
+    }
+
+    /// Whether PARTS, a path in a mod's folder, is in what nxnative wrote
+    /// there of the mod's code for a Mac's build of the game: exefs/nxnative/,
+    /// or exefs/nxnative.tmp/ while it writes it (CartoucheModCode). Each Mac
+    /// prepares its own, which never goes to the saves folder.
+    static func isPreparedCode(_ parts: [Substring]) -> Bool {
+        parts.count >= 2 && parts[0].lowercased() == "exefs"
+            && (parts[1] == "nxnative" || parts[1] == "nxnative.tmp")
     }
 
     /// A folder's entry: its files' paths and sizes, and the newest of their

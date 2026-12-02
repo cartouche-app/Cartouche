@@ -143,14 +143,6 @@ public enum CartoucheModCode {
         return classify(names)
     }
 
-    /// Whether PARTS, a path in a mod's folder, is in what nxnative wrote
-    /// there for this Mac: exefs/nxnative/, or exefs/nxnative.tmp/ while it
-    /// writes it.
-    public static func isPrepared(_ parts: [Substring]) -> Bool {
-        parts.count >= 2 && parts[0].lowercased() == exefsName
-            && (parts[1] == Substring(preparedName) || parts[1] == Substring(preparedName + ".tmp"))
-    }
-
     // MARK: Prepared, or not
 
     private struct Stamp: Codable {
