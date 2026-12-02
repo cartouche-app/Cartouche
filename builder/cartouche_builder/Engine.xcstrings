@@ -6181,6 +6181,126 @@
         }
       }
     },
+    "modcode.failed" : {
+      "comment" : "A mod's code, prepared for the game's app on this Mac (modcode.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative konnte den Code des Mods nicht vorbereiten: {error}"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative could not prepare the mod’s code: {error}"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative no pudo preparar el código del mod: {error}"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative n’a pas pu préparer le code du mod : {error}"
+          }
+        }
+      }
+    },
+    "modcode.no_code" : {
+      "comment" : "A mod's code, prepared for the game's app on this Mac (modcode.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Mod hat keinen exefs-Ordner: Er hat keinen Code, der vorzubereiten wäre."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The mod has no exefs folder: it has no code to prepare."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El mod no tiene carpeta exefs: no tiene código que preparar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mod n’a pas de dossier exefs : il n’a pas de code à préparer."
+          }
+        }
+      }
+    },
+    "modcode.not_ready" : {
+      "comment" : "A mod's code, prepared for the game's app on this Mac (modcode.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Builder hat nxnative auf diesem Mac noch nicht eingerichtet, das den Code eines Mods vorbereitet: Richte es im Builder ein und bereite den Mod dann erneut vor."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Builder has not set up nxnative on this Mac yet, which prepares a mod’s code: set it up in the Builder, then prepare the mod again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Builder aún no ha instalado nxnative en este Mac, que prepara el código de un mod: instálalo desde el Builder y vuelve a preparar el mod."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Builder n’a pas encore installé nxnative sur ce Mac, qui prépare le code d’un mod : installez-le depuis le Builder, puis préparez à nouveau le mod."
+          }
+        }
+      }
+    },
+    "modcode.timeout" : {
+      "comment" : "A mod's code, prepared for the game's app on this Mac (modcode.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative hat den Code des Mods nicht innerhalb von {minutes} Minuten vorbereitet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative did not finish preparing the mod’s code within {minutes} minutes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative no terminó de preparar el código del mod en {minutes} minutos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative n’a pas fini de préparer le code du mod en {minutes} minutes."
+          }
+        }
+      }
+    },
     "notify.built" : {
       "comment" : "Notifications and reports",
       "extractionState" : "manual",

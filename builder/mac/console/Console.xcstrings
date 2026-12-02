@@ -929,6 +929,238 @@
         }
       }
     },
+    "mac.mods.code.again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut vorbereiten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prepare again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a preparar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préparer à nouveau"
+          }
+        }
+      }
+    },
+    "mac.mods.code.failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sein Code konnte für diesen Mac nicht vorbereitet werden: Er bleibt außerhalb des Spiels."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its code could not be prepared for this Mac: it stays out of the game."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su código no se pudo preparar para este Mac: queda fuera del juego."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son code n’a pas pu être préparé pour ce Mac : il reste hors du jeu."
+          }
+        }
+      }
+    },
+    "mac.mods.code.noBuilder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Mac kann den Code eines Mods vorerst nicht vorbereiten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Mac cannot prepare a mod’s code for now."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este Mac no puede preparar el código de un mod por ahora."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce Mac ne peut pas préparer le code d’un mod pour l’instant."
+          }
+        }
+      }
+    },
+    "mac.mods.code.notPrepared" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Code des Mods wurde nicht vorbereitet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The mod’s code was not prepared"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El código del mod no se preparó"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le code du mod n’a pas été préparé"
+          }
+        }
+      }
+    },
+    "mac.mods.code.prepare" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seinen Code jetzt vorbereiten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prepare its code now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparar su código ahora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préparer son code maintenant"
+          }
+        }
+      }
+    },
+    "mac.mods.code.prepared" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sein Code ist für den Build des Spiels auf diesem Mac vorbereitet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its code is prepared for this Mac’s build of the game."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su código está preparado para la compilación del juego de este Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son code est préparé pour la version du jeu de ce Mac."
+          }
+        }
+      }
+    },
+    "mac.mods.code.preparing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sein Code wird für diesen Mac vorbereitet …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparing its code for this Mac…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparando su código para este Mac…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préparation de son code pour ce Mac…"
+          }
+        }
+      }
+    },
+    "mac.mods.code.waits" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sein Code wird beim Start des Spiels für den Build des Spiels auf diesem Mac vorbereitet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its code is prepared for this Mac’s build of the game as the game starts."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su código se preparará para la compilación del juego de este Mac al iniciar el juego."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son code sera préparé pour la version du jeu de ce Mac au lancement du jeu."
+          }
+        }
+      }
+    },
     "mac.requirement" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2201,35 +2433,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un mod change les textures, les textes, la musique ou les niveaux du jeu : le jeu lit ses fichiers à la place des siens. Ajoutez-en un depuis ce Mac, en dossier ou en ZIP."
-          }
-        }
-      }
-    },
-    "mods.problem.code" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Er ändert auch den Code des Spiels, in seinem exefs-Ordner: Cartouche kann einen solchen Mod noch nicht für einen Mac vorbereiten. Vorerst funktionieren nur Mods, die die Dateien des Spiels ändern."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "It changes the game’s code too, in its exefs folder: Cartouche cannot prepare such a mod for a Mac yet. For now, only mods that change the game’s files work."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "También cambia el código del juego, en su carpeta exefs: Cartouche aún no puede preparar un mod así para un Mac. Por ahora, solo funcionan los mods que cambian los archivos del juego."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il change aussi le code du jeu, dans son dossier exefs : Cartouche ne sait pas encore préparer un tel mod pour un Mac. Pour l’instant, seuls les mods qui changent les fichiers du jeu marchent."
           }
         }
       }

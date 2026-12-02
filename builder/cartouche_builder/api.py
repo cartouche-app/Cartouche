@@ -42,6 +42,9 @@ follows through status.json (status.py).
                          to start one
   queue remove ID ...    takes games out of the queue, or of the batch: one
                          waiting is left out, one building stops
+  prepare-mod FOLDER [--build COMMIT]
+                         rewrites the code plugins of the mod in FOLDER for
+                         the game's app nxnative's COMMIT built (modcode.py)
 """
 
 from __future__ import annotations
@@ -55,7 +58,7 @@ import zipfile
 from dataclasses import asdict, fields
 from pathlib import Path
 
-from . import __version__, batch, checks, config as configs, disks, failure, fallback, handmade, ipa as ipas, macapps, schedule, shares, storage, build_for, titles, toolchain
+from . import __version__, batch, checks, config as configs, disks, failure, fallback, handmade, ipa as ipas, macapps, modcode, schedule, shares, storage, build_for, titles, toolchain
 from . import queue as queues
 from . import status as statuses
 from .engine import Commit, EngineError
@@ -111,6 +114,9 @@ def main(argv: list[str]) -> int:
     add_parser.add_argument("title_ids", nargs="+")
     remove_parser = queue_actions.add_parser("remove")
     remove_parser.add_argument("title_ids", nargs="+")
+    mod_parser = commands.add_parser("prepare-mod")
+    mod_parser.add_argument("folder", type=Path)
+    mod_parser.add_argument("--build")
     try:
         args = parser.parse_args(argv)
     except SystemExit as exit_:
@@ -134,6 +140,7 @@ def main(argv: list[str]) -> int:
             "mac-pack": lambda: mac_pack(ctx, args.title_id, args.into),
             "bundle-romfs": lambda: bundle_romfs(ctx, args.ipa, args.romfs),
             "queue": lambda: queue(ctx, args.action, getattr(args, "title_ids", []), getattr(args, "force", False)),
+            "prepare-mod": lambda: prepare_mod(ctx, args.folder, args.build),
         }[args.command]
         return _answer({"api": API_VERSION, **handler()})
     except BadRequest as error:
@@ -146,6 +153,10 @@ def main(argv: list[str]) -> int:
         if disks.is_full(error):
             return _no_space(error, Paths.default().engine)
         return _answer({"error": {"kind": "engine", "message": str(error), **failure.describe(error)}}, 3)
+    except modcode.NotReady as error:
+        return _answer({"error": {"kind": "blocked", "message": str(error)}}, 3)
+    except modcode.Failed as error:
+        return _answer({"error": {"kind": "mod_code", "message": str(error)}}, 3)
     except storage.Refused as error:
         return _answer({"error": {"kind": "refused", "message": t("api.refused", path=error)}}, 3)
     except (OSError, ValueError, RuntimeError, zipfile.BadZipFile) as error:
@@ -172,6 +183,18 @@ def _answer(data: dict, code: int = 0) -> int:
 
 def _say(message: str) -> None:
     print(message, file=sys.stderr, flush=True)
+
+
+def prepare_mod(ctx: batch.Context, folder: Path, build: str | None) -> dict:
+    """Rewrites the code plugins of the mod in FOLDER for the game's app that
+    nxnative's commit BUILD made (its DMCommit): what the app's Mods page
+    asks once a mod with code is added, and before a game starts whose app
+    was built anew since (MacModCode.swift). It takes no lock: it changes
+    nothing of the builder's, and a batch may run meanwhile."""
+    if not folder.is_dir():
+        raise BadRequest(f"no such folder: {folder}")
+    prepared = modcode.prepare(ctx.paths, ctx.engine, folder, build, log=_say)
+    return {"plugins": prepared.plugins, "nxnative": prepared.nxnative, "matched": prepared.matched}
 
 
 def bundle_romfs(ctx: batch.Context, source: Path, image: Path) -> dict:

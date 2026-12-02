@@ -387,8 +387,9 @@ enum ConsoleGallery {
         let saves = console.dataFolder.appendingPathComponent(sheetGame + "/save", isDirectory: true)
         try? FileManager.default.createDirectory(at: saves, withIntermediateDirectories: true)
         try? Data(repeating: 0x2A, count: 4_096).write(to: saves.appendingPathComponent("save.dat"))
-        // Its mods, two on, for its sheet's row and its page.
-        writeMods(in: console.dataFolder.appendingPathComponent(sheetGame, isDirectory: true))
+        // Its mods, three on, for its sheet's row and its page.
+        let sheetApp = games.first { $0.titleID == sheetGame }.map { folder.appendingPathComponent("Applications/\($0.name).app", isDirectory: true) }
+        writeMods(in: console.dataFolder.appendingPathComponent(sheetGame, isDirectory: true), app: sheetApp)
         // Its cheats, three ticked, for its sheet's row and its page.
         writeCheats(in: console.dataFolder.appendingPathComponent(sheetGame, isDirectory: true))
         // The player's amiibo, in the gallery's own folder, and the one it
@@ -411,12 +412,17 @@ enum ConsoleGallery {
     }
 
     /// The mods of the sheet's game in DOCUMENTS, its folder, made up as
-    /// Cartouche keeps them (CartoucheMods): two on, in their order, one
-    /// off, and one copied in by hand without the romfs folder a mod's
-    /// files go in, which shows what stops it.
-    private static func writeMods(in documents: URL) {
+    /// Cartouche keeps them (CartoucheMods): three that change the game's
+    /// code too, whose code is prepared for this Mac, could not be, and
+    /// waits (CartoucheModCode); then two on, in their order, one off, and
+    /// one copied in by hand without the romfs folder a mod's files go in,
+    /// which shows what stops it.
+    private static func writeMods(in documents: URL, app: URL?) {
         let folder = CartoucheMods.folder(in: documents)
         let made: [(folder: String, on: Bool, files: [String])] = [
+            ("Sixty frames", true, ["romfs/System/frames.bin", "exefs/subsdk9", "exefs/main.npdm"]),
+            ("Free camera", false, ["exefs/subsdk4", "exefs/main.npdm"]),
+            ("Photo mode", false, ["romfs/UI/photo.bflyt", "exefs/subsdk5"]),
             ("Brighter colours", true, ["romfs/Shader/colour.bin"]),
             ("Retro soundtrack", true, ["romfs/Sound/Resource/Stream/track1.bfstm", "romfs/Sound/Resource/Stream/track2.bfstm"]),
             ("Bigger text", false, ["romfs/UI/font.bfttf"]),
@@ -431,13 +437,26 @@ enum ConsoleGallery {
                 try? Data(repeating: 0x2A, count: 1_536_000 * (index + 1)).write(to: url)
             }
             // The one copied in by hand is not in the list.
-            if mod.files.allSatisfy({ $0.hasPrefix("romfs/") }) {
+            if mod.files.allSatisfy({ $0.hasPrefix("romfs/") || $0.hasPrefix("exefs/") }) {
                 mods.append(CartoucheMod(folder: mod.folder, name: mod.folder, isOn: mod.on, files: mod.files.count,
                                          size: UInt64(1_536_000 * (index + 1) * mod.files.count),
                                          added: Date().addingTimeInterval(-Double(index + 1) * 86_400)))
             }
         }
         try? CartoucheMods.save(mods, in: documents)
+        // The code of the first, as nxnative's script writes it for this
+        // Mac's build of the game; why the second's could not be, in
+        // nxnative's words.
+        let build = app.flatMap(CartoucheModCode.build(ofApp:))
+        let sixty = folder.appendingPathComponent("Sixty frames", isDirectory: true)
+        let prepared = sixty.appendingPathComponent("exefs/" + CartoucheModCode.preparedName, isDirectory: true)
+        try? FileManager.default.createDirectory(at: prepared, withIntermediateDirectories: true)
+        for file in ["subsdk9.patched.bin", "subsdk9.fixups.tsv"] {
+            try? Data(repeating: 0x2A, count: 4_096).write(to: prepared.appendingPathComponent(file))
+        }
+        try? CartoucheModCode.markPrepared(sixty, build: build, nxnative: build)
+        try? CartoucheModCode.markFailed(folder.appendingPathComponent("Free camera", isDirectory: true), build: build,
+                                         message: "Free camera/exefs/subsdk4 is not an NSO binary")
     }
 
     /// The player's amiibo in STORE, made up as a figure's dump is laid out

@@ -56,7 +56,7 @@ Un mod change les textures, les textes, la musique ou les niveaux d'un jeu : le 
 - Activez ou désactivez chaque mod. Quand deux changent le même fichier, celui du haut l'emporte : **Monter** et **Descendre** règlent l'ordre. Jusqu'à 16 peuvent être activés à la fois.
 - Les changements valent au prochain lancement du jeu. Quittez d'abord le jeu s'il est en pause derrière la console.
 - Un mod ajouté avec une autre version du jeu le dit : un mod fait pour une version peut ne pas marcher avec une autre.
-- Un mod qui change aussi le code du jeu, avec un dossier `exefs`, ne peut pas marcher sur un iPhone ou un iPad : iOS n'exécute que le code signé avec le jeu. Cartouche le dit et le laisse de côté.
+- Un mod qui change aussi le code du jeu, avec un dossier `exefs`, ne peut pas marcher sur un iPhone ou un iPad : iOS n'exécute que le code signé avec le jeu. Cartouche le dit et le laisse de côté. Cartouche sur le Mac le prend ([La console sur le Mac](/fr/mac/console/)) ; celui qui vient de votre Mac par votre dossier de sauvegardes reste désactivé ici.
 - Avec un dossier de sauvegardes, choisi dans **Système › Stockage**, vos mods vous suivent sur vos autres iPhone, iPad et Mac, dans le même ordre, chacun activé ou non comme ici : ils partent avec les sauvegardes du jeu, et arrivent quand vous installez le jeu et avant de jouer. Un mod supprimé ici disparaît aussi de vos autres appareils. Sans dossier, ils restent sur cet iPhone. **Supprimer** retire un mod et ses fichiers.
 
 Cartouche ne télécharge aucun mod : vous apportez les vôtres.

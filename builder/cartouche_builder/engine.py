@@ -30,7 +30,7 @@ COMMIT_IN_PLIST = re.compile(r"^([0-9a-fA-F]{7,40})(\+dirty)?$")
 
 # The git commands the builder runs: the only words of a command the
 # measurements send (failure.py), any other being "other".
-GIT_COMMANDS = frozenset({"clone", "fetch", "checkout", "log", "rev-parse", "rev-list", "remote", "show", "merge-base"})
+GIT_COMMANDS = frozenset({"clone", "fetch", "checkout", "log", "rev-parse", "rev-list", "remote", "show", "merge-base", "archive"})
 # Why git failed, as one word, from what it said (in English: LC_ALL=C),
 # never its words, which name the checkout's path, the remote and commits
 # (docs/privacy.md): the first that matches, in this order. A lazy fetch of
