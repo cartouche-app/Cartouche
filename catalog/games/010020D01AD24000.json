@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "titleId": "010020D01AD24000",
+  "name": "ANIMAL WELL",
+  "platform": "switch",
+  "requirements": {
+    "minimumIOS": "26.0",
+    "bcTextureCompression": true,
+    "increasedMemoryLimit": false
+  },
+  "results": [
+    {
+      "device": "iPhone18,3",
+      "iOS": "27.2",
+      "date": "2026-12-01",
+      "engine": "nxnative c698ab830284 and 2 other builds",
+      "status": "playable",
+      "notes": [
+        "Measured by Cartouche on 3 iPhones, 3 sessions from 2026-11-18 to 2026-12-01: 60 fps for 60 (median), 60 fps in the slowest 5% of the time. None ended badly."
+      ],
+      "measured": {
+        "iPhones": 3,
+        "sessions": 3,
+        "from": "2026-11-18",
+        "to": "2026-12-01",
+        "fps": 60,
+        "slowestFps": 60,
+        "targetFps": 60,
+        "endedBadlyPercent": 0,
+        "nxnative": "c698ab830284",
+        "otherBuilds": 2
+      }
+    }
+  ]
+}

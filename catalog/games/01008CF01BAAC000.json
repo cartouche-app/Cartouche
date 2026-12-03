@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "titleId": "01008CF01BAAC000",
+  "name": "The Legend of Zelda: Echoes of Wisdom",
+  "platform": "switch",
+  "requirements": {
+    "minimumIOS": "26.0",
+    "bcTextureCompression": true,
+    "increasedMemoryLimit": false
+  },
+  "results": [
+    {
+      "device": "iPhone19,4",
+      "iOS": "27.3",
+      "date": "2026-11-30",
+      "engine": "nxnative 33c734f61963 and 3 other builds",
+      "status": "playable",
+      "peakMemoryMiB": 2033,
+      "notes": [
+        "Measured by Cartouche on 4 iPhones, 5 sessions from 2026-11-16 to 2026-11-30: 59.8 fps for 60 (median), 52.9 fps in the slowest 5% of the time, 21.3 stutters a minute. None ended badly."
+      ],
+      "measured": {
+        "iPhones": 4,
+        "sessions": 5,
+        "from": "2026-11-16",
+        "to": "2026-11-30",
+        "fps": 59.8,
+        "slowestFps": 52.9,
+        "targetFps": 60,
+        "stuttersPerMinute": 21.3,
+        "endedBadlyPercent": 0,
+        "nxnative": "33c734f61963",
+        "otherBuilds": 3
+      }
+    }
+  ]
+}

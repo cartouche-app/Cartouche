@@ -10,6 +10,29 @@
   },
   "results": [
     {
+      "device": "iPhone18,3",
+      "iOS": "27.2.1",
+      "date": "2026-12-01",
+      "engine": "nxnative f0b49e693d5b and 2 other builds",
+      "status": "playable",
+      "notes": [
+        "Measured by Cartouche on 3 iPhones, 6 sessions from 2026-11-18 to 2026-12-01: 59.7 fps for 60 (median), 57 fps in the slowest 5% of the time, 7.5 stutters a minute. None ended badly."
+      ],
+      "measured": {
+        "iPhones": 3,
+        "sessions": 6,
+        "from": "2026-11-18",
+        "to": "2026-12-01",
+        "fps": 59.7,
+        "slowestFps": 57,
+        "targetFps": 60,
+        "stuttersPerMinute": 7.5,
+        "endedBadlyPercent": 0,
+        "nxnative": "f0b49e693d5b",
+        "otherBuilds": 2
+      }
+    },
+    {
       "device": "iPhone19,4",
       "iOS": "27.2.1",
       "date": "2026-11-19",

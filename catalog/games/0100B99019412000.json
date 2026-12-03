@@ -12,19 +12,19 @@
     {
       "device": "iPhone18,1",
       "iOS": "27.3",
-      "date": "2026-11-18",
+      "date": "2026-12-01",
       "engine": "nxnative, its build not reported",
       "status": "playable",
-      "peakMemoryMiB": 1013,
+      "peakMemoryMiB": 1386,
       "notes": [
-        "Measured by Cartouche on 3 iPhones, 15 sessions from 2026-11-11 to 2026-11-18: 59.8 fps for 60 (median). None ended badly."
+        "Measured by Cartouche on 3 iPhones, 17 sessions from 2026-11-11 to 2026-12-01: 60 fps for 60 (median). None ended badly."
       ],
       "measured": {
         "iPhones": 3,
-        "sessions": 15,
+        "sessions": 17,
         "from": "2026-11-11",
-        "to": "2026-11-18",
-        "fps": 59.8,
+        "to": "2026-12-01",
+        "fps": 60,
         "targetFps": 60,
         "endedBadlyPercent": 0
       }

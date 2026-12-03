@@ -10,27 +10,51 @@
   },
   "results": [
     {
-      "device": "iPhone19,4",
+      "device": "iPhone17,2",
       "iOS": "27.2.1",
-      "date": "2026-11-22",
-      "engine": "nxnative 60284e7901cb and 2 other builds",
-      "status": "playable",
-      "peakMemoryMiB": 2486,
+      "date": "2026-11-28",
+      "engine": "nxnative e257bade588c and 3 other builds",
+      "status": "playable-with-issues",
+      "peakMemoryMiB": 2211,
       "notes": [
-        "Measured by Cartouche on 3 iPhones, 19 sessions from 2026-11-12 to 2026-11-22: 60 fps for 60 (median), 55.6 fps in the slowest 5% of the time, 12.9 stutters a minute. None ended badly."
+        "Measured by Cartouche on 3 iPhones, 9 sessions from 2026-11-25 to 2026-11-28: 51.6 fps for 60 (median), 30.3 fps in the slowest 5% of the time, 84 stutters a minute. None ended badly."
       ],
       "measured": {
         "iPhones": 3,
-        "sessions": 19,
-        "from": "2026-11-12",
-        "to": "2026-11-22",
-        "fps": 60,
-        "slowestFps": 55.6,
+        "sessions": 9,
+        "from": "2026-11-25",
+        "to": "2026-11-28",
+        "fps": 51.6,
+        "slowestFps": 30.3,
         "targetFps": 60,
-        "stuttersPerMinute": 12.9,
+        "stuttersPerMinute": 84,
+        "endedBadlyPercent": 0,
+        "nxnative": "e257bade588c",
+        "otherBuilds": 3
+      }
+    },
+    {
+      "device": "iPhone19,4",
+      "iOS": "27.2.1",
+      "date": "2026-11-26",
+      "engine": "nxnative 60284e7901cb and 3 other builds",
+      "status": "playable",
+      "peakMemoryMiB": 2486,
+      "notes": [
+        "Measured by Cartouche on 4 iPhones, 20 sessions from 2026-11-12 to 2026-11-26: 60 fps for 60 (median), 55.4 fps in the slowest 5% of the time, 17.3 stutters a minute. None ended badly."
+      ],
+      "measured": {
+        "iPhones": 4,
+        "sessions": 20,
+        "from": "2026-11-12",
+        "to": "2026-11-26",
+        "fps": 60,
+        "slowestFps": 55.4,
+        "targetFps": 60,
+        "stuttersPerMinute": 17.3,
         "endedBadlyPercent": 0,
         "nxnative": "60284e7901cb",
-        "otherBuilds": 2
+        "otherBuilds": 3
       }
     }
   ]

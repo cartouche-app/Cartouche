@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "titleId": "01005270232F2000",
+  "name": "OCTOPATH TRAVELER 0",
+  "platform": "switch",
+  "requirements": {
+    "minimumIOS": "26.0",
+    "bcTextureCompression": true,
+    "increasedMemoryLimit": false
+  },
+  "results": [
+    {
+      "device": "iPhone19,4",
+      "iOS": "27.3",
+      "date": "2026-11-28",
+      "engine": "nxnative 2edad1828de2 and 1 other build",
+      "status": "playable",
+      "peakMemoryMiB": 2535,
+      "notes": [
+        "Measured by Cartouche on 3 iPhones, 4 sessions from 2026-11-20 to 2026-11-28: 59.8 fps for 60 (median), 57.9 fps in the slowest 5% of the time, 35.3 stutters a minute. None ended badly."
+      ],
+      "measured": {
+        "iPhones": 3,
+        "sessions": 4,
+        "from": "2026-11-20",
+        "to": "2026-11-28",
+        "fps": 59.8,
+        "slowestFps": 57.9,
+        "targetFps": 60,
+        "stuttersPerMinute": 35.3,
+        "endedBadlyPercent": 0,
+        "nxnative": "2edad1828de2",
+        "otherBuilds": 1
+      }
+    }
+  ]
+}

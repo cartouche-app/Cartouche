@@ -10,27 +10,50 @@
   },
   "results": [
     {
+      "device": "iPhone18,2",
+      "iOS": "27.2.1",
+      "date": "2026-12-02",
+      "engine": "nxnative bd979ced3ae6 and 1 other build",
+      "status": "playable",
+      "peakMemoryMiB": 4852,
+      "notes": [
+        "Measured by Cartouche on 3 iPhones, 9 sessions from 2026-11-17 to 2026-12-02: 59.8 fps for 60 (median), 56.9 fps in the slowest 5% of the time. None ended badly."
+      ],
+      "measured": {
+        "iPhones": 3,
+        "sessions": 9,
+        "from": "2026-11-17",
+        "to": "2026-12-02",
+        "fps": 59.8,
+        "slowestFps": 56.9,
+        "targetFps": 60,
+        "endedBadlyPercent": 0,
+        "nxnative": "bd979ced3ae6",
+        "otherBuilds": 1
+      }
+    },
+    {
       "device": "iPhone19,4",
       "iOS": "27.3",
-      "date": "2026-11-25",
-      "engine": "nxnative ccd834e06a39 and 1 other build",
+      "date": "2026-12-02",
+      "engine": "nxnative ccd834e06a39 and 5 other builds",
       "status": "playable",
       "peakMemoryMiB": 4965,
       "notes": [
-        "Measured by Cartouche on 4 iPhones, 80 sessions from 2026-11-12 to 2026-11-25: 59.8 fps for 60 (median), 57.9 fps in the slowest 5% of the time, 26.1 stutters a minute. None ended badly."
+        "Measured by Cartouche on 5 iPhones, 100 sessions from 2026-11-12 to 2026-12-02: 59.8 fps for 60 (median), 58.5 fps in the slowest 5% of the time, 31.1 stutters a minute. None ended badly."
       ],
       "measured": {
-        "iPhones": 4,
-        "sessions": 80,
+        "iPhones": 5,
+        "sessions": 100,
         "from": "2026-11-12",
-        "to": "2026-11-25",
+        "to": "2026-12-02",
         "fps": 59.8,
-        "slowestFps": 57.9,
+        "slowestFps": 58.5,
         "targetFps": 60,
-        "stuttersPerMinute": 26.1,
+        "stuttersPerMinute": 31.1,
         "endedBadlyPercent": 0,
         "nxnative": "ccd834e06a39",
-        "otherBuilds": 1
+        "otherBuilds": 5
       }
     }
   ]
