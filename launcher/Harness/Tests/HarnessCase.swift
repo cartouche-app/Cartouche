@@ -87,19 +87,26 @@ class HarnessCase: XCTestCase {
     }
 
     /// Waits for what the last test left under way, quits the game it left
-    /// behind the console, and waits for the saves that go after it. How
-    /// long it waited.
+    /// behind the console, and waits for the saves that go after it, and
+    /// for the measurements on their way to the server: the next test's
+    /// network would record them as its own. A test of
+    /// ControllerPauseTests left its game paused for its controller, whose
+    /// pause went to the server as the game was quit; the next one, which
+    /// waits for the server to have exactly the two pauses it made, waited
+    /// 20 s in vain (the full test pass of 0a04571). How long it waited.
     @discardableResult
-    private func settle() async throws -> TimeInterval {
+    func settle() async throws -> TimeInterval {
         let began = Date()
         let actions = CartoucheGameActions.shared
+        let telemetry = CartoucheTelemetry.shared
         let deadline = Date().addingTimeInterval(20)
-        while actions.work != nil || actions.running != nil {
+        while actions.work != nil || actions.running != nil || telemetry.isBusy {
             if actions.running != nil, actions.work == nil {
                 actions.quitRunningGame()
             }
             guard Date() < deadline else {
-                XCTFail("Cartouche was still busy from the test before: \(String(describing: actions.work?.stage))")
+                XCTFail("Cartouche was still busy from the test before: \(String(describing: actions.work?.stage))"
+                        + (telemetry.isBusy ? ", its measurements on their way" : ""))
                 break
             }
             try await Task.sleep(nanoseconds: 50_000_000)

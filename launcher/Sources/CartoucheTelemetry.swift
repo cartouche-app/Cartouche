@@ -124,6 +124,9 @@ final class CartoucheTelemetry: ObservableObject {
     private var collecting = false
     private var collectAgain = false
     private var sending = false
+    /// Whether it reads the games' logs or sends a batch now: the harness
+    /// waits for it between two tests (HarnessCase.settle).
+    var isBusy: Bool { collecting || sending }
     /// The batch on its way, which the player's switch stops.
     private var sendingBatch: Task<Void, Never>?
     private var observers: Set<AnyCancellable> = []

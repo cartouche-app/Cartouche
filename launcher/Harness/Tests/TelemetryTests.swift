@@ -176,6 +176,30 @@ final class TelemetryTests: HarnessCase {
         XCTAssertEqual(indexes, [1, 2, 3, 4, 5])
     }
 
+    // MARK: Between two tests
+
+    /// A report on its way as a test ends reaches the server before the
+    /// next test begins (HarnessCase.settle): the next test's network
+    /// would record it as its own, and a test that counts its reports
+    /// would count one more (ControllerPauseTests, the full test pass of
+    /// 0a04571).
+    func testAReportOnItsWayAsATestEndsReachesTheServerBeforeTheNextTest() async throws {
+        // The server answers in half a second, as a request may take to
+        // start on a busy Mac of the CI's.
+        HarnessNetwork.answer { request in
+            guard request.url.host == "telemetry.harness.invalid" else { return nil }
+            Thread.sleep(forTimeInterval: 0.5)
+            return HarnessNetwork.Answer(status: 200)
+        }
+        let sent = telemetry.sent
+        telemetry.event("harness.lastOfATest")
+        XCTAssertTrue(telemetry.isBusy, "on its way")
+        try await settle()
+        XCTAssertFalse(telemetry.isBusy)
+        XCTAssertEqual(telemetry.sent, sent + 1, "the server took it before the next test began")
+        XCTAssertNotNil(report(named: "harness.lastOfATest"))
+    }
+
     // MARK: The player's switch
 
     func testTurnedOffNothingIsKeptNorSent() async throws {
