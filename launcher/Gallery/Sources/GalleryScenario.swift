@@ -203,6 +203,9 @@
 //                                        with two games' saves waiting for it
 //        erasing                         on Reset Cartouche's page, the reset
 //                                        under way
+//        frame-generation                the game's settings with 30 fps
+//                                        chosen, and Frame generation with
+//                                        it (GallerySettings)
 //        games-folders                   two games folders, a NAS's, out of
 //                                        reach away from home, and a Google
 //                                        Drive's, the player's games in

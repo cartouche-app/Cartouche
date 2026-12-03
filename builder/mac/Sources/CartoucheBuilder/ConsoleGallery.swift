@@ -63,16 +63,24 @@ enum ConsoleGallery {
     ]
 
     /// The settings nxnative lists for a game built for the Mac
-    /// (dm/games/settings.tsv, its rows for the Mac at its commit 2caac44f
-    /// of 28 November 2026; the app's Contents/Resources/dm/launcher.json),
-    /// with a game's defaults.
+    /// (dm/games/settings.tsv, its rows for the Mac at its commit b9191435
+    /// of 3 December 2026, for a Switch 2 game drawn with NVN; the app's
+    /// Contents/Resources/dm/launcher.json), with a game's defaults: one
+    /// tested at 30 fps, which shows Frame generation (nxnative's 55d32282,
+    /// 2 December 2026), and docked, which shows TV resolution.
     static func settings(of titleID: String, languages: Languages? = nil) -> String {
         let list = """
         {"schema": 1, "game": "\(titleID)", "settings": [
-          {"env": "DM_FPS_TARGET", "kind": "choice", "section": "Game", "label": "Frame rate", "note": "", "default": "60",
+          {"env": "DM_FPS_TARGET", "kind": "choice", "section": "Game", "label": "Frame rate", "note": "", "default": "30",
            "level": "basic", "options": [["30", "30 fps"], ["60", "60 fps"]]},
+          {"env": "DM_FRAMEGEN", "kind": "toggle", "section": "Game", "label": "Frame generation",
+           "note": "Shows 60 frames a second while the game draws 30 by synthesizing a frame between each two presents. Less work and heat than 60 fps, with more input delay than real 60; fast motion can smear.",
+           "default": "0", "needs": "DM_FPS_TARGET=30", "on": "1", "off": "0"},
           {"env": "DM_OPMODE", "kind": "choice", "section": "Game", "label": "Console mode", "note": "", "default": "1",
            "level": "basic", "options": [["1", "Docked"], ["0", "Handheld"]]},
+          {"env": "DM_DISPLAY_RES", "kind": "choice", "section": "Game", "label": "TV resolution",
+           "note": "Higher renders more pixels: slower and warmer.", "default": "auto", "needs": "DM_OPMODE=1",
+           "options": [["auto", "Automatic"], ["720", "720p"], ["1080", "1080p"], ["1440", "1440p"], ["2160", "4K"]]},
           {"env": "DM_PRESENT_UPSCALE", "kind": "choice", "section": "Game", "label": "Upscaling",
            "note": "Uses more GPU time and can increase heat.", "default": "off", "options": [["off", "Standard"], ["metalfx", "MetalFX"]]},
           {"env": "DM_HDR", "kind": "choice", "section": "Game", "label": "HDR",
@@ -86,13 +94,10 @@ enum ConsoleGallery {
                        ["es-419", "Latin American Spanish"], ["es", "Spanish"], ["it", "Italian"], ["nl", "Dutch"], ["fr-CA", "Canadian French"]]},
           {"env": "DM_FULLSCREEN", "kind": "choice", "section": "Game", "label": "Display mode", "note": "", "default": "0",
            "level": "basic", "options": [["0", "Window"], ["1", "Fullscreen"]]},
-          {"env": "DM_PICTURE_FIT", "kind": "choice", "section": "Game", "label": "Picture",
-           "note": "Fill crops the game's 16:9 picture to cover the screen. Health bars, subtitles or maps near the edges can be cut off. A full-screen picture without cropping needs a patch for each game.",
-           "default": "fit", "options": [["fit", "Fit"], ["fill", "Fill"]]},
           {"env": "DM_RUMBLE", "kind": "toggle", "section": "Controls", "label": "Game rumble", "note": "", "default": "1",
            "level": "basic", "on": "1", "off": "0"},
           {"env": "DM_RUMBLE_GAIN", "kind": "range", "section": "Controls", "label": "Rumble strength", "note": "", "default": "1.0",
-           "needs": "DM_RUMBLE=1", "min": 0.0, "max": 3.0, "step": 0.1},
+           "needs": "DM_RUMBLE=1", "min": 0.0, "max": 16.0, "step": 0.5},
           {"env": "DM_RUMBLE_MIN", "kind": "range", "section": "Controls", "label": "Rumble cutoff", "note": "", "default": "0",
            "min": 0.0, "max": 0.9, "step": 0.05},
           {"env": "DM_PAD_PRESS_TO_JOIN", "kind": "toggle", "section": "Controls", "label": "Press a button to join", "note": "",
@@ -100,6 +105,9 @@ enum ConsoleGallery {
           {"env": "DM_SW2", "kind": "toggle", "section": "Controls", "label": "Switch 2 controllers",
            "note": "Plays Joy-Con 2 and Pro Controller 2 over Bluetooth: hold Sync on one during the game to pair it (on iPhone and iPad, after each start). The system asks once for Bluetooth access.",
            "default": "0", "on": "1", "off": "0"},
+          {"env": "DM_NETWORK", "kind": "toggle", "section": "Controls", "label": "LAN play",
+           "note": "Finds other players on the same Wi-Fi. For Ethernet, enter peer addresses. The system asks for local network access when this is turned on. If a player does not appear, add their address.",
+           "default": "off", "level": "basic", "on": "lan", "off": "off"},
           {"env": "DM_MIC", "kind": "toggle", "section": "Controls", "label": "Microphone",
            "note": "Lets the game hear your microphone. macOS asks for access when you launch with this enabled.",
            "default": "0", "level": "basic", "on": "1", "off": "0"},
@@ -114,6 +122,9 @@ enum ConsoleGallery {
            "note": "Keeps a pipeline archive; uses more memory.", "default": "1", "on": "1", "off": "0"},
           {"env": "DM_PSO_PREBUILD", "kind": "toggle", "section": "Performance", "label": "Pipeline prebuild",
            "note": "The first start waits a few minutes for it, once.", "default": "1", "needs": "DM_PSO_MTL4=1", "on": "1", "off": "0"},
+          {"env": "DM_PSO_WARM_MAX", "kind": "choice", "section": "Performance", "label": "Startup shader limit",
+           "note": "Caps how many shaders prepare before the first frame, warming your device's list first and stopping early under memory pressure. Lower values save startup time and memory, with more shader compilation during play.",
+           "default": "0", "options": [["0", "No limit"], ["3000", "3000"], ["6000", "6000"], ["12000", "12000"], ["20000", "20000"], ["30000", "30000"]]},
           {"env": "DM_NVN_ENC_THREAD", "kind": "toggle", "section": "Performance", "label": "Encode thread", "note": "",
            "default": "1", "on": "1", "off": "0"},
           {"env": "DM_FPS_HOLD", "kind": "toggle", "section": "Performance", "label": "Hold frames when late", "note": "",

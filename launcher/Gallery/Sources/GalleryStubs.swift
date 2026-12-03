@@ -279,20 +279,35 @@ final class CartoucheTelemetry: ObservableObject {
 }
 
 /// A settings list as nxnative writes one into a game (dm/launcher.json,
-/// from its settings.tsv, at its commit 2caac44f of 28 November 2026), for
-/// a game played in handheld mode, and a player's choice: a lower render
-/// scale.
+/// from its settings.tsv, at its commit b9191435 of 3 December 2026), for
+/// a Switch 2 game drawn with NVN, played in handheld mode, and a player's
+/// choice: a lower render scale. Frame generation shows with 30 fps only,
+/// which a scenario chooses (frame-generation), and TV resolution while
+/// docked.
 enum GallerySettings {
     static let choices = GalleryChoices(["launcher.DM_RENDER_SCALE": "0.85"])
+
+    /// The player chose 30 fps, and Frame generation with it (nxnative's
+    /// 55d32282, 2 December 2026).
+    static func generateFrames() {
+        choices.set("30", forKey: "launcher.DM_FPS_TARGET")
+        choices.set("1", forKey: "launcher.DM_FRAMEGEN")
+    }
 
     static let list = """
     {"schema": 1, "settings": [
       {"env": "DM_FPS_TARGET", "kind": "choice", "section": "Game", "label": "Frame rate", "note": "", "default": "60",
        "options": [["30", "30 fps"], ["60", "60 fps"]], "level": "basic"},
+      {"env": "DM_FRAMEGEN", "kind": "toggle", "section": "Game", "label": "Frame generation",
+       "note": "Shows 60 frames a second while the game draws 30 by synthesizing a frame between each two presents. Less work and heat than 60 fps, with more input delay than real 60; fast motion can smear.",
+       "default": "0", "on": "1", "off": "0", "needs": "DM_FPS_TARGET=30"},
       {"env": "DM_RENDER_SCALE", "kind": "range", "section": "Game", "label": "Render scale", "note": "", "default": "1.0",
        "min": 0.5, "max": 1.0, "step": 0.05, "base": {"docked": [1920, 1080], "handheld": [1280, 720]}, "level": "basic"},
       {"env": "DM_OPMODE", "kind": "choice", "section": "Game", "label": "Console mode", "note": "", "default": "0",
        "options": [["1", "Docked"], ["0", "Handheld"]], "level": "basic"},
+      {"env": "DM_DISPLAY_RES", "kind": "choice", "section": "Game", "label": "TV resolution",
+       "note": "Higher renders more pixels: slower and warmer.", "default": "auto", "needs": "DM_OPMODE=1",
+       "options": [["auto", "Automatic"], ["720", "720p"], ["1080", "1080p"], ["1440", "1440p"], ["2160", "4K"]]},
       {"env": "DM_PRESENT_UPSCALE", "kind": "choice", "section": "Game", "label": "Upscaling",
        "note": "Uses more GPU time and can increase heat.", "default": "off", "options": [["off", "Standard"], ["metalfx", "MetalFX"]]},
       {"env": "DM_HDR", "kind": "choice", "section": "Game", "label": "HDR",
@@ -301,21 +316,36 @@ enum GallerySettings {
       {"env": "DM_LANG", "kind": "choice", "section": "Game", "label": "Game language", "note": "", "default": "fr",
        "options": [["en-US", "American English"], ["en-GB", "British English"], ["ja", "Japanese"], ["fr", "French"],
                    ["de", "German"], ["es", "Spanish"], ["it", "Italian"], ["fr-CA", "Canadian French"]], "level": "basic"},
-      {"env": "DM_PICTURE_FIT", "kind": "choice", "section": "Game", "label": "Picture",
-       "note": "Fill crops the game's 16:9 picture to cover the screen. Health bars, subtitles or maps near the edges can be cut off. A full-screen picture without cropping needs a patch for each game.",
-       "default": "fit", "options": [["fit", "Fit"], ["fill", "Fill"]]},
+      {"env": "DM_VIEWPORT_CUSTOM", "kind": "toggle", "section": "Game", "label": "Custom viewport",
+       "note": "Sizes and moves the landscape picture while keeping its shape and the touch controls in place.",
+       "default": "0", "on": "1", "off": "0"},
+      {"env": "DM_VIEWPORT_SCALE", "kind": "range", "section": "Game", "label": "Picture size", "note": "Relative to Fit, in landscape.",
+       "default": "1.00", "min": 0.6, "max": 1.0, "step": 0.05, "needs": "DM_VIEWPORT_CUSTOM=1"},
+      {"env": "DM_VIEWPORT_X", "kind": "range", "section": "Game", "label": "Horizontal position",
+       "note": "Negative moves left; positive moves right.", "default": "0", "min": -1.0, "max": 1.0, "step": 0.25,
+       "needs": "DM_VIEWPORT_CUSTOM=1"},
+      {"env": "DM_VIEWPORT_Y", "kind": "range", "section": "Game", "label": "Vertical position",
+       "note": "Negative moves up; positive moves down.", "default": "0", "min": -1.0, "max": 1.0, "step": 0.25,
+       "needs": "DM_VIEWPORT_CUSTOM=1"},
       {"env": "DM_ROTATION", "kind": "choice", "section": "Game", "label": "Rotation", "note": "", "default": "auto",
        "options": [["auto", "Automatic"], ["landscape", "Landscape"], ["portrait", "Portrait"]]},
       {"env": "DM_SHOW_FPS", "kind": "toggle", "section": "Game", "label": "Frame-rate counter", "note": "", "default": "0"},
       {"env": "DM_TOUCH_HAPTICS", "kind": "toggle", "section": "Controls", "label": "Touch feedback", "note": "", "default": "1"},
+      {"env": "DM_MENU_BUTTON", "kind": "choice", "section": "Controls", "label": "Menu button", "note": "", "default": "dim",
+       "options": [["dim", "Dimmed"], ["fade", "Auto-hide"], ["off", "Off"]]},
       {"env": "DM_RUMBLE", "kind": "toggle", "section": "Controls", "label": "Game rumble", "note": "", "default": "1", "level": "basic"},
       {"env": "DM_RUMBLE_GAIN", "kind": "range", "section": "Controls", "label": "Rumble strength", "note": "", "default": "1.0",
-       "min": 0, "max": 3, "step": 0.1, "needs": "DM_RUMBLE=1"},
+       "min": 0, "max": 16, "step": 0.5, "needs": "DM_RUMBLE=1"},
       {"env": "DM_RUMBLE_MIN", "kind": "range", "section": "Controls", "label": "Rumble cutoff", "note": "", "default": "0",
        "min": 0, "max": 0.9, "step": 0.05},
+      {"env": "DM_PAD_PRESS_TO_JOIN", "kind": "toggle", "section": "Controls", "label": "Press a button to join", "note": "",
+       "default": "0", "on": "1", "off": "0"},
       {"env": "DM_SW2", "kind": "toggle", "section": "Controls", "label": "Switch 2 controllers",
        "note": "Plays Joy-Con 2 and Pro Controller 2 over Bluetooth: hold Sync on one during the game to pair it (on iPhone and iPad, after each start). The system asks once for Bluetooth access.",
        "default": "0", "on": "1", "off": "0"},
+      {"env": "DM_NETWORK", "kind": "toggle", "section": "Controls", "label": "LAN play",
+       "note": "Finds other players on the same Wi-Fi. For Ethernet, enter peer addresses. The system asks for local network access when this is turned on. If a player does not appear, add their address.",
+       "default": "off", "on": "lan", "off": "off", "level": "basic"},
       {"env": "DM_SCREEN_ASPECT", "kind": "choice", "section": "Game", "label": "Picture shape",
        "note": "Taller shapes render more pixels and can increase GPU time and heat.", "default": "auto",
        "options": [["auto", "Match screen"], ["1.43", "iPhone Duo screen (1.43:1)"], ["0", "16:9 (Switch)"]]},
@@ -325,6 +355,9 @@ enum GallerySettings {
        "note": "Keeps a pipeline archive; uses more memory.", "default": "1"},
       {"env": "DM_PSO_PREBUILD", "kind": "toggle", "section": "Performance", "label": "Pipeline prebuild",
        "note": "The first start waits a few minutes for it, once.", "default": "1", "needs": "DM_PSO_MTL4=1"},
+      {"env": "DM_PSO_WARM_MAX", "kind": "choice", "section": "Performance", "label": "Startup shader limit",
+       "note": "Caps how many shaders prepare before the first frame, warming your device's list first and stopping early under memory pressure. Lower values save startup time and memory, with more shader compilation during play.",
+       "default": "0", "options": [["0", "No limit"], ["3000", "3000"], ["6000", "6000"], ["12000", "12000"], ["20000", "20000"], ["30000", "30000"]]},
       {"env": "DM_NVN_ENC_THREAD", "kind": "toggle", "section": "Performance", "label": "Encode thread", "note": "", "default": "1"},
       {"env": "DM_FPS_HOLD", "kind": "toggle", "section": "Performance", "label": "Hold frames when late", "note": "", "default": "on",
        "on": "on", "off": "off"},

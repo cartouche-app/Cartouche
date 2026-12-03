@@ -1018,6 +1018,20 @@ enum CartoucheText {
         case "Microphone": return s("setting.microphone", "Microphone")
         case "Microphone gain": return s("setting.microphoneGain", "Microphone gain")
         case "HDR": return s("setting.hdr", "HDR")
+        // nxnative's newer rows, at its commit b9191435 (3 December 2026):
+        // Frame generation (55d32282) with 30 fps, Variable frame rate with
+        // 60, TV resolution while docked, the custom viewport, the menu
+        // button, LAN play and the startup shader limit.
+        case "Variable frame rate": return s("setting.variableFrameRate", "Variable frame rate")
+        case "Frame generation": return s("setting.frameGeneration", "Frame generation")
+        case "TV resolution": return s("setting.tvResolution", "TV resolution")
+        case "Custom viewport": return s("setting.customViewport", "Custom viewport")
+        case "Picture size": return s("setting.pictureSize", "Picture size")
+        case "Horizontal position": return s("setting.horizontalPosition", "Horizontal position")
+        case "Vertical position": return s("setting.verticalPosition", "Vertical position")
+        case "Menu button": return s("setting.menuButton", "Menu button")
+        case "LAN play": return s("setting.lanPlay", "LAN play")
+        case "Startup shader limit": return s("setting.startupShaderLimit", "Startup shader limit")
 
         case "Docked": return modeName("docked")
         case "Handheld": return modeName("handheld")
@@ -1040,6 +1054,10 @@ enum CartoucheText {
         // Mac shows too, and the game's own HDR.
         case "BT.2446": return s("setting.option.bt2446", "BT.2446")
         case "Game's HDR": return s("setting.option.gameHDR", "Game’s HDR")
+        // The menu button's ways, and the startup shader limit's first.
+        case "Dimmed": return s("setting.option.dimmed", "Dimmed")
+        case "Auto-hide": return s("setting.option.autoHide", "Auto-hide")
+        case "No limit": return s("setting.option.noLimit", "No limit")
 
         case "Adjusts resolution between 70% and 100% under load. Turn off to keep full resolution for the selected console mode.":
             let low = percent(0.7), high = percent(1)
@@ -1079,6 +1097,24 @@ enum CartoucheText {
             return s("setting.note.prebuild", "The first start waits a few minutes for it, once.")
         case "This game's files do not list its languages, so some of these may not be in the game. It may then show another one.":
             return s("setting.note.languages", "This game’s files do not list its languages, so some of these may not be in the game. It may then show another one.")
+        case "Advances the game by the time each frame took. Heavy scenes can run between 30 and 60 fps.":
+            return s("setting.note.variableFrameRate", "Advances the game by the time each frame took. Heavy scenes can run between 30 and 60 fps.")
+        case "Shows 60 frames a second while the game draws 30 by synthesizing a frame between each two presents. Less work and heat than 60 fps, with more input delay than real 60; fast motion can smear.":
+            return s("setting.note.frameGeneration", "Shows 60 frames a second while the game draws 30 by synthesizing a frame between each two presents. Less work and heat than 60 fps, with more input delay than real 60; fast motion can smear.")
+        case "Higher renders more pixels: slower and warmer.":
+            return s("setting.note.tvResolution", "Higher renders more pixels: slower and warmer.")
+        case "Sizes and moves the landscape picture while keeping its shape and the touch controls in place.":
+            return s("setting.note.customViewport", "Sizes and moves the landscape picture while keeping its shape and the touch controls in place.")
+        case "Relative to Fit, in landscape.":
+            return s("setting.note.pictureSize", "Relative to Fit, in landscape.")
+        case "Negative moves left; positive moves right.":
+            return s("setting.note.horizontalPosition", "Negative moves left; positive moves right.")
+        case "Negative moves up; positive moves down.":
+            return s("setting.note.verticalPosition", "Negative moves up; positive moves down.")
+        case "Finds other players on the same Wi-Fi. For Ethernet, enter peer addresses. The system asks for local network access when this is turned on. If a player does not appear, add their address.":
+            return s("setting.note.lanPlay", "Finds other players on the same Wi-Fi. For Ethernet, enter peer addresses. The system asks for local network access when this is turned on. If a player does not appear, add their address.")
+        case "Caps how many shaders prepare before the first frame, warming your device's list first and stopping early under memory pressure. Lower values save startup time and memory, with more shader compilation during play.":
+            return s("setting.note.startupShaderLimit", "Caps how many shaders prepare before the first frame, warming your device’s list first and stopping early under memory pressure. Lower values save startup time and memory, with more shader compilation during play.")
 
         default:
             // "60 fps"

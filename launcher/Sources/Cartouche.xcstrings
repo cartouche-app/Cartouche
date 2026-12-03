@@ -21113,6 +21113,35 @@
         }
       }
     },
+    "setting.customViewport" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigener Bildausschnitt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom viewport"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encuadre personalizado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cadrage personnalisé"
+          }
+        }
+      }
+    },
     "setting.displayMode" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21258,6 +21287,35 @@
         }
       }
     },
+    "setting.frameGeneration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildgenerierung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frame generation"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generación de fotogramas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Génération d’images"
+          }
+        }
+      }
+    },
     "setting.frameRate" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21374,6 +21432,35 @@
         }
       }
     },
+    "setting.horizontalPosition" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Horizontale Position"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Horizontal position"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posición horizontal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position horizontale"
+          }
+        }
+      }
+    },
     "setting.hud" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21399,6 +21486,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Indicateurs de performance"
+          }
+        }
+      }
+    },
+    "setting.lanPlay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielen im lokalen Netzwerk"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LAN play"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Juego en red local"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeu en réseau local"
           }
         }
       }
@@ -21519,6 +21635,35 @@
         }
       }
     },
+    "setting.menuButton" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menütaste"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu button"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Botón del menú"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bouton du menu"
+          }
+        }
+      }
+    },
     "setting.metal4" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21602,6 +21747,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gain du micro"
+          }
+        }
+      }
+    },
+    "setting.note.customViewport" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ändert Größe und Position des Bildes im Querformat, ohne seine Form oder die Lage der Touch-Steuerung zu verändern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sizes and moves the landscape picture while keeping its shape and the touch controls in place."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia el tamaño y la posición de la imagen en horizontal, sin cambiar su forma ni el lugar de los controles táctiles."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redimensionne et déplace l’image en paysage, sans changer ses proportions ni la place des commandes tactiles."
           }
         }
       }
@@ -21693,6 +21867,35 @@
         }
       }
     },
+    "setting.note.frameGeneration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt 60 Bilder pro Sekunde, während das Spiel 30 berechnet, indem es zwischen je zwei Bildern des Spiels ein erzeugtes einfügt. Weniger Arbeit und Wärme als bei 60 fps, aber mehr Eingabeverzögerung als bei echten 60 fps; schnelle Bewegungen können verschmieren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows 60 frames a second while the game draws 30 by synthesizing a frame between each two presents. Less work and heat than 60 fps, with more input delay than real 60; fast motion can smear."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra 60 fotogramas por segundo mientras el juego dibuja 30, intercalando un fotograma creado entre cada dos del juego. Menos trabajo y calor que a 60 fps, con más retraso en los controles que a 60 fps reales; los movimientos rápidos pueden dejar estelas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche 60 images par seconde quand le jeu en dessine 30, en intercalant une image créée entre chacune des siennes. Moins de travail et de chaleur qu’à 60 i/s, mais plus de latence des commandes qu’un vrai 60 i/s ; les mouvements rapides peuvent laisser des traînées."
+          }
+        }
+      }
+    },
     "setting.note.hdr" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21718,6 +21921,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Image plus lumineuse sur un écran HDR (EDR). Un écran plus lumineux consomme plus d’énergie."
+          }
+        }
+      }
+    },
+    "setting.note.horizontalPosition" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Negativ verschiebt nach links, positiv nach rechts."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Negative moves left; positive moves right."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un valor negativo la mueve a la izquierda; uno positivo, a la derecha."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une valeur négative décale l’image vers la gauche ; positive, vers la droite."
+          }
+        }
+      }
+    },
+    "setting.note.lanPlay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Findet andere Spieler im selben WLAN. Gib über Ethernet die Adressen der anderen Geräte ein. Das System fragt beim Einschalten nach Zugriff auf das lokale Netzwerk. Wenn ein Spieler nicht erscheint, füge seine Adresse hinzu."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finds other players on the same Wi-Fi. For Ethernet, enter peer addresses. The system asks for local network access when this is turned on. If a player does not appear, add their address."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encuentra a otros jugadores en la misma red Wi-Fi. Por Ethernet, introduce las direcciones de los demás equipos. El sistema pide acceso a la red local al activar esto. Si un jugador no aparece, añade su dirección."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trouve les autres joueurs sur le même Wi-Fi. En Ethernet, saisissez les adresses des autres appareils. Le système demande l’accès au réseau local quand ce réglage est activé. Si un joueur n’apparaît pas, ajoutez son adresse."
           }
         }
       }
@@ -21896,6 +22157,35 @@
         }
       }
     },
+    "setting.note.pictureSize" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Verhältnis zum an den Bildschirm angepassten Bild, im Querformat."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relative to Fit, in landscape."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respecto a la imagen ajustada a la pantalla, en horizontal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par rapport à l’image ajustée à l’écran, en paysage."
+          }
+        }
+      }
+    },
     "setting.note.prebuild" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21921,6 +22211,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le premier lancement l’attend quelques minutes, une seule fois."
+          }
+        }
+      }
+    },
+    "setting.note.startupShaderLimit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Begrenzt, wie viele Shader vor dem ersten Bild vorbereitet werden, zuerst die Liste deines Geräts, und hört bei Speichermangel früher auf. Niedrigere Werte sparen Startzeit und Arbeitsspeicher, dafür werden während des Spiels mehr Shader kompiliert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caps how many shaders prepare before the first frame, warming your device’s list first and stopping early under memory pressure. Lower values save startup time and memory, with more shader compilation during play."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limita cuántos shaders se preparan antes del primer fotograma, empezando por la lista de tu dispositivo y parando antes si falta memoria. Los valores más bajos ahorran tiempo de inicio y memoria, a cambio de compilar más shaders durante la partida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite le nombre de shaders préparés avant la première image, en commençant par la liste de votre appareil, et s’arrête plus tôt si la mémoire manque. Une valeur plus basse fait gagner du temps au lancement et de la mémoire, avec plus de shaders compilés en jeu."
           }
         }
       }
@@ -22012,6 +22331,35 @@
         }
       }
     },
+    "setting.note.tvResolution" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine höhere Auflösung berechnet mehr Pixel: langsamer und wärmer."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Higher renders more pixels: slower and warmer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una resolución más alta dibuja más píxeles: más lento y más caliente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une résolution plus haute calcule plus de pixels : plus lent, et plus chaud."
+          }
+        }
+      }
+    },
     "setting.note.upscaling" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22037,6 +22385,93 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Demande plus de temps au GPU et peut faire chauffer l’iPhone."
+          }
+        }
+      }
+    },
+    "setting.note.variableFrameRate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lässt das Spiel um die Zeit fortschreiten, die jedes Bild gebraucht hat. Aufwendige Szenen können zwischen 30 und 60 fps laufen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advances the game by the time each frame took. Heavy scenes can run between 30 and 60 fps."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hace avanzar el juego según el tiempo que tardó cada fotograma. Las escenas exigentes pueden ir entre 30 y 60 fps."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fait avancer le jeu du temps qu’a pris chaque image. Les scènes chargées peuvent tourner entre 30 et 60 i/s."
+          }
+        }
+      }
+    },
+    "setting.note.verticalPosition" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Negativ verschiebt nach oben, positiv nach unten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Negative moves up; positive moves down."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un valor negativo la mueve hacia arriba; uno positivo, hacia abajo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une valeur négative décale l’image vers le haut ; positive, vers le bas."
+          }
+        }
+      }
+    },
+    "setting.option.autoHide" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch ausblenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto-hide"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar automáticamente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquage automatique"
           }
         }
       }
@@ -22095,6 +22530,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "BT.2446"
+          }
+        }
+      }
+    },
+    "setting.option.dimmed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abgedunkelt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimmed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atenuado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atténué"
           }
         }
       }
@@ -22418,6 +22882,35 @@
         }
       }
     },
+    "setting.option.noLimit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unbegrenzt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No limit"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin límite"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans limite"
+          }
+        }
+      }
+    },
     "setting.option.off" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22617,6 +23110,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Format de l’image"
+          }
+        }
+      }
+    },
+    "setting.pictureSize" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildgröße"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Picture size"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamaño de la imagen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taille de l’image"
           }
         }
       }
@@ -22911,6 +23433,35 @@
         }
       }
     },
+    "setting.startupShaderLimit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shader-Limit beim Start"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startup shader limit"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Límite de shaders al iniciar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite de shaders au lancement"
+          }
+        }
+      }
+    },
     "setting.switch2" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22998,6 +23549,35 @@
         }
       }
     },
+    "setting.tvResolution" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV-Auflösung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV resolution"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resolución de la TV"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résolution TV"
+          }
+        }
+      }
+    },
     "setting.upscaling" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23023,6 +23603,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mise à l’échelle"
+          }
+        }
+      }
+    },
+    "setting.variableFrameRate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Variable Bildrate"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Variable frame rate"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotogramas por segundo variables"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fréquence d’images variable"
+          }
+        }
+      }
+    },
+    "setting.verticalPosition" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vertikale Position"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vertical position"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posición vertical"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position verticale"
           }
         }
       }

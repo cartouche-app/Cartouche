@@ -1145,6 +1145,28 @@
       ]
     },
     {
+      "name": "iphone-game-settings-frame-generation",
+      "comment": "A game's settings with 30 fps chosen, and nxnative's Frame generation with it, which it offers with 30 fps since its commit 55d32282 (2 December 2026), in the player's language.",
+      "screen": "settings",
+      "sheet": "0400C3F00006E000",
+      "work": "frame-generation",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-game-settings-spanish",
       "comment": "A game's settings in Spanish (decision 152).",
       "language": "es",

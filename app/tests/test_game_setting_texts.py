@@ -53,6 +53,32 @@ NXNATIVE_2CAAC44F = [text for text in NXNATIVE_2F959EDE if not text.startswith("
     "(on iPhone and iPad, after each start). The system asks once for Bluetooth access.",
 ]
 
+# What its list at its commit b9191435 (3 December 2026) adds: Frame
+# generation, offered with 30 fps (55d32282), and Variable frame rate, with
+# 60, each with its line; TV resolution while docked, its line and its
+# resolutions; the custom viewport's four rows and their lines; the menu
+# button and its ways; LAN play and its line; and the startup shader limit,
+# its line and its counts. Up to Cartouche 0.19.0, they showed in English.
+# The list no longer has Picture and its two ways (82890e3a), which older
+# games' lists keep.
+PICTURE = ("Picture", "Fit", "Fill", "Fill crops the game's 16:9 picture")
+NXNATIVE_B9191435 = [text for text in NXNATIVE_2CAAC44F if not text.startswith(PICTURE)] + [
+    "Variable frame rate", "Advances the game by the time each frame took. Heavy scenes can run between 30 and 60 fps.",
+    "Frame generation",
+    "Shows 60 frames a second while the game draws 30 by synthesizing a frame between each two presents. "
+    "Less work and heat than 60 fps, with more input delay than real 60; fast motion can smear.",
+    "TV resolution", "Higher renders more pixels: slower and warmer.", "720p", "1080p", "1440p", "4K",
+    "Custom viewport", "Sizes and moves the landscape picture while keeping its shape and the touch controls in place.",
+    "Picture size", "Relative to Fit, in landscape.", "Horizontal position", "Negative moves left; positive moves right.",
+    "Vertical position", "Negative moves up; positive moves down.", "Menu button", "Dimmed", "Auto-hide", "LAN play",
+    "Finds other players on the same Wi-Fi. For Ethernet, enter peer addresses. The system asks for local network "
+    "access when this is turned on. If a player does not appear, add their address.",
+    "Startup shader limit",
+    "Caps how many shaders prepare before the first frame, warming your device's list first and stopping early under "
+    "memory pressure. Lower values save startup time and memory, with more shader compilation during play.",
+    "No limit", "3000", "6000", "12000", "20000", "30000",
+]
+
 # Texts of older games' lists, which their builds still show.
 OLDER = [
     "Adjusts resolution between 70% and 100% under load. Turn off to keep full resolution for the selected console mode.",
@@ -72,12 +98,20 @@ class GameSettingTextsTest(unittest.TestCase):
     def test_every_text_of_nxnatives_newer_list_is_translated(self):
         self.assertEqual(texts_module.untranslated(NXNATIVE_2CAAC44F, self.known), [])
 
+    def test_every_text_of_nxnatives_list_of_3_december_is_translated(self):
+        # Frame generation among them, which nxnative offers since 2 December.
+        self.assertEqual(texts_module.untranslated(NXNATIVE_B9191435, self.known), [])
+
     def test_the_texts_of_older_lists_stay_translated(self):
         self.assertEqual(texts_module.untranslated(OLDER, self.known), [])
 
     def test_a_text_cartouche_does_not_know_is_listed(self):
         self.assertEqual(texts_module.untranslated(["Rotation", "A setting of tomorrow", "60 fps", "8x", "MetalFX"],
                                                    self.known), ["A setting of tomorrow"])
+
+    def test_resolutions_and_counts_read_the_same_in_every_language(self):
+        self.assertEqual(texts_module.untranslated(["720p", "1440p", "4K", "3000", "20000", "No limit", "8K", "p"],
+                                                   self.known), ["8K", "p"])
 
     def test_the_texts_of_a_list_are_its_sections_labels_notes_and_options(self):
         tsv = "\n".join([

@@ -30,8 +30,13 @@ SWIFT = ROOT / "launcher" / "Sources" / "CartoucheText.swift"
 FRAME_RATE = re.compile(r"^\d+ fps$")
 # A multiplier, "16x" (Texture filtering), the same in every language.
 MULTIPLIER = re.compile(r"^\d+x$")
-# Names, the same in every language: Apple's upscaler (Upscaling).
-NAMES = {"MetalFX"}
+# A TV's resolution, "1080p" (TV resolution), and a count of shaders,
+# "12000" (Startup shader limit), the same in every language.
+RESOLUTION = re.compile(r"^\d+p$")
+COUNT = re.compile(r"^\d+$")
+# Names, the same in every language: Apple's upscaler (Upscaling), and a
+# TV's resolution of 2160 lines (TV resolution).
+NAMES = {"MetalFX", "4K"}
 
 
 def texts(tsv: str) -> list[str]:
@@ -77,9 +82,10 @@ def known(swift: str) -> set[str]:
 
 def untranslated(found: list[str], known_texts: set[str]) -> list[str]:
     """The texts of FOUND that show in English: neither known, nor a frame
-    rate, a multiplier or a name."""
+    rate, a multiplier, a resolution, a count or a name."""
+    same_everywhere = (FRAME_RATE, MULTIPLIER, RESOLUTION, COUNT)
     return [text for text in found
-            if text not in known_texts and text not in NAMES and not FRAME_RATE.match(text) and not MULTIPLIER.match(text)]
+            if text not in known_texts and text not in NAMES and not any(pattern.match(text) for pattern in same_everywhere)]
 
 
 def main(arguments: list[str]) -> int:

@@ -144,4 +144,5 @@ The decisions that are files of this folder, by number, as [`index.py`](index.py
 | [213](213.md) | 2026-12-02 | The player's amiibo, and the one each game starts with, follow the player to their other devices through their saves folder |
 | [214](214.md) | 2026-12-02 | A game's Cheats page shows what nxnative's cheat_anchor.py says of a cheat: its note, an on and off pair as one switch, a value the player types, a cheat that runs once |
 | [215](215.md) | 2026-12-02 | Cartouche for Mac makes a game's cheats of another version for the version installed, with nxnative's cheat_anchor.py and the game's code of both |
+| [216](216.md) | 2026-12-03 | Frame generation is nxnative's, offered with 30 fps in the player's language: Cartouche makes no frames of its own |
 <!-- end of the list -->

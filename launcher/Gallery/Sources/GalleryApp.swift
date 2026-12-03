@@ -345,6 +345,9 @@ extension GalleryScenario {
             if work == "languages-from-files" || work == "languages-unlisted" {
                 GalleryLanguages.prepare(fromFiles: work == "languages-from-files")
             }
+            if work == "frame-generation" {
+                GallerySettings.generateFrames()
+            }
             if work == "log", let titleId = sheet ?? ownedTitles.first {
                 GalleryLogs.prepare(titleId: titleId)
             }
