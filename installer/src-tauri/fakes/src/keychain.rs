@@ -54,6 +54,11 @@ impl MemoryKeychain {
         self.store().entries.insert((service.to_string(), user.to_string()), secret.to_vec());
     }
 
+    /// Takes the entry out, as an older installer that never made it.
+    pub fn remove(&self, service: &str, user: &str) -> Option<Vec<u8>> {
+        self.store().entries.remove(&(service.to_string(), user.to_string()))
+    }
+
     /// The users of every entry of the service.
     pub fn users(&self, service: &str) -> Vec<String> {
         self.store()

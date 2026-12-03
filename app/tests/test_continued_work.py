@@ -34,7 +34,7 @@ KEY = "BGTaskSchedulerPermittedIdentifiers"
 # The isideload whose set_bundle_identifier (src/sideload/bundle.rs) was read:
 # it moves the entries of BGTaskSchedulerPermittedIdentifiers under the
 # bundle identifier it signs the app with, as it moves the app's own.
-CHECKED_ISIDELOAD = "0.5.2"
+CHECKED_ISIDELOAD = "0.6.0"
 
 
 class ContinuedWorkTest(unittest.TestCase):

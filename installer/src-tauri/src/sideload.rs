@@ -60,8 +60,8 @@ where
     F: Fn(f32) -> Fut,
     Fut: Future<Output = ()>,
 {
-    // isideload unpacks it with zip 8: only an IPA of files and folders
-    // (decision 193), picked or downloaded.
+    // isideload unpacks it: only an IPA of files and folders (decision 193),
+    // picked or downloaded.
     crate::cartouche::check_ipa(Path::new(&app_path))?;
     let device = {
         let device_lock = device_state.lock().unwrap();

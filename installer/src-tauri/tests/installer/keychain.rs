@@ -69,6 +69,23 @@ fn forgets_the_anisette_machine_kept_on_disk() {
 }
 
 #[test]
+fn keeps_the_anisette_machine_an_installer_with_isideload_0_5_kept_on_disk() {
+    let mut h = Harness::start(without_keychain());
+    h.sign_in(false).expect("sign-in");
+    // As an Installer with isideload 0.5 left the data folder.
+    let data = h.data_dir();
+    std::fs::rename(data.join(ANISETTE_STATE_KEY), data.join(OLD_ANISETTE_STATE_KEY)).expect("a machine on disk");
+
+    h.restart();
+    h.sign_in(false).unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    assert_eq!(h.anisette.state().provisionings, 1);
+    assert_eq!(h.events("2fa-required").len(), 1, "asked again");
+    assert!(data.join(ANISETTE_STATE_KEY).is_file());
+    // isideload empties the file of what it deletes from the data folder.
+    assert_eq!(std::fs::read(data.join(OLD_ANISETTE_STATE_KEY)).unwrap_or_default(), b"");
+}
+
+#[test]
 fn keeps_the_pairing_on_disk_across_restarts() {
     let mut h = Harness::start(without_keychain());
     h.select_device().expect("pairing");

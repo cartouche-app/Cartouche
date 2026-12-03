@@ -3,6 +3,7 @@
 //! passe, mais faut pas que ca lui demande son mot de passe a chaque fois").
 
 use cartouche_signer::{Kind, session};
+use isideload::anisette::remote_v3::ANISETTE_STATE_KEY;
 
 use crate::harness::*;
 
@@ -104,4 +105,20 @@ async fn signing_out_forgets_the_session() {
     assert_eq!(error.kind, Kind::NoSession);
     // Twice is no error.
     session::sign_out(&h.env).unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn keeps_the_anisette_machine_a_signer_with_isideload_0_5_made() {
+    let h = Harness::new().await;
+    h.sign_in().await;
+    // As a signer with isideload 0.5 left its folder: the machine under the
+    // name isideload 0.5 gave it.
+    let folder = h.env.isideload_folder();
+    std::fs::rename(folder.join(ANISETTE_STATE_KEY), folder.join("anisette_state")).expect("an anisette machine");
+
+    // The machine the session was made with, not a new one.
+    session::resume(&h.env).await.unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    assert_eq!(h.anisette.state().provisionings, 1, "a new machine");
+    assert!(folder.join(ANISETTE_STATE_KEY).is_file());
+    assert!(!folder.join("anisette_state").exists());
 }

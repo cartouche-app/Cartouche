@@ -1,6 +1,9 @@
 use futures::FutureExt;
 use isideload::{
-    anisette::{AnisetteClientInfo, remote_v3::RemoteV3AnisetteProvider},
+    anisette::{
+        AnisetteClientInfo,
+        remote_v3::{ANISETTE_STATE_KEY, RemoteV3AnisetteProvider},
+    },
     auth::apple_account::{AppleAccount, TwoFactorCallbackParams, TwoFactorCallbackResponse},
     dev::{
         app_ids::{AppIdsApi, ListAppIdsResponse},
@@ -12,7 +15,10 @@ use isideload::{
         builder::{ExtensionsBehavior, ExtensionsBehaviorSelection, MaxCertsBehavior},
         sideloader::Sideloader,
     },
-    util::callbacks::{ExtensionsBehaviorCallbackBox, MaxCertsCallbackBox},
+    util::{
+        callbacks::{ExtensionsBehaviorCallbackBox, MaxCertsCallbackBox},
+        storage::SideloadingStorage,
+    },
 };
 use keyring::Entry;
 use rootcause::prelude::*;
@@ -30,8 +36,9 @@ use crate::{
     sideload::{SideloaderGuard, SideloaderMutex},
 };
 
-/// Where isideload keeps the anisette machine it provisioned.
-const ANISETTE_STATE_KEY: &str = "anisette_state";
+/// Where isideload up to 0.5 kept the anisette machine it provisioned, which
+/// isideload 0.6 keeps under ANISETTE_STATE_KEY.
+const OLD_ANISETTE_STATE_KEY: &str = "anisette_state";
 
 fn keyring_service<R: Runtime>(app: &AppHandle<R>) -> String {
     app.state::<Environment>().keyring_service.clone()
@@ -152,23 +159,60 @@ pub fn invalidate_account(sideloader_state: State<'_, SideloaderMutex>) {
 }
 
 /// Forgets the anisette machine, wherever it is kept: the next sign-in
-/// provisions a new one. Whether there was one to forget.
+/// provisions a new one. Whether there was one to forget. The one an
+/// Installer with isideload 0.5 kept too, which the next sign-in would
+/// otherwise take over (`carry_anisette_state`).
 #[tauri::command]
 pub fn reset_anisette_state<R: Runtime>(app: AppHandle<R>) -> Result<bool, AppError> {
     let storage = create_sideloading_storage(&app)?;
-    let existed = storage
-        .retrieve_data(ANISETTE_STATE_KEY)
-        .map_err(|e| AppError::Storage("Failed to read the anisette state".into(), e.to_string()))?
-        .is_some_and(|state| !state.is_empty());
-    storage
-        .delete(ANISETTE_STATE_KEY)
-        .map_err(|e| AppError::Storage("Failed to delete the anisette state".into(), e.to_string()))?;
+    let mut existed = false;
+    for key in [ANISETTE_STATE_KEY, OLD_ANISETTE_STATE_KEY] {
+        let kept = storage
+            .retrieve_data(key)
+            .map_err(|e| {
+                AppError::Storage("Failed to read the anisette state".into(), e.to_string())
+            })?
+            .is_some_and(|state| !state.is_empty());
+        if kept {
+            storage.delete(key).map_err(|e| {
+                AppError::Storage("Failed to delete the anisette state".into(), e.to_string())
+            })?;
+            existed = true;
+        }
+    }
     if existed {
         debug!("Anisette state deleted.");
     } else {
         debug!("No existing anisette state found, nothing to delete.");
     }
     Ok(existed)
+}
+
+/// Takes over the anisette machine an Installer with isideload 0.5 kept,
+/// which isideload 0.6 looks for under another name: the machine Apple
+/// knows, and trusts once a code was typed with it, rather than a new one,
+/// which Apple asks a code for again. Only when isideload 0.6 keeps none
+/// yet; a failure leaves isideload to provision a new one, as without it.
+fn carry_anisette_state(storage: &dyn SideloadingStorage) {
+    let kept = |key: &str| -> Result<Option<Vec<u8>>, Report> {
+        Ok(storage.retrieve_data(key)?.filter(|state| !state.is_empty()))
+    };
+    let carry = || -> Result<bool, Report> {
+        if kept(ANISETTE_STATE_KEY)?.is_some() {
+            return Ok(false);
+        }
+        let Some(state) = kept(OLD_ANISETTE_STATE_KEY)? else {
+            return Ok(false);
+        };
+        storage.store_data(ANISETTE_STATE_KEY, &state)?;
+        storage.delete(OLD_ANISETTE_STATE_KEY)?;
+        Ok(true)
+    };
+    match carry() {
+        Ok(true) => debug!("Took over the anisette machine of isideload 0.5."),
+        Ok(false) => {}
+        Err(e) => warn!("Failed to take over the anisette machine of isideload 0.5: {e}"),
+    }
 }
 
 async fn login<R: Runtime>(
@@ -204,13 +248,13 @@ async fn login<R: Runtime>(
     } else {
         anisette_server
     };
+    let storage = create_sideloading_storage(app)?;
+    carry_anisette_state(storage.as_ref());
 
     let mut account = AppleAccount::builder(&email.to_lowercase())
         .proxy_url(app.state::<Environment>().apple_proxy.clone())
         .anisette_provider(
-            RemoteV3AnisetteProvider::default()?
-                .set_serial_number("0".to_string())
-                .set_storage(create_sideloading_storage(app)?)
+            RemoteV3AnisetteProvider::new(&anisette_url, storage, "0".to_string())?
                 // just temporary while waiting for the anisette servers to start reporting this
                 // GrandSlam expects the "Mac OS X" OS label, even for current versions.
                 .set_client_info_override(Some(AnisetteClientInfo {
@@ -218,8 +262,7 @@ async fn login<R: Runtime>(
                         "<Mac15,7> <Mac OS X;27.0;26A5378j> <com.apple.AuthKit/1 (com.apple.akd/1.0)>"
                             .to_string(),
                     user_agent: "akd/1.0 CFNetwork/811.5.4".to_string(),
-                }))
-                .set_url(&anisette_url),
+                })),
         )
         .login(password, Box::new(tfa_closure))
         .await?;

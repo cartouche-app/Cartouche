@@ -25,7 +25,7 @@ tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 idevice = { version = "0.1.68", features = ["usbmuxd", "house_arrest", "afc", "core_device_proxy", "remote_pairing", "tcp", "tunnel_tcp_stack", "xpc", "rsd", "pair"] }
-isideload = { version = "0.5.2", features = ["fs-storage"] }
+isideload = { version = "0.6.0", features = ["fs-storage"] }
 keyring = { version = "3.6.3", features = ["apple-native", "windows-native", "linux-native-sync-persistent"] }
 tauri-plugin-store = "2"
 futures = "0.3.31"
@@ -42,7 +42,7 @@ rustls = "0.23.36"
 plist = "1.8.0"
 plist-macro = "0.1.6"
 tokio-util = "0.7.18"
-rootcause = "0.12.1"
+rootcause = "0.13.0"
 thiserror = "2.0.18"
 strum = { version = "0.28.0", features = ["derive"] }
 uuid = { version = "1", features = ["v4"] }
@@ -55,8 +55,9 @@ hex = "0.4.3"
 ed25519-dalek = "3.0.0"
 base64 = "0.23"
 # The zip isideload unpacks IPAs with, so that what the Installer checks in an
-# IPA is what isideload unpacks (decision 193): zip 9 once isideload takes it.
-zip = { version = "8.6.0", default-features = false, features = ["deflate"] }
+# IPA is what isideload unpacks (decision 193): its next major once isideload
+# takes it.
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
 # The same local signing and PKCS#12 implementations already used by isideload.
 apple-codesign-quick = "=0.1.0"
 p12-keystore = { package = "isideload-p12-keystore", version = "=0.3.0-rc4" }

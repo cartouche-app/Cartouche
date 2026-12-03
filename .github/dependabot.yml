@@ -41,10 +41,11 @@ updates:
     ignore:
       # The zip isideload unpacks IPAs with, which the Installer reads them
       # with too, so that what it checks is what isideload unpacks: zip 9
-      # once isideload takes it (decision 193).
+      # for isideload 0.6, its next major once isideload takes it (decision
+      # 193).
       - dependency-name: zip
         update-types: ["version-update:semver-major"]
-      # isideload 0.5.2 returns its errors as rootcause 0.12's Report, which
+      # isideload 0.6 returns its errors as rootcause 0.13's Report, which
       # the Installer turns into its own: rootcause moves with isideload.
       - dependency-name: rootcause
         update-types: ["version-update:semver-minor", "version-update:semver-major"]
@@ -61,7 +62,7 @@ updates:
         patterns: ["*"]
         update-types: ["minor", "patch"]
     ignore:
-      # isideload 0.5.2 returns its errors as rootcause 0.12's Report, which
+      # isideload 0.6 returns its errors as rootcause 0.13's Report, which
       # the signer turns into its own: rootcause moves with isideload.
       - dependency-name: rootcause
         update-types: ["version-update:semver-minor", "version-update:semver-major"]

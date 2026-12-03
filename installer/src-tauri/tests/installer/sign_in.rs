@@ -162,12 +162,51 @@ fn provisions_again_when_the_anisette_server_forgot_the_machine() {
 fn forgets_the_anisette_machine_on_reset() {
     let h = Harness::new();
     h.sign_in(false).expect("sign-in");
-    assert!(h.keychain.get(&h.keyring_service, "anisette_state").is_some());
+    assert!(h.keychain.get(&h.keyring_service, ANISETTE_STATE_KEY).is_some());
     assert_eq!(h.invoke("reset_anisette_state", json!({})), Ok(json!(true)));
-    assert_eq!(h.keychain.get(&h.keyring_service, "anisette_state"), None);
+    assert_eq!(h.keychain.get(&h.keyring_service, ANISETTE_STATE_KEY), None);
     assert_eq!(h.invoke("reset_anisette_state", json!({})), Ok(json!(false)));
 
     // A new machine: provisioned, and the code asked again.
+    h.sign_in(false).unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    assert_eq!(h.anisette.state().provisionings, 2);
+    assert_eq!(h.events("2fa-required").len(), 2);
+}
+
+/// The keychain as an Installer with isideload 0.5 left it: the anisette
+/// machine under the name isideload 0.5 gave it.
+fn as_isideload_0_5_left_it(h: &Harness) {
+    let machine = h.keychain.remove(&h.keyring_service, ANISETTE_STATE_KEY).expect("an anisette machine");
+    h.keychain.set(&h.keyring_service, OLD_ANISETTE_STATE_KEY, &machine);
+}
+
+#[test]
+fn keeps_the_anisette_machine_an_installer_with_isideload_0_5_made() {
+    let mut h = Harness::new();
+    h.sign_in(false).expect("sign-in");
+    as_isideload_0_5_left_it(&h);
+
+    // The new Installer: the machine Apple trusts since the first code,
+    // neither provisioned again nor asked a code for.
+    h.restart();
+    h.sign_in(false).unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    assert_eq!(h.anisette.state().provisionings, 1);
+    assert_eq!(h.events("2fa-required").len(), 1, "asked again");
+    assert_eq!(h.apple.with_account(EMAIL, |a| a.trusted_machines.len()), 1);
+    assert!(h.keychain.get(&h.keyring_service, ANISETTE_STATE_KEY).is_some());
+    assert_eq!(h.keychain.get(&h.keyring_service, OLD_ANISETTE_STATE_KEY), None);
+}
+
+#[test]
+fn forgets_on_reset_the_anisette_machine_an_installer_with_isideload_0_5_made() {
+    let h = Harness::new();
+    h.sign_in(false).expect("sign-in");
+    as_isideload_0_5_left_it(&h);
+    assert_eq!(h.invoke("reset_anisette_state", json!({})), Ok(json!(true)));
+    assert_eq!(h.keychain.get(&h.keyring_service, OLD_ANISETTE_STATE_KEY), None);
+    assert_eq!(h.invoke("reset_anisette_state", json!({})), Ok(json!(false)));
+
+    // Not taken over at the next sign-in: a new machine.
     h.sign_in(false).unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
     assert_eq!(h.anisette.state().provisionings, 2);
     assert_eq!(h.events("2fa-required").len(), 2);

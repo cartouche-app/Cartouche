@@ -11,6 +11,7 @@
 
 use std::{
     io::Write,
+    path::Path,
     sync::Arc,
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
@@ -18,7 +19,10 @@ use std::{
 use base64::{Engine, prelude::BASE64_STANDARD};
 use futures::future::BoxFuture;
 use isideload::{
-    anisette::{AnisetteClientInfo, remote_v3::RemoteV3AnisetteProvider},
+    anisette::{
+        AnisetteClientInfo,
+        remote_v3::{ANISETTE_STATE_KEY, RemoteV3AnisetteProvider},
+    },
     auth::apple_account::{AppToken, AppleAccount, TwoFactorCallbackParams, TwoFactorCallbackResponse},
     dev::{
         developer_session::DeveloperSession,
@@ -132,6 +136,24 @@ pub struct Resumed {
     pub refreshed: bool,
 }
 
+/// Where isideload up to 0.5 kept the anisette machine, in its folder,
+/// which isideload 0.6 keeps under ANISETTE_STATE_KEY.
+const OLD_ANISETTE_STATE: &str = "anisette_state";
+
+/// The anisette machine a signer with isideload 0.5 made, under the name
+/// isideload 0.6 reads it by: the machine Apple knows, which the session
+/// was made with, rather than a new one. Only when isideload 0.6 keeps
+/// none yet; a failure leaves isideload to provision a new one.
+fn carry_anisette_state(folder: &Path) {
+    let (old, new) = (folder.join(OLD_ANISETTE_STATE), folder.join(ANISETTE_STATE_KEY));
+    if old.is_file()
+        && !new.exists()
+        && let Err(e) = std::fs::rename(&old, &new)
+    {
+        tracing::warn!("The anisette machine of isideload 0.5 stays where it was: {e}");
+    }
+}
+
 /// The anisette machine of this Mac, kept in the signer's folder so that
 /// Apple knows it again, as the Installer does with its own.
 fn anisette(env: &Environment) -> Result<RemoteV3AnisetteProvider> {
@@ -141,6 +163,7 @@ fn anisette(env: &Environment) -> Result<RemoteV3AnisetteProvider> {
     } else {
         format!("https://{}", env.anisette_url)
     };
+    carry_anisette_state(&env.isideload_folder());
     let provider =
         RemoteV3AnisetteProvider::new(&url, Box::new(FsStorage::new(env.isideload_folder())), "0".to_string())
             .map_err(|r| Failure::new(Kind::Anisette, Stage::Session, r.to_string()))?;

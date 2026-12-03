@@ -44,7 +44,7 @@ INSTALLER = ROOT / "installer" / "src-tauri"
 # its builder is left at its default (AppleAccountBuilder, err_429_retries),
 # by the version the Installer builds with. A new isideload is read again
 # (src/auth/builder.rs and grandslam.rs), then added here.
-ISIDELOAD_RESENDS = {"0.5.2": 10}
+ISIDELOAD_RESENDS = {"0.5.2": 10, "0.6.0": 10}
 
 
 def installer_isideload() -> str:

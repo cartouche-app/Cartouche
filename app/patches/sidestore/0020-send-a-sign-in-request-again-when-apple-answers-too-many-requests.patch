@@ -69,7 +69,7 @@ index 0000000..cec4af2
 +//  Cartouche: Apple's sign-in server (GrandSlam) answers a request with
 +//  HTTP 429, Too Many Requests, now and then, which the same request gets
 +//  past when it goes again. The Cartouche Installer signs in through
-+//  isideload 0.5.2, which sends it again up to 10 times (err_429_retries)
++//  isideload 0.6.0, which sends it again up to 10 times (err_429_retries)
 +//  for the sign-in's two requests and its app tokens, never for a
 +//  verification code nor for the developer services. SideSign stopped at
 +//  the first 429, which Cartouche took for a limit of Apple's and waited

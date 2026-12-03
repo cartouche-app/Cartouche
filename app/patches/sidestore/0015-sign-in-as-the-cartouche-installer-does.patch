@@ -459,7 +459,7 @@ index de03a9c..6c6267f 100644
          public static let defaultClientInfo           = Constants.Anisette.defaultClientInfo
          public static let defaultUserAgent            = Constants.Anisette.defaultUserAgent
  
-+        // Cartouche: how the Cartouche Installer (iloader, isideload 0.5.2)
++        // Cartouche: how the Cartouche Installer (iloader, isideload 0.6.0)
 +        // signs in, which Apple accepts: the Mac it says it is, the Xcode it
 +        // says it runs, and the Mac anisette servers it offers, in its order.
 +        // Since October 2026, Apple refuses a sign-in whose identity is not

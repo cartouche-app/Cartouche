@@ -23,6 +23,9 @@ pub use cartouche_installer_fakes::{
 };
 use cartouche_installer_lib::Environment;
 use idevice::usbmuxd::UsbmuxdAddr;
+/// Where isideload keeps the anisette machine, in the keychain or the data
+/// folder.
+pub use isideload::anisette::remote_v3::ANISETTE_STATE_KEY;
 use serde_json::{Value, json};
 use tauri::{
     Emitter, Listener, Manager, WebviewWindow,
@@ -37,6 +40,9 @@ pub const PASSWORD: &str = "Correct-Horse-7";
 /// Where Cartouche's built-in SideStore reads the pairing file, in
 /// Cartouche's container.
 pub const PAIRING_FILE: &str = "Documents/SideStore/Documents/ALTPairingFile.mobiledevicepairing";
+/// Where isideload up to 0.5, and the Installer with it, kept the anisette
+/// machine.
+pub const OLD_ANISETTE_STATE_KEY: &str = "anisette_state";
 /// How long one command may take before the test fails: far more than any
 /// takes against the fakes, far less than the installer's own waits (two
 /// minutes for a code, five for the certificates).
@@ -546,8 +552,8 @@ impl Harness {
 
     /// Cartouche's IPA with a symbolic link where isideload writes the
     /// certificate it signs with, to a file of the player's, whose path it
-    /// gives. Without the check of decision 193, an install wrote the
-    /// certificate over that file.
+    /// gives. With zip 8, and without the check of decision 193, an install
+    /// wrote the certificate over that file.
     pub fn ipa_with_a_link(&self, version: &str) -> (Vec<u8>, PathBuf) {
         let notes = self.dir.join(format!("notes-{}.txt", next()));
         std::fs::write(&notes, "the player's notes").expect("notes");

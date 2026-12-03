@@ -244,13 +244,14 @@ fn open_ipa(path: &Path) -> Result<zip::ZipArchive<std::fs::File>, AppError> {
 /// Refuses an IPA that holds anything but files and folders, stored or
 /// deflated, as Cartouche's IPA does (app/scripts/package.sh zips it without
 /// links), before anything unpacks it (decision 193). isideload and imported
-/// signing unpack it with zip 8, which makes a symbolic link without looking
-/// where it leads: through one, its extraction writes outside its folder
-/// (GHSA-hjqx-j4rw-g7xv) or takes memory without bound (GHSA-q7v9-x93c-xqv3),
-/// and the signing after it writes the certificate over a file of the
-/// player's. zip 9 mends the first two, and isideload takes zip 8. The
-/// crate's other decoders, off in this build, stay out of reach whatever
-/// another crate turns on.
+/// signing unpack it with the zip read here. zip 8, which isideload took up
+/// to 0.5, made a symbolic link without looking where it leads: through one,
+/// its extraction wrote outside its folder (GHSA-hjqx-j4rw-g7xv) or took
+/// memory without bound (GHSA-q7v9-x93c-xqv3), and the signing after it
+/// wrote the certificate over a file of the player's. zip 9, which isideload
+/// 0.6 takes, mends both, and an IPA with a link is still none of
+/// Cartouche's. The crate's other decoders, off in this build, stay out of
+/// reach whatever another crate turns on.
 pub(crate) fn check_entries<R: std::io::Read + std::io::Seek>(
     archive: &mut zip::ZipArchive<R>,
 ) -> Result<(), AppError> {
@@ -268,7 +269,7 @@ pub(crate) fn check_entries<R: std::io::Read + std::io::Seek>(
         } else {
             continue;
         };
-        warn!("Refused the IPA for its entry {:?}", entry.name());
+        warn!("Refused the IPA for its entry {:?}", entry.name().unwrap_or_default());
         return Err(AppError::NotCartouche(refused.into()));
     }
     Ok(())
@@ -284,14 +285,19 @@ pub fn ipa_app(path: &Path) -> Result<IpaApp, AppError> {
     let mut archive = open_ipa(path)?;
     let name = archive
         .file_names()
-        .find(|name| {
-            let parts: Vec<&str> = name.split('/').collect();
-            parts.len() == 3
-                && parts[0] == "Payload"
-                && parts[1].ends_with(".app")
-                && parts[2] == "Info.plist"
+        .find_map(|name| match name {
+            Ok(name) => {
+                let parts: Vec<&str> = name.split('/').collect();
+                (parts.len() == 3
+                    && parts[0] == "Payload"
+                    && parts[1].ends_with(".app")
+                    && parts[2] == "Info.plist")
+                    .then(|| Ok(name.into_owned()))
+            }
+            Err(e) => Some(Err(e)),
         })
-        .map(str::to_string)
+        .transpose()
+        .map_err(|e| AppError::NotCartouche(format!("The IPA does not read: {e}")))?
         .ok_or_else(|| AppError::NotCartouche("The IPA holds no app".into()))?;
     let mut data = Vec::new();
     archive
@@ -814,8 +820,8 @@ mod tests {
 
     #[test]
     fn refuses_an_ipa_that_holds_a_symbolic_link() {
-        // Even one that stays in the app: zip 8 reads a link's text only as
-        // a later entry goes through it, and one to the root of the disk
+        // Even one that stays in the app: zip 8 read a link's text only as
+        // a later entry went through it, and one to the root of the disk
         // with one whose text stays in the folder put a file outside it
         // (decision 193).
         let bytes = ipa_with(|writer| {
