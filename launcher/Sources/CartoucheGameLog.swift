@@ -12,7 +12,8 @@
 //  pipelines and textures it waited for; the pipeline preparation before
 //  the first frame, the pipeline archive the game was built with and the
 //  pipeline bases the device built itself, and memory readings
-//  (nvn_mtl.m); the iPhone's thermal
+//  (nvn_mtl.m); the frames its frame generation made, and their GPU time
+//  (nvn_fg.inc); the iPhone's thermal
 //  state and Low Power Mode as they change, and the layout of the picture
 //  and the controls (front_ios.m); audio underruns (hle_audio.c); and the
 //  crash line of a game that crashed (crash.c). A game nxnative draws with
@@ -123,6 +124,30 @@ struct CartoucheGameMeasures: Codable, Equatable {
         var gpuMs: Double
     }
 
+    /// nxnative's frame generation (DM_FRAMEGEN, decision 216), which makes
+    /// a frame between each two of a game held at 30 fps, as the game's log
+    /// tells it (nvn_fg.inc, nvn_mtl.m).
+    struct FrameGeneration: Codable, Equatable {
+        /// "on", nxnative made frames; or why it made none, the game showing
+        /// its own: "noMetal4", the GPU lacks Metal 4; "otherFormat", the
+        /// game's picture is in a format nxnative's synthesizer does not
+        /// take; "failed", a part of the synthesizer could not be made.
+        var state: String
+        /// The generated frames shown, each followed by its present's own
+        /// picture, as nxnative last counted them, every 1,800: absent from
+        /// a session that showed fewer.
+        var shown: Int?
+        /// The generated frames whose present's own picture a newer present
+        /// took the place of, at the same count.
+        var skipped: Int?
+        /// The presents shown without their generated frame while frames
+        /// dropped: nxnative pauses it until three come on time (FG_STEADY).
+        var paused: Int?
+        /// GPU milliseconds per generated frame: the median of the p50 of
+        /// each 600.
+        var gpuMs: Double?
+    }
+
     struct Display: Codable, Equatable {
         /// The picture went to a TV.
         var tv: Bool
@@ -201,6 +226,9 @@ struct CartoucheGameMeasures: Codable, Equatable {
     /// nxnative kept the game's memory in a file (DM_GUEST_FILE).
     var guestFile: Bool?
     var upscaler: Upscaler?
+    /// nxnative's frame generation, when the game ran with it
+    /// (CartoucheGameLogReader.version 10). Absent otherwise.
+    var frameGeneration: FrameGeneration?
     var audioUnderrunsPerMinute: Double?
     var display: Display?
     var dlc: Bool?
@@ -268,7 +296,9 @@ struct CartoucheGameLogReader {
     /// 9 reads the newest prewarm list the game read beside its saves and
     /// the rows its prewarm left out (prewarmLists): before it, absent,
     /// whatever the game read (decision 200).
-    static let version = 9
+    /// 10 reads nxnative's frame generation (frameGeneration): before it,
+    /// absent, whatever the game made (decision 216).
+    static let version = 10
     /// A frame this long is a pause, not a slow frame: the game left behind
     /// the console, Cartouche in the background, or a freeze. nxnative
     /// times each stretch of 300 frames by the clock (power_line,
@@ -345,6 +375,14 @@ struct CartoucheGameLogReader {
     private var guestFile = false
     private var upscalerKind: String?
     private var upscalerMs: [Double] = []
+    /// What nxnative's lines of its frame generation said: that it made
+    /// frames, or why it made none (FrameGeneration.state), its last counts
+    /// on the display link, and the p50 of each 600 frames it made.
+    private var frameGenerationOn = false
+    private var frameGenerationOff: String?
+    private var frameGenerationFailed = false
+    private var frameGenerationCounts: (shown: Int, skipped: Int, paused: Int)?
+    private var frameGenerationMs: [Double] = []
     private var underruns = 0
     private var sawAudio = false
     private var sawFrontEnd = false
@@ -441,6 +479,8 @@ struct CartoucheGameLogReader {
             readPrewarmLists(line)
         } else if line.contains("present command buffer GPU time") {
             readPresent(line)
+        } else if line.contains("frame generation") {
+            readFrameGeneration(line)
         } else if line.contains("audio #") {
             readAudio(line)
         } else if line.contains("CRASH sig=") {
@@ -715,6 +755,34 @@ struct CartoucheGameLogReader {
         upscalerMs.append(p50)
     }
 
+    /// nvn_fg.inc's fg_on, once, as the game starts drawing: "frame
+    /// generation (DM_FRAMEGEN=1): synthesizes …", or "[RED] frame
+    /// generation (DM_FRAMEGEN): this GPU lacks Metal 4; …"; then a [RED]
+    /// line for a picture's format the synthesizer does not take ("snapshot
+    /// format … is not supported"), or for a part of it it could not make.
+    /// fg_gpu_note, every 600 frames made: "frame generation: GPU time over
+    /// 600 generated frames: p50 …"; and nvn_mtl.m's display link, every
+    /// 1,800 shown, its counts since the start: "frame generation on the
+    /// display link: …".
+    private mutating func readFrameGeneration(_ line: String) {
+        if line.contains("[RED] frame generation (DM_FRAMEGEN): this GPU lacks Metal 4") {
+            frameGenerationOff = "noMetal4"
+        } else if let groups = Self.groups(Self.frameGenerationShown, line), let shown = Int(groups[0]),
+                  let skipped = Int(groups[1]), let late = Int(groups[2]), let behind = Int(groups[3]) {
+            frameGenerationOn = true
+            frameGenerationCounts = (shown, skipped, late + behind)
+        } else if let groups = Self.groups(Self.frameGenerationGPU, line), let p50 = Self.number(groups[0]) {
+            frameGenerationOn = true
+            frameGenerationMs.append(p50)
+        } else if line.contains("[RED] frame generation: snapshot format "), line.contains(" is not supported for synthesis") {
+            if frameGenerationOff == nil { frameGenerationOff = "otherFormat" }
+        } else if line.contains("[RED] frame generation: ") {
+            frameGenerationFailed = true
+        } else if line.contains("frame generation (DM_FRAMEGEN=1): synthesizes ") {
+            frameGenerationOn = true
+        }
+    }
+
     private mutating func readAudio(_ line: String) {
         guard let groups = Self.groups(Self.audio, line), let count = Int(groups[1]) else { return }
         sawAudio = true
@@ -828,6 +896,7 @@ struct CartoucheGameLogReader {
         if let upscalerKind, let gpuMs = Self.median(upscalerMs) {
             measures.upscaler = CartoucheGameMeasures.Upscaler(kind: upscalerKind, gpuMs: Self.rounded(gpuMs, 3))
         }
+        measures.frameGeneration = frameGeneration()
         if sawAudio {
             measures.audioUnderrunsPerMinute = perMinute(Double(underruns))
         }
@@ -849,6 +918,24 @@ struct CartoucheGameLogReader {
         // may be another.
         measures.end = end(limitMiB: lastLimit ?? limitMiB)
         return measures
+    }
+
+    /// What the game's frame generation did: why it made no frame, when a
+    /// line said so, before a part of it that failed, before frames made.
+    private func frameGeneration() -> CartoucheGameMeasures.FrameGeneration? {
+        let state: String
+        if let frameGenerationOff {
+            state = frameGenerationOff
+        } else if frameGenerationFailed {
+            state = "failed"
+        } else if frameGenerationOn {
+            state = "on"
+        } else {
+            return nil
+        }
+        return CartoucheGameMeasures.FrameGeneration(state: state, shown: frameGenerationCounts?.shown,
+                                                     skipped: frameGenerationCounts?.skipped, paused: frameGenerationCounts?.paused,
+                                                     gpuMs: Self.median(frameGenerationMs).map { Self.rounded($0, 3) })
     }
 
     private func end(limitMiB: Int?) -> CartoucheGameMeasures.End {
@@ -1013,6 +1100,11 @@ struct CartoucheGameLogReader {
         #"pipeline prebuild done: [0-9]+ pairs, ([0-9]+) bases built, ([0-9]+) already archived, [0-9]+ left to the draws, [0-9]+ failed, ([0-9.]+) s"#)
     private static let present = expression(
         #"present command buffer GPU time over [0-9]+ presents through (MetalFX|the bilinear pass): p50 ([0-9.]+) ms"#)
+    private static let frameGenerationGPU = expression(
+        #"frame generation: GPU time over [0-9]+ generated frames: p50 ([0-9.]+) ms"#)
+    /// Its counts, of 15 digits at most, so that two of them add up.
+    private static let frameGenerationShown = expression(
+        #"frame generation on the display link: ([0-9]{1,15}) generated frames shown, each followed by its present's own picture; ([0-9]{1,15}) of those skipped for a newer present; presents shown without theirs while frames dropped: ([0-9]{1,15}) late or after a late one, ([0-9]{1,15}) taken over dropped ones"#)
     private static let audio = expression(#"audio #[0-9]+ device callbacks [0-9]+: .*; in these ([0-9]+), ([0-9]+) underruns"#)
     private static let crashLine = expression(#"CRASH sig=([0-9]+)"#)
     private static let crashPC = expression(#" pc=([^ ]+)"#)

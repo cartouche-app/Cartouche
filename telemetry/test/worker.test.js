@@ -333,6 +333,22 @@ test("a session's prewarm lists keep the lines of the list the game read beside 
   }
 });
 
+test("a session's frame generation keeps whether nxnative made frames, its counts and its GPU time, never the picture's size", () => {
+  assert.deepEqual(clean(sessionReport({ frameGeneration: { state: "on", shown: 3600, skipped: 20, paused: 56, gpuMs: 4.95 } })).frameGeneration,
+    { state: "on", shown: 3600, skipped: 20, paused: 56, gpuMs: 4.95 });
+  assert.deepEqual(clean(sessionReport({ frameGeneration: { state: "on" } })).frameGeneration, { state: "on" });
+  for (const state of ["noMetal4", "otherFormat", "failed"]) {
+    assert.deepEqual(clean(sessionReport({ frameGeneration: { state } })).frameGeneration, { state });
+  }
+  assert.deepEqual(clean(sessionReport({ frameGeneration: { state: "on", gpuMs: 4.85, size: "1920x1080", width: 1920 } })).frameGeneration,
+    { state: "on", gpuMs: 4.85 });
+  assert.deepEqual(clean(sessionReport({ frameGeneration: { state: "on", shown: -1, paused: 1.5, gpuMs: 5000 } })).frameGeneration, { state: "on" });
+  // A state it does not know, or none, and nothing is kept.
+  for (const frameGeneration of [{ state: "metalfx" }, { shown: 3600 }, { state: "On" }, {}, "on", 1]) {
+    assert.equal(clean(sessionReport({ frameGeneration })).frameGeneration, undefined, JSON.stringify(frameGeneration));
+  }
+});
+
 test("the device's language comes without its region", () => {
   assert.equal(clean(sessionReport({ deviceLanguage: "es" })).deviceLanguage, "es");
   assert.equal(clean(sessionReport({ deviceLanguage: "zh-Hant" })).deviceLanguage, "zh-Hant");

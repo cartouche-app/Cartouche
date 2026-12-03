@@ -506,6 +506,47 @@ final class CartoucheGameLogTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(CartoucheGameLogReader.version, 9, "before 9, prewarmLists was absent whatever the game read")
     }
 
+    /// nxnative's frame generation, for a game held at 30 fps with Frame
+    /// generation on (nvn_fg.inc and nvn_mtl.m at nxnative b9191435): the
+    /// frames it made and showed, as its last count on the display link
+    /// says, the presents it showed without theirs while frames dropped, and
+    /// its GPU time per frame; or why it made none. Never the picture's size.
+    func testTheFramesNxnativesFrameGenerationMade() throws {
+        let made = """
+        [dm] [nvn-mtl] frame generation (DM_FRAMEGEN=1): synthesizes a halfway frame between each two 30 fps presents on the display link
+        [dm] [nvn-mtl] frame generation: present snapshots on with a ring of 3 (DM_PRESENT_SNAP=0)
+        [dm] [nvn-mtl] frame generation: synthesizer 1920x1080 format 80 (motion 480x270, pick 960x540), ready in 3.2 ms
+        [dm] [nvn-mtl] frame generation: GPU time over 600 generated frames: p50 4.850 ms, p95 5.900 ms, max 7.100 ms (1920x1080)
+        [dm] [nvn-mtl] frame generation: GPU time over 600 generated frames: p50 5.100 ms, p95 6.200 ms, max 9.000 ms (1920x1080)
+        [dm] [nvn-mtl] frame generation: GPU time over 600 generated frames: p50 4.950 ms, p95 6.000 ms, max 8.000 ms (1920x1080)
+        [dm] [nvn-mtl] frame generation on the display link: 1800 generated frames shown, each followed by its present's own picture; 12 of those skipped for a newer present; presents shown without theirs while frames dropped: 30 late or after a late one, 9 taken over dropped ones or after them
+        [dm] [nvn-mtl] frame generation: 1800 frames generated, history reset 2 times
+        [dm] [nvn-mtl] frame generation on the display link: 3600 generated frames shown, each followed by its present's own picture; 20 of those skipped for a newer present; presents shown without theirs while frames dropped: 41 late or after a late one, 15 taken over dropped ones or after them
+        """
+        let measures = measures(made + "\n" + session)
+        XCTAssertEqual(measures.frameGeneration,
+                       CartoucheGameMeasures.FrameGeneration(state: "on", shown: 3600, skipped: 20, paused: 56, gpuMs: 4.95))
+        // The upscaler's own line is still the upscaler's.
+        XCTAssertEqual(measures.upscaler, CartoucheGameMeasures.Upscaler(kind: "metalfx", gpuMs: 1.2))
+        let json = String(decoding: try JSONEncoder().encode(measures), as: UTF8.self)
+        XCTAssertFalse(json.contains("1920") || json.contains("1080"), json)
+
+        // A session shorter than its first count.
+        let on = "[dm] [nvn-mtl] frame generation (DM_FRAMEGEN=1): synthesizes a halfway frame between each two 30 fps presents on the display link"
+        XCTAssertEqual(self.measures(on).frameGeneration, CartoucheGameMeasures.FrameGeneration(state: "on"))
+        // None made: a GPU without Metal 4, a picture's format the
+        // synthesizer does not take, or a part of it it could not make.
+        XCTAssertEqual(self.measures("[dm] [nvn-mtl] [RED] frame generation (DM_FRAMEGEN): this GPU lacks Metal 4; frames are shown as the game draws them").frameGeneration,
+                       CartoucheGameMeasures.FrameGeneration(state: "noMetal4"))
+        XCTAssertEqual(self.measures(on + "\n[dm] [nvn-mtl] [RED] frame generation: snapshot format 554 is not supported for synthesis; frames are shown as the game draws them").frameGeneration,
+                       CartoucheGameMeasures.FrameGeneration(state: "otherFormat"))
+        XCTAssertEqual(self.measures(on + "\n[dm] [nvn-mtl] [RED] frame generation: no fgw_interp pipeline (Compiler encountered an internal error)").frameGeneration,
+                       CartoucheGameMeasures.FrameGeneration(state: "failed"))
+        // A game that ran without it.
+        XCTAssertNil(self.measures(session).frameGeneration)
+        XCTAssertGreaterThanOrEqual(CartoucheGameLogReader.version, 10, "before 10, frameGeneration was absent whatever the game made")
+    }
+
     func testAnEmptyLogMeasuresNothing() {
         let measures = measures("", seconds: nil, limitMiB: nil)
         XCTAssertEqual(measures, CartoucheGameMeasures(dlc: false, end: CartoucheGameMeasures.End(kind: "unknown")))

@@ -75,6 +75,7 @@ final class CartoucheTelemetryReportTests: XCTestCase {
         measures.memory = .init(peakMiB: 4813, exactPeak: false, gpuPeakMiB: 2910, lowestHeadroomMiB: 1330)
         measures.guestFile = false
         measures.upscaler = .init(kind: "metalfx", gpuMs: 1.2)
+        measures.frameGeneration = .init(state: "on", shown: 3600, skipped: 20, paused: 56, gpuMs: 4.95)
         measures.audioUnderrunsPerMinute = 0.2
         measures.display = .init(tv: false, foldSplit: true)
         measures.dlc = true

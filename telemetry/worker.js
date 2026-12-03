@@ -254,6 +254,22 @@ const session = object(
     memory: object({ peakMiB: mebibytes, exactPeak: flag, gpuPeakMiB: mebibytes, lowestHeadroomMiB: mebibytes }),
     guestFile: flag,
     upscaler: object({ kind: oneOf("metalfx", "bilinear"), gpuMs: number(0, 1000) }, ["kind", "gpuMs"]),
+    // nxnative's frame generation, when the game ran with it: whether it
+    // made frames, or why not, the generated frames shown and those whose
+    // own picture a newer present took over, the presents shown without
+    // theirs while frames dropped, and its GPU time per frame
+    // (launcher/Sources/CartoucheGameLog.swift, from reader 10, decision
+    // 216): numbers only, never the picture's size.
+    frameGeneration: object(
+      {
+        state: oneOf("on", "noMetal4", "otherFormat", "failed"),
+        shown: integer(0, 1e12),
+        skipped: integer(0, 1e12),
+        paused: integer(0, 1e12),
+        gpuMs: number(0, 1000),
+      },
+      ["state"],
+    ),
     audioUnderrunsPerMinute: number(0, 1e6),
     display: object({ tv: flag, foldSplit: flag }),
     dlc: flag,
