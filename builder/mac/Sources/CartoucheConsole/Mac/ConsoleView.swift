@@ -373,6 +373,9 @@ public struct CartoucheMacConsoleView: View {
     /// game of that title ID beside it, and a page of its saves over the
     /// sheet: the app's gallery's.
     private let opensSettings: Bool
+    /// The section of nxnative's the settings page opens on, such as
+    /// Controls; nil for the first.
+    private let opensSettingsSection: String?
     private let opensInfo: Bool
     private let opensSheetOf: String?
     private let opensSavesPage: CartoucheMacSavesPage?
@@ -391,7 +394,8 @@ public struct CartoucheMacConsoleView: View {
 
     /// The console on its home, or with every game open (SHOWINGLIBRARY),
     /// or with the settings page of its first game on this Mac beside it
-    /// (SHOWINGSETTINGS), or that game's info over it (SHOWINGINFO), or the
+    /// (SHOWINGSETTINGS), on the section SETTINGSSECTION of nxnative's when
+    /// one is given, or that game's info over it (SHOWINGINFO), or the
     /// sheet of the game of the title ID SHOWINGSHEETOF beside it, with the
     /// page of its saves SHOWINGSAVES open, or with its System page open
     /// (SHOWINGSYSTEM), or the Storage page under it (SHOWINGSTORAGE), or
@@ -399,8 +403,8 @@ public struct CartoucheMacConsoleView: View {
     /// problem page (SHOWINGREPORT), or the guide to a first game on this
     /// Mac (SHOWINGGUIDE), or the page of the console's files
     /// (SHOWINGCONSOLEFILES), as the app's gallery shows it.
-    public init(showingLibrary: Bool = false, showingSettings: Bool = false, showingInfo: Bool = false,
-                showingSheetOf titleID: String? = nil, showingSaves: CartoucheMacSavesPage? = nil,
+    public init(showingLibrary: Bool = false, showingSettings: Bool = false, settingsSection: String? = nil,
+                showingInfo: Bool = false, showingSheetOf titleID: String? = nil, showingSaves: CartoucheMacSavesPage? = nil,
                 showingSystem: Bool = false, showingStorage: Bool = false, showingMeasures: Bool = false,
                 showingReport: Bool = false, showingGuide: Bool = false, showingConsoleFiles: Bool = false) {
         _path = State(initialValue: showingLibrary ? [.library] : showingStorage ? [.system, .storage]
@@ -408,6 +412,7 @@ public struct CartoucheMacConsoleView: View {
                         : showingGuide ? [.system, .guide] : showingConsoleFiles ? [.system, .consoleFiles]
                         : showingSystem ? [.system] : [])
         opensSettings = showingSettings
+        opensSettingsSection = settingsSection
         opensInfo = showingInfo
         opensSheetOf = titleID
         opensSavesPage = titleID == nil ? nil : showingSaves
@@ -450,7 +455,7 @@ public struct CartoucheMacConsoleView: View {
         // console's colours.
         .onAppear {
             if let entry = entries.owned.first(where: { $0.app != nil }), let app = entry.app {
-                if opensSettings { openSettings(app, of: entry) }
+                if opensSettings { openSettings(app, of: entry, on: opensSettingsSection) }
                 if opensInfo { editingInfo = entry }
             }
             if let titleID = opensSheetOf, let entry = entries.owned.first(where: { $0.titleId == titleID }) {
@@ -659,10 +664,13 @@ public struct CartoucheMacConsoleView: View {
                                 bundle: app.appInfo.bundlePath().map { URL(fileURLWithPath: $0, isDirectory: true) })
     }
 
-    private func openSettings(_ app: LCAppModel, of entry: CartoucheEntry) {
+    /// The game's settings page, on SECTION of nxnative's, else its first.
+    private func openSettings(_ app: LCAppModel, of entry: CartoucheEntry, on section: String? = nil) {
         paneID = entry.id
         settingsID = entry.id
-        gameSettings = actions.settings(for: app, tileKey: entry.tileKey)
+        let settings = actions.settings(for: app, tileKey: entry.tileKey)
+        settings.category = section
+        gameSettings = settings
     }
 
     private func closeSettings() {

@@ -982,8 +982,10 @@ enum CartoucheText {
 
     /// A text of nxnative's settings list (a game's dm/launcher.json, from
     /// nxnative's settings.tsv) in the reader's language: a section, a
-    /// setting's name or note, or an option. A text Cartouche does not know
-    /// shows as nxnative wrote it.
+    /// setting's name or note, or an option; an option that is a number
+    /// alone, a share or a count, in the reader's digits
+    /// (CartoucheSettingNumber). A text Cartouche does not know shows as
+    /// nxnative wrote it.
     static func gameSettingText(_ text: String) -> String {
         switch text {
         case "Game": return s("setting.section.game", "Game")
@@ -1032,6 +1034,13 @@ enum CartoucheText {
         case "Menu button": return s("setting.menuButton", "Menu button")
         case "LAN play": return s("setting.lanPlay", "LAN play")
         case "Startup shader limit": return s("setting.startupShaderLimit", "Startup shader limit")
+        // At its commit 5b42b6d3 (4 December 2026): the sticks' dead zones
+        // (06ae23e6), and the Mac's Keyboard mode (91e6b3da) and
+        // Controllers in the background (fdeb84af).
+        case "Left stick dead zone": return s("setting.leftStickDeadZone", "Left stick dead zone")
+        case "Right stick dead zone": return s("setting.rightStickDeadZone", "Right stick dead zone")
+        case "Keyboard mode": return s("setting.keyboardMode", "Keyboard mode")
+        case "Controllers in the background": return s("setting.controllersInBackground", "Controllers in the background")
 
         case "Docked": return modeName("docked")
         case "Handheld": return modeName("handheld")
@@ -1058,6 +1067,12 @@ enum CartoucheText {
         case "Dimmed": return s("setting.option.dimmed", "Dimmed")
         case "Auto-hide": return s("setting.option.autoHide", "Auto-hide")
         case "No limit": return s("setting.option.noLimit", "No limit")
+        // A stick's dead zone as each controller has it, and the ways of
+        // the Mac's keyboards.
+        case "Default": return s("setting.option.default", "Default")
+        case "Shared": return s("setting.option.shared", "Shared")
+        case "Separate": return s("setting.option.separate", "Separate")
+        case "Per keyboard": return s("setting.option.perKeyboard", "Per keyboard")
 
         case "Adjusts resolution between 70% and 100% under load. Turn off to keep full resolution for the selected console mode.":
             let low = percent(0.7), high = percent(1)
@@ -1115,6 +1130,14 @@ enum CartoucheText {
             return s("setting.note.lanPlay", "Finds other players on the same Wi-Fi. For Ethernet, enter peer addresses. The system asks for local network access when this is turned on. If a player does not appear, add their address.")
         case "Caps how many shaders prepare before the first frame, warming your device's list first and stopping early under memory pressure. Lower values save startup time and memory, with more shader compilation during play.":
             return s("setting.note.startupShaderLimit", "Caps how many shaders prepare before the first frame, warming your device’s list first and stopping early under memory pressure. Lower values save startup time and memory, with more shader compilation during play.")
+        // Since nxnative's 3aa44508 (4 December 2026), No limit keeps the
+        // memory guard and the device's list first.
+        case "Caps how many shaders prepare before the first frame (your device's list warms first and memory limits still stop prewarm early even with No limit). Lower values save startup time and memory, with more shader compilation during play.":
+            return s("setting.note.startupShaderLimit.guarded", "Caps how many shaders prepare before the first frame (your device’s list warms first and memory limits still stop prewarm early even with No limit). Lower values save startup time and memory, with more shader compilation during play.")
+        case "Shared: All keyboards and the first controller play as one player. Separate: All keyboards share one separate player, joining on their first mapped key press. Per keyboard: Each physical keyboard joins as its own player on its first mapped key press. Combine with Press a button to join to choose player order across keyboards and controllers. Per keyboard requires macOS Input Monitoring (applied after restarting the app; uses Separate until granted).":
+            return s("setting.note.keyboardMode", "Shared: All keyboards and the first controller play as one player. Separate: All keyboards share one separate player, joining on their first mapped key press. Per keyboard: Each physical keyboard joins as its own player on its first mapped key press. Combine with Press a button to join to choose player order across keyboards and controllers. Per keyboard requires macOS Input Monitoring (applied after restarting the app; uses Separate until granted).")
+        case "Controllers keep playing the game while another window is in front. The keyboard and the mouse still stop.":
+            return s("setting.note.controllersInBackground", "Controllers keep playing the game while another window is in front. The keyboard and the mouse still stop.")
 
         default:
             // "60 fps"
@@ -1122,7 +1145,8 @@ enum CartoucheText {
                 let frames = String(rate)
                 return f("setting.option.fps", "%@ fps", frames)
             }
-            return text
+            // "15%", "12000": in the reader's digits and signs.
+            return CartoucheSettingNumber.text(text, locale: locale) ?? text
         }
     }
 

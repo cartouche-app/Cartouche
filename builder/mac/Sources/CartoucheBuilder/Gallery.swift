@@ -66,9 +66,12 @@ enum Gallery {
         // settings page, for a game nxnative found no list of languages
         // for: its files listing four, an edition for Asia's, and none, as
         // the console showed every such game before it read them (decision
-        // 184).
+        // 184); and on its Controls, with the Mac's Keyboard mode and
+        // Controllers in the background and the sticks' dead zones, in the
+        // player's language (decision 217).
         case console, consoleLibrary = "console-library", consoleSettings = "console-settings", consoleInfo = "console-info"
         case consoleSettingsLanguages = "console-settings-languages", consoleSettingsUnlisted = "console-settings-languages-unlisted"
+        case consoleSettingsControls = "console-settings-controls"
         case consoleSheet = "console-sheet", consoleSheetNewer = "console-sheet-newer"
         case consoleSaves = "console-saves", consoleSwitchSave = "console-switch-save", consoleGameLog = "console-game-log"
         case consoleMods = "console-mods", consoleCheats = "console-cheats", consoleCheatsCarry = "console-cheats-carry"
@@ -151,8 +154,8 @@ enum Gallery {
 
         /// Whether the page is the console's, which is always dark.
         var isConsole: Bool {
-            [.console, .consoleLibrary, .consoleSettings, .consoleSettingsLanguages, .consoleSettingsUnlisted, .consoleInfo,
-             .consoleSheet, .consoleSheetNewer, .consoleSaves,
+            [.console, .consoleLibrary, .consoleSettings, .consoleSettingsLanguages, .consoleSettingsUnlisted,
+             .consoleSettingsControls, .consoleInfo, .consoleSheet, .consoleSheetNewer, .consoleSaves,
              .consoleSwitchSave, .consoleGameLog, .consoleMods, .consoleCheats, .consoleCheatsCarry, .consoleAmiibo, .consoleAlbum,
              .consoleSystem, .consoleStorage, .consoleMeasures,
              .consoleReport, .consoleGuide, .consoleFirstGame, .consoleSavesOffer,
@@ -344,8 +347,8 @@ enum Gallery {
             controller = settings(model, open: .folders)
         case .settings, .settingsBuilds, .settingsBuildsNoBC:
             controller = settings(model, open: page == .settings ? .general : .builds)
-        case .console, .consoleLibrary, .consoleSettings, .consoleSettingsLanguages, .consoleSettingsUnlisted, .consoleInfo,
-             .consoleSheet, .consoleSheetNewer, .consoleSaves, .consoleSwitchSave,
+        case .console, .consoleLibrary, .consoleSettings, .consoleSettingsLanguages, .consoleSettingsUnlisted,
+             .consoleSettingsControls, .consoleInfo, .consoleSheet, .consoleSheetNewer, .consoleSaves, .consoleSwitchSave,
              .consoleGameLog, .consoleMods, .consoleCheats, .consoleCheatsCarry, .consoleAmiibo, .consoleAlbum, .consoleSystem,
              .consoleStorage, .consoleMeasures, .consoleReport,
              .consoleGuide, .consoleFirstGame, .consoleSavesOffer, .consoleFiles:
@@ -357,8 +360,9 @@ enum Gallery {
                                    olderCheats: page == .consoleCheatsCarry)
             model.show(.console)
             let sheet = page.isWholeSheet || page.savesPage != nil
-            let settings = [.consoleSettings, .consoleSettingsLanguages, .consoleSettingsUnlisted].contains(page)
+            let settings = [.consoleSettings, .consoleSettingsLanguages, .consoleSettingsUnlisted, .consoleSettingsControls].contains(page)
             controller = hosted(MainView(showingLibrary: page == .consoleLibrary, showingSettings: settings,
+                                         settingsSection: page == .consoleSettingsControls ? "Controls" : nil,
                                          showingInfo: page == .consoleInfo,
                                          showingSheetOf: sheet ? ConsoleGallery.sheetGame : nil,
                                          showingSaves: page.savesPage,

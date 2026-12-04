@@ -21171,6 +21171,35 @@
         }
       }
     },
+    "setting.controllersInBackground" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controller im Hintergrund"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controllers in the background"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mandos en segundo plano"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manettes en arrière-plan"
+          }
+        }
+      }
+    },
     "setting.customViewport" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21548,6 +21577,35 @@
         }
       }
     },
+    "setting.keyboardMode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tastaturmodus"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keyboard mode"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modo de teclado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mode des claviers"
+          }
+        }
+      }
+    },
     "setting.lanPlay" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21693,6 +21751,35 @@
         }
       }
     },
+    "setting.leftStickDeadZone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Totzone des linken Sticks"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left stick dead zone"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zona muerta del joystick izquierdo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zone morte du stick gauche"
+          }
+        }
+      }
+    },
     "setting.menuButton" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21805,6 +21892,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gain du micro"
+          }
+        }
+      }
+    },
+    "setting.note.controllersInBackground" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controller spielen weiter, während ein anderes Fenster im Vordergrund ist. Tastatur und Maus stoppen trotzdem."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controllers keep playing the game while another window is in front. The keyboard and the mouse still stop."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los mandos siguen jugando aunque otra ventana esté delante. El teclado y el ratón, en cambio, se detienen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les manettes continuent de jouer quand une autre fenêtre est au premier plan. Le clavier et la souris, eux, s’arrêtent."
           }
         }
       }
@@ -22008,6 +22124,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une valeur négative décale l’image vers la gauche ; positive, vers la droite."
+          }
+        }
+      }
+    },
+    "setting.note.keyboardMode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemeinsam: Alle Tastaturen und der erste Controller spielen als ein Spieler. Getrennt: Alle Tastaturen teilen sich einen eigenen Spieler, der beim ersten Druck einer belegten Taste beitritt. Pro Tastatur: Jede Tastatur ist ein eigener Spieler, der beim ersten Druck einer ihrer belegten Tasten beitritt. Mit „Zum Beitreten Taste drücken“ legst du die Reihenfolge der Spieler über Tastaturen und Controller hinweg fest. „Pro Tastatur“ braucht die Eingabeüberwachung von macOS (gilt nach einem Neustart des Spiels; bis dahin „Getrennt“)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shared: All keyboards and the first controller play as one player. Separate: All keyboards share one separate player, joining on their first mapped key press. Per keyboard: Each physical keyboard joins as its own player on its first mapped key press. Combine with Press a button to join to choose player order across keyboards and controllers. Per keyboard requires macOS Input Monitoring (applied after restarting the app; uses Separate until granted)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartido: todos los teclados y el primer mando juegan como un solo jugador. Separado: todos los teclados comparten un jugador aparte, que se une al pulsar por primera vez una tecla asignada. Por teclado: cada teclado es un jugador propio, que se une al pulsar por primera vez una de sus teclas asignadas. Con “Pulsa un botón para unirte”, elige el orden de los jugadores entre teclados y mandos. Por teclado necesita el permiso Monitorización de entrada de macOS (se aplica al reiniciar el juego; hasta entonces, Separado)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partagé : tous les claviers et la première manette jouent comme un seul joueur. Séparé : tous les claviers partagent un joueur à part, qui rejoint la partie à la première pression d’une touche assignée. Par clavier : chaque clavier est un joueur à lui seul, qui rejoint la partie à la première pression d’une de ses touches assignées. Avec « Appuyer sur un bouton pour rejoindre », choisissez l’ordre des joueurs entre claviers et manettes. Par clavier demande l’autorisation Surveillance de l’entrée de macOS (prise en compte au redémarrage du jeu ; Séparé en attendant)."
           }
         }
       }
@@ -22302,6 +22447,35 @@
         }
       }
     },
+    "setting.note.startupShaderLimit.guarded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Begrenzt, wie viele Shader vor dem ersten Bild vorbereitet werden (zuerst die Liste deines Geräts; bei Speichermangel endet die Vorbereitung auch mit „Unbegrenzt“ früher). Niedrigere Werte sparen Startzeit und Arbeitsspeicher, dafür werden während des Spiels mehr Shader kompiliert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caps how many shaders prepare before the first frame (your device’s list warms first and memory limits still stop prewarm early even with No limit). Lower values save startup time and memory, with more shader compilation during play."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limita cuántos shaders se preparan antes del primer fotograma (la lista de tu dispositivo va primero y, si falta memoria, la preparación se detiene antes, incluso con Sin límite). Los valores más bajos ahorran tiempo de inicio y memoria, a cambio de compilar más shaders durante la partida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite le nombre de shaders préparés avant la première image (la liste de votre appareil passe en premier, et le manque de mémoire arrête la préparation plus tôt, même avec Sans limite). Une valeur plus basse fait gagner du temps au lancement et de la mémoire, avec plus de shaders compilés en jeu."
+          }
+        }
+      }
+    },
     "setting.note.switch2" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22588,6 +22762,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "BT.2446"
+          }
+        }
+      }
+    },
+    "setting.option.default" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por defecto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par défaut"
           }
         }
       }
@@ -22998,6 +23201,35 @@
         }
       }
     },
+    "setting.option.perKeyboard" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro Tastatur"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per keyboard"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por teclado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par clavier"
+          }
+        }
+      }
+    },
     "setting.option.portrait" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23023,6 +23255,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Portrait"
+          }
+        }
+      }
+    },
+    "setting.option.separate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getrennt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Separate"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Separado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Séparé"
+          }
+        }
+      }
+    },
+    "setting.option.shared" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemeinsam"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shared"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partagé"
           }
         }
       }
@@ -23284,6 +23574,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Échelle de rendu"
+          }
+        }
+      }
+    },
+    "setting.rightStickDeadZone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Totzone des rechten Sticks"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right stick dead zone"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zona muerta del joystick derecho"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zone morte du stick droit"
           }
         }
       }

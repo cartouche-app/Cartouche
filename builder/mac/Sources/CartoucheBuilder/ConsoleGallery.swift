@@ -63,11 +63,14 @@ enum ConsoleGallery {
     ]
 
     /// The settings nxnative lists for a game built for the Mac
-    /// (dm/games/settings.tsv, its rows for the Mac at its commit b9191435
-    /// of 3 December 2026, for a Switch 2 game drawn with NVN; the app's
+    /// (dm/games/settings.tsv, its rows for the Mac at its commit 5b42b6d3
+    /// of 4 December 2026, for a Switch 2 game drawn with NVN; the app's
     /// Contents/Resources/dm/launcher.json), with a game's defaults: one
     /// tested at 30 fps, which shows Frame generation (nxnative's 55d32282,
-    /// 2 December 2026), and docked, which shows TV resolution.
+    /// 2 December 2026), and docked, which shows TV resolution. Its Controls
+    /// have the Mac's Keyboard mode and Controllers in the background, and
+    /// the sticks' dead zones (nxnative's 91e6b3da, fdeb84af and 06ae23e6,
+    /// 4 December 2026).
     static func settings(of titleID: String, languages: Languages? = nil) -> String {
         let list = """
         {"schema": 1, "game": "\(titleID)", "settings": [
@@ -102,6 +105,18 @@ enum ConsoleGallery {
            "min": 0.0, "max": 0.9, "step": 0.05},
           {"env": "DM_PAD_PRESS_TO_JOIN", "kind": "toggle", "section": "Controls", "label": "Press a button to join", "note": "",
            "default": "0", "on": "1", "off": "0"},
+          {"env": "DM_KBD_PLAYER", "kind": "choice", "section": "Controls", "label": "Keyboard mode",
+           "note": "Shared: All keyboards and the first controller play as one player. Separate: All keyboards share one separate player, joining on their first mapped key press. Per keyboard: Each physical keyboard joins as its own player on its first mapped key press. Combine with Press a button to join to choose player order across keyboards and controllers. Per keyboard requires macOS Input Monitoring (applied after restarting the app; uses Separate until granted).",
+           "default": "default", "options": [["default", "Shared"], ["separate", "Separate"], ["each", "Per keyboard"]]},
+          {"env": "DM_PAD_BACKGROUND", "kind": "toggle", "section": "Controls", "label": "Controllers in the background",
+           "note": "Controllers keep playing the game while another window is in front. The keyboard and the mouse still stop.",
+           "default": "0", "on": "1", "off": "0"},
+          {"env": "DM_STICK_DEADZONE_L", "kind": "choice", "section": "Controls", "label": "Left stick dead zone", "note": "",
+           "default": "default", "options": [["default", "Default"], ["0", "Off"], ["5", "5%"], ["10", "10%"], ["15", "15%"], ["20", "20%"],
+                       ["25", "25%"], ["30", "30%"], ["40", "40%"], ["50", "50%"]]},
+          {"env": "DM_STICK_DEADZONE_R", "kind": "choice", "section": "Controls", "label": "Right stick dead zone", "note": "",
+           "default": "default", "options": [["default", "Default"], ["0", "Off"], ["5", "5%"], ["10", "10%"], ["15", "15%"], ["20", "20%"],
+                       ["25", "25%"], ["30", "30%"], ["40", "40%"], ["50", "50%"]]},
           {"env": "DM_SW2", "kind": "toggle", "section": "Controls", "label": "Switch 2 controllers",
            "note": "Plays Joy-Con 2 and Pro Controller 2 over Bluetooth: hold Sync on one during the game to pair it (on iPhone and iPad, after each start). The system asks once for Bluetooth access.",
            "default": "0", "on": "1", "off": "0"},
@@ -123,7 +138,7 @@ enum ConsoleGallery {
           {"env": "DM_PSO_PREBUILD", "kind": "toggle", "section": "Performance", "label": "Pipeline prebuild",
            "note": "The first start waits a few minutes for it, once.", "default": "1", "needs": "DM_PSO_MTL4=1", "on": "1", "off": "0"},
           {"env": "DM_PSO_WARM_MAX", "kind": "choice", "section": "Performance", "label": "Startup shader limit",
-           "note": "Caps how many shaders prepare before the first frame, warming your device's list first and stopping early under memory pressure. Lower values save startup time and memory, with more shader compilation during play.",
+           "note": "Caps how many shaders prepare before the first frame (your device's list warms first and memory limits still stop prewarm early even with No limit). Lower values save startup time and memory, with more shader compilation during play.",
            "default": "0", "options": [["0", "No limit"], ["3000", "3000"], ["6000", "6000"], ["12000", "12000"], ["20000", "20000"], ["30000", "30000"]]},
           {"env": "DM_NVN_ENC_THREAD", "kind": "toggle", "section": "Performance", "label": "Encode thread", "note": "",
            "default": "1", "on": "1", "off": "0"},

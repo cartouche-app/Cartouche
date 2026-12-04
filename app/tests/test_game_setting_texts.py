@@ -61,8 +61,10 @@ NXNATIVE_2CAAC44F = [text for text in NXNATIVE_2F959EDE if not text.startswith("
 # its line and its counts. Up to Cartouche 0.19.0, they showed in English.
 # The list no longer has Picture and its two ways (82890e3a), which older
 # games' lists keep.
-PICTURE = ("Picture", "Fit", "Fill", "Fill crops the game's 16:9 picture")
-NXNATIVE_B9191435 = [text for text in NXNATIVE_2CAAC44F if not text.startswith(PICTURE)] + [
+# Picture, its two ways and its line, but Picture shape, which stays.
+PICTURE = ("Picture", "Fit", "Fill")
+NXNATIVE_B9191435 = [text for text in NXNATIVE_2CAAC44F
+                     if text not in PICTURE and not text.startswith("Fill crops the game's 16:9 picture")] + [
     "Variable frame rate", "Advances the game by the time each frame took. Heavy scenes can run between 30 and 60 fps.",
     "Frame generation",
     "Shows 60 frames a second while the game draws 30 by synthesizing a frame between each two presents. "
@@ -79,11 +81,35 @@ NXNATIVE_B9191435 = [text for text in NXNATIVE_2CAAC44F if not text.startswith(P
     "No limit", "3000", "6000", "12000", "20000", "30000",
 ]
 
+# What its list at its commit 5b42b6d3 (4 December 2026) adds: each
+# stick's dead zone (06ae23e6), Default and its shares; and, on the Mac
+# alone, Keyboard mode (91e6b3da), its ways and its line, and Controllers in
+# the background and its line (fdeb84af). The line of the startup shader
+# limit is new (3aa44508): No limit keeps the memory guard. Up to Cartouche
+# 0.19.0, they showed in English, and the shares and counts as nxnative
+# writes them, "15%" and "12000", in every language.
+SHADER_LIMIT_BEFORE = NXNATIVE_B9191435[NXNATIVE_B9191435.index("Startup shader limit") + 1]
+NXNATIVE_5B42B6D3 = [text for text in NXNATIVE_B9191435 if text != SHADER_LIMIT_BEFORE] + [
+    "Keyboard mode",
+    "Shared: All keyboards and the first controller play as one player. Separate: All keyboards share one separate "
+    "player, joining on their first mapped key press. Per keyboard: Each physical keyboard joins as its own player on "
+    "its first mapped key press. Combine with Press a button to join to choose player order across keyboards and "
+    "controllers. Per keyboard requires macOS Input Monitoring (applied after restarting the app; uses Separate until "
+    "granted).",
+    "Shared", "Separate", "Per keyboard", "Controllers in the background",
+    "Controllers keep playing the game while another window is in front. The keyboard and the mouse still stop.",
+    "Left stick dead zone", "Default", "5%", "10%", "15%", "20%", "25%", "30%", "40%", "50%", "Right stick dead zone",
+    "Caps how many shaders prepare before the first frame (your device's list warms first and memory limits still stop "
+    "prewarm early even with No limit). Lower values save startup time and memory, with more shader compilation during "
+    "play.",
+]
+
 # Texts of older games' lists, which their builds still show.
 OLDER = [
     "Adjusts resolution between 70% and 100% under load. Turn off to keep full resolution for the selected console mode.",
     "Renders about a quarter more pixels: a little slower and warmer.",
     "This game's files do not list its languages, so some of these may not be in the game. It may then show another one.",
+    SHADER_LIMIT_BEFORE,
 ]
 
 
@@ -102,6 +128,11 @@ class GameSettingTextsTest(unittest.TestCase):
         # Frame generation among them, which nxnative offers since 2 December.
         self.assertEqual(texts_module.untranslated(NXNATIVE_B9191435, self.known), [])
 
+    def test_every_text_of_nxnatives_list_of_4_december_is_translated(self):
+        # The sticks' dead zones, and the Mac's Keyboard mode and Controllers
+        # in the background, which nxnative offers since 4 December.
+        self.assertEqual(texts_module.untranslated(NXNATIVE_5B42B6D3, self.known), [])
+
     def test_the_texts_of_older_lists_stay_translated(self):
         self.assertEqual(texts_module.untranslated(OLDER, self.known), [])
 
@@ -109,9 +140,19 @@ class GameSettingTextsTest(unittest.TestCase):
         self.assertEqual(texts_module.untranslated(["Rotation", "A setting of tomorrow", "60 fps", "8x", "MetalFX"],
                                                    self.known), ["A setting of tomorrow"])
 
-    def test_resolutions_and_counts_read_the_same_in_every_language(self):
-        self.assertEqual(texts_module.untranslated(["720p", "1440p", "4K", "3000", "20000", "No limit", "8K", "p"],
-                                                   self.known), ["8K", "p"])
+    def test_resolutions_counts_and_shares_need_no_words(self):
+        self.assertEqual(texts_module.untranslated(["720p", "1440p", "4K", "3000", "20000", "15%", "100%", "No limit", "8K",
+                                                    "p", "%", "15 %", "1.5%"], self.known), ["8K", "p", "%", "15 %", "1.5%"])
+
+    def test_counts_and_shares_are_written_in_the_readers_digits(self):
+        # What gameSettingText does with a text it has no case for, past a
+        # frame rate: a count or a share in the reader's digits and signs
+        # (CartoucheSettingNumber.swift, its tests in CartoucheCoreTests),
+        # else nxnative's English.
+        swift = texts_module.SWIFT.read_text(encoding="utf-8")
+        start = swift.index("static func gameSettingText(")
+        default = swift[swift.index("default:", start):swift.index("\n    }\n", start)]
+        self.assertIn("return CartoucheSettingNumber.text(text, locale: locale) ?? text", default)
 
     def test_the_texts_of_a_list_are_its_sections_labels_notes_and_options(self):
         tsv = "\n".join([

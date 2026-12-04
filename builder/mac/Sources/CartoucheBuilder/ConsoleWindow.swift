@@ -46,13 +46,15 @@ struct MainView: View {
     @EnvironmentObject private var setup: MacSetup
     @EnvironmentObject private var bridge: BridgeController
     /// The console with every game open, with its first game's settings
-    /// page, or with that game's info over it, or with the sheet of the
+    /// page, on a section of nxnative's (settingsSection) or its first, or
+    /// with that game's info over it, or with the sheet of the
     /// game of that title ID, and a page of its saves or its log, or its
     /// System page, or the Storage, Game measurements or Report a problem
     /// page that one opens, or the guide to a first game on this Mac, or
     /// the page of the player's console files, as the gallery shows it.
     var showingLibrary = false
     var showingSettings = false
+    var settingsSection: String?
     var showingInfo = false
     var showingSheetOf: String?
     var showingSaves: ConsoleSavesPage?
@@ -72,7 +74,8 @@ struct MainView: View {
         Group {
             switch model.interface {
             case .console:
-                CartoucheMacConsoleView(showingLibrary: showingLibrary, showingSettings: showingSettings, showingInfo: showingInfo,
+                CartoucheMacConsoleView(showingLibrary: showingLibrary, showingSettings: showingSettings,
+                                        settingsSection: settingsSection, showingInfo: showingInfo,
                                         showingSheetOf: showingSheetOf, showingSaves: showingSaves?.console,
                                         showingSystem: showingSystem, showingStorage: showingStorage,
                                         showingMeasures: showingMeasures, showingReport: showingReport,

@@ -30,10 +30,13 @@ SWIFT = ROOT / "launcher" / "Sources" / "CartoucheText.swift"
 FRAME_RATE = re.compile(r"^\d+ fps$")
 # A multiplier, "16x" (Texture filtering), the same in every language.
 MULTIPLIER = re.compile(r"^\d+x$")
-# A TV's resolution, "1080p" (TV resolution), and a count of shaders,
-# "12000" (Startup shader limit), the same in every language.
+# A TV's resolution, "1080p" (TV resolution), the same in every language.
 RESOLUTION = re.compile(r"^\d+p$")
+# A count of shaders, "12000" (Startup shader limit), and a share, "15%"
+# (a stick's dead zone), which gameSettingText writes in the reader's digits
+# and signs whatever the number (CartoucheSettingNumber.swift).
 COUNT = re.compile(r"^\d+$")
+SHARE = re.compile(r"^\d+%$")
 # Names, the same in every language: Apple's upscaler (Upscaling), and a
 # TV's resolution of 2160 lines (TV resolution).
 NAMES = {"MetalFX", "4K"}
@@ -82,10 +85,10 @@ def known(swift: str) -> set[str]:
 
 def untranslated(found: list[str], known_texts: set[str]) -> list[str]:
     """The texts of FOUND that show in English: neither known, nor a frame
-    rate, a multiplier, a resolution, a count or a name."""
-    same_everywhere = (FRAME_RATE, MULTIPLIER, RESOLUTION, COUNT)
+    rate, a multiplier, a resolution, a count, a share or a name."""
+    without_words = (FRAME_RATE, MULTIPLIER, RESOLUTION, COUNT, SHARE)
     return [text for text in found
-            if text not in known_texts and text not in NAMES and not any(pattern.match(text) for pattern in same_everywhere)]
+            if text not in known_texts and text not in NAMES and not any(pattern.match(text) for pattern in without_words)]
 
 
 def main(arguments: list[str]) -> int:

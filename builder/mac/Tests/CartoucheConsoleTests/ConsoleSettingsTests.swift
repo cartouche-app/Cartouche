@@ -10,7 +10,8 @@
 //  and of its folder of nxnative's: its title ID whatever its bundle ID,
 //  the macOS it needs, and the play time the Builder counts there, which
 //  the app's gallery shows its own of; the games' languages named, and
-//  numbers and days written, in the language the console speaks. The
+//  numbers, the settings' among them, and days written, in the language
+//  the console speaks. The
 //  choices are kept in memory, as the gallery keeps them: no test writes a
 //  game's preferences.
 //
@@ -159,10 +160,18 @@ final class ConsoleSettingsTests: XCTestCase {
         XCTAssertEqual(CartoucheText.languageName("ja", english: "Japanese"), "Japonais")
         XCTAssertEqual(CartoucheText.size(bytes: 7_340_032_000), "7,3\u{00A0}GB")
         XCTAssertEqual(CartoucheText.lastPlayed(yesterday), "hier")
+        // A stick's dead zone and a number of shaders, as nxnative's lists
+        // write them, in the console's digits and signs (decision 217),
+        // whichever space that does not break the Mac's French puts there.
+        let unbroken = { (text: String) in text.replacingOccurrences(of: "\u{202F}", with: "\u{00A0}") }
+        XCTAssertEqual(unbroken(CartoucheText.gameSettingText("15%")), "15\u{00A0}%")
+        XCTAssertEqual(unbroken(CartoucheText.gameSettingText("12000")), "12\u{00A0}000")
         console.speak("en", from: nil)
         XCTAssertEqual(CartoucheText.languageNameInText("fr", english: "French"), "French")
         XCTAssertEqual(CartoucheText.size(bytes: 7_340_032_000), "7.3\u{00A0}GB")
         XCTAssertEqual(CartoucheText.lastPlayed(yesterday), "yesterday")
+        XCTAssertEqual(CartoucheText.gameSettingText("15%"), "15%")
+        XCTAssertEqual(CartoucheText.gameSettingText("12000"), "12,000")
         // The Mac's language: its own names and numbers.
         console.speak(nil, from: nil)
         XCTAssertEqual(CartoucheText.locale.identifier, Locale.current.identifier)

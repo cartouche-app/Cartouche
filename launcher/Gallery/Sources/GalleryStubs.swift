@@ -279,13 +279,16 @@ final class CartoucheTelemetry: ObservableObject {
 }
 
 /// A settings list as nxnative writes one into a game (dm/launcher.json,
-/// from its settings.tsv, at its commit b9191435 of 3 December 2026), for
+/// from its settings.tsv, at its commit 5b42b6d3 of 4 December 2026), for
 /// a Switch 2 game drawn with NVN, played in handheld mode, and a player's
-/// choice: a lower render scale. Frame generation shows with 30 fps only,
-/// which a scenario chooses (frame-generation), and TV resolution while
-/// docked.
+/// choices: a lower render scale, a dead zone of 15% on the right stick and
+/// a limit of 12000 shaders at startup, a share and a count Cartouche
+/// writes in the player's digits (CartoucheSettingNumber.swift). Frame
+/// generation shows with 30 fps only, which a scenario chooses
+/// (frame-generation), and TV resolution while docked.
 enum GallerySettings {
-    static let choices = GalleryChoices(["launcher.DM_RENDER_SCALE": "0.85"])
+    static let choices = GalleryChoices(["launcher.DM_RENDER_SCALE": "0.85", "launcher.DM_STICK_DEADZONE_R": "15",
+                                         "launcher.DM_PSO_WARM_MAX": "12000"])
 
     /// The player chose 30 fps, and Frame generation with it (nxnative's
     /// 55d32282, 2 December 2026).
@@ -340,6 +343,12 @@ enum GallerySettings {
        "min": 0, "max": 0.9, "step": 0.05},
       {"env": "DM_PAD_PRESS_TO_JOIN", "kind": "toggle", "section": "Controls", "label": "Press a button to join", "note": "",
        "default": "0", "on": "1", "off": "0"},
+      {"env": "DM_STICK_DEADZONE_L", "kind": "choice", "section": "Controls", "label": "Left stick dead zone", "note": "",
+       "default": "default", "options": [["default", "Default"], ["0", "Off"], ["5", "5%"], ["10", "10%"], ["15", "15%"], ["20", "20%"], ["25", "25%"],
+                   ["30", "30%"], ["40", "40%"], ["50", "50%"]]},
+      {"env": "DM_STICK_DEADZONE_R", "kind": "choice", "section": "Controls", "label": "Right stick dead zone", "note": "",
+       "default": "default", "options": [["default", "Default"], ["0", "Off"], ["5", "5%"], ["10", "10%"], ["15", "15%"], ["20", "20%"], ["25", "25%"],
+                   ["30", "30%"], ["40", "40%"], ["50", "50%"]]},
       {"env": "DM_SW2", "kind": "toggle", "section": "Controls", "label": "Switch 2 controllers",
        "note": "Plays Joy-Con 2 and Pro Controller 2 over Bluetooth: hold Sync on one during the game to pair it (on iPhone and iPad, after each start). The system asks once for Bluetooth access.",
        "default": "0", "on": "1", "off": "0"},
@@ -356,7 +365,7 @@ enum GallerySettings {
       {"env": "DM_PSO_PREBUILD", "kind": "toggle", "section": "Performance", "label": "Pipeline prebuild",
        "note": "The first start waits a few minutes for it, once.", "default": "1", "needs": "DM_PSO_MTL4=1"},
       {"env": "DM_PSO_WARM_MAX", "kind": "choice", "section": "Performance", "label": "Startup shader limit",
-       "note": "Caps how many shaders prepare before the first frame, warming your device's list first and stopping early under memory pressure. Lower values save startup time and memory, with more shader compilation during play.",
+       "note": "Caps how many shaders prepare before the first frame (your device's list warms first and memory limits still stop prewarm early even with No limit). Lower values save startup time and memory, with more shader compilation during play.",
        "default": "0", "options": [["0", "No limit"], ["3000", "3000"], ["6000", "6000"], ["12000", "12000"], ["20000", "20000"], ["30000", "30000"]]},
       {"env": "DM_NVN_ENC_THREAD", "kind": "toggle", "section": "Performance", "label": "Encode thread", "note": "", "default": "1"},
       {"env": "DM_FPS_HOLD", "kind": "toggle", "section": "Performance", "label": "Hold frames when late", "note": "", "default": "on",
