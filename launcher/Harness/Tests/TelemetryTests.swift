@@ -197,7 +197,10 @@ final class TelemetryTests: HarnessCase {
         try await settle()
         XCTAssertFalse(telemetry.isBusy)
         XCTAssertEqual(telemetry.sent, sent + 1, "the server took it before the next test began")
-        XCTAssertNotNil(report(named: "harness.lastOfATest"))
+        // Counted: XCTAssertNotNil describes the report it gets, every value
+        // of it cast in turn, which held the main thread 1.6 s on a busy
+        // Mac of the CI's (main, f0e200d).
+        XCTAssertEqual(reports.filter { $0["name"] as? String == "harness.lastOfATest" }.count, 1)
     }
 
     // MARK: The player's switch
