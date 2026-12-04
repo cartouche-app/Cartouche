@@ -29,7 +29,14 @@ extension CartoucheText {
 
     static var cloudHeadline: String { s("cloud.headline", "Your game, built for you, without a Mac.") }
     static var cloudIntro: String { s("cloud.intro", "Cartouche Cloud takes a game you own, builds it on a Mac in the cloud, and gives you back the app Cartouche installs on your iPhone. It provides no game: you send your own copy from a computer, on its site, and it is built for you alone.") }
-    static func cloudPrice(_ price: String) -> String { f("cloud.price", "%@ per game built, nothing for a build that fails.", price) }
+    /// What a build costs (CartoucheCloudService.costs), as the site's
+    /// first page says it: from the cheapest to the dearest, by the size of
+    /// the game; or the one price of a platform that says one.
+    static func cloudPrice(_ prices: CartoucheCloudPrices) -> String {
+        let (from, to) = (cloudMoney(prices.from), cloudMoney(prices.to))
+        if prices.isOnePrice { return f("cloud.price", "%@ per game built, nothing for a build that fails.", from) }
+        return f("cloud.prices", "From %1$@ to %2$@ per game built, by its size, nothing for a build that fails.", from, to)
+    }
     static var cloudInvitation: String { s("cloud.invitation", "Cartouche Cloud is in a closed trial: for now, only invited players can use it.") }
     static var cloudReaching: String { s("cloud.reaching", "Reaching Cartouche Cloud…") }
     static var cloudSignUp: String { s("cloud.signUp", "Make an account on the site") }
@@ -75,7 +82,15 @@ extension CartoucheText {
     static func cloudHeld(_ held: String, _ available: String) -> String {
         f("cloud.credits.held", "%1$@ of them are held for your games under way: you have %2$@ left to send others.", held, available)
     }
-    static func cloudPriceFooter(_ price: String) -> String { f("cloud.price.footer", "A build costs %@: held while it runs, taken if it succeeds, given back otherwise.", price) }
+    /// What a build costs (CartoucheCloudCredits.costs), and what becomes
+    /// of its price, as the site's games page says them.
+    static func cloudPriceFooter(_ prices: CartoucheCloudPrices) -> String {
+        let (from, to) = (cloudMoney(prices.from), cloudMoney(prices.to))
+        if prices.isOnePrice {
+            return f("cloud.price.footer", "A build costs %@: held while it runs, taken if it succeeds, given back otherwise.", from)
+        }
+        return f("cloud.prices.footer", "A build costs from %1$@ to %2$@, by the size of its game. Its price is held while it runs, taken if it succeeds, and given back otherwise.", from, to)
+    }
 
     /// CENTS of a dollar, as the site writes them: "$2.50", "2,50 $".
     static func cloudMoney(_ cents: Int) -> String {

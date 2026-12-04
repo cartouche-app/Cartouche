@@ -13,8 +13,12 @@ import Foundation
 
 enum GalleryCloud {
     /// What the service tells anyone: an account by invitation, builds
-    /// under way, $2.50 a build.
-    static let service = CartoucheCloudService(signup: .invitation, idle: nil, price: 250)
+    /// under way, from $1.50 to $5.00 a build, by the size of the game.
+    static let service = CartoucheCloudService(signup: .invitation, idle: nil, price: 250, prices: prices)
+
+    /// What a build costs, from the cheapest to the dearest, as the
+    /// platform says it since prices went by size.
+    static let prices = CartoucheCloudPrices(from: 150, to: 500)
 
     /// The code of the account's page, as its Open in Cartouche gives it.
     static let code = "K7QM4XPA"
@@ -58,7 +62,8 @@ enum GalleryCloud {
                                until: now.addingTimeInterval(44 * hour)),
         ]
         return CartoucheCloudAccount(games: games,
-                                     credits: CartoucheCloudCredits(balance: 1_250, held: 250, available: 1_000, price: 250),
+                                     credits: CartoucheCloudCredits(balance: 1_250, held: 250, available: 1_000, price: 250,
+                                                                    prices: prices),
                                      idle: nil)
     }
 

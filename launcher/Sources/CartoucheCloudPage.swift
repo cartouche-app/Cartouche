@@ -64,7 +64,7 @@ struct CartoucheCloudPage: View {
 
     // MARK: Not linked
 
-    /// What Cartouche Cloud is, its price, and the way to its site.
+    /// What Cartouche Cloud is, what a build costs, and the way to its site.
     private var aboutSection: some View {
         Section {
             if link.unlinkedElsewhere {
@@ -80,7 +80,7 @@ struct CartoucheCloudPage: View {
             }
             .padding(.vertical, 4)
             if let service = link.service {
-                Label(CartoucheText.cloudPrice(CartoucheText.cloudMoney(service.price)), systemImage: "creditcard")
+                Label(CartoucheText.cloudPrice(service.costs), systemImage: "creditcard")
                 if service.signup == .invitation {
                     note(CartoucheText.cloudInvitation, systemImage: "envelope")
                 }
@@ -176,7 +176,7 @@ struct CartoucheCloudPage: View {
                 Text(CartoucheText.cloudAccountHeader)
             } footer: {
                 if let account = link.account {
-                    Text(CartoucheText.cloudPriceFooter(CartoucheText.cloudMoney(account.credits.price)))
+                    Text(CartoucheText.cloudPriceFooter(account.credits.costs))
                 }
             }
         }

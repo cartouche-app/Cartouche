@@ -130,8 +130,27 @@ enum CartoucheCloudIdle: String, Codable, Equatable {
     }
 }
 
+/// What a build costs, in cents of a dollar, from the cheapest to the
+/// dearest: by the size of the game sent, and more for a game that takes
+/// long to build, as the platform says it since prices went by size (4
+/// December 2026), the page that sends a game saying each game's price.
+struct CartoucheCloudPrices: Codable, Equatable {
+    var from: Int
+    var to: Int
+
+    /// What a build costs, as the page says it: PRICES, from the cheapest
+    /// to the dearest, as the platform says them; else PRICE, the one price
+    /// a platform from before prices went by size says.
+    static func said(_ prices: CartoucheCloudPrices?, or price: Int) -> CartoucheCloudPrices {
+        prices ?? CartoucheCloudPrices(from: price, to: price)
+    }
+
+    /// Whether every build costs the same.
+    var isOnePrice: Bool { from == to }
+}
+
 /// What the service says to anyone who asks, linked or not: how one gets
-/// an account, why no build starts now, and the price of a build.
+/// an account, why no build starts now, and what a build costs.
 struct CartoucheCloudService: Codable, Equatable {
     /// Whether anyone may make an account, or only those invited: a word
     /// this Cartouche does not know reads as an invitation.
@@ -146,8 +165,15 @@ struct CartoucheCloudService: Codable, Equatable {
 
     var signup: Signup
     var idle: CartoucheCloudIdle?
-    /// In cents of a dollar.
+    /// What most builds cost, in cents of a dollar, the one price the
+    /// versions of Cartouche from before prices went by size read.
     var price: Int
+    /// From the cheapest build to the dearest: nil from a platform from
+    /// before prices went by size.
+    var prices: CartoucheCloudPrices? = nil
+
+    /// What a build costs, as the page says it.
+    var costs: CartoucheCloudPrices { CartoucheCloudPrices.said(prices, or: price) }
 }
 
 /// A phase of the build of the game itself, at the Mac's build step, as the
@@ -328,13 +354,17 @@ struct CartoucheCloudGame: Codable, Hashable, Identifiable {
 }
 
 /// The account's credits, in cents of a dollar: its balance, what its
-/// games under way hold of it, what is left to send others, and the price
-/// of a build.
+/// games under way hold of it, what is left to send others, and what a
+/// build costs, as the service says it (CartoucheCloudService).
 struct CartoucheCloudCredits: Codable, Equatable {
     var balance: Int
     var held: Int
     var available: Int
     var price: Int
+    var prices: CartoucheCloudPrices? = nil
+
+    /// What a build costs, as the page says it.
+    var costs: CartoucheCloudPrices { CartoucheCloudPrices.said(prices, or: price) }
 }
 
 /// What a linked device reads of its account.

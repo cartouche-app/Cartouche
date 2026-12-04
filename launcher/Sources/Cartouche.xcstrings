@@ -5859,6 +5859,64 @@
         }
       }
     },
+    "cloud.prices" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von %1$@ bis %2$@ pro erstelltem Spiel, je nach Größe, nichts für einen Build, der fehlschlägt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From %1$@ to %2$@ per game built, by its size, nothing for a build that fails."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De %1$@ a %2$@ por juego compilado, según su tamaño, nada por una compilación que falla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De %1$@ à %2$@ par jeu construit, selon sa taille, rien pour une construction qui échoue."
+          }
+        }
+      }
+    },
+    "cloud.prices.footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Build kostet %1$@ bis %2$@, je nach Größe des Spiels. Sein Preis wird reserviert, solange er läuft, abgebucht, wenn er gelingt, und sonst zurückgegeben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A build costs from %1$@ to %2$@, by the size of its game. Its price is held while it runs, taken if it succeeds, and given back otherwise."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una compilación cuesta de %1$@ a %2$@, según el tamaño del juego. Su precio se reserva mientras se ejecuta, se cobra si sale bien y se devuelve si no."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une construction coûte de %1$@ à %2$@, selon la taille du jeu. Son prix est retenu pendant qu’elle se fait, débité si elle réussit, et rendu sinon."
+          }
+        }
+      }
+    },
     "cloud.reaching" : {
       "extractionState" : "manual",
       "localizations" : {

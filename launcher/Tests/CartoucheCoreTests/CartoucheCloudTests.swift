@@ -64,7 +64,8 @@ final class CartoucheCloudTests: XCTestCase {
 
     func testAsksTheServiceWithoutAToken() async throws {
         let service = try await client.service()
-        XCTAssertEqual(service, CartoucheCloudService(signup: .invitation, idle: nil, price: 250))
+        XCTAssertEqual(service, CartoucheCloudService(signup: .invitation, idle: nil, price: 250,
+                                                      prices: CartoucheCloudPrices(from: 150, to: 500)))
         standIn.service = #"{"signup":"open","idle":"paused","price":300}"#
         let open = try await client.service()
         XCTAssertEqual(open, CartoucheCloudService(signup: .open, idle: .paused, price: 300))
@@ -75,6 +76,42 @@ final class CartoucheCloudTests: XCTestCase {
         let asked = standIn.requests.filter { $0.path == "/api/app/service" }
         XCTAssertEqual(asked.count, 3)
         XCTAssertTrue(asked.allSatisfy { $0.method == "GET" && $0.authorization == nil })
+    }
+
+    // MARK: What a build costs
+
+    /// Since prices went by the size of the game (4 December 2026), the
+    /// platform says what a build costs from the cheapest to the dearest,
+    /// $1.50 to $5.00, beside what most cost, $2.50, the one price the
+    /// versions of Cartouche from before read: to anyone, and to a device
+    /// with its account's credits.
+    func testSaysWhatABuildCostsFromTheCheapestToTheDearest() async throws {
+        let service = try await client.service()
+        XCTAssertEqual(service.price, 250)
+        XCTAssertEqual(service.costs, CartoucheCloudPrices(from: 150, to: 500))
+        XCTAssertFalse(service.costs.isOnePrice)
+        let account = try await client.account(token: try await linked())
+        XCTAssertEqual(account.credits.price, 250)
+        XCTAssertEqual(account.credits.costs, CartoucheCloudPrices(from: 150, to: 500))
+        XCTAssertFalse(account.credits.costs.isOnePrice)
+    }
+
+    /// A platform from before prices went by size says one price: a build
+    /// costs it, as Cartouche said until then; and the account it was read
+    /// of, kept as it was, says it too.
+    func testAPlatformThatSaysOnePriceIsTakenAtItsWord() async throws {
+        standIn.service = #"{"signup":"invitation","idle":null,"price":250}"#
+        let service = try await client.service()
+        XCTAssertNil(service.prices)
+        XCTAssertEqual(service.costs, CartoucheCloudPrices(from: 250, to: 250))
+        XCTAssertTrue(service.costs.isOnePrice)
+        let kept = #"{"balance":1250,"held":250,"available":1000,"price":250}"#
+        let credits = try CartoucheCloudClient.decoder.decode(CartoucheCloudCredits.self, from: Data(kept.utf8))
+        XCTAssertNil(credits.prices)
+        XCTAssertEqual(credits.costs, CartoucheCloudPrices(from: 250, to: 250))
+        // The same price from the cheapest to the dearest is one price too.
+        XCTAssertTrue(CartoucheCloudPrices.said(CartoucheCloudPrices(from: 300, to: 300), or: 250).isOnePrice)
+        XCTAssertEqual(CartoucheCloudPrices.said(nil, or: 300), CartoucheCloudPrices(from: 300, to: 300))
     }
 
     // MARK: Linking
@@ -109,7 +146,8 @@ final class CartoucheCloudTests: XCTestCase {
     func testReadsTheAccountsGamesInEachState() async throws {
         let token = try await linked()
         let account = try await client.account(token: token)
-        XCTAssertEqual(account.credits, CartoucheCloudCredits(balance: 2500, held: 500, available: 2000, price: 250))
+        XCTAssertEqual(account.credits, CartoucheCloudCredits(balance: 2500, held: 500, available: 2000, price: 250,
+                                                              prices: CartoucheCloudPrices(from: 150, to: 500)))
         XCTAssertNil(account.idle)
         XCTAssertEqual(account.games.map(\.state), [.queued, .building, .built, .failed, .open, .other])
         let (queued, building, built, failed) = (account.games[0], account.games[1], account.games[2], account.games[3])
@@ -420,7 +458,7 @@ final class CartoucheCloudStandIn: URLProtocol {
         private let lock = NSLock()
         /// Its clock, which the tests move on: the IPA's addresses expire by it.
         var now = Date()
-        var service = #"{"signup":"invitation","idle":null,"price":250}"#
+        var service = #"{"signup":"invitation","idle":null,"price":250,"prices":{"from":150,"to":500}}"#
         var codes: [String: (expires: Date, used: Bool)] = [:]
         /// The iPhones linked, by token: when each was.
         var devices: [String: Date] = [:]
@@ -611,7 +649,8 @@ final class CartoucheCloudStandIn: URLProtocol {
                 ["id": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5", "title": "0100000000010000", "name": "Super Mario Odyssey",
                  "state": "archived", "price": 250, "expires_at": expires],
             ],
-            "credits": ["balance": 2500, "held": 500, "available": 2000, "price": 250],
+            "credits": ["balance": 2500, "held": 500, "available": 2000, "price": 250,
+                        "prices": ["from": 150, "to": 500]],
             "idle": NSNull(),
         ]
     }
