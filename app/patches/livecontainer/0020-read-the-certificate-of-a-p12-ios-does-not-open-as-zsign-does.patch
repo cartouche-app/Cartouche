@@ -1,4 +1,4 @@
-From db4f6a7acefe495ffac70858c5de87efcb83404a Mon Sep 17 00:00:00 2001
+From 735fbac7d3639b77efb5dc68e0745108fc963b3a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 4 Dec 2026 23:23:57 +0000
 Subject: [PATCH] Read the certificate of a .p12 iOS does not open, as zsign
@@ -15,8 +15,9 @@ certificate into Cartouche, though zsign could sign with it.
   certificate and its private key, and gives the certificate in DER. Its
   status says why not otherwise: 1 a file OpenSSL does not read, 2 a
   password the MAC refuses, 3 no certificate with its private key.
-- LCUtils getCertificateWithKeyData:password:status: loads ZSign.dylib
-  first, and answers -1 when it does not load or lacks the method.
+- LCUtils getCertificateWithKeyData:password:status:, which Swift calls
+  getCertificate(withKeyData:password:status:), loads ZSign.dylib first,
+  and answers -1 when it does not load or lacks the method.
 
 Cartouche asks it only when iOS did not open the .p12
 (launcher/Sources/CartoucheImportedSigning.swift), takes the certificate
@@ -26,24 +27,26 @@ and runs a library with it, as for any certificate.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01MzPJouZDGn87jmEHdHBDdw
 ---
- LiveContainerSwiftUI/Utilities/LCUtils.h |  4 ++
+ LiveContainerSwiftUI/Utilities/LCUtils.h |  6 +++
  LiveContainerSwiftUI/Utilities/LCUtils.m | 11 ++++
  ZSign/zsign.mm                           | 68 ++++++++++++++++++++++++
  ZSign/zsigner.h                          |  5 ++
- 4 files changed, 88 insertions(+)
+ 4 files changed, 90 insertions(+)
 
 diff --git a/LiveContainerSwiftUI/Utilities/LCUtils.h b/LiveContainerSwiftUI/Utilities/LCUtils.h
-index 59da474..d366b60 100644
+index 59da474..e46d3c8 100644
 --- a/LiveContainerSwiftUI/Utilities/LCUtils.h
 +++ b/LiveContainerSwiftUI/Utilities/LCUtils.h
-@@ -35,6 +35,10 @@ uint32_t dyld_get_sdk_version(const struct mach_header* mh);
+@@ -35,6 +35,12 @@ uint32_t dyld_get_sdk_version(const struct mach_header* mh);
  + (NSProgress *)signAppBundleWithZSign:(NSURL *)path completionHandler:(void (^)(BOOL success, NSError *error))completionHandler;
  + (NSProgress *)signFilesWithZSignWithURLs:(NSArray<NSURL*>*)urls completionHandler:(void (^)(BOOL success, NSError *error))completionHandler;
  + (NSString*)getCertTeamIdWithKeyData:(NSData*)keyData password:(NSString*)password;
 +// Cartouche: the certificate of a .p12 iOS does not open, as zsign reads it
 +// (ZSigner certificateWithCert:pass:status:); STATUS is -1 when ZSign does
-+// not load.
-++ (NSData*)getCertificateWithKeyData:(NSData*)keyData password:(NSString*)password status:(int *)status;
++// not load. In Swift getCertificate(withKeyData:password:status:), like
++// getCertTeamId(withKeyData:password:): left to itself, Swift would call it
++// getCertificateWithKeyData(_:password:status:).
+++ (NSData*)getCertificateWithKeyData:(NSData*)keyData password:(NSString*)password status:(int *)status NS_SWIFT_NAME(getCertificate(withKeyData:password:status:));
  + (int)validateCertificateWithCompletionHandler:(void(^)(int status, NSDate *expirationDate, NSString *organizationalUnitName, NSString *error))completionHandler;
  
  + (BOOL)isTXMScriptRequired;

@@ -26,6 +26,12 @@ ROOT = Path(__file__).resolve().parents[2]
 LIVECONTAINER = ROOT / "app" / "LiveContainer"
 LIVECONTAINER_PATCHES = ROOT / "app" / "patches" / "livecontainer"
 CHECK = ROOT / "launcher" / "Sources" / "CartoucheSigningCheck.swift"
+IMPORTED = ROOT / "launcher" / "Sources" / "CartoucheImportedSigning.swift"
+# What the gallery and the harness build Cartouche with, in LiveContainer's
+# place, and test_imported_signing.py's own.
+STUBS = [ROOT / "launcher" / "Gallery" / "Sources" / "GalleryStubs.swift",
+         ROOT / "launcher" / "Harness" / "Sources" / "HarnessLiveContainer.swift",
+         ROOT / "app" / "tests" / "test_imported_signing.py"]
 
 HEADERS = """#include <openssl/err.h>
 #include <openssl/pkcs12.h>
@@ -174,6 +180,21 @@ class P12SignerTest(unittest.TestCase):
         self.assertIn("respondsToSelector:@selector(certificateWithCert:pass:status:)", body)
         header = patched("ZSign/zsigner.h", LIVECONTAINER, LIVECONTAINER_PATCHES)
         self.assertIn("+ (NSData*)certificateWithCert:(NSData *)cert pass:(NSString *)pass status:(int *)status;", header)
+
+    def test_cartouche_calls_livecontainer_by_the_name_its_header_gives(self):
+        # Left to itself, Swift calls getCertificateWithKeyData:password:status:
+        # getCertificateWithKeyData(_:password:status:), not as the gallery and
+        # the harness had it: Build Cartouche.ipa failed on Cartouche's call
+        # while they built (run 47447227249, 4 December 2026).
+        header = patched("LiveContainerSwiftUI/Utilities/LCUtils.h", LIVECONTAINER, LIVECONTAINER_PATCHES)
+        found = re.search(r"^\+ \(NSData\*\)getCertificateWithKeyData:\(NSData\*\)keyData password:\(NSString\*\)password"
+                          r" status:\(int \*\)status NS_SWIFT_NAME\((\w+)\((\w+):password:status:\)\);$", header, re.M)
+        self.assertIsNotNone(found, "LCUtils.h does not name getCertificateWithKeyData:password:status: for Swift")
+        name, label = found.groups()
+        self.assertIn(f"LCUtils.{name}({label}:", IMPORTED.read_text())
+        for stub in STUBS:
+            with self.subTest(stub.name):
+                self.assertRegex(stub.read_text(), rf"static func {name}\({label}\b")
 
 
 if __name__ == "__main__":
