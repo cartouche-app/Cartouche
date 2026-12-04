@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "titleId": "0400380020056000",
+  "name": "Splatoon Raiders",
+  "platform": "switch2",
+  "requirements": {
+    "minimumIOS": "26.0",
+    "bcTextureCompression": true,
+    "increasedMemoryLimit": true
+  },
+  "recommended": {
+    "mode": "handheld"
+  },
+  "results": [
+    {
+      "device": "iPad17,1",
+      "iOS": "27.2.1",
+      "date": "2026-12-03",
+      "engine": "nxnative b9191435240c",
+      "status": "playable-with-issues",
+      "peakMemoryMiB": 7680,
+      "notes": [
+        "Played in handheld mode (1080p): it often misses 60 fps, with a median frame of 24 to 30 ms, and stalls of about 150 ms as new scenes load.",
+        "Textures show visible artifacts during play."
+      ]
+    }
+  ]
+}
