@@ -658,6 +658,14 @@ enum LCUtils {
         return HarnessCertificate.team(of: keyData, password: password)
     }
 
+    /// The signer the games are signed with, asked of a .p12 iOS does not
+    /// open (app/patches/livecontainer/0020): the harness's certificates are
+    /// no PKCS#12, and it does not load.
+    static func getCertificate(withKeyData keyData: Data!, password: String!, status: UnsafeMutablePointer<Int32>!) -> Data! {
+        status?.pointee = -1
+        return nil
+    }
+
     /// LiveContainer's test of its setup: it signs a small library with its
     /// certificate and asks iOS whether it runs it. On its queue, then on
     /// the main one.

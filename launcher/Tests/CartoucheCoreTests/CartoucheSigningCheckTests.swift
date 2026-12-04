@@ -59,6 +59,67 @@ final class CartoucheSigningCheckTests: XCTestCase {
         }
     }
 
+    func testWhatTheSignerOpensGoesInWhereIOSDoesNot() {
+        // The tour of 4 December: iOS answered errSecDecode to 44 imports of
+        // 9 new copies, once the file's MAC had taken the password, and the
+        // signing app that signed Cartouche with that .p12 had read it, as
+        // the signer the games are signed with does.
+        for status: Int32 in [-26275, -25257, -50] {
+            XCTAssertNil(CartoucheSigningTrouble.ofKey(status: status, identities: 0, password: "cartouche", signer: .opened))
+        }
+        // A MAC iOS does not compute looks to it like a wrong password.
+        XCTAssertNil(CartoucheSigningTrouble.ofKey(status: -25293, identities: 0, password: "cartouche", signer: .opened))
+        XCTAssertNil(CartoucheSigningTrouble.ofKey(status: -25293, identities: 0, password: "", signer: .opened))
+        // iOS opens it, without the certificate and its key the signer finds.
+        XCTAssertNil(CartoucheSigningTrouble.ofKey(status: 0, identities: 0, password: "cartouche", signer: .opened))
+    }
+
+    func testTheSignerTellsAWrongPasswordIOSCouldNot() {
+        // errSecDecode said "damaged" to a password that was not the .p12's.
+        XCTAssertEqual(CartoucheSigningTrouble.ofKey(status: -26275, identities: 0, password: "Cartouche", signer: .password),
+                       .wrongPassword)
+        XCTAssertEqual(CartoucheSigningTrouble.ofKey(status: -26275, identities: 0, password: "", signer: .password),
+                       .passwordNeeded)
+        XCTAssertEqual(CartoucheSigningTrouble.ofKey(status: -26275, identities: 0, password: "cartouche", signer: .noKey),
+                       .noPrivateKey)
+    }
+
+    func testWithoutTheSignerWhatIOSAnsweredStands() {
+        for signer: CartoucheSignerAnswer? in [nil, .unreadable, .unavailable] {
+            XCTAssertEqual(CartoucheSigningTrouble.ofKey(status: -26275, identities: 0, password: "cartouche", signer: signer),
+                           .unreadableKey)
+            XCTAssertEqual(CartoucheSigningTrouble.ofKey(status: -25293, identities: 0, password: "Cartouche", signer: signer),
+                           .wrongPassword)
+            XCTAssertEqual(CartoucheSigningTrouble.ofKey(status: -25293, identities: 0, password: "", signer: signer),
+                           .passwordNeeded)
+            XCTAssertEqual(CartoucheSigningTrouble.ofKey(status: 0, identities: 0, password: "cartouche", signer: signer),
+                           .noPrivateKey)
+        }
+        // What iOS opens goes in, whatever else answered.
+        XCTAssertNil(CartoucheSigningTrouble.ofKey(status: 0, identities: 1, password: "", signer: .password))
+    }
+
+    func testTheSignersAnswerIsItsStatus() {
+        // app/patches/livecontainer/0020: 0 opened, 1 unreadable, 2 the MAC
+        // refuses the password, 3 no certificate with its key; -1 when
+        // LiveContainer could not load the signer.
+        let answers: [Int32: CartoucheSignerAnswer] = [0: .opened, 1: .unreadable, 2: .password, 3: .noKey,
+                                                        -1: .unavailable, 4: .unavailable]
+        for (status, answer) in answers {
+            XCTAssertEqual(CartoucheSignerAnswer(status: status), answer, "\(status)")
+        }
+        let patch = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../../app/patches/livecontainer").standardizedFileURL
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: patch.path)) ?? []
+        let file = names.first { $0.hasPrefix("0020-") }
+        XCTAssertNotNil(file, "the signer's reader is LiveContainer's patch 0020")
+        if let file, let text = try? String(contentsOf: patch.appendingPathComponent(file), encoding: .utf8) {
+            for status in ["status = 1", "status = 2", "status = 3", "*status = -1"] {
+                XCTAssertTrue(text.contains(status), status)
+            }
+        }
+    }
+
     func testTheOutcomesAreTheTelemetrysNames() {
         // signing.imported's outcome (telemetry/README.md): a name a
         // programmer gave, as the server takes one.
@@ -95,5 +156,35 @@ final class CartoucheSigningCheckTests: XCTestCase {
         let readme = try String(contentsOf: url, encoding: .utf8)
         let row = try XCTUnwrap(readme.components(separatedBy: "\n").first { $0.hasPrefix("| `\(CartoucheSigningMeasure.event)` |") })
         XCTAssertTrue(row.contains("`status`"), "signing.imported's row should tell status")
+    }
+
+    func testSigningImportedSaysHowTheP12WasRead() throws {
+        // A .p12 iOS refused that the signer opened: it went in, and what iOS
+        // answered still leaves, with the signer's answer.
+        let opened = CartoucheP12Reading(shape: nil, status: -26275, signer: .opened)
+        XCTAssertEqual(CartoucheSigningMeasure.fields(via: "setup", outcome: "imported", status: nil, reading: opened),
+                       ["via": .text("setup"), "outcome": .text("imported"), "status": .number(-26275),
+                        "signer": .text("opened")])
+        // iOS opened it: neither its 0 nor a signer.
+        let ios = CartoucheP12Reading(shape: nil, status: 0, signer: nil)
+        XCTAssertEqual(CartoucheSigningMeasure.fields(via: "installer", outcome: "imported", status: nil, reading: ios),
+                       ["via": .text("installer"), "outcome": .text("imported")])
+        // The file's shape goes with them, and never over via or outcome.
+        var shape = CartoucheP12Shape(Data())
+        shape.key = "pbes2-sha256-aes256cbc"
+        let fields = CartoucheSigningMeasure.fields(via: "setup", outcome: "unreadableKey", status: -26275,
+                                                    reading: CartoucheP12Reading(shape: shape, status: -26275, signer: .unreadable))
+        XCTAssertEqual(fields["p12Key"], .text("pbes2-sha256-aes256cbc"))
+        XCTAssertEqual(fields["signer"], .text("unreadable"))
+        XCTAssertEqual(fields["outcome"], .text("unreadableKey"))
+        XCTAssertLessThanOrEqual(fields.count, CartoucheEventReport.maximumFields)
+        // telemetry/README.md tells them.
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../../telemetry/README.md").standardizedFileURL
+        let readme = try String(contentsOf: url, encoding: .utf8)
+        let row = try XCTUnwrap(readme.components(separatedBy: "\n").first { $0.hasPrefix("| `\(CartoucheSigningMeasure.event)` |") })
+        for name in fields.keys {
+            XCTAssertTrue(row.contains("`\(name)`"), "signing.imported's row should tell \(name)")
+        }
     }
 }

@@ -74,6 +74,7 @@ let package = Package(
                 "CartoucheNaming.swift",
                 "CartoucheOffers.swift",
                 "CartoucheOwnSignature.swift",
+                "CartoucheP12Shape.swift",
                 "CartouchePickerMeasures.swift",
                 "CartouchePlayTime.swift",
                 "CartouchePlayerInfo.swift",

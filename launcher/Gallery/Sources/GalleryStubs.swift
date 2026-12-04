@@ -410,6 +410,12 @@ extension UTType {
 enum LCUtils {
     static func certificateData() -> Data? { GalleryState.setupDone ? Data([0x30]) : nil }
     static func getCertTeamId(withKeyData data: Data, password: String) -> String? { nil }
+    /// The signer the games are signed with, asked of a .p12 iOS does not
+    /// open: in the gallery, it does not load, and what iOS answered stands.
+    static func getCertificate(withKeyData data: Data, password: String, status: UnsafeMutablePointer<Int32>) -> Data? {
+        status.pointee = -1
+        return nil
+    }
     static var appGroupUserDefault: UserDefaults { .standard }
     static func validateJITLessSetup(completionHandler: @escaping (Bool, Error?) -> Void) {
         DispatchQueue.main.async { completionHandler(!GalleryState.certificateRefused, nil) }

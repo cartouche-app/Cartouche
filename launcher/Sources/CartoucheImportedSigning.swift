@@ -69,9 +69,23 @@ enum CartoucheImportedSigning {
 
     /// Takes the certificate, its password and the profile it goes with
     /// into the keychain, once iOS has run what LiveContainer signs with
-    /// them. Signed on the iPhone, the profile is Cartouche's own.
+    /// them. Signed on the iPhone, the profile is Cartouche's own. Returns
+    /// how the .p12 was read, which an ImportError carries too, for
+    /// signing.imported.
+    @MainActor @discardableResult
+    static func importMaterial(_ material: CartoucheSigningMaterial) async throws -> CartoucheP12Reading {
+        var reading = CartoucheP12Reading()
+        do {
+            try await importMaterial(material, reading: &reading)
+            return reading
+        } catch var error as ImportError {
+            error.reading = reading
+            throw error
+        }
+    }
+
     @MainActor
-    static func importMaterial(_ material: CartoucheSigningMaterial) async throws {
+    private static func importMaterial(_ material: CartoucheSigningMaterial, reading: inout CartoucheP12Reading) async throws {
         let onIPhone = isSignedOnIPhone
         let reinstall = onIPhone ? CartoucheText.signingOtherCertificate : CartoucheText.signingReinstall
         guard isImportedInstall else { throw ImportError(message: reinstall, kind: "reinstall") }
@@ -85,13 +99,29 @@ enum CartoucheImportedSigning {
         if let trouble = CartoucheSigningTrouble.ofFile(material.certificate) {
             throw ImportError(trouble, onIPhone: onIPhone)
         }
+        reading.shape = CartoucheP12Shape(material.certificate)
         let (status, identities) = openPKCS12(material)
-        if let trouble = CartoucheSigningTrouble.ofKey(status: status, identities: identities.count, password: material.password) {
+        reading.status = status
+        // iOS does not open every .p12 that signing apps read: the signer
+        // the games are signed with, which reads them as they do, is asked
+        // then, and its certificate taken when it opens it.
+        let signer = status == 0 && !identities.isEmpty ? nil : openWithSigner(material)
+        reading.signer = signer?.answer
+        if let trouble = CartoucheSigningTrouble.ofKey(status: status, identities: identities.count,
+                                                       password: material.password, signer: signer?.answer) {
             throw ImportError(trouble, onIPhone: onIPhone, status: status)
         }
-        var certificate: SecCertificate?
-        guard SecIdentityCopyCertificate(identities[0], &certificate) == errSecSuccess, let certificate else {
-            throw ImportError(.noPrivateKey, onIPhone: onIPhone)
+        let certificateDER: Data
+        if status == 0, let identity = identities.first {
+            var certificate: SecCertificate?
+            guard SecIdentityCopyCertificate(identity, &certificate) == errSecSuccess, let certificate else {
+                throw ImportError(.noPrivateKey, onIPhone: onIPhone)
+            }
+            certificateDER = SecCertificateCopyData(certificate) as Data
+        } else if let read = signer?.certificate {
+            certificateDER = read
+        } else {
+            throw ImportError(.unreadableKey, onIPhone: onIPhone, status: status)
         }
         guard let team = LCUtils.getCertTeamId(withKeyData: material.certificate, password: material.password) else {
             throw ImportError(.signerRefused, onIPhone: onIPhone)
@@ -103,8 +133,7 @@ enum CartoucheImportedSigning {
         let hostTeam = LCSharedUtils.teamIdentifier() ?? ""
         #endif
         do {
-            try material.validate(certificateDER: SecCertificateCopyData(certificate) as Data,
-                                  team: team, hostTeam: hostTeam, hostProfile: hostProfile)
+            try material.validate(certificateDER: certificateDER, team: team, hostTeam: hostTeam, hostProfile: hostProfile)
         } catch CartoucheSigningMaterial.Problem.reinstall {
             throw ImportError(message: reinstall, kind: "reinstall")
         } catch CartoucheSigningMaterial.Problem.mismatch where onIPhone {
@@ -149,6 +178,18 @@ enum CartoucheImportedSigning {
         return (status, identities)
     }
 
+    /// What the signer LiveContainer signs the games with, zsign's OpenSSL,
+    /// answers MATERIAL's .p12 and password, which iOS did not open
+    /// (app/patches/livecontainer/0020): its answer, and the certificate
+    /// when it opened it with its private key.
+    private static func openWithSigner(_ material: CartoucheSigningMaterial) -> (answer: CartoucheSignerAnswer, certificate: Data?) {
+        var status: Int32 = -1
+        let certificate: Data? = LCUtils.getCertificate(withKeyData: material.certificate, password: material.password,
+                                                        status: &status)
+        let answer = CartoucheSignerAnswer(status: status)
+        return (answer, answer == .opened ? certificate : nil)
+    }
+
     struct ImportError: LocalizedError {
         let message: String
         /// What went wrong, as a name for the telemetry: never the
@@ -157,19 +198,24 @@ enum CartoucheImportedSigning {
         /// What iOS answered the .p12 when it did not open it
         /// (SecPKCS12Import), a number alone, for the telemetry.
         var status: OSStatus?
+        /// How the .p12 was read, for the telemetry: names and numbers.
+        var reading: CartoucheP12Reading?
         var errorDescription: String? { message }
     }
 
     /// Says how an import of a certificate went: VIA, `installer` for the
     /// one the Cartouche Installer handed over, `setup` for one the player
-    /// chose in Setup; and its outcome, `imported` or why not.
+    /// chose in Setup; its outcome, `imported` or why not; and how the .p12
+    /// was read, READING for one that went in, the error's otherwise.
     @MainActor
-    static func measure(via: String, error: Error?) {
+    static func measure(via: String, error: Error?, reading: CartoucheP12Reading? = nil) {
         // The telemetry, as the console, needs iOS 17.
         guard #available(iOS 17.0, *) else { return }
-        let outcome = error.map { ($0 as? ImportError)?.kind ?? "other" } ?? "imported"
+        let failure = error as? ImportError
+        let outcome = error.map { _ in failure?.kind ?? "other" } ?? "imported"
         CartoucheTelemetry.shared.event(CartoucheSigningMeasure.event,
-                                        fields: CartoucheSigningMeasure.fields(via: via, outcome: outcome, status: (error as? ImportError)?.status))
+                                        fields: CartoucheSigningMeasure.fields(via: via, outcome: outcome, status: failure?.status,
+                                                                               reading: failure?.reading ?? reading))
     }
 }
 
