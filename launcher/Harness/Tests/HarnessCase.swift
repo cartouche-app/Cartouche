@@ -14,6 +14,7 @@
 import Combine
 import Foundation
 import Network
+import UIKit
 import XCTest
 @testable import CartoucheHarness
 
@@ -46,6 +47,7 @@ class HarnessCase: XCTestCase {
         certificate = HarnessCertificate(team: "HARNESS001", password: "harness", serial: Int.random(in: 1...Int(Int32.max)))
         HarnessLC.installCertificate(certificate)
         HarnessStorage.warmUp()
+        Self.loadTheKeyboard()
         // Cartouche watches the controllers from the moment its console
         // opens, long before the player starts a game. The harness has no
         // console: the first game it started loaded GameController on the
@@ -113,6 +115,32 @@ class HarnessCase: XCTestCase {
         }
         await CartoucheSaveBackups.shared.finish()
         return Date().timeIntervalSince(began)
+    }
+
+    /// Whether the harness's process has had the keyboard yet.
+    private static var keyboardLoaded = false
+
+    /// The console asks for the keyboard and lets it go, once, before the
+    /// first test watches the main thread, as it does over the first game
+    /// that pauses after Cartouche opens (CartoucheConsoleKeyboard). A
+    /// process's first keyboard has UIKit load what it types with, on its
+    /// keyboard's task queue, and the next change of the keyboard waits for
+    /// all of it: in the simulator the CI's job had just made, on a busy
+    /// Mac, 15.9 s of the main thread as a game started behind the console
+    /// after the run's first paused game had ended (BehindConsoleTests, the
+    /// full test pass of 0a04571), and 2.2 s as that first one ended (29
+    /// November 2026). The player's iPhone loads it once each time
+    /// Cartouche opens, as the first game pauses, its keyboard running
+    /// since the iPhone started. Letting it go here waits for all of it,
+    /// before the watchdog starts.
+    private static func loadTheKeyboard() {
+        guard !keyboardLoaded,
+              let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first else {
+            return
+        }
+        keyboardLoaded = true
+        CartoucheConsoleKeyboard.take(in: window, from: nil)
+        CartoucheConsoleKeyboard.leave()
     }
 
     /// The launcher's own state, as on a new install.
