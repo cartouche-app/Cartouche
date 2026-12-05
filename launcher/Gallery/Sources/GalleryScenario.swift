@@ -144,7 +144,8 @@
 //                                        the IPA for the player's own
 //                                        SideStore installed by AltStore,
 //                                        which gives Cartouche neither the
-//                                        pairing file nor the certificate
+//                                        pairing file nor the certificate,
+//                                        LocalDevVPN connected
 //        amiibo                          the saves of the sheet's game, as
 //                                        for saves, and the player's amiibo:
 //                                        three, the game starting with the

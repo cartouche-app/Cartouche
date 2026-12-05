@@ -3097,7 +3097,7 @@
     },
     {
       "name": "iphone-guide-altstore",
-      "comment": "Your first game in the same AltStore install (signing: sidestore, work: altstore): the Cartouche Installer as its first step, rather than Ask SideStore.",
+      "comment": "Your first game in the same AltStore install (signing: sidestore, work: altstore), LocalDevVPN connected: the account's step, open, offers the Cartouche Installer, rather than Ask SideStore.",
       "screen": "guide",
       "signing": "sidestore",
       "work": "altstore",

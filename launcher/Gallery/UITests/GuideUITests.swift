@@ -92,7 +92,8 @@ final class GuideUITests: ConsoleTestCase {
         let app = launchGallery(launch)
         expect(guideBar(in: app).waitForExistence(timeout: Self.firstLaunch),
                "The guide did not open by itself on the first launch", in: app)
-        tap(element(labelled: Words.accountStep, in: app), "the guide's account step", in: app)
+        // LocalDevVPN connected (work altstore): the account's step is the
+        // step left, open by itself.
         expect(element(beginningWith: Words.altStoreHow, in: app).waitForExistence(timeout: 10),
                "The account's step does not say that AltStore gives no pairing file", in: app)
         expect(app.buttons[Words.getInstaller].exists, "The account's step does not offer the Cartouche Installer", in: app)

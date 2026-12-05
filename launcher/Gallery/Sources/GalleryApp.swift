@@ -47,7 +47,7 @@ extension GalleryScenario {
         let homeFilter = (screen == "games" ? category.flatMap(CartoucheHomeFilter.init(rawValue:)) : nil) ?? .all
         homeFilter.save()
         GalleryState.vpnConnected = work.map {
-            Self.deviceChecks[$0] != nil || ["sidestore-quit", "no-app-group", "sign-in-no-liveprocess"].contains($0)
+            Self.deviceChecks[$0] != nil || ["sidestore-quit", "no-app-group", "sign-in-no-liveprocess", "altstore"].contains($0)
                 || GalleryAppleAnswer(rawValue: $0) != nil
         } ?? false
         let pairing = GalleryState.documents.appendingPathComponent("SideStore/Documents", isDirectory: true)
