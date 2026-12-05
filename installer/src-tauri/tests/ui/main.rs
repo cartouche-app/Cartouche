@@ -20,7 +20,7 @@ use std::{
 
 use cartouche_installer_fakes::{
     AccountConfig, FakeAnisette, FakeApple, FakeGithub, FakeIphone, FakeUsbmuxd, IphoneConfig, Trust,
-    github::BUNDLE_ID, ipa::CartoucheIpa,
+    apple::Failure, github::BUNDLE_ID, ipa::CartoucheIpa,
 };
 use cartouche_installer_lib::Environment;
 use idevice::usbmuxd::UsbmuxdAddr;
@@ -59,6 +59,7 @@ const SCENARIOS: &[Scenario] = &[
     },
     Scenario { name: "without_a_keychain_en", language: "en", prepare: no_keychain, run: without_a_keychain, file_dialogs: false },
     Scenario { name: "own_certificate_fr", language: "fr", prepare: publish, run: own_certificate, file_dialogs: true },
+    Scenario { name: "max_devices_fr", language: "fr", prepare: publish, run: max_devices, file_dialogs: false },
 ];
 
 /// The version every scenario installs.
@@ -960,4 +961,50 @@ fn own_certificate(ui: &Ui, f: &Fakes) {
     ui.close_dialog();
     ui.wait_text(&ui.t_with("install.installed", &[("version", version)]));
     ui.wait_text(&ui.t_with("install.update_button", &[("version", version)]));
+}
+
+/// Apple will not register one more iPhone on the Apple Account's team
+/// (5405, issue #510): the failed step says so in the player's language,
+/// with what to do, Apple's own words under More details, without the files
+/// of the code, and asks for no issue, as only Apple decides. The pictures
+/// come first, as the player sees the step, then with More details open.
+fn max_devices(ui: &Ui, f: &Fakes) {
+    let version = VERSION;
+    let name = f.iphone.config().name.clone();
+
+    ui.wait_text(&name);
+    ui.click(&name);
+    ui.wait_text(&ui.t("device.selected"));
+    ui.type_into(&ui.t("apple_id.email_placeholder"), EMAIL);
+    ui.type_into("password", PASSWORD);
+    ui.click(&ui.t("apple_id.login"));
+    ui.wait_text(&ui.t("apple_id.two_factor_title"));
+    ui.type_into(&ui.t("apple_id.verification_placeholder"), &f.code);
+    ui.click(&ui.t("apple_id.submit"));
+    ui.wait_text(&ui.t("apple_id.logged_in_as"));
+
+    let refusal = "Your development team has reached the maximum number of registered iPhone devices.";
+    f.apple.fail_next("addDevice", Failure::Developer(5405, refusal.into()));
+    ui.click(&ui.t_with("install.button", &[("version", version)]));
+    ui.wait_text(&ui.t("operation.failed"));
+    ui.capture("max-devices", ".modal");
+    let apples_words_at_first = ui.has_text(refusal);
+    ui.click(&ui.t("common.more_details"));
+    ui.wait_text(&format!("Developer error 5405: {refusal}"));
+    ui.capture("max-devices-details", ".modal");
+
+    ui.wait_text(&ui.t_with("error.explanations.max_devices", &[("device", "iPhone")]));
+    assert!(!apples_words_at_first, "Apple's words in place of the window's");
+    let suggestions = ui.texts["error"]["suggestions"]["max_devices"].as_array().expect("max_devices' suggestions");
+    assert_eq!(suggestions.len(), 2);
+    for suggestion in suggestions {
+        let suggestion = suggestion.as_str().expect("a suggestion").replace("{{device}}", "iPhone");
+        // Up to its link, which shows its own words.
+        ui.wait_text(suggestion.split("((").next().unwrap().trim());
+    }
+    let issue = ui.t("error.support_message").replace("<issues>", "").replace("</issues>", "");
+    assert!(!ui.has_text(&issue), "asks for an issue");
+    assert!(!ui.has_text(".rs:"), "the files of the code shown");
+    ui.no_raw_keys();
+    assert_eq!(f.installed(), None);
 }
