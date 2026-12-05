@@ -19170,6 +19170,35 @@
         }
       }
     },
+    "signer.appleWillNotRegisterThis" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple registriert dieses iPhone nicht für deinen Apple Account: Sein Team hat schon so viele iPhones, wie Apple erlaubt. Mit einem kostenpflichtigen Entwickler-Account verwaltest du seine Geräte unter „Certificates, Identifiers & Profiles“, wo ein Platz erst wieder frei wird, wenn die Mitgliedschaft verlängert wird; oder installiere Cartouche mit einem anderen Apple Account im Cartouche Installer und melde dich hier damit an."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple will not register this iPhone with your Apple Account: its team has as many iPhones as Apple allows. With a paid developer account, manage its devices in Certificates, Identifiers & Profiles, where a place only comes back when the membership renews; or install Cartouche with another Apple Account, in the Cartouche Installer, and sign in with it here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple se niega a registrar este iPhone con tu cuenta de Apple: su equipo ya tiene tantos iPhone como Apple permite. Con una cuenta de desarrollador de pago, gestiona sus dispositivos en Certificados, identificadores y perfiles, donde solo se libera un hueco al renovar la membresía; o instala Cartouche con otra cuenta de Apple, en el Instalador de Cartouche, e inicia sesión aquí con ella."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple refuse d’inscrire cet iPhone avec votre compte Apple : son équipe a déjà autant d’iPhone qu’Apple le permet. Avec un compte développeur payant, gérez ses appareils dans Certificats, identifiants et profils, où une place ne se libère qu’au renouvellement de l’abonnement ; ou installez Cartouche avec un autre compte Apple, dans l’Installeur Cartouche, et connectez-vous ici avec lui."
+          }
+        }
+      }
+    },
     "signer.cartoucheExpired" : {
       "extractionState" : "manual",
       "localizations" : {

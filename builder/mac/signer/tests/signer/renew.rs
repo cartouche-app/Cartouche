@@ -3,6 +3,7 @@
 
 use std::time::SystemTime;
 
+use cartouche_installer_fakes::apple::{Device, Failure};
 use cartouche_signer::{
     Kind,
     renew::{self, Options},
@@ -214,6 +215,35 @@ async fn a_profile_the_iphone_refuses_is_said_so() {
     h.iphone.state().fail_profile_install = Some(misagent::REFUSED);
     let error = renew::renew(&h.env, &h.udid(), due()).await.err().unwrap();
     assert_eq!(error.kind, Kind::ProfileRefused, "{error}");
+    assert_eq!(h.runs_until(), before);
+}
+
+/// Apple will not register the iPhone again, its team having as many as
+/// Apple allows (developer error 5405, as for the Installer in issue #510):
+/// no profile, nothing installed, and the Mac says why.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_iphone_apple_will_not_register_is_said_so() {
+    let h = installed().await;
+    h.age_cartouche(HOUR, false);
+    let before = h.runs_until();
+    let profiles = h.iphone.state().profiles.len();
+    // The iPhone gone from the team's list, which holds another device.
+    let udid = h.udid();
+    h.apple.with_account(EMAIL, |a| {
+        a.team.devices.retain(|d| d.udid != udid);
+        a.team.devices.push(Device {
+            device_id: "DEVICE0001".into(),
+            name: "iPad de Test".into(),
+            udid: "00008112-000A3D2C1E88401E".into(),
+        });
+    });
+    let refusal = "Your development team has reached the maximum number of registered iPhone devices.";
+    h.apple.fail_next("addDevice", Failure::Developer(5405, refusal.into()));
+
+    let error = renew::renew(&h.env, &h.udid(), due()).await.expect_err("renewed on an iPhone Apple did not register");
+    assert_eq!(error.kind, Kind::MaxDevices, "{error}");
+    assert_eq!(error.code, Some(5405), "{error}");
+    assert_eq!(h.iphone.state().profiles.len(), profiles);
     assert_eq!(h.runs_until(), before);
 }
 

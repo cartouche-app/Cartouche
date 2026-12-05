@@ -53,6 +53,9 @@ pub enum Kind {
     /// The account has as many certificates as Apple allows: an install
     /// over Cartouche needs one more, and the signer never revokes one.
     NoCertificateLeft,
+    /// Apple will not register the iPhone on the account's team, which has
+    /// as many devices of its kind as Apple allows (developer error 5405).
+    MaxDevices,
     /// Cartouche's source or IPA did not come from GitHub as it should.
     Download,
     /// The iPhone refused the profile.
@@ -86,6 +89,7 @@ impl Kind {
             Kind::CertificateGone => "certificate-gone",
             Kind::NoAppIds => "no-app-ids",
             Kind::NoCertificateLeft => "no-certificate-left",
+            Kind::MaxDevices => "max-devices",
             Kind::Download => "download",
             Kind::ProfileRefused => "profile-refused",
             Kind::Iphone => "iphone",
@@ -151,6 +155,7 @@ impl Failure {
                             1100 => Kind::SessionEnded,
                             1102 => Kind::AccountRefused,
                             7460 => Kind::NoCertificateLeft,
+                            5405 => Kind::MaxDevices,
                             _ => Kind::Apple,
                         };
                         return Failure::new(kind, stage, message).with_code(code);
