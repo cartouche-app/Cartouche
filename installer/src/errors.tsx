@@ -45,6 +45,7 @@ export const errorSuggestionKeys = {
   filesystem: ["error.suggestions.filesystem", "error.suggestions.admin"],
   not_enough_app_ids: ["error.suggestions.not_enough_app_ids"],
   max_apps: ["error.suggestions.max_apps"],
+  max_devices: ["error.suggestions.max_devices"],
   not_cartouche: ["error.suggestions.not_cartouche"],
   cartouche_missing: ["error.suggestions.cartouche_missing"],
   profile_for_another_app: ["error.suggestions.profile_for_another_app"],
@@ -56,10 +57,45 @@ export type ErrorVariant = keyof typeof errorSuggestionKeys;
 export type AppError = {
   type: ErrorVariant;
   message: string;
+  /// What its texts fill in, as {{name}}: max_devices' device, "iPhone"
+  /// or "iPad", when Apple's message names one.
+  values?: Record<string, string>;
 };
 
 export const isErrorVariant = (value: string): value is ErrorVariant => {
   return value in errorSuggestionKeys;
+};
+
+/// What the window says, in the player's language, in place of the last
+/// line of the report, for an error whose cause it knows: the report stays
+/// under More details, in the words Apple or the iPhone gave.
+export const errorExplanationKeys: Partial<Record<ErrorVariant, string>> = {
+  max_devices: "error.explanations.max_devices",
+};
+
+/// Errors only Apple decides on, which no issue of Cartouche's changes:
+/// the window does not ask for one.
+const applesDecisions: ErrorVariant[] = ["underage", "max_devices"];
+
+/// Whether the window asks the player to send the error to Cartouche's
+/// issues if it keeps failing.
+export const asksForAnIssue = (error: AppError | null | undefined): boolean => {
+  return !error || !applesDecisions.includes(error.type);
+};
+
+/// The values ERROR's texts fill in: those the installer gave, and a
+/// device Apple's message does not name called a device.
+const errorValues = (t: TFunction, error: AppError) => {
+  return { device: t("error.explanations.device"), ...error.values };
+};
+
+/// The sentence the window says for ERROR, when it knows its cause.
+export const getErrorExplanation = (
+  t: TFunction,
+  error: AppError,
+): string | null => {
+  const key = errorExplanationKeys[error.type];
+  return key ? t(key, errorValues(t, error)) : null;
 };
 
 const normalizeAnisetteServer = (anisetteServer: string) => {
@@ -78,8 +114,10 @@ const getSuggestionBlock = (
   key: string,
   platform: "mac" | "windows" | "linux",
   anisetteServer: string,
+  values: Record<string, string>,
 ) => {
   const rawSuggestions = t(key, {
+    ...values,
     returnObjects: true,
     defaultValue: [],
     anisetteServerUrl: normalizeAnisetteServer(anisetteServer),
@@ -123,13 +161,13 @@ const getSuggestionBlock = (
 
 export const getErrorSuggestions = (
   t: TFunction,
-  type: ErrorVariant,
+  error: AppError,
   platform: "mac" | "windows" | "linux",
   anisetteServer: string,
 ): string[] => {
   return dedupeSuggestions(
-    errorSuggestionKeys[type].flatMap((key) =>
-      getSuggestionBlock(t, key, platform, anisetteServer),
+    errorSuggestionKeys[error.type].flatMap((key) =>
+      getSuggestionBlock(t, key, platform, anisetteServer, errorValues(t, error)),
     ),
   );
 };

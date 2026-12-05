@@ -2872,6 +2872,64 @@
         }
       }
     },
+    "error.explanations.device" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerät"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "device"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dispositivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "appareil"
+          }
+        }
+      }
+    },
+    "error.explanations.max_devices" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple registriert für diesen Apple Account kein weiteres {{device}}: Sein Team hat schon so viele, wie Apple erlaubt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple will not register another {{device}} with this Apple Account: its team already has as many as Apple allows."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple se niega a registrar otro {{device}} con esta cuenta de Apple: su equipo ya tiene tantos como Apple permite."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple refuse d’inscrire un {{device}} de plus avec ce compte Apple : son équipe en a déjà autant qu’Apple le permet."
+          }
+        }
+      }
+    },
     "error.suggestions.account_locked.0" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3419,6 +3477,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprimez une autre app que vous avez installée vous-même, puis réessayez."
+          }
+        }
+      }
+    },
+    "error.suggestions.max_devices.0" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich für dieses {{device}} mit einem anderen Apple Account an, hier und danach in Cartouche: Ein kostenloser reicht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in with another Apple Account for this {{device}}, here and then in Cartouche: a free one will do."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión con otra cuenta de Apple para este {{device}}, aquí y luego en Cartouche: sirve una gratuita."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez-vous avec un autre compte Apple pour cet {{device}}, ici puis dans Cartouche : un compte gratuit suffit."
+          }
+        }
+      }
+    },
+    "error.suggestions.max_devices.1" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit einem kostenpflichtigen Entwickler-Account verwaltest du die Geräteliste unter „Certificates, Identifiers & Profiles“: Ein Platz wird erst frei, wenn die Mitgliedschaft verlängert wird, wie ((link:https://developer.apple.com/de/help/account/devices/devices-overview/:Apple erklärt))."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With a paid developer account, manage the list of devices in Certificates, Identifiers & Profiles: a place only frees up when the membership renews, as ((link:https://developer.apple.com/help/account/devices/devices-overview:Apple explains))."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con una cuenta de desarrollador de pago, gestiona la lista de dispositivos en Certificados, identificadores y perfiles: solo se libera un hueco al renovar la membresía, como ((link:https://developer.apple.com/la/help/account/devices/devices-overview/:explica Apple))."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec un compte développeur payant, gérez la liste des appareils dans Certificats, identifiants et profils : une place ne se libère qu’au renouvellement de l’abonnement, comme ((link:https://developer.apple.com/fr/help/account/devices/devices-overview/:l’explique Apple))."
           }
         }
       }

@@ -1,6 +1,8 @@
+use std::collections::{BTreeMap, HashSet};
+
 use idevice::IdeviceError;
 use isideload::SideloadError;
-use rootcause::Report;
+use rootcause::{Report, hooks::builtin_hooks::location::Location};
 use serde::Serialize;
 use serde::ser::{SerializeStruct, Serializer};
 
@@ -11,6 +13,12 @@ pub enum AppError {
     MaxApps(String),
     #[error("{0}")]
     NotEnoughAppIds(String),
+    /// Apple will not register one more device of its kind on the Apple
+    /// Account's team (developer error 5405): the team has as many iPhones,
+    /// or iPads, as Apple allows. The kind, when Apple's message names one
+    /// the installer installs on, then the report.
+    #[error("{1}")]
+    MaxDevices(Option<&'static str>, String),
     #[error("{0}")]
     DeviceComs(String),
     #[error("{0}")]
@@ -65,22 +73,69 @@ pub enum AppError {
     ProfileAppInstalled(String, String),
 }
 
+impl AppError {
+    /// What the window's texts for this error fill in, as {{name}}: the
+    /// kind of device Apple will not register one more of.
+    fn values(&self) -> Option<BTreeMap<&'static str, &'static str>> {
+        match self {
+            AppError::MaxDevices(Some(device), _) => Some(BTreeMap::from([("device", *device)])),
+            _ => None,
+        }
+    }
+}
+
 impl Serialize for AppError {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
     {
-        let mut state = serializer.serialize_struct("AppError", 2)?;
+        let values = self.values();
+        let mut state = serializer.serialize_struct("AppError", 2 + usize::from(values.is_some()))?;
         state.serialize_field("type", self.as_ref())?;
         state.serialize_field("message", &self.to_string())?;
+        if let Some(values) = values {
+            state.serialize_field("values", &values)?;
+        }
         state.end()
     }
+}
+
+/// The report as the window shows it and the player copies it: what went
+/// wrong, step by step, without the file and line of the code each step
+/// came from. Those name the folders of the computer that built the
+/// installer (/Users/runner/.cargo/registry/…, issue #510), which tell the
+/// player nothing; the steps' own words find them in the code.
+fn report_text(report: &Report) -> String {
+    let locations: HashSet<String> = report
+        .iter_reports()
+        .flat_map(|step| {
+            step.attachments()
+                .iter()
+                .filter_map(|attachment| attachment.downcast_inner::<Location>().map(Location::to_string))
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    report
+        .to_string()
+        .lines()
+        .filter(|line| !locations.contains(line.trim_start_matches([' ', '│', '├', '╰', '─'])))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// The kind of device Apple's message for 5405 names, of those the
+/// installer installs on: "Your development team has reached the maximum
+/// number of registered iPad devices."
+fn registered_kind(message: &str) -> Option<&'static str> {
+    ["iPhone", "iPad"]
+        .into_iter()
+        .find(|kind| message.contains(&format!("registered {kind} devices")))
 }
 
 // from rootcause report
 impl From<Report> for AppError {
     fn from(report: Report) -> Self {
-        let report_str = report.to_string();
+        let report_str = report_text(&report);
 
         for cause in report.iter_reports() {
             if cause.downcast_current_context::<keyring::Error>().is_some() {
@@ -94,8 +149,9 @@ impl From<Report> for AppError {
                             return AppError::Auth(report_str);
                         }
                     },
-                    &SideloadError::DeveloperError(code, _) => match code {
+                    SideloadError::DeveloperError(code, message) => match *code {
                         1102 => return AppError::Underage(report_str),
+                        5405 => return AppError::MaxDevices(registered_kind(message), report_str),
                         _ => {
                             return AppError::Developer(report_str);
                         }
@@ -156,6 +212,42 @@ mod tests {
         for key in &known {
             assert!(AppError::VARIANTS.contains(key), "errors.tsx names {key}, which the installer never gives");
         }
+    }
+
+    /// A report as isideload gives one when Apple will not register the
+    /// device: Apple's error, then the step that asked, each with the file
+    /// and line of the code it came from.
+    fn device_refused(message: &str) -> Report {
+        rootcause::report!(SideloadError::DeveloperError(5405, message.into()))
+            .context("Failed to add developer device")
+            .into_dynamic()
+    }
+
+    #[test]
+    fn says_which_device_apple_will_not_register_one_more_of() {
+        for device in ["iPad", "iPhone"] {
+            let message = format!("Your development team has reached the maximum number of registered {device} devices.");
+            let error = serde_json::to_value(AppError::from(device_refused(&message))).unwrap();
+            assert_eq!(error["type"], "max_devices", "{error}");
+            assert_eq!(error["values"], serde_json::json!({ "device": device }), "{error}");
+        }
+        // A kind the installer does not install on, or none named: the
+        // window says "device".
+        let message = "Your development team has reached the maximum number of registered Apple TV devices.";
+        let error = serde_json::to_value(AppError::from(device_refused(message))).unwrap();
+        assert_eq!(error["type"], "max_devices", "{error}");
+        assert_eq!(error.get("values"), None, "{error}");
+    }
+
+    /// Issue #510: the report named the folders of the computer that built
+    /// the installer, a line under each step.
+    #[test]
+    fn a_report_says_each_step_without_the_files_of_the_code() {
+        let message = "Your development team has reached the maximum number of registered iPad devices.";
+        let shown = AppError::from(device_refused(message)).to_string();
+        assert_eq!(shown.lines().filter(|line| line.contains("● Failed to add developer device")).count(), 1, "{shown}");
+        assert!(shown.lines().last().is_some_and(|line| line.ends_with(&format!("● Developer error 5405: {message}"))), "{shown}");
+        assert!(!shown.contains(file!()) && !shown.contains(".rs:"), "{shown}");
     }
 
     #[test]

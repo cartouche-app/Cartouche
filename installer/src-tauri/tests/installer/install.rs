@@ -645,3 +645,25 @@ fn says_what_apple_refused_and_tries_again() {
     h.install().unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
     assert!(h.iphone.app(BUNDLE_ID).is_some());
 }
+
+/// Issue #510: Apple will not register one more iPhone, or iPad, on the
+/// Apple Account's team (5405). The window gets an error of its own, with
+/// the kind of device Apple named, and a report without the files of the
+/// code, which named the folders of the computer the installer was built on.
+#[test]
+fn says_apple_will_not_register_one_more_device() {
+    let h = Harness::new();
+    h.publish_cartouche();
+    h.ready();
+    let refusal = "Your development team has reached the maximum number of registered iPhone devices.";
+    h.apple.fail_next("addDevice", Failure::Developer(5405, refusal.into()));
+    let error = h.install().expect_err("installed on an iPhone Apple did not register");
+    assert_eq!(error_type(&error), "max_devices", "{error}");
+    assert_eq!(error["values"], json!({ "device": "iPhone" }), "{error}");
+    let message = error["message"].as_str().unwrap();
+    assert!(message.contains("● Failed to add developer device"), "{message}");
+    assert!(message.contains(&format!("● Developer error 5405: {refusal}")), "{message}");
+    assert!(!message.contains(".rs:"), "{message}");
+    assert_eq!(h.failure("install_cartouche").map(|f| f.0).as_deref(), Some("install"));
+    assert!(h.iphone.app(BUNDLE_ID).is_none());
+}

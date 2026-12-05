@@ -13,7 +13,8 @@ import { Trans, useTranslation } from "react-i18next";
 import { useStore } from "./StoreContext";
 import {
   AppError,
-  ErrorVariant,
+  asksForAnIssue,
+  getErrorExplanation,
   getErrorSuggestions,
   parseLinkToken,
   ISSUES_URL,
@@ -40,11 +41,12 @@ export const ErrorProvider: React.FC<{ children: React.ReactNode }> = ({
   const { platform } = usePlatform();
 
   const getSuggestions = useCallback(
-    (type: ErrorVariant): string[] => {
-      return getErrorSuggestions(t, type, platform, anisetteServer);
+    (error: AppError): string[] => {
+      return getErrorSuggestions(t, error, platform, anisetteServer);
     },
     [anisetteServer, t, platform],
   );
+  const explanation = error ? getErrorExplanation(t, error) : null;
 
   useEffect(() => {
     if (!error) {
@@ -52,7 +54,7 @@ export const ErrorProvider: React.FC<{ children: React.ReactNode }> = ({
       setSuggestions([]);
       return;
     }
-    setSuggestions(getSuggestions(error.type));
+    setSuggestions(getSuggestions(error));
     // a little bit gross but it gets the job done.
     let lines =
       error?.message.split("\n").filter((line) => line.includes("●")) ?? [];
@@ -60,6 +62,9 @@ export const ErrorProvider: React.FC<{ children: React.ReactNode }> = ({
       setSimpleError(lines[lines.length - 1].replace(/●\s*/, "").trim());
     }
   }, [error, getSuggestions]);
+  // What the window says first: its own sentence when it knows the cause,
+  // or the report's last line; the whole report under More details.
+  const shortError = explanation ?? simpleError;
 
   return (
     <ErrorContext.Provider
@@ -99,8 +104,12 @@ export const ErrorProvider: React.FC<{ children: React.ReactNode }> = ({
               {t("common.copy_to_clipboard")}
             </button>
           </div>
-          {simpleError && <pre className="error-inner">{simpleError}</pre>}
-          {simpleError && (
+          {explanation ? (
+            <p className="error-explanation">{explanation}</p>
+          ) : (
+            simpleError && <pre className="error-inner">{simpleError}</pre>
+          )}
+          {shortError && (
             <p
               className="error-more-details"
               role="button"
@@ -110,14 +119,14 @@ export const ErrorProvider: React.FC<{ children: React.ReactNode }> = ({
               {t("common.more_details")} {moreDetailsOpen ? "▲" : "▼"}
             </p>
           )}
-          {simpleError && !moreDetailsOpen && (
+          {shortError && !moreDetailsOpen && (
             <pre className="error-inner error-details-measure">
               {error?.message.replace(/^\n+/, "")}
             </pre>
           )}
-          {(moreDetailsOpen || !simpleError) && (
+          {(moreDetailsOpen || !shortError) && (
             <pre
-              className={`error-inner${simpleError ? " error-details" : ""}`}
+              className={`error-inner${shortError ? " error-details" : ""}`}
             >
               {error?.message.replace(/^\n+/, "")}
             </pre>
@@ -153,7 +162,7 @@ export const ErrorProvider: React.FC<{ children: React.ReactNode }> = ({
                 ))}
               </ul>
             )}
-            {error?.type !== "underage" && (
+            {asksForAnIssue(error) && (
               <p>
                 <Trans
                   i18nKey="error.support_message"

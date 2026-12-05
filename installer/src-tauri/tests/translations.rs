@@ -90,7 +90,7 @@ fn the_window_offers_every_language() {
 }
 
 /// Every key the frontend names literally: t("…"), the operations' keys,
-/// and the errors' suggestions.
+/// and the errors' suggestions and explanations.
 fn keys_used() -> Vec<(String, String)> {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../src");
     let mut found = Vec::new();
@@ -111,6 +111,7 @@ fn keys_used() -> Vec<(String, String)> {
                 ("t(\"", ""),
                 ("Key: \"", ""),
                 ("\"error.suggestions.", "error.suggestions."),
+                ("\"error.explanations.", "error.explanations."),
             ] {
                 for (at, _) in text.match_indices(opening) {
                     // t( alone, not split( or emit(.

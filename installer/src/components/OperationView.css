@@ -124,6 +124,11 @@
   color: rgb(241, 212, 115);
 }
 
+.operation-step-internal p.operation-explanation {
+  margin-top: 0.5rem;
+  line-height: 1.4;
+}
+
 .operation-more-details {
   cursor: pointer;
   padding-top: 0.25rem;

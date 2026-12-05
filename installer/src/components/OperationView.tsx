@@ -11,8 +11,10 @@ import { toast } from "sonner";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Trans, useTranslation } from "react-i18next";
 import {
-  ErrorVariant,
+  AppError,
   ISSUES_URL,
+  asksForAnIssue,
+  getErrorExplanation,
   getErrorSuggestions,
   parseLinkToken,
 } from "../errors";
@@ -42,11 +44,11 @@ export default ({
   );
   const { platform } = usePlatform();
   const [suggestions, setSuggestions] = useState<string[]>([]);
-  const [underage, setUnderage] = useState<boolean>(false);
+  const [asksForIssue, setAsksForIssue] = useState<boolean>(true);
 
   const getSuggestions = useCallback(
-    (type: ErrorVariant): string[] => {
-      return getErrorSuggestions(t, type, platform, anisetteServer);
+    (error: AppError): string[] => {
+      return getErrorSuggestions(t, error, platform, anisetteServer);
     },
     [anisetteServer, t, platform],
   );
@@ -55,10 +57,10 @@ export default ({
     if (operationState.failed.length > 0) {
       const suggestionSet = new Set<string>();
       for (let f of operationState.failed) {
-        if (f.extraDetails.type === "underage") {
-          setUnderage(true);
+        if (!asksForAnIssue(f.extraDetails)) {
+          setAsksForIssue(false);
         }
-        for (const suggestion of getSuggestions(f.extraDetails.type)) {
+        for (const suggestion of getSuggestions(f.extraDetails)) {
           suggestionSet.add(suggestion);
         }
       }
@@ -104,6 +106,11 @@ export default ({
                 .filter((line) => line.includes("●")) ?? [];
             let errorShort =
               lines[lines.length - 1]?.replace(/●\s*/, "").trim() ?? "";
+            // The window's own sentence when it knows the cause, in place
+            // of the report's last line.
+            let explanation = failed
+              ? getErrorExplanation(t, failed.extraDetails)
+              : null;
 
             return (
               <div className="operation-step" key={step.id}>
@@ -148,36 +155,38 @@ export default ({
                     )}
                   {failed && (
                     <>
-                      <pre className="operation-extra-details">
-                        {!errorShort
-                          ? failed.extraDetails.message.replace(/^\n+/, "")
-                          : errorShort}
-                      </pre>
-                      {errorShort !== "" &&
-                        errorShort !== null &&
-                        errorShort !== undefined && (
-                          <>
-                            <p
-                              className="operation-more-details"
-                              role="button"
-                              tabIndex={0}
-                              onClick={() =>
-                                setMoreDetailsOpen(!moreDetailsOpen)
-                              }
-                            >
-                              {t("common.more_details")}{" "}
-                              {moreDetailsOpen ? "▲" : "▼"}
-                            </p>
-                            {moreDetailsOpen && (
-                              <pre className="operation-extra-details">
-                                {failed.extraDetails.message.replace(
-                                  /^\n+/,
-                                  "",
-                                )}
-                              </pre>
-                            )}
-                          </>
-                        )}
+                      {explanation ? (
+                        <p className="operation-explanation">{explanation}</p>
+                      ) : (
+                        <pre className="operation-extra-details">
+                          {!errorShort
+                            ? failed.extraDetails.message.replace(/^\n+/, "")
+                            : errorShort}
+                        </pre>
+                      )}
+                      {(explanation || errorShort) && (
+                        <>
+                          <p
+                            className="operation-more-details"
+                            role="button"
+                            tabIndex={0}
+                            onClick={() =>
+                              setMoreDetailsOpen(!moreDetailsOpen)
+                            }
+                          >
+                            {t("common.more_details")}{" "}
+                            {moreDetailsOpen ? "▲" : "▼"}
+                          </p>
+                          {moreDetailsOpen && (
+                            <pre className="operation-extra-details">
+                              {failed.extraDetails.message.replace(
+                                /^\n+/,
+                                "",
+                              )}
+                            </pre>
+                          )}
+                        </>
+                      )}
                     </>
                   )}
                 </div>
@@ -222,7 +231,7 @@ export default ({
               ))}
             </ul>
           )}
-          {!underage && (
+          {asksForIssue && (
             <p>
               <Trans
                 i18nKey="error.support_message"

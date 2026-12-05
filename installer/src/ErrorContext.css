@@ -30,6 +30,11 @@
   gap: 1rem;
 }
 
+.error-explanation {
+  padding-top: 0.5rem;
+  line-height: 1.4;
+}
+
 .error-more-details {
   cursor: pointer;
   padding-top: 0.25rem;
