@@ -19,6 +19,12 @@ Si SideStore est déjà sur votre iPhone ou votre iPad, vous pouvez y installer 
 
 Ensuite, Cartouche se renouvelle et se met à jour comme après une installation par l'Installeur. Sa mise en route finit par la même dernière étape, [Renouveler chaque nuit](/fr/iphone/system/#se-renouveler-chaque-nuit).
 
+Si SideStore a retiré les extensions, la mise en route de Cartouche le dit et propose **Réinstaller depuis SideStore** : choisissez cette fois **Keep App Extensions (Use Main Profile)**. Vos jeux et vos sauvegardes restent.
+
+:::caution[AltStore]
+Cette source est pour SideStore. AltStore y installe aussi Cartouche, mais ne lui donne ni le fichier de jumelage ni son certificat : avec AltStore, installez Cartouche avec l'[Installeur Cartouche](/fr/installer/) depuis un ordinateur, avec le compte Apple d'AltStore.
+:::
+
 :::note
 Une copie de Cartouche signée par une autre app sur l'iPhone ne lance aucun jeu, sauf celle de la source de Cartouche pour SideStore. Si vous avez votre propre certificat de signature, voir [Votre propre certificat](/fr/installer/own-certificate/).
 :::

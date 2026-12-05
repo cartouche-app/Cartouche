@@ -17,6 +17,15 @@
 
 import XCTest
 
+/// The words of these tests, as enum Words has the others
+/// (ConsoleTestCase.swift): each is the English of the key beside it, or
+/// its beginning, which app/tests/test_launcher_ui_tests.py checks.
+extension Words {
+    static let altStoreHow = "AltStore installed Cartouche, and gives it neither" // altStore.how
+    static let askSideStore = "Ask SideStore"                // sideStore.pairing.ask
+    static let sideStoreAppleIDHow = "Sign in once, with the Apple ID your SideStore uses" // sideStore.appleID.how
+}
+
 final class GuideUITests: ConsoleTestCase {
     /// A new install: no game, the setup not done.
     private let newPlayer = Launch(setupDone: false, owned: [])
@@ -66,6 +75,45 @@ final class GuideUITests: ConsoleTestCase {
         back(from: Words.setup, in: app)
         expect(guideBar(in: app).waitForExistence(timeout: 10), "Back from the setup did not come back to the guide", in: app)
         closeGuide(in: app)
+        expectMainThreadAnswered(app)
+    }
+
+    /// The IPA for the player's own SideStore, installed by AltStore, which
+    /// has no pairing file on the iPhone and leaves no certificate in the
+    /// apps it signs: on 4 December 2026, of the 6 copies AltStore had
+    /// installed, 3 had asked a SideStore for the pairing file in vain. The
+    /// account's step and the setup send to the Cartouche Installer, and
+    /// ask no SideStore.
+    @MainActor
+    func testInstalledByAltStoreTheAccountStepSendsToTheInstaller() {
+        var launch = newPlayer
+        launch.work = "altstore"
+        launch.signing = "sidestore"
+        let app = launchGallery(launch)
+        expect(guideBar(in: app).waitForExistence(timeout: Self.firstLaunch),
+               "The guide did not open by itself on the first launch", in: app)
+        tap(element(labelled: Words.accountStep, in: app), "the guide's account step", in: app)
+        expect(element(beginningWith: Words.altStoreHow, in: app).waitForExistence(timeout: 10),
+               "The account's step does not say that AltStore gives no pairing file", in: app)
+        expect(app.buttons[Words.getInstaller].exists, "The account's step does not offer the Cartouche Installer", in: app)
+        expect(!app.buttons[Words.askSideStore].exists, "The account's step asks a SideStore the player may not have", in: app)
+        closeGuide(in: app)
+
+        tap(app.buttons[Words.system], "System in the dock", in: app)
+        expect(app.navigationBars[Words.system].waitForExistence(timeout: 15), "The System page did not open", in: app)
+        let row = element(in: app.buttons, beginningWith: Words.setup)
+        scrollTo(row, "Setup on the System page", in: app)
+        tap(row, "Setup on the System page", in: app)
+        expect(app.navigationBars[Words.setup].waitForExistence(timeout: 15), "Setup did not open", in: app)
+        expect(app.buttons[Words.getInstaller].waitForExistence(timeout: 10),
+               "The setup does not offer the Cartouche Installer", in: app)
+        expect(element(beginningWith: Words.altStoreHow, in: app).exists, "The setup does not say why", in: app)
+        expect(!app.buttons[Words.askSideStore].exists, "The setup asks a SideStore the player may not have", in: app)
+        expect(!element(beginningWith: Words.sideStoreAppleIDHow, in: app).exists,
+               "The setup asks for the Apple ID of a SideStore the player may not have", in: app)
+        back(from: Words.setup, in: app)
+        tap(app.buttons[Words.done], "Done of the System page", in: app)
+        expect(waitUntil(10) { isOnConsole(app) }, "Done did not bring the console back", in: app)
         expectMainThreadAnswered(app)
     }
 

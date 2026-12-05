@@ -50,8 +50,9 @@ extension CartoucheText {
             guard signIn else { return readable }
             #if os(iOS)
             // Installed by the player's own SideStore, whose certificate
-            // the sign-in takes.
-            if CartoucheSideStoreInstall.isSideStoreInstall { return signInOtherCertificateSideStore }
+            // the sign-in takes; by AltStore, which leaves none, the
+            // Cartouche Installer gives one.
+            if CartoucheSideStoreInstall.takesFromInstaller { return signInOtherCertificateSideStore }
             #endif
             return signInOtherCertificate
         case .noLiveProcess?: return noLiveProcess
@@ -104,8 +105,15 @@ extension CartoucheText {
     /// them: up to 0.13.1, LiveContainer's words, in English, which send the
     /// player to the settings of LiveContainer+SideStore and of other
     /// sideloaders, and the update's notice said before them to check
-    /// LocalDevVPN and try again.
-    static var noLiveProcess: String { s("app.noLiveProcess", "This copy of Cartouche is missing the part of the app the built-in SideStore runs in (LiveProcess): without it, Cartouche can neither sign in to your Apple ID, nor renew or update itself. Install Cartouche again over this copy with the Cartouche Installer, on your computer, with the same Apple ID: it puts that part back. Your games and saves stay.") }
+    /// LocalDevVPN and try again. Installed by the player's own SideStore,
+    /// which left it out, that SideStore installs Cartouche again with it:
+    /// up to 0.19.0, the Cartouche Installer's words showed there too.
+    static var noLiveProcess: String {
+        #if os(iOS)
+        if CartoucheSideStoreInstall.takesFromInstaller { return sideStoreNoLiveProcess }
+        #endif
+        return s("app.noLiveProcess", "This copy of Cartouche is missing the part of the app the built-in SideStore runs in (LiveProcess): without it, Cartouche can neither sign in to your Apple ID, nor renew or update itself. Install Cartouche again over this copy with the Cartouche Installer, on your computer, with the same Apple ID: it puts that part back. Your games and saves stay.")
+    }
 
     // MARK: This iPhone, through LocalDevVPN
 

@@ -53,6 +53,10 @@ enum GalleryState {
     /// runs in, is missing from the app, as after an install that removed
     /// its extensions (CartoucheLiveProcess; works: …-no-liveprocess).
     static var liveProcessMissing = false
+    /// The IPA for the player's own SideStore installed by AltStore, as the
+    /// marks AltStore leaves in the app's Info.plist say
+    /// (CartoucheSideStoreInstall.installer; work: altstore).
+    static var altStoreInstall = false
     /// The GPU reads BC-compressed textures (CartoucheDevice), unless the
     /// scenario is an A16's (GalleryBCConversion; works: gpu-no-bc…).
     static var readsBCTextures = true

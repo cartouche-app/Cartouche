@@ -35,6 +35,24 @@ enum CartoucheSideStoreInstall {
     /// Whether this copy is the IPA for the player's SideStore.
     static var isSideStoreInstall: Bool { CartoucheImportedSigning.mode == .sideStore }
 
+    /// The store that installed it, as its Info.plist says.
+    static var installer: CartoucheAppGroupFacts.Installer {
+        #if CARTOUCHE_GALLERY
+        if GalleryState.altStoreInstall { return .altStore }
+        #endif
+        return CartoucheAppGroupFacts.Installer(info: Bundle.main.infoDictionary ?? [:])
+    }
+
+    /// Whether the store that installed this IPA for the player's SideStore
+    /// hands over what the setup takes from it, the pairing file and the
+    /// certificate, as SideStore does. AltStore does not: its player is
+    /// sent to the Cartouche Installer, which puts both in Cartouche
+    /// (docs/decisions/219.md).
+    static var takesFromInstaller: Bool { isSideStoreInstall && installer.handsOverPairingAndCertificate }
+
+    /// Installed from that IPA by AltStore, which hands over neither.
+    static var isAltStoreInstall: Bool { isSideStoreInstall && !installer.handsOverPairingAndCertificate }
+
     /// How long Cartouche takes the answer of the player's SideStore after
     /// it asked: SideStore answers at once, and no other app's link is
     /// taken for a pairing file.
@@ -70,6 +88,31 @@ enum CartoucheSideStoreInstall {
                 UserDefaults.standard.removeObject(forKey: askedKey)
                 CartoucheSetup.shared.pairingFromSideStoreFailed()
             }
+        }
+    }
+
+    /// The link that has the player's SideStore install this version of
+    /// Cartouche again, over this copy: when that SideStore left LiveProcess
+    /// out of the app, as it offers to on a free team, or signed it with a
+    /// certificate the built-in SideStore does not find in it. On
+    /// 4 December 2026, 3 copies it had installed could not sign in
+    /// without LiveProcess.
+    static var reinstallLink: URL? {
+        CartoucheRelease.playerSideStoreIPA(version: CartoucheImportedSigning.cartoucheVersion)
+            .flatMap(CartoucheSideStoreLink.installRequest(ipa:))
+    }
+
+    /// Has the player's SideStore install Cartouche again; DONE says whether
+    /// it opened, which the gallery's simulator, without SideStore, never
+    /// does.
+    @MainActor static func reinstall(done: @escaping @MainActor (Bool) -> Void) {
+        guard let url = reinstallLink else {
+            done(false)
+            return
+        }
+        CartoucheReports.note("Cartouche asked the player's SideStore to install it again")
+        UIApplication.shared.open(url) { opened in
+            Task { @MainActor in done(opened) }
         }
     }
 

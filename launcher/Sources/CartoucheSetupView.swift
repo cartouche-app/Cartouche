@@ -64,11 +64,22 @@ struct CartoucheSetupView: View {
                         detail: pairingDetail
                     ) {
                         // The player's own SideStore has this iPhone's.
-                        if sideStoreInstall && !setup.hasPairingFile {
+                        if takesFromInstaller && !setup.hasPairingFile {
                             Button {
                                 CartoucheSideStoreInstall.askForPairingFile()
                             } label: {
                                 Label(CartoucheText.sideStorePairingAsk, systemImage: "arrow.up.forward.app")
+                            }
+                            .buttonStyle(.borderedProminent)
+                        }
+                        // AltStore has none: the Cartouche Installer puts
+                        // it in Cartouche, with a certificate.
+                        if altStoreInstall && !setup.hasPairingFile {
+                            Button {
+                                CartoucheOffer.getInstaller.tapped(at: .setup)
+                                openURL(CartoucheWithoutInstaller.installerPage)
+                            } label: {
+                                Label(CartoucheText.withoutInstallerGetInstaller, systemImage: "laptopcomputer.and.arrow.down")
                             }
                             .buttonStyle(.borderedProminent)
                         }
@@ -90,16 +101,22 @@ struct CartoucheSetupView: View {
                     }
                     step(
                         number: 2,
-                        done: setup.signInStep == .done && !setup.needsDevice && !renewals.sessionExpired,
+                        done: setup.signInStep == .done && !setup.needsDevice && !renewals.sessionExpired && !liveProcessLeftOut,
                         title: CartoucheText.setupAppleIDTitle,
                         detail: appleIDDetail
                     ) {
-                        // Once set up, only while Apple says that the session
-                        // SideStore renews with has expired, which a sign-in
-                        // mends: any other sign-in counts against Apple's
-                        // limit on them, and may cost the player a code.
-                        if setup.appleID == nil || !setup.hasCertificate || setup.certificateRefused || setup.needsDevice
+                        if liveProcessLeftOut {
+                            // Without LiveProcess, which the sign-in runs in,
+                            // the player's SideStore installs Cartouche again
+                            // first: a sign-in would stop before Apple.
+                            CartoucheSideStoreReinstallButton(place: .setup)
+                        } else if setup.appleID == nil || !setup.hasCertificate || setup.certificateRefused || setup.needsDevice
                             || renewals.sessionExpired {
+                            // Once set up, only while Apple says that the
+                            // session SideStore renews with has expired, which
+                            // a sign-in mends: any other sign-in counts against
+                            // Apple's limit on them, and may cost the player a
+                            // code.
                             // SideStore registers this iPhone at sign-in, through
                             // the pairing file.
                             Button {
@@ -257,9 +274,21 @@ struct CartoucheSetupView: View {
     /// SideStore.
     private var sideStoreInstall: Bool { CartoucheSideStoreInstall.isSideStoreInstall }
 
+    /// The same, by a SideStore that hands over the pairing file and the
+    /// certificate it signed Cartouche with.
+    private var takesFromInstaller: Bool { CartoucheSideStoreInstall.takesFromInstaller }
+
+    /// The same IPA, by AltStore, which hands over neither.
+    private var altStoreInstall: Bool { CartoucheSideStoreInstall.isAltStoreInstall }
+
+    /// Installed by the player's own SideStore without LiveProcess, which
+    /// the built-in SideStore runs in, for the sign-in as for the rest.
+    private var liveProcessLeftOut: Bool { takesFromInstaller && !CartoucheLiveProcess.isInApp }
+
     private var pairingDetail: String {
         if setup.hasPairingFile { return CartoucheText.setupPairingDone }
-        return sideStoreInstall ? CartoucheText.sideStorePairingHow : CartoucheText.setupPairingHow
+        if altStoreInstall { return CartoucheText.altStoreHow }
+        return takesFromInstaller ? CartoucheText.sideStorePairingHow : CartoucheText.setupPairingHow
     }
 
     /// Increased Memory Limit, which the player's own SideStore leaves out
@@ -319,8 +348,9 @@ struct CartoucheSetupView: View {
     }
 
     private var appleIDDetail: String {
+        if liveProcessLeftOut { return CartoucheText.sideStoreNoLiveProcess }
         guard let appleID = setup.appleID else {
-            return sideStoreInstall ? CartoucheText.sideStoreAppleIDHow : CartoucheText.setupAppleIDHow
+            return takesFromInstaller ? CartoucheText.sideStoreAppleIDHow : CartoucheText.setupAppleIDHow
         }
         // The sign-in stopped before the certificate: signing in again
         // brings it.

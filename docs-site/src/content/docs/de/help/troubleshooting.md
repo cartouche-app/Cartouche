@@ -17,11 +17,13 @@ Unter jedem Fehler sagt Cartouche, warum und was zu tun ist, und **Bericht kopie
 
 **Apple hat das Zertifikat widerrufen.** Höchstwahrscheinlich hat eine andere App oder ein anderer Computer mit demselben Apple Account ein neues geholt. Cartouche kann sich damit nicht mehr erneuern: Installiere Cartouche mit dem Cartouche-Installer erneut über diese Kopie, mit demselben Apple Account.
 
-**Ein Teil der App fehlt.** Cartouche sagt es, wenn es sich anmeldet, erneuert oder aktualisiert. Installiere es mit dem Cartouche-Installer erneut über diese Kopie, der ihn wieder einsetzt.
+**Ein Teil der App fehlt.** Cartouche sagt es, wenn es sich anmeldet, erneuert oder aktualisiert. Installiere es mit dem Cartouche-Installer erneut über diese Kopie, der ihn wieder einsetzt. Hat dein eigener SideStore Cartouche installiert, tippe stattdessen auf **Erneut aus SideStore installieren** und wähle **Keep App Extensions (Use Main Profile)**, wenn SideStore fragt.
 
 **Cartouche sagt, seine IPA für SideStore wurde ohne ihre App-Gruppe installiert.** Manche Signier-Apps lassen die App-Gruppe weg, die die Anmeldung von Cartouche braucht. Installiere Cartouche stattdessen mit dem [Cartouche-Installer](/de/installer/) auf einem Computer, oder signiere mit deiner Signier-App die IPA für dein eigenes Zertifikat, `Cartouche-<version>-Own-Certificate.ipa`, aus den Versionen von Cartouche auf GitHub.
 
 **Die Kopplungsdatei fehlt.** Im Cartouche-Installer **Kopplungsdatei erneut in Cartouche ablegen**.
+
+**AltStore hat Cartouche installiert.** AltStore gibt Cartouche weder die Kopplungsdatei noch sein Zertifikat. Installiere Cartouche mit dem [Cartouche-Installer](/de/installer/) erneut über diese Kopie, mit dem Apple Account, den AltStore verwendet: Deine Spiele und Spielstände bleiben.
 
 **Die Erneuerung ist nicht durchgegangen.** Prüfe, dass LocalDevVPN installiert ist und sich verbinden kann, dann **Jetzt erneuern** auf der Seite „System“, die sagt, warum es fehlschlug.
 

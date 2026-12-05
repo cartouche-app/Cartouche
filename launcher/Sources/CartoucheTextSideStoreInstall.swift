@@ -6,9 +6,12 @@
 //  source for SideStore (CartoucheSideStoreInstall.swift,
 //  docs/decisions/147.md), in Cartouche.xcstrings with the other words
 //  (CartoucheText.swift): the pairing file asked of that SideStore, the
-//  sign-in with its Apple ID, and Increased Memory Limit, which Cartouche
-//  gets by installing itself again, once, through the built-in SideStore
-//  (CartoucheUpdates.reinstallForMemory). The iPhone's alone.
+//  sign-in with its Apple ID, LiveProcess, which that SideStore may leave
+//  out, and Increased Memory Limit, which Cartouche gets by installing
+//  itself again, once, through the built-in SideStore
+//  (CartoucheUpdates.reinstallForMemory); and of the same IPA installed by
+//  AltStore, which has neither the pairing file nor the certificate. The
+//  iPhone's alone.
 //
 
 import Foundation
@@ -22,6 +25,26 @@ extension CartoucheText {
     static var sideStoreNoAnswer: String { s("sideStore.pairing.noAnswer", "Cartouche could not open your SideStore. Open SideStore once, then try again, or choose the pairing file here.") }
     static var sideStoreAppleIDHow: String { s("sideStore.appleID.how", "Sign in once, with the Apple ID your SideStore uses: Cartouche takes the certificate SideStore signed it with, then renews itself every week.") }
     static var signInOtherCertificateSideStore: String { s("sideStore.signIn.otherCertificate", "This Apple ID has a certificate that Cartouche does not hold, and Cartouche never revokes it. Sign in with the Apple ID your SideStore uses: Cartouche takes the certificate SideStore signed it with. If it is this one, install Cartouche again from your SideStore, then sign in again.") }
+
+    // MARK: LiveProcess, left out by the player's SideStore
+
+    /// What a sign-in, a renewal or an update that stopped as LiveProcess
+    /// is missing says, and the setup and the System page before them:
+    /// the player's SideStore removes the app's extensions when its player
+    /// chooses to, as it offers on a free team, or its settings say to.
+    /// SideStore's own words stay in English, which it alone speaks.
+    static var sideStoreNoLiveProcess: String { s("sideStore.noLiveProcess", "Your SideStore installed Cartouche without LiveProcess, the part of the app the built-in SideStore runs in: without it, Cartouche can neither sign in to your Apple ID, nor renew or update itself. Install Cartouche again from your SideStore, over this copy, and choose Keep App Extensions (Use Main Profile) when it asks. Your games and saves stay.") }
+    static var sideStoreReinstallButton: String { s("sideStore.reinstall.button", "Install again from SideStore") }
+    static var sideStoreReinstallNoQuestion: String { s("sideStore.reinstall.noQuestion", "If SideStore does not ask, set Customize Extensions to Prompt User in its Settings, under User Customizations, then try again.") }
+    static var sideStoreReinstallNoAnswer: String { s("sideStore.reinstall.noAnswer", "Cartouche could not open your SideStore. Open SideStore once, then try again.") }
+
+    // MARK: Installed by AltStore
+
+    /// The IPA for the player's own SideStore, installed by AltStore, which
+    /// has no pairing file on the iPhone and leaves no certificate in the
+    /// apps it signs: the Cartouche Installer puts both in Cartouche, under
+    /// the same Apple ID, over this copy.
+    static var altStoreHow: String { s("altStore.how", "AltStore installed Cartouche, and gives it neither this iPhone’s pairing file nor the certificate it signed it with. Install Cartouche again over this copy with the Cartouche Installer, on your computer, with the Apple ID AltStore uses: it puts both in Cartouche. Your games and saves stay.") }
 
     // MARK: Increased Memory Limit
 

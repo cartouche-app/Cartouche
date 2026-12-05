@@ -31,6 +31,7 @@ extension GalleryScenario {
         GalleryState.certificateRefused = work == "certificate"
         GalleryState.appGroupMissing = work == "signed-elsewhere"
         GalleryState.liveProcessMissing = work?.hasSuffix("-no-liveprocess") == true
+        GalleryState.altStoreInstall = work == "altstore"
         GalleryState.readsBCTextures = !GalleryBCConversion.isWithoutBC(work)
         GalleryState.gameModeLater = work == "game-mode-later"
         // Cartouche's first launch on this iPhone and this iOS: no limit of

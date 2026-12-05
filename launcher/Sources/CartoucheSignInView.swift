@@ -409,6 +409,11 @@ struct CartoucheSignInView: View {
                     }
                     .buttonStyle(.borderedProminent)
                 }
+                // Installed by the player's own SideStore, which mends it by
+                // installing Cartouche again, as the setup offers it.
+                if let trouble = account.problemSideStoreMends {
+                    CartoucheSideStoreReinstallButton(place: .signIn, forExtensions: trouble == .noLiveProcess)
+                }
                 CartoucheReportButton(report: problem)
                     .buttonStyle(.bordered)
             }

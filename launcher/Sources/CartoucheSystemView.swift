@@ -560,6 +560,7 @@ struct CartoucheSystemView: View {
                 .font(.footnote)
                 .foregroundStyle(.red)
             signInAgainButton
+            sideStoreReinstall
             CartoucheReportButton(report: report)
                 .font(.footnote)
         } else if renewals.liveProcessMissing {
@@ -569,6 +570,7 @@ struct CartoucheSystemView: View {
             Label(CartoucheText.noLiveProcess, systemImage: "exclamationmark.triangle.fill")
                 .font(.footnote)
                 .foregroundStyle(.red)
+            sideStoreReinstall
         } else if renewals.certificateRevoked {
             // After the renewal or the update that found it, until an install
             // over Cartouche gives it another signature: Cartouche no longer
@@ -583,6 +585,15 @@ struct CartoucheSystemView: View {
                 .font(.footnote)
                 .foregroundStyle(.red)
             signInAgainButton
+        }
+    }
+
+    /// Installed by the player's own SideStore without LiveProcess: that
+    /// SideStore installs Cartouche again, with it.
+    @ViewBuilder
+    private var sideStoreReinstall: some View {
+        if renewals.liveProcessMissing && CartoucheSideStoreInstall.takesFromInstaller {
+            CartoucheSideStoreReinstallButton(look: .row, place: .system)
         }
     }
 

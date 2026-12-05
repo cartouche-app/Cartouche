@@ -90,10 +90,36 @@ struct CartoucheAppGroupFacts: Equatable, Sendable {
     /// as SideStore and AltStore add one to each app they sign
     /// (InstalledApp.installedAppUTI): the last that signed it, the built-in
     /// SideStore included.
-    enum Installer: String, Equatable, Sendable {
+    enum Installer: String, CaseIterable, Equatable, Sendable {
         case sideStore = "sidestore"
         case altStore = "altstore"
         case other
+
+        /// The store that INFO, Cartouche's Info.plist, says signed it last.
+        init(info: [String: Any]) {
+            let types = (info["UTExportedTypeDeclarations"] as? [[String: Any]] ?? [])
+                .compactMap { $0["UTTypeIdentifier"] as? String }
+            if types.contains(where: { $0.hasPrefix("io.sidestore.Installed.") }) {
+                self = .sideStore
+            } else if types.contains(where: { $0.hasPrefix("io.altstore.Installed.") }) {
+                self = .altStore
+            } else {
+                self = .other
+            }
+        }
+
+        /// Whether this store hands Cartouche, installed from the IPA for
+        /// the player's own SideStore, what its setup takes from it: this
+        /// iPhone's pairing file, which SideStore answers sidestore://pairing
+        /// with, and the certificate it signed Cartouche with, which it
+        /// leaves in the app (ALTCertificate.p12). AltStore does neither:
+        /// it has no pairing file on the iPhone, its AltServer on a computer
+        /// reaching it, and leaves no certificate in the apps it signs. On
+        /// 4 December 2026, of the 6 copies AltStore had installed, 3 had
+        /// asked it for the pairing file in vain, 53 times, and 3 had
+        /// signed in with Apple IDs whose certificate Cartouche could not
+        /// take, 12 times. Another app may, as SideStore does.
+        var handsOverPairingAndCertificate: Bool { self != .altStore }
     }
 
     /// LiveContainer+SideStore's app group, which every other SideStore's
@@ -123,15 +149,7 @@ struct CartoucheAppGroupFacts: Equatable, Sendable {
         } else {
             state = .missing
         }
-        let types = (info["UTExportedTypeDeclarations"] as? [[String: Any]] ?? [])
-            .compactMap { $0["UTTypeIdentifier"] as? String }
-        if types.contains(where: { $0.hasPrefix("io.sidestore.Installed.") }) {
-            installer = .sideStore
-        } else if types.contains(where: { $0.hasPrefix("io.altstore.Installed.") }) {
-            installer = .altStore
-        } else {
-            installer = .other
-        }
+        installer = Installer(info: info)
     }
 
     /// What app.opened sends for MODE: the group's state for a copy that

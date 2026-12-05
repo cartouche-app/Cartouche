@@ -173,6 +173,17 @@ struct CartoucheRelease: Equatable {
         return ownCertificateURL("https://github.com\(releasesPath(CartoucheProblemReport.repository))v\(version)/Cartouche-\(version)-Own-Certificate.ipa")
     }
 
+    /// The IPA for the player's own SideStore of VERSION, among Cartouche's
+    /// releases on GitHub, as the Release workflow names it, which that
+    /// SideStore installs again over the copy it installed
+    /// (CartoucheSideStoreInstall.reinstallLink); nil unless VERSION is
+    /// numbers between dots.
+    static func playerSideStoreIPA(version: String) -> URL? {
+        guard CartoucheVersion.numbers(version) != nil else { return nil }
+        return URL(string: "https://github.com\(releasesPath(CartoucheProblemReport.repository))v\(version)/"
+                   + ipaName(version: version, for: .playerSideStore))
+    }
+
     private struct Source: Decodable {
         let apps: [App]
     }

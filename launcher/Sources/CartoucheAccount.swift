@@ -459,6 +459,17 @@ final class CartoucheAccount: ObservableObject {
         return CartoucheImportedSigning.ownCertificateIPA
     }
 
+    /// Installed by the player's own SideStore, what of the error that
+    /// SideStore mends by installing Cartouche again: LiveProcess, which it
+    /// left out of the app, or the certificate it signed Cartouche with,
+    /// which the built-in SideStore did not find in it
+    /// (CartoucheText.sideStoreNoLiveProcess, signInOtherCertificateSideStore).
+    var problemSideStoreMends: CartoucheSignInMessage.Trouble? {
+        guard CartoucheSideStoreInstall.takesFromInstaller, let report = problemReport, let failure = report.failure else { return nil }
+        let trouble = CartoucheSignInMessage.trouble(in: report.message, failure: failure)
+        return trouble == .noLiveProcess || trouble == .otherCertificate ? trouble : nil
+    }
+
     // MARK: Waiting for LocalDevVPN
 
     /// Waits for LocalDevVPN, ten minutes at most, then goes on with PENDING.

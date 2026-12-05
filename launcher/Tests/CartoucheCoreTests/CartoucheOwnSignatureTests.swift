@@ -117,6 +117,18 @@ final class CartoucheOwnSignatureTests: XCTestCase {
         XCTAssertEqual(facts().installer, .other)
     }
 
+    /// SideStore hands over this iPhone's pairing file and the certificate
+    /// it signed Cartouche with; AltStore has no pairing file on the iPhone
+    /// and leaves no certificate in the apps it signs: its player is sent
+    /// to the Cartouche Installer (CartoucheSideStoreInstall). An app that
+    /// says nothing may, as SideStore does.
+    func testOnlyAltStoreHandsOverNeitherThePairingFileNorTheCertificate() {
+        let altStore = ["UTExportedTypeDeclarations": [["UTTypeIdentifier": "io.altstore.Installed.io.github.example.cartouche"]]]
+        XCTAssertEqual(CartoucheAppGroupFacts.Installer(info: altStore), .altStore)
+        XCTAssertEqual(CartoucheAppGroupFacts.Installer(info: [:]), .other)
+        XCTAssertEqual(CartoucheAppGroupFacts.Installer.allCases.filter { !$0.handsOverPairingAndCertificate }, [.altStore])
+    }
+
     /// app.opened sends the group's state for both IPAs for an Apple ID,
     /// and the installer for the one for SideStore alone; nothing for the
     /// player's own certificate. The names are the measurements', which no

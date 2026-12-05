@@ -17,11 +17,13 @@ Sous chaque erreur, Cartouche dit pourquoi et quoi faire, et **Copier le rapport
 
 **Apple a révoqué le certificat.** Le plus souvent, une autre app ou un autre ordinateur en a pris un nouveau avec le même compte Apple. Cartouche ne peut plus se renouveler avec : réinstallez Cartouche par-dessus cette copie avec l'Installeur Cartouche, avec le même compte Apple.
 
-**Une partie de l'app manque.** Cartouche le dit quand il se connecte, se renouvelle ou se met à jour. Réinstallez-le par-dessus cette copie avec l'Installeur Cartouche, qui la remet.
+**Une partie de l'app manque.** Cartouche le dit quand il se connecte, se renouvelle ou se met à jour. Réinstallez-le par-dessus cette copie avec l'Installeur Cartouche, qui la remet. Si votre propre SideStore a installé Cartouche, touchez plutôt **Réinstaller depuis SideStore**, et choisissez **Keep App Extensions (Use Main Profile)** quand SideStore le demande.
 
 **Cartouche dit que son IPA pour SideStore a été installée sans son groupe d'apps.** Certaines apps de signature retirent le groupe d'apps dont la connexion de Cartouche a besoin. Installez plutôt Cartouche avec l'[Installeur Cartouche](/fr/installer/) depuis un ordinateur, ou, avec votre app de signature, signez l'IPA pour votre propre certificat, `Cartouche-<version>-Own-Certificate.ipa`, depuis les versions de Cartouche sur GitHub.
 
 **Le fichier de jumelage manque.** Dans l'Installeur Cartouche, **Remettre le fichier de jumelage dans Cartouche**.
+
+**AltStore a installé Cartouche.** AltStore ne donne à Cartouche ni le fichier de jumelage ni son certificat. Réinstallez Cartouche par-dessus cette copie avec l'[Installeur Cartouche](/fr/installer/), avec le compte Apple d'AltStore : vos jeux et vos sauvegardes restent.
 
 **Le renouvellement n'a pas abouti.** Vérifiez que LocalDevVPN est installé et peut se connecter, puis **Renouveler maintenant** sur la page Système, qui dit pourquoi il a échoué.
 

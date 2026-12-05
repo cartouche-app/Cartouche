@@ -8,6 +8,8 @@
 //  answers: sidestore://pairing?urlname=<scheme>. SideStore opens
 //  <scheme>://pairingFile?data=<the file, in base64> in return
 //  (ExportPairingFileHandler), which comes back to Cartouche's own scheme.
+//  Another, sidestore://install?url=<IPA>, has that SideStore install
+//  Cartouche again, with its extensions.
 //  Foundation only, so that swift test checks it (launcher/Package.swift);
 //  CartoucheSideStoreInstall.swift opens the link and takes the answer.
 //
@@ -32,6 +34,26 @@ enum CartoucheSideStoreLink {
         components.scheme = storeScheme
         components.host = "pairing"
         components.queryItems = [URLQueryItem(name: "urlname", value: scheme)]
+        return components.url
+    }
+
+    /// The link that has the player's SideStore install the IPA at IPA, as
+    /// it installs any app from an address: over the copy it installed with
+    /// the same Apple ID, once it asked whether it keeps the app's
+    /// extensions, LiveProcess among them, unless its settings answer for
+    /// the player (Customize Extensions). SideStore 0.6.4 answers it as
+    /// later ones do (URLHandler, host "install"), and has no Reinstall of
+    /// its own. Only an https address.
+    static func installRequest(ipa: URL) -> URL? {
+        guard ipa.scheme?.lowercased() == "https", ipa.host != nil else { return nil }
+        // The address whole, its own "?", "&", "=" and "+" escaped, which
+        // SideStore's URLComponents undoes.
+        let kept = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~:/")
+        guard let address = ipa.absoluteString.addingPercentEncoding(withAllowedCharacters: kept) else { return nil }
+        var components = URLComponents()
+        components.scheme = storeScheme
+        components.host = "install"
+        components.percentEncodedQuery = "url=" + address
         return components.url
     }
 

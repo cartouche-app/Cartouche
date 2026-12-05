@@ -43,6 +43,13 @@ final class CartoucheOffersTests: XCTestCase {
                        ["offer": .text("ownCertificateIPA"), "place": .text("guide")])
         XCTAssertEqual(CartoucheOffer.noP12.fields(at: .guide), ["offer": .text("noP12"), "place": .text("guide")])
         XCTAssertEqual(CartoucheOffer.getInstaller.fields(at: .setup), ["offer": .text("getInstaller"), "place": .text("setup")])
+        // Installed by the player's own SideStore without LiveProcess: that
+        // SideStore installs Cartouche again (decision 219), from the
+        // setup, the sign-in or the System page.
+        XCTAssertEqual(CartoucheOffer.sideStoreReinstall.fields(at: .signIn),
+                       ["offer": .text("sideStoreReinstall"), "place": .text("signIn")])
+        XCTAssertEqual(CartoucheOffer.sideStoreReinstall.fields(at: .system),
+                       ["offer": .text("sideStoreReinstall"), "place": .text("system")])
         for offer in CartoucheOffer.allCases {
             for place in CartoucheOffer.Place.allCases {
                 let fields = offer.fields(at: place)

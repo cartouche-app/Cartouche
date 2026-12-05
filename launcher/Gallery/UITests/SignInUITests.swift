@@ -19,6 +19,10 @@ import XCTest
 
 extension Words {
     static let noLiveProcess = "This copy of Cartouche is missing the part of the app the built-in SideStore runs in" // app.noLiveProcess
+    static let sideStoreNoLiveProcess = "Your SideStore installed Cartouche without LiveProcess" // sideStore.noLiveProcess
+    static let reinstallFromSideStore = "Install again from SideStore" // sideStore.reinstall.button
+    static let reinstallNoQuestion = "If SideStore does not ask, set Customize Extensions to Prompt User" // sideStore.reinstall.noQuestion
+    static let reinstallNoAnswer = "Cartouche could not open your SideStore." // sideStore.reinstall.noAnswer
     static let provisioningRefused = "Apple is refusing, for now, to set up a new sign-in on this iPhone" // signIn.provisioningRefused
     static let sessionExpired = "Apple says this iPhone’s sign-in has expired" // signIn.sessionExpired
     static let cannotComplete = "Apple refused this sign-in without saying why" // signIn.cannotComplete
@@ -231,6 +235,75 @@ final class SignInUITests: ConsoleTestCase {
         tap(app.buttons[Words.cancel], "Cancel of the sign-in", in: app)
         expect(waitForGone(app.staticTexts[Words.signInTitle]), "Cancel did not close the sign-in", in: app)
         closeSetup(in: app)
+        expectMainThreadAnswered(app)
+    }
+
+    /// The same in a Cartouche the player's own SideStore installed, which
+    /// left LiveProcess out: that SideStore installs Cartouche again with
+    /// it, which Install again from SideStore asks of it, where up to
+    /// 0.19.0 the failure sent the player to the Cartouche Installer on a
+    /// computer. The gallery's simulator has no SideStore: Cartouche says
+    /// it could not open it.
+    @MainActor
+    func testSideStoresSignInWithoutLiveProcessSaysToInstallAgainFromSideStore() {
+        let app = openConsole(Launch(setupDone: false, pairingOnly: true, typing: true, signing: "sidestore"))
+        openSignIn(in: app)
+        signIn(in: app, appleID: "noliveprocess@example.com")
+
+        expect(app.staticTexts[Words.signInFailed].waitForExistence(timeout: 30), "No failure of the sign-in", in: app)
+        let everything = app.descendants(matching: .any)
+        expect(element(in: everything, beginningWith: Words.sideStoreNoLiveProcess).exists,
+               "The failure does not say to install Cartouche again from SideStore", in: app)
+        expect(!element(in: everything, beginningWith: Words.noLiveProcess).exists,
+               "The failure sends a player of SideStore to the Cartouche Installer", in: app)
+        expect(element(in: everything, beginningWith: Words.reinstallNoQuestion).exists,
+               "The failure does not say what to do when SideStore does not ask about the extensions", in: app)
+        let reinstall = app.buttons[Words.reinstallFromSideStore]
+        expect(reinstall.exists, "No Install again from SideStore under the failure", in: app)
+        tap(reinstall, "Install again from SideStore", in: app)
+        expect(element(in: everything, beginningWith: Words.reinstallNoAnswer).waitForExistence(timeout: 15),
+               "Nothing says that SideStore did not open", in: app)
+
+        tap(app.buttons[Words.cancel], "Cancel of the sign-in", in: app)
+        expect(waitForGone(app.staticTexts[Words.signInTitle]), "Cancel did not close the sign-in", in: app)
+        closeSetup(in: app)
+        expectMainThreadAnswered(app)
+    }
+
+    /// The setup of a Cartouche the player's own SideStore installed
+    /// without LiveProcess, as 3 copies were on 4 December 2026: its Apple
+    /// ID step says so and offers Install again from SideStore, rather than
+    /// a sign-in that would stop before Apple.
+    @MainActor
+    func testSideStoresSetupWithoutLiveProcessOffersToInstallAgainFromSideStore() {
+        let app = openConsole(Launch(setupDone: false, pairingOnly: true, work: "setup-no-liveprocess", signing: "sidestore"))
+        tap(app.buttons[Words.system], "System in the dock", in: app)
+        tap(element(in: app.buttons, beginningWith: Words.setup), "Setup on the System page", in: app)
+        expect(app.buttons[Words.reinstallFromSideStore].waitForExistence(timeout: 15),
+               "The setup's Apple ID step does not offer Install again from SideStore", in: app)
+        expect(element(beginningWith: Words.sideStoreNoLiveProcess, in: app).exists,
+               "The setup's Apple ID step does not say why", in: app)
+        expect(!app.buttons[Words.signIn].exists, "The setup offers a sign-in that would stop before Apple", in: app)
+        closeSetup(in: app)
+        expectMainThreadAnswered(app)
+    }
+
+    /// Set up, then without LiveProcess, as once the player's SideStore
+    /// installed Cartouche again without its extensions: the System page
+    /// says so where it says how Cartouche renews itself, with Install
+    /// again from SideStore under it, a row of its list.
+    @MainActor
+    func testSideStoresSystemPageWithoutLiveProcessOffersToInstallAgainFromSideStore() {
+        let app = openConsole(Launch(work: "renewal-no-liveprocess", signing: "sidestore"))
+        tap(app.buttons[Words.system], "System in the dock", in: app)
+        expect(app.navigationBars[Words.system].waitForExistence(timeout: 15), "The System page did not open", in: app)
+        scrollTo(app.buttons[Words.reinstallFromSideStore], "Install again from SideStore on the System page", in: app)
+        expect(element(beginningWith: Words.sideStoreNoLiveProcess, in: app).exists,
+               "The System page does not say why", in: app)
+        expect(!element(beginningWith: Words.noLiveProcess, in: app).exists,
+               "The System page sends a player of SideStore to the Cartouche Installer", in: app)
+        tap(app.buttons[Words.done], "Done of the System page", in: app)
+        expect(waitUntil(10) { isOnConsole(app) }, "Done did not bring the console back", in: app)
         expectMainThreadAnswered(app)
     }
 

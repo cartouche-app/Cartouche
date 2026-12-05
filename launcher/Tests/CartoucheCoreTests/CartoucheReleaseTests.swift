@@ -143,6 +143,17 @@ final class CartoucheReleaseTests: XCTestCase {
         }
     }
 
+    /// The IPA for the player's own SideStore of a version, which that
+    /// SideStore installs again over the copy it installed: the Release
+    /// workflow's name, on Cartouche's releases on GitHub.
+    func testTheIPAForThePlayersOwnSideStoreOfAVersion() {
+        XCTAssertEqual(CartoucheRelease.playerSideStoreIPA(version: "0.19.1")?.absoluteString,
+                       "https://github.com/cartouche-app/Cartouche/releases/download/v0.19.1/Cartouche-0.19.1-SideStore.ipa")
+        for version in ["", "0.19.1/../../x", "0.19 beta", "latest"] {
+            XCTAssertNil(CartoucheRelease.playerSideStoreIPA(version: version), version)
+        }
+    }
+
     /// The copies already installed, from 0.10 to 0.12, read the source
     /// with the entry of a version as they had it: the three new fields
     /// change nothing for them.

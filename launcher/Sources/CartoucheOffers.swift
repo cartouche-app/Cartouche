@@ -64,14 +64,25 @@ enum CartoucheOffer: String, CaseIterable, Sendable {
     /// Either one's I have no .p12 file: what to do without one.
     case noP12
     /// Then Get the Cartouche Installer: the Install section of
-    /// Cartouche's site.
+    /// Cartouche's site. Also the first step of the IPA for the player's
+    /// own SideStore that AltStore installed, which gives Cartouche neither
+    /// the pairing file nor the certificate (decision 219).
     case getInstaller
+    /// Installed by the player's own SideStore without LiveProcess, or with
+    /// a certificate the built-in SideStore does not find in the app,
+    /// Install again from SideStore: that SideStore installs Cartouche
+    /// again (decision 219). The iPhone's alone.
+    case sideStoreReinstall
 
     /// Where the player tapped it.
     enum Place: String, CaseIterable, Sendable {
         case home, sheet, guide
         /// System › Setup.
         case setup
+        /// The sign-in, under what stopped it.
+        case signIn
+        /// The System page, under the signature.
+        case system
     }
 
     static let event = "offer.tapped"

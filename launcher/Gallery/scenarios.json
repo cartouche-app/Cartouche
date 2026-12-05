@@ -2680,6 +2680,42 @@
       ]
     },
     {
+      "name": "iphone-setup-sidestore-no-liveprocess",
+      "comment": "The setup of a Cartouche the player's own SideStore installed without LiveProcess, which the built-in SideStore runs in (signing: sidestore, work: setup-no-liveprocess), as 3 copies were on 4 December 2026: rather than a sign-in that stops before Apple, Install again from SideStore, which has that SideStore install Cartouche again with its extensions, where up to 0.19.0 the sign-in sent the player to the Cartouche Installer.",
+      "screen": "setup",
+      "signing": "sidestore",
+      "work": "setup-no-liveprocess",
+      "owned": [],
+      "setup": false,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-setup-altstore",
+      "comment": "The setup of the IPA for the player's own SideStore, installed by AltStore (signing: sidestore, work: altstore), which gives Cartouche neither the pairing file nor the certificate: the Cartouche Installer, where up to 0.19.0 the setup asked a SideStore the player does not have.",
+      "screen": "setup",
+      "signing": "sidestore",
+      "work": "altstore",
+      "owned": [],
+      "setup": false,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-setup-signed-elsewhere",
       "comment": "The IPA for an Apple ID, signed by a signing app without its app group, which cannot sign in (work: signed-elsewhere): the setup offers the IPA for the player's own certificate.",
       "screen": "setup",
@@ -2877,6 +2913,24 @@
       ]
     },
     {
+      "name": "iphone-sign-in-sidestore-no-liveprocess",
+      "comment": "The same sign-in in a Cartouche the player's own SideStore installed (signing: sidestore): that SideStore installs Cartouche again with LiveProcess, with Install again from SideStore, rather than the Cartouche Installer on a computer.",
+      "screen": "signin",
+      "signing": "sidestore",
+      "work": "sign-in-no-liveprocess",
+      "owned": [],
+      "setup": false,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-sign-in-provisioning-refused",
       "comment": "A sign-in for which Apple refused a new machine for now, before the Apple ID went to it, LocalDevVPN connected: why, in Cartouche's words, where AnisetteKit's English words showed up to 0.14.0, with the wait under way.",
       "screen": "signin",
@@ -3029,6 +3083,24 @@
       "comment": "The same IPA (work: signed-elsewhere): Your first game offers the IPA for the player's own certificate as its first step.",
       "screen": "guide",
       "work": "signed-elsewhere",
+      "owned": [],
+      "setup": false,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-guide-altstore",
+      "comment": "Your first game in the same AltStore install (signing: sidestore, work: altstore): the Cartouche Installer as its first step, rather than Ask SideStore.",
+      "screen": "guide",
+      "signing": "sidestore",
+      "work": "altstore",
       "owned": [],
       "setup": false,
       "controller": false,
@@ -3348,6 +3420,29 @@
       ],
       "category": "signature",
       "work": "renewal-no-liveprocess"
+    },
+    {
+      "name": "iphone-system-renewal-sidestore-no-liveprocess",
+      "comment": "The same System page in a Cartouche the player's own SideStore installed (signing: sidestore): Install again from SideStore, a row of the list.",
+      "screen": "system",
+      "signing": "sidestore",
+      "work": "renewal-no-liveprocess",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ],
+      "category": "signature"
     },
     {
       "name": "iphone-system-renewal-unanswered",

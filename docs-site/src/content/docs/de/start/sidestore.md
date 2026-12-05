@@ -19,6 +19,12 @@ Wenn SideStore schon auf deinem iPhone oder iPad ist, kannst du Cartouche daraus
 
 Von da an erneuert und aktualisiert sich Cartouche wie nach einer Installation mit dem Installer. Seine Einrichtung endet mit demselben letzten Schritt, [Jede Nacht erneuern](/de/iphone/system/#jede-nacht-erneuern).
 
+Hat SideStore die Erweiterungen weggelassen, sagt es die Einrichtung von Cartouche und bietet **Erneut aus SideStore installieren** an: Wähle diesmal **Keep App Extensions (Use Main Profile)**. Deine Spiele und Spielstände bleiben.
+
+:::caution[AltStore]
+Diese Quelle ist für SideStore. AltStore installiert Cartouche auch daraus, gibt ihm aber weder die Kopplungsdatei noch sein Zertifikat: Installiere Cartouche mit AltStore stattdessen mit dem [Cartouche-Installer](/de/installer/) auf einem Computer, mit dem Apple Account, den AltStore verwendet.
+:::
+
 :::note
 Eine Kopie von Cartouche, die von einer anderen App auf dem iPhone signiert wurde, startet kein Spiel, außer der aus der Quelle von Cartouche für SideStore. Wenn du dein eigenes Signaturzertifikat hast, siehe [Dein eigenes Zertifikat](/de/installer/own-certificate/).
 :::

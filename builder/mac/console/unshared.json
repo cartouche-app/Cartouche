@@ -235,7 +235,11 @@
     },
     "CartoucheSideStoreLink.swift": {
       "kind": "iphone",
-      "why": "The links that ask the player's own SideStore on the iPhone for its pairing file, and what is left of Increased Memory Limit once set up: a Mac pairs no iPhone through SideStore."
+      "why": "The links that ask the player's own SideStore on the iPhone for its pairing file, or to install Cartouche again, and what is left of Increased Memory Limit once set up: a Mac pairs no iPhone through SideStore."
+    },
+    "CartoucheSideStoreReinstallButton.swift": {
+      "kind": "iphone",
+      "why": "Install again from SideStore: the player's own SideStore installs Cartouche again on the iPhone, with LiveProcess, which it had left out. The Mac's app is installed from its own disk image."
     },
     "CartoucheSignInView.swift": {
       "kind": "iphone",

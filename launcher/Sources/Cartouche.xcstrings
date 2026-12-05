@@ -1045,6 +1045,35 @@
         }
       }
     },
+    "altStore.how" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AltStore hat Cartouche installiert und gibt ihm weder die Kopplungsdatei dieses iPhones noch das Zertifikat, mit dem es Cartouche signiert hat. Installiere Cartouche mit dem Cartouche-Installer auf deinem Computer erneut über diese Kopie, mit der Apple-ID, die AltStore verwendet: Er legt beides in Cartouche ab. Deine Spiele und Spielstände bleiben erhalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AltStore installed Cartouche, and gives it neither this iPhone’s pairing file nor the certificate it signed it with. Install Cartouche again over this copy with the Cartouche Installer, on your computer, with the Apple ID AltStore uses: it puts both in Cartouche. Your games and saves stay."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AltStore instaló Cartouche, y no le da ni el archivo de emparejamiento de este iPhone ni el certificado con el que lo firmó. Vuelve a instalar Cartouche sobre esta copia con el Instalador de Cartouche, en tu ordenador, con el ID de Apple que usa AltStore: pone los dos en Cartouche. Tus juegos y tus partidas guardadas se quedan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AltStore a installé Cartouche, et ne lui donne ni le fichier de jumelage de cet iPhone, ni le certificat avec lequel il l’a signé. Réinstallez Cartouche par-dessus cette copie avec l’Installeur Cartouche, sur votre ordinateur, avec l’identifiant Apple d’AltStore : il met les deux dans Cartouche. Vos jeux et vos sauvegardes restent."
+          }
+        }
+      }
+    },
     "amiibo.add" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -27928,6 +27957,35 @@
         }
       }
     },
+    "sideStore.noLiveProcess" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein SideStore hat Cartouche ohne LiveProcess installiert, den Teil der App, in dem der integrierte SideStore läuft: Ohne ihn kann sich Cartouche weder mit deiner Apple-ID anmelden noch sich erneuern oder aktualisieren. Installiere Cartouche erneut aus deinem SideStore über diese Kopie und wähle Keep App Extensions (Use Main Profile), wenn er fragt. Deine Spiele und Spielstände bleiben erhalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your SideStore installed Cartouche without LiveProcess, the part of the app the built-in SideStore runs in: without it, Cartouche can neither sign in to your Apple ID, nor renew or update itself. Install Cartouche again from your SideStore, over this copy, and choose Keep App Extensions (Use Main Profile) when it asks. Your games and saves stay."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu SideStore instaló Cartouche sin LiveProcess, la parte de la app en la que funciona el SideStore integrado: sin ella, Cartouche no puede iniciar sesión con tu ID de Apple, ni renovarse, ni actualizarse. Vuelve a instalar Cartouche desde tu SideStore, sobre esta copia, y elige Keep App Extensions (Use Main Profile) cuando te lo pregunte. Tus juegos y tus partidas guardadas se quedan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre SideStore a installé Cartouche sans LiveProcess, la partie de l’app où tourne le SideStore intégré : sans elle, Cartouche ne peut ni se connecter à votre identifiant Apple, ni se renouveler, ni se mettre à jour. Réinstallez Cartouche depuis votre SideStore, par-dessus cette copie, et choisissez Keep App Extensions (Use Main Profile) quand il le demande. Vos jeux et vos sauvegardes restent."
+          }
+        }
+      }
+    },
     "sideStore.pairing.ask" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -28011,6 +28069,93 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cartouche n’a pas pu ouvrir votre SideStore. Ouvrez SideStore une fois, puis réessayez, ou choisissez le fichier de jumelage ici."
+          }
+        }
+      }
+    },
+    "sideStore.reinstall.button" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut aus SideStore installieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install again from SideStore"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reinstalar desde SideStore"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réinstaller depuis SideStore"
+          }
+        }
+      }
+    },
+    "sideStore.reinstall.noAnswer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche konnte deinen SideStore nicht öffnen. Öffne SideStore einmal und versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche could not open your SideStore. Open SideStore once, then try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche no pudo abrir tu SideStore. Abre SideStore una vez y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche n’a pas pu ouvrir votre SideStore. Ouvrez SideStore une fois, puis réessayez."
+          }
+        }
+      }
+    },
+    "sideStore.reinstall.noQuestion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fragt SideStore nicht, stelle in seinen Settings unter User Customizations Customize Extensions auf Prompt User und versuche es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If SideStore does not ask, set Customize Extensions to Prompt User in its Settings, under User Customizations, then try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si SideStore no pregunta nada, pon Customize Extensions en Prompt User en sus Settings, en User Customizations, y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si SideStore ne demande rien, réglez Customize Extensions sur Prompt User dans ses Settings, sous User Customizations, puis réessayez."
           }
         }
       }

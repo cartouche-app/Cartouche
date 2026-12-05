@@ -426,12 +426,24 @@ struct CartoucheGuideView: View {
 
     @ViewBuilder
     private func accountContent(_ progress: CartoucheGuide.Progress) -> some View {
-        if !progress.signedIn && !progress.hasPairingFile && CartoucheSideStoreInstall.isSideStoreInstall {
+        if !progress.signedIn && !progress.hasPairingFile && CartoucheSideStoreInstall.takesFromInstaller {
             // Installed by the player's own SideStore, which has this
             // iPhone's pairing file and hands it over.
             detail(CartoucheText.sideStorePairingHow)
             action(CartoucheText.sideStorePairingAsk, systemImage: "arrow.up.forward.app", primary: true) {
                 CartoucheSideStoreInstall.askForPairingFile()
+            }
+            action(CartoucheText.guideOpenSetup, systemImage: "checklist", primary: false) {
+                showingSetup = true
+            }
+        } else if !progress.signedIn && !progress.hasPairingFile && CartoucheSideStoreInstall.isAltStoreInstall {
+            // The same IPA, installed by AltStore, which has no pairing file
+            // to hand over: the Cartouche Installer puts it in Cartouche,
+            // with a certificate.
+            detail(CartoucheText.altStoreHow)
+            action(CartoucheText.withoutInstallerGetInstaller, systemImage: "laptopcomputer.and.arrow.down", primary: true) {
+                CartoucheOffer.getInstaller.tapped(at: .guide)
+                openURL(CartoucheWithoutInstaller.installerPage)
             }
             action(CartoucheText.guideOpenSetup, systemImage: "checklist", primary: false) {
                 showingSetup = true

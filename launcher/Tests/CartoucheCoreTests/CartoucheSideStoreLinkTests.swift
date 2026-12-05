@@ -26,6 +26,29 @@ final class CartoucheSideStoreLinkTests: XCTestCase {
         XCTAssertNil(CartoucheSideStoreLink.pairingRequest(answeringTo: ""))
     }
 
+    /// SideStore's URLHandler reads the address of an install as
+    /// URLComponents gives its "url" item (host "install", SideStore 0.6.4
+    /// and later): the address Cartouche asked for, whole.
+    private func installedAddress(_ link: URL) -> String? {
+        let components = URLComponents(url: link, resolvingAgainstBaseURL: false)
+        guard components?.scheme == "sidestore", components?.host?.lowercased() == "install" else { return nil }
+        return components?.queryItems?.first(where: { $0.name.lowercased() == "url" })?.value
+    }
+
+    func testTheInstallIsOneSideStoreAnswersWithTheIPAsAddressWhole() throws {
+        let ipa = "https://github.com/cartouche-app/Cartouche/releases/download/v0.19.1/Cartouche-0.19.1-SideStore.ipa"
+        let link = try XCTUnwrap(CartoucheSideStoreLink.installRequest(ipa: try XCTUnwrap(URL(string: ipa))))
+        XCTAssertEqual(link.absoluteString, "sidestore://install?url=" + ipa)
+        XCTAssertEqual(installedAddress(link), ipa)
+        // An address of its own query, "&", "=" and "+" kept for the IPA's.
+        let signed = "https://example.com/Cartouche.ipa?token=a+b&x=1"
+        let other = try XCTUnwrap(CartoucheSideStoreLink.installRequest(ipa: try XCTUnwrap(URL(string: signed))))
+        XCTAssertEqual(installedAddress(other), signed)
+        // Only an https address.
+        XCTAssertNil(CartoucheSideStoreLink.installRequest(ipa: try XCTUnwrap(URL(string: "http://example.com/Cartouche.ipa"))))
+        XCTAssertNil(CartoucheSideStoreLink.installRequest(ipa: URL(fileURLWithPath: "/tmp/Cartouche.ipa")))
+    }
+
     func testTheAnswerGivesThePairingFileBack() {
         XCTAssertTrue(pairingFile.base64EncodedString().contains("+") || pairingFile.base64EncodedString().contains("/"))
         XCTAssertEqual(CartoucheSideStoreLink.pairingFile(in: answer(pairingFile), scheme: "cartouche"), pairingFile)
