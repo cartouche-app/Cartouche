@@ -14,6 +14,7 @@
 import Combine
 import Foundation
 import Network
+import UIKit
 import XCTest
 @testable import CartoucheHarness
 
@@ -46,6 +47,7 @@ class HarnessCase: XCTestCase {
         certificate = HarnessCertificate(team: "HARNESS001", password: "harness", serial: Int.random(in: 1...Int(Int32.max)))
         HarnessLC.installCertificate(certificate)
         HarnessStorage.warmUp()
+        Self.loadTheKeyboard()
         // Cartouche watches the controllers from the moment its console
         // opens, long before the player starts a game. The harness has no
         // console: the first game it started loaded GameController on the
@@ -87,25 +89,58 @@ class HarnessCase: XCTestCase {
     }
 
     /// Waits for what the last test left under way, quits the game it left
-    /// behind the console, and waits for the saves that go after it. How
-    /// long it waited.
+    /// behind the console, and waits for the saves that go after it, and
+    /// for the measurements on their way to the server: the next test's
+    /// network would record them as its own. A test of
+    /// ControllerPauseTests left its game paused for its controller, whose
+    /// pause went to the server as the game was quit; the next one, which
+    /// waits for the server to have exactly the two pauses it made, waited
+    /// 20 s in vain (the full test pass of 0a04571). How long it waited.
     @discardableResult
-    private func settle() async throws -> TimeInterval {
+    func settle() async throws -> TimeInterval {
         let began = Date()
         let actions = CartoucheGameActions.shared
+        let telemetry = CartoucheTelemetry.shared
         let deadline = Date().addingTimeInterval(20)
-        while actions.work != nil || actions.running != nil {
+        while actions.work != nil || actions.running != nil || telemetry.isBusy {
             if actions.running != nil, actions.work == nil {
                 actions.quitRunningGame()
             }
             guard Date() < deadline else {
-                XCTFail("Cartouche was still busy from the test before: \(String(describing: actions.work?.stage))")
+                XCTFail("Cartouche was still busy from the test before: \(String(describing: actions.work?.stage))"
+                        + (telemetry.isBusy ? ", its measurements on their way" : ""))
                 break
             }
             try await Task.sleep(nanoseconds: 50_000_000)
         }
         await CartoucheSaveBackups.shared.finish()
         return Date().timeIntervalSince(began)
+    }
+
+    /// Whether the harness's process has had the keyboard yet.
+    private static var keyboardLoaded = false
+
+    /// The console asks for the keyboard and lets it go, once, before the
+    /// first test watches the main thread, as it does over the first game
+    /// that pauses after Cartouche opens (CartoucheConsoleKeyboard). A
+    /// process's first keyboard has UIKit load what it types with, on its
+    /// keyboard's task queue, and the next change of the keyboard waits for
+    /// all of it: in the simulator the CI's job had just made, on a busy
+    /// Mac, 15.9 s of the main thread as a game started behind the console
+    /// after the run's first paused game had ended (BehindConsoleTests, the
+    /// full test pass of 0a04571), and 2.2 s as that first one ended (29
+    /// November 2026). The player's iPhone loads it once each time
+    /// Cartouche opens, as the first game pauses, its keyboard running
+    /// since the iPhone started. Letting it go here waits for all of it,
+    /// before the watchdog starts.
+    private static func loadTheKeyboard() {
+        guard !keyboardLoaded,
+              let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first else {
+            return
+        }
+        keyboardLoaded = true
+        CartoucheConsoleKeyboard.take(in: window, from: nil)
+        CartoucheConsoleKeyboard.leave()
     }
 
     /// The launcher's own state, as on a new install.

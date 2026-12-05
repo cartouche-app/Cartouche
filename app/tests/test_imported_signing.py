@@ -47,6 +47,8 @@ struct CartoucheFailure {
 enum LCUtils {
     static var appGroupUserDefault: UserDefaults { .standard }
     static func getCertTeamId(withKeyData: Data, password: String) -> String? { nil }
+    // app/patches/livecontainer/0020, as Swift imports it.
+    static func getCertificate(withKeyData: Data!, password: String!, status: UnsafeMutablePointer<Int32>!) -> Data! { nil }
 }
 enum LCSharedUtils {
     static func teamIdentifier() -> String? { nil }
@@ -87,8 +89,10 @@ enum CartoucheText {
                 # Its signature, which a version's IPA must carry
                 # (docs/update-signing.md).
                 str(ROOT / "launcher/Sources/CartoucheReleaseSignature.swift"),
-                # Why a certificate chosen does not go in.
-                str(ROOT / "launcher/Sources/CartoucheSigningCheck.swift"), str(adapter),
+                # Why a certificate chosen does not go in, and what the .p12
+                # is made of, for signing.imported.
+                str(ROOT / "launcher/Sources/CartoucheSigningCheck.swift"),
+                str(ROOT / "launcher/Sources/CartoucheP12Shape.swift"), str(adapter),
             ], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
 

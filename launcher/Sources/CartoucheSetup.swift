@@ -382,9 +382,9 @@ final class CartoucheSetup: ObservableObject {
                     let material: CartoucheSigningMaterial
                     do { material = try CartoucheSigningMaterial.openHandoff(data, key: key) }
                     catch { throw CartoucheImportedSigning.ImportError(message: CartoucheText.signingHandoffFailed, kind: "handoff") }
-                    try await CartoucheImportedSigning.importMaterial(material)
+                    let reading = try await CartoucheImportedSigning.importMaterial(material)
                     signingProblem = nil
-                    CartoucheImportedSigning.measure(via: "installer", error: nil)
+                    CartoucheImportedSigning.measure(via: "installer", error: nil, reading: reading)
                 } catch {
                     signingProblem = error.localizedDescription
                     CartoucheImportedSigning.measure(via: "installer", error: error)
@@ -489,9 +489,10 @@ final class CartoucheSetup: ObservableObject {
             guard let profile = profile ?? CartoucheImportedSigning.ownProfile else {
                 throw CartoucheImportedSigning.ImportError(.noOwnProfile, onIPhone: CartoucheImportedSigning.isSignedOnIPhone)
             }
-            try await CartoucheImportedSigning.importMaterial(.init(certificate: certificate, password: password, profile: profile))
+            let reading = try await CartoucheImportedSigning.importMaterial(.init(certificate: certificate, password: password,
+                                                                                 profile: profile))
             signingProblem = nil
-            CartoucheImportedSigning.measure(via: "setup", error: nil)
+            CartoucheImportedSigning.measure(via: "setup", error: nil, reading: reading)
         } catch {
             signingProblem = error.localizedDescription
             CartoucheImportedSigning.measure(via: "setup", error: error)

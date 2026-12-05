@@ -1,0 +1,184 @@
+From 735fbac7d3639b77efb5dc68e0745108fc963b3a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 4 Dec 2026 23:23:57 +0000
+Subject: [PATCH] Read the certificate of a .p12 iOS does not open, as zsign
+ does
+
+iOS refuses some .p12 files with errSecDecode (-26275) once their MAC has
+checked the password: files that signing apps, the Cartouche Installer and
+zsign itself read. A player whose signing app made one could not take its
+certificate into Cartouche, though zsign could sign with it.
+
+- ZSigner certificateWithCert:pass:status: reads a .p12 with OpenSSL, with
+  its legacy and default providers, as zsign reads it to sign: the MAC
+  first, with the password as typed or, typed empty, with none, then the
+  certificate and its private key, and gives the certificate in DER. Its
+  status says why not otherwise: 1 a file OpenSSL does not read, 2 a
+  password the MAC refuses, 3 no certificate with its private key.
+- LCUtils getCertificateWithKeyData:password:status:, which Swift calls
+  getCertificate(withKeyData:password:status:), loads ZSign.dylib first,
+  and answers -1 when it does not load or lacks the method.
+
+Cartouche asks it only when iOS did not open the .p12
+(launcher/Sources/CartoucheImportedSigning.swift), takes the certificate
+when it is one the profile lists, and LiveContainer's own check then signs
+and runs a library with it, as for any certificate.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01MzPJouZDGn87jmEHdHBDdw
+---
+ LiveContainerSwiftUI/Utilities/LCUtils.h |  6 +++
+ LiveContainerSwiftUI/Utilities/LCUtils.m | 11 ++++
+ ZSign/zsign.mm                           | 68 ++++++++++++++++++++++++
+ ZSign/zsigner.h                          |  5 ++
+ 4 files changed, 90 insertions(+)
+
+diff --git a/LiveContainerSwiftUI/Utilities/LCUtils.h b/LiveContainerSwiftUI/Utilities/LCUtils.h
+index 59da474..e46d3c8 100644
+--- a/LiveContainerSwiftUI/Utilities/LCUtils.h
++++ b/LiveContainerSwiftUI/Utilities/LCUtils.h
+@@ -35,6 +35,12 @@ uint32_t dyld_get_sdk_version(const struct mach_header* mh);
+ + (NSProgress *)signAppBundleWithZSign:(NSURL *)path completionHandler:(void (^)(BOOL success, NSError *error))completionHandler;
+ + (NSProgress *)signFilesWithZSignWithURLs:(NSArray<NSURL*>*)urls completionHandler:(void (^)(BOOL success, NSError *error))completionHandler;
+ + (NSString*)getCertTeamIdWithKeyData:(NSData*)keyData password:(NSString*)password;
++// Cartouche: the certificate of a .p12 iOS does not open, as zsign reads it
++// (ZSigner certificateWithCert:pass:status:); STATUS is -1 when ZSign does
++// not load. In Swift getCertificate(withKeyData:password:status:), like
++// getCertTeamId(withKeyData:password:): left to itself, Swift would call it
++// getCertificateWithKeyData(_:password:status:).
+++ (NSData*)getCertificateWithKeyData:(NSData*)keyData password:(NSString*)password status:(int *)status NS_SWIFT_NAME(getCertificate(withKeyData:password:status:));
+ + (int)validateCertificateWithCompletionHandler:(void(^)(int status, NSDate *expirationDate, NSString *organizationalUnitName, NSString *error))completionHandler;
+ 
+ + (BOOL)isTXMScriptRequired;
+diff --git a/LiveContainerSwiftUI/Utilities/LCUtils.m b/LiveContainerSwiftUI/Utilities/LCUtils.m
+index f089c83..486d0b5 100644
+--- a/LiveContainerSwiftUI/Utilities/LCUtils.m
++++ b/LiveContainerSwiftUI/Utilities/LCUtils.m
+@@ -181,6 +181,17 @@
+     return ans;
+ }
+ 
+++ (NSData*)getCertificateWithKeyData:(NSData*)keyData password:(NSString*)password status:(int *)status {
++    *status = -1;
++    NSError *error;
++    [self loadStoreFrameworksWithError2:&error];
++    Class signer = NSClassFromString(@"ZSigner");
++    if (error || ![signer respondsToSelector:@selector(certificateWithCert:pass:status:)]) {
++        return nil;
++    }
++    return [signer certificateWithCert:keyData pass:password ?: @"" status:status];
++}
++
+ + (int)validateCertificateWithCompletionHandler:(void(^)(int status, NSDate *expirationDate, NSString *organizationalUnitName, NSString *error))completionHandler {
+     NSError *error;
+     NSData *certData = [LCUtils certificateData];
+diff --git a/ZSign/zsign.mm b/ZSign/zsign.mm
+index da3e0d2..c4773ed 100644
+--- a/ZSign/zsign.mm
++++ b/ZSign/zsign.mm
+@@ -15,6 +15,8 @@
+ #include <openssl/ssl.h>
+ #include <openssl/err.h>
+ #include <openssl/asn1.h>
++#include <openssl/pkcs12.h>
++#include <openssl/provider.h>
+ #include "timer.h"
+ #include "common/log.h"
+ #include "Utils.hpp"
+@@ -36,6 +38,60 @@ void refreshFile(NSString* path) {
+ 
+ extern "C" {
+ 
++// BEGIN cartouche_certificate_of
++// Cartouche: the certificate of a .p12 and its private key, read with
++// OpenSSL, the one zsign signs with, for a .p12 iOS does not open
++// (SecPKCS12Import): DER, which the caller frees with OPENSSL_free. Returns
++// 0 once it opened, 1 for a file OpenSSL does not read, 2 for a password
++// its MAC refuses, 3 for a .p12 without a certificate and its private key.
++static int cartouche_certificate_of(const unsigned char *bytes, long length, const char *password,
++                                    unsigned char **certificate, int *certificateLength) {
++    // The legacy provider, as zsign loads it for a .p12 (RC2, RC4), and the
++    // default one, which OpenSSL no longer loads by itself once another is.
++    static int loaded = 0;
++    if (!loaded) {
++        OSSL_PROVIDER_load(NULL, "legacy");
++        OSSL_PROVIDER_load(NULL, "default");
++        loaded = 1;
++    }
++    *certificate = NULL;
++    *certificateLength = 0;
++    ERR_clear_error();
++    int status = 1;
++    PKCS12 *p12 = length > 0 ? d2i_PKCS12(NULL, &bytes, length) : NULL;
++    if (p12 != NULL) {
++        // The MAC, checked with the password as typed or, typed empty, with
++        // none at all, as PKCS12_parse tries it. A MAC that does not match
++        // leaves no error; one OpenSSL cannot compute leaves its own.
++        int mac = 1;
++        if (PKCS12_mac_present(p12) && !PKCS12_verify_mac(p12, password, -1)) {
++            int unreadable = ERR_peek_error() != 0;
++            ERR_clear_error();
++            if (password[0] != '\0' || !PKCS12_verify_mac(p12, NULL, 0)) mac = unreadable ? 0 : -1;
++        }
++        if (mac < 0) {
++            status = 2;
++        } else if (mac > 0) {
++            EVP_PKEY *key = NULL;
++            X509 *x509 = NULL;
++            if (!PKCS12_parse(p12, password, &key, &x509, NULL)) {
++                status = 1;
++            } else if (key == NULL || x509 == NULL || X509_check_private_key(x509, key) != 1) {
++                status = 3;
++            } else {
++                *certificateLength = i2d_X509(x509, certificate);
++                status = *certificateLength > 0 ? 0 : 1;
++            }
++            EVP_PKEY_free(key);
++            X509_free(x509);
++        }
++        PKCS12_free(p12);
++    }
++    ERR_clear_error();
++    return status;
++}
++// END cartouche_certificate_of
++
+ int checkCert(NSData *key,
+               NSString *pass,
+               void(^completionHandler)(int status, NSDate* expirationDate, NSString* organizationalUnitName, NSString *error)) {
+@@ -327,6 +383,18 @@ int checkCert(NSData *key,
+ + (int)checkCert:(NSData *)cert pass:(NSString *)pass completionHandler:(void(^)(int status, NSDate* expirationDate, NSString* organizationalUnitName, NSString *error))completionHandler {
+     return checkCert(cert, pass, completionHandler);
+ }
++
++// Cartouche: the certificate of a .p12 iOS does not open, read as zsign
++// reads it to sign (cartouche_certificate_of).
+++ (NSData*)certificateWithCert:(NSData *)cert pass:(NSString *)pass status:(int *)status {
++    unsigned char *der = NULL;
++    int length = 0;
++    const char *password = pass.UTF8String ?: "";
++    *status = cartouche_certificate_of((const unsigned char *)cert.bytes, (long)cert.length, password, &der, &length);
++    NSData *certificate = *status == 0 && der != NULL ? [NSData dataWithBytes:der length:length] : nil;
++    OPENSSL_free(der);
++    return certificate;
++}
+ @end
+ 
+ }
+diff --git a/ZSign/zsigner.h b/ZSign/zsigner.h
+index 5740bfb..7cf770e 100644
+--- a/ZSign/zsigner.h
++++ b/ZSign/zsigner.h
+@@ -15,4 +15,9 @@
+ // this method is used to get teamId for ADP/Enterprise certs ,don't use it in normal jitless
+ + (NSString*)getTeamIdWithCert:(NSData *)cert pass:(NSString *)pass;
+ + (int)checkCert:(NSData *)cert pass:(NSString *)pass completionHandler:(void(^)(int status, NSDate* expirationDate, NSString* organizationalUnitName, NSString *error))completionHandler;
++// Cartouche: the certificate of a .p12 that OpenSSL opens with PASS, with
++// its private key, in DER, for a .p12 iOS does not open (SecPKCS12Import).
++// STATUS: 0 opened, 1 a file OpenSSL does not read, 2 a password its MAC
++// refuses, 3 no certificate with its private key.
+++ (NSData*)certificateWithCert:(NSData *)cert pass:(NSString *)pass status:(int *)status;
+ @end
+-- 
+2.43.0
+

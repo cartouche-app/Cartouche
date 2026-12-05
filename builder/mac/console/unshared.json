@@ -145,6 +145,10 @@
       "kind": "iphone",
       "why": "How Cartouche was signed on the iPhone (by the built-in SideStore, the Cartouche Installer or a signing app there) and what the player's own certificate gives it (Increased Memory Limit, the games' keychain groups): the Mac's app is signed by its own release, and a Mac game by nxnative's build."
     },
+    "CartoucheP12Shape.swift": {
+      "kind": "iphone",
+      "why": "What a .p12 imported for the iPhone's games is made of, which signing.imported tells: a Mac game is signed by nxnative's build."
+    },
     "CartouchePickerMeasures.swift": {
       "kind": "iphone",
       "why": "What Cartouche can measure of iOS's Files picker."
