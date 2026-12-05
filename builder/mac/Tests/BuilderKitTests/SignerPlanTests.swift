@@ -294,6 +294,27 @@ final class SignerPlanTests: XCTestCase {
         XCTAssertTrue(SignerWords.reinstalledNotice(version: "0.16.3").body.contains("Cartouche 0.16.3 par-dessus"))
     }
 
+    /// Apple would not register the iPhone, the account's team having as
+    /// many as Apple allows (cartouche-signer's max-devices, Apple's 5405,
+    /// decision 220): the page says so, with what to do, where it said only
+    /// that Apple refused, and this Mac tries again six hours later, as
+    /// after Apple's other refusals.
+    func testAnIphoneAppleWillNotRegisterSaysWhatToDo() {
+        L10n.use("fr")
+        defer { L10n.use("") }
+        let refused = SignerAttempt(at: now.addingTimeInterval(-1_200), kind: "max-devices", expires: expires)
+        XCTAssertEqual(SignerPlan.next(for: copy(due: "now"), signedIn: true, last: refused, now: now),
+                       .wait(until: refused.at.addingTimeInterval(6 * 3_600)))
+        let lines = SignerWords.lines(for: copy(due: "now"), plan: .wait(until: refused.at.addingTimeInterval(6 * 3_600)), last: refused,
+                                      working: false, now: now)
+        XCTAssertEqual(lines.map(\.warning), [false, true, false])
+        XCTAssertTrue(lines[1].text.hasPrefix("Apple refuse d’inscrire cet iPhone avec votre compte Apple : "), lines[1].text)
+        XCTAssertTrue(lines[1].text.contains("Certificats, identifiants et profils"), lines[1].text)
+        XCTAssertTrue(lines[1].text.contains("l’Installeur Cartouche"), lines[1].text)
+        XCTAssertNotEqual(lines[1].text, SignerWords.failure(kind: "apple"))
+        XCTAssertTrue(lines[2].text.hasPrefix("Ce Mac réessaie "), lines[2].text)
+    }
+
     func testTheAccountSaysThePasswordIsNotKept() {
         L10n.use("fr")
         defer { L10n.use("") }
@@ -316,7 +337,7 @@ final class SignerPlanTests: XCTestCase {
     func testEveryKindOfFailureHasItsWordsInEachLanguage() {
         let kinds = ["no-session", "session-ended", "wrong-password", "wrong-code", "cancelled", "account-refused", "too-many-requests",
                      "anisette", "apple", "network", "no-iphone", "iphone-refused", "no-cartouche", "other-team", "team-unknown", "certificate-gone",
-                     "no-app-ids", "no-certificate-left", "download", "profile-refused", "iphone"]
+                     "no-app-ids", "no-certificate-left", "max-devices", "download", "profile-refused", "iphone"]
         defer { L10n.use("") }
         for language in L10n.languages {
             L10n.use(language)

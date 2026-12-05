@@ -129,6 +129,12 @@ enum Gallery {
         // (cartouche-signer's team-unknown), after a try of this Mac's; and
         // the iPhone Duo in its last two days.
         case iphoneRenewalTeam = "iphone-renewal-team"
+        // Signed in, the iPhone 17 Pro renewed two days ago, and the iPhone
+        // Duo in its last two days, which Apple would not register again at
+        // the last try, the account's team having as many iPhones as Apple
+        // allows (cartouche-signer's max-devices, Apple's 5405, decision
+        // 220).
+        case iphoneRenewalDevices = "iphone-renewal-devices"
         // The game page of the builder in the window that showed the
         // console just before, the player back from it with the switch at
         // the top of the window: as the game page, whatever the Mac's
@@ -654,7 +660,7 @@ enum Gallery {
             case .storageMac, .storageNAS: model.section = .storage
             case .activitySplit: model.section = .activity
             case .iphoneTailscale, .iphoneGames, .iphoneCable, .iphoneSending, .iphoneRenewal, .iphoneRenewalSignIn, .iphoneRenewalInstall,
-                 .iphoneRenewalTeam:
+                 .iphoneRenewalTeam, .iphoneRenewalDevices:
                 model.section = .iphone
             case .libraryRoom, .game, .gameNarrow, .gameNewer, .gameQueue, .gameXcode, .gameUnbuilt, .gameAfterConsole, .gameSplit, .gameDamaged,
                  .gameHandmade:
@@ -736,13 +742,15 @@ enum Gallery {
                 SignerCartouche(bundleId: bundleId, version: "0.16.2", teamId: team, expires: duoExpires, due: page == .iphoneRenewalSignIn ? "expired" : "now"),
             ])
             switch page {
-            case .iphoneRenewal:
+            case .iphoneRenewal, .iphoneRenewalDevices:
                 model.renewals.preview(session: SignerSession(signedIn: true, email: "camille@example.com", teamId: team, teamName: "Camille Testeur",
                                                               since: now.addingTimeInterval(-3 * 86_400)),
                                        iphones: [pro, duo],
                                        attempts: [RenewalController.key(pro.udid, bundleId): SignerAttempt(at: now.addingTimeInterval(-2 * 86_400), kind: nil,
                                                                                                             expires: pro.cartouche[0].expires),
-                                                  RenewalController.key(duo.udid, bundleId): SignerAttempt(at: now.addingTimeInterval(-20 * 60), kind: "iphone-refused",
+                                                  RenewalController.key(duo.udid, bundleId): SignerAttempt(at: now.addingTimeInterval(-20 * 60),
+                                                                                                            kind: page == .iphoneRenewalDevices
+                                                                                                                ? "max-devices" : "iphone-refused",
                                                                                                             expires: duoExpires)])
             case .iphoneRenewalInstall:
                 let proExpired = now.addingTimeInterval(-5 * 3_600)

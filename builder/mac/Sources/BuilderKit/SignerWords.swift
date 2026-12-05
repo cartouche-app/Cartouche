@@ -147,6 +147,8 @@ public enum SignerWords {
             return tr("signer.yourAccountUsedIts10", "Your account used its 10 App IDs of the week: this Mac tries again later.")
         case "no-certificate-left":
             return tr("signer.yourAppleAccountHasAs", "Your Apple Account has as many certificates as Apple allows: revoke one you no longer use in the Cartouche Installer’s Certificates page.")
+        case "max-devices":
+            return tr("signer.appleWillNotRegisterThis", "Apple will not register this iPhone with your Apple Account: its team has as many iPhones as Apple allows. With a paid developer account, manage its devices in Certificates, Identifiers & Profiles, where a place only comes back when the membership renews; or install Cartouche with another Apple Account, in the Cartouche Installer, and sign in with it here.")
         case "download":
             return tr("signer.downloadOfCartoucheFromGithub", "The download of Cartouche from GitHub did not go through: check the Internet connection.")
         case "profile-refused":
