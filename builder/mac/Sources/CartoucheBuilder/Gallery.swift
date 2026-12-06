@@ -280,7 +280,56 @@ enum Gallery {
     /// an answer did once.
     private static let watchdog = GalleryWatchdog(limit: 180)
 
-    static func run(into folder: URL) {
+    /// A picture of the gallery: a page, in a language, light or dark.
+    struct Picture {
+        let language: String
+        let page: Page
+        let dark: Bool
+
+        var name: String { "\(page.rawValue)-\(language)-\(dark ? "dark" : "light").png" }
+    }
+
+    /// The whole gallery, in the order it is taken: every page in French,
+    /// light then dark, then those that are in English, Spanish and German
+    /// too, light; the console's dark alone, as it always is.
+    static var pictures: [Picture] {
+        ["fr", "en", "es", "de"].flatMap { language in
+            Page.allCases.filter { language == "fr" || $0.inEnglish }.flatMap { page in
+                (page.isConsole ? [true] : language == "fr" ? [false, true] : [false])
+                    .map { Picture(language: language, page: page, dark: $0) }
+            }
+        }
+    }
+
+    /// The part of the gallery that `--part K/N` asks for, K of N: the
+    /// pictures whose place in the whole gallery is K, K + N, K + 2N…, so
+    /// that each part has as many of each kind of page. The whole gallery
+    /// without it; nil when it is not two numbers, K from 1 to N.
+    static func part(in arguments: [String]) -> (part: Int, of: Int)? {
+        guard let index = arguments.firstIndex(of: "--part") else { return (1, 1) }
+        guard index + 1 < arguments.count else { return nil }
+        let numbers = arguments[index + 1].split(separator: "/", omittingEmptySubsequences: false).map { Int($0) }
+        guard numbers.count == 2, let part = numbers[0], let parts = numbers[1], parts >= 1, (1...parts).contains(part) else { return nil }
+        return (part, parts)
+    }
+
+    /// When the picture being taken passed each of its steps (passed(_:)),
+    /// said with its name once it is saved.
+    private static var steps: [(name: String, at: Date)] = []
+
+    private static func passed(_ step: String) {
+        steps.append((step, Date()))
+    }
+
+    /// A line of the gallery on standard output, at once, whatever a
+    /// buffer would keep: the job's log shows how far a gallery cut short
+    /// had gone, and how long each picture took.
+    private static func say(_ line: String) {
+        FileHandle.standardOutput.write(Data("gallery: \(line)\n".utf8))
+    }
+
+    static func run(into folder: URL, part: Int = 1, of parts: Int = 1) {
+        let started = Date()
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
         app.finishLaunching()
@@ -296,25 +345,34 @@ enum Gallery {
         }
         loadCovers(samples.library.games.map(\.titleID) + [Gallery.unbuilt.titleID, Gallery.splitTitleID])
         var saved = 0
-        for language in ["fr", "en", "es", "de"] {
-            L10n.use(language)
-            // The console speaks it too, as once the app read its settings
-            // (AppModel): its words show in the builder's, as the help on
-            // naming the games' title in the settings.
-            ConsoleLink.speak()
-            for page in Page.allCases where language == "fr" || page.inEnglish {
-                for dark in page.isConsole ? [true] : language == "fr" ? [false, true] : [false] {
-                    let file = folder.appendingPathComponent("\(page.rawValue)-\(language)-\(dark ? "dark" : "light").png")
-                    watchdog.watch(file.lastPathComponent)
-                    if render(page, samples: samples, dark: dark, to: file) { saved += 1 }
-                }
+        var language = ""
+        let pictures = Gallery.pictures
+        for (index, picture) in pictures.enumerated() where index % parts == part - 1 {
+            if picture.language != language {
+                language = picture.language
+                L10n.use(language)
+                // The console speaks it too, as once the app read its
+                // settings (AppModel): its words show in the builder's, as
+                // the help on naming the games' title in the settings.
+                ConsoleLink.speak()
             }
+            let file = folder.appendingPathComponent(picture.name)
+            watchdog.watch(picture.name)
+            steps = [("", Date())]
+            let taken = render(picture.page, samples: samples, dark: picture.dark, to: file)
+            if taken { saved += 1 }
+            passed("file")
+            let times = zip(steps, steps.dropFirst()).map { "\($1.name) \(String(format: "%.1f", $1.at.timeIntervalSince($0.at)))" }
+            let total = steps.last!.at.timeIntervalSince(steps[0].at)
+            say("\(index + 1)/\(pictures.count) \(picture.name)\(taken ? "" : " not saved") in \(String(format: "%.1f", total)) s: "
+                + times.joined(separator: ", "))
         }
         watchdog.watch(nil)
         ConsoleGallery.cleanUp()
-        print("gallery: \(saved) pictures in \(folder.path)"
-              + (drawnByAppKit > 0 ? ", \(drawnByAppKit) drawn by AppKit without the window server's effects" : "")
-              + (inBackground > 0 ? ", \(inBackground) of a window in the background, its main buttons and switches grey" : ""))
+        say("\(saved) pictures in \(folder.path)" + (parts > 1 ? ", part \(part) of \(parts)," : "")
+            + " in \(Int(Date().timeIntervalSince(started).rounded())) s"
+            + (drawnByAppKit > 0 ? ", \(drawnByAppKit) drawn by AppKit without the window server's effects" : "")
+            + (inBackground > 0 ? ", \(inBackground) of a window in the background, its main buttons and switches grey" : ""))
         exit(saved > 0 ? 0 : 1)
     }
 
@@ -430,12 +488,14 @@ enum Gallery {
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
+        passed("page")
         wait(until: Date().addingTimeInterval(2.5))
         // Then the builder, the switch turned as the player turns it.
         if page == .gameAfterConsole {
             model.show(.builder)
             wait(until: Date().addingTimeInterval(2.5))
         }
+        passed("wait")
         // A game's info opens over the console in a sheet, a window of its
         // own, which the window server shows with the console's window
         // under it, as one: the picture is as large as both.
@@ -460,6 +520,7 @@ enum Gallery {
             drawnByAppKit += 1
             picture = drawn(shown)
         }
+        passed("picture")
         guard let data = picture?.representation(using: .png, properties: [:]) else { return false }
         do {
             try data.write(to: file)

@@ -28,7 +28,11 @@ enum Main {
     static func main() {
         let arguments = CommandLine.arguments
         if let index = arguments.firstIndex(of: "--gallery"), index + 1 < arguments.count {
-            Gallery.run(into: URL(fileURLWithPath: arguments[index + 1]))
+            guard let part = Gallery.part(in: arguments) else {
+                FileHandle.standardError.write(Data("gallery: --part takes K/N, K from 1 to N\n".utf8))
+                exit(2)
+            }
+            Gallery.run(into: URL(fileURLWithPath: arguments[index + 1]), part: part.part, of: part.of)
             return
         }
         if LayoutCheck.requested { LayoutCheck.prepare() } else if moveToItsName(arguments) { return }
