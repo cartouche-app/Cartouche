@@ -7,6 +7,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import {
+  failedWith,
   installCartoucheFromFileOperation,
   installCartoucheOperation,
   importedInstallCartoucheOperation,
@@ -15,7 +16,9 @@ import {
   OperationState,
   OperationUpdate,
   placeCartouchePairingOperation,
+  succeeded,
 } from "./components/operations";
+import { asAppError } from "./errors";
 import { listen } from "@tauri-apps/api/event";
 import OperationView from "./components/OperationView";
 import { toast } from "sonner";
@@ -171,13 +174,15 @@ function App() {
         failed: [],
         completed: [],
         progress: {},
+        answered: false,
       });
       const unlistenFn = await listen<OperationUpdate>(
         "operation_" + operation.id,
         (event) => {
           const update = event.payload;
           setOperationState((old) => {
-            if (old == null) return null;
+            // Once answered, the answer says how it ended.
+            if (old == null || old.answered) return old;
             switch (update.updateType) {
               case "started":
                 return { ...old, started: [...old.started, update.stepId] };
@@ -205,7 +210,14 @@ function App() {
       );
       try {
         await invoke(operation.id + "_operation", params);
+        setOperationState((old) => old && succeeded(old));
+      } catch (e) {
+        const error = asAppError(e);
+        setOperationState((old) => old && failedWith(old, error));
+        throw e;
       } finally {
+        // The answer ends the operation: an event still on its way, which
+        // a Mac can hand the window after it, stops here (operations.ts).
         unlistenFn();
         loadInstalled();
       }
