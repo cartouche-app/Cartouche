@@ -186,6 +186,12 @@
 //                                        link opened Cartouche with it
 //        cloud-refused                   the same code, which the service
 //                                        refused
+//        cloud-failed                    on Cartouche Cloud (screen cloud),
+//                                        the account's games not built, each
+//                                        with what its player reads of it:
+//                                        a 32-bit version to send again with
+//                                        its update, what the build ended
+//                                        with, a damaged NUP (GalleryCloud)
 //        code                            Apple asks for a verification code,
 //                                        on the sign-in
 //        confirm                         on Reset Cartouche's page, its

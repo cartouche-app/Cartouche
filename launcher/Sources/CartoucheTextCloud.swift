@@ -166,14 +166,46 @@ extension CartoucheText {
         }
     }
 
+    /// What the player of a game that failed reads of it, NAME its name, as
+    /// the site's page of their games says it (CartoucheCloudGame.told):
+    /// what to do instead, when the platform knows; otherwise why, and what
+    /// the build ended with, quoted.
+    static func cloudTold(_ told: CartoucheCloudTold, name: String) -> [String] {
+        switch told {
+        case let .bits(program, versions):
+            let what = program == 0 ? f("cloud.advice.bits.base", "The base game of %@", name) : "\(name) v\(program)"
+            let instead: String
+            if versions.isEmpty {
+                instead = s("cloud.advice.bits.any", "Send the game again with a 64-bit update, if it has one.")
+            } else if program == 0 {
+                instead = f("cloud.advice.bits.update", "Send the game again with its update: nxnative’s profile of it is made for %@.", versions)
+            } else {
+                instead = f("cloud.advice.bits.newer", "Send the game again with a newer update: nxnative’s profile of it is made for %@.", versions)
+            }
+            return [f("cloud.advice.bits", "%1$@ is a 32-bit program, which nxnative cannot port: Apple’s chips run no 32-bit ARM code. %2$@", what, instead)]
+        case .damaged:
+            return [s("cloud.advice.damaged", "Some of the files you sent are damaged: nxnative does not build from them, as the game would not run well. Copy the game again from your console, then send it again.")]
+        case let .tables(versions):
+            if versions.isEmpty {
+                return [s("cloud.advice.tables.any", "nxnative reads this game’s shaders otherwise than its profile says: either nxnative changed how it reads them, which one of its next versions will mend, or the files you sent are not a version its profile is made for.")]
+            }
+            return [f("cloud.advice.tables", "nxnative reads this game’s shaders otherwise than its profile says: either nxnative changed how it reads them, which one of its next versions will mend, or the files you sent are not a version its profile is made for (%@).", versions)]
+        case let .cause(cause, error):
+            guard let error else { return [cloudCause(cause)] }
+            return [cloudCause(cause), f("cloud.error", "The build’s last error: “%@”", error)]
+        }
+    }
+
     /// Why a game was not built, by the platform's code: a code this
     /// Cartouche does not know reads as the Mac's, as on the site.
     static func cloudCause(_ cause: String?) -> String {
         switch cause {
         case "unpack": return s("cloud.cause.unpack", "The Mac could not unpack the game you sent. Send it again from your game’s files.")
+        case "damaged": return s("cloud.cause.damaged", "Its NUP is damaged: some of its files are not the ones it says it holds, and nxnative would stop on them. Copy the game again from your console, or make its NUP again, then send it again.")
         case "plan": return s("cloud.cause.plan", "Cartouche Cloud cannot build this game as it was sent: its dump may be incomplete, or its version may be one nxnative does not build yet.")
         case "build": return s("cloud.cause.build", "nxnative did not manage to build this game. This happens with some games and some of their versions: it may build after an update of nxnative.")
         case "ipa": return s("cloud.cause.ipa", "The build ended without the app it should have made.")
+        case "long": return s("cloud.cause.long", "Its build takes longer than a Mac of Cartouche Cloud may build a game: it was stopped before the end, as another would be. Your game has nothing to do with it.")
         case "late": return s("cloud.cause.late", "Cartouche Cloud did not get to build it before the time it deletes it.")
         case "stopped": return s("cloud.cause.stopped", "Cartouche Cloud stopped this build before its end. Your game has nothing to do with it.")
         default: return s("cloud.cause.mac", "The Mac that was building it stopped before the end. Your game has nothing to do with it.")

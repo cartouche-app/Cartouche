@@ -269,7 +269,8 @@ struct CartoucheCloudPage: View {
 
     /// What there is to know of GAME at NOW, as the site says it
     /// (games.js): where it waits, the time it has left, the day its IPA
-    /// goes, or why it was not built and what is left to do.
+    /// goes, or why it was not built, or what to do instead, and what is
+    /// left to do.
     static func lines(of game: CartoucheCloudGame, at now: Date = Date()) -> [String] {
         let kept = CartoucheText.dateAndTime(game.expiresAt)
         switch game.state {
@@ -298,8 +299,11 @@ struct CartoucheCloudPage: View {
         case .built:
             return [CartoucheText.cloudGameKept(kept)]
         case .failed:
+            // What to do instead, when the platform knows; otherwise why,
+            // and what the build ended with.
             let until = game.until.map(CartoucheText.dateAndTime) ?? kept
-            return [CartoucheText.cloudCause(game.cause), CartoucheText.cloudLeft(game.left, until)].compactMap { $0 }
+            let told = game.told.map { CartoucheText.cloudTold($0, name: game.name) } ?? [CartoucheText.cloudCause(game.cause)]
+            return told + [CartoucheText.cloudLeft(game.left, until)].compactMap { $0 }
         case .other:
             return [CartoucheText.cloudGameElsewhere]
         }

@@ -176,6 +176,9 @@ final class CartoucheCloudTests: XCTestCase {
         XCTAssertEqual(built.titleId, "0100152000022000")
         XCTAssertEqual([failed.cause, failed.left], ["build", "held"])
         XCTAssertNil(failed.until)
+        // Why, and what its build ended with, which the platform quotes.
+        XCTAssertEqual(failed.told, .cause("build", error: "shader_split.py exit code 1"))
+        XCTAssertNil(built.told)
         XCTAssertTrue(account.isBusy)
         // Only the game built is there to fetch, until it expires.
         XCTAssertEqual(account.built(at: CartoucheCloudStandIn.moment("2026-11-18T12:00:00Z")).map(\.id), [built.id])
@@ -271,6 +274,57 @@ final class CartoucheCloudTests: XCTestCase {
         XCTAssertEqual(building.timeLeft(at: launched.addingTimeInterval(600)), 2100)
         XCTAssertNil(building.timeLeft(at: launched.addingTimeInterval(2700)))
         XCTAssertNil(account.games[0].timeLeft(at: launched))
+    }
+
+    // MARK: A game not built
+
+    /// What the player of a game not built reads of it, as the platform
+    /// says it since 6 December 2026, and the site's page of their games
+    /// with it: what to do instead, when the platform knows: a version that
+    /// is a 32-bit program, which nxnative cannot port, sent again with its
+    /// update, or a newer one, those its profile is made for when the
+    /// platform knows them; files nxnative found damaged; shaders read
+    /// otherwise than the game's profile says. Otherwise its cause, with
+    /// what the build ended with when the platform quotes it, as for an
+    /// advice this Cartouche does not know. A platform from before says
+    /// none of it: the cause reads as it did.
+    func testAGameNotBuiltSaysWhatToDoInsteadWhenThePlatformKnows() throws {
+        func told(_ fields: [String: Any]) throws -> CartoucheCloudTold? {
+            var game: [String: Any] = ["id": "b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1", "title": "0100152000022000",
+                                       "name": "Mario Kart 8 Deluxe", "state": "failed", "price": 250,
+                                       "expires_at": "2026-12-08T15:22:00Z", "cause": "build", "left": "held",
+                                       "until": NSNull()]
+            game.merge(fields) { _, said in said }
+            let data = try JSONSerialization.data(withJSONObject: game)
+            return try CartoucheCloudClient.decoder.decode(CartoucheCloudGame.self, from: data).told
+        }
+        let bits = "0100152000022000 v0 is a 32-bit ARM program (main.npdm: the 64-bit instruction flag is clear)"
+        XCTAssertEqual(try told(["advice": "bits", "program": 0, "versions": "4.0.0, 4.0.1", "error": bits]),
+                       .bits(program: 0, versions: "4.0.0, 4.0.1"))
+        XCTAssertEqual(try told(["advice": "bits", "program": 65536, "versions": "4.0.0, 4.0.1", "error": bits]),
+                       .bits(program: 65536, versions: "4.0.0, 4.0.1"))
+        XCTAssertEqual(try told(["advice": "bits", "program": 0, "versions": "", "error": bits]),
+                       .bits(program: 0, versions: ""))
+        XCTAssertEqual(try told(["advice": "damaged", "program": NSNull(), "versions": "",
+                                 "error": "some files are damaged"]), .damaged)
+        XCTAssertEqual(try told(["advice": "tables", "program": NSNull(), "versions": "1.0.2",
+                                 "error": "split shader tables differ"]), .tables(versions: "1.0.2"))
+        let split = "shader_split.py exit code 1"
+        XCTAssertEqual(try told(["advice": NSNull(), "program": NSNull(), "versions": "", "error": split]),
+                       .cause("build", error: split))
+        XCTAssertEqual(try told(["advice": "unheard", "program": NSNull(), "versions": "", "error": split]),
+                       .cause("build", error: split))
+        // Nothing quoted of a cause that is not nxnative's: a NUP found
+        // damaged before the build, a build longer than a Mac may take.
+        XCTAssertEqual(try told(["cause": "damaged", "advice": NSNull(), "program": NSNull(), "versions": "",
+                                 "error": NSNull()]), .cause("damaged", error: nil))
+        XCTAssertEqual(try told(["cause": "long", "advice": NSNull(), "program": NSNull(), "versions": "",
+                                 "error": NSNull()]), .cause("long", error: nil))
+        // A platform from before, and an error the build left empty.
+        XCTAssertEqual(try told([:]), .cause("build", error: nil))
+        XCTAssertEqual(try told(["error": ""]), .cause("build", error: nil))
+        // A game that did not fail is told nothing of the kind.
+        XCTAssertNil(try told(["state": "built", "advice": "bits", "program": 0]))
     }
 
     func testKeepsWhatItReadAsItWasRead() async throws {
@@ -643,7 +697,8 @@ final class CartoucheCloudStandIn: URLProtocol {
                  "engine": "nxnative-nobc"],
                 ["id": "a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3", "title": "01006F8002326000", "name": "Animal Crossing",
                  "state": "failed", "price": 250, "expires_at": expires, "cause": "build", "left": "held",
-                 "until": NSNull()],
+                 "until": NSNull(), "advice": NSNull(), "program": NSNull(), "versions": "",
+                 "error": "shader_split.py exit code 1"],
                 ["id": "a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4", "title": "0100000000010000", "name": "Super Mario Odyssey",
                  "state": "open", "price": 250, "expires_at": expires],
                 ["id": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5", "title": "0100000000010000", "name": "Super Mario Odyssey",

@@ -67,8 +67,42 @@ enum GalleryCloud {
                                      idle: nil)
     }
 
+    /// The account of cloud-failed, as the platform says its games not
+    /// built since 6 December 2026, each with what its player reads of it,
+    /// the latest first: Mario Kart 8 Deluxe, sent without its update, its
+    /// base game a 32-bit program, which nxnative cannot port, to send again
+    /// with its update, the versions nxnative's profile of it is made for
+    /// named; Balatro, which nxnative did not manage to build, with what
+    /// the build ended with, to build again on the site now that Cartouche
+    /// Cloud builds with another version of nxnative; Pikmin 4, whose NUP
+    /// is damaged, to copy again from the console.
+    static func failedAccount(now: Date = Date()) -> CartoucheCloudAccount {
+        let hour: TimeInterval = 3_600
+        let games = [
+            CartoucheCloudGame(id: "f2c8a61d0b9e4f37a5d1c3e7b9f0a2d4", title: "0100152000022000",
+                               name: "Mario Kart 8 Deluxe", state: .failed, price: 250,
+                               expiresAt: now.addingTimeInterval(46 * hour), cause: "build", left: "held",
+                               advice: "bits", program: 0, versions: "4.0.0, 4.0.1",
+                               error: "0100152000022000 v0 is a 32-bit ARM program (main.npdm: the 64-bit instruction flag is clear)"),
+            CartoucheCloudGame(id: "d58c1b4e0a3f4c2b9e7d6a5c4b3a2f10", title: "0100cd801ce5e000",
+                               name: "Balatro", state: .failed, price: 150,
+                               expiresAt: now.addingTimeInterval(44 * hour), cause: "build", left: "mended",
+                               until: now.addingTimeInterval(41 * hour), versions: "",
+                               error: "shader_split.py exit code 1"),
+            CartoucheCloudGame(id: "7a9c3e5b1d2f4a6c8e0b2d4f6a8c0e1b", title: "0100b7c00933a000",
+                               name: "Pikmin 4", state: .failed, price: 350,
+                               expiresAt: now.addingTimeInterval(40 * hour), cause: "damaged", left: "held",
+                               versions: ""),
+        ]
+        return CartoucheCloudAccount(games: games,
+                                     credits: CartoucheCloudCredits(balance: 1_250, held: 0, available: 1_250, price: 250,
+                                                                    prices: prices),
+                                     idle: nil)
+    }
+
     /// What WORK shows of Cartouche Cloud, or the page of SCREEN cloud: the
-    /// account's games (cloud-games), on an iPhone whose GPU reads no
+    /// account's games (cloud-games), or its games not built
+    /// (cloud-failed), on an iPhone whose GPU reads no
     /// BC-compressed texture (cloud-gpu-no-bc), 13 Sentinels built from
     /// nxnative-nobc there (cloud-gpu-no-bc-converted), one of them being
     /// installed from it (cloud-installing), the code of the account's page linking this
@@ -83,6 +117,8 @@ enum GalleryCloud {
             link.showForGallery(linked: true, service: service, account: account())
         case "cloud-gpu-no-bc-converted":
             link.showForGallery(linked: true, service: service, account: account(engine: "nxnative-nobc"))
+        case "cloud-failed":
+            link.showForGallery(linked: true, service: service, account: failedAccount())
         case "cloud-linking":
             link.showForGallery(linked: false, service: service, account: nil, pendingCode: code, busy: .linking)
         case "cloud-refused":
