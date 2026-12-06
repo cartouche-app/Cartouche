@@ -1,7 +1,8 @@
-//! Cartouche from GitHub: the source, the release's IPA, and the checks
-//! that keep any other file off the iPhone.
+//! Cartouche from GitHub: the source, the release's IPA, its signature, and
+//! the checks that keep any other file off the iPhone.
 
-use serde_json::json;
+use cartouche_installer_lib::update_signature::{self, Outcome, Refusal, Rule};
+use serde_json::{Value, json};
 
 use crate::harness::*;
 
@@ -195,4 +196,78 @@ fn names_the_release_it_installs() {
     assert_eq!(release["downloadUrl"], json!(FakeGithub::project_download_url(&version)));
     assert_eq!(release["notes"], json!(format!("Cartouche {version}")));
     assert_eq!(release["sha256"].as_str().map(str::len), Some(64));
+}
+
+/// Asks the installer for the release, expects a refusal of its signature
+/// for REFUSAL, then installs, and expects the same refusal before the IPA
+/// was downloaded.
+fn refused_for_its_signature(h: &Harness, version: &str, refusal: Refusal) {
+    let said = format!("does not carry the signature of Cartouche's project ({})", refusal.name());
+    let error = h.invoke("cartouche_release", json!({})).expect_err("a release refused");
+    assert_eq!(error_type(&error), "download", "{error}");
+    assert!(error["message"].as_str().unwrap().contains(&said), "{error}");
+    h.ready();
+    let error = download_fails(h);
+    assert!(error["message"].as_str().unwrap().contains(&said), "{error}");
+    // Nothing but the source: the IPA was not downloaded.
+    let github = h.github.state();
+    assert!(github.requests.iter().all(|r| r.starts_with("raw.githubusercontent.com ")), "{:?}", github.requests);
+    drop(github);
+    no_download_left(version);
+}
+
+#[test]
+fn checks_each_release_with_a_key_no_published_installer_has() {
+    // The fake GitHub signs its releases as the Release workflow does, with
+    // RFC 8032's test key, the vectors' own, which the tests give the
+    // installer; the installer as built for players checks them with the
+    // project's key, app/update-signing.env's, and refuses them.
+    let vectors: Value = serde_json::from_str(include_str!("../../../../app/update-signing-vectors.json")).unwrap();
+    assert_eq!(vectors["key"], json!(UPDATE_KEY));
+    let h = Harness::new();
+    let version = h.publish_cartouche();
+    let source: Value = serde_json::from_str(&h.github.source()).unwrap();
+    let release = &source["apps"][0]["versions"][0];
+    let signature = release["signature"].as_str().expect("the release is signed");
+    let url = FakeGithub::project_download_url(&version);
+    let sha256 = release["sha256"].as_str().unwrap();
+    let built = update_signature::settings();
+    assert_ne!(built.key.as_deref(), Some(UPDATE_KEY), "app/update-signing.env holds the tests' key");
+    assert_eq!(
+        update_signature::check_ipa(&version, &url, sha256, Some(signature), &built),
+        Outcome::Refused(Refusal::Wrong)
+    );
+    h.ready();
+    h.install().unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    let app = h.iphone.app(BUNDLE_ID).expect("Cartouche");
+    assert_eq!(app.info.get("CFBundleShortVersionString"), Some(&version.into()));
+}
+
+#[test]
+fn takes_a_release_without_a_signature_only_while_the_rule_accepts_one() {
+    for rule in [Rule::Accept, Rule::Require] {
+        let h = Harness::start(Setup { update_rule: rule, ..Setup::default() });
+        let version = h.new_version();
+        h.github.publish_signed(&version, CartoucheIpa::new(&version).build(), None);
+        if rule == Rule::Require {
+            refused_for_its_signature(&h, &version, Refusal::Missing);
+            continue;
+        }
+        h.ready();
+        h.install().unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+        let app = h.iphone.app(BUNDLE_ID).expect("Cartouche");
+        assert_eq!(app.info.get("CFBundleShortVersionString"), Some(&version.into()));
+    }
+}
+
+#[test]
+fn refuses_a_release_another_key_signed_under_either_rule() {
+    for rule in [Rule::Accept, Rule::Require] {
+        let h = Harness::start(Setup { update_rule: rule, ..Setup::default() });
+        let version = h.new_version();
+        let ipa = CartoucheIpa::new(&version).build();
+        let other = FakeGithub::signature(&format!("Cartouche-{version}.ipa"), &ipa, &[7; 32]);
+        h.github.publish_signed(&version, ipa, Some(other));
+        refused_for_its_signature(&h, &version, Refusal::Wrong);
+    }
 }

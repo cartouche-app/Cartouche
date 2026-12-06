@@ -84,14 +84,11 @@ fn version_key(version: &str) -> Vec<u64> {
 }
 
 /// The highest version the source lists, its signature checked with the key
-/// and the rule this build was made with (update_signature.rs).
+/// and the rule of SETTINGS: in the app, those this build was made with
+/// (Environment::system, update_signature.rs).
 /// app/tests/test_installer_source.py reads the source as this does, for a
 /// pull request that changes only the source, which does not build the
 /// installer.
-fn latest_in(source: &str) -> Result<Release, AppError> {
-    latest_signed_in(source, &update_signature::settings())
-}
-
 fn latest_signed_in(source: &str, settings: &Settings) -> Result<Release, AppError> {
     let source: Source = serde_json::from_str(source)
         .map_err(|e| AppError::Download(format!("Cartouche's source does not read: {e}")))?;
@@ -149,7 +146,7 @@ pub async fn latest_release(env: &Environment) -> Result<Release, AppError> {
         .text()
         .await
         .map_err(|e| AppError::Download(e.to_string()))?;
-    latest_in(&text)
+    latest_signed_in(&text, &env.update_signing)
 }
 
 /// The newest Cartouche, for the window to name before it installs it.
@@ -627,7 +624,8 @@ mod tests {
     fn reads_cartouches_own_source() {
         // The source the release workflow writes, as the installer reads it
         // from main: a change of its shape shows up here first.
-        let release = latest_in(include_str!("../../../app/sidestore-source.json")).unwrap();
+        let source = include_str!("../../../app/sidestore-source.json");
+        let release = latest_signed_in(source, &update_signature::settings()).unwrap();
         assert!(release.download_url.ends_with(&format!("/v{0}/Cartouche-{0}.ipa", release.version)));
         assert_eq!(release.sha256.len(), 64);
         assert!(release.sha256.chars().all(|c| c.is_ascii_hexdigit()));

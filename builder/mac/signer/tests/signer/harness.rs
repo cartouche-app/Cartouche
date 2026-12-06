@@ -13,12 +13,14 @@ use std::{
 
 pub use cartouche_installer_fakes::{
     AccountConfig, FakeAnisette, FakeApple, FakeGithub, FakeIphone, FakeUsbmuxd, IphoneConfig,
+    github::UPDATE_KEY,
     ipa::CartoucheIpa,
     iphone::{HeldProfile, misagent},
 };
 use cartouche_signer::{
     Environment,
     session::{self, CodeAsker, SessionInfo},
+    update_signature::{self, Rule, Settings},
 };
 use futures::FutureExt;
 use idevice::usbmuxd::UsbmuxdAddr;
@@ -70,6 +72,14 @@ impl Harness {
         Self::with(IphoneConfig::iphone_17_pro(1), AccountConfig::new(EMAIL, PASSWORD)).await
     }
 
+    /// The same, the signer taking a release without a signature as RULE
+    /// says, rather than as app/update-signing.env gives this build.
+    pub async fn with_update_rule(rule: Rule) -> Harness {
+        let mut h = Self::new().await;
+        h.env.update_signing.rule = rule;
+        h
+    }
+
     pub async fn with(iphone: IphoneConfig, account: AccountConfig) -> Harness {
         init_logging();
         let usbmuxd = FakeUsbmuxd::start().await.expect("fake usbmuxd");
@@ -92,6 +102,9 @@ impl Harness {
             anisette_url: anisette.url(),
             http: cartouche_signer::http_client(http).expect("HTTP client"),
             folder: dir.path().join("Signer"),
+            // The key the fake GitHub signs Cartouche's releases with, under
+            // the rule this build was made with.
+            update_signing: Settings { key: Some(UPDATE_KEY.to_string()), rule: update_signature::settings().rule },
         };
         Harness { usbmuxd, iphone, apple, anisette, github, account, team_id, env, dir }
     }
@@ -156,7 +169,7 @@ impl Harness {
     }
 
     /// Publishes Cartouche VERSION on GitHub, as the release workflow does:
-    /// its IPA in the releases, and in the source.
+    /// its IPA in the releases, and in the source with its signature.
     pub fn publish_cartouche(&self, version: &str) {
         self.github.publish(version, CartoucheIpa::new(version).build());
     }

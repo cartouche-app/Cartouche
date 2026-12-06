@@ -10,6 +10,7 @@ use cartouche_signer::{
     reinstall::{self, MACHINE_NAME},
     renew::{self, Options},
     rules::Due,
+    update_signature::Rule,
 };
 
 use crate::harness::*;
@@ -25,6 +26,37 @@ async fn revoked(version: &str) -> Harness {
     h.publish_cartouche("0.16.2");
     h.publish_cartouche(version);
     h
+}
+
+/// The same, the signer taking a release without a signature as RULE says,
+/// and VERSION published with the signature SIGN gives its IPA, or none.
+async fn revoked_with(rule: Rule, version: &str, sign: impl FnOnce(&[u8]) -> Option<String>) -> Harness {
+    let h = Harness::with_update_rule(rule).await;
+    h.sign_in().await;
+    h.install_cartouche().await;
+    h.age_cartouche(HOUR, false);
+    h.apple.with_account(EMAIL, |a| a.team.certificates.clear());
+    h.publish_cartouche("0.16.2");
+    let ipa = CartoucheIpa::new(version).build();
+    let signature = sign(&ipa);
+    h.github.publish_signed(version, ipa, signature);
+    h
+}
+
+/// Reinstalls, and expects a refusal of the release's signature for
+/// REFUSAL, before its IPA was downloaded, with nothing changed.
+async fn refused_for_its_signature(h: &Harness, refusal: &str) {
+    let iphone = iphone_now(h);
+    let log = h.iphone.log().len();
+    let error = reinstall::reinstall(&h.env, &h.udid(), &|_, _| {}).await.expect_err("installed all the same");
+    assert_eq!(error.kind, Kind::Download, "{error}");
+    assert!(error.message.contains(&format!("signature of Cartouche's project ({refusal})")), "{error}");
+    let requests = h.github.state().requests.clone();
+    assert!(!requests.iter().any(|r| r.contains("/releases/download/")), "downloaded: {requests:#?}");
+    assert_eq!(iphone_now(h), iphone);
+    assert!(installs_since(h, log).is_empty());
+    assert!(h.apple.with_account(EMAIL, |a| a.team.certificates.is_empty()), "a certificate was made");
+    assert!(downloads(h).is_empty(), "{:?}", downloads(h));
 }
 
 /// Each step and fraction the signer gave, in order.
@@ -232,4 +264,26 @@ async fn without_a_session_nothing_is_downloaded_or_installed() {
     assert_eq!(error.kind, Kind::NoSession);
     assert!(h.iphone.log().is_empty(), "{:#?}", h.iphone.log());
     assert!(h.github.state().requests.is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_release_without_a_signature_is_installed_only_while_the_rule_accepts_one() {
+    let h = revoked_with(Rule::Require, "0.16.4", |_| None).await;
+    refused_for_its_signature(&h, "missing").await;
+
+    // As before signatures.
+    let h = revoked_with(Rule::Accept, "0.16.5", |_| None).await;
+    let done =
+        reinstall::reinstall(&h.env, &h.udid(), &|_, _| {}).await.unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    assert_eq!(done.version, "0.16.5");
+    assert_eq!(h.cartouche_version().as_deref(), Some("0.16.5"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_release_another_key_signed_is_never_downloaded() {
+    for (rule, version) in [(Rule::Accept, "0.16.6"), (Rule::Require, "0.16.7")] {
+        let name = format!("Cartouche-{version}.ipa");
+        let h = revoked_with(rule, version, |ipa| Some(FakeGithub::signature(&name, ipa, &[7; 32]))).await;
+        refused_for_its_signature(&h, "wrong").await;
+    }
 }

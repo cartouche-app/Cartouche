@@ -56,11 +56,8 @@ pub fn version_key(version: &str) -> Vec<u64> {
 }
 
 /// The highest version SOURCE lists for Cartouche, from GitHub's releases,
-/// its signature checked with the key and the rule this build was made with.
-pub fn latest_in(source: &str) -> Result<Release> {
-    latest_signed_in(source, &update_signature::settings())
-}
-
+/// its signature checked with the key and the rule of SETTINGS: in the app,
+/// those this build was made with (Environment::system).
 fn latest_signed_in(source: &str, settings: &Settings) -> Result<Release> {
     let source: Source =
         serde_json::from_str(source).map_err(|e| download_failure(format!("Cartouche's source does not read: {e}")))?;
@@ -110,7 +107,7 @@ pub async fn latest(env: &Environment) -> Result<Release> {
         return Err(download_failure(format!("Cartouche's source answered HTTP {}", response.status())));
     }
     let text = response.text().await.map_err(network)?;
-    latest_in(&text)
+    latest_signed_in(&text, &env.update_signing)
 }
 
 /// Downloads RELEASE's IPA to DEST, checked against its size and SHA-256;

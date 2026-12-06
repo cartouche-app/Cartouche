@@ -54,8 +54,9 @@ pub fn init() {
     });
 }
 
-/// What the signer reaches, and where it keeps its files: the system's in
-/// the app, the fakes' in the tests.
+/// What the signer reaches, where it keeps its files, and the key it checks
+/// Cartouche's releases with: the system's and this build's in the app, the
+/// fakes' and the tests' own key in the tests.
 #[derive(Clone, Debug)]
 pub struct Environment {
     /// usbmuxd, which reaches the iPhone.
@@ -69,6 +70,10 @@ pub struct Environment {
     /// The signer's folder, readable by the player's account alone: the
     /// session (session.json) and isideload's files (the anisette machine).
     pub folder: PathBuf,
+    /// The public half of the key that signs Cartouche's releases, and what
+    /// to do with a release without a signature (update_signature.rs): in
+    /// the app, those app/update-signing.env gave the build, and no other.
+    pub update_signing: update_signature::Settings,
 }
 
 /// The client for GitHub, which gives up on a connection that stalls
@@ -94,6 +99,7 @@ impl Environment {
             anisette_url: anisette_url.unwrap_or_else(|| DEFAULT_ANISETTE.to_string()),
             http: http_client(reqwest::Client::builder())?,
             folder,
+            update_signing: update_signature::settings(),
         })
     }
 

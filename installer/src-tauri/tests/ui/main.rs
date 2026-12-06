@@ -20,9 +20,14 @@ use std::{
 
 use cartouche_installer_fakes::{
     AccountConfig, FakeAnisette, FakeApple, FakeGithub, FakeIphone, FakeUsbmuxd, IphoneConfig, Trust,
-    apple::Failure, github::BUNDLE_ID, ipa::CartoucheIpa,
+    apple::Failure,
+    github::{BUNDLE_ID, UPDATE_KEY},
+    ipa::CartoucheIpa,
 };
-use cartouche_installer_lib::Environment;
+use cartouche_installer_lib::{
+    Environment,
+    update_signature::{self, Settings},
+};
 use idevice::usbmuxd::UsbmuxdAddr;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Listener, Manager, Wry};
@@ -651,11 +656,14 @@ fn run_in_window(scenario: &Scenario) -> ! {
         .tls_certs_only([reqwest::Certificate::from_der(&github.ca_der()).expect("certificate")])
         .build()
         .expect("HTTP client");
+    // The key the fake GitHub signs Cartouche's releases with, under the
+    // rule this build was made with.
     let environment = Environment::new(
         UsbmuxdAddr::TcpSocket(usbmuxd.addr()),
         http,
         Some(apple.proxy_url()),
         keyring_service.clone(),
+        Settings { key: Some(UPDATE_KEY.to_string()), rule: update_signature::settings().rule },
     );
 
     let fakes = Fakes { iphone, usbmuxd, apple, github, keychain, keyring_service: keyring_service.clone(), code, team_id };

@@ -10,12 +10,22 @@
 //! it asks to CONNECT to a GitHub host, then speaks TLS to it, and the fake
 //! answers with certificates of the tests' own authority. The URLs stay the
 //! installer's own, checks of their addresses included.
+//!
+//! Each release carries its IPA's signature in the source, as the Release
+//! workflow signs it (docs/update-signing.md), with the tests' own key,
+//! RFC 8032's first test key, which app/update-signing-vectors.json gives:
+//! the tests check it with that key (UPDATE_KEY) and the rule
+//! app/update-signing.env gives the build, so that they pass under either
+//! rule. No build for a player has that key: they take the project's from
+//! app/update-signing.env alone.
 
 use std::{
     net::SocketAddr,
     sync::{Arc, Mutex, MutexGuard},
 };
 
+use base64::{Engine, prelude::BASE64_STANDARD};
+use ed25519_dalek::Signer;
 use sha2::Digest;
 use tokio::{
     io::{AsyncWriteExt, BufReader},
@@ -34,10 +44,24 @@ const RELEASES_PATH: &str = "/cartouche-app/Cartouche/releases/download/v";
 pub const BUNDLE_ID: &str = "io.github.clabeuhtegrite.cartouche";
 const HOSTS: [&str; 3] = ["raw.githubusercontent.com", "github.com", "release-assets.githubusercontent.com"];
 
+/// The private half of the key this fake signs its releases with: RFC
+/// 8032's first test key, whose public half app/update-signing-vectors.json
+/// gives. Anyone has it: never the project's.
+pub const UPDATE_SEED: [u8; 32] = [
+    0x9d, 0x61, 0xb1, 0x9d, 0xef, 0xfd, 0x5a, 0x60, 0xba, 0x84, 0x4a, 0xf4, 0x92, 0xec, 0x2c, 0xc4, 0x44, 0x49,
+    0xc5, 0x69, 0x7b, 0x32, 0x69, 0x19, 0x70, 0x3b, 0xac, 0x03, 0x1c, 0xae, 0x7f, 0x60,
+];
+/// Its public half, in base64, as app/update-signing.env gives the
+/// project's: what the tests check the releases with.
+pub const UPDATE_KEY: &str = "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=";
+
 #[derive(Clone, Debug)]
 pub struct Release {
     pub version: String,
     pub ipa: Vec<u8>,
+    /// Its IPA's signature, in base64, as the source gives it; None for a
+    /// release published without one, as before decision 191.
+    pub signature: Option<String>,
 }
 
 #[derive(Debug, Default)]
@@ -108,9 +132,26 @@ impl FakeGithub {
         self.0.state.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// Publishes a release of Cartouche with this IPA.
+    /// Publishes a release of Cartouche with this IPA, signed as the release
+    /// workflow signs it, with the tests' key.
     pub fn publish(&self, version: &str, ipa: Vec<u8>) {
-        self.state().releases.push(Release { version: version.to_string(), ipa });
+        let signature = Self::signature(&format!("Cartouche-{version}.ipa"), &ipa, &UPDATE_SEED);
+        self.publish_signed(version, ipa, Some(signature));
+    }
+
+    /// Publishes a release of Cartouche with this IPA and SIGNATURE in the
+    /// source: none, or one another key made.
+    pub fn publish_signed(&self, version: &str, ipa: Vec<u8>, signature: Option<String>) {
+        self.state().releases.push(Release { version: version.to_string(), ipa, signature });
+    }
+
+    /// The signature of DATA published as NAME, by the key whose private
+    /// half is SEED, in base64: what update_signing.py signs, the file's
+    /// name and its SHA-256 (docs/update-signing.md).
+    pub fn signature(name: &str, data: &[u8], seed: &[u8; 32]) -> String {
+        let message = format!("Cartouche signed file 1\n{name}\n{}\n", hex::encode(sha2::Sha256::digest(data)));
+        let key = ed25519_dalek::SigningKey::from_bytes(seed);
+        BASE64_STANDARD.encode(key.sign(message.as_bytes()).to_bytes())
     }
 
     /// The IPA's address as the source gives it, under the repository's
@@ -137,7 +178,7 @@ impl FakeGithub {
             .iter()
             .rev()
             .map(|r| {
-                serde_json::json!({
+                let mut release = serde_json::json!({
                     "version": r.version,
                     "date": "2026-11-12T10:00:00Z",
                     "downloadURL": Self::download_url(&r.version),
@@ -145,7 +186,11 @@ impl FakeGithub {
                     "sha256": hex::encode(sha2::Sha256::digest(&r.ipa)),
                     "localizedDescription": format!("Cartouche {}", r.version),
                     "minOSVersion": "26.0"
-                })
+                });
+                if let Some(signature) = &r.signature {
+                    release["signature"] = signature.clone().into();
+                }
+                release
             })
             .collect();
         serde_json::json!({

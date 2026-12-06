@@ -181,6 +181,15 @@ jobs:
           cargo --version
       - name: Build it
         run: cargo build --release --locked --manifest-path builder/mac/signer/Cargo.toml --target aarch64-apple-darwin
+      # A release build reads none of the tests' variables (src/main.rs):
+      # neither the fake Apple's and GitHub's addresses nor the key the
+      # tests sign Cartouche's releases with (docs/update-signing.md).
+      - name: No test variable in it
+        run: |
+          if grep -a -q CARTOUCHE_SIGNER_TEST_ builder/mac/signer/target/aarch64-apple-darwin/release/cartouche-signer; then
+            echo "::error::cartouche-signer's release build reads a variable of the tests"
+            exit 1
+          fi
       - name: Upload it
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

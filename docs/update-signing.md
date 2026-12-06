@@ -71,6 +71,12 @@ A refusal says which it is: `missing`, no signature where the rule requires one;
 
 Any other value than `accept` is `require`.
 
+## The tests' key
+
+The tests of the Installer and of Cartouche for Mac's signer install Cartouche from a fake GitHub ([`github.rs`](../installer/src-tauri/fakes/src/github.rs)) that signs each release it publishes as the Release workflow does, with the vectors' key, RFC 8032's first test key, whose private half anyone has. They give that key to the Installer and to the signer they build (`Environment::new`, the signer's `Environment`), with the rule `app/update-signing.env` gives the build: the same tests pass under `accept` and under `require`, and the tests of a release without a signature under each rule, and of one that another key signed, set the rule themselves. The signer's command line takes the tests' key from `CARTOUCHE_SIGNER_TEST_UPDATE_KEY`, in a debug build alone.
+
+No build for a player takes that key. The Installer and the signer check with the key `app/update-signing.env` gave them when they were compiled (`Environment::system`), and nothing else gives them one; the release build of the signer reads none of the tests' variables, which the Builder workflow checks in the binary it carries; [`test_update_signing.py`](../app/tests/test_update_signing.py) checks that `app/update-signing.env` never holds the vectors' key, and the Installer's tests that a release the tests' key signed is refused with the build's own.
+
 ## Limits
 
 - A copy trusts only the key it was built with. Changing the key takes a release built with the new public key and signed with the old private one, the last that the copies installed can take; `update_signing.py sign` checks each signature with the repository's key and does not do that yet. Should the private key leak, the change is made that way at once; should it be lost, the copies built with `require` take no update, and are installed again with the Installer, or Cartouche for Mac downloaded again.

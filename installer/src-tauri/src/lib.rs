@@ -16,7 +16,9 @@ mod operation;
 mod imported_signing;
 mod questions;
 mod repository;
-mod update_signature;
+/// The signatures of Cartouche's releases, for the tests to give the key
+/// and the rule they check them with (Environment::new).
+pub mod update_signature;
 
 pub use environment::Environment;
 

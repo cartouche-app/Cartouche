@@ -13,7 +13,7 @@ use crate::harness::*;
 
 fn signer(h: &Harness, args: &[&str]) -> Command {
     // The authority the fake GitHub's certificates come from, for the
-    // signer to trust it alone.
+    // signer to trust it alone, and the key it signs releases with.
     let ca = h.dir.path().join("github-ca.der");
     std::fs::write(&ca, h.github.ca_der()).expect("GitHub's authority");
     let mut command = Command::new(env!("CARGO_BIN_EXE_cartouche-signer"));
@@ -27,6 +27,7 @@ fn signer(h: &Harness, args: &[&str]) -> Command {
         .env("CARTOUCHE_SIGNER_TEST_APPLE_PROXY", h.apple.proxy_url())
         .env("CARTOUCHE_SIGNER_TEST_GITHUB_PROXY", h.github.proxy_url())
         .env("CARTOUCHE_SIGNER_TEST_GITHUB_CA", &ca)
+        .env("CARTOUCHE_SIGNER_TEST_UPDATE_KEY", UPDATE_KEY)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     command
@@ -34,12 +35,12 @@ fn signer(h: &Harness, args: &[&str]) -> Command {
 
 /// Runs the signer to its end: its lines, its last line's answer, its exit.
 async fn run(h: &Harness, args: &[&str]) -> (Vec<Value>, i32) {
-    let output = tokio::task::spawn_blocking({
-        let mut command = signer(h, args);
-        move || command.stdin(Stdio::null()).output().expect("the signer")
-    })
-    .await
-    .unwrap();
+    run_command(signer(h, args)).await
+}
+
+async fn run_command(mut command: Command) -> (Vec<Value>, i32) {
+    let output =
+        tokio::task::spawn_blocking(move || command.stdin(Stdio::null()).output().expect("the signer")).await.unwrap();
     let lines: Vec<Value> = String::from_utf8_lossy(&output.stdout)
         .lines()
         .map(|l| serde_json::from_str(l).unwrap_or_else(|e| panic!("not JSON: {l}: {e}")))
@@ -175,6 +176,27 @@ async fn installs_over_cartouche_with_its_progress_as_the_app_reads_it() {
     let (lines, status) = run(&h, &["reinstall", "--udid", &udid]).await;
     assert_eq!(status, 1);
     assert_eq!(lines.last().unwrap()["error"]["kind"], "no-certificate-left", "{lines:#?}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn without_the_tests_key_it_refuses_their_releases() {
+    // The key of app/update-signing.env, as a release build has it alone:
+    // what RFC 8032's test key signs is not the project's.
+    let h = Harness::new().await;
+    h.sign_in().await;
+    h.install_cartouche().await;
+    h.apple.with_account(EMAIL, |a| a.team.certificates.clear());
+    h.publish_cartouche("0.17.2");
+    let udid = h.udid();
+    let mut command = signer(&h, &["reinstall", "--udid", &udid]);
+    command.env_remove("CARTOUCHE_SIGNER_TEST_UPDATE_KEY");
+    let (lines, status) = run_command(command).await;
+    assert_eq!(status, 1, "{lines:#?}");
+    let error = &lines.last().unwrap()["error"];
+    assert_eq!(error["kind"], "download", "{lines:#?}");
+    assert!(error["message"].as_str().unwrap().contains("(wrong)"), "{error}");
+    assert!(!h.github.state().requests.iter().any(|r| r.contains("/releases/download/")));
+    assert_eq!(h.cartouche_version().as_deref(), Some("0.16.2"));
 }
 
 #[tokio::test(flavor = "multi_thread")]

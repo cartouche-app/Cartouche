@@ -18,10 +18,13 @@ pub use cartouche_installer_fakes::{
     AccountConfig, FakeAnisette, FakeApple, FakeGithub, FakeIphone, FakeUsbmuxd, IphoneConfig,
     MemoryKeychain, Trust, TwoFactor,
     apple::{Failure, OwnFiles, OwnSigning},
-    github::BUNDLE_ID,
+    github::{BUNDLE_ID, UPDATE_KEY},
     ipa::{CartoucheIpa, other_app_ipa, with_link},
 };
-use cartouche_installer_lib::Environment;
+use cartouche_installer_lib::{
+    Environment,
+    update_signature::{self, Rule, Settings},
+};
 use idevice::usbmuxd::UsbmuxdAddr;
 /// Where isideload keeps the anisette machine, in the keychain or the data
 /// folder.
@@ -65,6 +68,9 @@ pub struct Setup {
     /// false: nothing answers at usbmuxd's address, as on a PC without
     /// Apple's drivers.
     pub usbmuxd_running: bool,
+    /// What the installer does with a release without a signature: the rule
+    /// app/update-signing.env gives this build, unless a test checks another.
+    pub update_rule: Rule,
 }
 
 impl Default for Setup {
@@ -74,6 +80,7 @@ impl Default for Setup {
             account: AccountConfig::new(EMAIL, PASSWORD),
             keychain_works: true,
             usbmuxd_running: true,
+            update_rule: update_signature::settings().rule,
         }
     }
 }
@@ -108,6 +115,7 @@ pub struct Harness {
     /// The app's identifier, which names its data folder.
     identifier: String,
     usbmuxd_addr: std::net::SocketAddr,
+    update_rule: Rule,
     events: Arc<Mutex<Vec<(String, Value)>>>,
     answers: Arc<Mutex<Answers>>,
     versions: Mutex<Vec<String>>,
@@ -224,7 +232,8 @@ impl Harness {
             "io.github.clabeuhtegrite.cartouche.installer.tests.p{}n{n}",
             std::process::id()
         );
-        let (app, window) = build(&identifier, environment(&github, &apple, usbmuxd_addr, &keyring_service));
+        let (app, window) =
+            build(&identifier, environment(&github, &apple, usbmuxd_addr, &keyring_service, setup.update_rule));
 
         let dir = std::env::temp_dir().join(format!("cartouche-installer-tests-{}-{n}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("test folder");
@@ -244,6 +253,7 @@ impl Harness {
             dir,
             identifier,
             usbmuxd_addr,
+            update_rule: setup.update_rule,
             events: Arc::default(),
             answers: Arc::default(),
             versions: Mutex::default(),
@@ -263,7 +273,7 @@ impl Harness {
         self.close_store();
         let (app, window) = build(
             &self.identifier,
-            environment(&self.github, &self.apple, self.usbmuxd_addr, &self.keyring_service),
+            environment(&self.github, &self.apple, self.usbmuxd_addr, &self.keyring_service, self.update_rule),
         );
         let old = std::mem::replace(&mut self.app, app);
         self.window = window;
@@ -663,12 +673,14 @@ pub fn read_plist(bytes: &[u8]) -> plist::Dictionary {
     plist::from_bytes::<plist::Dictionary>(bytes).expect("a plist dictionary")
 }
 
-/// The installer's environment in the tests: the fakes, and nothing else.
+/// The installer's environment in the tests: the fakes, and nothing else,
+/// and the key their GitHub signs Cartouche's releases with, under RULE.
 fn environment(
     github: &FakeGithub,
     apple: &FakeApple,
     usbmuxd: std::net::SocketAddr,
     keyring_service: &str,
+    rule: Rule,
 ) -> Environment {
     // GitHub through the fake, with the tests' authority only: nothing
     // leaves the computer.
@@ -682,6 +694,7 @@ fn environment(
         http,
         Some(apple.proxy_url()),
         keyring_service.to_string(),
+        Settings { key: Some(UPDATE_KEY.to_string()), rule },
     )
 }
 

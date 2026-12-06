@@ -1,9 +1,11 @@
-//! What the installer reaches outside itself, and where it keeps its
-//! secrets: the system's in the app, fakes in the tests (tests/README.md).
+//! What the installer reaches outside itself, where it keeps its secrets,
+//! and the key it checks Cartouche's releases with: the system's and this
+//! build's in the app, fakes and the tests' own key in the tests
+//! (tests/README.md).
 
 use idevice::usbmuxd::UsbmuxdAddr;
 
-use crate::error::AppError;
+use crate::{error::AppError, update_signature::{self, Settings}};
 
 pub struct Environment {
     /// usbmuxd, which reaches the iPhone: where USBMUXD_SOCKET_ADDRESS says,
@@ -16,6 +18,10 @@ pub struct Environment {
     pub apple_proxy: Option<String>,
     /// The keychain service the installer's entries are under.
     pub keyring_service: String,
+    /// The public half of the key that signs Cartouche's releases, and what
+    /// to do with a release without a signature (update_signature.rs): in
+    /// the app, those app/update-signing.env gave the build, and no other.
+    pub update_signing: Settings,
 }
 
 impl Environment {
@@ -25,21 +31,25 @@ impl Environment {
             http: reqwest::Client::new(),
             apple_proxy: None,
             keyring_service: crate::KEYRING_SERVICE.to_string(),
+            update_signing: update_signature::settings(),
         }
     }
 
-    /// For the tests: the fakes' addresses.
+    /// For the tests: the fakes' addresses, and the key and the rule the
+    /// releases of their GitHub are checked with (tests/README.md).
     pub fn new(
         usbmuxd: UsbmuxdAddr,
         http: reqwest::Client,
         apple_proxy: Option<String>,
         keyring_service: String,
+        update_signing: Settings,
     ) -> Self {
         Environment {
             usbmuxd: Ok(usbmuxd),
             http,
             apple_proxy,
             keyring_service,
+            update_signing,
         }
     }
 

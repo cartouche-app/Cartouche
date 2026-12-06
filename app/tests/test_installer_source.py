@@ -1,8 +1,8 @@
 """Cartouche's source (app/sidestore-source.json) as the Cartouche Installer
 reads it to find the IPA it installs: serde_json reads it into the structs
 Source, SourceApp and Release of installer/src-tauri/src/cartouche.rs, and
-latest_in takes the newest release of Cartouche there, among the project's
-releases under either address app/repository.env gives the build
+latest_signed_in takes the newest release of Cartouche there, among the
+project's releases under either address app/repository.env gives the build
 (repository.rs, docs/decisions/203.md), whose signature by the project's key
 it checks with the key and the rule app/update-signing.env gives the build
 (update_signature.rs, docs/update-signing.md).
@@ -58,9 +58,9 @@ READS = {
 # The installer's functions that choose the release and check it, and its
 # test of the repository's source, which latest() and this file's tests do
 # as they do: READING is their digest, which a change to any of them changes.
-FUNCTIONS = ("version_key", "latest_in", "latest_signed_in", "reads_cartouches_own_source",
+FUNCTIONS = ("version_key", "latest_signed_in", "reads_cartouches_own_source",
              "takes_the_ipa_under_either_repository_from_the_projects")
-READING = "77c7bbebf1d7fcd3"
+READING = "2c0374275bcbc05f"
 
 
 class SourceError(ValueError):
@@ -219,9 +219,9 @@ def version_key(version):
 
 
 def latest(text, rust, settings=None):
-    """The release the installer installs from the source TEXT, as latest_in
-    does, with the key and the rule of SETTINGS, app/update-signing.env's
-    unless given."""
+    """The release the installer installs from the source TEXT, as
+    latest_signed_in does, with the key and the rule of SETTINGS,
+    app/update-signing.env's unless given, as the installer has them."""
     try:
         document = json.loads(text, object_pairs_hook=unique, parse_constant=refused)
     except json.JSONDecodeError as error:
@@ -272,8 +272,13 @@ class InstallerSourceTest(unittest.TestCase):
     def test_it_reads_the_installers_own_tests_as_they_do(self):
         # Their source, SOURCE in the tests of cartouche.rs: the highest
         # version, not the first; an IPA outside the releases; no Cartouche.
+        # Its releases carry no signature, and their unsigned() reads it
+        # under accept, whatever app/update-signing.env says.
         theirs = raw_string(self.rust, "SOURCE")
-        release = latest(theirs, self.rust)
+        self.assertIn("fn unsigned(source: &str)", self.rust)
+        self.assertIn("rule: Rule::Accept", self.rust)
+        unsigned = {"CARTOUCHE_UPDATE_SIGNATURES": "accept"}
+        release = latest(theirs, self.rust, unsigned)
         self.assertEqual((release["version"], release["size"]), ("0.10.0", 1))
         # As their takes_the_ipa_under_either_repository_from_the_projects.
         project = "https://github.com/cartouche-app/Cartouche/releases/download/v0.10.0/Cartouche-0.10.0.ipa"
@@ -281,14 +286,17 @@ class InstallerSourceTest(unittest.TestCase):
         moved = theirs.replace("https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.10.0/",
                                "https://github.com/cartouche-app/Cartouche/releases/download/v0.10.0/")
         self.assertNotEqual(moved, theirs)
-        self.assertEqual(latest(moved, self.rust)["downloadURL"], project)
+        self.assertEqual(latest(moved, self.rust, unsigned)["downloadURL"], project)
         outside = theirs.replace("https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.10.0/",
                                  "https://example.com/")
         other = theirs.replace("io.github.clabeuhtegrite.cartouche", "com.example.other")
         for source in (outside, other):
             self.assertNotEqual(source, theirs)
             with self.assertRaises(SourceError):
-                latest(source, self.rust)
+                latest(source, self.rust, unsigned)
+        # Unsigned, under the rule that follows accept.
+        with self.assertRaises(SourceError):
+            latest(theirs, self.rust, {"CARTOUCHE_UPDATE_SIGNATURES": "require"})
 
     def test_a_release_the_installer_cannot_read_is_refused_even_an_old_one(self):
         # serde_json reads every release of the source, not the newest alone.
