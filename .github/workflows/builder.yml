@@ -205,9 +205,9 @@ jobs:
     # a failure there cannot skip it.
     if: ${{ !cancelled() && needs.built.outputs.built != 'true' && needs.built.outputs.changed != 'false' && needs.signer-mac.result == 'success' }}
     runs-on: xcode-27
-    # 49 to 52 minutes, 57 once with its screenshots cut at 15: with their
-    # five minutes more, a quarter more (builder/tests/test_app_name.py).
-    timeout-minutes: 80
+    # Up to 37 minutes without its screenshots (run 47206566101): with
+    # their step's fifteen, a quarter more (builder/tests/test_app_name.py).
+    timeout-minutes: 70
     env:
       # brew install takes the formula the runner knows, without updating
       # Homebrew first.
@@ -413,16 +413,28 @@ jobs:
           grep -qF "$TEST]' passed" "$RUNNER_TEMP/update.log"
       # The app as it is in the disk image, on sample games: it runs no
       # engine, reads and writes none of the Mac's settings, and opens no
-      # bridge (Gallery.swift). Its 144 pictures take 13 to 15 minutes; a
-      # page not taken within three ends it, and the step lets go of the Mac
-      # after twenty whatever happens, a quarter more than the slowest
+      # bridge (Gallery.swift). Two galleries at once, one taking the light
+      # pictures, the other the dark ones, the console's among them: while
+      # one waits for its page to settle, the other draws its own. Its 156
+      # pictures took 13 minutes in one gallery and 5 in two at once on the
+      # same Mac (run 47636714750), and one gallery more than 20 on the
+      # slowest (run 47630332416). A page not taken within three minutes
+      # ends its gallery, and the step lets go of the Mac after fifteen
+      # whatever happens, a quarter more than the slowest
       # (builder/tests/test_app_name.py).
       - name: Take the screenshots
         id: gallery
         if: ${{ !cancelled() }}
-        timeout-minutes: 20
+        timeout-minutes: 15
         run: |
-          "build/builder/Cartouche.app/Contents/MacOS/Cartouche" --gallery build/screens
+          "build/builder/Cartouche.app/Contents/MacOS/Cartouche" --gallery build/screens --only light &
+          light=$!
+          "build/builder/Cartouche.app/Contents/MacOS/Cartouche" --gallery build/screens --only dark &
+          dark=$!
+          taken=true
+          wait "$light" || taken=false
+          wait "$dark" || taken=false
+          [ "$taken" = true ]
           ls build/screens
           echo "taken=true" >>"$GITHUB_OUTPUT"
       - name: Upload them

@@ -80,5 +80,38 @@ class GalleryWindows(unittest.TestCase):
         self.assertEqual(tall(swift), {"storage", "sheet"})
 
 
+WORKFLOW = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "builder.yml"
+
+
+def screenshots_step(workflow: str) -> str:
+    """The Builder workflow's step that takes the gallery."""
+    return workflow.split("      - name: Take the screenshots\n", 1)[1].split("      - name:", 1)[0]
+
+
+class GalleryInTwo(unittest.TestCase):
+    """Two galleries at once, one taking the light pictures and the other
+    the dark ones (Gallery.Share), take the whole of it in less than half
+    the time of one: one gallery no longer ended within the step's twenty
+    minutes on the slowest of GitHub's Macs (run 47630332416), and took 782 s
+    where two took 324 s on the same Mac (run 47636714750)."""
+
+    def test_the_workflow_takes_the_light_and_the_dark_pictures_at_once(self):
+        step = screenshots_step(WORKFLOW.read_text())
+        for share in ("light", "dark"):
+            self.assertIn(f'"build/builder/Cartouche.app/Contents/MacOS/Cartouche" --gallery build/screens --only {share} &\n'
+                          f"          {share}=$!\n", step)
+            # Each waited for, and either failing fails the step.
+            self.assertIn(f'wait "${share}" || taken=false\n', step)
+        self.assertIn('[ "$taken" = true ]\n', step)
+
+    def test_the_consoles_pages_are_all_in_the_dark_gallery(self):
+        # What a page of the console shows depends on those before it, as
+        # its report's last steps show the mods page's problem: dark alone,
+        # they are all in one gallery, in the gallery's order.
+        swift = GALLERY.read_text()
+        self.assertIn('(page.isConsole ? [true] : language == "fr" ? [false, true] : [false])', swift)
+        self.assertIn("self == .all || picture.dark == (self == .dark)", swift)
+
+
 if __name__ == "__main__":
     unittest.main()

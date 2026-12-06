@@ -8,7 +8,8 @@
 //  settings, and an item in the menu bar that keeps it at hand when the
 //  window is closed. Started with
 //  --gallery FOLDER, it saves pictures of its screens with sample games
-//  instead (Gallery.swift), for CI; with --layout-check, it takes its window
+//  instead (Gallery.swift), for CI, the light or the dark ones alone with
+//  --only light or --only dark; with --layout-check, it takes its window
 //  through what a player does on sample games and checks that everything
 //  fits (LayoutCheck.swift), for CI; with --background, as after an update
 //  it installed by itself, it opens in the menu bar only. A copy still in
@@ -28,11 +29,11 @@ enum Main {
     static func main() {
         let arguments = CommandLine.arguments
         if let index = arguments.firstIndex(of: "--gallery"), index + 1 < arguments.count {
-            guard let part = Gallery.part(in: arguments) else {
-                FileHandle.standardError.write(Data("gallery: --part takes K/N, K from 1 to N\n".utf8))
+            guard let share = Gallery.Share(arguments) else {
+                FileHandle.standardError.write(Data("gallery: --only takes light or dark\n".utf8))
                 exit(2)
             }
-            Gallery.run(into: URL(fileURLWithPath: arguments[index + 1]), part: part.part, of: part.of)
+            Gallery.run(into: URL(fileURLWithPath: arguments[index + 1]), share: share)
             return
         }
         if LayoutCheck.requested { LayoutCheck.prepare() } else if moveToItsName(arguments) { return }

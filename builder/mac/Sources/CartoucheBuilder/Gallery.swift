@@ -5,7 +5,9 @@
 //  Pictures of the app's pages with sample games, for the Builder workflow
 //  and the docs: `Cartouche Builder --gallery FOLDER` saves each page as a
 //  PNG, in French in light and dark, and in English, Spanish and German in
-//  light, then ends.
+//  light, then ends; with `--only light` or `--only dark`, the light
+//  pictures or the dark ones alone (Share). Each picture is said on
+//  standard output as it is saved, with the time each of its steps took.
 //  Nothing runs: no engine, no check of the Mac, no server, and nothing of
 //  the player's is read or kept. The games are real ones nxnative builds,
 //  with their covers from IGDB as the app shows them; their folders, sizes
@@ -301,16 +303,32 @@ enum Gallery {
         }
     }
 
-    /// The part of the gallery that `--part K/N` asks for, K of N: the
-    /// pictures whose place in the whole gallery is K, K + N, K + 2N…, so
-    /// that each part has as many of each kind of page. The whole gallery
-    /// without it; nil when it is not two numbers, K from 1 to N.
-    static func part(in arguments: [String]) -> (part: Int, of: Int)? {
-        guard let index = arguments.firstIndex(of: "--part") else { return (1, 1) }
-        guard index + 1 < arguments.count else { return nil }
-        let numbers = arguments[index + 1].split(separator: "/", omittingEmptySubsequences: false).map { Int($0) }
-        guard numbers.count == 2, let part = numbers[0], let parts = numbers[1], parts >= 1, (1...parts).contains(part) else { return nil }
-        return (part, parts)
+    /// The pictures a gallery takes: all of them, or, with `--only light`
+    /// or `--only dark`, the light ones or the dark ones alone, so that two
+    /// galleries started at once take the whole of it in half the time, as
+    /// the Builder workflow does: while one waits for its page to settle,
+    /// the other draws its own. Each in the gallery's order, in one
+    /// appearance, which the Mac then never changes under its windows; the
+    /// console's pages, which are dark, all in the dark one, as one gallery
+    /// takes them: a page shows what the console did on those before it, as
+    /// its report's last steps do.
+    enum Share: String {
+        case all, light, dark
+
+        /// The share ARGUMENTS ask for; nil when `--only` is followed by
+        /// neither light nor dark.
+        init?(_ arguments: [String]) {
+            guard let index = arguments.firstIndex(of: "--only") else {
+                self = .all
+                return
+            }
+            guard index + 1 < arguments.count, let share = Share(rawValue: arguments[index + 1]), share != .all else { return nil }
+            self = share
+        }
+
+        func takes(_ picture: Picture) -> Bool {
+            self == .all || picture.dark == (self == .dark)
+        }
     }
 
     /// When the picture being taken passed each of its steps (passed(_:)),
@@ -328,7 +346,7 @@ enum Gallery {
         FileHandle.standardOutput.write(Data("gallery: \(line)\n".utf8))
     }
 
-    static func run(into folder: URL, part: Int = 1, of parts: Int = 1) {
+    static func run(into folder: URL, share: Share = .all) {
         let started = Date()
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
@@ -347,7 +365,7 @@ enum Gallery {
         var saved = 0
         var language = ""
         let pictures = Gallery.pictures
-        for (index, picture) in pictures.enumerated() where index % parts == part - 1 {
+        for (index, picture) in pictures.enumerated() where share.takes(picture) {
             if picture.language != language {
                 language = picture.language
                 L10n.use(language)
@@ -369,7 +387,7 @@ enum Gallery {
         }
         watchdog.watch(nil)
         ConsoleGallery.cleanUp()
-        say("\(saved) pictures in \(folder.path)" + (parts > 1 ? ", part \(part) of \(parts)," : "")
+        say("\(saved) pictures in \(folder.path)" + (share == .all ? "" : ", the \(share.rawValue) ones,")
             + " in \(Int(Date().timeIntervalSince(started).rounded())) s"
             + (drawnByAppKit > 0 ? ", \(drawnByAppKit) drawn by AppKit without the window server's effects" : "")
             + (inBackground > 0 ? ", \(inBackground) of a window in the background, its main buttons and switches grey" : ""))
