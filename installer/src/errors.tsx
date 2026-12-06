@@ -66,6 +66,25 @@ export const isErrorVariant = (value: string): value is ErrorVariant => {
   return value in errorSuggestionKeys;
 };
 
+/// What a command was refused with, as the window shows an error: the
+/// installer's own error, or else Tauri's words (a command it refused
+/// before the installer ran it, its arguments refused…).
+export const asAppError = (error: unknown): AppError => {
+  const known = error as Partial<AppError> | null | undefined;
+  if (
+    typeof known?.type === "string" &&
+    isErrorVariant(known.type) &&
+    typeof known.message === "string"
+  ) {
+    return known as AppError;
+  }
+  return {
+    type: "misc",
+    message:
+      typeof known?.message === "string" ? known.message : String(error),
+  };
+};
+
 /// What the window says, in the player's language, in place of the last
 /// line of the report, for an error whose cause it knows: the report stays
 /// under More details, in the words Apple or the iPhone gave.

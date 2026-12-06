@@ -31,7 +31,10 @@ export default ({
   const { t } = useTranslation();
   const operation = operationState.current;
   const opFailed = operationState.failed.length > 0;
+  // Its command's answer ends the operation, whichever of its events the
+  // window got (operations.ts); they can end it a little before.
   const done =
+    operationState.answered ||
     (opFailed &&
       operationState.started.length ==
         operationState.completed.length + operationState.failed.length) ||

@@ -60,6 +60,7 @@ const SCENARIOS: &[Scenario] = &[
     Scenario { name: "without_a_keychain_en", language: "en", prepare: no_keychain, run: without_a_keychain, file_dialogs: false },
     Scenario { name: "own_certificate_fr", language: "fr", prepare: publish, run: own_certificate, file_dialogs: true },
     Scenario { name: "max_devices_fr", language: "fr", prepare: publish, run: max_devices, file_dialogs: false },
+    Scenario { name: "late_events_en", language: "en", prepare: publish, run: late_events, file_dialogs: false },
 ];
 
 /// The version every scenario installs.
@@ -218,6 +219,38 @@ if (!window.__ui) window.__ui = {
     const input = [...document.querySelectorAll("input")].find((i) => i.placeholder === placeholder);
     return input ? input.value : null;
   },
+  // From here on, the events whose name starts with PREFIX reach their
+  // listener in the window MS late, or never if it is gone by then: as on
+  // a Mac, whose main thread hands the window each event while a command's
+  // answer comes another way. Tauri runs a listener through runCallback,
+  // which finds it in the window's map of callbacks, and drops the event
+  // once the listener is gone (scripts/core.js of the pinned Tauri).
+  delayEvents(prefix, ms) {
+    const callbacks = window.__TAURI_INTERNALS__.callbacks;
+    if (!(callbacks instanceof Map)) throw new Error("no map of Tauri's callbacks to delay the events in");
+    const get = Map.prototype.get;
+    const late = (__ui.late = { delivered: 0, dropped: 0 });
+    Object.defineProperty(callbacks, "get", {
+      configurable: true,
+      value(id) {
+        const callback = get.call(callbacks, id);
+        if (!callback) return callback;
+        return (data) => {
+          if (!data || typeof data.event !== "string" || !data.event.startsWith(prefix)) return callback(data);
+          setTimeout(() => {
+            const listener = get.call(callbacks, id);
+            if (listener) {
+              late.delivered++;
+              listener(data);
+            } else {
+              late.dropped++;
+            }
+          }, ms);
+        };
+      },
+    });
+    return true;
+  },
   // A command, never an event: Tauri can set an event aside for good
   // (src/questions.rs).
   report(id, result) {
@@ -300,6 +333,33 @@ impl Ui {
 
     fn close_dialog(&self) {
         self.step("return __ui.closeModal();");
+    }
+
+    /// From now on, the window gets each event whose name starts with
+    /// `prefix` `delay` late, or never if it has stopped listening to it by
+    /// then, as Tauri drops an event whose listener is gone.
+    fn delay_events(&self, prefix: &str, delay: Duration) {
+        self.step(&format!("return __ui.delayEvents({}, {});", js(prefix), delay.as_millis()));
+    }
+
+    /// Of the events [`Ui::delay_events`] held back, how many reached their
+    /// listener, and how many came once the window had stopped listening.
+    fn late_events(&self) -> (u64, u64) {
+        let late = self.step("return __ui.late;");
+        (late["delivered"].as_u64().expect("delivered"), late["dropped"].as_u64().expect("dropped"))
+    }
+
+    /// The titles of the dialog's steps that show `icon`, a class of
+    /// OperationView's: `operation-check` (done), `operation-error`
+    /// (failed), `operation-skipped`, `loading-icon` or `waiting-icon`.
+    fn steps_showing(&self, icon: &str) -> Vec<String> {
+        let titles = self.step(&format!(
+            "return [...document.querySelectorAll('.operation-step')]
+              .filter((step) => step.querySelector('.operation-step-icon .' + {}))
+              .map((step) => step.querySelector('.operation-step-internal p').textContent);",
+            js(icon)
+        ));
+        serde_json::from_value(titles).expect("titles")
     }
 
     /// What the next file dialogs answer, in order, as if the person
@@ -1007,4 +1067,84 @@ fn max_devices(ui: &Ui, f: &Fakes) {
     assert!(!ui.has_text(".rs:"), "the files of the code shown");
     ui.no_raw_keys();
     assert_eq!(f.installed(), None);
+}
+
+/// An operation's events reach the window after its command has answered,
+/// as they can on a Mac, which hands the window each event by its main
+/// thread and the answer another way (run 47623246450: the failed download
+/// never showed, and the dialog waited for good, without a button). Each
+/// comes half a second late here, or never once the window has stopped
+/// listening. The answer ends the dialog all the same: a download that
+/// fails, with what to try, then Cartouche installed, then its pairing file
+/// put back.
+fn late_events(ui: &Ui, f: &Fakes) {
+    let version = VERSION;
+    let name = f.iphone.config().name.clone();
+
+    ui.wait_text(&name);
+    ui.click(&name);
+    ui.wait_text(&ui.t("device.selected"));
+    ui.type_into(&ui.t("apple_id.email_placeholder"), EMAIL);
+    ui.type_into("password", PASSWORD);
+    ui.click(&ui.t("apple_id.login"));
+    ui.wait_text(&ui.t("apple_id.two_factor_title"));
+    ui.type_into(&ui.t("apple_id.verification_placeholder"), &f.code);
+    ui.click(&ui.t("apple_id.submit"));
+    ui.wait_text(&ui.t("apple_id.logged_in_as"));
+    ui.delay_events("operation_", Duration::from_millis(500));
+
+    // The download fails: its step says so, with what to try, though the
+    // event that says it comes once the window has stopped listening.
+    f.github.state().asset_status = Some(500);
+    ui.click(&ui.t_with("install.button", &[("version", version)]));
+    ui.wait_text(&ui.t("operation.failed"));
+    ui.wait_text(&ui.suggestion("download"));
+    assert_eq!(ui.steps_showing("operation-error"), [ui.t("operations.install_step_download")]);
+    assert_eq!(ui.steps_showing("operation-skipped").len(), 2, "the steps after the download");
+    let dropped = wait_dropped(ui, 0);
+    ui.wait_text(&ui.t("operation.failed"));
+    ui.no_raw_keys();
+    assert!(f.installed().is_none());
+    ui.close_dialog();
+
+    // Then it goes through: every step done, though the last ones' events
+    // come once the window has stopped listening.
+    f.github.state().asset_status = None;
+    ui.click(&ui.t_with("install.button", &[("version", version)]));
+    ui.wait_text(&ui.t("operations.install_success_title"));
+    ui.wait_text(&ui.t("operations.install_success_message"));
+    assert_eq!(f.installed().as_deref(), Some(version));
+    let steps: Vec<String> = ["install_step_download", "install_step_install", "install_step_pairing"]
+        .iter()
+        .map(|step| ui.t(&format!("operations.{step}")))
+        .collect();
+    assert_eq!(ui.steps_showing("operation-check"), steps);
+    let dropped = wait_dropped(ui, dropped);
+    ui.wait_text(&ui.t("operations.install_success_title"));
+    ui.no_raw_keys();
+    ui.close_dialog();
+    ui.wait_text(&ui.t_with("install.installed", &[("version", version)]));
+
+    // The pairing file put back, its one step done.
+    ui.click(&ui.t("install.place_pairing"));
+    ui.wait_text(&ui.t("operations.pairing_success_title"));
+    assert_eq!(ui.steps_showing("operation-check"), [ui.t("operations.install_step_pairing")]);
+    wait_dropped(ui, dropped);
+    ui.no_raw_keys();
+    ui.close_dialog();
+}
+
+/// Waits until the window has had more than `before` events once it had
+/// stopped listening to them, which [`Ui::delay_events`] held back: proof
+/// that the dialog ended on the command's answer, before its events.
+fn wait_dropped(ui: &Ui, before: u64) -> u64 {
+    let start = Instant::now();
+    loop {
+        let (_, dropped) = ui.late_events();
+        if dropped > before {
+            return dropped;
+        }
+        assert!(start.elapsed() < Duration::from_secs(10), "no event came after the answer");
+        std::thread::sleep(Duration::from_millis(100));
+    }
 }
