@@ -115,6 +115,45 @@ class Discovery(Home):
         self.assertNotEqual(before, game.fingerprint())
 
 
+class FilesGoneDuringTheLook(Home):
+    """A file the look found that is gone before it is measured, as when the
+    player moves it away, or another program writes and removes it, as the
+    look goes through the folder: the look goes on, the file counts for
+    nothing, and the next look no longer finds it. Before, the whole look
+    ended on it (FileNotFoundError), and the app showed no game at all."""
+
+    def test_a_package_gone_before_its_size_is_read(self):
+        root = self.tmp / "sources"
+        base = make_nsp(root / "Super Mario Odyssey" / "Super Mario Odyssey [0100000000010000][v0].nsp", [("a.nca", b"nca")])
+        update = make_nsp(root / "Super Mario Odyssey" / "Super Mario Odyssey [0100000000010800][v262144].nsp", [("b.nca", b"update")])
+        packages = library._Look._packages
+
+        def gone_after_the_listing(look, folder, found, top):
+            update.unlink()
+            return packages(look, folder, found, top)
+
+        with mock.patch.object(library._Look, "_packages", gone_after_the_listing):
+            found = library.discover(root)
+        odyssey = next(g for g in found.games if g.title_id == ODYSSEY)
+        self.assertEqual(odyssey.size, base.stat().st_size)
+        self.assertEqual([g.title_id for g in library.discover(root).games], [ODYSSEY])
+
+    def test_a_file_of_a_dump_gone_before_its_size_is_read(self):
+        root = self.tmp / "sources"
+        dump = make_dump(root / "Mario Kart World", MKW)
+        listed = library.dump_files
+        files = listed(dump)
+        gone = dump / "base" / "romfs" / "gone.bin"
+
+        def one_gone_after_the_listing(folder):
+            return listed(folder) + [gone] if folder == dump else listed(folder)
+
+        with mock.patch.object(library, "dump_files", one_gone_after_the_listing):
+            found = library.discover(root, {MKW: "Mario Kart World"})
+        mkw = next(g for g in found.games if g.title_id == MKW)
+        self.assertEqual(mkw.size, sum(p.stat().st_size for p in files))
+
+
 class NamedWithoutTheirId(Home):
     """Games as players keep them: named as they like, loose or in folders of
     folders, which the builder reads in the files themselves (identify.py)."""

@@ -338,7 +338,7 @@ class _Look:
         if not title_id:
             self.issues.append(t("library.dump_without_id", name=self.shown(folder)))
             return
-        size = sum(p.stat().st_size for p in dump_files(folder))
+        size = _size(dump_files(folder))
         self.games.append(Game(title_id, folder, "dump", [folder], size, titles.label(folder.name)))
 
     def _built(self, files: list[Path], builds: list[Path]) -> None:
@@ -382,7 +382,11 @@ def dump_files(folder: Path) -> list[Path]:
 
 
 def _size(paths: list[Path]) -> int:
-    return sum(p.stat().st_size for p in paths)
+    """The size of PATHS, the files the look found: one gone before it is
+    measured counts for nothing, so that the player moving a file away, or
+    another program writing and removing one, as the look goes through the
+    folder, does not end the whole look on it."""
+    return sum(_size_of(p) for p in paths)
 
 
 def _size_of(path: Path) -> int:
