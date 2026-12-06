@@ -4206,6 +4206,238 @@
         }
       }
     },
+    "cloud.advice.bits" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ist ein 32-Bit-Programm, das nxnative nicht portieren kann: Apples Chips führen keinen 32-Bit-ARM-Code aus. %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is a 32-bit program, which nxnative cannot port: Apple’s chips run no 32-bit ARM code. %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ es un programa de 32 bits, que nxnative no puede portar: los chips de Apple no ejecutan código ARM de 32 bits. %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est un programme 32 bits, que nxnative ne peut pas porter : les puces d’Apple n’exécutent pas de code ARM 32 bits. %2$@"
+          }
+        }
+      }
+    },
+    "cloud.advice.bits.any" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sende das Spiel erneut mit einem 64-Bit-Update, falls es eines hat."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send the game again with a 64-bit update, if it has one."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve a enviar el juego con una actualización de 64 bits, si tiene una."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renvoyez le jeu avec une mise à jour en 64 bits, s’il en a une."
+          }
+        }
+      }
+    },
+    "cloud.advice.bits.base" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Basisspiel von %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The base game of %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El juego base de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le jeu de base de %@"
+          }
+        }
+      }
+    },
+    "cloud.advice.bits.newer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sende das Spiel erneut mit einem neueren Update: Das Profil von nxnative für dieses Spiel ist für %@ gemacht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send the game again with a newer update: nxnative’s profile of it is made for %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve a enviar el juego con una actualización más reciente: el perfil de nxnative para este juego está hecho para %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renvoyez le jeu avec une mise à jour plus récente : le profil de nxnative pour ce jeu est fait pour %@."
+          }
+        }
+      }
+    },
+    "cloud.advice.bits.update" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sende das Spiel erneut mit seinem Update: Das Profil von nxnative für dieses Spiel ist für %@ gemacht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send the game again with its update: nxnative’s profile of it is made for %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve a enviar el juego con su actualización: el perfil de nxnative para este juego está hecho para %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renvoyez le jeu avec sa mise à jour : le profil de nxnative pour ce jeu est fait pour %@."
+          }
+        }
+      }
+    },
+    "cloud.advice.damaged" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige der gesendeten Dateien sind beschädigt: nxnative erstellt daraus nichts, da das Spiel nicht gut laufen würde. Kopiere das Spiel erneut von deiner Konsole und sende es dann noch einmal."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some of the files you sent are damaged: nxnative does not build from them, as the game would not run well. Copy the game again from your console, then send it again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunos de los archivos que enviaste están dañados: nxnative no compila a partir de ellos, porque el juego no funcionaría bien. Vuelve a copiar el juego desde tu consola y luego envíalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains des fichiers envoyés sont abîmés : nxnative ne construit pas à partir d’eux, car le jeu fonctionnerait mal. Recopiez le jeu depuis votre console, puis renvoyez-le."
+          }
+        }
+      }
+    },
+    "cloud.advice.tables" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative liest die Shader dieses Spiels anders, als sein Profil es angibt: Entweder hat nxnative geändert, wie es sie liest, was eine seiner nächsten Versionen beheben wird, oder die gesendeten Dateien sind keine Version, für die sein Profil gemacht ist (%@)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative reads this game’s shaders otherwise than its profile says: either nxnative changed how it reads them, which one of its next versions will mend, or the files you sent are not a version its profile is made for (%@)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative lee los shaders de este juego de otra forma de la que dice su perfil: o nxnative cambió su forma de leerlos, lo que corregirá una de sus próximas versiones, o los archivos que enviaste no son una versión para la que esté hecho su perfil (%@)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative lit les shaders de ce jeu autrement que ne le dit son profil : soit nxnative a changé sa façon de les lire, ce qu’une de ses prochaines versions corrigera, soit les fichiers envoyés ne sont pas une version pour laquelle son profil est fait (%@)."
+          }
+        }
+      }
+    },
+    "cloud.advice.tables.any" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative liest die Shader dieses Spiels anders, als sein Profil es angibt: Entweder hat nxnative geändert, wie es sie liest, was eine seiner nächsten Versionen beheben wird, oder die gesendeten Dateien sind keine Version, für die sein Profil gemacht ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative reads this game’s shaders otherwise than its profile says: either nxnative changed how it reads them, which one of its next versions will mend, or the files you sent are not a version its profile is made for."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative lee los shaders de este juego de otra forma de la que dice su perfil: o nxnative cambió su forma de leerlos, lo que corregirá una de sus próximas versiones, o los archivos que enviaste no son una versión para la que esté hecho su perfil."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative lit les shaders de ce jeu autrement que ne le dit son profil : soit nxnative a changé sa façon de les lire, ce qu’une de ses prochaines versions corrigera, soit les fichiers envoyés ne sont pas une version pour laquelle son profil est fait."
+          }
+        }
+      }
+    },
     "cloud.cause.build" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4231,6 +4463,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "nxnative n’est pas parvenu à construire ce jeu. Cela arrive pour certains jeux et certaines de leurs versions : il pourra se construire après une mise à jour de nxnative."
+          }
+        }
+      }
+    },
+    "cloud.cause.damaged" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sein NUP ist beschädigt: Einige seiner Dateien sind nicht die, die es zu enthalten angibt, und nxnative würde bei ihnen abbrechen. Kopiere das Spiel erneut von deiner Konsole oder erstelle sein NUP neu und sende es dann noch einmal."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its NUP is damaged: some of its files are not the ones it says it holds, and nxnative would stop on them. Copy the game again from your console, or make its NUP again, then send it again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su NUP está dañado: algunos de sus archivos no son los que dice contener, y nxnative se detendría en ellos. Vuelve a copiar el juego desde tu consola, o vuelve a crear su NUP, y luego envíalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son NUP est abîmé : certains de ses fichiers ne sont pas ceux qu’il annonce, et nxnative s’arrêterait dessus. Recopiez le jeu depuis votre console, ou refaites son NUP, puis renvoyez-le."
           }
         }
       }
@@ -4289,6 +4550,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cartouche Cloud n’a pas pu le construire avant le moment où il l’efface."
+          }
+        }
+      }
+    },
+    "cloud.cause.long" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sein Build dauert länger, als ein Mac von Cartouche Cloud für ein Spiel brauchen darf: Er wurde vor dem Ende angehalten, wie es bei jedem anderen auch wäre. Dein Spiel hat damit nichts zu tun."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its build takes longer than a Mac of Cartouche Cloud may build a game: it was stopped before the end, as another would be. Your game has nothing to do with it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su compilación dura más de lo que un Mac de Cartouche Cloud puede dedicar a un juego: se detuvo antes del final, como pasaría con cualquier otra. Tu juego no tiene nada que ver."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sa construction dure plus longtemps qu’un Mac de Cartouche Cloud ne peut construire un jeu : elle a été arrêtée avant la fin, comme le serait une autre. Votre jeu n’y est pour rien."
           }
         }
       }
@@ -4521,6 +4811,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ $"
+          }
+        }
+      }
+    },
+    "cloud.error" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzter Fehler des Builds: „%@“"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The build’s last error: “%@”"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Último error de la compilación: “%@”"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dernière erreur de la construction : « %@ »"
           }
         }
       }

@@ -195,6 +195,27 @@ struct CartoucheCloudPhaseMark: Hashable {
     var seconds: Int? = nil
 }
 
+/// What the player of a game that failed is told, as the site's page of
+/// their games tells them (CartoucheCloudGame.told): what to do instead,
+/// when the platform knows; otherwise why, by the platform's cause, and
+/// what the build ended with, when the platform quotes it.
+enum CartoucheCloudTold: Equatable {
+    /// Its version PROGRAM, 0 for the base game, is a 32-bit program, which
+    /// nxnative cannot port: the player sends the game again with an
+    /// update, one of VERSIONS, those its profile is made for, "" when the
+    /// platform does not know them.
+    case bits(program: Int, versions: String)
+    /// nxnative found some of the files sent damaged: the player copies the
+    /// game again from their console.
+    case damaged
+    /// nxnative read the game's shaders otherwise than its profile, made for
+    /// VERSIONS ("" when unknown), says.
+    case tables(versions: String)
+    /// Why, by the platform's cause (cause.* of the site), and the build's
+    /// last error, as the platform quotes it, when it does.
+    case cause(String?, error: String?)
+}
+
 /// A game of the account, as the site's games page shows it.
 struct CartoucheCloudGame: Codable, Hashable, Identifiable {
     enum State: String, Codable, Hashable {
@@ -264,9 +285,22 @@ struct CartoucheCloudGame: Codable, Hashable, Identifiable {
     var cause: String? = nil
     var left: String? = nil
     var until: Date? = nil
+    /// Failed, from a platform that says it: what its player is told to do
+    /// instead ("bits", "damaged", "tables"), null when the platform does
+    /// not know; of "bits", the version that is a 32-bit program, 0 for the
+    /// base game; the versions the game's profile is made for, "" when
+    /// unknown; and what the build ended with, without the Mac's folders,
+    /// which the platform quotes when nxnative made something of the game
+    /// (causes build and ipa), for an advice this Cartouche has no words
+    /// for. CartoucheCloudTold says which of them the player reads.
+    var advice: String? = nil
+    var program: Int? = nil
+    var versions: String? = nil
+    var error: String? = nil
 
     enum CodingKeys: String, CodingKey {
         case id, title, name, state, price, stage, usual, behind, place, step, bytes, file, cause, left, until, phase, phases, engine
+        case advice, program, versions, error
         case expiresAt = "expires_at"
         case launchedAt = "launched_at"
         case phasedAt = "phased_at"
@@ -294,6 +328,20 @@ struct CartoucheCloudGame: Codable, Hashable, Identifiable {
     /// asks of it more often.
     var isUnderWay: Bool {
         state == .open || state == .queued || state == .building
+    }
+
+    /// Failed: what its player is told, as the site's page of their games
+    /// says it (CartoucheCloudTold); nil for a game that did not fail. An
+    /// advice this Cartouche does not know says the cause, and what the
+    /// build ended with.
+    var told: CartoucheCloudTold? {
+        guard state == .failed else { return nil }
+        switch advice {
+        case "bits": return .bits(program: program ?? 0, versions: versions ?? "")
+        case "damaged": return .damaged
+        case "tables": return .tables(versions: versions ?? "")
+        default: return .cause(cause, error: error.flatMap { $0.isEmpty ? nil : $0 })
+        }
     }
 
     /// The phase of the build of the game itself, while the Mac is at its

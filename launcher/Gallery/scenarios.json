@@ -483,6 +483,27 @@
       "work": "cloud-games"
     },
     {
+      "name": "iphone-cloud-failed",
+      "comment": "The account's games not built, each with what its player reads of it, as the site's page of their games says it: Mario Kart 8 Deluxe, its base game a 32-bit program, which nxnative cannot port, to send again with its update, the versions nxnative's profile of it is made for named; Balatro, which nxnative did not manage to build, with what the build ended with, quoted, to build again on the site with another version of nxnative; Pikmin 4, whose NUP is damaged, to copy again from the console.",
+      "screen": "cloud",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 1366,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ],
+      "work": "cloud-failed"
+    },
+    {
       "name": "iphone-system-cloud",
       "comment": "The System page down to Cartouche Cloud's row, linked, with the game built to install: 1, not counting the one built that this iPhone has installed already.",
       "screen": "system",

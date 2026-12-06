@@ -234,7 +234,7 @@ jobs:
     # screenshot, and each device's boot in the last part: each part, at
     # the slowest the CI took them, ends with a quarter of its time to
     # spare, or a part more is needed (launcher/Gallery/test_parts.py).
-    timeout-minutes: 70
+    timeout-minutes: 75
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
