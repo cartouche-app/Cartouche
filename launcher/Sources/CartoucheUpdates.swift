@@ -461,22 +461,52 @@ final class CartoucheUpdates: ObservableObject {
             let vpn = await CartoucheLocalDevVPN.shared.connect(for: kind == .memory ? "Reinstall" : "Update", playerAsked: true)
             self.vpn = vpn
             // SideStore takes one action at a time: a renewal under way, as
-            // when Cartouche renews itself as it opens, ends first.
-            CartoucheRenewals.shared.afterRenewal("Update") { [weak self] in
+            // when Cartouche renews itself as it opens, ends first. When
+            // LiveContainer's bridge could not start LiveProcess, Cartouche
+            // asks it again by itself (CartoucheBridgeRetry).
+            CartoucheRenewals.shared.callBridge("Update") { [weak self] retries, answered in
                 CartoucheStoreKeychain.remove(CartoucheSideStoreOutcome.account)
                 // What SideStore installs, and nothing else
                 // (app/patches/sidestore/0027).
                 guard let expectation = checked.expectation(for: Self.install),
                       CartoucheStoreKeychain.set(expectation, for: CartoucheRelease.expectationAccount) else {
-                    self?.finished(CartoucheText.updateKeychainFailed, failure: CartoucheFailure(.keychain, stage: "expectedUpdate"))
+                    self?.finished(CartoucheText.updateKeychainFailed, failure: CartoucheFailure(.keychain, stage: "expectedUpdate"),
+                                   liveProcessRetries: retries)
                     return
                 }
-                bridge.call(bridge.receiver, selector, progress) { message in
-                    let text = message.map { $0 as String }
-                    Task { @MainActor in self?.finished(text) }
-                }
+                Self.keepLiveProcessRetries(retries, installing: checked.version)
+                bridge.call(bridge.receiver, selector, progress) { message in answered(message.map { $0 as String }) }
+            } finished: { [weak self] text, retries in
+                self?.finished(text, liveProcessRetries: retries)
             }
         }
+    }
+
+    /// How many times Cartouche asked LiveContainer's bridge again for the
+    /// update under way (CartoucheBridgeRetry), with the version it
+    /// installs: iOS installs it once it has closed Cartouche, and
+    /// app.updated sends it as Cartouche opens on that version
+    /// (takeLiveProcessRetries(updatedTo:)).
+    private static let retriesKey = "Cartouche.update.liveProcessRetries"
+
+    /// Keeps RETRIES for the update to VERSION, or forgets them when none.
+    private static func keepLiveProcessRetries(_ retries: Int, installing version: String) {
+        if retries > 0 {
+            UserDefaults.standard.set(["version": version, "retries": retries], forKey: retriesKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: retriesKey)
+        }
+    }
+
+    /// How many times Cartouche asked LiveContainer's bridge again for the
+    /// update that installed VERSION, once: nil when it did not, or for
+    /// another version.
+    static func takeLiveProcessRetries(updatedTo version: String) -> Int? {
+        let defaults = UserDefaults.standard
+        guard let kept = defaults.dictionary(forKey: retriesKey) else { return nil }
+        defaults.removeObject(forKey: retriesKey)
+        guard kept["version"] as? String == version, let retries = kept["retries"] as? Int, retries > 0 else { return nil }
+        return retries
     }
 
     /// The version the built-in SideStore is to install for KIND: the
@@ -526,8 +556,9 @@ final class CartoucheUpdates: ObservableObject {
 
     /// SideStore is done: iOS has not closed Cartouche, so the install
     /// either failed or finished while Cartouche was still running.
-    /// FAILURE: why Cartouche did not run it.
-    private func finished(_ message: String?, failure stopped: CartoucheFailure? = nil) {
+    /// FAILURE: why Cartouche did not run it. LIVE PROCESS RETRIES: how many
+    /// times Cartouche asked LiveContainer's bridge again.
+    private func finished(_ message: String?, failure stopped: CartoucheFailure? = nil, liveProcessRetries: Int = 0) {
         let version = target?.version ?? ""
         let step = stepTitle(phase ?? .preparing, version: version)
         let fraction = phase == .preparing ? progress?.fractionCompleted : nil
@@ -542,7 +573,11 @@ final class CartoucheUpdates: ObservableObject {
         CartoucheStoreKeychain.remove(CartoucheRelease.expectationAccount)
         let vpn = self.vpn
         self.vpn = nil
-        if let message, let stopped {
+        // Nothing is installed: the calls Cartouche made again go with the
+        // error alone.
+        if message != nil { defaults.removeObject(forKey: Self.retriesKey) }
+        if let message, var stopped {
+            if liveProcessRetries > 0 { stopped.details[CartoucheBridgeRetry.field] = .number(Double(liveProcessRetries)) }
             failed(message, version: version, step: step, fraction: fraction, failure: stopped, saysWhatToDo: true)
             return
         }
@@ -552,6 +587,7 @@ final class CartoucheUpdates: ObservableObject {
             var failure = CartoucheFailure.sideStore(outcome: outcome, message: message, fraction: fraction, seconds: seconds,
                                                      vpn: CartoucheVPN.isConnected, pairing: CartouchePairing.exists)
             if let vpn { CartoucheRenewal.note(vpn, in: &failure.details) }
+            if liveProcessRetries > 0 { failure.details[CartoucheBridgeRetry.field] = .number(Double(liveProcessRetries)) }
             // Apple revoked the certificate, or said that its session has
             // expired: Cartouche no longer renews itself on it either.
             CartoucheRenewals.shared.noteIfRevoked(failure)
@@ -632,6 +668,9 @@ final class CartoucheUpdates: ObservableObject {
             var failure = CartoucheFailure.sideStore(outcome: Self.takeOutcome(maximumAge: 86_400), message: nil, fraction: nil,
                                                      seconds: nil, vpn: nil, pairing: nil)
             failure.details["unfinished"] = .flag(true)
+            if let retries = Self.takeLiveProcessRetries(updatedTo: pending) {
+                failure.details[CartoucheBridgeRetry.field] = .number(Double(retries))
+            }
             let report = CartoucheReports.make(.update, CartoucheText.updateUnfinishedTitle, message: message,
                                                failure: failure, facts: [.init("New version", pending)])
             notice = CartoucheGameNotice(title: CartoucheText.updateUnfinishedTitle, message: message, report: report)
@@ -647,6 +686,7 @@ final class CartoucheUpdates: ObservableObject {
     /// installed again for Increased Memory Limit: whether iOS gives it now.
     private func reportReinstall(_ running: String) {
         kind = .memory
+        let retries = Self.takeLiveProcessRetries(updatedTo: running)
         if CartoucheDevice.hasIncreasedMemoryLimit {
             CartoucheReports.note("Reinstall of Cartouche " + running + " installed, with Increased Memory Limit")
             notice = CartoucheGameNotice(title: CartoucheText.memoryReinstallDoneTitle, message: CartoucheText.memoryReinstallDone)
@@ -654,9 +694,10 @@ final class CartoucheUpdates: ObservableObject {
             // SideStore's action failed, or ended without Apple giving the
             // capability to the profile.
             let outcome = Self.takeOutcome(maximumAge: 86_400)
-            let failure = outcome.map { !$0.ok } == true
+            var failure = outcome.map { !$0.ok } == true
                 ? CartoucheFailure.sideStore(outcome: outcome, message: nil, fraction: nil, seconds: nil, vpn: nil, pairing: nil)
                 : CartoucheFailure(.profile, stage: "memoryReinstall")
+            if let retries { failure.details[CartoucheBridgeRetry.field] = .number(Double(retries)) }
             let report = CartoucheReports.make(.update, CartoucheText.memoryReinstallWithoutTitle,
                                                message: CartoucheText.memoryReinstallWithout, failure: failure,
                                                facts: [.init("New version", running)])

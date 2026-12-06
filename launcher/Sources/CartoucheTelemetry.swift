@@ -596,7 +596,13 @@ final class CartoucheTelemetry: ObservableObject {
         let version = CartoucheUpdates.runningVersion
         let updated = state.lastVersion.map { $0 != version } ?? false
         if let last = state.lastVersion, last != version {
-            event("app.updated", fields: ["from": .text(last), "to": .text(version)])
+            var fields: [String: CartoucheTelemetryValue] = ["from": .text(last), "to": .text(version)]
+            // The update Cartouche made, after it asked LiveContainer's
+            // bridge again (CartoucheBridgeRetry).
+            if let retries = CartoucheUpdates.takeLiveProcessRetries(updatedTo: version) {
+                fields[CartoucheBridgeRetry.field] = .number(Double(retries))
+            }
+            event("app.updated", fields: fields)
         }
         state.lastVersion = version
         let installation = CartoucheLastSignIn.installation(of: Bundle.main.bundleURL)

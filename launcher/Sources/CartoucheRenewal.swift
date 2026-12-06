@@ -52,7 +52,10 @@ enum CartoucheRenewal {
     /// SideStore can stop, or iOS end it, as it finishes, before it says how
     /// the renewal went: Cartouche then reads the signature SideStore
     /// records for it. Newer than before, the renewal went through;
-    /// otherwise Cartouche asks a new SideStore, once.
+    /// otherwise Cartouche asks a new SideStore, once. When LiveContainer's
+    /// bridge could not start LiveProcess, nothing ran: Cartouche asks it
+    /// again by itself, a moment later, as for SideStore's other actions
+    /// (CartoucheBridgeRetry).
     @MainActor
     static func renew(progress: Progress, automatic: Bool = false,
                       vpn: CartoucheLocalDevVPN.Connection = .connectedAlready) async throws {
@@ -64,6 +67,9 @@ enum CartoucheRenewal {
         }
         let started = Date()
         var attempt = 1
+        // How many times Cartouche asked the bridge again, LiveProcess not
+        // started.
+        var retries = 0
         while true {
             let before = CartoucheSignature.current()
             CartoucheStoreKeychain.remove(CartoucheSideStoreOutcome.account)
@@ -92,6 +98,9 @@ enum CartoucheRenewal {
                 if attempt > 1 {
                     fields["attempts"] = .number(Double(attempt))
                 }
+                if retries > 0 {
+                    fields[CartoucheBridgeRetry.field] = .number(Double(retries))
+                }
                 fields["automatic"] = .flag(automatic)
                 note(vpn, in: &fields)
                 CartoucheTelemetry.shared.renewed(fields: fields)
@@ -103,9 +112,17 @@ enum CartoucheRenewal {
                 attempt += 1
                 progress.completedUnitCount = 0
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
-            case .quit, .failed:
-                guard let message, let failure else {
+            case .notStarted where CartoucheBridgeRetry.waits.indices.contains(retries):
+                let wait = CartoucheBridgeRetry.waits[retries]
+                CartoucheReports.note(CartoucheBridgeRetry.journal("Renewal", asksAgainIn: wait))
+                retries += 1
+                try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+            case .quit, .notStarted, .failed:
+                guard let message, var failure else {
                     throw Failure(message: CartoucheText.renewFailed, failure: failure)
+                }
+                if retries > 0 {
+                    failure.details[CartoucheBridgeRetry.field] = .number(Double(retries))
                 }
                 throw Failure(message: playerMessage(message, failure: failure), failure: failure)
             }
@@ -468,6 +485,33 @@ final class CartoucheRenewals: ObservableObject {
             }
             action()
         }
+    }
+
+    /// Hands the built-in SideStore an action through LiveContainer's
+    /// bridge, which ASK calls, with how many times Cartouche asked again
+    /// before, and gives it the bridge's answer: once no renewal is under way
+    /// (afterRenewal), and again, by itself, a moment later, while the bridge
+    /// answers that LiveProcess did not start (CartoucheBridgeRetry). Then
+    /// FINISHED, with the bridge's last answer and how many times Cartouche
+    /// asked again. WHAT names the action in the journal.
+    func callBridge(_ what: String, ask: @escaping @MainActor (Int, @escaping (String?) -> Void) -> Void,
+                    finished: @escaping @MainActor (String?, Int) -> Void) {
+        CartoucheBridgeRetry.call(
+            what,
+            afterRenewal: { action in self.afterRenewal(what, action) },
+            wait: { seconds, then in
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(seconds))
+                    then()
+                }
+            },
+            note: { CartoucheReports.note($0) },
+            ask: { retries, answered in
+                // The bridge answers on the main queue; Cartouche goes on
+                // from the main actor all the same.
+                ask(retries) { answer in Task { @MainActor in answered(answer) } }
+            },
+            finished: { answer, retries in finished(answer, retries) })
     }
 
     private func start(automatic: Bool) {

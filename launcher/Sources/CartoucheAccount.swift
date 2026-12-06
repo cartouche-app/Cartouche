@@ -213,14 +213,15 @@ final class CartoucheAccount: ObservableObject {
         CartoucheReports.note("Sign-in started")
         watchForRequests()
         // SideStore takes one action at a time: a renewal under way, as when
-        // Cartouche renews itself as it opens, ends first.
+        // Cartouche renews itself as it opens, ends first. When
+        // LiveContainer's bridge could not start LiveProcess, Cartouche asks
+        // it again by itself (CartoucheBridgeRetry).
         let selector = Self.signInSelector
-        CartoucheRenewals.shared.afterRenewal("Sign-in") { [weak self] in
+        CartoucheRenewals.shared.callBridge("Sign-in") { _, answered in
             CartoucheStoreKeychain.remove(CartoucheSideStoreOutcome.account)
-            bridge.call(bridge.receiver, selector, progress) { message in
-                let text = message.map { $0 as String }
-                Task { @MainActor in self?.finished(text) }
-            }
+            bridge.call(bridge.receiver, selector, progress) { message in answered(message.map { $0 as String }) }
+        } finished: { [weak self] text, retries in
+            self?.finished(text, liveProcessRetries: retries)
         }
     }
 
@@ -300,7 +301,10 @@ final class CartoucheAccount: ObservableObject {
         }
     }
 
-    private func finished(_ message: String?) {
+    /// SideStore's sign-in ended as its MESSAGE says, nil once it went
+    /// through, after Cartouche asked LiveContainer's bridge again
+    /// LIVE PROCESS RETRIES times.
+    private func finished(_ message: String?, liveProcessRetries: Int = 0) {
         let fraction = progress?.fractionCompleted
         let seconds = started.map { Date().timeIntervalSince($0) }
         let automatic = isAutomatic
@@ -317,12 +321,16 @@ final class CartoucheAccount: ObservableObject {
             .flatMap { CartoucheSideStoreOutcome(data: $0, expecting: .signIn) }
         CartoucheStoreKeychain.remove(CartoucheSideStoreOutcome.account)
         if let message {
-            failed(asSideStoreSaid: message, outcome: outcome, fraction: fraction, seconds: seconds)
+            failed(asSideStoreSaid: message, outcome: outcome, fraction: fraction, seconds: seconds,
+                   liveProcessRetries: liveProcessRetries)
         } else {
             CartoucheReports.note("Sign-in done")
             var fields = CartoucheFailure.sideStoreSuccess(outcome: outcome, seconds: seconds)
             fields["automatic"] = .flag(isAutomatic)
             noteWait(in: &fields)
+            if liveProcessRetries > 0 {
+                fields[CartoucheBridgeRetry.field] = .number(Double(liveProcessRetries))
+            }
             // How many sign-ins in a row Apple had limited, in the day
             // before this one.
             if let pause, Date().timeIntervalSince(pause.last) < 86_400 {
@@ -352,11 +360,16 @@ final class CartoucheAccount: ObservableObject {
 
     /// The sign-in failed, as the built-in SideStore's MESSAGE says, and the
     /// OUTCOME it left: in Cartouche's words when it has some, with the wait
-    /// Apple's refusal asks for, when it asks for one.
-    private func failed(asSideStoreSaid message: String, outcome: CartoucheSideStoreOutcome?, fraction: Double?, seconds: Double?) {
+    /// Apple's refusal asks for, when it asks for one. LIVE PROCESS RETRIES:
+    /// how many times Cartouche asked LiveContainer's bridge again.
+    private func failed(asSideStoreSaid message: String, outcome: CartoucheSideStoreOutcome?, fraction: Double?, seconds: Double?,
+                        liveProcessRetries: Int = 0) {
         var failure = CartoucheFailure.sideStore(outcome: outcome, message: message, fraction: fraction, seconds: seconds,
                                                  vpn: CartoucheVPN.isConnected, pairing: CartouchePairing.exists)
         noteWait(in: &failure.details)
+        if liveProcessRetries > 0 {
+            failure.details[CartoucheBridgeRetry.field] = .number(Double(liveProcessRetries))
+        }
         let trouble = CartoucheSignInMessage.trouble(in: CartoucheSignInMessage.readable(message), failure: failure)
         if CartoucheSignInMessage.pausesSignIns(trouble) {
             pauseSignIns(retryAfter: outcome?.retryAfter, limited: trouble == .tooManyRequests, failure: &failure)
@@ -601,16 +614,18 @@ final class CartoucheAccount: ObservableObject {
         phase = .registeringDevice
         CartoucheReports.note(automatic ? "Registering this iPhone, by itself" : "Registering this iPhone")
         let selector = Self.registerDeviceSelector
-        CartoucheRenewals.shared.afterRenewal("Registering this iPhone") { [weak self] in
+        CartoucheRenewals.shared.callBridge("Registering this iPhone") { _, answered in
             CartoucheStoreKeychain.remove(CartoucheSideStoreOutcome.account)
-            bridge.call(bridge.receiver, selector, progress) { message in
-                let text = message.map { $0 as String }
-                Task { @MainActor in self?.deviceStepFinished(text) }
-            }
+            bridge.call(bridge.receiver, selector, progress) { message in answered(message.map { $0 as String }) }
+        } finished: { [weak self] text, retries in
+            self?.deviceStepFinished(text, liveProcessRetries: retries)
         }
     }
 
-    private func deviceStepFinished(_ message: String?) {
+    /// SideStore's registration of this iPhone ended as its MESSAGE says,
+    /// nil once it went through, after Cartouche asked LiveContainer's
+    /// bridge again LIVE PROCESS RETRIES times.
+    private func deviceStepFinished(_ message: String?, liveProcessRetries: Int = 0) {
         let fraction = progress?.fractionCompleted
         let seconds = started.map { Date().timeIntervalSince($0) }
         let automatic = deviceStepIsAutomatic
@@ -632,6 +647,9 @@ final class CartoucheAccount: ObservableObject {
                 // SideStore kept no account: the whole sign-in is left.
                 CartoucheSetup.shared.noteDeviceStep(left: false)
             }
+            if liveProcessRetries > 0 {
+                failure.details[CartoucheBridgeRetry.field] = .number(Double(liveProcessRetries))
+            }
             deviceStepFailed(CartoucheText.deviceStepMessage(message, failure: failure), automatic: automatic,
                              fraction: fraction, failure: failure)
         } else {
@@ -640,6 +658,9 @@ final class CartoucheAccount: ObservableObject {
             fields["automatic"] = .flag(automatic)
             fields["deviceOnly"] = .flag(true)
             noteWait(in: &fields)
+            if liveProcessRetries > 0 {
+                fields[CartoucheBridgeRetry.field] = .number(Double(liveProcessRetries))
+            }
             CartoucheSetup.shared.noteDeviceStep(left: false)
             CartoucheTelemetry.shared.event("account.signedIn", fields: fields)
             signedIn = true

@@ -34,6 +34,7 @@ let package = Package(
                 "CartoucheBridge.swift",
                 "CartoucheBridgeBuilds.swift",
                 "CartoucheBridgeCable.swift",
+                "CartoucheBridgeRetry.swift",
                 "CartoucheCheats.swift",
                 "CartoucheCheatsMeta.swift",
                 "CartoucheCloud.swift",

@@ -304,6 +304,44 @@ final class RenewalTests: HarnessCase {
         XCTAssertEqual(CartoucheSignature.current().daysLeft, 6)
     }
 
+    /// LiveProcess in the app, and LiveContainer's bridge could not start
+    /// it ("Failed to start extension"): nothing ran, and up to 0.20.0 the
+    /// renewal failed at once, with LiveContainer's words, as updates did
+    /// for 8 copies of about 52 from 0.19.0 to 0.20.0, 2 to 5 times in a
+    /// row before one went through. Cartouche asks the bridge again by
+    /// itself, a moment later, four more times at most (decision 221).
+    func testARenewalAsksAgainWhileLiveProcessDoesNotStart() async throws {
+        XCTAssertEqual(CartoucheBridgeRetry.waits, [2, 4, 8, 16], "four more calls, 30 seconds in all")
+        let waits = CartoucheBridgeRetry.waits
+        defer { CartoucheBridgeRetry.waits = waits }
+        CartoucheBridgeRetry.waits = [0.2, 0.2, 0.2, 0.2]
+        try await setUpCartouche()
+        HarnessSideStore.record(expiringIn: 5.5)
+        let asksAgain = "Renewal: LiveProcess did not start, asking again in 0.2 s"
+        let saidAgain = { CartoucheReports.journal(last: 50).filter { $0.hasSuffix(asksAgain) }.count }
+        let before = saidAgain()
+
+        // LiveProcess starts at the third call: renewed.
+        HarnessLC.liveProcessFailures = 2
+        renewals.renewNow()
+        try await renewalEnds()
+        XCTAssertNil(renewals.report)
+        XCTAssertEqual(HarnessLC.renewals.count, 3)
+        XCTAssertEqual(CartoucheSignature.current().daysLeft, 6)
+        XCTAssertEqual(saidAgain() - before, 2, "the journal says each new call")
+
+        // It never starts: the renewal fails after four more calls, with
+        // how many times Cartouche asked again.
+        HarnessLC.liveProcessFailures = 5
+        renewals.renewNow()
+        try await renewalEnds()
+        let report = try XCTUnwrap(renewals.report)
+        XCTAssertEqual(report.failure?.cause, .liveProcessFailed)
+        XCTAssertEqual(report.failure?.details[CartoucheBridgeRetry.field], .number(4))
+        XCTAssertEqual(HarnessLC.renewals.count, 3 + 5, "no sixth call")
+        XCTAssertEqual(saidAgain() - before, 2 + 4)
+    }
+
     // MARK: Renew now
 
     func testRenewNowRenewsOnceAtATime() async throws {
