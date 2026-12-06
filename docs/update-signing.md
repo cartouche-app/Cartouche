@@ -67,7 +67,7 @@ A refusal says which it is: `missing`, no signature where the rule requires one;
 `CARTOUCHE_UPDATE_SIGNATURES` in `app/update-signing.env` says what a copy does with a release that carries no signature, and every build takes it with the key, as `CartoucheUpdateSignatures` in the Info.plists:
 
 1. `accept`, from this decision: a signature that is there must be the key's for the file, and a release without one is still taken, as the releases published before it are.
-2. `require`, once the newest release of Cartouche in the source, of Cartouche for Mac and of the Installer are signed: a release without a signature is refused too. A copy built with `require` could not take an unsigned release, so the rule changes only once there is none left for it to take, in a pull request of its own.
+2. `require`, once the newest release of Cartouche in the source, of Cartouche for Mac and of the Installer are signed: a release without a signature is refused too. A copy built with `require` could not take an unsigned release, so the rule changes only once there is none left for it to take, in a pull request of its own. That is the rule since 6 December 2026: Cartouche 0.20.0, Cartouche for Mac 0.12.0 and the Installer 0.2.7 are signed, and the copies of Cartouche 0.19.0 and of Cartouche for Mac 0.11.0 that took them, the first to check a signature, refused none. The builds that follow carry it.
 
 Any other value than `accept` is `require`.
 
