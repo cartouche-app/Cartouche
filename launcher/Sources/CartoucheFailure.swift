@@ -817,6 +817,10 @@ extension CartoucheFailure {
         /// SideStore stopped before it said how the renewal went, and
         /// Cartouche is not renewed: a new SideStore may get further.
         case quit
+        /// LiveProcess, which SideStore runs in, did not start, and nothing
+        /// ran: the bridge may find it a moment later
+        /// (CartoucheBridgeRetry).
+        case notStarted
         /// The renewal failed, as its failure says.
         case failed
     }
@@ -829,6 +833,10 @@ extension CartoucheFailure {
     static func renewalEnd(failure: CartoucheFailure?, outcome: CartoucheSideStoreOutcome?, renewed: Bool) -> RenewalEnd {
         guard let failure else { return .renewed(despite: nil) }
         if renewed || outcome?.ok == true { return .renewed(despite: failure) }
-        return failure.cause == .sideStoreQuit ? .quit : .failed
+        switch failure.cause {
+        case .sideStoreQuit: return .quit
+        case .liveProcessFailed: return .notStarted
+        default: return .failed
+        }
     }
 }

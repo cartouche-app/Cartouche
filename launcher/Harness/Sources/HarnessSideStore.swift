@@ -11,7 +11,9 @@
 //  HarnessLC.renewalTime, then records the new expiry and answers, or
 //  fails with SideStore's words, or answers only when the test lets it.
 //  Without LiveProcess in the app (HarnessLC.removeLiveProcess), the bridge
-//  answers at once with LiveContainer's words, SideStore never started.
+//  answers at once with LiveContainer's words, SideStore never started; and
+//  so with LiveProcess in the app, when iOS did not start it
+//  (HarnessLC.liveProcessFailures).
 //
 
 import Foundation
@@ -55,6 +57,15 @@ enum HarnessSideStore {
         + "Profile)\". If you use PlumeImpactor, choose \"Only Register Main Bundle\". For other sideloaders, select keep "
         + "all extensions, i.e. DO NOT Remove any extension."
 
+    /// What LiveContainer's bridge says when iOS gave it no LiveProcess to
+    /// start, LiveProcess in the app (NSExtension(identifier:) threw), as
+    /// copies of Cartouche met it, 2 to 5 times in a row, as they updated
+    /// themselves from 0.19.0 to 0.20.0.
+    static let liveProcessNotStarted = "Failed to start extension nilError. To use the Refresh All Apps shortcut, reinstall "
+        + "LiveContainer+SideStore with LiveProcess installed. If you use SideStore, choose \"Keep App Extensions (Use Main "
+        + "Profile)\". If you use Impactor, choose \"Only Register Main Bundle\". For other sideloaders, select keep all "
+        + "extensions, i.e. DO NOT Remove any extension."
+
     /// Whether LiveProcess is in the app's PlugIns, as LiveContainer's
     /// bridge finds it: a folder, read again at each call.
     static var hasLiveProcess: Bool {
@@ -87,6 +98,11 @@ final class HarnessRefresh: NSObject {
         HarnessLC.vpnAtRenewals.append(HarnessLC.vpnConnected)
         guard HarnessSideStore.hasLiveProcess else {
             DispatchQueue.main.async { completion(HarnessSideStore.noLiveProcess) }
+            return
+        }
+        guard HarnessLC.liveProcessFailures == 0 else {
+            HarnessLC.liveProcessFailures -= 1
+            DispatchQueue.main.async { completion(HarnessSideStore.liveProcessNotStarted) }
             return
         }
         let renewal = HarnessLC.renewal
