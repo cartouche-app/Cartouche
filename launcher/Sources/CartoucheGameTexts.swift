@@ -17,11 +17,16 @@
 //    puts the numbers in place of {min}, {max} and {joined}.
 //  - DM_GAME_MENU_TEXT: the gear menu over a game on the iPhone (nxnative's
 //    commit 90edd532 of 23 November 2026; an older build shows it in
-//    English). Four lines: the menu's title, Controller layout, the Tap
-//    layout, and the note of a setting an env.txt file sets. Its title
-//    says where the other settings are, which nxnative calls its start
-//    screen: Play skips that screen, so Cartouche names its own Game
-//    settings, in English too. The settings in the menu keep nxnative's
+//    English). Six lines: the menu's title, Controller layout, the Tap
+//    layout, the note of a setting an env.txt file sets, Take Screenshot
+//    (nxnative's dc9d8284, 2 December 2026) and the Touch controls menu
+//    (12c5b262, 7 December 2026); an older build reads the lines it knows
+//    and leaves the others. Its title says where the other settings are,
+//    which nxnative calls its start screen: Play skips that screen, so
+//    Cartouche names its own Game settings, in English too. Controller
+//    layout is gone from the menu since nxnative's a724b12d (8 December
+//    2026), which keeps its line's place: older builds still show it. The
+//    settings in the menu, and the rows of Touch controls, keep nxnative's
 //    English names, which it takes from no front end.
 //
 //  An empty or missing line keeps nxnative's English text. One table for
@@ -87,17 +92,19 @@ public enum CartoucheGameTexts {
             return ["{min} Spieler erwartet", "Drücke eine Taste auf jedem Controller, um ihn hinzuzufügen.",
                     "Spieler: {joined} von {min}", "Fertig", "Abbrechen"]
         // The game's settings in the words of Cartouche's own button
-        // (action.gameSettings), its Controls section (setting.section.controls)
-        // and its note of a setting an env.txt file sets (settings.fixed).
+        // (action.gameSettings), its Controls section (setting.section.controls),
+        // its note of a setting an env.txt file sets (settings.fixed), the
+        // game's album (album.count.one) and its touch controls
+        // (setting.note.customViewport).
         case (menuVariable, "fr"):
             return ["Plus de réglages dans Cartouche\u{00A0}: Réglages du jeu", "Disposition des commandes", "Toucher",
-                    "Fixé par un fichier env.txt"]
+                    "Fixé par un fichier env.txt", "Prendre une capture d’écran", "Commandes tactiles"]
         case (menuVariable, "es"):
             return ["Más ajustes en Cartouche: Ajustes del juego", "Disposición de los controles", "Tocar",
-                    "Fijado por un archivo env.txt"]
+                    "Fijado por un archivo env.txt", "Hacer captura de pantalla", "Controles táctiles"]
         case (menuVariable, "de"):
             return ["Weitere Einstellungen in Cartouche: Spieleinstellungen", "Steuerungslayout", "Tippen",
-                    "Durch eine env.txt-Datei festgelegt"]
+                    "Durch eine env.txt-Datei festgelegt", "Bildschirmfoto aufnehmen", "Touch-Steuerung"]
         case (menuVariable, _):
             // nxnative's says "More settings on the start screen", which Play
             // skips; the rest stays its own.

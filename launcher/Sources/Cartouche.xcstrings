@@ -21490,6 +21490,35 @@
         }
       }
     },
+    "setting.buttonsByLetter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tasten nach Buchstaben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buttons by letter"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Botones según su letra"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boutons selon leur lettre"
+          }
+        }
+      }
+    },
     "setting.consoleMode" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22621,6 +22650,35 @@
         }
       }
     },
+    "setting.note.pauseOnFocusLoss" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hält Spiel, Grafik und Ton an, bis sein Fenster wieder aktiv ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suspends the game, graphics, and audio until its window is active again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suspende el juego, los gráficos y el sonido hasta que su ventana vuelva a estar activa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suspend le jeu, l’image et le son jusqu’à ce que sa fenêtre soit de nouveau active."
+          }
+        }
+      }
+    },
     "setting.note.picture" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23748,6 +23806,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fenêtre"
+          }
+        }
+      }
+    },
+    "setting.pauseOnFocusLoss" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausieren, wenn das Spielfenster nicht mehr aktiv ist"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause when the game window loses focus"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausar si la ventana del juego deja de estar activa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre en pause si la fenêtre du jeu n’est plus active"
           }
         }
       }

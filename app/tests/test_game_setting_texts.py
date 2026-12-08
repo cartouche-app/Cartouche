@@ -104,6 +104,16 @@ NXNATIVE_5B42B6D3 = [text for text in NXNATIVE_B9191435 if text != SHADER_LIMIT_
     "play.",
 ]
 
+# What its list at its commit 8b9db21b (8 December 2026) adds: on the Mac
+# alone, Pause when the game window loses focus and its line (2a0dddc7);
+# and Buttons by letter (ba97cd07), a controller lettered as an Xbox one
+# pressing the game's button of the letter it shows. Up to Cartouche
+# 0.20.0, they showed in English.
+NXNATIVE_8B9DB21B = NXNATIVE_5B42B6D3 + [
+    "Pause when the game window loses focus", "Suspends the game, graphics, and audio until its window is active again.",
+    "Buttons by letter",
+]
+
 # Texts of older games' lists, which their builds still show.
 OLDER = [
     "Adjusts resolution between 70% and 100% under load. Turn off to keep full resolution for the selected console mode.",
@@ -132,6 +142,11 @@ class GameSettingTextsTest(unittest.TestCase):
         # The sticks' dead zones, and the Mac's Keyboard mode and Controllers
         # in the background, which nxnative offers since 4 December.
         self.assertEqual(texts_module.untranslated(NXNATIVE_5B42B6D3, self.known), [])
+
+    def test_every_text_of_nxnatives_list_of_8_december_is_translated(self):
+        # Buttons by letter, and the Mac's Pause when the game window loses
+        # focus, which nxnative offers since 5 and 7 December.
+        self.assertEqual(texts_module.untranslated(NXNATIVE_8B9DB21B, self.known), [])
 
     def test_the_texts_of_older_lists_stay_translated(self):
         self.assertEqual(texts_module.untranslated(OLDER, self.known), [])

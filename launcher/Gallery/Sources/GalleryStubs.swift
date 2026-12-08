@@ -283,7 +283,7 @@ final class CartoucheTelemetry: ObservableObject {
 }
 
 /// A settings list as nxnative writes one into a game (dm/launcher.json,
-/// from its settings.tsv, at its commit 5b42b6d3 of 4 December 2026), for
+/// from its settings.tsv, at its commit 8b9db21b of 8 December 2026), for
 /// a Switch 2 game drawn with NVN, played in handheld mode, and a player's
 /// choices: a lower render scale, a dead zone of 15% on the right stick and
 /// a limit of 12000 shaders at startup, a share and a count Cartouche
@@ -346,6 +346,8 @@ enum GallerySettings {
       {"env": "DM_RUMBLE_MIN", "kind": "range", "section": "Controls", "label": "Rumble cutoff", "note": "", "default": "0",
        "min": 0, "max": 0.9, "step": 0.05},
       {"env": "DM_PAD_PRESS_TO_JOIN", "kind": "toggle", "section": "Controls", "label": "Press a button to join", "note": "",
+       "default": "0", "on": "1", "off": "0"},
+      {"env": "DM_PAD_LETTERS", "kind": "toggle", "section": "Controls", "label": "Buttons by letter", "note": "",
        "default": "0", "on": "1", "off": "0"},
       {"env": "DM_STICK_DEADZONE_L", "kind": "choice", "section": "Controls", "label": "Left stick dead zone", "note": "",
        "default": "default", "options": [["default", "Default"], ["0", "Off"], ["5", "5%"], ["10", "10%"], ["15", "15%"], ["20", "20%"], ["25", "25%"],

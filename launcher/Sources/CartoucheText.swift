@@ -1041,6 +1041,11 @@ enum CartoucheText {
         case "Right stick dead zone": return s("setting.rightStickDeadZone", "Right stick dead zone")
         case "Keyboard mode": return s("setting.keyboardMode", "Keyboard mode")
         case "Controllers in the background": return s("setting.controllersInBackground", "Controllers in the background")
+        // At its commit 8b9db21b (8 December 2026): Buttons by letter
+        // (ba97cd07), and the Mac's Pause when the game window loses focus
+        // (2a0dddc7).
+        case "Buttons by letter": return s("setting.buttonsByLetter", "Buttons by letter")
+        case "Pause when the game window loses focus": return s("setting.pauseOnFocusLoss", "Pause when the game window loses focus")
 
         case "Docked": return modeName("docked")
         case "Handheld": return modeName("handheld")
@@ -1138,6 +1143,8 @@ enum CartoucheText {
             return s("setting.note.keyboardMode", "Shared: All keyboards and the first controller play as one player. Separate: All keyboards share one separate player, joining on their first mapped key press. Per keyboard: Each physical keyboard joins as its own player on its first mapped key press. Combine with Press a button to join to choose player order across keyboards and controllers. Per keyboard requires macOS Input Monitoring (applied after restarting the app; uses Separate until granted).")
         case "Controllers keep playing the game while another window is in front. The keyboard and the mouse still stop.":
             return s("setting.note.controllersInBackground", "Controllers keep playing the game while another window is in front. The keyboard and the mouse still stop.")
+        case "Suspends the game, graphics, and audio until its window is active again.":
+            return s("setting.note.pauseOnFocusLoss", "Suspends the game, graphics, and audio until its window is active again.")
 
         default:
             // "60 fps"
