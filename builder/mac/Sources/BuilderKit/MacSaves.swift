@@ -40,6 +40,12 @@
 //  - A saves folder that is not there, a share not mounted, is offline:
 //    nothing moves; the game plays with the saves of the Mac, which go once
 //    the folder is back.
+//  - A copy in a folder of iCloud Drive whose data is still in iCloud, as
+//    another device wrote it, comes before it is read (MacCloudFiles); one
+//    iCloud cannot bring stops the sync, as a copy that does not read does.
+//    A game's folder there that does not list stops it too: it is never
+//    taken for one with no copy in it, which the saves of the Mac would go
+//    to as the only ones.
 //  - Until the player chooses one, the Mac takes Cartouche's saves folder
 //    it finds on a share mounted here (adopted), the iPhone's on a NAS.
 //  - What was the same on both sides last, the base, is kept for each game
@@ -207,6 +213,9 @@ public final class MacSavesFolder: MacSavesPlace {
     /// The folder of the player's amiibo on this Mac (CartoucheAmiibo.store),
     /// which go and come with each game's kits; nil leaves them out.
     let amiibo: URL?
+    /// The folder's files as iCloud Drive keeps them: a copy there comes to
+    /// this Mac before it is read. The tests give their own.
+    let cloud: any MacCloudFiles
 
     /// AMIIBO: the folder of the player's amiibo on this Mac, which follow
     /// them through this saves folder with the games' kits; nil leaves
@@ -215,13 +224,14 @@ public final class MacSavesFolder: MacSavesPlace {
         self.init(root: root, games: games, scratch: scratch, keepsKits: true, amiibo: amiibo)
     }
 
-    init(root: URL, games: URL, scratch: URL, keepsKits: Bool, amiibo: URL? = nil) {
+    init(root: URL, games: URL, scratch: URL, keepsKits: Bool, amiibo: URL? = nil, cloud: any MacCloudFiles = MacICloudFiles()) {
         self.root = root.standardizedFileURL
         self.games = games
         place = "mac|" + self.root.path
         self.scratch = scratch
         self.keepsKits = keepsKits
         self.amiibo = keepsKits ? amiibo : nil
+        self.cloud = cloud
     }
 
     /// Whether the saves folder is there: a share not mounted is not, nor
@@ -244,11 +254,11 @@ public final class MacSavesFolder: MacSavesPlace {
 
     public func listCopies(of game: MacSaveGame) async throws -> [MacSaveCopyInfo] {
         guard reachable else { throw MacSavesError.offline }
-        return copies(of: game)
+        return try copies(of: game)
     }
 
     public func reading(games: URL) -> any MacSavesPlace {
-        MacSavesFolder(root: root, games: games, scratch: scratch, keepsKits: false)
+        MacSavesFolder(root: root, games: games, scratch: scratch, keepsKits: false, cloud: cloud)
     }
 
     /// The game's folder on this Mac, nxnative's, holding its saves.
@@ -273,18 +283,19 @@ public final class MacSavesFolder: MacSavesPlace {
     /// game's "[<title ID>]", whatever the name before it, which Cartouche
     /// gives after the game's app on the iPhone; of two made before either
     /// was seen, the one holding the newest copy, which Cartouche takes too
-    /// (its CartoucheSavesFolder.gameFolder); else the one to make.
-    public func gameFolder(of game: MacSaveGame) -> URL {
+    /// (its CartoucheSavesFolder.gameFolder); else the one to make. A saves
+    /// folder that does not list throws: the game's may be there.
+    public func gameFolder(of game: MacSaveGame) throws -> URL {
         let made = Self.folderName(game)
         let suffix = "[\(game.titleID)]"
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? []
+        let names = try cloud.names(in: root)
         let found = names.filter { $0.uppercased().hasSuffix(suffix) && Self.isFolder(root.appendingPathComponent($0)) }.sorted()
         guard found.count > 1 else { return root.appendingPathComponent(found.first ?? made, isDirectory: true) }
         var chosen = found[0]
         var newest: Date?
         for name in found {
             let folder = root.appendingPathComponent(name, isDirectory: true)
-            guard let last = copyNames(in: folder).last.flatMap(CartoucheSaveSync.date(inName:)) else { continue }
+            guard let last = try copyNames(in: folder).last.flatMap(CartoucheSaveSync.date(inName:)) else { continue }
             if newest.map({ last > $0 }) ?? true {
                 chosen = name
                 newest = last
@@ -294,9 +305,9 @@ public final class MacSavesFolder: MacSavesPlace {
     }
 
     /// The game's copies, the newest first.
-    public func copies(of game: MacSaveGame) -> [MacSaveCopyInfo] {
-        let folder = gameFolder(of: game)
-        return copyNames(in: folder).compactMap { name in
+    public func copies(of game: MacSaveGame) throws -> [MacSaveCopyInfo] {
+        let folder = try gameFolder(of: game)
+        return try copyNames(in: folder).compactMap { name in
             guard let date = CartoucheSaveSync.date(inName: name) else { return nil }
             let size = (try? folder.appendingPathComponent(name).resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
             return MacSaveCopyInfo(name: name, date: date, size: UInt64(max(size, 0)))
@@ -324,8 +335,8 @@ public final class MacSavesFolder: MacSavesPlace {
         // player chose this one, by its base there.
         let left = given?.place == place ? nil : given
         let documents = self.documents(of: game.titleID)
-        let folder = gameFolder(of: game)
-        let names = copyNames(in: folder)
+        let folder = try gameFolder(of: game)
+        let names = try copyNames(in: folder)
         var here = CartoucheSaveSync.saves(in: documents)
         var newest = names.last.flatMap { name in
             CartoucheSaveSync.date(inName: name).map { CartoucheSaveCopy(name: name, date: $0) }
@@ -425,6 +436,7 @@ public final class MacSavesFolder: MacSavesPlace {
             outcome.pipelines = await CartoucheSaveSync.keepPipelines(
                 in: documents, there: there, fetching: fetching, quiet: quiet,
                 read: {
+                    try await cloud.bring(list)
                     let data = try Data(contentsOf: list)
                     guard data.count <= CartoucheSaveSync.pipelinesLimit else { throw MacSavesError.unreadable(list.lastPathComponent) }
                     return data
@@ -474,8 +486,8 @@ public final class MacSavesFolder: MacSavesPlace {
         guard reachable else { throw MacSavesError.offline }
         let base = given?.place == place ? given : nil
         let documents = self.documents(of: game.titleID)
-        let folder = gameFolder(of: game)
-        var names = copyNames(in: folder)
+        let folder = try gameFolder(of: game)
+        var names = try copyNames(in: folder)
         guard names.contains(name), let date = CartoucheSaveSync.date(inName: name) else {
             throw MacSavesError.unreadable(name)
         }
@@ -493,7 +505,7 @@ public final class MacSavesFolder: MacSavesPlace {
             let sent = CartoucheSaveSync.sendName(written: here.written, after: names.last.flatMap(CartoucheSaveSync.date(inName:)))
             // The copy to put back stays, even the oldest one.
             _ = try await send(documents, here, as: sent, to: folder, version: game.version, sparing: name)
-            names = copyNames(in: folder)
+            names = try copyNames(in: folder)
             outcome.kept = sent
         }
         let fetched = try await fetch(CartoucheSaveCopy(name: name, date: date), into: documents, from: folder, quiet: quiet)
@@ -520,17 +532,19 @@ public final class MacSavesFolder: MacSavesPlace {
         guard base.place.hasPrefix("mac|"), !base.copy.isEmpty else { return false }
         let other = MacSavesFolder(root: URL(fileURLWithPath: String(base.place.dropFirst(4)), isDirectory: true),
                                    games: games, scratch: scratch)
-        guard other.reachable else { return false }
-        let copy = other.gameFolder(of: game).appendingPathComponent(base.copy)
+        guard other.reachable, let gameFolder = try? other.gameFolder(of: game) else { return false }
+        let copy = gameFolder.appendingPathComponent(base.copy)
         var folder: ObjCBool = false
         return FileManager.default.fileExists(atPath: copy.path, isDirectory: &folder) && !folder.boolValue
     }
 
     /// The names of the copies in FOLDER, the oldest first; none when the
-    /// game has no folder yet.
-    private func copyNames(in folder: URL) -> [String] {
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-        return names.filter { CartoucheSaveSync.date(inName: $0) != nil && !Self.isFolder(folder.appendingPathComponent($0)) }.sorted()
+    /// game has no folder yet. One there that does not list throws, rather
+    /// than say it holds no copy: the saves of the Mac would go there as the
+    /// only ones, and the game start without the newest.
+    private func copyNames(in folder: URL) throws -> [String] {
+        guard Self.isFolder(folder) else { return [] }
+        return try cloud.names(in: folder).filter { CartoucheSaveSync.date(inName: $0) != nil && !Self.isFolder(folder.appendingPathComponent($0)) }.sorted()
     }
 
     /// The zip's entries of the copy at URL, from its end.
@@ -538,9 +552,11 @@ public final class MacSavesFolder: MacSavesPlace {
         try await archive(of: url).entries
     }
 
-    /// The zip's entries and comment of the copy at URL, from its end.
+    /// The zip's entries and comment of the copy at URL, from its end, once
+    /// it is on this Mac.
     private func archive(of url: URL) async throws -> CartoucheZipArchive {
         do {
+            try await cloud.bring(url)
             return try await CartoucheZip.archive(of: CartoucheFileSource(url))
         } catch {
             throw MacSavesError.unreadable(url.lastPathComponent)
@@ -614,7 +630,13 @@ public final class MacSavesFolder: MacSavesPlace {
         // The folder may be a share, and another device may replace the
         // copy meanwhile: what is unpacked is what was checked.
         let local = work.appendingPathComponent("copy.zip")
-        try fileManager.copyItem(at: folder.appendingPathComponent(copy.name), to: local)
+        let there = folder.appendingPathComponent(copy.name)
+        do {
+            try await cloud.bring(there)
+        } catch {
+            throw MacSavesError.unreadable(copy.name)
+        }
+        try fileManager.copyItem(at: there, to: local)
         let file = try CartoucheFileSource(local)
         let archive: CartoucheZipArchive
         do {

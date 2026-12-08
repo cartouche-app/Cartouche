@@ -184,6 +184,10 @@ public final class BridgeServer: @unchecked Sendable {
     var route: @Sendable (String, Int) async -> CartoucheMacNetwork? = { host, port in
         await BridgeNetwork.route(to: host, port: port, patience: BridgeRelay.routePatience)
     }
+    /// The saves folder's files as iCloud Drive keeps them: a copy there
+    /// comes to this Mac before an iPhone reads it (MacCloudFiles). The
+    /// tests give their own.
+    var cloud: any MacCloudFiles = MacICloudFiles()
 
     /// USBMUXD: where usbmuxd listens, for the iPhones plugged in; nil
     /// for none. CABLE_PORT: where Cartouche listens on them.
@@ -571,7 +575,7 @@ public final class BridgeServer: @unchecked Sendable {
                                                             folders: { [weak self] in await self?.keptFolders() },
                                                             route: route, files: relayed, reads: reads)
             } else {
-                (response, data) = session.handle(request, body: body)
+                (response, data) = await session.bringing(request, body: body)
             }
             do {
                 try await channel.send(response, body: data)
@@ -746,6 +750,22 @@ final class Session {
         self.peer = peer
         self.reads = reads
         self.cable = cable
+    }
+
+    /// The answer to REQUEST, once the file of the saves folder it reads is
+    /// on this Mac: a copy another device wrote to a folder of iCloud Drive
+    /// may still be in iCloud alone, and comes first (MacCloudFiles); one
+    /// iCloud cannot bring fails the read. The games folder's files are
+    /// left to the read: a game takes longer to come than a copy of saves.
+    func bringing(_ request: CartoucheBridgeRequest, body: Data) async -> (CartoucheBridgeResponse, Data) {
+        if request.op == .read, let server, let place = try? resolve(request.path), place.root == server.roots.saves {
+            do {
+                try await server.cloud.bring(place.url)
+            } catch {
+                return (.failure(.failed, error.localizedDescription), Data())
+            }
+        }
+        return handle(request, body: body)
     }
 
     func handle(_ request: CartoucheBridgeRequest, body: Data) -> (CartoucheBridgeResponse, Data) {

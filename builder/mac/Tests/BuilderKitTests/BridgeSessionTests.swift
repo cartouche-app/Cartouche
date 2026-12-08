@@ -122,6 +122,32 @@ final class BridgeSessionTests: XCTestCase {
         XCTAssertEqual(missing.error, .notFound)
     }
 
+    /// A copy of the saves another device wrote to the saves folder, kept
+    /// on iCloud Drive, that a paired iPhone reads through this Mac (a player
+    /// on Reddit, 8 December 2026): listed here, its data still in iCloud.
+    func testACopyICloudKeepsElsewhereComesBeforeTheIPhoneReadsIt() async throws {
+        let cloud = CloudDrive()
+        server.cloud = cloud
+        let folder = saves.appendingPathComponent("Mario Kart 8 Deluxe [0100152000022000]", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let copy = folder.appendingPathComponent("2026-12-08T06-27-28Z.zip")
+        try Data("PK copy of saves".utf8).write(to: copy)
+        try cloud.evict(copy)
+        let path = "Saves/Mario Kart 8 Deluxe [0100152000022000]/2026-12-08T06-27-28Z.zip"
+        let (read, body) = await session.bringing(CartoucheBridgeRequest(.read, path: path, offset: 0, count: 64), body: Data())
+        XCTAssertNil(read.error)
+        XCTAssertEqual(read.size, 16)
+        XCTAssertEqual(String(decoding: body, as: UTF8.self), "PK copy of saves")
+        XCTAssertEqual(cloud.brought, ["2026-12-08T06-27-28Z.zip"])
+        // One iCloud cannot bring fails the read, rather than give the
+        // iPhone what is not the copy.
+        try cloud.evict(copy)
+        cloud.refuses = true
+        let (refused, nothing) = await session.bringing(CartoucheBridgeRequest(.read, path: path, offset: 0, count: 64), body: Data())
+        XCTAssertEqual(refused.error, .failed)
+        XCTAssertTrue(nothing.isEmpty)
+    }
+
     func testAnUploadAppearsOnlyOnceFinished() throws {
         let (created, _) = ask(CartoucheBridgeRequest(.create, path: "Saves/0400C3F00006E000/save.zip", size: 11))
         let upload = try XCTUnwrap(created.upload)
