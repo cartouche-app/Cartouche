@@ -33,11 +33,13 @@ final class MacSavesTests: XCTestCase {
 
     private var saves: URL { root.appendingPathComponent("Saves", isDirectory: true) }
 
-    private func makeFolder(_ saves: URL? = nil) throws -> MacSavesFolder {
+    /// CLOUD: iCloud Drive as the tests have it, when the folder is on it.
+    private func makeFolder(_ saves: URL? = nil, cloud: CloudDrive? = nil) throws -> MacSavesFolder {
         let saves = saves ?? self.saves
         try FileManager.default.createDirectory(at: saves, withIntermediateDirectories: true)
         return MacSavesFolder(root: saves, games: root.appendingPathComponent("nxnative", isDirectory: true),
-                              scratch: root.appendingPathComponent("scratch", isDirectory: true))
+                              scratch: root.appendingPathComponent("scratch", isDirectory: true), keepsKits: true,
+                              cloud: cloud ?? MacICloudFiles())
     }
 
     /// The game's saves in DOCUMENTS, as the game writes them: FILES under
@@ -380,30 +382,30 @@ final class MacSavesTests: XCTestCase {
                        "The Legend of Zelda Tears of the Kingdom [0100F2C0115B6000]")
         XCTAssertEqual(MacSavesFolder.folderName(MacSaveGame(titleID: "0100F2C0115B6000", name: " ..? ")), "Game [0100F2C0115B6000]")
         let folder = try makeFolder()
-        XCTAssertEqual(folder.gameFolder(of: game).lastPathComponent, "Mario Kart 8 Deluxe [0100152000022000]")
+        XCTAssertEqual(try folder.gameFolder(of: game).lastPathComponent, "Mario Kart 8 Deluxe [0100152000022000]")
         // A folder Cartouche named after another name of the game.
         try write(["slot0.bin": "iPhone 1"], in: iPhone, at: t0)
         try await iPhoneCopy(of: iPhone, named: CartoucheSaveSync.fileName(t0), folder: "MK8 Deluxe [0100152000022000]")
-        XCTAssertEqual(folder.gameFolder(of: game).lastPathComponent, "MK8 Deluxe [0100152000022000]")
+        XCTAssertEqual(try folder.gameFolder(of: game).lastPathComponent, "MK8 Deluxe [0100152000022000]")
         let outcome = try await folder.sync(game, base: nil, fetching: true)
         XCTAssertEqual(outcome.step, .fetch)
         XCTAssertEqual(try read(mac), ["save/slot0.bin": "iPhone 1"])
-        XCTAssertEqual(folder.copies(of: game).map(\.name), [CartoucheSaveSync.fileName(t0)])
+        XCTAssertEqual(try folder.copies(of: game).map(\.name), [CartoucheSaveSync.fileName(t0)])
         // Two folders of the game, made before either was seen: the one
         // holding the newest copy, whichever name it has, as Cartouche
         // takes it on the iPhone, so that both keep to one.
         try FileManager.default.createDirectory(at: gameFolder, withIntermediateDirectories: true)
-        XCTAssertEqual(folder.gameFolder(of: game).lastPathComponent, "MK8 Deluxe [0100152000022000]")
+        XCTAssertEqual(try folder.gameFolder(of: game).lastPathComponent, "MK8 Deluxe [0100152000022000]")
         let other = root.appendingPathComponent("other iPhone/Documents", isDirectory: true)
         try write(["slot0.bin": "iPhone 2"], in: other, at: t0.addingTimeInterval(600))
         try await iPhoneCopy(of: other, named: CartoucheSaveSync.fileName(t0.addingTimeInterval(600)))
-        XCTAssertEqual(folder.gameFolder(of: game).lastPathComponent, "Mario Kart 8 Deluxe [0100152000022000]")
+        XCTAssertEqual(try folder.gameFolder(of: game).lastPathComponent, "Mario Kart 8 Deluxe [0100152000022000]")
         let newer = try await folder.sync(game, base: outcome.base, fetching: true)
         XCTAssertEqual(newer.fetched, CartoucheSaveSync.fileName(t0.addingTimeInterval(600)))
         XCTAssertEqual(try read(mac), ["save/slot0.bin": "iPhone 2"])
         try write(["slot0.bin": "iPhone 3"], in: iPhone, at: t0.addingTimeInterval(1200))
         try await iPhoneCopy(of: iPhone, named: CartoucheSaveSync.fileName(t0.addingTimeInterval(1200)), folder: "MK8 Deluxe [0100152000022000]")
-        XCTAssertEqual(folder.gameFolder(of: game).lastPathComponent, "MK8 Deluxe [0100152000022000]")
+        XCTAssertEqual(try folder.gameFolder(of: game).lastPathComponent, "MK8 Deluxe [0100152000022000]")
     }
 
     func testTheTenNewestCopiesAreKept() async throws {
@@ -905,6 +907,119 @@ final class MacSavesTests: XCTestCase {
         XCTAssertEqual(quiet?.step, "fetch")
         XCTAssertEqual(quiet?.fetched, name)
         XCTAssertEqual(try read(mac), ["save/slot0.bin": "iPhone 2"])
+    }
+
+    // MARK: A saves folder on iCloud Drive
+
+    // Two Macs, an iPhone and an iPad on one folder of iCloud Drive (a player
+    // on Reddit, 8 December 2026): what another device wrote there is listed
+    // on this Mac, its data still in iCloud (CloudDrive).
+
+    func testACopyAnotherDeviceLeftInICloudComesBeforeTheGame() async throws {
+        let cloud = CloudDrive()
+        let folder = try makeFolder(cloud: cloud)
+        try write(["slot0.bin": "mac 1"], in: mac, at: t0)
+        let first = try await folder.sync(game, base: nil, fetching: false)
+        let base = try XCTUnwrap(first.base)
+        // The other Mac played on, and its saves went as the newest copy.
+        let other = root.appendingPathComponent("other Mac/nxnative", isDirectory: true)
+        try write(["slot0.bin": "other Mac 2"], in: other, at: t0.addingTimeInterval(3600))
+        let newest = CartoucheSaveSync.sendName(written: t0.addingTimeInterval(3600), after: t0)
+        try cloud.evict(try await iPhoneCopy(of: other, named: newest))
+        // It comes before the game, asked of iCloud first: the game starts
+        // with it, not with the older saves of this Mac.
+        let before = try await folder.sync(game, base: base, fetching: true)
+        XCTAssertEqual(before.step, .fetch)
+        XCTAssertEqual(before.fetched, newest)
+        XCTAssertEqual(try read(mac), ["save/slot0.bin": "other Mac 2"])
+        XCTAssertEqual(cloud.brought, [newest])
+
+        // Both played on, the other Mac last: its copy, in iCloud alone, is
+        // read to compare and comes, and the saves of this Mac are kept.
+        let base2 = try XCTUnwrap(before.base)
+        try write(["slot0.bin": "mac 3"], in: mac, at: t0.addingTimeInterval(5400))
+        try write(["slot0.bin": "other Mac 3"], in: other, at: t0.addingTimeInterval(7200))
+        let newer = CartoucheSaveSync.sendName(written: t0.addingTimeInterval(7200), after: t0.addingTimeInterval(3600))
+        try cloud.evict(try await iPhoneCopy(of: other, named: newer))
+        let both = try await folder.sync(game, base: base2, fetching: true)
+        XCTAssertEqual(both.step, .keepAndFetch)
+        XCTAssertEqual(both.fetched, newer)
+        XCTAssertEqual(try read(mac), ["save/slot0.bin": "other Mac 3"])
+        let kept = try await unpack(gameFolder.appendingPathComponent(try XCTUnwrap(both.kept)))
+        XCTAssertEqual(kept, ["save/slot0.bin": "mac 3"])
+        XCTAssertEqual(cloud.brought, [newest, newer])
+    }
+
+    func testACopyICloudCannotBringStopsTheSyncAndTheSavesStayOnBothSides() async throws {
+        let cloud = CloudDrive()
+        let folder = try makeFolder(cloud: cloud)
+        let store = MacSaveStore(url: root.appendingPathComponent("saves.json"))
+        let keeper = MacSaveKeeper(store: store)
+        try write(["slot0.bin": "mac 1"], in: mac, at: t0)
+        _ = await keeper.sync(game, in: folder, when: .after, now: t0)
+        let other = root.appendingPathComponent("other Mac/nxnative", isDirectory: true)
+        try write(["slot0.bin": "other Mac 2"], in: other, at: t0.addingTimeInterval(3600))
+        let newest = CartoucheSaveSync.sendName(written: t0.addingTimeInterval(3600), after: t0)
+        try cloud.evict(try await iPhoneCopy(of: other, named: newest))
+        // Without a network, iCloud brings nothing: before the game, the
+        // sync stops and says which copy did not come.
+        cloud.refuses = true
+        let before = await keeper.sync(game, in: folder, when: .before, now: t0.addingTimeInterval(7200))
+        XCTAssertEqual(before?.step, "failed")
+        XCTAssertTrue(before?.failure?.contains(newest) ?? false, before?.failure ?? "")
+        XCTAssertEqual(try read(mac), ["save/slot0.bin": "mac 1"])
+        // The game played with the saves of this Mac meanwhile: they do not
+        // go over a copy they were never compared with.
+        try write(["slot0.bin": "mac 2"], in: mac, at: t0.addingTimeInterval(9000))
+        _ = await keeper.sync(game, in: folder, when: .after, now: t0.addingTimeInterval(9000))
+        XCTAssertEqual(store.record(game.titleID).last?.step, "failed")
+        XCTAssertEqual(names(in: gameFolder), ["2026-11-12T18-02-00Z.zip", newest])
+        // Brought at last: both changed, the saves written last win, and
+        // the other Mac's copy stays, to be put back.
+        cloud.refuses = false
+        let back = await keeper.sync(game, in: folder, when: .after, now: t0.addingTimeInterval(9060))
+        XCTAssertEqual(back?.step, "send")
+        XCTAssertTrue(names(in: gameFolder).contains(newest))
+        XCTAssertEqual(cloud.brought, [newest])
+    }
+
+    func testAFolderThatDoesNotListIsNeverTakenForOneWithoutCopies() async throws {
+        let cloud = CloudDrive()
+        let folder = try makeFolder(cloud: cloud)
+        // The iPhone's copy, in the folder Cartouche named after its own
+        // name of the game; the older saves of this Mac, never synced there.
+        try write(["slot0.bin": "iPhone 1"], in: iPhone, at: t0.addingTimeInterval(3600))
+        let name = CartoucheSaveSync.fileName(t0.addingTimeInterval(3600))
+        let theirs = try await iPhoneCopy(of: iPhone, named: name, folder: "MK8 Deluxe [0100152000022000]").deletingLastPathComponent()
+        try write(["slot0.bin": "mac 0"], in: mac, at: t0)
+        // The game's folder does not list on this Mac yet: the sync stops,
+        // rather than send the saves of this Mac there as the only ones.
+        cloud.unlist(theirs)
+        for fetching in [true, false] {
+            do {
+                _ = try await folder.sync(game, base: nil, fetching: fetching)
+                XCTFail("a folder that does not list is not one without copies")
+            } catch {
+                XCTAssertEqual((error as? CocoaError)?.code, .fileReadUnknown, "\(error)")
+            }
+        }
+        XCTAssertEqual(names(in: theirs), [name])
+        // Nor does the saves folder: the game's folder there has another name
+        // than the one this Mac would make beside it.
+        cloud.unlist(saves)
+        let keeper = MacSaveKeeper(store: MacSaveStore(url: root.appendingPathComponent("saves.json")))
+        let event = await keeper.sync(game, in: folder, when: .before, now: t0.addingTimeInterval(7200))
+        XCTAssertEqual(event?.step, "failed")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: gameFolder.path))
+        XCTAssertEqual(names(in: theirs), [name])
+        XCTAssertEqual(try read(mac), ["save/slot0.bin": "mac 0"])
+        // Listed at last: the iPhone's newer copy comes, the older saves of
+        // this Mac kept under it.
+        cloud.unlist(saves, false)
+        cloud.unlist(theirs, false)
+        let listed = try await folder.sync(game, base: nil, fetching: true)
+        XCTAssertEqual(listed.step, .keepAndFetch)
+        XCTAssertEqual(try read(mac), ["save/slot0.bin": "iPhone 1"])
     }
 
     // MARK: What the Mac keeps
