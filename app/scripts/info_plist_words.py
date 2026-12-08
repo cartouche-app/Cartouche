@@ -4,9 +4,10 @@
 app/InfoPlist.xcstrings is a String Catalog, as every program of Cartouche
 keeps its words (docs/decisions/196.md): each key of the app's Info.plist
 that iOS shows the player, in place of LiveContainer's, which speak of a
-guest app, in English, French, Spanish and German. package.sh writes them
-into the app's Info.plist, in English, and into each localization's
-InfoPlist.strings; bluetooth_question.py does for the Bluetooth question.
+guest app, in English, French, Spanish and German. package.sh writes the
+local network's into the app's Info.plist, in English, and into each
+localization's InfoPlist.strings; game_questions.py does for those a game
+asks, Bluetooth and Photos, in the app and in LiveProcess.
 
     python3 app/scripts/info_plist_words.py KEY LANGUAGE
 
