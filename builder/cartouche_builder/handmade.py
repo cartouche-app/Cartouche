@@ -18,7 +18,7 @@ and without touching them (decision 209):
   in planner.py), by their Info.plist, and counts the newest as the game's
   build when it is newer than the game's last one: the game is no longer
   "never built", and what nxnative changed since is counted from its commit.
-  The dump's own files leave them out (library.dump_files).
+  The dump's own files leave them out (library.walk_dump).
 - A process of its own, `cartouche-builder take-in`, which the app's look at
   the library starts while no batch runs (api.py), as it starts the NUPs'
   check (checks.py), copies each into the games folder as the builder puts

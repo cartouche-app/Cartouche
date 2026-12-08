@@ -353,7 +353,8 @@ def fingerprint(game: Game) -> str:
 
 def _cached(game: Game, prints: dict[str, str]) -> str:
     if game.title_id not in prints:
-        prints[game.title_id] = fingerprint(game)
+        # A dump's, from the look's walk through its files (library.DumpWalks).
+        prints[game.title_id] = game.walk.fingerprint if game.walk is not None else fingerprint(game)
     return prints[game.title_id]
 
 

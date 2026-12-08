@@ -1,4 +1,8 @@
+import hashlib
+import json
 import os
+import re
+import shutil
 import time
 import unittest
 import zipfile
@@ -7,7 +11,8 @@ from unittest import mock
 
 from cartouche_builder import identify, library, titles
 
-from support import HOLLOW, MKW, ODYSSEY, ZELDA, Home, make_dump, make_nsp, make_nup, make_romfs_image, make_xci, make_zip_dump, npdm, write_keys
+from support import (HOLLOW, MKW, ODYSSEY, ZELDA, Home, copied_long_ago, files_looked_at, make_dump, make_nsp, make_nup, make_romfs_image, make_xci,
+                     make_zip_dump, npdm, write_keys)
 
 
 class TitleIds(unittest.TestCase):
@@ -141,17 +146,163 @@ class FilesGoneDuringTheLook(Home):
     def test_a_file_of_a_dump_gone_before_its_size_is_read(self):
         root = self.tmp / "sources"
         dump = make_dump(root / "Mario Kart World", MKW)
-        listed = library.dump_files
-        files = listed(dump)
+        files = [dump / "base" / "exefs" / "main.npdm", dump / "base" / "exefs" / "main", dump / "base" / "romfs" / "data.bin"]
         gone = dump / "base" / "romfs" / "gone.bin"
+        gone.write_bytes(b"moved away as the look goes through its folder")
+        looked = os.stat
 
-        def one_gone_after_the_listing(folder):
-            return listed(folder) + [gone] if folder == dump else listed(folder)
+        def gone_after_the_listing(path, *args, **kwargs):
+            # Listed with its folder, gone as the look comes to it.
+            if os.fspath(path) == str(gone):
+                gone.unlink(missing_ok=True)
+            return looked(path, *args, **kwargs)
 
-        with mock.patch.object(library, "dump_files", one_gone_after_the_listing):
+        with mock.patch("os.stat", gone_after_the_listing):
             found = library.discover(root, {MKW: "Mario Kart World"})
         mkw = next(g for g in found.games if g.title_id == MKW)
+        self.assertFalse(gone.exists())
         self.assertEqual(mkw.size, sum(p.stat().st_size for p in files))
+        self.assertEqual(mkw.walk.fingerprint, mkw.fingerprint())
+
+
+def as_before(folder: Path) -> tuple[int, str]:
+    """The size and the fingerprint of the dump in FOLDER as the builder
+    made them before its walks (library.walk_dump): every path under it,
+    in the order of paths, but for the AppleDouble "._" ones, what nxnative
+    made there and what is no file, each looked at again for its size and
+    its time. A build recorded with them is not made again for nothing."""
+    made_by_nxnative = re.compile(r"(?i).*_build|.*\.ipa|.*\.app")
+    files = sorted(p for p in folder.rglob("*")
+                   if not p.name.startswith("._") and not made_by_nxnative.fullmatch(p.relative_to(folder).parts[0]) and p.is_file())
+    digest = hashlib.sha256(b"dump")
+    for path in files:
+        info = path.stat()
+        digest.update(f"\0{path.relative_to(folder).as_posix()}\0{info.st_size}\0{info.st_mtime_ns}".encode())
+    return sum(p.stat().st_size for p in files), digest.hexdigest()[:24]
+
+
+class DumpWalks(Home):
+    """A dump's files, walked once each look, and while a batch runs (TRUST)
+    not at all when none of its folders changed: on a disk the batch's builds
+    used, a look at each of a dump's tens of thousands of files took longer
+    than the 15 minutes the app waits for the library, again and again
+    (builder.error origin library, kind timeout)."""
+
+    def setUp(self):
+        super().setUp()
+        self.root = self.tmp / "sources"
+        self.dump = make_dump(self.root / "Mario Kart World", MKW)
+        self.romfs = self.dump / "base" / "romfs"
+        for index in range(40):
+            (self.romfs / "Course" / f"{index % 4}").mkdir(parents=True, exist_ok=True)
+            (self.romfs / "Course" / f"{index % 4}" / f"course{index}.bin").write_bytes(b"c" * index)
+        self.cache = self.tmp / "dumps.json"
+
+    def look(self, trust: bool) -> library.Game:
+        found = library.discover(self.root, {MKW: "Mario Kart World"}, walks=library.DumpWalks(self.cache, trust=trust))
+        return next(g for g in found.games if g.title_id == MKW)
+
+    def test_its_size_and_fingerprint_are_as_before(self):
+        # Hidden files, links, AppleDouble files, what nxnative made beside
+        # the dump, and paths whose order is not their text's ("a/x" before
+        # "a-b/x", as Path sorted them).
+        (self.romfs / ".hidden.bin").write_bytes(b"hidden")
+        (self.romfs / "._course0.bin").write_bytes(b"apple double")
+        (self.romfs / "._Folder").mkdir()
+        (self.romfs / "._Folder" / "inner.bin").write_bytes(b"inner")
+        (self.romfs / "a").mkdir()
+        (self.romfs / "a" / "x.bin").write_bytes(b"a")
+        (self.romfs / "a-b").mkdir()
+        (self.romfs / "a-b" / "x.bin").write_bytes(b"a-b")
+        (self.romfs / "a.b").write_bytes(b"a.b")
+        (self.romfs / "linked.bin").symlink_to(self.romfs / "a" / "x.bin")
+        (self.romfs / "linked folder").symlink_to(self.romfs / "a", target_is_directory=True)
+        (self.dump / f"{MKW}_build" / "romfs").mkdir(parents=True)
+        (self.dump / f"{MKW}_build" / "romfs" / "extracted.bin").write_bytes(b"made by nxnative")
+        (self.dump / "MarioKartWorld.ipa").write_bytes(b"made by nxnative")
+        (self.dump / "Mario Kart World.app" / "Contents").mkdir(parents=True)
+        (self.dump / "Mario Kart World.app" / "Contents" / "Info.plist").write_bytes(b"made by nxnative")
+        size, fingerprint = as_before(self.dump)
+        mkw = self.look(trust=False)
+        self.assertEqual((mkw.size, mkw.walk.fingerprint, mkw.fingerprint()), (size, fingerprint, fingerprint))
+        self.assertEqual(library.walk_dump(self.dump).fingerprint, fingerprint)
+
+    def test_a_dump_whose_folders_did_not_change_is_not_read_again_while_a_batch_runs(self):
+        copied_long_ago(self.dump)
+        before = self.look(trust=False)
+        with files_looked_at(self.dump) as looked:
+            during = self.look(trust=True)
+        self.assertEqual(looked, [])
+        self.assertEqual((during.size, during.walk.fingerprint), (before.size, before.walk.fingerprint))
+        # Without TRUST, as when no batch runs, each file is looked at, once.
+        with files_looked_at(self.dump) as looked:
+            self.look(trust=False)
+        self.assertEqual(len(looked), 41)
+        self.assertEqual(len(set(looked)), 41)
+
+    def test_a_file_added_removed_or_renamed_is_seen_while_a_batch_runs(self):
+        copied_long_ago(self.dump)
+        size = self.look(trust=False).size
+        (self.romfs / "Course" / "2" / "new.bin").write_bytes(b"new course")
+        self.assertEqual(self.look(trust=True).size, size + len(b"new course"))
+        copied_long_ago(self.dump)
+        self.look(trust=False)
+        (self.romfs / "Course" / "3" / "course3.bin").unlink()
+        self.assertEqual(self.look(trust=True).size, size + len(b"new course") - 3)
+        copied_long_ago(self.dump)
+        before = self.look(trust=False)
+        (self.romfs / "Course" / "0" / "course4.bin").rename(self.romfs / "Course" / "0" / "renamed.bin")
+        self.assertNotEqual(self.look(trust=True).walk.fingerprint, before.walk.fingerprint)
+
+    def test_a_file_changed_in_place_is_seen_once_no_batch_runs(self):
+        copied_long_ago(self.dump)
+        before = self.look(trust=False)
+        (self.romfs / "Course" / "1" / "course5.bin").write_bytes(b"a course of the player's own")
+        # It changes no folder: while a batch runs, the dump is as it was.
+        self.assertEqual(self.look(trust=True).walk.fingerprint, before.walk.fingerprint)
+        after = self.look(trust=False)
+        self.assertNotEqual(after.walk.fingerprint, before.walk.fingerprint)
+        self.assertEqual(after.size, before.size - 5 + len(b"a course of the player's own"))
+
+    def test_a_walk_begun_as_a_folder_changed_is_made_again(self):
+        copied_long_ago(self.dump)
+        changed = os.stat(self.romfs / "Course" / "2").st_mtime_ns
+        # The walk began in the tick of the folder's last change: a file added
+        # to it after the walk's look at it may leave its time as it was.
+        with mock.patch.object(library.time, "time_ns", return_value=changed + 1):
+            self.look(trust=False)
+        with files_looked_at(self.dump) as looked:
+            self.look(trust=True)
+        self.assertEqual(len(looked), 41)
+        # Walked again well after it, the dump is taken as that walk found it.
+        with files_looked_at(self.dump) as looked:
+            self.look(trust=True)
+        self.assertEqual(looked, [])
+
+    def test_another_copy_of_the_dump_is_walked_again(self):
+        copied_long_ago(self.dump)
+        before = self.look(trust=False)
+        kept = self.tmp / "Mario Kart World, kept"
+        self.dump.rename(kept)
+        # A copy of it in its place, its folders' times too.
+        shutil.copytree(kept, self.dump)
+        (self.romfs / "Course" / "1" / "course5.bin").write_bytes(b"other")
+        self.assertEqual(os.stat(self.romfs / "Course" / "1").st_mtime_ns, os.stat(kept / "base" / "romfs" / "Course" / "1").st_mtime_ns)
+        after = self.look(trust=True)
+        self.assertEqual(after.size, before.size)  # five bytes for five bytes
+        self.assertNotEqual(after.walk.fingerprint, before.walk.fingerprint)
+
+    def test_the_walks_kept_are_the_dumps_still_there(self):
+        copied_long_ago(self.dump)
+        self.look(trust=False)
+        self.assertEqual(list(json.loads(self.cache.read_text())["dumps"]), [str(self.dump)])
+        shutil.rmtree(self.dump)
+        make_dump(self.root / "Other", MKW)
+        self.look(trust=True)
+        self.assertEqual(list(json.loads(self.cache.read_text())["dumps"]), [str(self.root / "Other")])
+        # A cache that cannot be read is no walk: the dump is walked again.
+        self.cache.write_text("{")
+        self.assertEqual(self.look(trust=True).size, library.walk_dump(self.root / "Other").size)
 
 
 class NamedWithoutTheirId(Home):
