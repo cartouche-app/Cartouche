@@ -208,9 +208,9 @@ def known_names(ctx: Context) -> dict[str, str]:
     return names
 
 
-def survey(ctx: Context, update: bool = True, force: set[str] | None = None, log=None, only: set[str] | None = None) -> Plan:
-    """Moves nxnative forward (UPDATE), finds the games and plans them (ONLY
-    those, when it names some)."""
+def survey(ctx: Context, update: bool = True, force: set[str] | None = None, log=None, only: set[str] | None = None, trust: bool = False) -> Plan:
+    """Moves nxnative forward (UPDATE), finds the games and plans them (ONLY those, when it
+    names some); TRUST: a dump whose folders did not change, as its last walk found it (library.DumpWalks)."""
     log = log or (lambda message: None)
     folders = [p for p in (ctx.config.path("sources"), ctx.config.path("games"), ctx.config.path("workspace")) if p]
     shares.reconnect(folders, ctx.config.shares, log=lambda address: log(t("batch.mounting", share=address)))
@@ -230,7 +230,7 @@ def survey(ctx: Context, update: bool = True, force: set[str] | None = None, log
     if not head:
         raise Blocked(t("batch.no_engine"))
     profiles = ctx.engine.profiles()
-    found = library.discover(ctx.config.path("sources"), {tid: p.name for tid, p in profiles.items()}, keys=ctx.config.path("keys"), cache=ctx.paths.identified)
+    found = library.discover(ctx.config.path("sources"), {tid: p.name for tid, p in profiles.items()}, keys=ctx.config.path("keys"), cache=ctx.paths.identified, walks=library.DumpWalks(ctx.paths.dumps, trust=trust))
     identity = toolchain.identity(toolchain.environment(ctx.paths)) if sys.platform == "darwin" else ""
     games = [g for g in found.games if g.title_id in only] if only else found.games
     result = plan(games, ctx.engine, head, profiles, ctx.store, ctx.config, ctx.config.path("games"), identity, force, mac=macapps.place(ctx.config),
@@ -454,8 +454,8 @@ class Runner:
             self._add(asked)
 
     def _add(self, asked: list[queues.Asked]) -> None:
-        """Plans the games ASKED for at the batch's nxnative commit, and puts
-        those to build after the games waiting, once each."""
+        """Plans the games ASKED for at the batch's nxnative commit, a dump whose folders did not change as
+        it was last walked (library.DumpWalks), and puts those to build after the games waiting, once each."""
         with self._turns:
             have = {e.title_id for e in self._pending} | self._building
         wanted = [a for a in asked if a.title_id not in have]
@@ -464,7 +464,7 @@ class Runner:
         try:
             # A context of its own: the games building keep theirs.
             found = survey(context(self.ctx.paths), update=False, force={a.title_id for a in wanted if a.force},
-                           only={a.title_id for a in wanted}, log=self.log)
+                           only={a.title_id for a in wanted}, log=self.log, trust=True)
         except (Blocked, EngineError, OSError, ValueError, RuntimeError) as error:
             self.log(t("batch.queue_failed", error=error))
             return

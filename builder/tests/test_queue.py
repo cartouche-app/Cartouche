@@ -16,7 +16,7 @@ from cartouche_builder import queue as queues
 from cartouche_builder import status as statuses
 from cartouche_builder.paths import Paths
 
-from support import HOLLOW, MKW, ODYSSEY, Home, make_dump, make_engine_remote, make_zip_dump
+from support import HOLLOW, MKW, ODYSSEY, Home, copied_long_ago, files_looked_at, make_dump, make_engine_remote, make_zip_dump
 
 NAMES = {MKW: "Mario Kart World", ODYSSEY: "Super Mario Odyssey", HOLLOW: "Hollow Knight"}
 PYTHON = Path(sys.executable)
@@ -220,6 +220,43 @@ class Queue(Home):
         self.assertEqual((code, data["running"], data["queue"]["stop"]), (0, True, [HOLLOW]))
         code, data = call("queue", "add", "nope")
         self.assertEqual((code, data["error"]["kind"]), (2, "bad_request"))
+
+    def test_while_a_batch_runs_no_file_of_a_dump_is_looked_at_again(self):
+        # A dump of many files, copied long ago. The app reads the library
+        # each time a game of the batch ends, and the batch plans each game
+        # asked for meanwhile: each of these looks went through each file of
+        # the dump again, on a disk the batch's builds used, and took longer
+        # than the 15 minutes the app waits (builder.error origin library,
+        # kind timeout), each time.
+        dump = self.sources / "Mario Kart World"
+        romfs = dump / "base" / "romfs"
+        for index in range(100):
+            (romfs / "Course" / f"course{index}.bin").parent.mkdir(exist_ok=True)
+            (romfs / "Course" / f"course{index}.bin").write_bytes(b"c" * index)
+        copied_long_ago(dump)
+        size = sum(p.stat().st_size for p in dump.rglob("*") if p.is_file())
+        self.hold(ODYSSEY)
+        thread = self.start(only={ODYSSEY})
+        self.wait_for(lambda: self.building(ODYSSEY))
+        with files_looked_at(dump) as looked:
+            shown = api.library(batch.context())
+        self.assertEqual(looked, [])
+        mkw = next(g for g in shown["games"] if g["title_id"] == MKW)
+        self.assertEqual((mkw["source_size"], mkw["state"]), (size, "due"))
+        self.assertTrue(queues.add(self.paths, [HOLLOW]))
+        with files_looked_at(dump) as looked:
+            self.release()
+            thread.join(60)
+        self.assertEqual(looked, [])
+        self.assertEqual(self.built(), [ODYSSEY, HOLLOW])
+        # Once the batch is over, the look goes through them again: a file
+        # changed in place, which changes no folder, is seen.
+        (romfs / "Course" / "course1.bin").write_bytes(b"a course of the player's own")
+        with files_looked_at(dump) as looked:
+            shown = api.library(batch.context())
+        self.assertEqual(len(looked), 101)
+        mkw = next(g for g in shown["games"] if g["title_id"] == MKW)
+        self.assertEqual(mkw["source_size"], size - 1 + len(b"a course of the player's own"))
 
     def test_build_in_terminal_adds_to_the_batch_running(self):
         with batch.batch_lock(self.paths):

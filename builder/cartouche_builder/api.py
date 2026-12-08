@@ -390,7 +390,11 @@ def library(ctx: batch.Context, update: bool = False) -> dict:
             except batch.Busy:
                 plan = batch.survey(ctx, update=False, log=_say)
         else:
-            plan = batch.survey(ctx, update=False, log=_say)
+            # While a batch runs, its builds use the disk: a dump whose folders
+            # did not change is shown as its last walk found it, without a look
+            # at each of its files, which took longer than the app waits
+            # (library.DumpWalks). The look after the batch walks it again.
+            plan = batch.survey(ctx, update=False, log=_say, trust=running)
     except batch.Blocked as blocked:
         data["problems"] = str(blocked).splitlines()
         data["engine"] = engine_info(ctx, ctx.engine.head())

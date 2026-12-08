@@ -101,6 +101,11 @@ class Paths:
         return self.root / "identified.json"
 
     @property
+    def dumps(self) -> Path:
+        """Each dump's last walk through its files (library.DumpWalks)."""
+        return self.root / "dumps.json"
+
+    @property
     def library(self) -> Path:
         """The last look at the games, for the app to show at once (api.py)."""
         return self.root / "library.json"

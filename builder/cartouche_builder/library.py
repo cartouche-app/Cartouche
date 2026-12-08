@@ -29,15 +29,17 @@ installs them from. The sources are only read, never written.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import stat
 import time
 import zipfile
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path, PurePosixPath
 
 from . import identify, romfs, titles
+from .config import write_json
 from .i18n import t
 
 PACKAGE_SUFFIXES = identify.PACKAGE_SUFFIXES
@@ -77,6 +79,9 @@ class Game:
     base: bool = True  # holds the base game, not only an update or DLC
     # A NUP's DLC images, from the aoc folder beside it, by their number.
     aoc: list[Path] = field(default_factory=list)
+    # A dump's files as the look found them (DumpWalks): the plan takes its
+    # fingerprint from there, without a walk of its own through them.
+    walk: DumpWalk | None = field(default=None, compare=False, repr=False)
 
     @property
     def needs_keys(self) -> bool:
@@ -96,19 +101,16 @@ class Game:
 
         A file changed in place keeps neither its size nor its time, so this
         tells a new dump or a new update from the same files without reading
-        tens of gigabytes again.
+        tens of gigabytes again. Read now: a dump's files are walked again.
         """
+        if self.kind == "dump":
+            return walk_dump(self.folder).fingerprint
         digest = hashlib.sha256(self.kind.encode())
-        for path in self._files():
+        for path in sorted(self.inputs) + self.aoc:
             info = path.stat()
             relative = path.relative_to(self.folder).as_posix() if path.is_relative_to(self.folder) else path.name
             digest.update(f"\0{relative}\0{info.st_size}\0{info.st_mtime_ns}".encode())
         return digest.hexdigest()[:24]
-
-    def _files(self) -> list[Path]:
-        if self.kind != "dump":
-            return sorted(self.inputs) + self.aoc
-        return dump_files(self.folder)
 
 
 @dataclass
@@ -117,20 +119,23 @@ class Discovery:
     issues: list[str] = field(default_factory=list)
 
 
-def discover(sources: Path, profiles: dict[str, str] | None = None, keys: Path | None = None, cache: Path | None = None) -> Discovery:
+def discover(sources: Path, profiles: dict[str, str] | None = None, keys: Path | None = None, cache: Path | None = None,
+             walks: DumpWalks | None = None) -> Discovery:
     """The games of SOURCES, sorted by size, and what kept other files out.
 
     PROFILES maps the title IDs nxnative has a profile for to the game's name.
     KEYS is the player's prod.keys, which tells the game of a package named
     without its title ID; CACHE keeps what files were found to hold
-    (identify.Reader).
+    (identify.Reader); WALKS, the dumps' walks through their files (none
+    kept, each dump walked, without it).
     """
     profiles = profiles or {}
     if not sources.is_dir():
         raise FileNotFoundError(t("library.no_sources", path=sources))
-    look = _Look(sources, profiles, identify.Reader(keys, cache))
+    look = _Look(sources, profiles, identify.Reader(keys, cache), walks or DumpWalks())
     look.folder(sources, 0)
     look.reader.save()
+    look.walks.save()
     found = Discovery(issues=look.issues)
     by_title: dict[str, list[Game]] = {}
     for game in look.games:
@@ -162,10 +167,11 @@ def discover(sources: Path, profiles: dict[str, str] | None = None, keys: Path |
 class _Look:
     """One look through the sources folder, folder after folder."""
 
-    def __init__(self, sources: Path, profiles: dict[str, str], reader: identify.Reader):
+    def __init__(self, sources: Path, profiles: dict[str, str], reader: identify.Reader, walks: DumpWalks):
         self.sources = sources
         self.profiles = profiles
         self.reader = reader
+        self.walks = walks
         self.games: list[Game] = []
         self.issues: list[str] = []
         self._visited: set[tuple[int, int]] = set()
@@ -338,8 +344,8 @@ class _Look:
         if not title_id:
             self.issues.append(t("library.dump_without_id", name=self.shown(folder)))
             return
-        size = _size(dump_files(folder))
-        self.games.append(Game(title_id, folder, "dump", [folder], size, titles.label(folder.name)))
+        walk = self.walks.walk(folder)
+        self.games.append(Game(title_id, folder, "dump", [folder], walk.size, titles.label(folder.name), walk=walk))
 
     def _built(self, files: list[Path], builds: list[Path]) -> None:
         """What nxnative built already, in a folder that holds no game: an
@@ -371,14 +377,158 @@ class _Look:
 MADE_BY_NXNATIVE = re.compile(r"(?i).*_build|.*\.ipa|.*\.app")
 
 
-def dump_files(folder: Path) -> list[Path]:
-    """The files of the dump in FOLDER, without what nxnative made there."""
-    found = []
-    for path in folder.rglob("*"):
-        if path.name.startswith("._") or MADE_BY_NXNATIVE.fullmatch(path.relative_to(folder).parts[0]) or not path.is_file():
+# How long before a walk a folder may have changed for the walk to be taken
+# again without a look at its files: one that changed in the same tick of
+# its time may change again in it, unseen (two seconds on a disk formatted
+# for Windows, one on Mac OS Extended).
+RACY_NS = 2_000_000_000
+
+
+@dataclass
+class DumpWalk:
+    """A dump's files, as one walk through its folders found them
+    (walk_dump): the fingerprint of their names, sizes and times
+    (Game.fingerprint) and their size; and each folder walked, by its path in
+    the dump ("" for the dump's own), with its time and its inode, which
+    change when a file is added to it, removed or renamed, or the folder is
+    another of the same name."""
+
+    fingerprint: str
+    size: int
+    folders: dict[str, list[int]] = field(default_factory=dict)
+    began: int = 0  # time.time_ns() as the walk began
+
+
+def walk_dump(folder: Path) -> DumpWalk:
+    """The files of the dump in FOLDER, each looked at once: those under it,
+    the hidden ones too, without what nxnative made there, the AppleDouble
+    "._" files and a link's folder. A file gone between its folder's listing
+    and its look counts for nothing, as a folder that cannot be read."""
+    began = time.time_ns()
+    found: list[tuple[list[str], int, int]] = []
+    folders: dict[str, list[int]] = {}
+    waiting: list[tuple[str, list[str]]] = [(str(folder), [])]
+    while waiting:
+        here, parts = waiting.pop()
+        try:
+            # Its time before its listing: a file added meanwhile changes it.
+            info = os.stat(here)
+            folders["/".join(parts)] = [info.st_mtime_ns, info.st_ino]
+            with os.scandir(here) as listing:
+                entries = list(listing)
+        except OSError:
             continue
-        found.append(path)
-    return sorted(found)
+        for entry in entries:
+            path = parts + [entry.name]
+            if not parts and MADE_BY_NXNATIVE.fullmatch(entry.name):
+                continue
+            try:
+                if entry.is_dir(follow_symlinks=False):
+                    waiting.append((entry.path, path))
+                    continue
+            except OSError:
+                pass
+            if entry.name.startswith("._"):
+                continue
+            try:
+                info = os.stat(entry.path)
+            except OSError:
+                continue
+            if stat.S_ISREG(info.st_mode):
+                found.append((path, info.st_size, info.st_mtime_ns))
+    # In the order of their paths, as Game.fingerprint() always took them.
+    found.sort(key=lambda item: item[0])
+    digest = hashlib.sha256(b"dump")
+    for path, size, mtime in found:
+        digest.update(f"\0{'/'.join(path)}\0{size}\0{mtime}".encode(errors="surrogateescape"))
+    return DumpWalk(digest.hexdigest()[:24], sum(size for _, size, _ in found), folders, began)
+
+
+class DumpWalks:
+    """The dumps' walks through their files (walk_dump), the last of each
+    dump kept at CACHE (a JSON file; None keeps none).
+
+    TRUST takes a dump whose folders are all as its last walk found them as
+    that walk found its files, with a look at its folders alone: what the
+    app reads while a batch runs (api.py), and the batch's plan of the games
+    asked for meanwhile (batch.Runner._add). The batch's builds then use the
+    disk, and a look at each of a dump's tens of thousands of files took
+    longer than the app waits for the library. A file changed in place
+    changes no folder: the next walk without TRUST, once the batch is over,
+    finds it.
+    """
+
+    VERSION = 1
+
+    def __init__(self, cache: Path | None = None, trust: bool = False):
+        self.cache = cache
+        self.trust = trust
+        self._entries: dict[str, dict] | None = None
+        self._seen: set[str] = set()
+        self._changed = False
+
+    def walk(self, folder: Path) -> DumpWalk:
+        entries = self._load()
+        name = str(folder)
+        self._seen.add(name)
+        if self.trust:
+            kept = _unchanged(entries.get(name), folder)
+            if kept is not None:
+                return kept
+        walk = walk_dump(folder)
+        entries[name] = asdict(walk)
+        self._changed = True
+        return walk
+
+    def _load(self) -> dict[str, dict]:
+        if self._entries is None:
+            self._entries = {}
+            if self.cache is not None:
+                try:
+                    data = json.loads(self.cache.read_text(encoding="utf-8"))
+                    if isinstance(data, dict) and data.get("version") == self.VERSION and isinstance(data.get("dumps"), dict):
+                        self._entries = {k: v for k, v in data["dumps"].items() if isinstance(v, dict)}
+                except (OSError, ValueError):
+                    pass
+        return self._entries
+
+    def save(self) -> None:
+        """Keeps the walks, without the dumps no longer looked at."""
+        if self.cache is None:
+            return
+        entries = self._load()
+        gone = set(entries) - self._seen
+        if not self._changed and not gone:
+            return
+        for name in gone:
+            del entries[name]
+        try:
+            write_json(self.cache, {"version": self.VERSION, "dumps": entries})
+        except OSError:
+            # Only a cache: the next look walks the dumps again.
+            pass
+
+
+def _unchanged(kept: object, folder: Path) -> DumpWalk | None:
+    """KEPT, the last walk of the dump in FOLDER as DumpWalks keeps it, when
+    each folder it walked is still as it found it; else None."""
+    try:
+        walk = DumpWalk(str(kept["fingerprint"]), int(kept["size"]),
+                        {str(k): [int(v[0]), int(v[1])] for k, v in kept["folders"].items()}, int(kept["began"]))
+    except (TypeError, KeyError, ValueError, IndexError, AttributeError):
+        return None
+    if "" not in walk.folders:
+        return None
+    for relative, (mtime, inode) in walk.folders.items():
+        if mtime >= walk.began - RACY_NS:
+            return None
+        try:
+            info = os.stat(folder / relative)
+        except OSError:
+            return None
+        if (info.st_mtime_ns, info.st_ino) != (mtime, inode):
+            return None
+    return walk
 
 
 def _size(paths: list[Path]) -> int:

@@ -4,14 +4,17 @@ layout nxnative reads, and the fake build script writes an IPA of a few bytes.""
 
 from __future__ import annotations
 
+import contextlib
 import os
 import plistlib
 import struct
 import subprocess
 import tempfile
+import time
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 GIT_ENV = {
     "GIT_AUTHOR_NAME": "Test",
@@ -73,6 +76,34 @@ def make_dump(folder: Path, title_id: str, romfs_file: str = "data.bin") -> Path
     (folder / "base" / "romfs").mkdir(parents=True, exist_ok=True)
     (folder / "base" / "romfs" / romfs_file).write_bytes(b"romfs")
     return folder
+
+
+def copied_long_ago(folder: Path, hours: float = 1) -> Path:
+    """FOLDER and its folders as a dump copied HOURS ago has them: their
+    times then, which no file added, removed or renamed has changed since."""
+    when = time.time_ns() - int(hours * 3600 * 1e9)
+    for here, _folders, _files in os.walk(folder):
+        os.utime(here, ns=(when, when))
+    return folder
+
+
+@contextlib.contextmanager
+def files_looked_at(folder: Path, suffix: str = ".bin"):
+    """The files under FOLDER, named with SUFFIX, whose size and time the
+    code reads meanwhile (os.stat), each time it does: a list, filled as it
+    goes."""
+    looked: list[str] = []
+    real = os.stat
+    prefix = str(folder) + os.sep
+
+    def stat(path, *args, **kwargs):
+        name = path if isinstance(path, str) else (os.fspath(path) if isinstance(path, os.PathLike) else "")
+        if isinstance(name, str) and name.startswith(prefix) and name.endswith(suffix):
+            looked.append(name)
+        return real(path, *args, **kwargs)
+
+    with mock.patch("os.stat", stat):
+        yield looked
 
 
 def make_zip_dump(path: Path, title_id: str, root: str = "Game") -> Path:
