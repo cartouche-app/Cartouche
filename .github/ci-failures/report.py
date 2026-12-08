@@ -73,6 +73,12 @@ WAITS = (10, 30, 90)
 LONGEST_WAIT = 15 * 60
 WAITED = 20 * 60
 
+# gh refuses to write an answer that holds a terminal's escape sequences, as
+# the colours of nearly every job's log, unless told it may: the report reads
+# them, and never shows them. A gh from before that refusal knows no such
+# flag: it is asked without it.
+ESCAPES = "--allow-escape-sequences"
+
 # A log line, without the time GitHub puts before it, nor the colours of a
 # terminal.
 STAMP = re.compile(r"^\ufeff?\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z ?")
@@ -417,9 +423,14 @@ class GhError(RuntimeError):
         return self.status == 429 or (self.status == 403 and "rate limit" in self.said.lower())
 
     @property
+    def refused(self) -> bool:
+        """gh refused to ask, or to write the answer: no more than GitHub, it changes its mind."""
+        return self.status is None and ("unknown flag" in self.said or "escape sequences" in self.said)
+
+    @property
     def fleeting(self) -> bool:
         """Whether asking again may get an answer: not when GitHub said what will not change."""
-        return self.status is None or self.status >= 500 or self.limited
+        return (self.status is None and not self.refused) or (self.status or 0) >= 500 or self.limited
 
 
 def why(error: Exception) -> str:
@@ -434,15 +445,19 @@ class GhApi:
         self.repository = repository
         self._run, self._sleep, self._now = run, sleep, now
         self.waited = 0.0
+        self.flags = [ESCAPES]
 
     def call(self, path: str, errors: str = "strict") -> str:
         """What gh api PATH writes; what GitHub did not answer is asked again, as WAITS says."""
         waits = iter(WAITS)
         while True:
-            done = self._run(["gh", "api", path], capture_output=True, text=True, errors=errors)
+            done = self._run(["gh", "api", *self.flags, path], capture_output=True, text=True, errors=errors)
             if done.returncode == 0:
                 return done.stdout
             error = GhError(path, done.stderr, done.returncode)
+            if self.flags and f"unknown flag: {ESCAPES}" in error.said:
+                self.flags = []  # a gh that writes them all
+                continue
             wait = next(waits, None) if error.fleeting else None
             if wait is not None and error.limited:
                 wait = min(max(wait, 60, self.reset_in()), LONGEST_WAIT)
@@ -454,7 +469,7 @@ class GhApi:
 
     def reset_in(self) -> float:
         """Seconds until the token's limit is reset, once it is spent; 0 when it is not."""
-        done = self._run(["gh", "api", "rate_limit"], capture_output=True, text=True)
+        done = self._run(["gh", "api", *self.flags, "rate_limit"], capture_output=True, text=True)
         try:
             core = json.loads(done.stdout)["resources"]["core"]
             return max(float(core["reset"]) - self._now(), 0) + 1 if core["remaining"] == 0 else 0

@@ -300,11 +300,13 @@ class FakeGh:
     def __init__(self, answers: dict[str, list[Answer]]):
         self.answers = answers
         self.asked: list[str] = []
+        self.args: list[list[str]] = []
         self.slept: list[float] = []
 
     def run(self, args: list[str], **_) -> Answer:
-        self.asked.append(args[2])
-        return self.answers[args[2]].pop(0)
+        self.args.append(args)
+        self.asked.append(args[-1])
+        return self.answers[args[-1]].pop(0)
 
     def api(self) -> report.GhApi:
         return report.GhApi("o/r", run=self.run, sleep=self.slept.append, now=lambda: 1_000.0)
@@ -349,6 +351,30 @@ class AskingGitHub(unittest.TestCase):
         with redirect_stderr(io.StringIO()):
             self.assertEqual(gh.api().log(7), "the log")
         self.assertEqual(gh.slept, [60])
+
+    def test_gh_writes_the_logs_with_their_colours(self):
+        # The runners' gh refuses an answer with a terminal's escape
+        # sequences, as nearly every log holds, unless told it may.
+        gh = FakeGh({LOG: [Answer(0, stdout="\x1b[31mred\x1b[0m")]})
+        self.assertEqual(gh.api().log(7), "\x1b[31mred\x1b[0m")
+        self.assertEqual(gh.args, [["gh", "api", "--allow-escape-sequences", LOG]])
+
+    def test_a_gh_from_before_that_flag_is_asked_without_it(self):
+        gh = FakeGh({LOG: [Answer(1, stderr="unknown flag: --allow-escape-sequences\n\nUsage:  gh api <endpoint> [flags]\n"),
+                           Answer(0, stdout="the log"), Answer(0, stdout="the log again")]})
+        api = gh.api()
+        self.assertEqual(api.log(7), "the log")
+        self.assertEqual(api.log(7), "the log again")
+        self.assertEqual(gh.args[1:], [["gh", "api", LOG]] * 2)
+        self.assertEqual(gh.slept, [])
+
+    def test_what_gh_refuses_to_write_is_not_asked_again(self):
+        refused = "the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway"
+        gh = FakeGh({LOG: [Answer(1, stderr=refused + "\n")]})
+        with self.assertRaises(report.GhError) as raised:
+            gh.api().log(7)
+        self.assertTrue(raised.exception.refused)
+        self.assertEqual(gh.slept, [])
 
     def test_the_waits_end(self):
         down = Answer(1, stderr="gh: Bad Gateway (HTTP 502)\n")

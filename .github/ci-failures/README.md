@@ -11,6 +11,7 @@ Every Monday at 06:23 UTC it reads the runs of the seven days before with GitHub
 - The UI tests' jobs, whatever their result: they try a failed test again by themselves ([`uitests.sh`](../../launcher/Gallery/uitests.sh)), and pass when it passes the second time.
 - Each of those jobs' logs, for the tests that failed: XCTest's lines, Swift Testing's, the harness's list of the tests that failed ([`harness.sh`](../../launcher/Harness/harness.sh)), unittest's, cargo's and node's. At most 800 logs, the failed jobs' first.
 - What GitHub does not answer, an error of its own (HTTP 5xx), a lost connection, or the workflow's token past its limit, which the repository's other workflows share, is asked again after 10 s, 30 s and 90 s, or once the token's limit is reset, 15 minutes at most; 20 minutes of waits in all. An answer that will not change, as a log GitHub no longer keeps, is not asked again.
+- gh is told it may write the logs' colours, which it refuses otherwise (`--allow-escape-sequences`); a gh from before that refusal is asked without the flag.
 
 ## What it says
 
