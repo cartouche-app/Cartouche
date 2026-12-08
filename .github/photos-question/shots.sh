@@ -58,41 +58,58 @@ for variant in before after; do
   for name in en fr es de; do plutil -p "$APPS/$variant.app/$name.lproj/InfoPlist.strings"; done
 done > "$OUT/bundles.txt"
 
+# The "after" app under a bundle identifier of its own, and each picture taken
+# in a fresh boot: iOS keeps an unanswered question on the screen, and an
+# app's words, past its reinstall (the first run's "after" pictures showed
+# the "before" question still there).
+AFTER_ID=io.github.clabeuhtegrite.cartouche.photosquestion.after
+plutil -replace CFBundleIdentifier -string "$AFTER_ID" "$APPS/after.app/Info.plist"
 ID=io.github.clabeuhtegrite.cartouche.photosquestion
+DATA="$(xcrun simctl list -j devices | python3 -c '
+import json, sys
+print(next(d["dataPath"] for ds in json.load(sys.stdin)["devices"].values() for d in ds if d["udid"] == sys.argv[1]))' "$UDID")"
+GLOBAL="$DATA/Library/Preferences/.GlobalPreferences.plist"
+# The iPhone's language, written while it is shut down, as fastlane's
+# snapshot does: one boot for each picture.
 speak() {
   local language=$1 locale=$2
   xcrun simctl shutdown "$UDID" 2>/dev/null || true
-  xcrun simctl boot "$UDID"
-  xcrun simctl bootstatus "$UDID" -b
-  xcrun simctl spawn "$UDID" defaults write -g AppleLanguages -array "$language"
-  xcrun simctl spawn "$UDID" defaults write -g AppleLocale -string "$locale"
-  xcrun simctl shutdown "$UDID"
+  mkdir -p "$(dirname "$GLOBAL")"
+  python3 - "$GLOBAL" "$language" "$locale" <<'PY'
+import plistlib, sys
+from pathlib import Path
+path, language, locale = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+data = path.read_bytes() if path.is_file() else b""
+form = plistlib.FMT_BINARY if data.startswith(b"bplist") else plistlib.FMT_XML
+prefs = plistlib.loads(data) if data else {}
+prefs["AppleLanguages"] = [language]
+prefs["AppleLocale"] = locale
+path.write_bytes(plistlib.dumps(prefs, fmt=form))
+PY
   xcrun simctl boot "$UDID"
   xcrun simctl bootstatus "$UDID" -b
   xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+  echo "$language: $(xcrun simctl spawn "$UDID" defaults read -g AppleLanguages | tr -d '\n ')" >> "$OUT/languages.txt"
   sleep 5
 }
 shot() {
-  local variant=$1 language=$2
-  xcrun simctl uninstall "$UDID" "$ID" 2>/dev/null || true
+  local variant=$1 language=$2 id=$3
+  xcrun simctl uninstall "$UDID" "$id" 2>/dev/null || true
   xcrun simctl install "$UDID" "$APPS/$variant.app"
-  xcrun simctl privacy "$UDID" reset photos-add "$ID" 2>/dev/null || true
-  xcrun simctl launch "$UDID" "$ID" -mode system
-  sleep 8
+  xcrun simctl privacy "$UDID" reset photos-add "$id" 2>/dev/null || true
+  xcrun simctl launch "$UDID" "$id" -mode system
+  sleep 10
   xcrun simctl io "$UDID" screenshot "$OUT/$variant-system-$language.png"
-  xcrun simctl terminate "$UDID" "$ID" 2>/dev/null || true
-  xcrun simctl launch "$UDID" "$ID" -mode words
-  sleep 4
-  xcrun simctl io "$UDID" screenshot "$OUT/$variant-words-$language.png"
-  xcrun simctl terminate "$UDID" "$ID" 2>/dev/null || true
   echo "$variant $language"
 }
-for pair in en:en_US fr:fr_FR es:es_ES de:de_DE; do
-  language="${pair%%:*}"
-  speak "$language" "${pair#*:}"
-  for variant in before after; do
-    shot "$variant" "$language"
-  done
+# A first boot, the slowest, before the pictures.
+xcrun simctl boot "$UDID"
+xcrun simctl bootstatus "$UDID" -b
+# The "before" pictures of the first run hold (each the first question of
+# a fresh boot): French again, beside its "after", then the other "after".
+for picture in before:fr:fr_FR after:fr:fr_FR after:en:en_US after:es:es_ES after:de:de_DE; do
+  IFS=: read -r variant language locale <<< "$picture"
+  speak "$language" "$locale"
+  if [ "$variant" = after ]; then shot after "$language" "$AFTER_ID"; else shot before "$language" "$ID"; fi
 done
-xcrun simctl spawn "$UDID" log show --last 30m --predicate 'eventMessage CONTAINS "photos-question"' --style compact > "$OUT/log.txt" 2>&1 || true
 xcrun simctl shutdown "$UDID" || true
