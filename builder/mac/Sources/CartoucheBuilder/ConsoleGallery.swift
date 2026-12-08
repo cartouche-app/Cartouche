@@ -63,14 +63,16 @@ enum ConsoleGallery {
     ]
 
     /// The settings nxnative lists for a game built for the Mac
-    /// (dm/games/settings.tsv, its rows for the Mac at its commit 5b42b6d3
-    /// of 4 December 2026, for a Switch 2 game drawn with NVN; the app's
+    /// (dm/games/settings.tsv, its rows for the Mac at its commit 8b9db21b
+    /// of 8 December 2026, for a Switch 2 game drawn with NVN; the app's
     /// Contents/Resources/dm/launcher.json), with a game's defaults: one
     /// tested at 30 fps, which shows Frame generation (nxnative's 55d32282,
-    /// 2 December 2026), and docked, which shows TV resolution. Its Controls
-    /// have the Mac's Keyboard mode and Controllers in the background, and
-    /// the sticks' dead zones (nxnative's 91e6b3da, fdeb84af and 06ae23e6,
-    /// 4 December 2026).
+    /// 2 December 2026), and docked, which shows TV resolution. Its Game
+    /// has the Mac's Pause when the game window loses focus (2a0dddc7, 5
+    /// December 2026), its Controls Buttons by letter (ba97cd07, 7
+    /// December 2026), the Mac's Keyboard mode and Controllers in the
+    /// background, and the sticks' dead zones (nxnative's 91e6b3da,
+    /// fdeb84af and 06ae23e6, 4 December 2026).
     static func settings(of titleID: String, languages: Languages? = nil) -> String {
         let list = """
         {"schema": 1, "game": "\(titleID)", "settings": [
@@ -97,6 +99,8 @@ enum ConsoleGallery {
                        ["es-419", "Latin American Spanish"], ["es", "Spanish"], ["it", "Italian"], ["nl", "Dutch"], ["fr-CA", "Canadian French"]]},
           {"env": "DM_FULLSCREEN", "kind": "choice", "section": "Game", "label": "Display mode", "note": "", "default": "0",
            "level": "basic", "options": [["0", "Window"], ["1", "Fullscreen"]]},
+          {"env": "DM_PAUSE_ON_FOCUS_LOSS", "kind": "toggle", "section": "Game", "label": "Pause when the game window loses focus",
+           "note": "Suspends the game, graphics, and audio until its window is active again.", "default": "0", "on": "1", "off": "0"},
           {"env": "DM_RUMBLE", "kind": "toggle", "section": "Controls", "label": "Game rumble", "note": "", "default": "1",
            "level": "basic", "on": "1", "off": "0"},
           {"env": "DM_RUMBLE_GAIN", "kind": "range", "section": "Controls", "label": "Rumble strength", "note": "", "default": "1.0",
@@ -104,6 +108,8 @@ enum ConsoleGallery {
           {"env": "DM_RUMBLE_MIN", "kind": "range", "section": "Controls", "label": "Rumble cutoff", "note": "", "default": "0",
            "min": 0.0, "max": 0.9, "step": 0.05},
           {"env": "DM_PAD_PRESS_TO_JOIN", "kind": "toggle", "section": "Controls", "label": "Press a button to join", "note": "",
+           "default": "0", "on": "1", "off": "0"},
+          {"env": "DM_PAD_LETTERS", "kind": "toggle", "section": "Controls", "label": "Buttons by letter", "note": "",
            "default": "0", "on": "1", "off": "0"},
           {"env": "DM_KBD_PLAYER", "kind": "choice", "section": "Controls", "label": "Keyboard mode",
            "note": "Shared: All keyboards and the first controller play as one player. Separate: All keyboards share one separate player, joining on their first mapped key press. Per keyboard: Each physical keyboard joins as its own player on its first mapped key press. Combine with Press a button to join to choose player order across keyboards and controllers. Per keyboard requires macOS Input Monitoring (applied after restarting the app; uses Separate until granted).",

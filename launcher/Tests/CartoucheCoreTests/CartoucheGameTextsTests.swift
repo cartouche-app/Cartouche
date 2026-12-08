@@ -50,17 +50,29 @@ final class CartoucheGameTextsTests: XCTestCase {
             XCTAssertFalse(players.contains(""), language)
             XCTAssertTrue(players[0].contains("{min}"), language)
             XCTAssertTrue(players[2].contains("{joined}") && players[2].contains("{min}"), language)
-            // Four lines, none empty: the menu's title names Cartouche,
-            // where the game's other settings are.
+            // nxnative's six lines, none empty: the menu's title names
+            // Cartouche, where the game's other settings are, and Take
+            // Screenshot and Touch controls (nxnative's dc9d8284 and
+            // 12c5b262, 2 and 7 December 2026) are in the language too.
             let menu = try XCTUnwrap(lines(environment, Texts.menuVariable), language)
-            XCTAssertEqual(menu.count, 4, language)
+            XCTAssertEqual(menu.count, 6, language)
             XCTAssertFalse(menu.contains(""), language)
             XCTAssertTrue(menu[0].contains("Cartouche"), language)
             XCTAssertTrue(menu[3].contains("env.txt"), language)
+            XCTAssertFalse(menu.contains("Take Screenshot") || menu.contains("Touch controls"), language)
             // The Home button shows Cartouche's console there: nxnative's
             // iPhone has no quit prompt.
             XCTAssertNil(environment[Texts.quitVariable], language)
         }
+    }
+
+    /// The gear menu in French, line by line in nxnative's order: up to
+    /// Cartouche 0.20.0, Take Screenshot and Touch controls were in English.
+    func testTheMenuInFrenchHasNxnativesSixLines() {
+        XCTAssertEqual(Texts.lines(Texts.menuVariable, game: "Splatoon 3", language: "fr"), [
+            "Plus de réglages dans Cartouche\u{00A0}: Réglages du jeu", "Disposition des commandes", "Toucher",
+            "Fixé par un fichier env.txt", "Prendre une capture d’écran", "Commandes tactiles",
+        ])
     }
 
     /// The same words on the Mac and on the iPhone, for the prompt both

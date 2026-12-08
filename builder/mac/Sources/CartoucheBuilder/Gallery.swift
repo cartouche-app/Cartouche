@@ -68,9 +68,9 @@ enum Gallery {
         // settings page, for a game nxnative found no list of languages
         // for: its files listing four, an edition for Asia's, and none, as
         // the console showed every such game before it read them (decision
-        // 184); and on its Controls, with the Mac's Keyboard mode and
-        // Controllers in the background and the sticks' dead zones, in the
-        // player's language (decision 217).
+        // 184); and on its Controls, with Buttons by letter, the Mac's
+        // Keyboard mode and Controllers in the background and the sticks'
+        // dead zones, in the player's language (decisions 217 and 222).
         case console, consoleLibrary = "console-library", consoleSettings = "console-settings", consoleInfo = "console-info"
         case consoleSettingsLanguages = "console-settings-languages", consoleSettingsUnlisted = "console-settings-languages-unlisted"
         case consoleSettingsControls = "console-settings-controls"
