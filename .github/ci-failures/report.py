@@ -20,6 +20,9 @@ A run cancelled whole, as a newer push of its branch cancels it, says
 nothing of a test: only its jobs that failed before it was are read. The
 Dependabot runs of the dependency graph, which test nothing, are left out.
 
+What GitHub does not answer is asked again (WAITS). A run whose jobs it
+would not list even then is said, with what gh said, and the rest is read.
+
 usage: report.py [--days N] [--until YYYY-MM-DD] [--repository OWNER/NAME]
                  [--markdown FILE] [--json FILE] [--summary FILE]
                  [--most-logs N]
@@ -34,6 +37,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -57,6 +61,17 @@ CELL = 160
 ROWS = 60
 OTHER_ROWS = 30
 LONGEST = 64_000
+
+# GitHub answers an error of its own now and then (HTTP 5xx), loses a
+# connection, or refuses the workflow's token past its limit, which the
+# repository's other workflows share: what it did not answer is asked again
+# after each of these waits, in seconds, or once the token's limit is reset,
+# LONGEST_WAIT at most. An answer that will not change, as a log GitHub no
+# longer keeps (any other HTTP 4xx), is not asked again. A run's waits stay
+# under WAITED in all, far from the workflow's time limit.
+WAITS = (10, 30, 90)
+LONGEST_WAIT = 15 * 60
+WAITED = 20 * 60
 
 # A log line, without the time GitHub puts before it, nor the colours of a
 # terminal.
@@ -198,6 +213,8 @@ class Report:
     # runs tried more than once: run -> the jobs that failed before
     again: dict[int, list[Job]] = field(default_factory=lambda: defaultdict(list))
     failed_jobs: int = 0
+    # runs whose jobs GitHub did not list, even asked again, with what it said
+    unlisted: list[tuple[Job, str]] = field(default_factory=list)
 
 
 def to_job(run: dict, job: dict) -> Job:
@@ -237,7 +254,12 @@ def gather(api: Api, since: dt.date, until: dt.date, most_logs: int) -> Report:
             # again, has nothing to say.
             if attempt == 1 and run.get("conclusion") == "success" and run.get("name") not in TRIES_AGAIN_IN:
                 continue
-            tries = [(attempt, api.jobs(run["id"], None))] + [(n, api.jobs(run["id"], n)) for n in range(1, attempt)]
+            try:
+                tries = [(attempt, api.jobs(run["id"], None))] + [(n, api.jobs(run["id"], n)) for n in range(1, attempt)]
+            except Exception as error:  # GitHub did not list them, even asked again: the rest is read.
+                report.unlisted.append((to_job(run, {"id": run["id"]}), why(error)))
+                print(f"::warning::The jobs of run {run['id']} were not listed: {why(error)}", file=sys.stderr)
+                continue
             for number, listed in tries:
                 for raw in listed:
                     job = to_job(run, raw)
@@ -261,7 +283,7 @@ def gather(api: Api, since: dt.date, until: dt.date, most_logs: int) -> Report:
         except Exception as error:  # A log GitHub no longer has, or did not keep.
             found = Found()
             if failed:
-                report.others[job.label].append((job, f"no log to read ({type(error).__name__})"))
+                report.others[job.label].append((job, f"no log to read: {why(error)}"))
             report.logs += 1
             continue
         report.logs += 1
@@ -299,6 +321,7 @@ def markdown(report: Report) -> str:
         f"From {report.since.isoformat()} to {report.until.isoformat()}, UTC: {report.runs} runs read, "
         f"{report.failed_jobs} jobs failed, {len(report.again)} runs run again, {report.logs} logs read"
         + (f", {report.logs_left} more not read" if report.logs_left else "")
+        + (f", {len(report.unlisted)} runs whose jobs GitHub did not list" if report.unlisted else "")
         + ". Written by the CI failures workflow (.github/ci-failures/README.md); each week replaces it.",
         "",
         "## Tests that failed",
@@ -345,6 +368,12 @@ def markdown(report: Report) -> str:
                          f"{cell(failed)} | {first.where} |")
     else:
         lines.append("None.")
+    if report.unlisted:
+        lines += ["", "## Runs GitHub did not list", "",
+                  "Their jobs were not read: GitHub did not list them, even asked again.", "",
+                  "| Run | Try | Where | What GitHub said |", "| --- | ---: | --- | --- |"]
+        for run, said in report.unlisted[:OTHER_ROWS]:
+            lines.append(f"| [{cell(run.workflow)}]({run.url}) | {run.attempt} | {run.where} | {cell(said)} |")
     text = "\n".join(lines) + "\n"
     if len(text) > LONGEST:
         cut = "\n\nThe rest is in the JSON of the run.\n"
@@ -369,18 +398,71 @@ def as_json(report: Report) -> dict:
         "jobs_without_a_test": {label: [{**job(j), "what": what} for j, what in found]
                                 for label, found in sorted(report.others.items())},
         "runs_run_again": {str(run): [job(j) for j in jobs] for run, jobs in sorted(report.again.items())},
+        "runs_not_listed": [{**job(run), "said": said} for run, said in report.unlisted],
     }
+
+
+class GhError(RuntimeError):
+    """What gh said when GitHub did not give what was asked."""
+
+    def __init__(self, path: str, stderr: str, code: int):
+        self.said = " ".join(stderr.split()).removeprefix("gh: ")[:300] or f"gh ended with {code}"
+        found = re.search(r"\(HTTP (\d{3})\)", self.said)
+        self.status = int(found.group(1)) if found else None
+        super().__init__(f"{path}: {self.said}")
+
+    @property
+    def limited(self) -> bool:
+        """The token past its limit, or asking too fast."""
+        return self.status == 429 or (self.status == 403 and "rate limit" in self.said.lower())
+
+    @property
+    def fleeting(self) -> bool:
+        """Whether asking again may get an answer: not when GitHub said what will not change."""
+        return self.status is None or self.status >= 500 or self.limited
+
+
+def why(error: Exception) -> str:
+    """What an error says, short: gh's words, or the error's kind."""
+    return error.said if isinstance(error, GhError) else type(error).__name__
 
 
 class GhApi:
     """GitHub's API through gh, which the workflow's token signs in."""
 
-    def __init__(self, repository: str):
+    def __init__(self, repository: str, run=subprocess.run, sleep=time.sleep, now=time.time):
         self.repository = repository
+        self._run, self._sleep, self._now = run, sleep, now
+        self.waited = 0.0
+
+    def call(self, path: str, errors: str = "strict") -> str:
+        """What gh api PATH writes; what GitHub did not answer is asked again, as WAITS says."""
+        waits = iter(WAITS)
+        while True:
+            done = self._run(["gh", "api", path], capture_output=True, text=True, errors=errors)
+            if done.returncode == 0:
+                return done.stdout
+            error = GhError(path, done.stderr, done.returncode)
+            wait = next(waits, None) if error.fleeting else None
+            if wait is not None and error.limited:
+                wait = min(max(wait, 60, self.reset_in()), LONGEST_WAIT)
+            if wait is None or self.waited + wait > WAITED:
+                raise error
+            print(f"::warning::{error}; asked again in {wait:.0f} s", file=sys.stderr)
+            self._sleep(wait)
+            self.waited += wait
+
+    def reset_in(self) -> float:
+        """Seconds until the token's limit is reset, once it is spent; 0 when it is not."""
+        done = self._run(["gh", "api", "rate_limit"], capture_output=True, text=True)
+        try:
+            core = json.loads(done.stdout)["resources"]["core"]
+            return max(float(core["reset"]) - self._now(), 0) + 1 if core["remaining"] == 0 else 0
+        except (ValueError, KeyError, TypeError):
+            return 0
 
     def get(self, path: str) -> dict | list:
-        out = subprocess.run(["gh", "api", path], check=True, capture_output=True, text=True).stdout
-        return json.loads(out)
+        return json.loads(self.call(path))
 
     def runs(self, day: dt.date) -> list[dict]:
         found: list[dict] = []
@@ -408,8 +490,7 @@ class GhApi:
             page += 1
 
     def log(self, job_id: int) -> str:
-        return subprocess.run(["gh", "api", f"repos/{self.repository}/actions/jobs/{job_id}/logs"],
-                              check=True, capture_output=True, text=True, errors="replace").stdout
+        return self.call(f"repos/{self.repository}/actions/jobs/{job_id}/logs", errors="replace")
 
 
 def main(argv: list[str] | None = None, api: Api | None = None) -> int:

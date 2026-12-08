@@ -10,11 +10,13 @@ Every Monday at 06:23 UTC it reads the runs of the seven days before with GitHub
 - In each run that did not pass at its first try, or was run again: the jobs that failed, at each try. A run cancelled by a newer push says nothing of its tests: only its jobs that failed before it was are read.
 - The UI tests' jobs, whatever their result: they try a failed test again by themselves ([`uitests.sh`](../../launcher/Gallery/uitests.sh)), and pass when it passes the second time.
 - Each of those jobs' logs, for the tests that failed: XCTest's lines, Swift Testing's, the harness's list of the tests that failed ([`harness.sh`](../../launcher/Harness/harness.sh)), unittest's, cargo's and node's. At most 800 logs, the failed jobs' first.
+- What GitHub does not answer, an error of its own (HTTP 5xx), a lost connection, or the workflow's token past its limit, which the repository's other workflows share, is asked again after 10 s, 30 s and 90 s, or once the token's limit is reset, 15 minutes at most; 20 minutes of waits in all. An answer that will not change, as a log GitHub no longer keeps, is not asked again.
 
 ## What it says
 
 - **Tests that failed**: each test, the most often failed first, with how many times it then passed when tried again in the same job, where it failed (pull requests, main, the Full test pass), its jobs, and the newest one.
 - **Jobs that failed without a failed test**: a build, a step that stopped, a step cut at its time limit, a log GitHub no longer keeps, by job and by the step that failed.
 - **Runs run again**: each run with more than one try, and the jobs that failed before its last.
+- **Runs GitHub did not list**, when there are any: each run whose jobs GitHub did not list even asked again, with what it said. The rest of the week is read all the same, and the run's log says each one in a warning.
 
 A test near the top of the list, or one that fails on main or in the Full test pass, gets a fix and its test, as any other bug: not one more run.

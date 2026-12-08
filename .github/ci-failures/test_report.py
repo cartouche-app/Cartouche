@@ -11,7 +11,7 @@ import json
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -134,7 +134,10 @@ class FakeApi:
 
     def jobs(self, run_id: int, attempt: int | None) -> list[dict]:
         self.listed.append((run_id, attempt))
-        return self._jobs.get((run_id, attempt), [])
+        listed = self._jobs.get((run_id, attempt), [])
+        if isinstance(listed, Exception):
+            raise listed
+        return listed
 
     def log(self, job_id: int) -> str:
         self.read.append(job_id)
@@ -220,6 +223,25 @@ class Gathering(unittest.TestCase):
         self.assertIn("| `PlayTests/testPlay` | 1 | 0 | 1 full pass |", text)
         self.assertIn("| Builder / Mac app | 1 | Take the screenshots (cut at 15 min) | 1 main |", text)
         self.assertIn("| [Launcher screens](https://github.test/runs/1) | 2 | UI tests on an iPhone (1) | pull request |", text)
+        self.assertNotIn("did not list", text)
+
+    def test_a_run_github_did_not_list_is_said_and_the_rest_read(self):
+        api = week()
+        api._jobs[(4, None)] = report.GhError("repos/o/r/actions/runs/4/jobs?per_page=100&page=1",
+                                              "gh: Server Error (HTTP 502)\n", 1)
+        with redirect_stderr(io.StringIO()) as said:
+            found = report.gather(api, DAY, DAY, most_logs=100)
+        self.assertEqual([(run.workflow, run.where, what) for run, what in found.unlisted],
+                         [("Builder", "main", "Server Error (HTTP 502)")])
+        self.assertIn("::warning::The jobs of run 4 were not listed: Server Error (HTTP 502)", said.getvalue())
+        # The other runs are read all the same.
+        self.assertEqual(sorted(found.tests), ["GameUITests/testALog", "GuideUITests/testTheMacsStep", "PlayTests/testPlay"])
+        self.assertEqual(sorted(found.others), ["Full test pass / Launcher screens / UI tests on an iPad"])
+        text = report.markdown(found)
+        self.assertIn(", 1 runs whose jobs GitHub did not list.", text)
+        self.assertIn("## Runs GitHub did not list", text)
+        self.assertIn("| [Builder](https://github.test/runs/4) | 1 | main | Server Error (HTTP 502) |", text)
+        self.assertEqual(report.as_json(found)["runs_not_listed"][0]["said"], "Server Error (HTTP 502)")
 
     def test_a_test_that_fails_most_comes_first_and_cells_stay_short(self):
         found = report.Report(DAY, DAY)
@@ -263,6 +285,84 @@ class Gathering(unittest.TestCase):
             data = json.loads((out / "report.json").read_text())
             self.assertEqual(data["tests"]["GameUITests/testALog"]["passed_again"], 1)
             self.assertEqual(data["runs_run_again"]["1"][0]["attempt"], 1)
+
+
+class Answer:
+    """What gh did, as subprocess.run tells it."""
+
+    def __init__(self, returncode: int = 0, stdout: str = "", stderr: str = ""):
+        self.returncode, self.stdout, self.stderr = returncode, stdout, stderr
+
+
+class FakeGh:
+    """gh's answers to each path, in turn, and the report's waits."""
+
+    def __init__(self, answers: dict[str, list[Answer]]):
+        self.answers = answers
+        self.asked: list[str] = []
+        self.slept: list[float] = []
+
+    def run(self, args: list[str], **_) -> Answer:
+        self.asked.append(args[2])
+        return self.answers[args[2]].pop(0)
+
+    def api(self) -> report.GhApi:
+        return report.GhApi("o/r", run=self.run, sleep=self.slept.append, now=lambda: 1_000.0)
+
+
+JOBS = "repos/o/r/actions/runs/1/jobs?per_page=100&page=1"
+LOG = "repos/o/r/actions/jobs/7/logs"
+
+
+class AskingGitHub(unittest.TestCase):
+    def test_an_error_of_githubs_own_is_asked_again(self):
+        gh = FakeGh({JOBS: [Answer(1, stderr="gh: Server Error (HTTP 502)\n"),
+                            Answer(1, stderr="error connecting to api.github.com\n"),
+                            Answer(0, stdout=json.dumps({"jobs": [{"id": 5}]}))]})
+        with redirect_stderr(io.StringIO()) as said:
+            self.assertEqual(gh.api().jobs(1, None), [{"id": 5}])
+        self.assertEqual(gh.slept, [10, 30])
+        self.assertIn(f"::warning::{JOBS}: Server Error (HTTP 502); asked again in 10 s", said.getvalue())
+
+    def test_an_answer_that_will_not_change_is_not_asked_again(self):
+        gh = FakeGh({LOG: [Answer(1, stderr="gh: Not Found (HTTP 404)\n")]})
+        with self.assertRaises(report.GhError) as raised:
+            gh.api().log(7)
+        self.assertEqual((raised.exception.status, raised.exception.said), (404, "Not Found (HTTP 404)"))
+        self.assertEqual(str(raised.exception), f"{LOG}: Not Found (HTTP 404)")
+        self.assertEqual(gh.slept, [])
+
+    def test_the_token_past_its_limit_waits_for_the_reset(self):
+        spent = Answer(1, stderr="gh: API rate limit exceeded for installation ID 1. (HTTP 403)\n")
+        gh = FakeGh({JOBS: [spent, spent, Answer(0, stdout='{"jobs": []}')],
+                     "rate_limit": [Answer(0, stdout=json.dumps({"resources": {"core": {"remaining": 0, "reset": 1_100}}})),
+                                    Answer(0, stdout=json.dumps({"resources": {"core": {"remaining": 0, "reset": 9_000}}}))]})
+        with redirect_stderr(io.StringIO()):
+            self.assertEqual(gh.api().jobs(1, None), [])
+        # Until the reset, and LONGEST_WAIT at most.
+        self.assertEqual(gh.slept, [101, report.LONGEST_WAIT])
+
+    def test_asking_too_fast_waits_a_minute(self):
+        fast = Answer(1, stderr="gh: You have exceeded a secondary rate limit. (HTTP 403)\n")
+        gh = FakeGh({LOG: [fast, Answer(0, stdout="the log")],
+                     "rate_limit": [Answer(0, stdout=json.dumps({"resources": {"core": {"remaining": 4_000, "reset": 1_100}}}))]})
+        with redirect_stderr(io.StringIO()):
+            self.assertEqual(gh.api().log(7), "the log")
+        self.assertEqual(gh.slept, [60])
+
+    def test_the_waits_end(self):
+        down = Answer(1, stderr="gh: Bad Gateway (HTTP 502)\n")
+        gh = FakeGh({LOG: [down] * 4})
+        with redirect_stderr(io.StringIO()), self.assertRaises(report.GhError):
+            gh.api().log(7)
+        self.assertEqual(gh.slept, list(report.WAITS))
+        # And all the waits of a run stay under WAITED.
+        gh = FakeGh({LOG: [down] * 2})
+        api = gh.api()
+        api.waited = report.WAITED - 20
+        with redirect_stderr(io.StringIO()), self.assertRaises(report.GhError):
+            api.log(7)
+        self.assertEqual(gh.slept, [10])
 
 
 if __name__ == "__main__":
