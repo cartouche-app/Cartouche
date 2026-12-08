@@ -95,22 +95,14 @@ $PB -c "Print :CFBundleDevelopmentRegion" "$APP/Info.plist" >/dev/null 2>&1 \
 # and their Mac's Cartouche Builder (CartoucheStorageMac.swift), in place of
 # LiveContainer's, which speaks of a guest app. French, Spanish and German in
 # their languages, in English everywhere else: the words of
-# app/InfoPlist.xcstrings, as the questions below (info_plist_words.py).
+# app/InfoPlist.xcstrings, as those of the questions a game asks too, below
+# (info_plist_words.py).
 words() { python3 "$HERE/info_plist_words.py" "$1" "$2"; }
 LOCAL_NETWORK_EN="$(words NSLocalNetworkUsageDescription en)"
 LOCAL_NETWORK_FR="$(words NSLocalNetworkUsageDescription fr)"
 LOCAL_NETWORK_ES="$(words NSLocalNetworkUsageDescription es)"
 LOCAL_NETWORK_DE="$(words NSLocalNetworkUsageDescription de)"
 plutil -replace NSLocalNetworkUsageDescription -string "$LOCAL_NETWORK_EN" "$APP/Info.plist"
-# The question iOS asks before Cartouche first adds the pictures of a game's
-# album to Photos, which Save to Photos asks for, and the share sheet's Save
-# Image too (launcher/Sources/CartoucheAlbumView.swift), in place of
-# LiveContainer's: Cartouche only adds to the library, and never reads it.
-PHOTOS_ADD_EN="$(words NSPhotoLibraryAddUsageDescription en)"
-PHOTOS_ADD_FR="$(words NSPhotoLibraryAddUsageDescription fr)"
-PHOTOS_ADD_ES="$(words NSPhotoLibraryAddUsageDescription es)"
-PHOTOS_ADD_DE="$(words NSPhotoLibraryAddUsageDescription de)"
-plutil -replace NSPhotoLibraryAddUsageDescription -string "$PHOTOS_ADD_EN" "$APP/Info.plist"
 # iOS lets an app look only for the Bonjour types it names: LiveContainer's
 # list has _smb._tcp, not the bridge's to Cartouche Builder.
 BONJOUR="$($PB -c "Print :NSBonjourServices" "$APP/Info.plist" 2>/dev/null)" \
@@ -126,22 +118,26 @@ for LPROJ in "$APP"/*.lproj; do
       || $PB -c "Add :$KEY string $NAME" "$STRINGS" >/dev/null
   done
   case "$(basename "$LPROJ")" in
-    fr.lproj) LOCAL_NETWORK="$LOCAL_NETWORK_FR"; PHOTOS_ADD="$PHOTOS_ADD_FR" ;;
-    es.lproj) LOCAL_NETWORK="$LOCAL_NETWORK_ES"; PHOTOS_ADD="$PHOTOS_ADD_ES" ;;
-    de.lproj) LOCAL_NETWORK="$LOCAL_NETWORK_DE"; PHOTOS_ADD="$PHOTOS_ADD_DE" ;;
-    *) LOCAL_NETWORK="$LOCAL_NETWORK_EN"; PHOTOS_ADD="$PHOTOS_ADD_EN" ;;
+    fr.lproj) LOCAL_NETWORK="$LOCAL_NETWORK_FR" ;;
+    es.lproj) LOCAL_NETWORK="$LOCAL_NETWORK_ES" ;;
+    de.lproj) LOCAL_NETWORK="$LOCAL_NETWORK_DE" ;;
+    *) LOCAL_NETWORK="$LOCAL_NETWORK_EN" ;;
   esac
   plutil -replace NSLocalNetworkUsageDescription -string "$LOCAL_NETWORK" "$STRINGS"
-  plutil -replace NSPhotoLibraryAddUsageDescription -string "$PHOTOS_ADD" "$STRINGS"
   LOCALIZATIONS=$((LOCALIZATIONS + 1))
 done
 echo "named $NAME in $LOCALIZATIONS localizations, LiveContainer for iloader"
-# The question iOS asks before a game first reaches the player's Switch 2
-# controllers over Bluetooth (nxnative's DM_SW2), in Cartouche's words in
-# place of LiveContainer's, which speak of a guest app, in English: the app's
-# and LiveProcess's, where a game runs behind the console, in French, Spanish
-# and German in their languages (app/scripts/bluetooth_question.py).
-python3 "$HERE/bluetooth_question.py" "$APP"
+# The questions iOS asks before a game first reaches the player's Switch 2
+# controllers over Bluetooth (nxnative's DM_SW2), and before a picture first
+# goes to Photos: a screenshot the player takes in a game (nxnative's Take
+# Screenshot and a controller's Capture button), or a picture of a game's
+# album Cartouche saves, with Save to Photos or the share sheet's Save Image
+# (launcher/Sources/CartoucheAlbumView.swift). Cartouche's words in place of
+# LiveContainer's, which speak of a guest app, in English: the app's and
+# LiveProcess's, where a game runs behind the console, in French, Spanish
+# and German in their languages (app/scripts/game_questions.py). Photos is
+# only ever added to, never read.
+python3 "$HERE/game_questions.py" "$APP"
 
 # Cartouche's own version in place of LiveContainer's: Cartouche offers an
 # update, which the built-in SideStore installs, when its source lists a
