@@ -1,11 +1,12 @@
-Cartouche Installer 0.2.7 signs in to Apple with isideload 0.6, keeps the machine it showed Apple with the version before, and reads IPAs with a newer zip.
+Cartouche Installer 0.2.8 says when Apple will not register one more iPhone or iPad, ends an operation's dialog on a Mac where it could stay stuck, and installs only a Cartouche that Cartouche's project signed.
 
-- The same machine for Apple: isideload 0.6 keeps the machine the installer shows Apple under a new name. The installer takes over the one that 0.2.6 or an older version made, once, so that Apple asks no code again at your next sign-in, and Reset anisette state forgets both. Not tried on a real iPhone yet.
-- IPAs read with zip 9: the installer and isideload now read IPAs with zip 9, which mends the advisories of zip 8. An IPA whose names do not read is refused, as one with a symbolic link still is.
+- Apple's device limit: when Apple will not register one more iPhone or iPad on your Apple Account's team, the installer now says so in your language, with two ways out: another Apple Account for this device, a free one being enough, or, with a paid developer account, the list of its devices. Apple's sentence stays under More details, and a report no longer names the files of the installer's code. Not tried on a real iPhone yet.
+- A dialog that ends: on a Mac, the dialog of an install or of the pairing file could stay on Keep the iPhone plugged in and unlocked, with no button to close it, once the installer was done. It now ends with what the operation answered, a success or the step that failed.
+- Only a signed Cartouche: the installer now downloads no Cartouche without the signature of Cartouche's project, where 0.2.7 still took one without it.
 
 ## Downloads
 
-- **Mac**, Apple silicon and Intel, macOS 11 or later. `Cartouche-Installer-0.2.7-Mac.dmg`. The first time you open the app, use **System Settings › Privacy & Security › Open Anyway** if macOS asks.
-- **Windows** 10 or 11. `Cartouche-Installer-0.2.7-Windows.exe`. If SmartScreen stops it, choose **More info › Run anyway**. Windows needs **Apple Devices** from the Microsoft Store, or iTunes, to reach the iPhone.
+- **Mac**, Apple silicon and Intel, macOS 11 or later. `Cartouche-Installer-0.2.8-Mac.dmg`. The first time you open the app, use **System Settings › Privacy & Security › Open Anyway** if macOS asks.
+- **Windows** 10 or 11. `Cartouche-Installer-0.2.8-Windows.exe`. If SmartScreen stops it, choose **More info › Run anyway**. Windows needs **Apple Devices** from the Microsoft Store, or iTunes, to reach the iPhone.
 
 Made from [iloader](https://github.com/nab138/iloader) by nab138 (MIT), with isideload and idevice. Not affiliated with iloader or Apple. How it works: [installer/README.md](https://github.com/cartouche-app/Cartouche/blob/main/installer/README.md).
