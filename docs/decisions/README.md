@@ -147,4 +147,9 @@ The decisions that are files of this folder, by number, as [`index.py`](index.py
 | [216](216.md) | 2026-12-03 | Frame generation is nxnative's, offered with 30 fps in the player's language: Cartouche makes no frames of its own |
 | [217](217.md) | 2026-12-04 | The settings nxnative added on 4 December read in the player's language, and a share or a count in the player's digits |
 | [218](218.md) | 2026-12-04 | A .p12 iOS does not open goes in when the signer of the games opens it |
+| [219](219.md) | 2026-12-05 | The player's own SideStore installs Cartouche again when it left LiveProcess out, and a player whose AltStore installed it goes to the Cartouche Installer |
+| [220](220.md) | 2026-12-05 | When Apple will not register one more iPhone or iPad on the Apple Account's team, the Cartouche Installer and Cartouche for Mac say so in the player's language, with what to do, and the Installer's reports no longer name the files of its code |
+| [221](221.md) | 2026-12-06 | When LiveContainer's bridge could not start LiveProcess, Cartouche asks it again by itself, four more times in 30 seconds, before a sign-in, the registration of the iPhone, an update or a renewal fails |
+| [222](222.md) | 2026-12-08 | The settings and the lines of the gear menu nxnative added from 2 to 7 December read in the player's language |
+| [223](223.md) | 2026-12-08 | While a batch runs, the library looks at a dump's folders, not at each of its files |
 <!-- end of the list -->
