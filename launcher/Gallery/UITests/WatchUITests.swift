@@ -58,7 +58,11 @@ final class WatchUITests: XCTestCase {
 
     /// How a wait splits: each look stands for the time until the next
     /// one, the first from the question; what Metal held does not count,
-    /// all the rest that did still does.
+    /// all the rest that did still does. On a Mac short of memory, under
+    /// 45 % of it free, that rest counts from 4 s alone; on any other, and
+    /// where the memory free is not known, from the start, as before; and a
+    /// process of the simulator reads the Mac's memory free, as the watch
+    /// does in the gallery's (decision 226).
     func testAWaitSplitsIntoWhatCountsAndWhatDoesNot() {
         // Metal alone: nothing counts, and the readout says how long.
         let metal = GalleryWaitParts(of: 2.938, looks: [(at: 0.2, heldBy: .metal), (at: 1.0, heldBy: .metal)])
@@ -81,6 +85,27 @@ final class WatchUITests: XCTestCase {
         XCTAssertEqual(both.tests, 0.6, accuracy: 0.0001)
         XCTAssertEqual(both.metal, 0.4, accuracy: 0.0001)
         XCTAssertEqual(both.own, 0, accuracy: 0.0001)
+        // The waits that failed SavesUITests and StorageUITests on a Mac of
+        // macOS 27.2.1 with 35 % of its memory free, on 10 December
+        // (Launcher screens, run 48565654877): named apart, not counted.
+        XCTAssertFalse(GalleryShortOfMemory.counts(2.359, free: 35))
+        XCTAssertFalse(GalleryShortOfMemory.counts(3.131, free: 35))
+        XCTAssertFalse(GalleryShortOfMemory.counts(3.999, free: 44))
+        // From 4 s, it counts: SystemUITests' 6973 ms, on such a Mac with
+        // 29 % free, the same day.
+        XCTAssertTrue(GalleryShortOfMemory.counts(4, free: 35))
+        XCTAssertTrue(GalleryShortOfMemory.counts(6.973, free: 29))
+        // From 45 % free, and where it is not known, every wait counts, as
+        // the 2179 ms that failed ConsoleUITests in the full test pass of
+        // 0.21.1, on a Mac of macOS 27.0.1 with 54 to 64 % free as it built
+        // the gallery.
+        XCTAssertTrue(GalleryShortOfMemory.counts(2.179, free: 64))
+        XCTAssertTrue(GalleryShortOfMemory.counts(2, free: 45))
+        XCTAssertTrue(GalleryShortOfMemory.counts(2.359, free: nil))
+        // Read here, in a process of the same simulator as the gallery.
+        let free = GalleryShortOfMemory.free()
+        print("== The Mac's memory free, as the watch reads it: \(free.map { "\($0) %" } ?? "unknown")")
+        XCTAssertNotNil(free, "A process of the simulator cannot read the Mac's memory free: the watch would count every wait")
     }
 
     // MARK: Stacks the CI's Macs saw

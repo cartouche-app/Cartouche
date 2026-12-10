@@ -85,10 +85,12 @@ final class ConsoleUITests: ConsoleTestCase {
     func testTheWatchSeesTheMainThreadHeld() {
         let app = openConsole(Launch(holdMainThread: 1.5))
         var reading: MainThreadReading?
-        // Held two seconds after the gallery became active.
+        // Held two seconds after the gallery became active: counted, or on
+        // a Mac short of memory, under 4 s, named apart (decision 226).
         let seen = waitUntil(20) {
             reading = mainThread(of: app)
-            return (reading?.longest ?? 0) >= 1_200 && (reading?.stalls ?? 0) >= 1
+            return ((reading?.longest ?? 0) >= 1_200 && (reading?.stalls ?? 0) >= 1)
+                || (reading?.shortOfMemory ?? 0) >= 1_200
         }
         print("== \(name): \(reading?.text ?? "no readout")")
         expect(seen, "The watch did not see the main thread held for 1.5 s: \(reading?.text ?? "no readout")", in: app)

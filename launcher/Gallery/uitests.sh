@@ -43,10 +43,11 @@
 # GitHub may get only its last few thousand lines: the Metal pipelines
 # RenderBox took a while to build, the main thread's waits test by test,
 # where it was in those that counted a second or more, the
-# longest first, the minutes XCTest waited for the gallery's animations to
-# end, what the gallery's Documents and On My iPhone held, then each test
-# that failed with what it found on the screen, each test's result, and the
-# summary.
+# longest first, then in those of two seconds or more that a Mac short of
+# memory did not count, the minutes XCTest waited for the gallery's
+# animations to end, what the gallery's Documents and On My iPhone held,
+# then each test that failed with what it found on the screen, each test's
+# result, and the summary.
 
 set -euo pipefail
 
@@ -297,10 +298,12 @@ if [ -n "$CONTAINER" ] && [ -f "$WAITS" ]; then
     { print "  " $1 }' "$WAITS" | head -n 600 || true
   # Where it was: in the waits that counted two seconds or more first,
   # which fail their test, then in those that counted a second or more,
-  # the longest first; then in those the tests' accessibility held ten
-  # seconds or more, which count for nothing but can make a test run out
-  # of time. Each is cut at its first lines.
-  echo "== Where the main thread was in the waits that counted a second or more, the longest first"
+  # the longest first; then in those of two seconds or more that a Mac
+  # short of memory did not count, shorter than four, which would fail
+  # their test on another Mac (decision 226); then in those the tests'
+  # accessibility held ten seconds or more, which count for nothing but can
+  # make a test run out of time. Each is cut at its first lines.
+  echo "== Where the main thread was in the waits that counted a second or more, the longest first, then in those a Mac short of memory did not count"
   awk 'BEGIN { RS = ""; FS = "\n" }
     /^== The gallery started/ {
       test = $1
@@ -308,15 +311,19 @@ if [ -n "$CONTAINER" ] && [ -f "$WAITS" ]; then
       next
     }
     {
-      counted = 0; tests = 0
+      counted = 0; short = 0; tests = 0
       if (match($1, /[0-9]+ ms counted/)) counted = substr($1, RSTART, RLENGTH) + 0
+      if (match($1, /[0-9]+ ms not counted on a Mac short of memory/)) short = substr($1, RSTART, RLENGTH) + 0
       if (match($1, /[0-9]+ ms for the tests/)) tests = substr($1, RSTART, RLENGTH) + 0
-      if (counted >= 1000) most = 160; else if (tests >= 10000) most = 40; else next
+      if (counted >= 1000) { rank = 1; most = 160 }
+      else if (short >= 2000) { rank = 2; most = 40; counted = short }
+      else if (tests >= 10000) { rank = 3; most = 40 }
+      else next
       text = test
       for (i = 1; i <= NF && i <= most; i++) text = text "\037" $i
       if (NF > most) text = text "\037  … " (NF - most) " lines more in gallery-main-thread.txt"
-      print counted "\t" text "\037"
-    }' "$WAITS" | sort -t "$(printf '\t')" -k1,1nr | cut -f2- | tr '\037' '\n' | demangle | head -n 1800 || true
+      print rank "\t" counted "\t" text "\037"
+    }' "$WAITS" | sort -t "$(printf '\t')" -k1,1n -k2,2nr | cut -f3- | tr '\037' '\n' | demangle | head -n 1800 || true
 fi
 # Before each tap or text it types, XCTest waits for the gallery to be idle,
 # its animations ended: 60 s at most, after which it says so and goes on.

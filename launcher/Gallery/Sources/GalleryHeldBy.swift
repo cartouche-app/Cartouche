@@ -4,9 +4,10 @@
 //
 //  What held the gallery's main thread when its watch looked (GalleryWatch,
 //  GalleryTesting.swift), told from the images of the frames of its call
-//  stack, and how a wait splits between what counts and what does not. It
-//  needs Foundation alone: the UI tests' target builds it too, and
-//  WatchUITests checks it on stacks the CI's Macs saw.
+//  stack, how a wait splits between what counts and what does not, and
+//  which waits count on a Mac short of memory. It needs Foundation alone:
+//  the UI tests' target builds it too, and WatchUITests checks it on stacks
+//  the CI's Macs saw.
 //
 
 import Foundation
@@ -147,5 +148,41 @@ struct GalleryWaitParts: Equatable {
         let from = index == 0 ? 0 : min(at[index], wait)
         let to = index + 1 < at.count ? min(at[index + 1], wait) : wait
         return max(0, to - from)
+    }
+}
+
+/// A Mac short of memory, as GitHub's Macs of macOS 27.2.1 are once an
+/// iPhone simulator is booted: each of the simulator's processes keeps its
+/// own copy of what its libraries share elsewhere, and the Mac has 30 to
+/// 34 % of its memory free rather than 62 to 64 %, for the same Xcode and
+/// the same simulator. The gallery's main thread takes longer there for the
+/// same work, whatever the change under test: under 45 % free, a wait of
+/// the gallery's own counts only from 4 s, and the watch names the shorter
+/// ones apart, as it does Metal's pipelines; from 45 %, and where the
+/// memory free is not known, every wait counts, as before (decision 226).
+enum GalleryShortOfMemory {
+    /// The share of the Mac's memory free, in percent, under which it is
+    /// short of memory.
+    static let freeUnder = 45
+    /// From how long a wait of the gallery's own counts on such a Mac.
+    static let countsFrom: TimeInterval = 4
+
+    /// Whether a wait of the gallery's own of OWN seconds counts, on a Mac
+    /// with FREE percent of its memory free, nil where it is not known.
+    static func counts(_ own: TimeInterval, free: Int?) -> Bool {
+        guard let free, free < freeUnder else { return true }
+        return own >= countsFrom
+    }
+
+    /// The share of the Mac's memory free, in percent, as macOS gives it to
+    /// memory_pressure, its "System-wide memory free percentage", which
+    /// heartbeat.py prints as the gallery builds: a simulator's processes
+    /// ask the Mac's own kernel. Nil where it cannot be read.
+    static func free() -> Int? {
+        var level: UInt32 = 0
+        var size = MemoryLayout<UInt32>.size
+        guard sysctlbyname("kern.memorystatus_level", &level, &size, nil, 0) == 0,
+              size == MemoryLayout<UInt32>.size, level <= 100 else { return nil }
+        return Int(level)
     }
 }

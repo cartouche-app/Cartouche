@@ -8,7 +8,7 @@ The app that puts Cartouche on an iPhone or an iPad from a Mac or a Windows PC, 
 
 Cartouche then opens on its setup with the pairing file and the certificate in place: the player only signs in to the built-in SideStore ([launcher/README.md](../launcher/README.md#setup)). Installing again over Cartouche keeps its App ID, its games and their saves, and updates it to the latest release.
 
-The installer keeps the remote pairing it made for each iPhone, under its UDID, and asks the iPhone over the cable whether it still knows it (pair-verify) each time the iPhone is picked, before the pairing goes in Cartouche. An iPhone erased or set up again keeps its UDID but forgets the computers it paired with: Cartouche's SideStore could no longer reach it through LocalDevVPN with the pairing kept, so the installer pairs again, under a new name, and the iPhone asks to trust this computer. If the iPhone does not answer that question, the installer keeps the pairing it has.
+The installer keeps the remote pairing it made for each iPhone, under its UDID, and asks the iPhone over the cable whether it still knows it (pair-verify) each time the iPhone is picked, before the pairing goes in Cartouche. An iPhone erased or set up again keeps its UDID but forgets the computers it paired with: Cartouche's SideStore could no longer reach it through its VPN with the pairing kept, so the installer pairs again, under a new name, and the iPhone asks to trust this computer. If the iPhone does not answer that question, the installer keeps the pairing it has.
 
 The window also installs Cartouche from an IPA of Cartouche on the computer, and puts the pairing file in Cartouche again, after the iPhone was erased or its stored pairing deleted. Settings hold the language (English, French, Spanish or German), the anisette server, the account's certificates and App IDs, the logs, and the pairing stored for the selected iPhone.
 
@@ -25,7 +25,7 @@ Each version is the GitHub release `installer-v<version>`, published without Git
 | Mac, Apple silicon or Intel, macOS 11 or later | `Cartouche-Installer-<version>-Mac.dmg` | The app is signed ad hoc and not notarized, so macOS says it cannot check it. Open **System Settings › Privacy & Security**, and click **Open Anyway** next to Cartouche Installer, once. |
 | Windows 10 or 11, x64 | `Cartouche-Installer-<version>-Windows.exe` | SmartScreen may stop the setup, which is not signed: **More info › Run anyway**. The setup installs for the current user, with no administrator rights. Windows talks to an iPhone only with **Apple Devices** from the Microsoft Store, or iTunes, installed. |
 
-On the iPhone or iPad, install LocalDevVPN from the App Store before or after: the built-in SideStore needs it to renew Cartouche without a computer ([docs/architecture.md](../docs/architecture.md#first-install)).
+On the iPhone or iPad, install WireGuard from the App Store before or after: the built-in SideStore renews Cartouche through it without a computer, with a tunnel of its own that Cartouche's setup adds to WireGuard. LocalDevVPN, which it went through until LocalDevVPN left the App Store, still works where it is installed ([docs/architecture.md](../docs/architecture.md#first-install), [decision 224](../docs/decisions/224.md)).
 
 ## How it is built
 
