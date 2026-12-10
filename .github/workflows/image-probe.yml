@@ -1,10 +1,11 @@
-name: Mac image probe 2 (research, removed before the pull request)
+name: Mac image probe 3 (research, removed before the pull request)
 
-# Which processes of a booted iPhone 17 Pro of iOS 27.2 hold the memory the
-# compressor keeps on each image of xcode-27: on macOS 27.2.1 (image
-# 20261207.0423) it keeps 7.5 GiB of pages once the simulator is booted,
-# 2.8 GiB on macOS 27.0.1 (run 48553560562). Six Macs at once, for some to
-# land on each image. Removed before the pull request.
+# On macOS 27.2.1 (image 20261207.0423 of xcode-27), each process of a
+# booted iPhone 17 Pro of iOS 27.2 holds some 100 MB of its libraries'
+# __DATA_CONST compressed, which macOS 27.0.1 shares (run 48557414298).
+# Whether a second boot, or another iPhone, does the same. Eight Macs at
+# once, for some to land on macOS 27.2.1; the others stop at once.
+# Removed before the pull request.
 
 on:
   push:
@@ -18,35 +19,25 @@ jobs:
   probe:
     name: Probe (${{ matrix.n }})
     runs-on: xcode-27
-    timeout-minutes: 25
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        n: [1, 2, 3, 4, 5, 6]
+        n: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - name: The Mac
+        id: mac
         run: |
           echo "image ${ImageVersion:-?}, macOS $(sw_vers -productVersion) ($(sw_vers -buildVersion))"
           memory_pressure | grep "free percentage"
-          sysctl vm.compressor_mode vm.swapusage 2>/dev/null || true
-          sysctl -a 2>/dev/null | grep -E '^vm\.(compressor|swap|memorystatus|pagerfree|page_free|vm_page_free|madvise)' | head -n 40 || true
-          sysctl -a 2>/dev/null | grep -E '^kern\.memorystatus' | head -n 40 || true
-      - name: Boot an iPhone 17 Pro
-        run: |
-          sudo xcode-select -s /Applications/Xcode_27.2.app
-          UDID="$(xcrun simctl create probe com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro com.apple.CoreSimulator.SimRuntime.iOS-27-2)"
-          echo "UDID=$UDID" >> "$GITHUB_ENV"
-          started=$SECONDS
-          xcrun simctl boot "$UDID"
-          xcrun simctl bootstatus "$UDID" -b > /dev/null
-          echo "booted in $((SECONDS - started)) s"
-          for wait in 30 60 90; do sleep 30; echo "$wait s after: $(memory_pressure | grep 'free percentage')"; done
-      - name: What holds the memory
-        run: |
+          sysctl kern.bootargs 2>/dev/null || true
+          sysctl -a 2>/dev/null | grep -i -E 'mte|memtag|tagging|FEAT_MTE' | head -n 20 || true
+          if [ "$(sw_vers -productVersion)" = 27.2.1 ]; then echo "new=true" >> "$GITHUB_OUTPUT"; fi
+          cat > "$RUNNER_TEMP/measure.sh" <<'SH'
           set +e
-          memory_pressure | grep -E "free percentage|compressor"
-          # Each process's compressed memory, as top says it, in MB.
-          top -l 1 -o cmprs -n 1000 -stats pid,ppid,cmprs,mem,purg,command > "$RUNNER_TEMP/top.txt"
+          echo "-- $1"
+          memory_pressure | grep "free percentage"
+          top -l 1 -o cmprs -n 1000 -stats pid,ppid,cmprs,mem,command > "$RUNNER_TEMP/top.txt"
           ps -axo pid=,command= | grep -E 'RuntimeRoot|CoreSimulator|SimulatorRuntime' | awk '{print $1}' > "$RUNNER_TEMP/sim-pids.txt"
           awk -v sims="$RUNNER_TEMP/sim-pids.txt" '
             function mb(v,  n, u) { gsub(/[+-]$/, "", v); n = v + 0; u = substr(v, length(v)); if (u == "K") return n / 1024; if (u == "G") return n * 1024; if (u == "B") return n / 1048576; return n }
@@ -54,28 +45,47 @@ jobs:
             $1 ~ /^[0-9]+$/ { c = mb($3); m = mb($4); if ($1 in sim) { sc += c; sm += m; sn++ } else { hc += c; hm += m; hn++ } }
             END { printf "simulator: %d processes, compressed %d MB, memory %d MB\nthe Mac:   %d processes, compressed %d MB, memory %d MB\n", sn, sc, sm, hn, hc, hm }
           ' "$RUNNER_TEMP/top.txt"
-          echo "-- the 45 processes with the most compressed (pid ppid cmprs mem purg command; * = the simulator's)"
-          awk -v sims="$RUNNER_TEMP/sim-pids.txt" 'BEGIN { while ((getline p < sims) > 0) sim[p] = 1 } $1 ~ /^[0-9]+$/ { n++; if (n <= 45) print (($1 in sim) ? "* " : "  ") $0 }' "$RUNNER_TEMP/top.txt"
-          echo "-- the simulator's processes by name, with their RSS in MB"
-          ps -axo pid=,rss=,comm= | grep -E 'RuntimeRoot|CoreSimulator|SimulatorRuntime' | awk '{ n = split($3, a, "/"); printf "%6d %s\n", $2 / 1024, a[n] }' | sort -k2 > "$RUNNER_TEMP/sim-procs.txt"
-          wc -l < "$RUNNER_TEMP/sim-procs.txt"
-          awk '{print $2}' "$RUNNER_TEMP/sim-procs.txt" | paste -sd' ' -
-          echo "-- the simulator's launchd services"
-          xcrun simctl spawn "$UDID" launchctl list | awk 'NR > 1 {print $3}' | sort > "$RUNNER_TEMP/services.txt"
-          wc -l < "$RUNNER_TEMP/services.txt"
-          paste -sd' ' - < "$RUNNER_TEMP/services.txt"
-          echo "-- the three with the most compressed, region by region"
-          for pid in $(awk '$1 ~ /^[0-9]+$/ {print $1}' "$RUNNER_TEMP/top.txt" | head -n 3); do
-            echo "== $pid: $(ps -o comm= -p "$pid")"
-            sudo vmmap --summary "$pid" 2>&1 | sed -n '/REGION TYPE/,/^TOTAL/p' | head -n 70
-          done
-      - name: The simulator's dyld shared cache
-        run: |
-          set +e
-          # Whether the simulator's processes share their libraries' pages, or
-          # each holds a copy: SpringBoard's regions.
           pid="$(pgrep -x SpringBoard | head -n 1)"
-          echo "SpringBoard: $pid"
-          [ -n "$pid" ] && sudo vmmap --summary "$pid" 2>/dev/null | sed -n '/REGION TYPE/,/^TOTAL/p' | head -n 60
-          sysctl vm.shared_region_pager_count vm.shared_region_persistence vm.shared_region_unnest_logging 2>/dev/null || true
-          sysctl -a 2>/dev/null | grep -i shared_region | head -n 20
+          if [ -n "$pid" ]; then
+            sudo vmmap --summary "$pid" 2>&1 | grep -E "REGION TYPE|__DATA_CONST|^__TEXT|^TOTAL" | head -n 5
+          fi
+          SH
+      - name: An iPhone 17 Pro, booted twice
+        if: ${{ steps.mac.outputs.new == 'true' }}
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcrun simctl list devicetypes | grep -E "iPhone (1[5-7]|Air)" | head -n 20
+          xcrun simctl list runtimes | grep -i -E "ios" | head -n 10
+          UDID="$(xcrun simctl create probe com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro com.apple.CoreSimulator.SimRuntime.iOS-27-2)"
+          for boot in first second; do
+            started=$SECONDS
+            xcrun simctl boot "$UDID"
+            xcrun simctl bootstatus "$UDID" -b > /dev/null
+            echo "$boot boot in $((SECONDS - started)) s"
+            sleep 90
+            bash "$RUNNER_TEMP/measure.sh" "iPhone 17 Pro, $boot boot, 90 s after"
+            if [ "$boot" = first ]; then
+              pid="$(pgrep -x SpringBoard | head -n 1)"
+              echo "-- SpringBoard's environment"
+              ps -wwE -o command= -p "$pid" | tr ' ' '\n' | grep -E '^[A-Z_][A-Z0-9_]*=' | grep -v -E 'TOKEN|SECRET|PASSWORD|KEY' | sort | head -n 60
+              echo "-- launchd_sim's"
+              lpid="$(pgrep -f 'launchd_sim' | head -n 1)"
+              ps -wwE -o command= -p "$lpid" | tr ' ' '\n' | grep -E '^[A-Z_][A-Z0-9_]*=' | grep -v -E 'TOKEN|SECRET|PASSWORD|KEY' | sort | head -n 60
+            fi
+            xcrun simctl shutdown "$UDID"
+            sleep 20
+            memory_pressure | grep "free percentage"
+          done
+          xcrun simctl delete "$UDID"
+      - name: An iPhone 16 Pro
+        if: ${{ steps.mac.outputs.new == 'true' }}
+        run: |
+          UDID="$(xcrun simctl create probe16 com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro com.apple.CoreSimulator.SimRuntime.iOS-27-2)" || exit 0
+          started=$SECONDS
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b > /dev/null
+          echo "booted in $((SECONDS - started)) s"
+          sleep 90
+          bash "$RUNNER_TEMP/measure.sh" "iPhone 16 Pro, 90 s after"
+          xcrun simctl shutdown "$UDID"
+          xcrun simctl delete "$UDID"
