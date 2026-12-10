@@ -253,8 +253,8 @@ run_tests() {
     -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 900 \
     -parallel-testing-enabled NO -collect-test-diagnostics never 2>&1 | tee "$OUT/xcodebuild.log"
 }
-# The Mac as the tests start, the iPhone booted and the gallery launched
-# once, for the summary of the job and the error should they fail.
+# The Mac as the tests start, the simulator booted and the gallery
+# launched once, for the summary of the job and the error should they fail.
 MAC="$(python3 "$HERE/heartbeat.py" --mac)"
 echo "== The Mac before the tests: $MAC"
 status=0
