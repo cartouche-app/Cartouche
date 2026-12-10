@@ -1,0 +1,260 @@
+iPhone Duo, com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4
+
+Its displays (simctl io enumerate):
+Port:
+    UUID: D159BAA3-613D-43A0-AE67-05E7778042F5
+    Class: Unknown
+    Port Identifier: com.apple.display.captureservice
+    Power state: On
+
+Port:
+    UUID: 5EC3BA51-E4C3-419E-893D-1C67D1633F5A
+    Class: Display
+    Port Identifier: com.apple.framebuffer.display
+    Power state: On
+    Display class: 1
+    Default width: 7680
+    Default height: 4320
+    Default pixel format: 'BGRA'
+
+Port:
+    UUID: CF76F270-94A6-4827-9779-5FF23095B5D0
+    Class: Display
+    Port Identifier: com.apple.framebuffer.display
+    Power state: On
+    Display class: 1
+    Default width: 720
+    Default height: 480
+    Default pixel format: 'BGRA'
+
+Port:
+    UUID: FDF4EC5D-AA2E-45B4-B3AF-D8F649792CFF
+    Class: Display
+    Port Identifier: com.apple.framebuffer.display
+    Power state: On
+    Display class: 0
+    Default width: 2007
+    Default height: 2853
+    Default pixel format: 'BGRA'
+    IOSurface port:
+        width              = 2007
+        height             = 2853
+        bytes per row      = 8064
+        size               = 23006592
+        pixel format       = 'BGRA'
+        bytes per element  = 4
+        CPU cache mode     = Default cache
+        Pixel size casting = Yes
+
+Port:
+    UUID: 07397C50-40F9-451D-B39B-996F94218560
+    Class: Display
+    Port Identifier: com.apple.framebuffer.display
+    Power state: On
+    Display class: 1
+    Default width: 720
+    Default height: 480
+    Default pixel format: 'BGRA'
+
+Port:
+    UUID: D21017B1-6BEF-4956-8521-2F34ECE8F728
+    Class: Display
+    Port Identifier: com.apple.framebuffer.display
+    Power state: On
+    Display class: 0
+    Default width: 1398
+    Default height: 2034
+    Default pixel format: 'BGRA'
+    IOSurface port:
+        width              = 1398
+        height             = 2034
+        bytes per row      = 5632
+        size               = 11455488
+        pixel format       = 'BGRA'
+        bytes per element  = 4
+        CPU cache mode     = Default cache
+        Pixel size casting = Yes
+
+Port:
+    UUID: 8013718B-3EFA-4BE2-BF63-767DEBE8C8EC
+    Class: DisplayAdapter
+    Port Identifier: com.apple.framebuffer.server
+    Power state: On
+    Creatable Screen Properties:
+    Connected Screens:
+    (1) LCD:
+        Screen ID: 1
+        Name: LCD
+        Unique ID: EEC34E7F-20D4-4238-BB87-CB802F0E0D47
+        Device Name: primary
+        Seed: 4
+        Screen Type: Integrated
+        Pixel Size: {1398, 2034}
+        Dot Pitch: 460
+        Mask URL: file:///Library/Developer/DeviceKit/FramebufferMasks/1C896A2B-F0D7-405C-8D0F-66E4B80AD044.pdf
+        Mask ID: 1C896A2B-F0D7-405C-8D0F-66E4B80AD044
+        Chrome ID: com.apple.dt.devicekit.chrome.phone15
+        Preferred UI Scale: 3
+        Pixel Format: 'BGRA'
+        Colorspace: DCI-P3
+        HDR Mode: SDR
+        Refresh Rate: 6000
+        UI Orientation: Portrait
+    (2) TVOut:
+        Screen ID: 2
+        Name: TVOut
+        Unique ID: 80DD0AC0-1C16-4E89-A5CB-3B798BDF6C05
+        Device Name: external-0
+        Seed: 5
+        Screen Type: TVOut
+        Pixel Size: {720, 480}
+        Dot Pitch: 72
+        Mask URL: (none)
+        Mask ID: (none)
+        Chrome ID: (none)
+        Preferred UI Scale: 1
+        Pixel Format: 'BGRA'
+        Colorspace: sRGB
+        HDR Mode: SDR
+        Refresh Rate: 6000
+        UI Orientation: Ambiguous
+    (3) LCD-1:
+        Screen ID: 3
+        Name: LCD-1
+        Unique ID: 8710D4C7-28C6-4F9D-8F92-F9DE9EB9B21C
+        Device Name: primary-1
+        Seed: 6
+        Screen Type: Integrated
+        Pixel Size: {2007, 2853}
+        Dot Pitch: 460
+        Mask URL: file:///Library/Developer/DeviceKit/FramebufferMasks/BF0DC480-5EE2-4EC1-B02B-C75E94759832.pdf
+        Mask ID: BF0DC480-5EE2-4EC1-B02B-C75E94759832
+        Chrome ID: com.apple.dt.devicekit.chrome.phone14
+        Preferred UI Scale: 3
+        Pixel Format: 'BGRA'
+        Colorspace: sRGB
+        HDR Mode: SDR
+        Refresh Rate: 6000
+        UI Orientation: Portrait
+    (4) Wireless:
+        Screen ID: 4
+        Name: Wireless
+        Unique ID: ED17D931-6CCE-4538-9125-C8E1F3E9BF0B
+        Device Name: wireless0
+        Seed: 7
+        Screen Type: CarPlay
+        Pixel Size: {720, 480}
+        Dot Pitch: 72
+        Mask URL: (none)
+        Mask ID: (none)
+        Chrome ID: (none)
+        Preferred UI Scale: 1
+        Pixel Format: 'BGRA'
+        Colorspace: sRGB
+        HDR Mode: SDR
+        Refresh Rate: 6000
+        UI Orientation: Ambiguous
+    (5) Resizable:
+        Screen ID: 5
+        Name: Resizable
+        Unique ID: 90E028CF-D8AF-4F3E-BF8A-39D6A018895E
+        Device Name: resizable
+        Seed: 8
+        Screen Type: Scene
+        Pixel Size: {7680, 4320}
+        Dot Pitch: 120
+        Mask URL: (none)
+        Mask ID: (none)
+        Chrome ID: (none)
+        Preferred UI Scale: 3
+        Pixel Format: 'BGRA'
+        Colorspace: sRGB
+        HDR Mode: SDR
+        Refresh Rate: 6000
+        UI Orientation: Ambiguous
+
+Port:
+    UUID: 1522B101-476F-486A-8152-6EC244EC004A
+    Class: Accelerator
+    Port Identifier: com.apple.accelerator.metal
+    Power state: On
+
+Port:
+    UUID: 9EC0B575-D7F5-483C-B9F9-F796DD007A25
+    Class: Accelerator
+    Port Identifier: com.apple.accelerator.iosurface
+    Power state: On
+
+Port:
+    UUID: 825FB01F-4FBB-46AE-A95C-033C8F08DC20
+    Class: LegacyHID
+    Port Identifier: com.apple.CoreSimulator.HID.LegacyHID
+    Power state: On
+
+Port:
+    UUID: 11A7A9A4-32B8-4808-A28B-6C11D7C69423
+    Class: StreamProcessor
+    Port Identifier: com.apple.SimStreamProcessor.default
+    Power state: On
+    Stream processor device
+    Specification:
+        SimStreamProcessorSpecificationPerformanceHint = SimStreamProcessorSpecificationPerformanceHint_Default
+        SimStreamProcessorSpecificationRendererHint = SimStreamProcessorSpecificationRendererHint_OpenGL
+        SimStreamProcessorSpecificationEmulationHint = SimStreamProcessorSpecificationEmulationHint_SerialProcessing
+    Renderer private name: Apple Software Renderer
+    Renderer version: 4.1 APPLE-24.0.2
+    Denylisted: No
+    Memory regions:
+
+Port:
+    UUID: 850EAD51-54A5-4D18-B9DB-85B55B2D6846
+    Class: StreamProcessor
+    Port Identifier: com.apple.SimStreamProcessor.default
+    Power state: On
+    Stream processor device
+    Specification:
+        SimStreamProcessorSpecificationPerformanceHint = SimStreamProcessorSpecificationPerformanceHint_MaximizePerformance
+        SimStreamProcessorSpecificationRendererHint = SimStreamProcessorSpecificationRendererHint_Metal
+        SimStreamProcessorSpecificationEmulationHint = SimStreamProcessorSpecificationEmulationHint_NoEmulation
+    Renderer private name: Apple Paravirtual device
+    Renderer version: 1.3
+    Denylisted: No
+    Memory regions:
+
+Port:
+    UUID: 387DAC80-515D-4E6C-AF41-F079DA2EE711
+    Class: Audio
+    Port Identifier: com.apple.CoreSimulator.Audio.HostRoute
+    Power state: On
+    Guest Audio Input -> Default Host Audio Device
+    Guest Audio Output -> Default Host Audio Device
+    Host Audio Devices:
+        AVIODevice: Speakers (0 In / 2 Out)
+        AVIODevice 2: Microphone (2 In / 0 Out)
+        NullAudioDevice_UID: Data Source Item 0 (2 In / 2 Out)
+
+Port:
+    UUID: AD832A4F-9167-4D88-8795-95BDDDBF7A18
+    Class: Unknown
+    Port Identifier: com.apple.gputools.service.simulator
+    Power state: On
+
+Port:
+    UUID: 162A3882-647A-48B8-8C2E-759DEF85D3EE
+    Class: Unknown
+    Port Identifier: com.apple.gputools.GPUToolsAgentService.simulator
+    Power state: On
+
+duo-sim-home: {'orientation': 'portrait', 'scale': 3, 'window': [466, 678], 'pixels': [1398, 2034], 'origin': [0, 0], 'display': '1', 'shots': 2}
+duo-sim-library: {'window': [466, 678], 'orientation': 'portrait', 'scale': 3, 'origin': [0, 0], 'pixels': [1398, 2034], 'display': '1', 'shots': 2}
+duo-sim-sheet: {'origin': [0, 0], 'window': [466, 678], 'orientation': 'portrait', 'pixels': [1398, 2034], 'scale': 3, 'display': '1', 'shots': 2}
+duo-sim-game-settings: {'pixels': [1398, 2034], 'origin': [0, 0], 'window': [466, 678], 'orientation': 'portrait', 'scale': 3, 'display': '1', 'shots': 2}
+duo-sim-install-not-signed: {'pixels': [1398, 2034], 'window': [466, 678], 'scale': 3, 'orientation': 'portrait', 'origin': [0, 0], 'display': '1', 'shots': 2}
+duo-sim-start-not-signed: {'pixels': [1398, 2034], 'window': [466, 678], 'origin': [0, 0], 'orientation': 'portrait', 'scale': 3, 'display': '1', 'shots': 2}
+duo-sim-game-signature-refused: {'orientation': 'portrait', 'origin': [0, 0], 'pixels': [1398, 2034], 'scale': 3, 'window': [466, 678], 'display': '1', 'shots': 2}
+duo-sim-game-stopped-on-error: {'orientation': 'portrait', 'origin': [0, 0], 'window': [466, 678], 'scale': 3, 'pixels': [1398, 2034], 'display': '1', 'shots': 2}
+duo-sim-game-stopped-closed: {'orientation': 'portrait', 'origin': [0, 0], 'pixels': [1398, 2034], 'scale': 3, 'window': [466, 678], 'display': '1', 'shots': 2}
+duo-sim-game-stopped-space: {'pixels': [1398, 2034], 'scale': 3, 'window': [466, 678], 'orientation': 'portrait', 'origin': [0, 0], 'display': '1', 'shots': 2}
+duo-sim-game-start-space: {'window': [466, 678], 'scale': 3, 'orientation': 'portrait', 'pixels': [1398, 2034], 'origin': [0, 0], 'display': '1', 'shots': 2}
+duo-sim-installed-not-a-game: {'origin': [0, 0], 'scale': 3, 'orientation': 'portrait', 'window': [466, 678], 'pixels': [1398, 2034], 'display': '1', 'shots': 2}
+duo-sim-home-landscape: {'window': [678, 466], 'origin': [0, 0], 'pixels': [1398, 2034], 'orientation': 'landscapeRight', 'scale': 3, 'display': '1', 'shots': 2}
