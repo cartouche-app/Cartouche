@@ -25,11 +25,11 @@ Bajo cada error, Cartouche dice por qué y qué hacer, y **Copiar el informe** d
 
 **AltStore instaló Cartouche.** AltStore no le da a Cartouche ni el archivo de emparejamiento ni su certificado. Vuelve a instalar Cartouche sobre esta copia con el [Instalador de Cartouche](/es/installer/), con la cuenta de Apple que usa AltStore: tus juegos y tus partidas guardadas se quedan.
 
-**La renovación no salió.** Comprueba que LocalDevVPN está instalado y puede conectarse, y luego **Renovar ahora** en la página Sistema, que dice por qué falló.
+**La renovación no salió.** Comprueba que WireGuard está conectado, con el túnel de Cartouche activado, o que LocalDevVPN puede conectarse si lo tienes, y luego **Renovar ahora** en la página Sistema, que dice por qué falló.
 
 ![Una renovación que falló, en la página Sistema](../../../../assets/screens/es-iphone-system-renewal-failed.webp)
 
-**La automatización nocturna no se ejecuta.** **Renovar cada noche**, en la página Sistema, dice lo que vio. En Atajos, comprueba que la automatización sigue ahí, activada, en **Ejecutar inmediatamente**, a una hora en la que el iPhone se carga y tiene conexión, y que **Enable LocalDevVPN** va antes de **Refresh All Apps**, la de Cartouche y no la de LiveContainer.
+**La automatización nocturna no se ejecuta.** **Renovar cada noche**, en la página Sistema, dice lo que vio. En Atajos, comprueba que la automatización sigue ahí, activada, en **Ejecutar inmediatamente**, a una hora en la que el iPhone se carga y tiene conexión, y que ejecuta **Refresh All Apps**, la de Cartouche y no la de LiveContainer. Con WireGuard, comprueba que el **Wi-Fi** está activado en **Activación bajo demanda**, en el túnel de Cartouche; con LocalDevVPN, que **Enable LocalDevVPN** va antes de **Refresh All Apps**.
 
 ## Juegos
 
@@ -51,7 +51,7 @@ Bajo cada error, Cartouche dice por qué y qué hacer, y **Copiar el informe** d
 
 ![Un lugar que no responde](../../../../assets/screens/es-iphone-home-offline.webp)
 
-**Tailscale está desactivado.** LocalDevVPN lo desactivó, ya que iOS mantiene una sola VPN a la vez: abre Tailscale para volver a activarlo, o añade su acción **Connect** a la automatización nocturna.
+**Tailscale está desactivado.** WireGuard o LocalDevVPN lo desactivó al conectarse, ya que iOS mantiene una sola VPN a la vez: abre Tailscale para volver a activarlo. Con LocalDevVPN, añade su acción **Connect** a la automatización nocturna.
 
 **Google Drive pide volver a iniciar sesión.** Mientras tu proyecto de Google Cloud está en pruebas, Google cierra la sesión tras 7 días: **Volver a iniciar sesión en Google** en la página Almacenamiento.
 

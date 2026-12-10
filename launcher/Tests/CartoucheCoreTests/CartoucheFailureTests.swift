@@ -396,6 +396,31 @@ final class CartoucheFailureTests: XCTestCase {
         XCTAssertEqual(words.facts, [:])
     }
 
+    // MARK: WireGuard's relay (patch 0028)
+
+    /// With WireGuard's tunnel up, the built-in SideStore starts the relay
+    /// it reaches this iPhone through, and says what became of it: started,
+    /// or failed to, which tells a relay that did not start from a tunnel
+    /// that did not carry the iPhone's traffic.
+    func testSaysWhatBecameOfWireGuardsRelay() throws {
+        let on = try XCTUnwrap(outcome(["ok": true, "stage": "finish", "relay": "on"], action: .signIn))
+        XCTAssertEqual(on.facts, ["relay": .text("on")])
+        XCTAssertEqual(CartoucheFailure.sideStoreSuccess(outcome: on, seconds: nil)["relay"], .text("on"))
+
+        let failed = try XCTUnwrap(outcome([
+            "stage": "deviceCheck", "family": "operation", "kind": "invalidVPN", "codes": "SideStore.OperationError 10",
+            "reason": "portClosed", "relay": "failed",
+        ]))
+        let failure = CartoucheFailure.sideStore(outcome: failed, message: "TCP port poll failed", fraction: 0,
+                                                 seconds: 0, vpn: true, pairing: true)
+        XCTAssertEqual(failure.cause, .vpn)
+        XCTAssertEqual(failure.fields["relay"], .text("failed"))
+
+        // Never an address nor words.
+        let words = try XCTUnwrap(outcome(["kind": "invalidVPN", "relay": "bind failed at 127.0.0.1:51820"]))
+        XCTAssertEqual(words.facts, [:])
+    }
+
     // MARK: How a renewal ended
 
     func testARenewalEndsAsSideStoreLeftIt() throws {

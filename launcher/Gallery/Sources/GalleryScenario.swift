@@ -241,6 +241,13 @@
 //        gpu-no-bc-converted-vulkan      the same, built by that fork as
 //                                        since 22 November, which converts
 //                                        a Vulkan game's too
+//        localdevvpn                     LocalDevVPN on this iPhone, which
+//                                        Cartouche connects by itself; every
+//                                        other work but vpn-wait and
+//                                        tailscale-turned-off, WireGuard in
+//                                        its place, as on a new iPhone since
+//                                        LocalDevVPN left the App Store
+//                                        (CartoucheWireGuard)
 //        mac-gpu-no-bc                   the same iPhone, paired with the
 //                                        Mac, the sheet's game there, not
 //                                        installed, built by nxnative

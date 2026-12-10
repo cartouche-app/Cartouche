@@ -12,7 +12,9 @@
 //  is open, with its action; a later one opens with a tap, for a player
 //  who takes them in another order.
 //  Each action is one Cartouche already has: LocalDevVPN connects and
-//  brings Cartouche back by itself, the sign-in is the setup's own screen,
+//  brings Cartouche back by itself, or, without LocalDevVPN, which left the
+//  App Store, WireGuard's page of the App Store and Cartouche's tunnel
+//  handed to WireGuard (CartoucheWireGuard), the sign-in is the setup's own screen,
 //  the games folder the storage page; the Mac's steps go to the Mac as a
 //  link to Cartouche Builder's page of Cartouche's site, by AirDrop or
 //  Messages, and a player with no Mac goes to the page of Cartouche Cloud,
@@ -209,9 +211,12 @@ struct CartoucheGuideView: View {
 
     // MARK: Steps
 
+    @MainActor
     static func title(_ step: Step) -> String {
         switch step {
-        case .vpn: return CartoucheText.guideVPNTitle
+        case .vpn:
+            return CartoucheGuide.shared.tunnelApp == .wireGuard
+                ? CartoucheText.guideWireGuardTitle : CartoucheText.guideVPNTitle
         case .account: return CartoucheText.guideAccountTitle
         case .certificate:
             return CartoucheImportedSigning.isSignedElsewhere ? CartoucheText.signedElsewhereTitle : CartoucheText.guideCertificateTitle
@@ -295,7 +300,8 @@ struct CartoucheGuideView: View {
     private func doneLine(_ step: Step, _ progress: CartoucheGuide.Progress) -> some View {
         switch step {
         case .vpn:
-            detail(progress.vpnConnected ? CartoucheText.guideVPNDone : CartoucheText.guideDone)
+            detail(!progress.vpnConnected ? CartoucheText.guideDone
+                   : guide.tunnelApp == .wireGuard ? CartoucheText.guideWireGuardDone : CartoucheText.guideVPNDone)
         case .account:
             detail(setup.appleID.map(CartoucheText.guideAccountDone) ?? CartoucheText.guideDone)
         case .certificate:
@@ -319,16 +325,28 @@ struct CartoucheGuideView: View {
     @ViewBuilder
     private func content(_ step: Step, _ progress: CartoucheGuide.Progress) -> some View {
         switch step {
+        case .vpn where guide.tunnelApp == .wireGuard:
+            // LocalDevVPN left the App Store: WireGuard, with Cartouche's
+            // tunnel, which the player turns on in WireGuard.
+            detail(CartoucheText.guideWireGuardHow)
+            action(CartoucheText.guideWireGuardGet, systemImage: "arrow.down.app", primary: true) {
+                openURL(CartoucheWireGuard.appStore)
+            }
+            if let tunnel = CartoucheWireGuard.tunnelFile {
+                ShareLink(item: tunnel) {
+                    Label(CartoucheText.guideWireGuardAdd, systemImage: "plus.app")
+                        .font(.headline)
+                        .padding(.horizontal, 6)
+                        .frame(minHeight: 30)
+                }
+                .controlSize(.large)
+                .cartoucheSecondaryButton()
+            }
+            note(CartoucheText.guideWireGuardSteps)
         case .vpn:
             detail(CartoucheText.guideVPNHow)
-            if guide.hasLocalDevVPN {
-                action(CartoucheText.guideVPNConnect, systemImage: "network.badge.shield.half.filled", primary: true) {
-                    guide.connectVPN()
-                }
-            } else {
-                action(CartoucheText.guideVPNGet, systemImage: "arrow.down.app", primary: true) {
-                    openURL(CartoucheGuide.localDevVPNAppStore)
-                }
+            action(CartoucheText.guideVPNConnect, systemImage: "network.badge.shield.half.filled", primary: true) {
+                guide.connectVPN()
             }
         case .account:
             accountContent(progress)

@@ -235,7 +235,7 @@ enum CartoucheText {
     static func setupAppleIDUnfinished(_ appleID: String) -> String { f("setup.appleID.unfinished", "The sign-in with %@ stopped before Cartouche got its certificate. Sign in again.", appleID) }
     static func setupAppleIDSessionExpired(_ appleID: String) -> String { f("setup.appleID.sessionExpired", "Apple says the session of %@ has expired: Cartouche can no longer renew itself. Sign in again with this Apple ID.", appleID) }
     static var setupSignIn: String { s("setup.appleID.signIn", "Sign In") }
-    static func setupAppleIDDevice(_ appleID: String) -> String { f("setup.appleID.device", "Signed in: %@. This iPhone is left to register, which Cartouche does by itself once LocalDevVPN is connected.", appleID) }
+    static func setupAppleIDDevice(_ appleID: String) -> String { f("setup.appleID.device", "Signed in: %1$@. This iPhone is left to register, which Cartouche does by itself once %2$@ is connected.", appleID, vpnName) }
     static var setupCertificateTitle: String { s("setup.certificate.title", "Certificate") }
     static var setupCertificateHow: String { s("setup.certificate.how", "Comes by itself at the end of the sign-in with your Apple ID.") }
     static var setupCertificateDone: String { s("setup.certificate.done", "Cartouche signs your games with it.") }
@@ -243,7 +243,7 @@ enum CartoucheText {
     static var setupCertificateRefused: String { s("setup.certificate.refused", "iOS no longer accepts it, perhaps after an install from another computer. Sign in again with your Apple ID: Cartouche takes a new one.") }
     static var setupCertificateRenewing: String { s("setup.certificate.renewing", "iOS no longer accepts it. Cartouche signs in again with your Apple ID to take a new one…") }
     static var setupCheckAgain: String { s("setup.checkAgain", "Check again") }
-    static var setupVPNTitle: String { s("setup.vpn.title", "LocalDevVPN, for renewals") }
+    static var setupVPNTitle: String { f("setup.vpn.title", "%@, for renewals", vpnName) }
     static var setupVPNHow: String { s("setup.vpn.how", "This free VPN from the App Store lets Cartouche renew itself every 7 days, while it is on. Its traffic never leaves this iPhone.") }
     static var setupVPNOpen: String { s("setup.vpn.open", "Open LocalDevVPN") }
     static var setupBannerTitle: String { s("setup.banner.title", "Set up Cartouche") }
@@ -263,7 +263,7 @@ enum CartoucheText {
     static var setupBannerCertificate: String { s("setup.banner.certificate", "The certificate no longer works") }
     static var setupBannerCertificateDetail: String { s("setup.banner.certificate.detail", "Sign in again to play") }
     static var setupBannerCertificateRenewing: String { s("setup.banner.certificate.renewing", "Cartouche signs in again…") }
-    static var setupBannerDeviceDetail: String { s("setup.banner.device.detail", "Connect LocalDevVPN to register this iPhone") }
+    static var setupBannerDeviceDetail: String { f("setup.banner.device.detail", "Connect %@ to register this iPhone", vpnName) }
     static var setupBannerDeviceWorking: String { s("setup.banner.device.working", "Cartouche registers this iPhone…") }
     static var setupStatusDone: String { s("setup.status.done", "Done") }
     static var setupStatusToDo: String { s("setup.status.todo", "To do") }
@@ -290,17 +290,17 @@ enum CartoucheText {
     static var signInCodeByDevice: String { s("signIn.code.byDevice", "Send it to my Apple devices") }
     static var signInFailedTitle: String { s("signIn.failed.title", "The sign-in did not go through") }
     static var signInOpenPage: String { s("signIn.openPage", "Open the page") }
-    static var signInVPNTitle: String { s("signIn.vpn.title", "Connect LocalDevVPN first") }
+    static var signInVPNTitle: String { f("signIn.vpn.title", "Connect %@ first", vpnName) }
     static var signInVPNHow: String { s("signIn.vpn.how", "Cartouche goes through it to register this iPhone with your account, as for each renewal.") }
     static var signInUnavailable: String { s("signIn.unavailable", "The built-in SideStore did not load. Close Cartouche, open it again, then sign in.") }
     static var signInKeychainFailed: String { s("signIn.keychainFailed", "Cartouche could not hand your Apple ID to the built-in SideStore. Try again.") }
     static var signInCertificateUnopened: String { s("signIn.certificateUnopened", "The built-in SideStore signed in, but Cartouche could not open the certificate it took. Copy the report for whoever helps you.") }
     static var signInTooManyRequests: String { s("signIn.tooManyRequests", "Apple is refusing new sign-ins for now: too many attempts in a short time, from this Apple ID or from this network. There is nothing to reset or reinstall. Wait for the countdown to end, then sign in again: trying sooner can make the wait longer.") }
     static func signInWait(_ remaining: String) -> String { f("signIn.wait", "Try again in %@", remaining) }
-    static var signInVPNWaiting: String { s("signIn.vpnWait", "Waiting for LocalDevVPN: Cartouche goes on by itself as soon as it is connected.") }
+    static var signInVPNWaiting: String { f("signIn.vpnWait", "Waiting for %@: Cartouche goes on by itself as soon as it is connected.", vpnName) }
     static var signInVPNGoOn: String { s("signIn.vpnWait.goOn", "Go on without waiting") }
     static var signInDeviceTitle: String { s("signIn.device.title", "Last step: this iPhone") }
-    static var signInDeviceHow: String { s("signIn.device.how", "Apple accepted your Apple ID. Cartouche only has to register this iPhone with it, through LocalDevVPN: no password, no code.") }
+    static var signInDeviceHow: String { f("signIn.device.how", "Apple accepted your Apple ID. Cartouche only has to register this iPhone with it, through %@: no password, no code.", vpnName) }
     static var signInDeviceButton: String { s("signIn.device.button", "Register this iPhone") }
     static var signInDeviceWorking: String { s("signIn.device.working", "Registering this iPhone with your account…") }
     static var signInDeviceFailedTitle: String { s("signIn.device.failed.title", "This iPhone is not registered yet") }
@@ -326,7 +326,7 @@ enum CartoucheText {
     static var renewed: String { s("system.signature.renewed", "Last renewed") }
     static var team: String { s("system.signature.team", "Apple account team") }
     static var profileUnknown: String { s("system.signature.unknown", "Cartouche could not read its provisioning profile.") }
-    static var signatureFooter: String { s("system.signature.footer", "Cartouche renews itself each time you open it in its last 3 days, and connects LocalDevVPN for it. Once expired, it no longer opens: install it again with the Cartouche Installer.") }
+    static var signatureFooter: String { vpnIsWireGuard ? signatureFooterWireGuard : s("system.signature.footer", "Cartouche renews itself each time you open it in its last 3 days, and connects LocalDevVPN for it. Once expired, it no longer opens: install it again with the Cartouche Installer.") }
     static var renewNow: String { s("system.signature.renew", "Renew now") }
     static var renewing: String { s("system.signature.renewing", "Renewing…") }
     static var renewingByItself: String { s("system.signature.renewing.auto", "Cartouche renews itself…") }
@@ -359,7 +359,7 @@ enum CartoucheText {
     // MARK: Cartouche's updates
 
     static var updatesTitle: String { s("system.updates", "Updates") }
-    static var updatesFooter: String { s("system.updates.footer", "New versions install without a computer, through LocalDevVPN, which Cartouche connects. Cartouche then closes: open it again. Your games and saves stay.") }
+    static var updatesFooter: String { vpnIsWireGuard ? updatesFooterWireGuard : s("system.updates.footer", "New versions install without a computer, through LocalDevVPN, which Cartouche connects. Cartouche then closes: open it again. Your games and saves stay.") }
     static var updateAvailable: String { s("system.updates.available", "New version") }
     static func updateTo(_ version: String) -> String { f("system.updates.install", "Install Cartouche %@", version) }
     static var updateNeedsSetup: String { s("system.updates.needsSetup", "Finish setting up Cartouche first, or install this version from a computer with the Cartouche Installer, over this copy: your games and saves stay.") }
@@ -376,7 +376,7 @@ enum CartoucheText {
     static var updateNoLongerListed: String { s("updates.gone.message", "Cartouche’s source no longer lists a newer version. Nothing changed on this iPhone.") }
     static var updateUnavailable: String { s("updates.unavailable", "The built-in SideStore did not load. Close Cartouche, open it again, then update.") }
     static func updateOfferTitle(_ version: String) -> String { f("updates.offer.title", "Cartouche %@ is available", version) }
-    static func updateOfferMessage(_ running: String) -> String { f("updates.offer.message", "You have version %@. Cartouche installs the new one without a computer, through LocalDevVPN, then closes: open it again. Your games and saves stay.", running) }
+    static func updateOfferMessage(_ running: String) -> String { f("updates.offer.message", "You have version %1$@. Cartouche installs the new one without a computer, through %2$@, then closes: open it again. Your games and saves stay.", running, vpnName) }
     static func updateSize(_ size: String) -> String { f("updates.offer.size", "Download: %@", size) }
     static var updateNow: String { s("updates.now", "Update") }
     static var updateLater: String { s("updates.later", "Later") }
@@ -388,7 +388,7 @@ enum CartoucheText {
     static func updateInstalledTitle(_ version: String) -> String { f("updates.installed.title", "Cartouche %@ is installed", version) }
     static var updateInstalledMessage: String { s("updates.installed.message", "Close Cartouche and open it again to use the new version.") }
     static var updateFailedTitle: String { s("updates.failed.title", "The update did not go through") }
-    static func updateFailed(_ reason: String) -> String { f("updates.failed.message", "Check that LocalDevVPN is connected, then try again from the System page. SideStore says: %@", reason) }
+    static func updateFailed(_ reason: String) -> String { f("updates.failed.message", "Check that %1$@ is connected, then try again from the System page. SideStore says: %2$@", vpnName, reason) }
     static var updateUnfinishedTitle: String { s("updates.unfinished.title", "The update did not finish") }
     static func updateUnfinished(_ version: String) -> String { f("updates.unfinished.message", "Cartouche closed before version %@ was installed. Try again from the System page.", version) }
     static var updatedMessage: String { s("updates.done.message", "Your games, their saves and Cartouche’s settings are all still here.") }
@@ -403,9 +403,9 @@ enum CartoucheText {
 
     static var dailyStepAutomation: String { s("daily.step2", "In Shortcuts, open Automation, then tap +.") }
     static var dailyStepTime: String { s("daily.time", "Choose Time of Day: 4:00 AM for instance, a time when the iPhone charges and is online, every day. Choose Run Immediately, then tap Next.") }
-    static var dailyStepVPN: String { s("daily.vpn", "Tap New Blank Automation, then add the Enable LocalDevVPN action: it connects LocalDevVPN without opening it. An older LocalDevVPN calls it Start LocalDevVPN.") }
+    static var dailyStepVPN: String { vpnIsWireGuard ? dailyStepWireGuard : s("daily.vpn", "Tap New Blank Automation, then add the Enable LocalDevVPN action: it connects LocalDevVPN without opening it. An older LocalDevVPN calls it Start LocalDevVPN.") }
     static var dailyStepAction: String { s("daily.refresh", "Then add Refresh All Apps, among Cartouche’s actions and not LiveContainer’s, and tap Done.") }
-    static var dailyTailscale: String { s("daily.tailscale", "With Tailscale, add its Connect action last, among those of the Tailscale app: LocalDevVPN turned Tailscale off, and the automation turns it on again.") }
+    static var dailyTailscale: String { vpnIsWireGuard ? dailyTailscaleWireGuard : s("daily.tailscale", "With Tailscale, add its Connect action last, among those of the Tailscale app: LocalDevVPN turned Tailscale off, and the automation turns it on again.") }
     static var openShortcuts: String { s("daily.openShortcuts", "Open Shortcuts") }
     /// What the player makes, as Shortcuts shows it once made.
     static var dailyWhatYouMake: String { s("daily.result", "What you make") }
@@ -418,7 +418,7 @@ enum CartoucheText {
     static func dailyNotRunning(_ date: String) -> String { f("daily.state.notRunning", "Made on %@, it has not run yet. Check in Shortcuts its time, and that it runs immediately.", date) }
     static var dailyRunning: String { s("daily.state.running", "It is renewing Cartouche now.") }
     static func dailyRenewed(_ date: String) -> String { f("daily.state.renewed", "It renewed Cartouche on %@.", date) }
-    static func dailyFailedVPN(_ date: String) -> String { f("daily.state.vpn", "On %@, it ran without LocalDevVPN connected, and could not renew Cartouche. Add the Enable LocalDevVPN action just before Refresh All Apps.", date) }
+    static func dailyFailedVPN(_ date: String) -> String { vpnIsWireGuard ? dailyFailedWireGuard(date) : f("daily.state.vpn", "On %@, it ran without LocalDevVPN connected, and could not renew Cartouche. Add the Enable LocalDevVPN action just before Refresh All Apps.", date) }
     static func dailyInterrupted(_ date: String) -> String { f("daily.state.interrupted", "On %@, iOS stopped it before it had renewed Cartouche. It tries again the next night.", date) }
     static func dailyFailed(_ date: String, _ why: String) -> String { f("daily.state.failed", "On %@, it could not renew Cartouche: %@", date, why) }
     static func dailyStopped(_ date: String) -> String { f("daily.state.stopped", "It has not run since %@. Check in Shortcuts that it is still there, on, and runs immediately.", date) }
@@ -905,7 +905,7 @@ enum CartoucheText {
     static var storageTailscaleConnected: String { s("storage.tailscale.connected", "Connected") }
     static var storageTailscaleOff: String { s("storage.tailscale.off", "Off") }
     static var storageTailscaleAppStore: String { s("storage.tailscale.appStore", "Tailscale on the App Store") }
-    static var storageTailscaleFooter: String { s("storage.tailscale.footer", "With Tailscale, installed apart on this iPhone and on your Mac or NAS, Cartouche reaches them wherever you are: your Mac by itself, a NAS by its name or its address in Tailscale. iOS keeps one VPN at a time: LocalDevVPN, which Cartouche connects to renew and update itself, turns Tailscale off until you turn it on again.") }
+    static var storageTailscaleFooter: String { vpnIsWireGuard ? storageTailscaleFooterWireGuard : s("storage.tailscale.footer", "With Tailscale, installed apart on this iPhone and on your Mac or NAS, Cartouche reaches them wherever you are: your Mac by itself, a NAS by its name or its address in Tailscale. iOS keeps one VPN at a time: LocalDevVPN, which Cartouche connects to renew and update itself, turns Tailscale off until you turn it on again.") }
     static var storageTryAgain: String { s("storage.tryAgain", "Try again") }
 
     // MARK: A game's saves

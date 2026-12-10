@@ -34,7 +34,7 @@ Le Mac répond tant que Cartouche y est ouvert.
 
 ## Cartouche renouvelé par votre Mac
 
-Cartouche s'ouvre sept jours d'affilée sur votre iPhone, puis doit être renouvelé. Cartouche pour Mac le renouvelle pour vous, par le câble ou sur votre Wi-Fi, avec ou sans le partage ci-dessus, et sans LocalDevVPN :
+Cartouche s'ouvre sept jours d'affilée sur votre iPhone, puis doit être renouvelé. Cartouche pour Mac le renouvelle pour vous, par le câble ou sur votre Wi-Fi, avec ou sans le partage ci-dessus, et sans WireGuard ni LocalDevVPN :
 
 1. Dans la page **iPhone** du Builder, sous **Renouvellement de Cartouche**, cliquez sur **Se connecter…**, connectez-vous avec le compte Apple qui a installé Cartouche, puis saisissez le code qu'Apple envoie.
 2. Branchez l'iPhone au Mac, et faites confiance au Mac s'il le demande. Pour l'atteindre aussi sur votre Wi-Fi, activez sa synchronisation Wi-Fi dans le Finder.

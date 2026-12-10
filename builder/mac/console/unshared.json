@@ -303,11 +303,15 @@
     },
     "CartoucheVPN.swift": {
       "kind": "iphone",
-      "why": "Whether LocalDevVPN is on, which SideStore needs on the iPhone."
+      "why": "Whether the tunnel the built-in SideStore needs on the iPhone is up, LocalDevVPN's or WireGuard's, and which of the two this iPhone goes through."
     },
     "CartoucheWhatsNewView.swift": {
       "kind": "iphone",
       "why": "What's new over the iPhone's console after an update of Cartouche on the iPhone, and System › What's new: the Mac's app updates itself from its own releases."
+    },
+    "CartoucheWireGuard.swift": {
+      "kind": "iphone",
+      "why": "WireGuard in LocalDevVPN's place, since LocalDevVPN left the App Store (decision 224): the App Store's page and the tunnel file the guide shares with it, for the built-in SideStore on the iPhone; a Mac signs and installs without either."
     },
     "CartoucheWithoutInstaller.swift": {
       "kind": "iphone",

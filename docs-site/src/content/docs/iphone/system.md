@@ -15,7 +15,7 @@ sidebar:
 
 ![The signature and its automatic renewal](../../../assets/screens/iphone-system-signature.webp)
 
-A free Apple account signs apps for seven days. The built-in SideStore renews Cartouche by itself, through LocalDevVPN, which Cartouche connects:
+A free Apple account signs apps for seven days. The built-in SideStore renews Cartouche by itself, through WireGuard, with the tunnel its setup added, or through LocalDevVPN, which Cartouche connects, if it is on the iPhone already:
 
 - each time you open Cartouche in the last 3 days of its signature;
 - when you tap **Renew now**, without leaving Cartouche;
@@ -31,7 +31,7 @@ An automation in Shortcuts renews Cartouche every night, even while it stays clo
 
 1. In Shortcuts, open **Automation**, then tap **+**.
 2. Choose **Time of Day**: 4:00 AM for instance, a time when the iPhone charges and is online, every day. Choose **Run Immediately**, then tap **Next**.
-3. Tap **New Blank Automation**, then add the **Enable LocalDevVPN** action: it connects LocalDevVPN without opening it.
+3. Tap **New Blank Automation**. WireGuard needs no action: with **Wi-Fi** on under **On-Demand Activation**, in Cartouche's tunnel, it is connected whenever the iPhone is on Wi-Fi. With LocalDevVPN, add the **Enable LocalDevVPN** action first: it connects LocalDevVPN without opening it.
 4. Then add **Refresh All Apps**, among Cartouche's actions and not LiveContainer's, and tap **Done**.
 5. Back in Cartouche, tap **I made the automation**.
 
@@ -40,12 +40,12 @@ An automation in Shortcuts renews Cartouche every night, even while it stays clo
 Cartouche follows every run: **Renew every night**, on the System page, says whether it is to make, made, on, or failed and why, and what to fix.
 
 :::tip[With Tailscale]
-LocalDevVPN turns Tailscale off, as iOS keeps one VPN at a time. Add Tailscale's **Connect** action last in the automation, and it turns on again by itself.
+iOS keeps one VPN at a time: while Tailscale is on, WireGuard is off, and the automation cannot renew Cartouche. Leave Tailscale off at night. LocalDevVPN turns Tailscale off as it connects: with it, add Tailscale's **Connect** action last in the automation, and it turns on again by itself.
 :::
 
 ## Updates
 
-Cartouche offers its new versions over the console, and installs them itself through LocalDevVPN, without a computer. It then closes: open it again. Your games, their saves and Cartouche's settings stay.
+Cartouche offers its new versions over the console, and installs them itself through WireGuard or LocalDevVPN, without a computer. It then closes: open it again. Your games, their saves and Cartouche's settings stay.
 
 After an update, Cartouche opens on **What's new**, in your language. **System › Updates** also has **Check for an update**, and **What's new** of the last versions.
 

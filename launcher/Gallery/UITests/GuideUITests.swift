@@ -4,15 +4,17 @@
 //
 //  The first game's guide, as a player new to Cartouche follows it: it
 //  opens by itself on the first launch, before the Apple ID is signed in,
-//  on its first step, LocalDevVPN; the account's step sends a player
-//  without the pairing file to the setup; once signed in, No thanks skips
-//  the Mac's step, and the games folder's step opens the Storage page, or
-//  the Files picker, whose IPA closes the guide for the install. A player
-//  with IPAs already opens the Files picker from the Mac's step, and one
-//  with no Mac goes from there to Cartouche Cloud; linked to it,
-//  the guide passes over the games folder and installs the game Cartouche
-//  Cloud built. The card at the top of the home says the step left and
-//  opens the guide again; its × leaves the guide to the System page.
+//  on its first step, WireGuard with Cartouche's tunnel, since LocalDevVPN
+//  left the App Store, or LocalDevVPN for a player who has it; the
+//  account's step sends a player without the pairing file to the setup;
+//  once signed in, No thanks skips the Mac's step, and the games folder's
+//  step opens the Storage page, or the Files picker, whose IPA closes the
+//  guide for the install. A player with IPAs already opens the Files picker
+//  from the Mac's step, and one with no Mac goes from there to Cartouche
+//  Cloud; linked to it, the guide passes over the games folder and installs
+//  the game Cartouche Cloud built. The card at the top of the home says the
+//  step left and opens the guide again; its × leaves the guide to the
+//  System page.
 //
 
 import XCTest
@@ -40,8 +42,11 @@ final class GuideUITests: ConsoleTestCase {
         let app = launchGallery(newPlayer)
         expect(guideBar(in: app).waitForExistence(timeout: Self.firstLaunch),
                "The guide did not open by itself on the first launch", in: app)
-        expect(app.buttons[Words.getVPN].waitForExistence(timeout: 10), "The guide's first step, LocalDevVPN, is not open",
+        expect(app.buttons[Words.getVPN].waitForExistence(timeout: 10), "The guide's first step, WireGuard, is not open",
                in: app)
+        expect(app.buttons[Words.addTunnel].exists, "WireGuard's step does not hand Cartouche's tunnel to WireGuard", in: app)
+        expect(!element(labelled: Words.localDevVPNStep, in: app).exists,
+               "The guide asks for LocalDevVPN, which the App Store no longer has", in: app)
         for step in [Words.accountStep, Words.buildStep, Words.folderStep, Words.playStep] {
             expect(element(labelled: step, in: app).exists, "The guide shows no step \(step)", in: app)
         }
@@ -54,6 +59,39 @@ final class GuideUITests: ConsoleTestCase {
         tap(card, "the guide's card", in: app)
         expect(guideBar(in: app).waitForExistence(timeout: 15), "The guide's card did not open the guide", in: app)
         closeGuide(in: app)
+        expectMainThreadAnswered(app)
+    }
+
+    /// A player who has LocalDevVPN, which left the App Store on December
+    /// 9, 2026, goes on with it: the guide's first step connects it, as
+    /// before, and says nothing of WireGuard. The setup offers WireGuard
+    /// all the same, should LocalDevVPN stop working, as it can no longer
+    /// be installed again.
+    @MainActor
+    func testWithLocalDevVPNTheGuideConnectsIt() {
+        var launch = newPlayer
+        launch.work = "localdevvpn"
+        let app = launchGallery(launch)
+        expect(guideBar(in: app).waitForExistence(timeout: Self.firstLaunch),
+               "The guide did not open by itself on the first launch", in: app)
+        expect(element(labelled: Words.localDevVPNStep, in: app).waitForExistence(timeout: 10),
+               "The guide's first step is not LocalDevVPN's", in: app)
+        expect(app.buttons[Words.localDevVPNStep].exists, "LocalDevVPN's step does not connect it", in: app)
+        expect(!app.buttons[Words.getVPN].exists && !element(labelled: Words.vpnStep, in: app).exists,
+               "The guide sends a player who has LocalDevVPN to WireGuard", in: app)
+        closeGuide(in: app)
+
+        tap(app.buttons[Words.system], "System in the dock", in: app)
+        expect(app.navigationBars[Words.system].waitForExistence(timeout: 15), "The System page did not open", in: app)
+        let row = element(in: app.buttons, beginningWith: Words.setup)
+        scrollTo(row, "Setup on the System page", in: app)
+        tap(row, "Setup on the System page", in: app)
+        expect(app.navigationBars[Words.setup].waitForExistence(timeout: 15), "Setup did not open", in: app)
+        scrollTo(app.buttons[Words.openLocalDevVPN], "Open LocalDevVPN, in the setup", in: app)
+        scrollTo(app.buttons[Words.addTunnel], "WireGuard in LocalDevVPN's place, in the setup", in: app)
+        back(from: Words.setup, in: app)
+        tap(app.buttons[Words.done], "Done of the System page", in: app)
+        expect(waitUntil(10) { isOnConsole(app) }, "Done did not bring the console back", in: app)
         expectMainThreadAnswered(app)
     }
 
@@ -92,7 +130,7 @@ final class GuideUITests: ConsoleTestCase {
         let app = launchGallery(launch)
         expect(guideBar(in: app).waitForExistence(timeout: Self.firstLaunch),
                "The guide did not open by itself on the first launch", in: app)
-        // LocalDevVPN connected (work altstore): the account's step is the
+        // WireGuard connected (work altstore): the account's step is the
         // step left, open by itself.
         expect(element(beginningWith: Words.altStoreHow, in: app).waitForExistence(timeout: 10),
                "The account's step does not say that AltStore gives no pairing file", in: app)

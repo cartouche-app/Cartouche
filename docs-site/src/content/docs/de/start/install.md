@@ -9,9 +9,13 @@ Ein Computer wird einmal gebraucht, um Cartouche auf dein iPhone oder iPad zu br
 
 Auf einem iPad ist jeder Schritt gleich, mit dem iPad anstelle des iPhones.
 
-## 1. LocalDevVPN auf dem iPhone
+## 1. WireGuard auf dem iPhone
 
-Installiere **LocalDevVPN**, kostenlos, aus dem App Store. Cartouche meldet sich darüber an und erneuert sich darüber. Sein Datenverkehr verlässt das iPhone nie, und Cartouche verbindet es selbst, wenn es es braucht.
+Installiere **WireGuard**, kostenlos, aus dem App Store. Cartouche meldet sich darüber an und erneuert sich darüber, mit einem eigenen Tunnel, den seine Einrichtung zu WireGuard hinzufügt. Sein Datenverkehr verlässt das iPhone nie.
+
+:::note[Du hast schon LocalDevVPN?]
+LocalDevVPN ist nicht mehr im App Store. Ist es schon auf deinem iPhone, behalte es: Cartouche verbindet es weiterhin selbst, wenn es es braucht. Funktioniert es nicht mehr, tritt WireGuard an seine Stelle.
+:::
 
 ## 2. Der Cartouche-Installer auf deinem Computer
 
@@ -42,7 +46,7 @@ Bevor Cartouche sich zum ersten Mal öffnet:
 
 ![Die Einrichtung von Cartouche auf dem iPhone, mit abgehakten Schritten](../../../../assets/screens/de-iphone-setup.webp)
 
-1. **LocalDevVPN, für die Erneuerungen:** **LocalDevVPN verbinden** verbindet es und bringt dich zurück zu Cartouche.
+1. **WireGuard, für die Erneuerungen:** **WireGuard laden** öffnet es im App Store. Ist WireGuard installiert, tippe auf **Tunnel von Cartouche hinzufügen**, wähle WireGuard unter den Apps und erlaube seine VPN-Konfiguration. Schalte in WireGuard den Tunnel Cartouche ein. Damit er eingeschaltet bleibt, tippe ihn an, dann auf **Bearbeiten**, und aktiviere **WLAN** unter **Aktivierung auf Wunsch**. Mit LocalDevVPN auf dem iPhone verbindet **LocalDevVPN verbinden** es und bringt dich zurück zu Cartouche.
 2. **Apple-ID:** Melde dich mit dem Apple Account an, den du dem Installer gegeben hast, und gib den Code ein, den Apple sendet. Cartouche übernimmt sein Zertifikat.
 3. **Kopplungsdatei:** schon vom Installer abgelegt; dieser Schritt hakt sich selbst ab.
 4. **Jede Nacht erneuern:** Der letzte Schritt zeigt die Kurzbefehle-Automation, die du einmal erstellst, damit Cartouche sich jede Nacht erneuert, auch wenn es geschlossen bleibt. Siehe [Jede Nacht erneuern](/de/iphone/system/#jede-nacht-erneuern).

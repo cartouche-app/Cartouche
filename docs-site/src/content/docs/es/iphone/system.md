@@ -15,7 +15,7 @@ sidebar:
 
 ![La firma y su renovación automática](../../../../assets/screens/es-iphone-system-signature.webp)
 
-Una cuenta de Apple gratuita firma apps por siete días. El SideStore integrado renueva Cartouche solo, a través de LocalDevVPN, que Cartouche conecta:
+Una cuenta de Apple gratuita firma apps por siete días. El SideStore integrado renueva Cartouche solo, a través de WireGuard, con el túnel que añadió su puesta a punto, o a través de LocalDevVPN, que Cartouche conecta, si ya está en el iPhone:
 
 - cada vez que abres Cartouche en los 3 últimos días de su firma;
 - cuando tocas **Renovar ahora**, sin salir de Cartouche;
@@ -31,7 +31,7 @@ Una automatización en Atajos renueva Cartouche cada noche, aunque siga cerrado.
 
 1. En Atajos, abre **Automatización** y toca **+**.
 2. Elige **Hora del día**: las 4:00 por ejemplo, una hora en la que el iPhone se carga y tiene conexión, todos los días. Elige **Ejecutar inmediatamente** y toca **Siguiente**.
-3. Toca **Nueva automatización en blanco** y añade la acción **Enable LocalDevVPN**: conecta LocalDevVPN sin abrirlo.
+3. Toca **Nueva automatización en blanco**. WireGuard no necesita ninguna acción: con el **Wi-Fi** activado en **Activación bajo demanda**, en el túnel de Cartouche, está conectado siempre que el iPhone esté en Wi-Fi. Con LocalDevVPN, añade primero la acción **Enable LocalDevVPN**: conecta LocalDevVPN sin abrirlo.
 4. Luego añade **Refresh All Apps**, entre las acciones de Cartouche y no las de LiveContainer, y toca **OK**.
 5. De vuelta en Cartouche, toca **He creado la automatización**.
 
@@ -40,12 +40,12 @@ Una automatización en Atajos renueva Cartouche cada noche, aunque siga cerrado.
 Cartouche sigue cada ejecución: **Renovar cada noche**, en la página Sistema, dice si está por crear, creada, activa o si falló y por qué, y qué arreglar.
 
 :::tip[Con Tailscale]
-LocalDevVPN desactiva Tailscale, ya que iOS mantiene una sola VPN a la vez. Añade la acción **Connect** de Tailscale al final de la automatización, y se vuelve a activar sola.
+iOS mantiene una sola VPN a la vez: mientras Tailscale está activado, WireGuard está apagado y la automatización no puede renovar Cartouche. Deja Tailscale apagado por la noche. LocalDevVPN desactiva Tailscale al conectarse: con él, añade la acción **Connect** de Tailscale al final de la automatización, y se vuelve a activar sola.
 :::
 
 ## Actualizaciones
 
-Cartouche ofrece sus nuevas versiones sobre la consola, y las instala solo a través de LocalDevVPN, sin ordenador. Luego se cierra: vuelve a abrirlo. Tus juegos, sus partidas guardadas y los ajustes de Cartouche se quedan.
+Cartouche ofrece sus nuevas versiones sobre la consola, y las instala solo a través de WireGuard o LocalDevVPN, sin ordenador. Luego se cierra: vuelve a abrirlo. Tus juegos, sus partidas guardadas y los ajustes de Cartouche se quedan.
 
 Tras una actualización, Cartouche se abre en **Novedades**, en tu idioma. **Sistema › Actualizaciones** también tiene **Buscar una actualización**, y las **Novedades** de las últimas versiones.
 

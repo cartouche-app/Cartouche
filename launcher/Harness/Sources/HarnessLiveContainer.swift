@@ -130,8 +130,8 @@ enum HarnessLC {
     static var localDevVPNConnects = true
     /// Whether Cartouche is in front: not while LocalDevVPN is.
     static var cartoucheInFront = true
-    /// The URLs Cartouche opened, in order: LocalDevVPN's, its page of the
-    /// App Store.
+    /// The URLs Cartouche opened, in order: LocalDevVPN's, or WireGuard's
+    /// page of the App Store, as LocalDevVPN's is gone (decision 224).
     static var openedURLs: [URL] = []
     /// How the built-in SideStore's next renewals go
     /// (HarnessSideStore.swift).

@@ -567,6 +567,8 @@ struct CartoucheSetupRefresh: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onAppear {
+                // LocalDevVPN or WireGuard, which the texts name.
+                CartoucheGuide.shared.refreshVPN()
                 setup.watchBannerSources()
                 setup.refresh()
                 CartoucheAccount.shared.resumeDeviceStep()
@@ -575,6 +577,7 @@ struct CartoucheSetupRefresh: ViewModifier {
                 CartoucheNightly.shared.read()
             }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+                CartoucheGuide.shared.refreshVPN()
                 setup.refresh()
                 CartoucheAccount.shared.resumeDeviceStep()
                 CartoucheAccount.shared.resumeSignIn()

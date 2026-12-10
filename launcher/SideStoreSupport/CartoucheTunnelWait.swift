@@ -8,7 +8,10 @@
 //  every night runs LocalDevVPN's Enable action just before it, which
 //  returns before the tunnel is up; SideStore reaches the iPhone through
 //  it as it starts. Up to 0.12.1, the player had to leave LocalDevVPN
-//  connected all day.
+//  connected all day. WireGuard's tunnel, which takes LocalDevVPN's place
+//  since it left the App Store (decision 224), is in 10.7.0.0/16 too: its
+//  On-Demand has it up before the automation runs, and the wait ends at
+//  once.
 //
 //  This file joins LiveContainer's SideStoreSupport framework, which
 //  cannot import the launcher: it reads the tunnel as the launcher's

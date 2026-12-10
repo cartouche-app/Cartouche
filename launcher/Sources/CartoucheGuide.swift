@@ -3,7 +3,8 @@
 //  Cartouche
 //
 //  The way from a new install to the first game, for a player who has never
-//  used Cartouche (CartoucheGuideView): LocalDevVPN, the Apple ID, the game
+//  used Cartouche (CartoucheGuideView): LocalDevVPN, or WireGuard since
+//  LocalDevVPN left the App Store (CartoucheWireGuard), the Apple ID, the game
 //  built on a Mac with Cartouche for Mac, or by Cartouche Cloud for a
 //  player with no Mac, the games folder, then the game installed. Signed
 //  with the player's own certificate, the certificate takes the place of
@@ -115,6 +116,10 @@ final class CartoucheGuide: ObservableObject {
     }
 
     @Published private(set) var vpnConnected = CartoucheVPN.isConnected
+    /// The app this iPhone reaches itself through: LocalDevVPN, which
+    /// Cartouche connects, or WireGuard, whose tunnel the player adds and
+    /// turns on (CartoucheWireGuard).
+    @Published private(set) var tunnelApp: CartoucheTunnelApp
     /// Whether the player has had a game installed once: the home shows the
     /// guide no more.
     @Published private(set) var isFinishedOnce: Bool
@@ -134,15 +139,19 @@ final class CartoucheGuide: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        tunnelApp = CartoucheWireGuard.refresh()
         isFinishedOnce = defaults.bool(forKey: Self.finishedKey)
         buildSkipped = defaults.bool(forKey: Self.buildSkippedKey)
         isCardHidden = defaults.bool(forKey: Self.cardHiddenKey)
     }
 
-    /// Reads again whether LocalDevVPN is connected.
+    /// Reads again whether LocalDevVPN, or WireGuard, is connected, and
+    /// which of the two this iPhone goes through.
     func refreshVPN() {
         let connected = CartoucheVPN.isConnected
         if connected != vpnConnected { vpnConnected = connected }
+        let app = CartoucheWireGuard.refresh()
+        if app != tunnelApp { tunnelApp = app }
     }
 
     /// Where the player stands, with these games.
@@ -244,17 +253,12 @@ final class CartoucheGuide: ObservableObject {
     /// browser, with its disk image.
     static let builderPage = URL(string: "https://cartouche.cloud/#builder")!
 
-    // MARK: LocalDevVPN
-
-    static var localDevVPNAppStore: URL { CartoucheLocalDevVPN.appStore }
-
-    /// Whether LocalDevVPN is on this iPhone.
-    var hasLocalDevVPN: Bool { CartoucheLocalDevVPN.shared.isInstalled }
+    // MARK: LocalDevVPN or WireGuard
 
     /// Has LocalDevVPN connect, then open Cartouche again by Cartouche's own
     /// URL scheme, as SideStore's onboarding has it come back to SideStore;
-    /// opens LocalDevVPN's page of the App Store when it is not installed
-    /// (CartoucheLocalDevVPN).
+    /// opens WireGuard's page of the App Store when LocalDevVPN is not
+    /// installed, as it can no longer be had (CartoucheLocalDevVPN).
     func connectVPN() {
         CartoucheLocalDevVPN.shared.connectForPlayer()
     }

@@ -34,7 +34,7 @@ Der Mac antwortet, solange Cartouche auf ihm geöffnet ist.
 
 ## Cartouche, von deinem Mac erneuert
 
-Cartouche öffnet sich auf deinem iPhone jeweils sieben Tage lang und muss dann erneuert werden. Cartouche für Mac erneuert es für dich, per Kabel oder in deinem WLAN, mit oder ohne die Freigabe oben, und ohne LocalDevVPN:
+Cartouche öffnet sich auf deinem iPhone jeweils sieben Tage lang und muss dann erneuert werden. Cartouche für Mac erneuert es für dich, per Kabel oder in deinem WLAN, mit oder ohne die Freigabe oben, und ohne WireGuard oder LocalDevVPN:
 
 1. Klicke auf der Seite **iPhone** des Builders unter **Erneuerung von Cartouche** auf **Anmelden …**, melde dich mit dem Apple Account an, mit dem du Cartouche installiert hast, und gib den Code ein, den Apple sendet.
 2. Schließe das iPhone an den Mac an und vertraue dem Mac, wenn es fragt. Um es auch in deinem WLAN zu erreichen, aktiviere seine WLAN-Synchronisierung im Finder.

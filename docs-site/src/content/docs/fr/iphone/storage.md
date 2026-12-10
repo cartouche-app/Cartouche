@@ -49,7 +49,7 @@ Cartouche reconnaît un jeu par son identifiant de titre, les 16 lettres et chif
 
 Avec **Tailscale**, que vous installez à part depuis l'App Store sur l'iPhone et sur votre Mac ou votre NAS, connectés au même compte, Cartouche les atteint où que vous soyez : votre Mac tout seul, un NAS par son nom ou son adresse dans Tailscale. **Hors de chez vous**, sur la page Stockage, dit si Tailscale est connecté.
 
-iOS ne garde qu'un VPN à la fois, donc LocalDevVPN coupe Tailscale quand Cartouche se renouvelle. Avec Tailscale allumé, Cartouche attend les 2 derniers jours de sa signature pour se renouveler, puis vous dit de rallumer Tailscale. Voir [Se renouveler chaque nuit](/fr/iphone/system/#se-renouveler-chaque-nuit).
+iOS ne garde qu'un VPN à la fois : tant que Tailscale est allumé, WireGuard est éteint, et Cartouche ne peut ni se renouveler ni se mettre à jour. LocalDevVPN coupe Tailscale quand Cartouche se renouvelle : avec lui et Tailscale allumé, Cartouche attend les 2 derniers jours de sa signature pour se renouveler, puis vous dit de rallumer Tailscale. Voir [Se renouveler chaque nuit](/fr/iphone/system/#se-renouveler-chaque-nuit).
 
 ## Quand un endroit ne répond pas
 

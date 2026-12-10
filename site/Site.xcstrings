@@ -3400,25 +3400,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Installiere es aus dem App Store: Cartouche meldet sich darüber an und erneuert sich ohne Computer."
+            "value" : "Installiere es aus dem App Store: Cartouche gibt ihm einen eigenen Tunnel, meldet sich dann darüber an und erneuert sich ohne Computer. Du hast schon LocalDevVPN? Behalte es."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Install it from the App Store: Cartouche signs in and renews itself through it, without a computer."
+            "value" : "Install it from the App Store: Cartouche gives it a tunnel of its own, then signs in and renews itself through it, without a computer. Already have LocalDevVPN? Keep it."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instálalo desde el App Store: Cartouche inicia sesión y se renueva a través de él, sin ordenador."
+            "value" : "Instálalo desde el App Store: Cartouche le da un túnel propio y luego inicia sesión y se renueva a través de él, sin ordenador. ¿Ya tienes LocalDevVPN? Consérvalo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Installez-le depuis l’App Store : Cartouche se connecte et se renouvelle par lui, sans ordinateur."
+            "value" : "Installez-le depuis l’App Store : Cartouche lui donne un tunnel à lui, puis se connecte et se renouvelle par lui, sans ordinateur. Vous avez déjà LocalDevVPN ? Gardez-le."
           }
         }
       }
@@ -3477,35 +3477,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "iPadOS 26 ou ultérieur, sur un iPad à puce M1 ou plus récente."
-          }
-        }
-      }
-    },
-    "install.localdevvpnOnTheIphone" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LocalDevVPN auf dem iPhone oder iPad"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LocalDevVPN on the iPhone or iPad"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LocalDevVPN en el iPhone o el iPad"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LocalDevVPN sur l’iPhone ou l’iPad"
           }
         }
       }
@@ -3651,6 +3622,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce qu’il faut"
+          }
+        }
+      }
+    },
+    "install.wireguardOnTheIphone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WireGuard auf dem iPhone oder iPad"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WireGuard on the iPhone or iPad"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WireGuard en el iPhone o el iPad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WireGuard sur l’iPhone ou l’iPad"
           }
         }
       }

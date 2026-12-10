@@ -1071,7 +1071,9 @@ struct CartoucheNightlyRenewalView: View {
 
     /// LocalDevVPN's action connects it before Refresh All Apps, which
     /// waits for its tunnel (app/patches/livecontainer/0015): up to 0.12.1,
-    /// the player had to leave LocalDevVPN connected all day.
+    /// the player had to leave LocalDevVPN connected all day. WireGuard's
+    /// On-Demand Activation keeps its tunnel on, with no action
+    /// (CartoucheText.dailyStepVPN says which).
     private var steps: [String] {
         [
             CartoucheText.dailyStepAutomation,
@@ -1125,10 +1127,14 @@ struct CartoucheNightlyRenewalView: View {
                     } icon: {
                         CartoucheNightlyTile(symbol: "clock.fill", color: .orange)
                     }
-                    Label {
-                        Text(verbatim: "Enable LocalDevVPN")
-                    } icon: {
-                        CartoucheNightlyTile(symbol: "network.badge.shield.half.filled", color: .blue)
+                    // WireGuard has no action that connects it: its
+                    // On-Demand Activation keeps Cartouche's tunnel on.
+                    if !CartoucheText.vpnIsWireGuard {
+                        Label {
+                            Text(verbatim: "Enable LocalDevVPN")
+                        } icon: {
+                            CartoucheNightlyTile(symbol: "network.badge.shield.half.filled", color: .blue)
+                        }
                     }
                     Label {
                         VStack(alignment: .leading, spacing: 2) {
