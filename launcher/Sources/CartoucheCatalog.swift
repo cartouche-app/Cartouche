@@ -56,9 +56,13 @@ struct CartoucheGameSheet: Decodable, Hashable {
     let recommended: Recommended?
     let results: [Result]
 
-    /// The highest memory peak measured, the sheet's own or a result's.
+    /// The highest memory peak measured for this device, the sheet's own or
+    /// a result's on its kind of device, an iPhone's or an iPad's, or on any
+    /// when its kind has none (CartoucheGameFit.peakMiB).
     var peakMemoryMiB: Int? {
-        ([requirements.peakMemoryMiB] + results.map(\.peakMemoryMiB)).compactMap { $0 }.max()
+        CartoucheGameFit.peakMiB(sheetMiB: requirements.peakMemoryMiB,
+                                 results: results.map { (device: $0.device, peakMiB: $0.peakMemoryMiB) },
+                                 on: CartoucheDevice.modelIdentifier)
     }
 }
 

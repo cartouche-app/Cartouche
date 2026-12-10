@@ -76,4 +76,35 @@ final class CartoucheGameFitTests: XCTestCase {
         XCTAssertEqual(verdict(runsMinimumIOS: false), .unsupported([.iOS(minimum: "26.0")]))
         XCTAssertEqual(verdict(runsMinimumIOS: false, hasIML: false), .unsupported([.iOS(minimum: "26.0")]))
     }
+
+    /// Ocarina of Time's sheet of 10 December: its iPhones' results and
+    /// its first iPads' (docs/decisions/225.md).
+    private let ocarina: [(device: String, peakMiB: Int?)] = [
+        ("iPad16,3", 6_257), ("iPad19,1", 8_243),
+        ("iPhone18,1", 7_250), ("iPhone18,2", 7_578), ("iPhone19,2", 8_041), ("iPhone19,4", 8_100),
+    ]
+
+    func testAnIPhoneReadsTheIPhonesPeaksAndAnIPadTheIPads() {
+        // On an iPhone, the iPads' 8,243 MiB would be above the 8,192 an
+        // iPhone of 12 GB gives the game in Cartouche's place, where it
+        // peaked at 8,100.
+        XCTAssertEqual(CartoucheGameFit.peakMiB(sheetMiB: nil, results: ocarina, on: "iPhone18,2"), 8_100)
+        XCTAssertEqual(CartoucheGameFit.peakMiB(sheetMiB: nil, results: ocarina, on: "iPhone16,1"), 8_100)
+        XCTAssertEqual(CartoucheGameFit.peakMiB(sheetMiB: nil, results: ocarina, on: "iPad19,1"), 8_243)
+        XCTAssertEqual(CartoucheGameFit.peakMiB(sheetMiB: nil, results: ocarina, on: "iPad13,8"), 8_243)
+        // The sheet's own peak counts on every device.
+        XCTAssertEqual(CartoucheGameFit.peakMiB(sheetMiB: 9_000, results: ocarina, on: "iPhone18,2"), 9_000)
+    }
+
+    func testWithoutAPeakOfItsKindADeviceReadsEveryResult() {
+        // Splatoon Raiders: a tester's result on an iPad, and none on an
+        // iPhone; a result without a peak is not one.
+        let raiders: [(device: String, peakMiB: Int?)] = [("iPad17,1", 7_680), ("iPhone19,4", nil)]
+        XCTAssertEqual(CartoucheGameFit.peakMiB(sheetMiB: nil, results: raiders, on: "iPhone19,4"), 7_680)
+        XCTAssertEqual(CartoucheGameFit.peakMiB(sheetMiB: nil, results: raiders, on: "iPad17,1"), 7_680)
+        // A Mac has no result of its kind: the highest of all.
+        XCTAssertEqual(CartoucheGameFit.peakMiB(sheetMiB: nil, results: ocarina, on: "Mac16,13"), 8_243)
+        XCTAssertEqual(CartoucheGameFit.peakMiB(sheetMiB: nil, results: [], on: "iPhone19,4"), nil)
+        XCTAssertEqual(CartoucheGameFit.peakMiB(sheetMiB: 5_499, results: [], on: "iPhone19,4"), 5_499)
+    }
 }
