@@ -47,9 +47,9 @@ simulator just booted, which takes 200 to 325 s rather than 160, leaves 30 %
 of the memory free rather than 63 %, the rest compressed and swapped out,
 and the UI tests on an iPhone took half as long again, the gallery's main
 thread held past the 2 s its watch allows in a test's run out of six rather
-than one out of twenty-four (Mac image probe of 10 December, runs
-48499594632 and 48532969307). uitests.sh says it as it starts and before
-its tests, and where they fail.
+than one out of twenty-four (a probe of both images, run 48553560562, and
+runs 48499594632 and 48532969307). uitests.sh says it as it starts and
+before its tests, and where they fail.
 """
 
 import contextlib
