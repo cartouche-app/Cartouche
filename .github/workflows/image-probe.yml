@@ -47,8 +47,8 @@ jobs:
       - name: Boot an iPhone 17 Pro
         run: |
           sudo xcode-select -s /Applications/Xcode_27.2.app
-          RUNTIME="$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x.get("platform","iOS")=="iOS" and x.get("isAvailable",True)]; print(sorted(r, key=lambda x: [int(n) for n in x["version"].split(".")])[-1]["identifier"])')"
-          UDID="$(xcrun simctl create probe "iPhone 17 Pro" "$RUNTIME")"
+          xcrun simctl list runtimes | grep -i ios || true
+          UDID="$(xcrun simctl create probe com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro com.apple.CoreSimulator.SimRuntime.iOS-27-2)"
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           started=$SECONDS
           xcrun simctl boot "$UDID"
