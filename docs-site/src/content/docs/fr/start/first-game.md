@@ -15,9 +15,9 @@ La première fois que vous ouvrez Cartouche, son guide, **Votre premier jeu**, s
 
 </div>
 
-## 1. Connecter LocalDevVPN et se connecter
+## 1. Configurer WireGuard et se connecter
 
-Les étapes de la mise en route, vues dans [Installer Cartouche](/fr/start/install/#4-la-mise-en-route-de-cartouche). Le guide les montre d'abord tant qu'elles ne sont pas faites.
+Les étapes de la mise en route, vues dans [Installer Cartouche](/fr/start/install/#4-la-mise-en-route-de-cartouche) : **Configurez WireGuard**, ou **Connectez LocalDevVPN** s'il est déjà sur l'iPhone, puis la connexion. Le guide les montre d'abord tant qu'elles ne sont pas faites.
 
 ## 2. Construire votre jeu
 

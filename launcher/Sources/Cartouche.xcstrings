@@ -8823,7 +8823,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Am %@ lief sie ohne verbundenes WireGuard und konnte Cartouche nicht erneuern. Tippe in WireGuard den Tunnel von Cartouche an, dann auf Bearbeiten, und aktiviere WLAN bei der Aktivierung bei Bedarf."
+            "value" : "Am %@ lief sie ohne verbundenes WireGuard und konnte Cartouche nicht erneuern. Tippe in WireGuard den Tunnel von Cartouche an, dann auf Bearbeiten, und aktiviere WLAN unter „Aktivierung auf Wunsch“."
           }
         },
         "en" : {
@@ -9171,7 +9171,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe auf „Neue leere Automation“. WireGuard braucht keine Aktion: Mit aktiviertem WLAN bei der Aktivierung bei Bedarf im Tunnel von Cartouche ist es verbunden, sobald dieses iPhone im WLAN ist."
+            "value" : "Tippe auf „Neue leere Automation“. WireGuard braucht keine Aktion: Mit aktiviertem WLAN unter „Aktivierung auf Wunsch“ im Tunnel von Cartouche ist es verbunden, sobald dieses iPhone im WLAN ist."
           }
         },
         "en" : {
@@ -12680,7 +12680,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ist WireGuard installiert, füge den Tunnel von Cartouche hinzu: Wähle WireGuard unter den Apps und erlaube seine VPN-Konfiguration. Schalte in WireGuard den Tunnel Cartouche ein. Damit er eingeschaltet bleibt, tippe ihn an, dann auf Bearbeiten, und aktiviere WLAN bei der Aktivierung bei Bedarf."
+            "value" : "Ist WireGuard installiert, füge den Tunnel von Cartouche hinzu: Wähle WireGuard unter den Apps und erlaube seine VPN-Konfiguration. Schalte in WireGuard den Tunnel Cartouche ein. Damit er eingeschaltet bleibt, tippe ihn an, dann auf Bearbeiten, und aktiviere WLAN unter „Aktivierung auf Wunsch“."
           }
         },
         "en" : {

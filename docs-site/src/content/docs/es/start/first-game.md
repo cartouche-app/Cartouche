@@ -15,9 +15,9 @@ La primera vez que abres Cartouche, su guía, **Tu primer juego**, se abre en el
 
 </div>
 
-## 1. Conecta LocalDevVPN e inicia sesión
+## 1. Configura WireGuard e inicia sesión
 
-Los pasos de la puesta a punto, de [Instalar Cartouche](/es/start/install/#4-la-puesta-a-punto-de-cartouche). La guía los muestra primero mientras no estén hechos.
+Los pasos de la puesta a punto, de [Instalar Cartouche](/es/start/install/#4-la-puesta-a-punto-de-cartouche): **Configura WireGuard**, o **Conecta LocalDevVPN** si ya está en el iPhone, y luego el inicio de sesión. La guía los muestra primero mientras no estén hechos.
 
 ## 2. Compila tu juego
 

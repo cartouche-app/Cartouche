@@ -25,11 +25,11 @@ Under each error, Cartouche says why and what to do, and **Copy the report** giv
 
 **AltStore installed Cartouche.** AltStore gives Cartouche neither the pairing file nor its certificate. Install Cartouche again over this copy with the [Cartouche Installer](/installer/), with the Apple account AltStore uses: your games and saves stay.
 
-**The renewal did not go through.** Check that LocalDevVPN is installed and can connect, then **Renew now** on the System page, which says why it failed.
+**The renewal did not go through.** Check that WireGuard is connected, with Cartouche's tunnel on, or that LocalDevVPN can connect if you have it, then **Renew now** on the System page, which says why it failed.
 
 ![A renewal that failed, on the System page](../../../assets/screens/iphone-system-renewal-failed.webp)
 
-**The nightly automation does not run.** **Renew every night**, on the System page, says what it saw. In Shortcuts, check that the automation is still there, on, set to **Run Immediately**, at a time when the iPhone is charging and online, and that **Enable LocalDevVPN** comes before **Refresh All Apps**, Cartouche's and not LiveContainer's.
+**The nightly automation does not run.** **Renew every night**, on the System page, says what it saw. In Shortcuts, check that the automation is still there, on, set to **Run Immediately**, at a time when the iPhone is charging and online, and that it runs **Refresh All Apps**, Cartouche's and not LiveContainer's. With WireGuard, check that **Wi-Fi** is on under **On-Demand Activation**, in Cartouche's tunnel; with LocalDevVPN, that **Enable LocalDevVPN** comes before **Refresh All Apps**.
 
 ## Games
 
@@ -51,7 +51,7 @@ Under each error, Cartouche says why and what to do, and **Copy the report** giv
 
 ![A place that does not answer](../../../assets/screens/iphone-home-offline.webp)
 
-**Tailscale is off.** LocalDevVPN turned it off, as iOS keeps one VPN at a time: open Tailscale to turn it on again, or add its **Connect** action to the nightly automation.
+**Tailscale is off.** WireGuard or LocalDevVPN turned it off as it connected, as iOS keeps one VPN at a time: open Tailscale to turn it on again. With LocalDevVPN, add its **Connect** action to the nightly automation.
 
 **Google Drive asks to sign in again.** While your Google Cloud project is in testing, Google ends the sign-in after 7 days: **Sign in to Google again** on the Storage page.
 

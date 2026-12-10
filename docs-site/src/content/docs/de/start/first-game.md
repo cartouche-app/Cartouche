@@ -15,9 +15,9 @@ Wenn du Cartouche zum ersten Mal öffnest, öffnet sich seine Anleitung, **Dein 
 
 </div>
 
-## 1. LocalDevVPN verbinden und anmelden
+## 1. WireGuard einrichten und anmelden
 
-Die Schritte der Einrichtung, aus [Cartouche installieren](/de/start/install/#4-die-einrichtung-von-cartouche). Die Anleitung zeigt sie zuerst, solange sie nicht erledigt sind.
+Die Schritte der Einrichtung, aus [Cartouche installieren](/de/start/install/#4-die-einrichtung-von-cartouche): **WireGuard einrichten**, oder **LocalDevVPN verbinden**, wenn es schon auf dem iPhone ist, dann die Anmeldung. Die Anleitung zeigt sie zuerst, solange sie nicht erledigt sind.
 
 ## 2. Dein Spiel erstellen
 

@@ -15,9 +15,9 @@ The first time you open Cartouche, its guide, **Your first game**, opens on the 
 
 </div>
 
-## 1. Connect LocalDevVPN and sign in
+## 1. Set up WireGuard and sign in
 
-The setup's steps, from [Install Cartouche](/start/install/#4-cartouches-setup). The guide shows them first when they are not done yet.
+The setup's steps, from [Install Cartouche](/start/install/#4-cartouches-setup): **Set up WireGuard**, or **Connect LocalDevVPN** if it is on the iPhone already, then the sign-in. The guide shows them first when they are not done yet.
 
 ## 2. Build your game
 

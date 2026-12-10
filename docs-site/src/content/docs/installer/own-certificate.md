@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-Signing with your Apple account stays the default. If you already have a signing certificate (.p12) and its provisioning profile, the Cartouche Installer can sign Cartouche with them instead: no Apple account, no LocalDevVPN and no weekly renewal.
+Signing with your Apple account stays the default. If you already have a signing certificate (.p12) and its provisioning profile, the Cartouche Installer can sign Cartouche with them instead: no Apple account, no WireGuard or LocalDevVPN, and no weekly renewal.
 
 Cartouche does not recommend certificate sellers, signing apps or signing services.
 

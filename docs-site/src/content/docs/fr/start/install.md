@@ -9,9 +9,13 @@ Un ordinateur sert une fois, pour mettre Cartouche sur votre iPhone ou votre iPa
 
 Sur un iPad, chaque étape est la même, avec l'iPad à la place de l'iPhone.
 
-## 1. LocalDevVPN sur l'iPhone
+## 1. WireGuard sur l'iPhone
 
-Installez **LocalDevVPN**, gratuit, depuis l'App Store. Cartouche se connecte et se renouvelle par lui. Son trafic ne quitte jamais l'iPhone, et Cartouche le connecte tout seul quand il en a besoin.
+Installez **WireGuard**, gratuit, depuis l'App Store. Cartouche se connecte et se renouvelle par lui, avec un tunnel à lui que sa mise en route ajoute à WireGuard. Son trafic ne quitte jamais l'iPhone.
+
+:::note[Vous avez déjà LocalDevVPN ?]
+LocalDevVPN n'est plus sur l'App Store. S'il est déjà sur votre iPhone, gardez-le : Cartouche continue de le connecter tout seul quand il en a besoin. S'il ne marche plus, WireGuard prend sa place.
+:::
 
 ## 2. L'Installeur de Cartouche sur votre ordinateur
 
@@ -42,7 +46,7 @@ Ouvrez Cartouche. Sa mise en route tient en quelques étapes, une fois :
 
 ![La mise en route de Cartouche sur l'iPhone, ses étapes cochées](../../../../assets/screens/fr-iphone-setup.webp)
 
-1. **LocalDevVPN, pour le renouvellement :** **Connecter LocalDevVPN** le connecte et vous ramène dans Cartouche.
+1. **WireGuard, pour le renouvellement :** **Obtenir WireGuard** l'ouvre dans l'App Store. Une fois WireGuard installé, touchez **Ajouter le tunnel de Cartouche**, choisissez WireGuard parmi les apps, puis autorisez sa configuration VPN. Dans WireGuard, allumez le tunnel Cartouche. Pour qu'il reste allumé, touchez-le, puis **Modifier**, et activez le **Wi-Fi** dans **Activation à la demande**. Avec LocalDevVPN sur l'iPhone, **Connecter LocalDevVPN** le connecte et vous ramène dans Cartouche.
 2. **Compte Apple :** connectez-vous avec le compte Apple donné à l'Installeur, et tapez le code qu'Apple envoie. Cartouche prend son certificat.
 3. **Fichier de jumelage :** déjà posé par l'Installeur ; cette étape se coche toute seule.
 4. **Renouveler chaque nuit :** la dernière étape montre l'automatisation Raccourcis à créer une fois, pour que Cartouche se renouvelle chaque nuit même s'il reste fermé. Voir [Se renouveler chaque nuit](/fr/iphone/system/#se-renouveler-chaque-nuit).

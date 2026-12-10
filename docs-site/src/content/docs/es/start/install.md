@@ -9,9 +9,13 @@ Se necesita un ordenador una vez, para poner Cartouche en tu iPhone o iPad. Desp
 
 En un iPad, cada paso es igual, con el iPad en lugar del iPhone.
 
-## 1. LocalDevVPN en el iPhone
+## 1. WireGuard en el iPhone
 
-Instala **LocalDevVPN**, gratis, desde el App Store. Cartouche inicia sesión y se renueva a través de él. Su tráfico nunca sale del iPhone, y Cartouche lo conecta solo cuando lo necesita.
+Instala **WireGuard**, gratis, desde el App Store. Cartouche inicia sesión y se renueva a través de él, con un túnel propio que su puesta a punto añade a WireGuard. Su tráfico nunca sale del iPhone.
+
+:::note[¿Ya tienes LocalDevVPN?]
+LocalDevVPN ya no está en el App Store. Si ya está en tu iPhone, consérvalo: Cartouche sigue conectándolo solo cuando lo necesita. Si deja de funcionar, WireGuard ocupa su lugar.
+:::
 
 ## 2. El Instalador de Cartouche en tu ordenador
 
@@ -42,7 +46,7 @@ Abre Cartouche. Su puesta a punto lleva unos pocos pasos, una sola vez:
 
 ![La puesta a punto de Cartouche en el iPhone, con sus pasos marcados](../../../../assets/screens/es-iphone-setup.webp)
 
-1. **LocalDevVPN, para las renovaciones:** **Conectar LocalDevVPN** lo conecta y te devuelve a Cartouche.
+1. **WireGuard, para las renovaciones:** **Obtener WireGuard** lo abre en el App Store. Con WireGuard instalado, toca **Añadir el túnel de Cartouche**, elige WireGuard entre las apps y permite su configuración VPN. En WireGuard, activa el túnel Cartouche. Para que siga activado, tócalo, luego **Editar**, y activa el **Wi-Fi** en **Activación bajo demanda**. Con LocalDevVPN en el iPhone, **Conectar LocalDevVPN** lo conecta y te devuelve a Cartouche.
 2. **ID de Apple:** inicia sesión con la cuenta de Apple que diste al Instalador y escribe el código que envía Apple. Cartouche toma su certificado.
 3. **Archivo de emparejamiento:** ya lo puso el Instalador; este paso se marca solo.
 4. **Renovar cada noche:** el último paso muestra la automatización de Atajos que hay que crear una vez, para que Cartouche se renueve cada noche aunque siga cerrado. Mira [Renovarse cada noche](/es/iphone/system/#renovarse-cada-noche).

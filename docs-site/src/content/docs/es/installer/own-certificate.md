@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-Firmar con tu cuenta de Apple sigue siendo lo predeterminado. Si ya tienes un certificado de firma (.p12) y su perfil de aprovisionamiento, el Instalador de Cartouche puede firmar Cartouche con ellos: sin cuenta de Apple, sin LocalDevVPN y sin renovación semanal.
+Firmar con tu cuenta de Apple sigue siendo lo predeterminado. Si ya tienes un certificado de firma (.p12) y su perfil de aprovisionamiento, el Instalador de Cartouche puede firmar Cartouche con ellos: sin cuenta de Apple, sin WireGuard ni LocalDevVPN, y sin renovación semanal.
 
 Cartouche no recomienda vendedores de certificados, apps de firma ni servicios de firma.
 
