@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "titleId": "010028600EBDA000",
+  "name": "Super Mario 3D World + Bowser's Fury",
+  "platform": "switch",
+  "requirements": {
+    "minimumIOS": "26.0",
+    "bcTextureCompression": true,
+    "increasedMemoryLimit": false
+  },
+  "results": [
+    {
+      "device": "iPhone18,2",
+      "iOS": "27.0.1",
+      "date": "2026-12-08",
+      "engine": "nxnative 8d5d4f1b0461",
+      "status": "playable",
+      "peakMemoryMiB": 1822,
+      "notes": [
+        "Measured by Cartouche on 3 iPhones, 4 sessions from 2026-11-21 to 2026-12-08: 59.8 fps for 60 (median), 59.5 fps in the slowest 5% of the time. None ended badly."
+      ],
+      "measured": {
+        "iPhones": 3,
+        "sessions": 4,
+        "from": "2026-11-21",
+        "to": "2026-12-08",
+        "fps": 59.8,
+        "slowestFps": 59.5,
+        "targetFps": 60,
+        "endedBadlyPercent": 0,
+        "nxnative": "8d5d4f1b0461"
+      }
+    }
+  ]
+}

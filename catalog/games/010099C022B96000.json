@@ -12,20 +12,20 @@
     {
       "device": "iPhone18,3",
       "iOS": "27.2.1",
-      "date": "2026-12-01",
-      "engine": "nxnative 2da2c1456d09 and 2 other builds",
+      "date": "2026-12-08",
+      "engine": "nxnative 2da2c1456d09 and 3 other builds",
       "status": "playable",
       "notes": [
-        "Measured by Cartouche on 3 iPhones, 6 sessions from 2026-11-16 to 2026-12-01. None ended badly."
+        "Measured by Cartouche on 3 iPhones, 7 sessions from 2026-11-16 to 2026-12-08. None ended badly."
       ],
       "measured": {
         "iPhones": 3,
-        "sessions": 6,
+        "sessions": 7,
         "from": "2026-11-16",
-        "to": "2026-12-01",
+        "to": "2026-12-08",
         "endedBadlyPercent": 0,
         "nxnative": "2da2c1456d09",
-        "otherBuilds": 2
+        "otherBuilds": 3
       }
     }
   ]
