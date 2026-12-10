@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "titleId": "010035F022078000",
+  "name": "DRAGON BALL: Sparking! ZERO",
+  "platform": "switch",
+  "requirements": {
+    "minimumIOS": "26.0",
+    "bcTextureCompression": true,
+    "increasedMemoryLimit": true
+  },
+  "results": [
+    {
+      "device": "iPhone18,2",
+      "iOS": "27.2.1",
+      "date": "2026-12-08",
+      "engine": "nxnative 0ed25e9591fb and 1 other build",
+      "status": "playable",
+      "peakMemoryMiB": 3311,
+      "notes": [
+        "Measured by Cartouche on 3 iPhones, 11 sessions from 2026-11-16 to 2026-12-08: 59.5 fps for 60 (median), 54.4 fps in the slowest 5% of the time, 53.9 stutters a minute. None ended badly."
+      ],
+      "measured": {
+        "iPhones": 3,
+        "sessions": 11,
+        "from": "2026-11-16",
+        "to": "2026-12-08",
+        "fps": 59.5,
+        "slowestFps": 54.4,
+        "targetFps": 60,
+        "stuttersPerMinute": 53.9,
+        "endedBadlyPercent": 0,
+        "nxnative": "0ed25e9591fb",
+        "otherBuilds": 1
+      }
+    }
+  ]
+}

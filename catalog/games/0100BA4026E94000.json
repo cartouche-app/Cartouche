@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "titleId": "0100BA4026E94000",
+  "name": "Castlevania: Belmont's Curse",
+  "platform": "switch",
+  "requirements": {
+    "minimumIOS": "26.0",
+    "bcTextureCompression": true,
+    "increasedMemoryLimit": false
+  },
+  "results": [
+    {
+      "device": "iPhone19,4",
+      "iOS": "27.3",
+      "date": "2026-12-04",
+      "engine": "nxnative 23790f8dcc3a and 1 other build",
+      "status": "playable",
+      "peakMemoryMiB": 2430,
+      "notes": [
+        "Measured by Cartouche on 3 iPhones, 6 sessions from 2026-11-16 to 2026-12-04: 60 fps for 60 (median), 58 fps in the slowest 5% of the time, 16.4 stutters a minute. None ended badly."
+      ],
+      "measured": {
+        "iPhones": 3,
+        "sessions": 6,
+        "from": "2026-11-16",
+        "to": "2026-12-04",
+        "fps": 60,
+        "slowestFps": 58,
+        "targetFps": 60,
+        "stuttersPerMinute": 16.4,
+        "endedBadlyPercent": 0,
+        "nxnative": "23790f8dcc3a",
+        "otherBuilds": 1
+      }
+    }
+  ]
+}

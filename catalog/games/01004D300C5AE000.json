@@ -31,6 +31,26 @@
         "endedBadlyPercent": 0,
         "nxnative": "23790f8dcc3a"
       }
+    },
+    {
+      "device": "iPhone19,4",
+      "iOS": "27.3",
+      "date": "2026-12-09",
+      "engine": "nxnative a4c8297936b8 and 1 other build",
+      "status": "playable",
+      "notes": [
+        "Measured by Cartouche on 3 iPhones, 4 sessions from 2026-11-19 to 2026-12-09. None ended badly."
+      ],
+      "measured": {
+        "iPhones": 3,
+        "sessions": 4,
+        "from": "2026-11-19",
+        "to": "2026-12-09",
+        "targetFps": 60,
+        "endedBadlyPercent": 0,
+        "nxnative": "a4c8297936b8",
+        "otherBuilds": 1
+      }
     }
   ]
 }

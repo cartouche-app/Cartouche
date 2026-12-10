@@ -10,22 +10,45 @@
   },
   "results": [
     {
-      "device": "iPhone18,1",
+      "device": "iPad15,7",
       "iOS": "27.2.1",
-      "date": "2026-11-19",
-      "engine": "nxnative, its build not reported",
-      "status": "playable",
-      "peakMemoryMiB": 2297,
+      "date": "2026-12-05",
+      "engine": "nxnative b3fe77702add",
+      "status": "playable-with-issues",
       "notes": [
-        "Measured by Cartouche on 3 iPhones, 23 sessions from 2026-11-15 to 2026-11-19: 60 fps for 60 (median), 60 fps in the slowest 5% of the time. None ended badly."
+        "Measured by Cartouche on 3 iPads, 17 sessions from 2026-11-13 to 2026-12-05. 2 sessions ended badly: 1 crash, 1 out of memory."
       ],
       "measured": {
         "iPhones": 3,
-        "sessions": 23,
+        "sessions": 17,
+        "from": "2026-11-13",
+        "to": "2026-12-05",
+        "targetFps": 60,
+        "endedBadlyPercent": 11.8,
+        "endedBadly": {
+          "crashes": 1,
+          "outOfMemory": 1
+        },
+        "nxnative": "b3fe77702add"
+      }
+    },
+    {
+      "device": "iPhone18,1",
+      "iOS": "27.2.1",
+      "date": "2026-12-06",
+      "engine": "nxnative, its build not reported",
+      "status": "playable",
+      "peakMemoryMiB": 2920,
+      "notes": [
+        "Measured by Cartouche on 3 iPhones, 27 sessions from 2026-11-15 to 2026-12-06: 60 fps for 60 (median), 58.8 fps in the slowest 5% of the time. None ended badly."
+      ],
+      "measured": {
+        "iPhones": 3,
+        "sessions": 27,
         "from": "2026-11-15",
-        "to": "2026-11-19",
+        "to": "2026-12-06",
         "fps": 60,
-        "slowestFps": 60,
+        "slowestFps": 58.8,
         "targetFps": 60,
         "endedBadlyPercent": 0
       }
@@ -33,21 +56,22 @@
     {
       "device": "iPhone18,2",
       "iOS": "27.2.1",
-      "date": "2026-11-24",
+      "date": "2026-12-08",
       "engine": "nxnative f644af4b6381 and 2 other builds",
       "status": "playable",
       "peakMemoryMiB": 3602,
       "notes": [
-        "Measured by Cartouche on 3 iPhones, 7 sessions from 2026-11-12 to 2026-11-24: 59 fps for 60 (median), 59.2 fps in the slowest 5% of the time. None ended badly."
+        "Measured by Cartouche on 4 iPhones, 8 sessions from 2026-11-12 to 2026-12-08: 59.1 fps for 60 (median), 58.8 fps in the slowest 5% of the time, 47.5 stutters a minute. None ended badly."
       ],
       "measured": {
-        "iPhones": 3,
-        "sessions": 7,
+        "iPhones": 4,
+        "sessions": 8,
         "from": "2026-11-12",
-        "to": "2026-11-24",
-        "fps": 59,
-        "slowestFps": 59.2,
+        "to": "2026-12-08",
+        "fps": 59.1,
+        "slowestFps": 58.8,
         "targetFps": 60,
+        "stuttersPerMinute": 47.5,
         "endedBadlyPercent": 0,
         "nxnative": "f644af4b6381",
         "otherBuilds": 2
@@ -56,48 +80,49 @@
     {
       "device": "iPhone18,3",
       "iOS": "27.2.1",
-      "date": "2026-12-01",
-      "engine": "nxnative 2da2c1456d09 and 2 other builds",
+      "date": "2026-12-09",
+      "engine": "nxnative 2da2c1456d09 and 3 other builds",
       "status": "playable",
+      "peakMemoryMiB": 3929,
       "notes": [
-        "Measured by Cartouche on 3 iPhones, 7 sessions from 2026-11-16 to 2026-12-01: 59.6 fps for 60 (median), 55.2 fps in the slowest 5% of the time, 8.8 stutters a minute. None ended badly."
+        "Measured by Cartouche on 4 iPhones, 21 sessions from 2026-11-16 to 2026-12-09: 59.5 fps for 60 (median), 56.2 fps in the slowest 5% of the time, 9.1 stutters a minute. None ended badly."
       ],
       "measured": {
-        "iPhones": 3,
-        "sessions": 7,
+        "iPhones": 4,
+        "sessions": 21,
         "from": "2026-11-16",
-        "to": "2026-12-01",
-        "fps": 59.6,
-        "slowestFps": 55.2,
+        "to": "2026-12-09",
+        "fps": 59.5,
+        "slowestFps": 56.2,
         "targetFps": 60,
-        "stuttersPerMinute": 8.8,
+        "stuttersPerMinute": 9.1,
         "endedBadlyPercent": 0,
         "nxnative": "2da2c1456d09",
-        "otherBuilds": 2
+        "otherBuilds": 3
       }
     },
     {
       "device": "iPhone19,4",
       "iOS": "27.3",
-      "date": "2026-12-01",
-      "engine": "nxnative f4b7e77c907b and 4 other builds",
+      "date": "2026-12-09",
+      "engine": "nxnative 90a49f5caf4d and 7 other builds",
       "status": "playable",
       "peakMemoryMiB": 4065,
       "notes": [
-        "Measured by Cartouche on 6 iPhones, 29 sessions from 2026-11-12 to 2026-12-01: 59.7 fps for 60 (median), 55.7 fps in the slowest 5% of the time, 26.1 stutters a minute. None ended badly."
+        "Measured by Cartouche on 9 iPhones, 41 sessions from 2026-11-12 to 2026-12-09: 60 fps for 60 (median), 56.3 fps in the slowest 5% of the time, 24.9 stutters a minute. None ended badly."
       ],
       "measured": {
-        "iPhones": 6,
-        "sessions": 29,
+        "iPhones": 9,
+        "sessions": 41,
         "from": "2026-11-12",
-        "to": "2026-12-01",
-        "fps": 59.7,
-        "slowestFps": 55.7,
+        "to": "2026-12-09",
+        "fps": 60,
+        "slowestFps": 56.3,
         "targetFps": 60,
-        "stuttersPerMinute": 26.1,
+        "stuttersPerMinute": 24.9,
         "endedBadlyPercent": 0,
-        "nxnative": "f4b7e77c907b",
-        "otherBuilds": 4
+        "nxnative": "90a49f5caf4d",
+        "otherBuilds": 7
       }
     }
   ]

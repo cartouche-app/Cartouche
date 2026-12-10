@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "titleId": "0100FD8022DAA000",
+  "name": "Super Mario Galaxy 2",
+  "platform": "switch",
+  "requirements": {
+    "minimumIOS": "26.0",
+    "bcTextureCompression": true,
+    "increasedMemoryLimit": false
+  },
+  "results": [
+    {
+      "device": "iPhone19,4",
+      "iOS": "27.3",
+      "date": "2026-12-08",
+      "engine": "nxnative 742e959e5fd3 and 1 other build",
+      "status": "playable",
+      "notes": [
+        "Measured by Cartouche on 3 iPhones, 5 sessions from 2026-11-15 to 2026-12-08. None ended badly."
+      ],
+      "measured": {
+        "iPhones": 3,
+        "sessions": 5,
+        "from": "2026-11-15",
+        "to": "2026-12-08",
+        "endedBadlyPercent": 0,
+        "nxnative": "742e959e5fd3",
+        "otherBuilds": 1
+      }
+    }
+  ]
+}

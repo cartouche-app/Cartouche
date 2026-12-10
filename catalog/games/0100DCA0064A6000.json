@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "titleId": "0100DCA0064A6000",
+  "name": "Luigi's Mansion 3",
+  "platform": "switch",
+  "requirements": {
+    "minimumIOS": "26.0",
+    "bcTextureCompression": true,
+    "increasedMemoryLimit": true
+  },
+  "results": [
+    {
+      "device": "iPhone19,4",
+      "iOS": "27.3",
+      "date": "2026-12-07",
+      "engine": "nxnative c4aa24c57bff and 2 other builds",
+      "status": "playable-with-issues",
+      "peakMemoryMiB": 5958,
+      "notes": [
+        "Measured by Cartouche on 3 iPhones, 27 sessions from 2026-11-12 to 2026-12-07: 59 fps for 60 (median), 50 fps in the slowest 5% of the time, 23.1 stutters a minute. 3 sessions ended badly: 2 out of memory, 1 crash."
+      ],
+      "measured": {
+        "iPhones": 3,
+        "sessions": 27,
+        "from": "2026-11-12",
+        "to": "2026-12-07",
+        "fps": 59,
+        "slowestFps": 50,
+        "targetFps": 60,
+        "stuttersPerMinute": 23.1,
+        "endedBadlyPercent": 11.1,
+        "endedBadly": {
+          "crashes": 1,
+          "outOfMemory": 2
+        },
+        "nxnative": "c4aa24c57bff",
+        "otherBuilds": 2
+      }
+    }
+  ]
+}
