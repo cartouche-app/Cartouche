@@ -564,7 +564,7 @@ final class CartoucheGameActions: ObservableObject {
                 }
                 work?.fraction = 0
                 work?.stage = "unpacking"
-                let builtAt = CartoucheStoredGames.infoPlistEntry(in: entries)?.modified ?? game.builtAt
+                let builtAt = CartoucheGameBuild.builtAt(cloud: game.builtAt, ipa: CartoucheStoredGames.infoPlistEntry(in: entries)?.modified)
                 let (app, signing) = try await installUnpacked(into: model, builtAt: builtAt,
                                                                keeping: gameFiles.kept) { folder, progress in
                     try await CartoucheZip.extract(source, entries: entries, into: folder, progress: progress)
