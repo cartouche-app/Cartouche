@@ -128,6 +128,22 @@ final class CartoucheGameBuildTests: XCTestCase {
         XCTAssertFalse(old.isNewerCopy(than: old))
     }
 
+    /// A game of Cartouche Cloud is dated by the platform. The time of the
+    /// Info.plist in its IPA keeps no time zone, and the Mac that built the
+    /// game wrote it in its own: read as the iPhone's, it was hours off, and
+    /// an iPhone hours behind that Mac said the game was built after it was
+    /// first played.
+    func testAGameOfCartoucheCloudIsDatedByThePlatform() {
+        let built = night
+        // The Mac's wall clock, six hours ahead of the iPhone's, read as the iPhone's.
+        let ipa = night + 6 * 3_600
+        XCTAssertEqual(CartoucheGameBuild.builtAt(cloud: built, ipa: ipa), built)
+        XCTAssertEqual(CartoucheGameBuild.builtAt(cloud: built, ipa: night - 9 * 3_600), built)
+        // From a platform that does not say it: the IPA's time, the only one there is.
+        XCTAssertEqual(CartoucheGameBuild.builtAt(cloud: nil, ipa: ipa), ipa)
+        XCTAssertNil(CartoucheGameBuild.builtAt(cloud: nil, ipa: nil))
+    }
+
     func testCommitsOfTwoLengths() {
         XCTAssertTrue(CartoucheGameBuild.sameCommit("52124866a1b2", "52124866A1B2C3D4E5F60718293A4B5C6D7E8F90"))
         XCTAssertFalse(CartoucheGameBuild.sameCommit("52124866a1b2", "52124866a1b3"))
