@@ -1,6 +1,7 @@
 """parts.py: the screenshots and the UI tests on an iPhone, shared between
-several of GitHub's Macs (screens.yml), each taken once, none left out, and
-the options uitests.sh gives xcodebuild for a part, as it runs them.
+several of GitHub's Macs (screens.yml), each taken once, none left out, the
+UI tests by how long each class takes (uitests-seconds.json), and the
+options uitests.sh gives xcodebuild for a part, as it runs them.
 
     python3 -m unittest discover -s launcher/Gallery -p 'test_*.py'
 """
@@ -23,6 +24,22 @@ from test_heartbeat import step  # noqa: E402
 SCENARIOS = json.loads((HERE / "scenarios.json").read_text())["scenarios"]
 UITESTS = HERE / "UITests"
 TARGET = "CartoucheGalleryUITests"
+
+
+def weighed():
+    """How long each class of the repository's UI tests takes, as parts.py
+    shares them."""
+    return parts.weights(parts.classes(UITESTS), parts.seconds())
+
+
+def stamped(*lines):
+    """LINES as GitHub keeps a job's log, each stamped with its time."""
+    return "".join(f"2026-12-10T08:{i // 60:02d}:{i % 60:02d}.1234567Z {line}\n" for i, line in enumerate(lines))
+
+
+def case(name, test, result, seconds):
+    """xcodebuild's line at the end of a test."""
+    return f"Test Case '-[{TARGET}.{name} {test}]' {result} ({seconds:.3f} seconds)."
 
 
 def run_by(options, every):
@@ -119,45 +136,113 @@ class UITests(unittest.TestCase):
         self.assertTrue(all(count > 0 for count in found.values()), found)
 
     def test_every_class_runs_once_whatever_the_parts(self):
-        found = parts.classes(UITESTS)
+        found = weighed()
         every = set(found) | {"IPadUITests"}
-        for count in range(1, 5):
+        for count in range(1, 7):
             runs = [run_by(parts.options(found, part, count), every) for part in range(1, count + 1)]
             self.assertEqual(sorted(name for names in runs for name in names), sorted(found), count)
             self.assertTrue(all(runs), count)
 
     def test_a_class_it_does_not_know_runs_in_the_last_part(self):
-        found = parts.classes(UITESTS)
+        found = weighed()
         every = set(found) | {"IPadUITests", "NewUITests"}
         self.assertIn("NewUITests", run_by(parts.options(found, 2, 2), every))
         self.assertNotIn("NewUITests", run_by(parts.options(found, 1, 2), every))
 
-    def test_the_parts_have_about_as_many_tests(self):
-        found = parts.classes(UITESTS)
-        loads = [sum(found[name] for name in names) for names in parts.shared(found, 2)]
+    def test_a_class_weighs_its_tests_times_the_seconds_a_test_of_it_takes(self):
+        # A class not measured yet, as one just added, takes as long a test
+        # as the measured ones on average: (2 × 10 + 3 × 1) / 5 s here.
+        self.assertEqual(parts.weights({"HomeUITests": 2, "SheetUITests": 3, "NewUITests": 4},
+                                       {"HomeUITests": 10.0, "SheetUITests": 1.0, "GoneUITests": 99.0}),
+                         {"HomeUITests": 20.0, "SheetUITests": 3.0, "NewUITests": 4 * 23 / 5})
+        # A test as long as another where none is measured.
+        self.assertEqual(parts.weights({"HomeUITests": 2, "SheetUITests": 3}, {}),
+                         {"HomeUITests": 2.0, "SheetUITests": 3.0})
+
+    def test_the_longest_classes_go_first_each_to_the_part_that_has_the_least(self):
+        # By their seconds, not by how many tests they have: two tests that
+        # launch no gallery weigh next to nothing.
+        self.assertEqual(parts.shared({"AmiiboUITests": 150.0, "ShortcutUITests": 140.0, "WatchUITests": 0.2,
+                                       "ImportUITests": 100.0}, 2),
+                         [["AmiiboUITests", "WatchUITests"], ["ImportUITests", "ShortcutUITests"]])
+
+    def test_the_measured_classes_are_the_repositorys(self):
+        # A class renamed or removed leaves uitests-seconds.json with it.
+        document = json.loads(parts.SECONDS.read_text())
+        self.assertEqual(document["about"], parts.ABOUT)
+        measured = parts.seconds()
+        self.assertLessEqual(set(measured), set(parts.classes(UITESTS)))
+        self.assertTrue(all(taken > 0 for taken in measured.values()), measured)
+
+    def test_measures_each_class_from_the_jobs_logs(self):
+        first = stamped(
+            "Image: xcode-27-arm64", "Version: 20261123.0387.2",
+            case("HomeUITests", "testOpens", "passed", 10),
+            # Failed, then run again: both count, for one test.
+            case("HomeUITests", "testScrolls", "failed", 20), case("HomeUITests", "testScrolls", "passed", 22),
+            case("WatchUITests", "testSplits", "passed", 0.2),
+            # The iPad's, which run on an iPad alone.
+            case("IPadUITests", "testSideBySide", "passed", 50),
+            "== UI tests: 900 s in all",
+            # What uitests.sh tells again of the tests that failed.
+            case("HomeUITests", "testScrolls", "failed", 20))
+        second = stamped("Image: xcode-27-arm64", "Version: 20261207.0423.1",
+                         case("HomeUITests", "testOpens", "passed", 12),
+                         case("HomeUITests", "testScrolls", "passed", 18))
+        self.assertEqual(parts.measure([first, second]),
+                         {"HomeUITests": (52 / 2 + 30 / 2) / 2, "WatchUITests": 0.2})
+        self.assertEqual(parts.measured([first, second, stamped("No test here")]),
+                         "2 jobs of 2026-12-10, on xcode-27-arm64 20261123.0387.2, xcode-27-arm64 20261207.0423.1")
+        self.assertEqual(parts.measure([stamped("No test here")]), {})
+
+        # The command prints the file anew, from logs on disk.
+        (self.work / "1.log").write_text(first)
+        (self.work / "2.log").write_text(second)
+        done = subprocess.run([sys.executable, str(HERE / "parts.py"), "measure",
+                               str(self.work / "1.log"), str(self.work / "2.log")],
+                              capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(json.loads(done.stdout),
+                         {"about": parts.ABOUT, "measured": parts.measured([first, second]),
+                          "seconds": parts.measure([first, second])})
+        (self.work / "none.log").write_text(stamped("No test here"))
+        for wrong, code in ((["measure", str(self.work / "none.log")], 1),
+                            (["measure", str(self.work / "gone.log")], 1), (["measure"], 2)):
+            done = subprocess.run([sys.executable, str(HERE / "parts.py"), *wrong],
+                                  capture_output=True, text=True, timeout=60)
+            self.assertEqual(done.returncode, code, wrong)
+
+    def test_the_parts_take_about_as_long(self):
+        workflow = (HERE.parents[1] / ".github/workflows/screens.yml").read_text()
+        block = re.search(r"^  screens:\n(.*?)(?=^  \w+:\n)", workflow, re.M | re.S).group(1)
+        count = len(re.search(r"^ +part: \[([^\]]*)\]", block, re.M).group(1).split(","))
+        found = weighed()
+        loads = [sum(found[name] for name in names) for names in parts.shared(found, count)]
         self.assertLessEqual(max(loads) - min(loads), max(found.values()), loads)
 
     def test_each_part_ends_before_its_job_is_cut(self):
         # A part of the UI tests on an iPhone at the slowest the CI ran
-        # them, on 30 November, when its Macs ran a fifth slower than the
-        # day before: 1054 s from the job's start to the first test, the
-        # gallery built, the iPhone booted and the gallery's first launch
-        # (run 46437743263, part 2 of 2), then 62 s a test, a failed one
-        # run once more included (the same part: 31 tests in 1909 s), and
-        # 71 s after the last for what the log tells of them (run
-        # 46306127859, part 2 of 2). In two parts, of 37 tests and 36, a
-        # part was cut at its job's 50 minutes with every test passed
-        # (runs 46264241055, 46427676291 and 46437743263). A quarter more
-        # for a Mac slower still.
+        # them, on the Macs of macOS 27.2.1 (image 20261207.0423 of
+        # xcode-27, from 10 December), whose memory a booted iPhone left
+        # 30 % free rather than 63 %: 1316 s from the job's start to the
+        # first test (run 48499594632, part 1 of 3), then its tests 1.58
+        # times as long as uitests-seconds.json has them (part 1 of 3 of
+        # the same run's second attempt: 2145 s for 1360), and 82 s after
+        # the last for what the log tells of them (run 47976923645, part 1
+        # of 3). In three parts, a part took 58 of its job's 60 minutes
+        # there (run 48499594632), and in two, of 37 tests and 36, a part
+        # was cut at its job's 50 minutes with every test passed (runs
+        # 46264241055, 46427676291 and 46437743263). A quarter more for a
+        # Mac slower still.
         workflow = (HERE.parents[1] / ".github/workflows/screens.yml").read_text()
         block = re.search(r"^  screens:\n(.*?)(?=^  \w+:\n)", workflow, re.M | re.S).group(1)
         count = len(re.search(r"^ +part: \[([^\]]*)\]", block, re.M).group(1).split(","))
         timeout = int(re.search(r"^    timeout-minutes: (\d+)$", block, re.M).group(1))
-        found = parts.classes(UITESTS)
+        found = weighed()
         most = max(sum(found[name] for name in names) for names in parts.shared(found, count))
-        minutes = (1054 + 62 * most + 71) / 60
+        minutes = (1316 + 1.58 * most + 82) / 60
         self.assertLessEqual(minutes * 1.25, timeout,
-                             f"{count} parts, of {most} tests at most, take up to {minutes:.0f} minutes: "
+                             f"{count} parts, of {most:.0f} s of tests at most, take up to {minutes:.0f} minutes: "
                              "share the UI tests between more Macs (screens.yml)")
 
     def test_one_part_is_every_test_but_the_ipads(self):
@@ -172,7 +257,7 @@ class UITests(unittest.TestCase):
 
     def test_uitests_sh_gives_xcodebuild_the_options_of_its_part(self):
         tests = step(HERE / "uitests.sh", "# The tests of this run:", 'echo "   tests:')
-        found = parts.classes(UITESTS)
+        found = weighed()
 
         def given(device, part):
             done = subprocess.run(["bash", "-c", "\n".join([
@@ -197,7 +282,7 @@ class UITests(unittest.TestCase):
         done = subprocess.run([sys.executable, str(HERE / "parts.py"), "tests", "1/2", str(UITESTS)],
                               capture_output=True, text=True, timeout=60)
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(done.stdout.splitlines(), parts.options(parts.classes(UITESTS), 1, 2))
+        self.assertEqual(done.stdout.splitlines(), parts.options(weighed(), 1, 2))
         for wrong, code in ((["tests", "1/2"], 2), (["tests", "0/2", str(UITESTS)], 1),
                             (["tests", "1/2", str(self.work)], 1)):
             done = subprocess.run([sys.executable, str(HERE / "parts.py"), *wrong],

@@ -6,7 +6,9 @@ On one Mac each, the screenshots took 60 minutes in the Full test pass
 iPhone 48: a pull request that changed the launcher waited that long for
 them. Shared between three Macs each, each part takes about half an hour at
 most, the gallery's build and the simulator's boot included; the UI tests in
-two parts took up to 50 minutes, and were cut there (screens.yml).
+two parts took up to 50 minutes, and were cut there, and in three up to 58
+of their 60 on the Macs of macOS 27.2.1, where they take half as long again
+(screens.yml): they run in five.
 
 capture.sh --part I/N takes the screenshots of part I of N (scenarios()):
 the scenarios drawn at their size on the largest iPad, shared one by one
@@ -17,18 +19,30 @@ the devices' 1375 s, their three boots included.
 
 uitests.sh --part I/N runs the UI tests of part I of N (options()): the
 classes of UITests but the iPad's, which run on an iPad alone, shared by
-how many tests each has, the most first, each to the part with the fewest
-so far. The parts before the last run their classes alone (-only-testing);
-the last runs every class the others do not (-skip-testing), so that a
-class added later runs there rather than nowhere.
+how long each takes, the longest first, each to the part with the least so
+far. A class takes as many seconds a test as its tests took on the CI's
+Macs (uitests-seconds.json, measure()), or, not measured yet, as the
+measured ones on average: WatchUITests' two tests launch no gallery and
+take less than a second, AmiiboUITests' two take two and a half minutes.
+The parts before the last run their classes alone (-only-testing); the
+last runs every class the others do not (-skip-testing), so that a class
+added later runs there rather than nowhere.
+
+parts.py measure LOG... prints uitests-seconds.json anew from the logs of
+jobs of the UI tests on an iPhone, as GitHub keeps them (gh run view
+--log, or the API's logs of a job): each class's seconds a test, on
+average over the jobs that ran it, its tests run again after failing
+counted too.
 
 1/1 is every screenshot, and every UI test but the iPad's.
 
 usage: parts.py tests I/N UITESTS_DIRECTORY
+       parts.py measure LOG...
 """
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -40,6 +54,26 @@ IPAD = "IPadUITests"
 # A class of tests: final class StorageUITests: ConsoleTestCase {
 CLASS = re.compile(r"^\s*(?:final\s+)?class\s+(\w+)\s*:\s*\w*TestCase\b", re.M)
 TEST = re.compile(r"\bfunc\s+test\w*\s*\(")
+
+# What each class's tests took on the CI's Macs, a test on average
+# (measure()), by which the parts are shared.
+SECONDS = Path(__file__).resolve().parent / "uitests-seconds.json"
+# A test's end as xcodebuild says it, in a job's log, its time first stamped
+# by GitHub: Test Case '-[CartoucheGalleryUITests.HomeUITests testOpens]'
+# passed (12.345 seconds).
+CASE = re.compile(r"Test Case '-\[\w+\.(\w+) (test\w*)\]' (?:passed|failed) \((\d+(?:\.\d+)?) seconds\)")
+# uitests.sh once the tests have run; it tells of them again after.
+DONE = re.compile(r"== UI tests: \d+ s in all")
+# A job's day and the image of its Mac, as GitHub's log of it begins:
+# 2026-12-10T12:04:16.7540580Z Image: xcode-27-arm64, then Version: 20261207.0423.1.
+DAY = re.compile(r"^\ufeff?(\d{4}-\d\d-\d\d)T")
+IMAGE = re.compile(r"Image: (\S+)\n\S+ Version: (\S+)")
+ABOUT = ("The seconds a UI test of each class takes on the CI's Macs, by which launcher/Gallery/parts.py shares the UI "
+         "tests on an iPhone between the Macs of screens.yml: what a class's tests took in a job, those run again after "
+         "failing included, over how many tests it ran, on average over the jobs that ran it (measured). A class not "
+         "listed takes as long a test as those listed on average. Measured anew from the logs of jobs \"UI tests on an "
+         "iPhone\", of the image most of them land on: python3 launcher/Gallery/parts.py measure LOG... > "
+         "launcher/Gallery/uitests-seconds.json")
 
 
 def parse(text: str) -> tuple[int, int]:
@@ -79,10 +113,61 @@ def classes(directory: Path) -> dict[str, int]:
     return found
 
 
-def shared(weights: dict[str, int], parts: int) -> list[list[str]]:
-    """The classes of each part, PARTS of them: the one with the most tests
-    first, each to the part with the fewest tests so far."""
-    loads = [0] * parts
+def seconds(path: Path = SECONDS) -> dict[str, float]:
+    """The seconds a test of each class takes, as PATH has them."""
+    return {name: float(taken) for name, taken in json.loads(path.read_text())["seconds"].items()}
+
+
+def weights(tests: dict[str, int], measured: dict[str, float]) -> dict[str, float]:
+    """How long each class of TESTS, with how many tests it has, takes: its
+    tests times the MEASURED seconds a test of it takes, or, for a class not
+    measured, the seconds a measured test takes on average."""
+    known = [name for name in tests if name in measured]
+    count = sum(tests[name] for name in known)
+    average = sum(measured[name] * tests[name] for name in known) / count if count else 1.0
+    return {name: tests[name] * measured.get(name, average) for name in tests}
+
+
+def measure(logs: list[str]) -> dict[str, float]:
+    """The seconds a test of each class takes in LOGS, logs of jobs of the
+    UI tests: all its tests' runs of a job added up, those run again after
+    failing too, over how many tests it ran, on average over the jobs that
+    ran it."""
+    jobs: dict[str, list[float]] = {}
+    for log in logs:
+        taken: dict[str, float] = {}
+        ran: dict[str, set[str]] = {}
+        for line in log.splitlines():
+            if DONE.search(line):
+                break
+            found = CASE.search(line)
+            if found and found.group(1) != IPAD:
+                taken[found.group(1)] = taken.get(found.group(1), 0.0) + float(found.group(3))
+                ran.setdefault(found.group(1), set()).add(found.group(2))
+        for name in taken:
+            jobs.setdefault(name, []).append(taken[name] / len(ran[name]))
+    return {name: round(sum(each) / len(each), 1) for name, each in sorted(jobs.items())}
+
+
+def measured(logs: list[str]) -> str:
+    """Which jobs LOGS are, those that ran a UI test: how many, of which
+    days, on which images, "20 jobs of 2026-12-08 to 2026-12-10, on
+    xcode-27-arm64 20261123.0387.2"."""
+    ran = [log for log in logs if measure([log])]
+    days = sorted({found.group(1) for log in ran for found in [DAY.match(log)] if found})
+    images = sorted({" ".join(found.groups()) for log in ran for found in [IMAGE.search(log)] if found})
+    said = f"{len(ran)} job{'s' if len(ran) != 1 else ''}"
+    if days:
+        said += f" of {days[0]}" if len(days) == 1 else f" of {days[0]} to {days[-1]}"
+    if images:
+        said += ", on " + ", ".join(images)
+    return said
+
+
+def shared(weights: dict[str, float], parts: int) -> list[list[str]]:
+    """The classes of each part, PARTS of them: the one that weighs the most
+    first, each to the part that weighs the least so far."""
+    loads = [0.0] * parts
     chosen: list[list[str]] = [[] for _ in range(parts)]
     for name in sorted(weights, key=lambda name: (-weights[name], name)):
         least = loads.index(min(loads))
@@ -91,7 +176,7 @@ def shared(weights: dict[str, int], parts: int) -> list[list[str]]:
     return [sorted(names) for names in chosen]
 
 
-def options(weights: dict[str, int], part: int, parts: int) -> list[str]:
+def options(weights: dict[str, float], part: int, parts: int) -> list[str]:
     """xcodebuild's options for the UI tests of part PART of PARTS."""
     every = shared(weights, parts)
     if part < parts:
@@ -103,15 +188,28 @@ def options(weights: dict[str, int], part: int, parts: int) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
+    usage = __doc__[__doc__.index("usage:"):].rstrip()
+    if len(argv) >= 3 and argv[1] == "measure":
+        try:
+            logs = [Path(name).read_text(errors="replace") for name in argv[2:]]
+        except OSError as error:
+            print(f"parts.py: {error}", file=sys.stderr)
+            return 1
+        taken = measure(logs)
+        if not taken:
+            print("parts.py: no UI test in these logs", file=sys.stderr)
+            return 1
+        print(json.dumps({"about": ABOUT, "measured": measured(logs), "seconds": taken}, indent=2))
+        return 0
     if len(argv) != 4 or argv[1] != "tests":
-        print(__doc__.strip().splitlines()[-1], file=sys.stderr)
+        print(usage, file=sys.stderr)
         return 2
     try:
         part, parts = parse(argv[2])
-        weights = classes(Path(argv[3]))
-        if not weights:
+        tests = classes(Path(argv[3]))
+        if not tests:
             raise ValueError(f"no class of UI tests in {argv[3]}")
-        print("\n".join(options(weights, part, parts)))
+        print("\n".join(options(weights(tests, seconds()), part, parts)))
     except ValueError as error:
         print(f"parts.py: {error}", file=sys.stderr)
         return 1
