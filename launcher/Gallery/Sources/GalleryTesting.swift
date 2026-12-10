@@ -17,7 +17,8 @@
 //    the screen came back afterwards, but for the time it spent answering
 //    the tests' own accessibility queries, or waiting for Metal to build
 //    the pipelines of iOS's own drawing, which the watch tells by where
-//    the main thread is (GalleryMainThread.c, GalleryHeldBy.swift);
+//    the main thread is (GalleryMainThread.c, GalleryHeldBy.swift); on a
+//    Mac short of memory, from 4 s alone (GalleryShortOfMemory);
 //  - the main thread held on purpose, once, a second after the watch
 //    starts counting (-GalleryHoldMainThread 1.5, in seconds), which the
 //    watch must see: a watch that saw nothing would let every test pass;
@@ -287,6 +288,9 @@ enum GalleryTried {
 /// Metal building a pipeline for RenderBox, SwiftUI's renderer, as Core
 /// Animation commits what changed on the screen: the pipelines of iOS's own
 /// drawing, which a simulator builds again in each process (GalleryHeldBy).
+/// On a Mac short of memory, under 45 % of it free as the main thread
+/// answers, a wait of the gallery's own counts only from 4 s
+/// (GalleryShortOfMemory, decision 226).
 /// The readout says how long each held it, apart, and
 /// gallery-main-thread.txt, in the gallery's tmp folder, where the main
 /// thread was during each wait of a second or more, which uitests.sh shows.
@@ -326,6 +330,13 @@ final class GalleryWatch: @unchecked Sendable {
     /// for the tests' accessibility.
     private var metalLongest: TimeInterval = 0
     private var metalStalls = 0
+    /// The waits of the gallery's own that did not count, the Mac short of
+    /// memory as the main thread answered (GalleryShortOfMemory): the
+    /// longest, how many took a quarter of a second or more, and the least
+    /// memory free at the end of one, in percent.
+    private var shortLongest: TimeInterval = 0
+    private var shortStalls = 0
+    private var shortFree: Int?
     private var observers: [NSObjectProtocol] = []
     /// How long to hold the main thread, once, on purpose.
     private var hold: TimeInterval?
@@ -361,14 +372,22 @@ final class GalleryWatch: @unchecked Sendable {
 
     /// What the tests read: the longest wait in milliseconds, and the
     /// stalls, each with when it began, in seconds from the start; then the
-    /// time spent for the tests' accessibility, and waiting for Metal's
-    /// pipelines, apart.
+    /// time spent for the tests' accessibility, waiting for Metal's
+    /// pipelines, and in the waits a Mac short of memory did not count,
+    /// apart; last, the share of the Mac's memory free.
     var readout: String {
-        lock.withLock {
+        let free = GalleryShortOfMemory.free()
+        return lock.withLock {
             var longest = self.longest
+            var shortLongest = self.shortLongest
             // A wait still going on, as the tests read this.
             if let asked, let countsFrom, asked >= countsFrom {
-                longest = max(longest, Self.parts(of: Self.now - asked, looks).own)
+                let own = Self.parts(of: Self.now - asked, looks).own
+                if GalleryShortOfMemory.counts(own, free: free) {
+                    longest = max(longest, own)
+                } else {
+                    shortLongest = max(shortLongest, own)
+                }
             }
             var text = "longest \(Self.milliseconds(longest)) ms, \(stalls.count) stalls"
             if !stalls.isEmpty {
@@ -381,14 +400,23 @@ final class GalleryWatch: @unchecked Sendable {
             if metalStalls > 0 {
                 text += "; for Metal's pipelines, not counted: longest \(Self.milliseconds(metalLongest)) ms, \(metalStalls) times"
             }
+            if shortLongest > 0 {
+                text += "; on a Mac short of memory, not counted under \(Int(GalleryShortOfMemory.countsFrom)) s: "
+                    + "longest \(Self.milliseconds(shortLongest)) ms, \(shortStalls) times"
+                if let shortFree { text += ", \(shortFree) % free at the least" }
+            }
             if countsFrom == nil { text += ", not counting yet" }
             // Where a line logged would wait for the tests' runner.
             if !GalleryStandardError.isTheFile { text += "; standard error not in gallery-console.txt" }
+            text += "; memory free " + Self.percent(free)
             return text
         }
     }
 
     fileprivate static func milliseconds(_ seconds: TimeInterval) -> Int { Int((seconds * 1000).rounded()) }
+
+    /// "30 %", or "unknown", for the share of the Mac's memory free.
+    private static func percent(_ free: Int?) -> String { free.map { "\($0) %" } ?? "unknown" }
 
     /// Of a wait of WAIT seconds during which the watch saw the main thread
     /// where LOOKS say: the part that counts, the part spent for the tests'
@@ -463,10 +491,13 @@ final class GalleryWatch: @unchecked Sendable {
         }
     }
 
-    /// On the main thread: the answer to the last question.
+    /// On the main thread: the answer to the last question; the part of the
+    /// wait that was the gallery's own counts, but on a Mac short of memory,
+    /// as the Mac has it now, under 4 s (GalleryShortOfMemory).
     private func answer() {
         let now = Self.now
-        let record: (wait: TimeInterval, at: TimeInterval, looks: [GalleryLook])? = lock.withLock {
+        let free = GalleryShortOfMemory.free()
+        let record: (wait: TimeInterval, at: TimeInterval, looks: [GalleryLook], counted: Bool)? = lock.withLock {
             guard let asked else { return nil }
             self.asked = nil
             let looks = self.looks
@@ -474,29 +505,41 @@ final class GalleryWatch: @unchecked Sendable {
             guard let countsFrom, asked >= countsFrom else { return nil }
             let wait = now - asked
             let part = Self.parts(of: wait, looks)
-            longest = max(longest, part.own)
-            if part.own >= Self.stall {
-                stalls.append((at: asked - started, wait: part.own))
-                if stalls.count > 12 { stalls.removeFirst() }
+            let counted = GalleryShortOfMemory.counts(part.own, free: free)
+            if counted {
+                longest = max(longest, part.own)
+                if part.own >= Self.stall {
+                    stalls.append((at: asked - started, wait: part.own))
+                    if stalls.count > 12 { stalls.removeFirst() }
+                }
+            } else {
+                shortLongest = max(shortLongest, part.own)
+                if part.own >= Self.stall { shortStalls += 1 }
+                if let free { shortFree = min(shortFree ?? free, free) }
             }
             testsLongest = max(testsLongest, part.tests)
             if part.tests >= Self.stall { testsStalls += 1 }
             metalLongest = max(metalLongest, part.metal)
             if part.metal >= Self.stall { metalStalls += 1 }
-            return wait >= Self.stall ? (wait: wait, at: asked - started, looks: looks) : nil
+            return wait >= Self.stall ? (wait: wait, at: asked - started, looks: looks, counted: counted) : nil
         }
         guard let record else { return }
         let part = Self.parts(of: record.wait, record.looks)
-        NSLog("[Gallery] the main thread took %ld ms to answer, %ld ms of them for the tests' accessibility, %ld ms for Metal's pipelines",
-              Self.milliseconds(record.wait), Self.milliseconds(part.tests), Self.milliseconds(part.metal))
+        let memory = Self.percent(free)
+        NSLog("[Gallery] the main thread took %ld ms to answer, %ld ms of them for the tests' accessibility, %ld ms for Metal's pipelines%@; "
+              + "memory free %@",
+              Self.milliseconds(record.wait), Self.milliseconds(part.tests), Self.milliseconds(part.metal),
+              record.counted ? "" : ", the rest not counted on a Mac short of memory", memory)
         guard record.wait >= Self.writeFrom, !record.looks.isEmpty else { return }
         // Written down from the watch's queue, not to hold the main thread.
         queue.async {
-            var text = String(format: "%@ the main thread took %ld ms to answer, from %.1f s: %ld ms counted, %ld ms for the tests' accessibility, "
-                                  + "%ld ms for Metal's pipelines; where it was:",
-                              GalleryMainStack.clock(), Self.milliseconds(record.wait), record.at,
-                              Self.milliseconds(part.own), Self.milliseconds(part.tests), Self.milliseconds(part.metal))
-            text += GalleryLook.describe(record.looks, upTo: record.wait)
+            let own = record.counted ? "\(Self.milliseconds(part.own)) ms counted"
+                : "0 ms counted, \(Self.milliseconds(part.own)) ms not counted on a Mac short of memory"
+            var text = String(format: "%@ the main thread took %ld ms to answer, from %.1f s: %@, %ld ms for the tests' accessibility, "
+                                  + "%ld ms for Metal's pipelines; memory free %@; where it was:",
+                              GalleryMainStack.clock(), Self.milliseconds(record.wait), record.at, own,
+                              Self.milliseconds(part.tests), Self.milliseconds(part.metal), memory)
+            text += GalleryLook.describe(record.looks, upTo: record.wait, counting: record.counted)
             GalleryMainStack.writeDown(text)
         }
     }
@@ -596,8 +639,10 @@ struct GalleryLook {
     /// told once, from when, with how long they stand for: of the places
     /// that count, eight at most, spread over the wait, with their frames;
     /// of those for the tests' accessibility, and of those waiting for
-    /// Metal's pipelines, the longest, more briefly.
-    static func describe(_ looks: [GalleryLook], upTo wait: TimeInterval) -> String {
+    /// Metal's pipelines, the longest, more briefly. Unless COUNTING, the
+    /// wait did not count, on a Mac short of memory, and the gallery's own
+    /// places say so.
+    static func describe(_ looks: [GalleryLook], upTo wait: TimeInterval, counting: Bool = true) -> String {
         var places: [(stack: GalleryMainStack, from: TimeInterval, looks: Int, seconds: TimeInterval)] = []
         let at = looks.map(\.at)
         for (index, look) in looks.enumerated() {
@@ -617,11 +662,12 @@ struct GalleryLook {
         for index in shown {
             let place = counted[index]
             let times = place.looks == 1 ? "1 look" : "\(place.looks) looks"
-            text += "\n  counted, from \(seconds(place.from)) s, \(GalleryWatch.milliseconds(place.seconds)) ms, \(times):"
+            let what = counting ? "counted" : "not counted on a Mac short of memory"
+            text += "\n  \(what), from \(seconds(place.from)) s, \(GalleryWatch.milliseconds(place.seconds)) ms, \(times):"
             for line in place.stack.summary(most: 64) { text += "\n    " + line }
         }
         if counted.count > shown.count {
-            text += "\n  and \(counted.count - shown.count) places more that count, among those above"
+            text += "\n  and \(counted.count - shown.count) places more \(counting ? "that count" : "of the gallery's"), among those above"
         }
         // RenderBox's frames, which tell what Metal built a pipeline for,
         // lie under Metal's.
