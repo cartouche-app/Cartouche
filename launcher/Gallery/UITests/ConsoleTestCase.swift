@@ -225,13 +225,17 @@ struct Launch {
 }
 
 /// What the watch on the gallery's main thread says: "Main thread: longest
-/// 120 ms, 1 stalls: 310 ms at 4.2 s".
+/// 120 ms, 1 stalls: 310 ms at 4.2 s; memory free 63 %".
 struct MainThreadReading {
     let text: String
     /// The longest the main thread took to answer, in milliseconds.
     let longest: Int
     /// The waits of a quarter of a second or more.
     let stalls: Int
+    /// The longest wait the watch did not count on a Mac short of memory,
+    /// shorter than 4 s (GalleryShortOfMemory), in milliseconds: "on a Mac
+    /// short of memory, not counted under 4 s: longest 2359 ms, 3 times".
+    let shortOfMemory: Int?
     /// Whether the watch has started counting, a second after the gallery
     /// became active.
     let counting: Bool
@@ -248,6 +252,10 @@ struct MainThreadReading {
         self.text = text
         self.longest = longest
         self.stalls = stalls
+        let short = try? NSRegularExpression(pattern: "on a Mac short of memory, not counted under [0-9]+ s: longest ([0-9]+) ms")
+        shortOfMemory = short?.firstMatch(in: text, range: NSRange(text.startIndex..., in: text))
+            .flatMap { Range($0.range(at: 1), in: text) }
+            .flatMap { Int(text[$0]) }
         counting = !text.contains("not counting yet")
         standardErrorInItsFile = !text.contains("standard error not in")
     }
@@ -674,7 +682,9 @@ class ConsoleTestCase: XCTestCase {
     /// Fails unless the main thread answered within longestWait every time
     /// it was asked, since a second after the gallery opened, but for the
     /// time it spent for the tests' accessibility, answering their queries
-    /// or loading accessibility's code, which the readout gives apart.
+    /// or loading accessibility's code, and waiting for Metal's pipelines,
+    /// which the readout gives apart, as the waits under 4 s on a Mac short
+    /// of memory (GalleryShortOfMemory, decision 226).
     @MainActor
     func expectMainThreadAnswered(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         guard let reading = mainThread(of: app) else {
