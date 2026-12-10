@@ -46,6 +46,11 @@ enum GalleryState {
     /// LocalDevVPN is connected (CartoucheVPN.isConnected), whatever the
     /// interfaces of the Mac under the simulator (work: device-…).
     static var vpnConnected = false
+    /// The app this iPhone goes through (CartoucheWireGuard.current):
+    /// WireGuard, as on a new iPhone since LocalDevVPN left the App Store,
+    /// or LocalDevVPN (works: localdevvpn, vpn-wait,
+    /// tailscale-turned-off).
+    static var tunnelApp: CartoucheTunnelApp = .wireGuard
     /// The IPA for an Apple ID, signed by a signing app without its app
     /// group, which LiveContainer then does not find (work: signed-elsewhere).
     static var appGroupMissing = false

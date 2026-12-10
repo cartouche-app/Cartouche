@@ -3,7 +3,9 @@
 //  Cartouche
 //
 //  The words of the first game's guide (CartoucheGuideView), in
-//  Cartouche.xcstrings with the others (CartoucheText.swift).
+//  Cartouche.xcstrings with the others (CartoucheText.swift); and those of
+//  WireGuard, which takes LocalDevVPN's place for a player who does not
+//  have it, since it left the App Store (decision 224).
 //
 
 import Foundation
@@ -31,9 +33,40 @@ extension CartoucheText {
 
     static var guideVPNTitle: String { s("guide.vpn.title", "Connect LocalDevVPN") }
     static var guideVPNHow: String { s("guide.vpn.how", "Cartouche signs in and renews itself through LocalDevVPN, a free app from the App Store. Its traffic never leaves this iPhone, so you can leave it on.") }
-    static var guideVPNGet: String { s("guide.vpn.get", "Get LocalDevVPN") }
     static var guideVPNConnect: String { s("guide.vpn.connect", "Connect LocalDevVPN") }
     static var guideVPNDone: String { s("guide.vpn.done", "LocalDevVPN is connected.") }
+
+    // MARK: WireGuard, in LocalDevVPN's place
+
+    /// The app this iPhone reaches itself through, as the texts that name
+    /// it say it: LocalDevVPN, or WireGuard since LocalDevVPN left the App
+    /// Store. The iPhone's Cartouche sets both as it reads which
+    /// (CartoucheWireGuard.refresh); the Mac's console, which goes through
+    /// neither, keeps LocalDevVPN's, in texts it does not show.
+    static var vpnName = "LocalDevVPN"
+    /// Whether that app is WireGuard, which Cartouche cannot connect by
+    /// itself: the texts that say Cartouche connects LocalDevVPN have
+    /// WireGuard's own.
+    static var vpnIsWireGuard = false
+
+    static var guideWireGuardTitle: String { s("guide.wireGuard.title", "Set up WireGuard") }
+    static var guideWireGuardHow: String { s("guide.wireGuard.how", "Cartouche signs in and renews itself through WireGuard, a free app from the App Store, with a tunnel of its own. Its traffic never leaves this iPhone, so you can leave it on.") }
+    static var guideWireGuardGet: String { s("guide.wireGuard.get", "Get WireGuard") }
+    /// The share sheet, with Cartouche's tunnel for WireGuard.
+    static var guideWireGuardAdd: String { s("guide.wireGuard.add", "Add Cartouche’s tunnel") }
+    static var guideWireGuardSteps: String { s("guide.wireGuard.steps", "Once WireGuard is installed, add Cartouche’s tunnel: choose WireGuard among the apps, then allow its VPN configuration. In WireGuard, turn the Cartouche tunnel on. To keep it on, tap it, then Edit, and turn on Wi-Fi under On-Demand Activation.") }
+    static var guideWireGuardDone: String { s("guide.wireGuard.done", "WireGuard is connected.") }
+    /// The setup, for a player who has LocalDevVPN: WireGuard, should it
+    /// stop working, as it can no longer be installed again.
+    static var setupVPNWireGuardInstead: String { s("setup.vpn.wireGuardInstead", "LocalDevVPN is no longer on the App Store. Should it stop working, WireGuard takes its place: get it, then add Cartouche’s tunnel and turn it on in WireGuard.") }
+    static var signatureFooterWireGuard: String { s("system.signature.footer.wireGuard", "Cartouche renews itself each time you open it in its last 3 days, with WireGuard connected. Once expired, it no longer opens: install it again with the Cartouche Installer.") }
+    static var updatesFooterWireGuard: String { s("system.updates.footer.wireGuard", "New versions install without a computer, through WireGuard, once connected. Cartouche then closes: open it again. Your games and saves stay.") }
+    static var storageTailscaleFooterWireGuard: String { s("storage.tailscale.footer.wireGuard", "With Tailscale, installed apart on this iPhone and on your Mac or NAS, Cartouche reaches them wherever you are: your Mac by itself, a NAS by its name or its address in Tailscale. iOS keeps one VPN at a time: while Tailscale is on, WireGuard is off, and Cartouche can neither renew nor update itself.") }
+    /// The automation of every night: WireGuard has no action that
+    /// connects it, its On-Demand Activation does.
+    static var dailyStepWireGuard: String { s("daily.vpn.wireGuard", "Tap New Blank Automation. WireGuard needs no action: with Wi-Fi on under On-Demand Activation, in Cartouche’s tunnel, it is connected whenever this iPhone is on Wi-Fi.") }
+    static func dailyFailedWireGuard(_ date: String) -> String { f("daily.state.vpn.wireGuard", "On %@, it ran without WireGuard connected, and could not renew Cartouche. In WireGuard, tap Cartouche’s tunnel, then Edit, and turn on Wi-Fi under On-Demand Activation.", date) }
+    static var dailyTailscaleWireGuard: String { s("daily.tailscale.wireGuard", "With Tailscale, iOS keeps one VPN at a time: while Tailscale is on, WireGuard is off, and the automation cannot renew Cartouche. Leave Tailscale off at night.") }
 
     static var guideAccountTitle: String { s("guide.account.title", "Sign in with your Apple ID") }
     static var guideAccountHow: String { s("guide.account.how", "Use the Apple ID you gave the Cartouche Installer; a free one will do. Cartouche signs your games with it and renews itself every week.") }

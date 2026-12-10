@@ -28,7 +28,7 @@ extension CartoucheText {
     static var resetStaysSigning: String { s("reset.stays.signing", "The certificate Cartouche is signed with, and the pairing file: you need no computer to set it up again.") }
     static var resetStaysStorage: String { s("reset.stays.storage", "What your storage holds, the copies of your games and saves, even in a folder of Cartouche’s own space in Files: add your storage again to find them.") }
     static var resetStaysTelemetry: String { s("reset.stays.telemetry", "Game measurements: their random number, their switch and the reports not sent yet.") }
-    static var resetStaysSystem: String { s("reset.stays.system", "What iOS keeps: the days left on Cartouche’s signature, its permissions, and LocalDevVPN.") }
+    static var resetStaysSystem: String { f("reset.stays.system", "What iOS keeps: the days left on Cartouche’s signature, its permissions, and %@.", vpnName) }
 
     static var resetSavesHeader: String { s("reset.saves.header", "Saves") }
     static var resetSavesChecking: String { s("reset.saves.checking", "Looking for saves that are not in your saves folder…") }

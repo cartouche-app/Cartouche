@@ -56,8 +56,11 @@ enum Words {
     static let guideHide = "Hide the guide"                 // guide.hide
     static let stepDone = "%@, done"                        // guide.step.done
     static let stepSkipped = "%@, skipped"                  // guide.step.skipped
-    static let vpnStep = "Connect LocalDevVPN"              // guide.vpn.title
-    static let getVPN = "Get LocalDevVPN"                   // guide.vpn.get
+    static let vpnStep = "Set up WireGuard"                 // guide.wireGuard.title
+    static let getVPN = "Get WireGuard"                     // guide.wireGuard.get
+    static let addTunnel = "Add Cartouche’s tunnel"         // guide.wireGuard.add
+    static let localDevVPNStep = "Connect LocalDevVPN"      // guide.vpn.title
+    static let openLocalDevVPN = "Open LocalDevVPN"         // setup.vpn.open
     static let accountStep = "Sign in with your Apple ID"   // guide.account.title
     static let noPairingFile = "The pairing file is missing." // guide.account.noPairing
     static let openSetup = "Open the setup"                 // guide.openSetup

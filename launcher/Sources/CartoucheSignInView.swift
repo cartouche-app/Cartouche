@@ -10,7 +10,9 @@
 //  left to wait (CartoucheSignInPause).
 //
 //  Without LocalDevVPN, Sign In waits for it, with the button that connects
-//  it, then goes on by itself. Once Apple has accepted the account, should
+//  it, then goes on by itself. Without LocalDevVPN on this iPhone, which
+//  left the App Store, the card offers WireGuard and Cartouche's tunnel for
+//  it instead (CartoucheWireGuard). Once Apple has accepted the account, should
 //  only this iPhone be left to register, the screen offers that step alone,
 //  without the password or a code.
 //
@@ -285,6 +287,12 @@ struct CartoucheSignInView: View {
         VStack(alignment: .leading, spacing: 12) {
             working(CartoucheText.signInVPNWaiting)
             connectVPNButton(prominent: true)
+            if guide.tunnelApp == .wireGuard {
+                Text(CartoucheText.guideWireGuardSteps)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Button(CartoucheText.signInVPNGoOn) {
                 account.goOn()
             }
@@ -292,29 +300,49 @@ struct CartoucheSignInView: View {
         }
     }
 
-    /// Connects LocalDevVPN, which then opens Cartouche again; its page of
-    /// the App Store when it is not on this iPhone.
+    /// Connects LocalDevVPN, which then opens Cartouche again. Without it,
+    /// which left the App Store: WireGuard's page of the App Store, and
+    /// Cartouche's tunnel handed to WireGuard (CartoucheWireGuard).
     @ViewBuilder
     private func connectVPNButton(prominent: Bool) -> some View {
-        let installed = guide.hasLocalDevVPN
-        let button = Button {
-            if installed {
-                guide.connectVPN()
-            } else {
-                openURL(CartoucheGuide.localDevVPNAppStore)
+        if guide.tunnelApp == .wireGuard {
+            let get = Button {
+                openURL(CartoucheWireGuard.appStore)
+            } label: {
+                Label(CartoucheText.guideWireGuardGet, systemImage: "arrow.down.app")
+                    .frame(maxWidth: prominent ? .infinity : nil)
             }
-        } label: {
-            Label(installed ? CartoucheText.guideVPNConnect : CartoucheText.guideVPNGet,
-                  systemImage: installed ? "network.badge.shield.half.filled" : "arrow.down.app")
-                .frame(maxWidth: prominent ? .infinity : nil)
-        }
-        if prominent {
-            button
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-        } else {
-            button
+            if prominent {
+                get
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+            } else {
+                get
+                    .buttonStyle(.bordered)
+            }
+            if let tunnel = CartoucheWireGuard.tunnelFile {
+                ShareLink(item: tunnel) {
+                    Label(CartoucheText.guideWireGuardAdd, systemImage: "plus.app")
+                        .frame(maxWidth: prominent ? .infinity : nil)
+                }
                 .buttonStyle(.bordered)
+                .controlSize(prominent ? .large : .regular)
+            }
+        } else {
+            let button = Button {
+                guide.connectVPN()
+            } label: {
+                Label(CartoucheText.guideVPNConnect, systemImage: "network.badge.shield.half.filled")
+                    .frame(maxWidth: prominent ? .infinity : nil)
+            }
+            if prominent {
+                button
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+            } else {
+                button
+                    .buttonStyle(.bordered)
+            }
         }
     }
 
@@ -424,7 +452,8 @@ struct CartoucheSignInView: View {
         card {
             VStack(alignment: .leading, spacing: 10) {
                 if guide.vpnConnected {
-                    Label(CartoucheText.guideVPNDone, systemImage: "checkmark.circle.fill")
+                    Label(guide.tunnelApp == .wireGuard ? CartoucheText.guideWireGuardDone : CartoucheText.guideVPNDone,
+                          systemImage: "checkmark.circle.fill")
                         .font(.headline)
                         .foregroundStyle(.green)
                 } else {
@@ -437,6 +466,12 @@ struct CartoucheSignInView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 if !guide.vpnConnected {
                     connectVPNButton(prominent: false)
+                    if guide.tunnelApp == .wireGuard {
+                        Text(CartoucheText.guideWireGuardSteps)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
         }

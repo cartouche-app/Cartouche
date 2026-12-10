@@ -224,14 +224,35 @@ final class LocalDevVPNTests: HarnessCase {
 
     // MARK: The guide's button
 
-    func testTheButtonOpensTheAppStoreWithoutLocalDevVPN() {
+    /// LocalDevVPN left the App Store on December 9, 2026, and its page
+    /// with it: without LocalDevVPN, the button opens WireGuard's, which
+    /// takes its place (CartoucheWireGuard).
+    func testTheButtonOpensWireGuardsPageWithoutLocalDevVPN() {
         HarnessLC.vpnConnected = false
         HarnessLC.localDevVPNInstalled = false
         CartoucheGuide.shared.connectVPN()
-        XCTAssertEqual(HarnessLC.openedURLs, [CartoucheLocalDevVPN.appStore])
+        XCTAssertEqual(HarnessLC.openedURLs, [CartoucheWireGuard.appStore])
 
         HarnessLC.localDevVPNInstalled = true
         CartoucheGuide.shared.connectVPN()
-        XCTAssertEqual(HarnessLC.openedURLs, [CartoucheLocalDevVPN.appStore, enable])
+        XCTAssertEqual(HarnessLC.openedURLs, [CartoucheWireGuard.appStore, enable])
+    }
+
+    /// Without LocalDevVPN, the guide, the sign-in and the setup offer
+    /// WireGuard, and the texts that name the app say WireGuard; with it,
+    /// LocalDevVPN, as before.
+    func testWithoutLocalDevVPNCartouchePointsToWireGuard() {
+        let guide = CartoucheGuide.shared
+        HarnessLC.localDevVPNInstalled = false
+        guide.refreshVPN()
+        XCTAssertEqual(guide.tunnelApp, .wireGuard)
+        XCTAssertEqual(CartoucheText.vpnName, "WireGuard")
+        XCTAssertTrue(CartoucheText.signInVPNTitle.contains("WireGuard"), CartoucheText.signInVPNTitle)
+
+        HarnessLC.localDevVPNInstalled = true
+        guide.refreshVPN()
+        XCTAssertEqual(guide.tunnelApp, .localDevVPN)
+        XCTAssertEqual(CartoucheText.vpnName, "LocalDevVPN")
+        XCTAssertTrue(CartoucheText.signInVPNTitle.contains("LocalDevVPN"), CartoucheText.signInVPNTitle)
     }
 }

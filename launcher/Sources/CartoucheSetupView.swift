@@ -30,6 +30,8 @@ struct CartoucheSetupView: View {
     /// The automation of Shortcuts that renews Cartouche every night: the
     /// last step, which Cartouche plays without (needsSetup).
     @ObservedObject private var nightly = CartoucheNightly.shared
+    /// LocalDevVPN or WireGuard, which the renewals' card offers.
+    @ObservedObject private var guide = CartoucheGuide.shared
     @State private var choosingPairingFile = false
     @State private var signingIn = false
     @State private var showingSigning = false
@@ -39,7 +41,6 @@ struct CartoucheSetupView: View {
     @Environment(\.openURL) private var openURL
 
     static let localDevVPN = URL(string: "localdevvpn://")!
-    static let localDevVPNAppStore = URL(string: "https://apps.apple.com/app/localdevvpn/id6755608044")!
 
     /// Whether the setup opens scrolled down to its end, on Renew every
     /// night, whatever is left: the launcher's gallery (launcher/Gallery);
@@ -468,6 +469,22 @@ struct CartoucheSetupView: View {
         .accessibilityLabel(done ? CartoucheText.setupStepDone(title) : title)
     }
 
+    /// WireGuard's page of the App Store, and Cartouche's tunnel handed to
+    /// WireGuard.
+    @ViewBuilder
+    private var wireGuardButtons: some View {
+        Button {
+            UIApplication.shared.open(CartoucheWireGuard.appStore)
+        } label: {
+            Label(CartoucheText.guideWireGuardGet, systemImage: "arrow.down.app")
+        }
+        if let tunnel = CartoucheWireGuard.tunnelFile {
+            ShareLink(item: tunnel) {
+                Label(CartoucheText.guideWireGuardAdd, systemImage: "plus.app")
+            }
+        }
+    }
+
     private var renewalNote: some View {
         VStack(alignment: .leading, spacing: 10) {
             Label(CartoucheText.setupVPNTitle, systemImage: "network.badge.shield.half.filled")
@@ -476,14 +493,39 @@ struct CartoucheSetupView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Button {
-                UIApplication.shared.open(Self.localDevVPN) { opened in
-                    if !opened { UIApplication.shared.open(Self.localDevVPNAppStore) }
+            if guide.tunnelApp == .wireGuard {
+                // LocalDevVPN left the App Store: WireGuard, with
+                // Cartouche's tunnel (CartoucheWireGuard).
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) { wireGuardButtons }
+                    VStack(alignment: .leading, spacing: 10) { wireGuardButtons }
                 }
-            } label: {
-                Label(CartoucheText.setupVPNOpen, systemImage: "arrow.up.forward.app")
+                .buttonStyle(.bordered)
+                Text(CartoucheText.guideWireGuardSteps)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Button {
+                    UIApplication.shared.open(Self.localDevVPN)
+                } label: {
+                    Label(CartoucheText.setupVPNOpen, systemImage: "arrow.up.forward.app")
+                }
+                .buttonStyle(.bordered)
+                // LocalDevVPN can no longer be installed again: WireGuard,
+                // should it stop working, whose tunnel, once on, Cartouche
+                // goes through (CartoucheTunnelApp).
+                Text(CartoucheText.setupVPNWireGuardInstead)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) { wireGuardButtons }
+                    VStack(alignment: .leading, spacing: 10) { wireGuardButtons }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
             }
-            .buttonStyle(.bordered)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)

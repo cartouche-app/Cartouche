@@ -564,6 +564,12 @@ final class CartoucheTelemetry: ObservableObject {
             nightly.read()
             fields["nightly"] = .text(nightly.state.name)
             if let problem = nightly.state.problem { fields["nightlyProblem"] = .text(problem.name) }
+            // The app the built-in SideStore reaches this iPhone through,
+            // LocalDevVPN or WireGuard since LocalDevVPN left the App Store
+            // (decision 224), and whether its tunnel is up: never an
+            // address.
+            fields["vpnApp"] = .text(CartoucheWireGuard.refresh().rawValue)
+            fields["vpn"] = .flag(CartoucheVPN.isConnected)
         }
         event("app.opened", fields: fields)
         // It waited for both.

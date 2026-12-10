@@ -3040,6 +3040,23 @@
       ]
     },
     {
+      "name": "iphone-guide-localdevvpn",
+      "comment": "Your first game for a player who has LocalDevVPN (work: localdevvpn), which left the App Store on 9 December 2026: its first step connects LocalDevVPN, as before; every other new player's first step is WireGuard's, with Cartouche's tunnel (iphone-guide-first-launch).",
+      "screen": "guide",
+      "work": "localdevvpn",
+      "owned": [],
+      "setup": false,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-guide-build",
       "screen": "guide",
       "owned": [],
@@ -3140,7 +3157,7 @@
     },
     {
       "name": "iphone-guide-altstore",
-      "comment": "Your first game in the same AltStore install (signing: sidestore, work: altstore), LocalDevVPN connected: the account's step, open, offers the Cartouche Installer, rather than Ask SideStore.",
+      "comment": "Your first game in the same AltStore install (signing: sidestore, work: altstore), WireGuard connected: the account's step, open, offers the Cartouche Installer, rather than Ask SideStore.",
       "screen": "guide",
       "signing": "sidestore",
       "work": "altstore",

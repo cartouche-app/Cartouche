@@ -32,6 +32,42 @@ final class CartoucheVPNTests: XCTestCase {
         XCTAssertFalse(CartoucheVPN.hasTunnel([]))
     }
 
+    // MARK: LocalDevVPN or WireGuard
+
+    /// LocalDevVPN left the App Store on December 9, 2026: WireGuard takes
+    /// its place with SideStore's tunnel, whose address tells it apart, and
+    /// which counts as connected as LocalDevVPN's does.
+    func testWireGuardsTunnelIsToldApart() {
+        let wireGuard: [CartoucheVPN.Interface] = [
+            .init(name: "en0", address: "192.168.1.20"),
+            .init(name: "utun5", address: "10.7.0.10"),
+        ]
+        XCTAssertTrue(CartoucheTunnelApp.hasWireGuardTunnel(wireGuard))
+        XCTAssertTrue(CartoucheVPN.hasTunnel(wireGuard), "SideStore goes through it as through LocalDevVPN's")
+        // LocalDevVPN's own addresses, since its 1.2 and before.
+        XCTAssertFalse(CartoucheTunnelApp.hasWireGuardTunnel([.init(name: "utun4", address: "10.7.1.1")]))
+        XCTAssertFalse(CartoucheTunnelApp.hasWireGuardTunnel([.init(name: "utun4", address: "10.7.0.0")]))
+        // The address on another interface than a tunnel's.
+        XCTAssertFalse(CartoucheTunnelApp.hasWireGuardTunnel([.init(name: "en0", address: "10.7.0.10")]))
+        XCTAssertEqual(CartoucheTunnelApp.wireGuardAddress, "10.7.0.10")
+    }
+
+    func testTheAppThisIPhoneGoesThrough() {
+        let wireGuard: [CartoucheVPN.Interface] = [.init(name: "utun5", address: "10.7.0.10")]
+        let localDevVPN: [CartoucheVPN.Interface] = [.init(name: "utun4", address: "10.7.1.1")]
+        // WireGuard's tunnel up: WireGuard, LocalDevVPN on this iPhone or not.
+        XCTAssertEqual(CartoucheTunnelApp.current(interfaces: wireGuard, localDevVPNInstalled: true), .wireGuard)
+        XCTAssertEqual(CartoucheTunnelApp.current(interfaces: wireGuard, localDevVPNInstalled: false), .wireGuard)
+        // Otherwise LocalDevVPN, which Cartouche connects by itself, as long
+        // as the player has it.
+        XCTAssertEqual(CartoucheTunnelApp.current(interfaces: localDevVPN, localDevVPNInstalled: true), .localDevVPN)
+        XCTAssertEqual(CartoucheTunnelApp.current(interfaces: [], localDevVPNInstalled: true), .localDevVPN)
+        // Without LocalDevVPN, which can no longer be had: WireGuard.
+        XCTAssertEqual(CartoucheTunnelApp.current(interfaces: [], localDevVPNInstalled: false), .wireGuard)
+        XCTAssertEqual(CartoucheTunnelApp.localDevVPN.name, "LocalDevVPN")
+        XCTAssertEqual(CartoucheTunnelApp.wireGuard.name, "WireGuard")
+    }
+
     func testThisMachinesInterfacesAreRead() {
         // Every Mac has its loopback up, with its IPv4 address.
         XCTAssertTrue(CartoucheVPN.interfaces().contains { $0.name == "lo0" && $0.address == "127.0.0.1" })

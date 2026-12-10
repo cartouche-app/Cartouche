@@ -1,0 +1,258 @@
+From 3a46f5323d3e5a6f903b73ed489fe8f866a506f2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 07:04:25 +0000
+Subject: [PATCH] Start WireGuard's relay whenever its tunnel is up
+
+LocalDevVPN, through which SideStore reaches this iPhone, left the App
+Store on December 9, 2026: a player who does not have it can no longer
+get it. WireGuard, from the App Store, does the same with SideStore's
+own configuration (SideStore.conf) and the relay minimuxer carries,
+EMProxy, which answers the tunnel at 127.0.0.1:51820. SideStore starts
+that relay only when its setting "EMProxy (WireGuard) Server" is on, on
+screens Cartouche's player never sees.
+
+SideStore now starts the relay whenever WireGuard's tunnel is up, an
+interface utun<n> with SideStore.conf's address, 10.7.0.10
+(CartoucheWireGuard): as it launches, before minimuxer, as with its
+setting on, and before each readiness check, for a tunnel that came up
+after. Once a process: a caller that comes while it starts waits for
+that start, and a relay that did not start is tried again 30 seconds
+later at the earliest. It never stops SideStore's launch: an action
+whose relay did not start says that it cannot reach this iPhone, as
+without a VPN. The outcome Cartouche reads gives "relay": "on" or
+"failed". LocalDevVPN's tunnel has another address, and nothing changes
+with it.
+
+Needs proper testing on an iPhone with WireGuard and no LocalDevVPN.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01MzPJov73waA7XRXWWinzFm
+---
+ SideStore/AppBootManager.swift                |   7 +-
+ .../Core/DeviceApi/CartoucheWireGuard.swift   | 150 ++++++++++++++++++
+ .../Core/DeviceApi/MinimuxerWrapper.swift     |   6 +
+ SideStore/Intents/CartoucheOutcome.swift      |   8 +
+ 4 files changed, 169 insertions(+), 2 deletions(-)
+ create mode 100644 SideStore/Core/DeviceApi/CartoucheWireGuard.swift
+
+diff --git a/SideStore/AppBootManager.swift b/SideStore/AppBootManager.swift
+index ec9becb..90204a5 100644
+--- a/SideStore/AppBootManager.swift
++++ b/SideStore/AppBootManager.swift
+@@ -34,9 +34,12 @@ public final class AppBootManager {
+         debugLog("[AppBootManager] startMinimuxer() entered")
+         defer { debugLog("[AppBootManager] startMinimuxer() exited") }
+         
+-        if UserDefaults.standard.enableEMPforWireguard {
++        // Cartouche: whenever WireGuard's tunnel is up too, which reaches this
++        // iPhone only through the relay, and without stopping here when the
++        // relay does not start (CartoucheWireGuard).
++        if UserDefaults.standard.enableEMPforWireguard || CartoucheWireGuard.tunnelIsUp {
+             debugLog("[AppBootManager] Starting EMProxy before minimuxer...")
+-            try await startEMProxy()
++            await CartoucheWireGuard.startRelay()
+         }
+ 
+         let preferred = PairingFileManager.shared.preferredProtocol
+diff --git a/SideStore/Core/DeviceApi/CartoucheWireGuard.swift b/SideStore/Core/DeviceApi/CartoucheWireGuard.swift
+new file mode 100644
+index 0000000..c1d2a65
+--- /dev/null
++++ b/SideStore/Core/DeviceApi/CartoucheWireGuard.swift
+@@ -0,0 +1,150 @@
++//
++//  CartoucheWireGuard.swift
++//  SideStore
++//
++//  Cartouche: SideStore reaches this iPhone through a VPN that sends back to
++//  the iPhone what the iPhone sends into it. LocalDevVPN, which does it on
++//  its own, left the App Store on December 9, 2026. WireGuard, from the App
++//  Store, does it with SideStore's own WireGuard configuration
++//  (SideStore.conf, among this app's resources) and the relay minimuxer
++//  carries, EMProxy, which answers the tunnel at 127.0.0.1:51820 and sends
++//  each packet back the way it came. SideStore starts that relay only when
++//  its setting "EMProxy (WireGuard) Server" is on, on screens Cartouche's
++//  player never sees. It now starts it whenever WireGuard's tunnel is up:
++//  as it starts, and before each action checks that it reaches this
++//  iPhone, for a tunnel that came up after. A relay that does not start
++//  stops nothing: the action then says that it cannot reach this iPhone,
++//  as without a VPN, and the outcome gives "relay": "failed".
++//
++//  Needs proper testing on an iPhone with WireGuard and no LocalDevVPN.
++//
++
++import Foundation
++
++enum CartoucheWireGuard
++{
++    /// The address WireGuard gives this iPhone in its tunnel, as SideStore's
++    /// configuration sets it (SideStore.conf: Address = 10.7.0.10/24).
++    /// LocalDevVPN's is another one (10.7.1.1; 10.7.0.0 before its 1.2), so
++    /// this one tells WireGuard's tunnel from LocalDevVPN's.
++    static let address = "10.7.0.10"
++
++    /// How long after a relay that did not start the next action tries
++    /// again.
++    static let retrySpacing: TimeInterval = 30
++
++    /// What became of the relay in this process, for Cartouche's
++    /// measurements (CartoucheOutcome, "relay").
++    enum State: String
++    {
++        /// Started, for WireGuard's tunnel.
++        case on
++        /// It did not start; its error is in SideStore's log.
++        case failed
++    }
++
++    /// Whether WireGuard's tunnel is up among INTERFACES: an interface
++    /// utun<n>, up, with `address`.
++    static func tunnelIsUp(_ interfaces: [(name: String, address: String)]) -> Bool
++    {
++        interfaces.contains { $0.name.lowercased().hasPrefix("utun") && $0.address == self.address }
++    }
++
++    /// Whether WireGuard's tunnel is up now.
++    static var tunnelIsUp: Bool
++    {
++        self.tunnelIsUp(self.interfaces())
++    }
++
++    /// Each interface that is up and has an IPv4 address: its name and that
++    /// address.
++    static func interfaces() -> [(name: String, address: String)]
++    {
++        var first: UnsafeMutablePointer<ifaddrs>?
++        guard getifaddrs(&first) == 0, let first else { return [] }
++        defer { freeifaddrs(first) }
++
++        var found: [(name: String, address: String)] = []
++        for pointer in sequence(first: first, next: { $0.pointee.ifa_next })
++        {
++            let entry = pointer.pointee
++            guard entry.ifa_flags & UInt32(IFF_UP) != 0, let address = entry.ifa_addr,
++                  address.pointee.sa_family == sa_family_t(AF_INET) else { continue }
++            var inet = UnsafeRawPointer(address).assumingMemoryBound(to: sockaddr_in.self).pointee.sin_addr
++            var text = [CChar](repeating: 0, count: Int(INET_ADDRSTRLEN))
++            guard inet_ntop(AF_INET, &inet, &text, socklen_t(text.count)) != nil else { continue }
++            found.append((String(cString: entry.ifa_name), String(cString: text)))
++        }
++        return found
++    }
++
++    // MARK: - The relay
++
++    private static let lock = NSLock()
++    /// The start under way, which every caller waits for.
++    private static var starting: Task<Void, Never>?
++    private static var relay: State?
++    private static var failedAt: Date?
++
++    /// What became of the relay in this process: nil while nothing asked
++    /// for it.
++    static var state: State?
++    {
++        self.lock.lock()
++        defer { self.lock.unlock() }
++        return self.relay
++    }
++
++    /// Starts the relay, once in this process, and returns once it has
++    /// started or failed to: at once when it runs, or when it failed less
++    /// than `retrySpacing` ago. A caller that comes while it starts waits for
++    /// that start.
++    static func startRelay(_ start: @escaping @Sendable () async throws -> Void = { try await startEMProxy() }) async
++    {
++        self.lock.lock()
++        let running: Task<Void, Never>?
++        if self.relay == .on
++        {
++            running = nil
++        }
++        else if let starting = self.starting
++        {
++            running = starting
++        }
++        else if let failedAt = self.failedAt, Date().timeIntervalSince(failedAt) < self.retrySpacing
++        {
++            running = nil
++        }
++        else
++        {
++            let started = Task {
++                let state: State
++                do
++                {
++                    try await start()
++                    state = .on
++                }
++                catch
++                {
++                    debugLog("[Cartouche] WireGuard's relay did not start: \(error)")
++                    state = .failed
++                }
++                self.finished(state)
++            }
++            self.starting = started
++            running = started
++        }
++        self.lock.unlock()
++
++        await running?.value
++    }
++
++    private static func finished(_ state: State)
++    {
++        self.lock.lock()
++        defer { self.lock.unlock() }
++        self.relay = state
++        self.failedAt = state == .failed ? Date() : nil
++        self.starting = nil
++    }
++}
+diff --git a/SideStore/Core/DeviceApi/MinimuxerWrapper.swift b/SideStore/Core/DeviceApi/MinimuxerWrapper.swift
+index 27e2d7b..6820089 100644
+--- a/SideStore/Core/DeviceApi/MinimuxerWrapper.swift
++++ b/SideStore/Core/DeviceApi/MinimuxerWrapper.swift
+@@ -234,6 +234,12 @@ func getDeviceConnectionMode() async -> DeviceConnectionMode {
+ }
+ 
+ public func isMinimuxerReady() async -> Result<Bool, MinimuxerError> {
++    // Cartouche: WireGuard's tunnel reaches this iPhone only through the
++    // relay, which SideStore did not start as it launched when the tunnel
++    // came up after (CartoucheWireGuard).
++    if CartoucheWireGuard.tunnelIsUp {
++        await CartoucheWireGuard.startRelay()
++    }
+     let isEnabled = CellularRefreshManager.shared.isEnabled
+     return await minimuxer.core.isReady(withNetworkCheck: !isEnabled)
+ }
+diff --git a/SideStore/Intents/CartoucheOutcome.swift b/SideStore/Intents/CartoucheOutcome.swift
+index 8424736..8d1b813 100644
+--- a/SideStore/Intents/CartoucheOutcome.swift
++++ b/SideStore/Intents/CartoucheOutcome.swift
+@@ -29,6 +29,10 @@
+ //  (CartouchePortLookup): "moved", another port, which the action went on
+ //  with; "same", the port it used; "notFound".
+ //
++//  "relay" is what became of the relay WireGuard's tunnel reaches this
++//  iPhone through (CartoucheWireGuard), when SideStore asked for it, as it
++//  does whenever that tunnel is up: "on", started; "failed".
++//
+ //  An error SideStore wraps to give it a title, as its refresh does with each
+ //  app's failure ("Failed to Refresh ..."), is told by the error it wraps.
+ //  Its invalidParameters, which it throws for what its own code did not
+@@ -212,6 +216,10 @@ final class CartoucheOutcome: @unchecked Sendable
+         {
+             outcome["portLookup"] = found.rawValue
+         }
++        if let relay = CartoucheWireGuard.state
++        {
++            outcome["relay"] = relay.rawValue
++        }
+         if let progress, progress.totalUnitCount > 0
+         {
+             let fraction = min(max(progress.fractionCompleted, 0), 1)
+-- 
+2.43.0
+

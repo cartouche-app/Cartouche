@@ -1,0 +1,82 @@
+//
+//  CartoucheWireGuard.swift
+//  Cartouche
+//
+//  WireGuard, from the App Store, in LocalDevVPN's place: LocalDevVPN left
+//  the App Store on December 9, 2026, and a new player can no longer get it
+//  (decision 224). The built-in SideStore reaches this iPhone through
+//  WireGuard's tunnel and the relay it starts for it
+//  (app/patches/sidestore/0028). The tunnel is SideStore's own
+//  configuration, SideStore.conf, which the built-in SideStore carries
+//  (Frameworks/SideStoreApp.framework): Cartouche hands a copy of it, named
+//  Cartouche.conf, to WireGuard through the share sheet, and WireGuard adds
+//  a tunnel named Cartouche once the player allows its VPN configuration.
+//  WireGuard has no URL that connects it, as LocalDevVPN's does: the player
+//  turns the tunnel on in WireGuard, and its On-Demand keeps it on, on
+//  Wi-Fi, which SideStore needs anyway.
+//
+//  A player who has LocalDevVPN goes on with it, which Cartouche connects
+//  by itself (CartoucheLocalDevVPN): which app this iPhone goes through
+//  comes from CartoucheTunnelApp (CartoucheVPN.swift), and the texts that
+//  name it say its name (CartoucheText.vpnName).
+//
+
+import Foundation
+import UIKit
+
+@available(iOS 17.0, *)
+@MainActor
+enum CartoucheWireGuard {
+    static let appStore = URL(string: "https://apps.apple.com/app/wireguard/id1441195209")!
+
+    /// The file WireGuard is given: it names the tunnel after it.
+    static let tunnelFileName = "Cartouche.conf"
+
+    /// The app this iPhone goes through now. The texts that name it say its
+    /// name from then on, and those that say Cartouche connects
+    /// LocalDevVPN say WireGuard's own words.
+    @discardableResult
+    static func refresh() -> CartoucheTunnelApp {
+        let app = current
+        CartoucheText.vpnName = app.name
+        CartoucheText.vpnIsWireGuard = app == .wireGuard
+        return app
+    }
+
+    /// The app this iPhone goes through: WireGuard in the gallery, unless
+    /// its scenario says LocalDevVPN, as the simulator has neither.
+    static var current: CartoucheTunnelApp {
+        #if CARTOUCHE_GALLERY
+        return GalleryState.tunnelApp
+        #else
+        return CartoucheTunnelApp.current(interfaces: CartoucheVPN.interfaces(),
+                                          localDevVPNInstalled: CartoucheLocalDevVPN.shared.isInstalled)
+        #endif
+    }
+
+    /// SideStore's configuration, as the built-in SideStore carries it
+    /// (app/scripts/package.sh).
+    static var bundledConfiguration: URL? {
+        Bundle.main.privateFrameworksURL?.appendingPathComponent("SideStoreApp.framework/SideStore.conf")
+    }
+
+    /// The copy WireGuard is given, named Cartouche.conf, made once a
+    /// launch: nil when the app does not carry the configuration.
+    static let tunnelFile: URL? = {
+        let copy = FileManager.default.temporaryDirectory.appendingPathComponent(tunnelFileName)
+        #if CARTOUCHE_GALLERY
+        // The gallery has no built-in SideStore: a stand-in, for the button.
+        let data = Data("[Interface]\nAddress = 10.7.0.10/24\n".utf8)
+        #else
+        guard let source = bundledConfiguration, let data = try? Data(contentsOf: source), !data.isEmpty else {
+            return nil
+        }
+        #endif
+        do {
+            try data.write(to: copy, options: .atomic)
+        } catch {
+            return nil
+        }
+        return copy
+    }()
+}
