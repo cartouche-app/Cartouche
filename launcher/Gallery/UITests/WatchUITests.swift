@@ -6,8 +6,9 @@
 //  main thread (GalleryHeldBy.swift, which this target builds too), on
 //  stacks the CI's Macs saw, as gallery-main-thread.txt has them: Metal
 //  building RenderBox's pipelines does not count, and all the rest that
-//  did still does. These tests launch no gallery: two of them, to weigh
-//  little in parts.py's shares, which count each test as one that does.
+//  did still does. These tests launch no gallery, and weigh next to
+//  nothing in parts.py's shares, which go by the seconds each class's
+//  tests take (uitests-seconds.json).
 //
 
 import XCTest

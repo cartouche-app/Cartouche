@@ -35,6 +35,21 @@ memory_pressure's, left out where it says nothing. HEARTBEAT_SECONDS sets
 another time than a minute, for the tests (test_heartbeat.py). The harness,
 whose xcodebuild goes through a filter, says the same from
 launcher/Harness/harness.sh.
+
+    python3 launcher/Gallery/heartbeat.py --mac
+
+says which Mac this is and what it has left of its memory, as a line:
+"macOS 27.2.1 (26B131), image 20261207.0423.1, 7168 MB, 3 processors,
+memory free 30%", of what it can tell (mac()). GitHub's Macs of xcode-27
+have 7 GB and 3 processors, of macOS 27.0.1 (image 20261123.0387) or, from
+10 December, of macOS 27.2.1 (image 20261207.0423): there an iPhone
+simulator just booted, which takes 200 to 325 s rather than 160, leaves 30 %
+of the memory free rather than 63 %, the rest compressed and swapped out,
+and the UI tests on an iPhone took half as long again, the gallery's main
+thread held past the 2 s its watch allows in a test's run out of six rather
+than one out of twenty-four (Mac image probe of 10 December, runs
+48499594632 and 48532969307). uitests.sh says it as it starts and before
+its tests, and where they fail.
 """
 
 import contextlib
@@ -76,25 +91,62 @@ def most():
     return ", ".join(held[:3])
 
 
+def free():
+    """The share of the memory free, as memory_pressure says it: 41 for
+    41 %; None where it says nothing."""
+    try:
+        printed = subprocess.run(["memory_pressure"], capture_output=True, text=True, timeout=30).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    found = re.search(r"^System-wide memory free percentage: (\d+)%", printed, re.M)
+    return int(found.group(1)) if found else None
+
+
+def asked(*command):
+    """What COMMAND prints, stripped; "" where it cannot be run."""
+    try:
+        return subprocess.run(list(command), capture_output=True, text=True, timeout=30).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def mac():
+    """Which Mac this is, and what it has left of its memory, "macOS 27.2.1
+    (26B131), image 20261207.0423.1, 7168 MB, 3 processors, memory free
+    30%", of what it can tell: GitHub names the image of its Macs in
+    ImageVersion."""
+    said = []
+    version = asked("sw_vers", "-productVersion")
+    if version:
+        build = asked("sw_vers", "-buildVersion")
+        said.append(f"macOS {version} ({build})" if build else f"macOS {version}")
+    if os.environ.get("ImageVersion"):
+        said.append(f"image {os.environ['ImageVersion']}")
+    memory = asked("sysctl", "-n", "hw.memsize")
+    if memory.isdigit():
+        said.append(f"{int(memory) // 1048576} MB")
+    processors = asked("sysctl", "-n", "hw.ncpu")
+    if processors.isdigit():
+        said.append(f"{processors} processors")
+    share = free()
+    if share is not None:
+        said.append(f"memory free {share}%")
+    return ", ".join(said)
+
+
 def left():
     """What the Mac has left, " (memory free 41%, disk free 12.4 GB)", of
     what it says, and under LOW % of the memory free, what holds the most
     of it."""
     said = []
-    free = None
-    try:
-        printed = subprocess.run(["memory_pressure"], capture_output=True, text=True, timeout=30).stdout
-        found = re.search(r"^System-wide memory free percentage: (\d+)%", printed, re.M)
-        if found:
-            free = int(found.group(1))
-            said.append(f"memory free {free}%")
-    except (OSError, subprocess.SubprocessError):
-        pass
+    free_now = free()
+    if free_now is not None:
+        said.append(f"memory free {free_now}%")
     try:
         said.append(f"disk free {shutil.disk_usage('.').free / 1e9:.1f} GB")
     except OSError:
         pass
-    if free is not None and free < LOW:
+    if free_now is not None and free_now < LOW:
         held = most()
         if held:
             said.append(f"the most held by {held}")
@@ -126,8 +178,11 @@ def beating(what):
 
 
 def main(arguments):
+    if arguments[1:] == ["--mac"]:
+        print(mac())
+        return
     if len(arguments) < 3:
-        sys.exit(f"usage: {arguments[0]} WHAT COMMAND [ARGUMENT...]")
+        sys.exit(f"usage: {arguments[0]} WHAT COMMAND [ARGUMENT...]\n       {arguments[0]} --mac")
     with beating(arguments[1]):
         status = subprocess.call(arguments[2:])
     # A command a signal ended, as the shell gives its status.

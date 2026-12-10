@@ -14,8 +14,8 @@
 # by side, as an iPad shows them.
 #
 # --part I/N runs part I of N of the iPhone's tests alone (parts.py): the
-# CI runs them in three parts, each on a Mac of its own (screens.yml), each
-# part with whole classes of tests.
+# CI runs them in five parts, each on a Mac of its own (screens.yml), each
+# part with whole classes of tests, about as long as the others.
 #
 # The tests open the gallery on the whole console, as Cartouche shows it,
 # and drive it as a player would (UITests/ConsoleTestCase.swift). They run on
@@ -35,6 +35,10 @@
 # and what the gallery wrote to its standard error, which goes to a file of
 # its own rather than to XCTest (gallery-console.txt,
 # Sources/GalleryStandardError.swift).
+# The log says first which Mac this is and what it has left of its memory,
+# again before the tests, and where they fail (heartbeat.py --mac): on
+# GitHub's Macs of macOS 27.2.1 a booted iPhone leaves 30 % of it free
+# rather than 63 %, and the tests take half as long again.
 # The log ends with what matters most, as a tool that reads a job's log on
 # GitHub may get only its last few thousand lines: the Metal pipelines
 # RenderBox took a while to build, the main thread's waits test by test,
@@ -64,6 +68,7 @@ PROJECT="$HERE/CartoucheGallery.xcodeproj"
 BUNDLE="io.github.clabeuhtegrite.cartouche.gallery"
 APP="$BUILD/DerivedData/Build/Products/Debug-iphonesimulator/CartoucheGallery.app"
 started=$SECONDS
+echo "== The Mac: $(python3 "$HERE/heartbeat.py" --mac)"
 # Where the CI keeps the results of the tests that failed (screens.yml).
 KEPT=launcher-ui-tests
 if [ "$DEVICE" = iPad ]; then
@@ -248,6 +253,10 @@ run_tests() {
     -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 900 \
     -parallel-testing-enabled NO -collect-test-diagnostics never 2>&1 | tee "$OUT/xcodebuild.log"
 }
+# The Mac as the tests start, the iPhone booted and the gallery launched
+# once, for the summary of the job and the error should they fail.
+MAC="$(python3 "$HERE/heartbeat.py" --mac)"
+echo "== The Mac before the tests: $MAC"
 status=0
 run_tests || status=$?
 # A test runner that stopped before the first test, as on a Mac too busy
@@ -359,7 +368,15 @@ if ! python3 "$HERE/../../.github/test-counts/count_tests.py" --name "$NAME" \
   --xcresult "$OUT/UITests.xcresult" && [ "$status" -eq 0 ]; then
   status=1
 fi
+# The Mac they ran on, with the job's summary.
+ON="a Mac that said nothing of itself"
+if [ -n "${MAC:-}" ]; then
+  ON="a Mac of $MAC before the tests"
+fi
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  echo "$NAME ran on $ON." >> "$GITHUB_STEP_SUMMARY"
+fi
 if [ "$status" -ne 0 ]; then
-  echo "::error::UI tests failed on the $DEVICE: the end of the log shows each failed test and what it found on the screen; $KEPT keeps the results"
+  echo "::error::UI tests failed on the $DEVICE, on $ON: the end of the log shows each failed test and what it found on the screen; $KEPT keeps the results"
 fi
 exit "$status"

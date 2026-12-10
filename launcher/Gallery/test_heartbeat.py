@@ -87,6 +87,12 @@ LOW_LEFT = rf"^memory free 9%, disk free \d+\.\d GB, the most held by {re.escape
 TESTS_RAN = '{"passedTests": 2, "failedTests": 1, "skippedTests": 0, "totalTestCount": 3}'
 NO_TEST_RAN = '{"passedTests": 0, "failedTests": 0, "skippedTests": 4, "totalTestCount": 4}'
 DISK_ALONE = r"^disk free \d+\.\d GB$"
+# sw_vers and sysctl as a Mac of GitHub's prints them, of macOS 27.2.1 with
+# 7 GB and 3 processors.
+SW_VERS = 'case "$1" in -productVersion) echo 27.2.1 ;; -buildVersion) echo 26B131 ;; esac\n'
+SYSCTL = 'case "$2" in hw.memsize) echo 7516192768 ;; hw.ncpu) echo 3 ;; esac\n'
+# Which Mac that is, as heartbeat.py --mac says it, its memory free 41 %.
+MAC = "macOS 27.2.1 (26B131), image 20261207.0423.1, 7168 MB, 3 processors, memory free 41%"
 
 
 def gallery(work):
@@ -178,6 +184,40 @@ class Heartbeat(unittest.TestCase):
                 mock.patch.object(heartbeat.shutil, "disk_usage", side_effect=OSError("no disk")):
             self.assertEqual(heartbeat.left(), "")
 
+    def test_says_which_mac_this_is_and_what_it_has_left_of_its_memory(self):
+        # GitHub's Macs of macOS 27.2.1, from 10 December, keep 30 % of
+        # their memory free once an iPhone simulator has booted, and those
+        # of 27.0.1 63 % (Mac image probe, run 48553560562).
+        said = {("sw_vers", "-productVersion"): "27.2.1\n", ("sw_vers", "-buildVersion"): "26B131\n",
+                ("sysctl", "-n", "hw.memsize"): "7516192768\n", ("sysctl", "-n", "hw.ncpu"): "3\n",
+                ("memory_pressure",): "Pages free: 4669\nSystem-wide memory free percentage: 30%\n"}
+
+        def run(command, **_):
+            if tuple(command) not in said:
+                raise FileNotFoundError(command[0])
+            return mock.Mock(stdout=said[tuple(command)])
+
+        with mock.patch.object(heartbeat.subprocess, "run", side_effect=run), \
+                mock.patch.dict(os.environ, ImageVersion="20261207.0423.1"):
+            self.assertEqual(heartbeat.mac(),
+                             "macOS 27.2.1 (26B131), image 20261207.0423.1, 7168 MB, 3 processors, memory free 30%")
+        # Of what it can tell: no image off GitHub's Macs, no memory_pressure.
+        del said[("memory_pressure",)]
+        with mock.patch.object(heartbeat.subprocess, "run", side_effect=run), mock.patch.dict(os.environ):
+            os.environ.pop("ImageVersion", None)
+            self.assertEqual(heartbeat.mac(), "macOS 27.2.1 (26B131), 7168 MB, 3 processors")
+        with mock.patch.object(heartbeat.subprocess, "run", side_effect=subprocess.TimeoutExpired("sw_vers", 30)), \
+                mock.patch.dict(os.environ):
+            os.environ.pop("ImageVersion", None)
+            self.assertEqual(heartbeat.mac(), "")
+
+        # As the command prints it.
+        path = f"{tools(self.work / 'bin', sw_vers=SW_VERS, sysctl=SYSCTL)}:{os.environ['PATH']}"
+        done = subprocess.run([sys.executable, str(HERE / "heartbeat.py"), "--mac"], capture_output=True, text=True,
+                              timeout=60, env=dict(os.environ, PATH=path, FAKE_MEMORY="41%",
+                                                   ImageVersion="20261207.0423.1"))
+        self.assertEqual((done.returncode, done.stdout, done.stderr), (0, MAC + "\n", ""))
+
     def test_a_minute_unless_told_otherwise(self):
         with mock.patch.dict(os.environ):
             os.environ.pop("HEARTBEAT_SECONDS", None)
@@ -238,9 +278,9 @@ class ScriptsCase(unittest.TestCase):
             xcodegen="exit 0\n",
             # The processor of an Apple silicon Mac.
             uname='[ "$1" = -m ] && echo arm64 || echo Darwin\n',
-            memory_pressure=MEMORY_PRESSURE, top=TOP)
+            memory_pressure=MEMORY_PRESSURE, top=TOP, sw_vers=SW_VERS, sysctl=SYSCTL)
         self.env = dict(os.environ, PATH=f"{found}:{os.environ['PATH']}", HEARTBEAT_SECONDS=str(PERIOD),
-                        FAKE_SECONDS=str(PERIOD * 6), FAKE_MEMORY="41%",
+                        FAKE_SECONDS=str(PERIOD * 6), FAKE_MEMORY="41%", ImageVersion="20261207.0423.1",
                         GITHUB_STEP_SUMMARY=str(self.work / "summary.md"))
 
     def run_step(self, before, script, after="", **env):
@@ -391,6 +431,38 @@ class Scripts(ScriptsCase):
         # A failed run stays failed, with its status.
         done = self.run_step(f"{before} DEVICE=iPad PART=1/1 status=65", end, FAKE_SUMMARY=TESTS_RAN)
         self.assertEqual(done.returncode, 65, done.stdout)
+
+    def test_ui_tests_say_which_mac_they_ran_on(self):
+        # On GitHub's Macs of macOS 27.2.1 a booted iPhone leaves 30 % of
+        # the memory free, and the gallery's main thread was held past 2 s
+        # in a test's run out of six rather than one out of twenty-four,
+        # failing part 1 of 3 of three jobs (runs 48499594632 and
+        # 48532969307): the job says which Mac it ran on as it starts,
+        # before its tests, in its summary and where they fail.
+        script = (HERE / "uitests.sh").read_text().splitlines()
+        first = script.index('echo "== The Mac: $(python3 "$HERE/heartbeat.py" --mac)"')
+        self.assertLess(first, next(i for i, line in enumerate(script) if line.startswith("UDID=")))
+        tests = step(HERE / "uitests.sh", 'MAC="$(python3 "$HERE/heartbeat.py" --mac)"', "run_tests || status=$?")
+        self.assertLess(script.index(tests.splitlines()[0]), script.index("run_tests || status=$?"))
+        done = self.run_step(f'HERE="{HERE}"\nrun_tests() {{ echo "testing"; }}', tests, 'echo "MAC=$MAC"')
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout.splitlines(), [f"== The Mac before the tests: {MAC}", "testing", f"MAC={MAC}"])
+
+        end = step(HERE / "uitests.sh", 'echo "== The summary"', 'exit "$status"')
+        before = f'OUT="{self.work}" HERE="{HERE}" UDID=UDID KEPT=launcher-ui-tests-1 DEVICE=iPhone PART=1/5'
+        done = self.run_step(f'{before} status=65 MAC="{MAC}"', end, FAKE_SUMMARY=TESTS_RAN)
+        self.assertEqual(done.returncode, 65, done.stdout)
+        self.assertIn(f"::error::UI tests failed on the iPhone, on a Mac of {MAC} before the tests: the end of the log "
+                      "shows each failed test and what it found on the screen; launcher-ui-tests-1 keeps the results",
+                      done.stdout)
+        self.assertIn(f"The UI tests on the iPhone, part 1/5 ran on a Mac of {MAC} before the tests.\n",
+                      (self.work / "summary.md").read_text())
+        # A Mac that said nothing of itself, as one that stopped before.
+        (self.work / "summary.md").unlink()
+        done = self.run_step(f"{before} status=0", end, FAKE_SUMMARY=TESTS_RAN)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("The UI tests on the iPhone, part 1/5 ran on a Mac that said nothing of itself.\n",
+                      (self.work / "summary.md").read_text())
 
 
 if __name__ == "__main__":

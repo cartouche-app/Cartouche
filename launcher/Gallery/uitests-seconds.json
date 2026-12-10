@@ -1,0 +1,22 @@
+{
+  "about": "The seconds a UI test of each class takes on the CI's Macs, by which launcher/Gallery/parts.py shares the UI tests on an iPhone between the Macs of screens.yml: what a class's tests took in a job, those run again after failing included, over how many tests it ran, on average over the jobs that ran it (measured). A class not listed takes as long a test as those listed on average. Measured anew from the logs of jobs \"UI tests on an iPhone\", of the image most of them land on: python3 launcher/Gallery/parts.py measure LOG... > launcher/Gallery/uitests-seconds.json",
+  "measured": "20 jobs of 2026-12-08 to 2026-12-10, on xcode-27-arm64 20261123.0387.2",
+  "seconds": {
+    "AmiiboUITests": 73.8,
+    "CheatsUITests": 69.2,
+    "ConsoleFilesUITests": 68.4,
+    "ConsoleUITests": 44.6,
+    "GameUITests": 54.6,
+    "GuideUITests": 52.5,
+    "HomeFilterUITests": 57.9,
+    "ImportUITests": 61.4,
+    "OwnCertificateUITests": 42.8,
+    "SavesUITests": 65.3,
+    "ShortcutUITests": 38.4,
+    "SignInUITests": 50.1,
+    "StorageUITests": 50.9,
+    "SystemUITests": 59.1,
+    "WatchUITests": 0.1,
+    "WhatsNewUITests": 35.8
+  }
+}
