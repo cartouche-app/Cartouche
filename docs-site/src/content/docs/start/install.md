@@ -9,9 +9,13 @@ A computer is needed once, to put Cartouche on your iPhone or iPad. After that, 
 
 On an iPad, every step is the same, with the iPad in place of the iPhone.
 
-## 1. LocalDevVPN on the iPhone
+## 1. WireGuard on the iPhone
 
-Install **LocalDevVPN**, free, from the App Store. Cartouche signs in and renews itself through it. Its traffic never leaves the iPhone, and Cartouche connects it by itself when it needs it.
+Install **WireGuard**, free, from the App Store. Cartouche signs in and renews itself through it, with a tunnel of its own that its setup adds to WireGuard. Its traffic never leaves the iPhone.
+
+:::note[Already have LocalDevVPN?]
+LocalDevVPN is no longer on the App Store. If it is on your iPhone already, keep it: Cartouche goes on connecting it by itself when it needs it. Should it stop working, WireGuard takes its place.
+:::
 
 ## 2. The Cartouche Installer on your computer
 
@@ -42,7 +46,7 @@ Open Cartouche. Its setup takes a few steps, once:
 
 ![Cartouche's setup on the iPhone, with its steps ticked](../../../assets/screens/iphone-setup.webp)
 
-1. **LocalDevVPN, for renewals:** **Connect LocalDevVPN** connects it and brings you back to Cartouche.
+1. **WireGuard, for renewals:** **Get WireGuard** opens it in the App Store. Once it is installed, tap **Add Cartouche's tunnel**, choose WireGuard among the apps, then allow its VPN configuration. In WireGuard, turn the Cartouche tunnel on. To keep it on, tap it, then **Edit**, and turn on **Wi-Fi** under **On-Demand Activation**. With LocalDevVPN on the iPhone, **Connect LocalDevVPN** connects it and brings you back to Cartouche.
 2. **Apple ID:** sign in with the Apple account you gave the Installer, and type the code Apple sends. Cartouche takes its certificate.
 3. **Pairing file:** already put there by the Installer; this step ticks itself.
 4. **Renew every night:** the last step shows the Shortcuts automation to make once, so that Cartouche renews itself every night even while it stays closed. See [Renewing every night](/iphone/system/#renewing-every-night).

@@ -8817,6 +8817,35 @@
         }
       }
     },
+    "daily.state.vpn.wireGuard" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am %@ lief sie ohne verbundenes WireGuard und konnte Cartouche nicht erneuern. Tippe in WireGuard den Tunnel von Cartouche an, dann auf Bearbeiten, und aktiviere WLAN unter „Aktivierung auf Wunsch“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On %@, it ran without WireGuard connected, and could not renew Cartouche. In WireGuard, tap Cartouche’s tunnel, then Edit, and turn on Wi-Fi under On-Demand Activation."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El %@, se ejecutó sin WireGuard conectado y no pudo renovar Cartouche. En WireGuard, toca el túnel de Cartouche, luego Editar, y activa el Wi-Fi en la activación bajo demanda."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le %@, elle a tourné sans WireGuard connecté, et n’a pas pu renouveler Cartouche. Dans WireGuard, touchez le tunnel de Cartouche, puis Modifier, et activez le Wi-Fi dans l’activation à la demande."
+          }
+        }
+      }
+    },
     "daily.state.waiting" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9049,6 +9078,35 @@
         }
       }
     },
+    "daily.tailscale.wireGuard" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit Tailscale hält iOS immer nur ein VPN: Solange Tailscale eingeschaltet ist, ist WireGuard aus, und die Automation kann Cartouche nicht erneuern. Lass Tailscale nachts ausgeschaltet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With Tailscale, iOS keeps one VPN at a time: while Tailscale is on, WireGuard is off, and the automation cannot renew Cartouche. Leave Tailscale off at night."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con Tailscale, iOS mantiene una sola VPN a la vez: mientras Tailscale está activado, WireGuard está apagado y la automatización no puede renovar Cartouche. Deja Tailscale apagado por la noche."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec Tailscale, iOS ne garde qu’un VPN à la fois : tant que Tailscale est allumé, WireGuard est éteint, et l’automatisation ne peut pas renouveler Cartouche. Laissez Tailscale éteint la nuit."
+          }
+        }
+      }
+    },
     "daily.time" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9103,6 +9161,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Touchez Nouvelle automatisation vide, puis ajoutez l’action Enable LocalDevVPN : elle connecte LocalDevVPN sans l’ouvrir. Un LocalDevVPN plus ancien l’appelle Start LocalDevVPN."
+          }
+        }
+      }
+    },
+    "daily.vpn.wireGuard" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf „Neue leere Automation“. WireGuard braucht keine Aktion: Mit aktiviertem WLAN unter „Aktivierung auf Wunsch“ im Tunnel von Cartouche ist es verbunden, sobald dieses iPhone im WLAN ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap New Blank Automation. WireGuard needs no action: with Wi-Fi on under On-Demand Activation, in Cartouche’s tunnel, it is connected whenever this iPhone is on Wi-Fi."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca Nueva automatización vacía. WireGuard no necesita ninguna acción: con el Wi-Fi activado en la activación bajo demanda del túnel de Cartouche, está conectado siempre que este iPhone esté en Wi-Fi."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez Nouvelle automatisation vide. WireGuard n’a besoin d’aucune action : avec le Wi-Fi activé dans l’activation à la demande du tunnel de Cartouche, il est connecté dès que cet iPhone est en Wi-Fi."
           }
         }
       }
@@ -12413,35 +12500,6 @@
         }
       }
     },
-    "guide.vpn.get" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "LocalDevVPN laden"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Get LocalDevVPN"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Obtener LocalDevVPN"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Obtenir LocalDevVPN"
-          }
-        }
-      }
-    },
     "guide.vpn.how" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12496,6 +12554,180 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connectez LocalDevVPN"
+          }
+        }
+      }
+    },
+    "guide.wireGuard.add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tunnel von Cartouche hinzufügen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Cartouche’s tunnel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir el túnel de Cartouche"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter le tunnel de Cartouche"
+          }
+        }
+      }
+    },
+    "guide.wireGuard.done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WireGuard ist verbunden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WireGuard is connected."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WireGuard está conectado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WireGuard est connecté."
+          }
+        }
+      }
+    },
+    "guide.wireGuard.get" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WireGuard laden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get WireGuard"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtener WireGuard"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir WireGuard"
+          }
+        }
+      }
+    },
+    "guide.wireGuard.how" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche meldet sich über WireGuard an und erneuert sich darüber, eine kostenlose App aus dem App Store, mit einem eigenen Tunnel. Sein Datenverkehr verlässt dieses iPhone nie, du kannst ihn also eingeschaltet lassen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche signs in and renews itself through WireGuard, a free app from the App Store, with a tunnel of its own. Its traffic never leaves this iPhone, so you can leave it on."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche inicia sesión y se renueva a través de WireGuard, una app gratuita de la App Store, con un túnel propio. Su tráfico nunca sale de este iPhone, así que puedes dejarlo activado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche se connecte et se renouvelle par WireGuard, une app gratuite de l’App Store, avec un tunnel à lui. Son trafic ne sort jamais de cet iPhone : vous pouvez le laisser allumé."
+          }
+        }
+      }
+    },
+    "guide.wireGuard.steps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ist WireGuard installiert, füge den Tunnel von Cartouche hinzu: Wähle WireGuard unter den Apps und erlaube seine VPN-Konfiguration. Schalte in WireGuard den Tunnel Cartouche ein. Damit er eingeschaltet bleibt, tippe ihn an, dann auf Bearbeiten, und aktiviere WLAN unter „Aktivierung auf Wunsch“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Once WireGuard is installed, add Cartouche’s tunnel: choose WireGuard among the apps, then allow its VPN configuration. In WireGuard, turn the Cartouche tunnel on. To keep it on, tap it, then Edit, and turn on Wi-Fi under On-Demand Activation."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con WireGuard instalado, añade el túnel de Cartouche: elige WireGuard entre las apps y permite su configuración VPN. En WireGuard, activa el túnel Cartouche. Para que siga activado, tócalo, luego Editar, y activa el Wi-Fi en la activación bajo demanda."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une fois WireGuard installé, ajoutez le tunnel de Cartouche : choisissez WireGuard parmi les apps, puis autorisez sa configuration VPN. Dans WireGuard, allumez le tunnel Cartouche. Pour qu’il reste allumé, touchez-le, puis Modifier, et activez le Wi-Fi dans l’activation à la demande."
+          }
+        }
+      }
+    },
+    "guide.wireGuard.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WireGuard einrichten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up WireGuard"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configura WireGuard"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurez WireGuard"
           }
         }
       }
@@ -15551,25 +15783,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche wurde ohne es wieder geöffnet. Versuche es erneut über die Einrichtung, mit eingeschaltetem LocalDevVPN. Bleibt es so, kopiere den Bericht."
+            "value" : "Cartouche wurde ohne es wieder geöffnet. Versuche es erneut über die Einrichtung, mit eingeschaltetem %@. Bleibt es so, kopiere den Bericht."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche opened again without it. Try again from Setup, with LocalDevVPN on. If it stays this way, copy the report."
+            "value" : "Cartouche opened again without it. Try again from Setup, with %@ on. If it stays this way, copy the report."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche se volvió a abrir sin ella. Vuelve a intentarlo desde la puesta a punto, con LocalDevVPN activado. Si sigue así, copia el informe."
+            "value" : "Cartouche se volvió a abrir sin ella. Vuelve a intentarlo desde la puesta a punto, con %@ activado. Si sigue así, copia el informe."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche s’est rouvert sans elle. Réessayez depuis la mise en route, avec LocalDevVPN allumé. Si rien ne change, copiez le rapport."
+            "value" : "Cartouche s’est rouvert sans elle. Réessayez depuis la mise en route, avec %@ allumé. Si rien ne change, copiez le rapport."
           }
         }
       }
@@ -19060,25 +19292,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Was iOS behält: die verbleibenden Tage der Signatur von Cartouche, seine Berechtigungen und LocalDevVPN."
+            "value" : "Was iOS behält: die verbleibenden Tage der Signatur von Cartouche, seine Berechtigungen und %@."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What iOS keeps: the days left on Cartouche’s signature, its permissions, and LocalDevVPN."
+            "value" : "What iOS keeps: the days left on Cartouche’s signature, its permissions, and %@."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lo que guarda iOS: los días que le quedan a la firma de Cartouche, sus permisos y LocalDevVPN."
+            "value" : "Lo que guarda iOS: los días que le quedan a la firma de Cartouche, sus permisos y %@."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce que garde iOS : les jours restants de la signature de Cartouche, ses autorisations, et LocalDevVPN."
+            "value" : "Ce que garde iOS : les jours restants de la signature de Cartouche, ses autorisations, et %@."
           }
         }
       }
@@ -25063,25 +25295,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Angemeldet: %@. Dieses iPhone muss noch registriert werden, was Cartouche selbst erledigt, sobald LocalDevVPN verbunden ist."
+            "value" : "Angemeldet: %1$@. Dieses iPhone muss noch registriert werden, was Cartouche selbst erledigt, sobald %2$@ verbunden ist."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Signed in: %@. This iPhone is left to register, which Cartouche does by itself once LocalDevVPN is connected."
+            "value" : "Signed in: %1$@. This iPhone is left to register, which Cartouche does by itself once %2$@ is connected."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sesión iniciada: %@. Falta registrar este iPhone, lo que Cartouche hace solo en cuanto LocalDevVPN está conectado."
+            "value" : "Sesión iniciada: %1$@. Falta registrar este iPhone, lo que Cartouche hace solo en cuanto %2$@ está conectado."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Compte connecté : %@. Il reste à inscrire cet iPhone, ce que Cartouche fait de lui-même dès que LocalDevVPN est connecté."
+            "value" : "Compte connecté : %1$@. Il reste à inscrire cet iPhone, ce que Cartouche fait de lui-même dès que %2$@ est connecté."
           }
         }
       }
@@ -25382,25 +25614,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verbinde LocalDevVPN, um dieses iPhone zu registrieren"
+            "value" : "Verbinde %@, um dieses iPhone zu registrieren"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connect LocalDevVPN to register this iPhone"
+            "value" : "Connect %@ to register this iPhone"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conecta LocalDevVPN para registrar este iPhone"
+            "value" : "Conecta %@ para registrar este iPhone"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connectez LocalDevVPN pour inscrire cet iPhone"
+            "value" : "Connectez %@ pour inscrire cet iPhone"
           }
         }
       }
@@ -26542,25 +26774,54 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "LocalDevVPN, für die Erneuerungen"
+            "value" : "%@, für die Erneuerungen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "LocalDevVPN, for renewals"
+            "value" : "%@, for renewals"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "LocalDevVPN, para las renovaciones"
+            "value" : "%@, para las renovaciones"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "LocalDevVPN, pour le renouvellement"
+            "value" : "%@, pour le renouvellement"
+          }
+        }
+      }
+    },
+    "setup.vpn.wireGuardInstead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LocalDevVPN ist nicht mehr im App Store. Funktioniert es nicht mehr, tritt WireGuard an seine Stelle: Lade es, füge dann den Tunnel von Cartouche hinzu und schalte ihn in WireGuard ein."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LocalDevVPN is no longer on the App Store. Should it stop working, WireGuard takes its place: get it, then add Cartouche’s tunnel and turn it on in WireGuard."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LocalDevVPN ya no está en la App Store. Si deja de funcionar, WireGuard ocupa su lugar: instálalo, luego añade el túnel de Cartouche y actívalo en WireGuard."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LocalDevVPN n’est plus sur l’App Store. S’il ne marche plus, WireGuard prend sa place : installez-le, puis ajoutez le tunnel de Cartouche et allumez-le dans WireGuard."
           }
         }
       }
@@ -29355,25 +29616,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple hat deine Apple-ID akzeptiert: Nur dieses iPhone muss noch registriert werden, was Cartouche selbst erledigt, sobald LocalDevVPN verbunden ist."
+            "value" : "Apple hat deine Apple-ID akzeptiert: Nur dieses iPhone muss noch registriert werden, was Cartouche selbst erledigt, sobald %@ verbunden ist."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple accepted your Apple ID: only this iPhone is left to register, which Cartouche does by itself once LocalDevVPN is connected."
+            "value" : "Apple accepted your Apple ID: only this iPhone is left to register, which Cartouche does by itself once %@ is connected."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple aceptó tu ID de Apple: solo falta registrar este iPhone, lo que Cartouche hace solo en cuanto LocalDevVPN está conectado."
+            "value" : "Apple aceptó tu ID de Apple: solo falta registrar este iPhone, lo que Cartouche hace solo en cuanto %@ está conectado."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple a accepté votre identifiant Apple : il ne reste qu’à inscrire cet iPhone, ce que Cartouche fait de lui-même dès que LocalDevVPN est connecté."
+            "value" : "Apple a accepté votre identifiant Apple : il ne reste qu’à inscrire cet iPhone, ce que Cartouche fait de lui-même dès que %@ est connecté."
           }
         }
       }
@@ -29471,25 +29732,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple hat deine Apple-ID akzeptiert. Cartouche muss dieses iPhone nur noch damit registrieren, über LocalDevVPN: kein Passwort, kein Code."
+            "value" : "Apple hat deine Apple-ID akzeptiert. Cartouche muss dieses iPhone nur noch damit registrieren, über %@: kein Passwort, kein Code."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple accepted your Apple ID. Cartouche only has to register this iPhone with it, through LocalDevVPN: no password, no code."
+            "value" : "Apple accepted your Apple ID. Cartouche only has to register this iPhone with it, through %@: no password, no code."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple aceptó tu ID de Apple. Cartouche solo tiene que registrar este iPhone con él, a través de LocalDevVPN: sin contraseña, sin código."
+            "value" : "Apple aceptó tu ID de Apple. Cartouche solo tiene que registrar este iPhone con él, a través de %@: sin contraseña, sin código."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple a accepté votre identifiant Apple. Il ne reste qu’à y inscrire cet iPhone, par LocalDevVPN : sans mot de passe ni code."
+            "value" : "Apple a accepté votre identifiant Apple. Il ne reste qu’à y inscrire cet iPhone, par %@ : sans mot de passe ni code."
           }
         }
       }
@@ -29500,25 +29761,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dieses iPhone hat über LocalDevVPN nicht geantwortet. Trenne LocalDevVPN, verbinde es erneut und versuche es noch einmal. Passiert es wieder, starte dieses iPhone neu."
+            "value" : "Dieses iPhone hat über %@ nicht geantwortet. Trenne es, verbinde es erneut und versuche es noch einmal. Passiert es wieder, starte dieses iPhone neu."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This iPhone did not answer through LocalDevVPN. Disconnect LocalDevVPN, connect it again, then try again. If it happens again, restart this iPhone."
+            "value" : "This iPhone did not answer through %@. Disconnect it, connect it again, then try again. If it happens again, restart this iPhone."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este iPhone no respondió a través de LocalDevVPN. Desconecta LocalDevVPN, vuelve a conectarlo y vuelve a intentarlo. Si vuelve a pasar, reinicia este iPhone."
+            "value" : "Este iPhone no respondió a través de %@. Desconéctalo, vuelve a conectarlo y vuelve a intentarlo. Si vuelve a pasar, reinicia este iPhone."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cet iPhone n’a pas répondu par LocalDevVPN. Déconnectez LocalDevVPN, reconnectez-le, puis réessayez. Si cela recommence, redémarrez cet iPhone."
+            "value" : "Cet iPhone n’a pas répondu par %@. Déconnectez-le, reconnectez-le, puis réessayez. Si cela recommence, redémarrez cet iPhone."
           }
         }
       }
@@ -29645,25 +29906,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "LocalDevVPN ist nicht verbunden oder leitet den Datenverkehr dieses iPhones nicht. Verbinde es, oder trenne es und verbinde es erneut."
+            "value" : "%@ ist nicht verbunden oder leitet den Datenverkehr dieses iPhones nicht. Verbinde es, oder trenne es und verbinde es erneut."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "LocalDevVPN is not connected, or does not carry this iPhone’s traffic. Connect it, or disconnect it and connect it again."
+            "value" : "%@ is not connected, or does not carry this iPhone’s traffic. Connect it, or disconnect it and connect it again."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "LocalDevVPN no está conectado o no lleva el tráfico de este iPhone. Conéctalo, o desconéctalo y vuelve a conectarlo."
+            "value" : "%@ no está conectado o no lleva el tráfico de este iPhone. Conéctalo, o desconéctalo y vuelve a conectarlo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "LocalDevVPN n’est pas connecté, ou ne fait pas passer le trafic de cet iPhone. Connectez-le, ou déconnectez-le puis reconnectez-le."
+            "value" : "%@ n’est pas connecté, ou ne fait pas passer le trafic de cet iPhone. Connectez-le, ou déconnectez-le puis reconnectez-le."
           }
         }
       }
@@ -29674,25 +29935,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dieses iPhone ist nicht im WLAN, das LocalDevVPN braucht, um es zu erreichen. Verbinde dich mit einem WLAN."
+            "value" : "Dieses iPhone ist nicht im WLAN, das %@ braucht, um es zu erreichen. Verbinde dich mit einem WLAN."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This iPhone is not on Wi-Fi, which LocalDevVPN needs to reach it. Join a Wi-Fi network."
+            "value" : "This iPhone is not on Wi-Fi, which %@ needs to reach it. Join a Wi-Fi network."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este iPhone no está conectado a una red Wi-Fi, que LocalDevVPN necesita para llegar a él. Conéctate a una red Wi-Fi."
+            "value" : "Este iPhone no está conectado a una red Wi-Fi, que %@ necesita para llegar a él. Conéctate a una red Wi-Fi."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cet iPhone n’est pas en Wi-Fi, et LocalDevVPN en a besoin pour l’atteindre. Connectez-vous à un réseau Wi-Fi."
+            "value" : "Cet iPhone n’est pas en Wi-Fi, et %@ en a besoin pour l’atteindre. Connectez-vous à un réseau Wi-Fi."
           }
         }
       }
@@ -30138,25 +30399,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verbinde zuerst LocalDevVPN"
+            "value" : "Verbinde zuerst %@"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connect LocalDevVPN first"
+            "value" : "Connect %@ first"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conecta antes LocalDevVPN"
+            "value" : "Conecta antes %@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connectez d’abord LocalDevVPN"
+            "value" : "Connectez d’abord %@"
           }
         }
       }
@@ -30167,25 +30428,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Warten auf LocalDevVPN: Cartouche macht von selbst weiter, sobald es verbunden ist."
+            "value" : "Warten auf %@: Cartouche macht von selbst weiter, sobald es verbunden ist."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Waiting for LocalDevVPN: Cartouche goes on by itself as soon as it is connected."
+            "value" : "Waiting for %@: Cartouche goes on by itself as soon as it is connected."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esperando a LocalDevVPN: Cartouche sigue solo en cuanto esté conectado."
+            "value" : "Esperando a %@: Cartouche sigue solo en cuanto esté conectado."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En attente de LocalDevVPN : Cartouche continue de lui-même dès qu’il est connecté."
+            "value" : "En attente de %@ : Cartouche continue de lui-même dès qu’il est connecté."
           }
         }
       }
@@ -38107,6 +38368,35 @@
         }
       }
     },
+    "storage.tailscale.footer.wireGuard" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit Tailscale, separat auf diesem iPhone und auf deinem Mac oder NAS installiert, erreicht Cartouche sie, wo immer du bist: deinen Mac von selbst, ein NAS über seinen Namen oder seine Adresse in Tailscale. iOS hält immer nur ein VPN: Solange Tailscale eingeschaltet ist, ist WireGuard aus, und Cartouche kann sich weder erneuern noch aktualisieren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With Tailscale, installed apart on this iPhone and on your Mac or NAS, Cartouche reaches them wherever you are: your Mac by itself, a NAS by its name or its address in Tailscale. iOS keeps one VPN at a time: while Tailscale is on, WireGuard is off, and Cartouche can neither renew nor update itself."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con Tailscale, instalado aparte en este iPhone y en tu Mac o NAS, Cartouche llega a ellos estés donde estés: tu Mac solo, un NAS por su nombre o su dirección en Tailscale. iOS mantiene una sola VPN a la vez: mientras Tailscale está activado, WireGuard está apagado, y Cartouche no puede renovarse ni actualizarse."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec Tailscale, installé à part sur cet iPhone et sur votre Mac ou votre NAS, Cartouche les rejoint où que vous soyez : votre Mac de lui-même, un NAS par son nom ou son adresse dans Tailscale. iOS ne garde qu’un VPN à la fois : tant que Tailscale est allumé, WireGuard est éteint, et Cartouche ne peut ni se renouveler ni se mettre à jour."
+          }
+        }
+      }
+    },
     "storage.tailscale.off" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -41123,6 +41413,35 @@
         }
       }
     },
+    "system.signature.footer.wireGuard" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche erneuert sich jedes Mal, wenn du es in seinen letzten 3 Tagen öffnest, bei verbundenem WireGuard. Einmal abgelaufen, öffnet es sich nicht mehr: Installiere es erneut mit dem Cartouche-Installer."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche renews itself each time you open it in its last 3 days, with WireGuard connected. Once expired, it no longer opens: install it again with the Cartouche Installer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche se renueva cada vez que lo abres en sus últimos 3 días, con WireGuard conectado. Una vez caducado, ya no se abre: vuelve a instalarlo con el Instalador de Cartouche."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche se renouvelle seul chaque fois que vous l’ouvrez dans ses 3 derniers jours, WireGuard connecté. Expiré, il ne s’ouvre plus : réinstallez-le avec l’Installeur Cartouche."
+          }
+        }
+      }
+    },
     "system.signature.renew" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -41554,6 +41873,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les nouvelles versions s’installent sans ordinateur, par LocalDevVPN, que Cartouche connecte. Cartouche se ferme ensuite : rouvrez-le. Vos jeux et sauvegardes restent."
+          }
+        }
+      }
+    },
+    "system.updates.footer.wireGuard" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Versionen werden ohne Computer installiert, über WireGuard, sobald es verbunden ist. Cartouche schließt sich dann: Öffne es wieder. Deine Spiele und Spielstände bleiben erhalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New versions install without a computer, through WireGuard, once connected. Cartouche then closes: open it again. Your games and saves stay."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las nuevas versiones se instalan sin ordenador, a través de WireGuard, una vez conectado. Luego Cartouche se cierra: vuelve a abrirlo. Tus juegos y tus partidas guardadas se quedan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les nouvelles versions s’installent sans ordinateur, par WireGuard, une fois connecté. Cartouche se ferme ensuite : rouvrez-le. Vos jeux et sauvegardes restent."
           }
         }
       }
@@ -43159,25 +43507,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prüfe, ob LocalDevVPN verbunden ist, und versuche es dann erneut über die Seite „System“. SideStore meldet: %@"
+            "value" : "Prüfe, ob %1$@ verbunden ist, und versuche es dann erneut über die Seite „System“. SideStore meldet: %2$@"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Check that LocalDevVPN is connected, then try again from the System page. SideStore says: %@"
+            "value" : "Check that %1$@ is connected, then try again from the System page. SideStore says: %2$@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comprueba que LocalDevVPN está conectado y vuelve a intentarlo desde la página Sistema. SideStore dice: %@"
+            "value" : "Comprueba que %1$@ está conectado y vuelve a intentarlo desde la página Sistema. SideStore dice: %2$@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vérifiez que LocalDevVPN est connecté, puis réessayez depuis la page Système. SideStore indique : %@"
+            "value" : "Vérifiez que %1$@ est connecté, puis réessayez depuis la page Système. SideStore indique : %2$@"
           }
         }
       }
@@ -43478,25 +43826,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du hast Version %@. Cartouche installiert die neue ohne Computer, über LocalDevVPN, und schließt sich dann: Öffne es wieder. Deine Spiele und Spielstände bleiben erhalten."
+            "value" : "Du hast Version %1$@. Cartouche installiert die neue ohne Computer, über %2$@, und schließt sich dann: Öffne es wieder. Deine Spiele und Spielstände bleiben erhalten."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You have version %@. Cartouche installs the new one without a computer, through LocalDevVPN, then closes: open it again. Your games and saves stay."
+            "value" : "You have version %1$@. Cartouche installs the new one without a computer, through %2$@, then closes: open it again. Your games and saves stay."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tienes la versión %@. Cartouche instala la nueva sin ordenador, a través de LocalDevVPN, y luego se cierra: vuelve a abrirlo. Tus juegos y tus partidas guardadas se quedan."
+            "value" : "Tienes la versión %1$@. Cartouche instala la nueva sin ordenador, a través de %2$@, y luego se cierra: vuelve a abrirlo. Tus juegos y tus partidas guardadas se quedan."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vous avez la version %@. Cartouche installe la nouvelle sans ordinateur, par LocalDevVPN, puis se ferme : rouvrez-le. Vos jeux et sauvegardes restent."
+            "value" : "Vous avez la version %1$@. Cartouche installe la nouvelle sans ordinateur, par %2$@, puis se ferme : rouvrez-le. Vos jeux et sauvegardes restent."
           }
         }
       }

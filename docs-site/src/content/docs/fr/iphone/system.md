@@ -15,7 +15,7 @@ sidebar:
 
 ![La signature et son renouvellement automatique](../../../../assets/screens/fr-iphone-system-signature.webp)
 
-Un compte Apple gratuit signe les apps pour sept jours. Le SideStore intégré renouvelle Cartouche tout seul, par LocalDevVPN, que Cartouche connecte :
+Un compte Apple gratuit signe les apps pour sept jours. Le SideStore intégré renouvelle Cartouche tout seul, par WireGuard, avec le tunnel que sa mise en route a ajouté, ou par LocalDevVPN, que Cartouche connecte, s'il est déjà sur l'iPhone :
 
 - à chaque ouverture de Cartouche dans les 3 derniers jours de sa signature ;
 - quand vous touchez **Renouveler maintenant**, sans quitter Cartouche ;
@@ -31,7 +31,7 @@ Une automatisation de Raccourcis renouvelle Cartouche chaque nuit, même s'il re
 
 1. Dans Raccourcis, ouvrez **Automatisation**, puis touchez **+**.
 2. Choisissez **Heure de la journée** : 4 h par exemple, une heure où l'iPhone charge et a internet, chaque jour. Choisissez **Exécuter immédiatement**, puis touchez **Suivant**.
-3. Touchez **Nouvelle automatisation vide**, puis ajoutez l'action **Enable LocalDevVPN** : elle connecte LocalDevVPN sans l'ouvrir.
+3. Touchez **Nouvelle automatisation vide**. WireGuard n'a besoin d'aucune action : avec le **Wi-Fi** activé dans **Activation à la demande**, dans le tunnel de Cartouche, il est connecté dès que l'iPhone est en Wi-Fi. Avec LocalDevVPN, ajoutez d'abord l'action **Enable LocalDevVPN** : elle connecte LocalDevVPN sans l'ouvrir.
 4. Ajoutez ensuite **Refresh All Apps**, parmi les actions de Cartouche et non de LiveContainer, puis touchez **OK**.
 5. De retour dans Cartouche, touchez **J'ai créé l'automatisation**.
 
@@ -40,12 +40,12 @@ Une automatisation de Raccourcis renouvelle Cartouche chaque nuit, même s'il re
 Cartouche suit chaque exécution : **Renouveler chaque nuit**, sur la page Système, dit si elle est à créer, créée, active ou en échec et pourquoi, et quoi corriger.
 
 :::tip[Avec Tailscale]
-LocalDevVPN éteint Tailscale, car iOS ne garde qu'un VPN à la fois. Ajoutez en dernier l'action **Connect** de Tailscale dans l'automatisation, et il se rallume tout seul.
+iOS ne garde qu'un VPN à la fois : tant que Tailscale est allumé, WireGuard est éteint, et l'automatisation ne peut pas renouveler Cartouche. Laissez Tailscale éteint la nuit. LocalDevVPN éteint Tailscale en se connectant : avec lui, ajoutez en dernier l'action **Connect** de Tailscale dans l'automatisation, et il se rallume tout seul.
 :::
 
 ## Mises à jour
 
-Cartouche propose ses nouvelles versions par-dessus la console, et les installe lui-même par LocalDevVPN, sans ordinateur. Il se ferme ensuite : rouvrez-le. Vos jeux, leurs sauvegardes et les réglages de Cartouche restent.
+Cartouche propose ses nouvelles versions par-dessus la console, et les installe lui-même par WireGuard ou LocalDevVPN, sans ordinateur. Il se ferme ensuite : rouvrez-le. Vos jeux, leurs sauvegardes et les réglages de Cartouche restent.
 
 Après une mise à jour, Cartouche s'ouvre sur **Nouveautés**, dans votre langue. **Système › Mises à jour** a aussi **Chercher une mise à jour**, et les **Nouveautés** des dernières versions.
 

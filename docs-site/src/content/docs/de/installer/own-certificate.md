@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-Das Signieren mit deinem Apple Account bleibt der Standard. Wenn du schon ein Signaturzertifikat (.p12) und sein Bereitstellungsprofil hast, kann der Cartouche-Installer Cartouche stattdessen damit signieren: kein Apple Account, kein LocalDevVPN und keine wöchentliche Erneuerung.
+Das Signieren mit deinem Apple Account bleibt der Standard. Wenn du schon ein Signaturzertifikat (.p12) und sein Bereitstellungsprofil hast, kann der Cartouche-Installer Cartouche stattdessen damit signieren: kein Apple Account, weder WireGuard noch LocalDevVPN, und keine wöchentliche Erneuerung.
 
 Cartouche empfiehlt keine Zertifikatsverkäufer, Signatur-Apps oder Signaturdienste.
 

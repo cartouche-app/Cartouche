@@ -46,6 +46,10 @@ extension GalleryScenario {
         // scenario or test left it in the gallery's preferences.
         let homeFilter = (screen == "games" ? category.flatMap(CartoucheHomeFilter.init(rawValue:)) : nil) ?? .all
         homeFilter.save()
+        // LocalDevVPN where Cartouche opened it, or for a player who has
+        // it; WireGuard otherwise, as on a new iPhone.
+        GalleryState.tunnelApp = ["localdevvpn", "vpn-wait", "tailscale-turned-off"].contains(work ?? "")
+            ? .localDevVPN : .wireGuard
         GalleryState.vpnConnected = work.map {
             Self.deviceChecks[$0] != nil || ["sidestore-quit", "no-app-group", "sign-in-no-liveprocess", "altstore"].contains($0)
                 || GalleryAppleAnswer(rawValue: $0) != nil
@@ -70,6 +74,9 @@ extension GalleryScenario {
             UserDefaults.standard.removeObject(forKey: CartoucheRenewals.sessionExpiredKey)
             UserDefaults.standard.removeObject(forKey: CartoucheRenewals.sessionSignInKey)
             showTranslations()
+            // The texts that name LocalDevVPN or WireGuard, as the
+            // scenario's app.
+            CartoucheGuide.shared.refreshVPN()
             if work == "updated" {
                 // What an update started from Cartouche leaves as it opens
                 // again, before Cartouche reads it: the version it

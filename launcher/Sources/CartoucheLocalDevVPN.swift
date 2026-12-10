@@ -34,7 +34,6 @@ final class CartoucheLocalDevVPN {
     static let shared = CartoucheLocalDevVPN()
 
     static let url = URL(string: "localdevvpn://")!
-    static let appStore = URL(string: "https://apps.apple.com/app/localdevvpn/id6755608044")!
 
     /// When Cartouche last opened LocalDevVPN by itself, without the player
     /// asking, kept across launches.
@@ -151,11 +150,13 @@ final class CartoucheLocalDevVPN {
     }
 
     /// Connects LocalDevVPN as the player asks, from a button of the guide
-    /// or of the sign-in; opens its page of the App Store when it is not on
-    /// this iPhone.
+    /// or of the sign-in. When it is not on this iPhone, opens WireGuard's
+    /// page of the App Store: LocalDevVPN's is gone since it left the App
+    /// Store, on December 9, 2026, and WireGuard takes its place
+    /// (CartoucheWireGuard).
     func connectForPlayer() {
         guard isInstalled else {
-            Self.openURL(Self.appStore)
+            Self.openURL(CartoucheWireGuard.appStore)
             return
         }
         open(for: "Connect LocalDevVPN", playerAsked: true)

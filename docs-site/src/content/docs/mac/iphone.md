@@ -34,7 +34,7 @@ The Mac answers while Cartouche is open on it.
 
 ## Cartouche renewed by your Mac
 
-Cartouche opens for seven days at a time on your iPhone, then needs renewing. Cartouche for Mac renews it for you, by the cable or on your Wi-Fi, with or without the sharing above, and without LocalDevVPN:
+Cartouche opens for seven days at a time on your iPhone, then needs renewing. Cartouche for Mac renews it for you, by the cable or on your Wi-Fi, with or without the sharing above, and without WireGuard or LocalDevVPN:
 
 1. In the Builder's **iPhone** page, under **Renewing Cartouche**, click **Sign In…**, sign in with the Apple Account you installed Cartouche with, then type the code Apple sends.
 2. Plug the iPhone into the Mac, and trust the Mac if it asks. To reach it on your Wi-Fi as well, turn on Wi-Fi sync for it in the Finder.

@@ -1,6 +1,6 @@
 # Using your signing certificate (.p12) and its provisioning profile
 
-Apple ID signing remains the default. If you already have your signing certificate (.p12) and its provisioning profile, Cartouche can use them for installation and game signing, installed from a computer with the Cartouche Installer, or with no computer, signed on the iPhone by a signing app. Apple ID sign-in, LocalDevVPN and SideStore’s weekly renewal are not required for this optional mode. Cartouche does not recommend certificate sellers, signing apps or third-party signing services.
+Apple ID signing remains the default. If you already have your signing certificate (.p12) and its provisioning profile, Cartouche can use them for installation and game signing, installed from a computer with the Cartouche Installer, or with no computer, signed on the iPhone by a signing app. Apple ID sign-in, a VPN (WireGuard or LocalDevVPN) and SideStore’s weekly renewal are not required for this optional mode. Cartouche does not recommend certificate sellers, signing apps or third-party signing services.
 
 ## Install from a computer
 

@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-Signer avec votre compte Apple reste le choix par défaut. Si vous avez déjà un certificat de signature (.p12) et son profil de provisionnement, l'Installeur Cartouche peut signer Cartouche avec eux à la place : pas de compte Apple, pas de LocalDevVPN et pas de renouvellement chaque semaine.
+Signer avec votre compte Apple reste le choix par défaut. Si vous avez déjà un certificat de signature (.p12) et son profil de provisionnement, l'Installeur Cartouche peut signer Cartouche avec eux à la place : pas de compte Apple, ni WireGuard ni LocalDevVPN, et pas de renouvellement chaque semaine.
 
 Cartouche ne recommande ni vendeurs de certificats, ni apps ou services de signature.
 

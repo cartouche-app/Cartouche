@@ -49,7 +49,7 @@ Cartouche knows a game by its title ID, the 16 letters and digits in square brac
 
 With **Tailscale**, which you install apart from the App Store on the iPhone and on your Mac or NAS, signed in to the same account, Cartouche reaches them wherever you are: your Mac by itself, a NAS by its name or its address in Tailscale. **Away from home**, on the Storage page, says whether Tailscale is connected.
 
-iOS keeps one VPN at a time, so LocalDevVPN turns Tailscale off when Cartouche renews itself. With Tailscale on, Cartouche waits for the last 2 days of its signature to renew, then tells you to turn Tailscale on again. See [Renewing every night](/iphone/system/#renewing-every-night).
+iOS keeps one VPN at a time: while Tailscale is on, WireGuard is off, and Cartouche can neither renew nor update itself. LocalDevVPN turns Tailscale off when Cartouche renews itself: with it and Tailscale on, Cartouche waits for the last 2 days of its signature to renew, then tells you to turn Tailscale on again. See [Renewing every night](/iphone/system/#renewing-every-night).
 
 ## When a place does not answer
 

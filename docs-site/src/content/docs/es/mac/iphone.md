@@ -34,7 +34,7 @@ El Mac responde mientras Cartouche está abierto en él.
 
 ## Cartouche renovado por tu Mac
 
-Cartouche se abre siete días seguidos en tu iPhone, y luego hay que renovarlo. Cartouche para Mac lo renueva por ti, por el cable o en tu Wi-Fi, con o sin el uso compartido de arriba, y sin LocalDevVPN:
+Cartouche se abre siete días seguidos en tu iPhone, y luego hay que renovarlo. Cartouche para Mac lo renueva por ti, por el cable o en tu Wi-Fi, con o sin el uso compartido de arriba, y sin WireGuard ni LocalDevVPN:
 
 1. En la página **iPhone** del Builder, en **Renovación de Cartouche**, haz clic en **Iniciar sesión…**, inicia sesión con la cuenta de Apple con la que instalaste Cartouche y escribe el código que envía Apple.
 2. Conecta el iPhone al Mac y confía en el Mac si te lo pide. Para llegar a él también en tu Wi-Fi, activa su sincronización por Wi-Fi en el Finder.

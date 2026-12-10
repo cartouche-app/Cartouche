@@ -43,7 +43,7 @@ What stops: the next batch of every Builder, which fetches nxnative before it bu
 
 ### What Cartouche takes from it
 
-- **Signing, every seven days.** A free Apple account signs apps for seven days, three at a time, with ten new App IDs a week ([architecture.md](architecture.md#signing-and-renewal)). Cartouche is one app, and its games run inside it, signed with its certificate. The built-in SideStore renews it through LocalDevVPN, signing in to Apple's servers; the Cartouche Installer installs it, and Cartouche for Mac can renew it ([decision 165](decisions/165.md)).
+- **Signing, every seven days.** A free Apple account signs apps for seven days, three at a time, with ten new App IDs a week ([architecture.md](architecture.md#signing-and-renewal)). Cartouche is one app, and its games run inside it, signed with its certificate. The built-in SideStore renews it through LocalDevVPN, or WireGuard since LocalDevVPN left the App Store on 9 December 2026 ([decision 224](decisions/224.md)), signing in to Apple's servers; the Cartouche Installer installs it, and Cartouche for Mac can renew it ([decision 165](decisions/165.md)).
 - **The memory games need.** The increased memory limit capability, and Game Mode, which gives Cartouche 8 GiB on a 12 GB iPhone ([architecture.md](architecture.md#memory)).
 - **No JIT.** nxnative runs games natively, and LiveContainer signs them without JIT ([architecture.md](architecture.md#signing-and-renewal)): an iOS that closes JIT does not stop Cartouche.
 
@@ -65,6 +65,15 @@ Already happened: on 19 or 20 November 2026, Apple's sign-in refused the client 
 4. The players hear, once the owner has approved the words, what still works and for how long: the games play until their signature ends.
 
 Meanwhile, the player's own certificate does not go through Apple's sign-in: an IPA signed with it, on the iPhone or by the Installer ([decision 89](decisions/089.md)); and Cartouche for Mac renews an iPhone with the Apple session it already has, without signing in again ([decision 165](decisions/165.md)).
+
+### An app of the App Store that Cartouche needs leaves it
+
+Already happened: on 9 or 10 December 2026, LocalDevVPN, the VPN through which the built-in SideStore reaches the iPhone, left the App Store without a word from its developer. The copies already installed kept working; a new player could no longer get it, nor sign in ([decision 224](decisions/224.md)).
+
+1. Check that it is gone: its page of the App Store in a few countries, and Apple's lookup.
+2. Keep what still works: a player who has the app goes on with it.
+3. Send the others to an app that does the same, free, with what the built-in SideStore already carries, and its test, as for any fix: WireGuard, with SideStore's own tunnel, took LocalDevVPN's place.
+4. The players hear, once the owner has approved the words, to keep the app they have, and what to install otherwise.
 
 ### Apple closes free accounts' sideloading, or the memory capability
 

@@ -14,6 +14,13 @@
 //  connect by itself (CartoucheVPNConnect): LocalDevVPN's own URL connects
 //  it and opens Cartouche again, a second later.
 //
+//  LocalDevVPN left the App Store on December 9, 2026: WireGuard, from the
+//  App Store, takes its place with SideStore's own tunnel, whose address,
+//  10.7.0.10, is in 10.7.0.0/16 too, and the relay the built-in SideStore
+//  starts for it (app/patches/sidestore/0028, decision 224). Cartouche
+//  cannot connect WireGuard, which has no URL of its own: the player turns
+//  its tunnel on, and On-Demand keeps it on (CartoucheTunnelApp).
+//
 
 import Foundation
 
@@ -57,6 +64,41 @@ enum CartoucheVPN {
             found.append(Interface(name: name, address: text))
         }
         return found
+    }
+}
+
+/// The app this iPhone reaches its own services through, for the built-in
+/// SideStore: LocalDevVPN, or WireGuard with SideStore's tunnel, since
+/// LocalDevVPN left the App Store on December 9, 2026 (decision 224).
+enum CartoucheTunnelApp: String, CaseIterable {
+    case localDevVPN, wireGuard
+
+    /// The address of this iPhone in WireGuard's tunnel, as SideStore's
+    /// configuration sets it (SideStore.conf: Address = 10.7.0.10/24, which
+    /// app/tests/test_sidestore_wireguard.py checks). LocalDevVPN's is
+    /// another one: 10.7.1.1, and 10.7.0.0 before its 1.2.
+    static let wireGuardAddress = "10.7.0.10"
+
+    /// The app's name, as the texts that name it say it.
+    var name: String {
+        switch self {
+        case .localDevVPN: return "LocalDevVPN"
+        case .wireGuard: return "WireGuard"
+        }
+    }
+
+    /// Whether these interfaces hold WireGuard's tunnel.
+    static func hasWireGuardTunnel(_ interfaces: [CartoucheVPN.Interface]) -> Bool {
+        interfaces.contains { $0.name.lowercased().hasPrefix("utun") && $0.address == wireGuardAddress }
+    }
+
+    /// The one this iPhone goes through: WireGuard while its tunnel is up;
+    /// otherwise LocalDevVPN when it is on this iPhone, as Cartouche then
+    /// connects it by itself; otherwise WireGuard, as LocalDevVPN can no
+    /// longer be had.
+    static func current(interfaces: [CartoucheVPN.Interface], localDevVPNInstalled: Bool) -> CartoucheTunnelApp {
+        if hasWireGuardTunnel(interfaces) { return .wireGuard }
+        return localDevVPNInstalled ? .localDevVPN : .wireGuard
     }
 }
 
