@@ -1,10 +1,10 @@
-name: Mac image probe 4 (research, removed before the pull request)
+name: Mac image probe 5 (research, removed before the pull request)
 
-# Whether the simulators' dyld shared cache is missing for the build of
-# macOS 27.2.1 (26B131) on image 20261207.0423 of xcode-27, so that every
-# process of a booted iPhone fixes up its own copy of its libraries'
-# __DATA_CONST (run 48557414298), and whether building it first gives the
-# Mac its memory back. Six Macs at once. Removed before the pull request.
+# On macOS 27.2.1 (image 20261207.0423 of xcode-27), each process of a
+# booted iPhone of iOS 27.2 keeps a private copy of its libraries'
+# __DATA_CONST, though the simulators' dyld cache is there (runs 48557414298,
+# 48559110180, 48559391650). Whether the iOS 27.1 and 27.0 runtimes do the
+# same. Six Macs at once. Removed before the pull request.
 
 on:
   push:
@@ -57,25 +57,19 @@ jobs:
             echo "SpringBoard's shared cache: $(sudo vmmap "$pid" 2>/dev/null | grep -i -m 3 -E 'shared cache|dyld_sim_shared_cache|dyld_shared_cache' | tr -s ' ' | cut -c1-200)"
           fi
           SH
-      - name: Build the iOS 27.2 runtime's dyld cache
+      - name: An iPhone 17 Pro of iOS 27.1, then of iOS 27.0
         if: ${{ steps.mac.outputs.new == 'true' }}
         run: |
-          set +e
-          started=$SECONDS
-          xcrun simctl runtime dyld_shared_cache update com.apple.CoreSimulator.SimRuntime.iOS-27-2 2>&1 | tail -n 20
-          echo "exit ${PIPESTATUS[0]}, $((SECONDS - started)) s"
-          echo "-- /Library/Developer/CoreSimulator/Caches/dyld after"
-          for d in /Library/Developer/CoreSimulator/Caches/dyld/*/; do echo "$d"; ls -la "$d" 2>&1 | head -n 20; sudo du -sh "$d" 2>&1; done
-          memory_pressure | grep "free percentage"
-      - name: An iPhone 17 Pro, booted after it
-        if: ${{ steps.mac.outputs.new == 'true' }}
-        run: |
-          UDID="$(xcrun simctl create probe com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro com.apple.CoreSimulator.SimRuntime.iOS-27-2)"
-          started=$SECONDS
-          xcrun simctl boot "$UDID"
-          xcrun simctl bootstatus "$UDID" -b > /dev/null
-          echo "booted in $((SECONDS - started)) s"
-          for wait in 30 60 90; do sleep 30; echo "$wait s after: $(memory_pressure | grep 'free percentage')"; done
-          bash "$RUNNER_TEMP/measure.sh" "iPhone 17 Pro after the cache, 90 s after"
-          xcrun simctl shutdown "$UDID"
-          xcrun simctl delete "$UDID"
+          for runtime in iOS-27-1 iOS-27-0; do
+            UDID="$(xcrun simctl create "probe $runtime" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro "com.apple.CoreSimulator.SimRuntime.$runtime")" || continue
+            started=$SECONDS
+            xcrun simctl boot "$UDID"
+            xcrun simctl bootstatus "$UDID" -b > /dev/null
+            echo "$runtime booted in $((SECONDS - started)) s"
+            for wait in 30 60 90; do sleep 30; echo "$wait s after: $(memory_pressure | grep 'free percentage')"; done
+            bash "$RUNNER_TEMP/measure.sh" "iPhone 17 Pro of $runtime, 90 s after"
+            xcrun simctl shutdown "$UDID"
+            xcrun simctl delete "$UDID"
+            sleep 20
+            memory_pressure | grep "free percentage"
+          done
