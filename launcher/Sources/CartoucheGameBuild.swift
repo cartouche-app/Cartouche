@@ -122,6 +122,18 @@ struct CartoucheGameBuild: Codable, Hashable {
         return (builtAt ?? .distantPast) > (other.builtAt ?? .distantPast)
     }
 
+    /// When a game of Cartouche Cloud was built, as its install records it:
+    /// the moment the platform says (CLOUD, its built_at), and only without
+    /// it the time of the Info.plist in its IPA (IPA). An IPA keeps that
+    /// time as zip archives do, an MS-DOS time without its time zone, which
+    /// Cartouche reads as the iPhone's own (CartoucheZip.date(dosTime:day:)):
+    /// the Mac that built the game wrote it in its own zone, so that an
+    /// iPhone hours away from that Mac said the game was built hours off,
+    /// even after it was first played. The platform's moment is exact.
+    static func builtAt(cloud: Date?, ipa: Date?) -> Date? {
+        cloud ?? ipa
+    }
+
     /// The same commit, one written longer than the other: nxnative writes
     /// 12 digits, a full hash has 40.
     static func sameCommit(_ a: String, _ b: String) -> Bool {
