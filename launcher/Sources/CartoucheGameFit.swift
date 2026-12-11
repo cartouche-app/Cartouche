@@ -80,4 +80,22 @@ enum CartoucheGameFit {
     static func verdictWithoutSheet(readsBCTextures: Bool, convertsBCTextures: Bool = false) -> Verdict? {
         readsBCTextures || convertsBCTextures ? nil : .unsupported([.gpu])
     }
+
+    /// The peak a sheet gives the game on DEVICE, a model identifier such
+    /// as iPhone19,4, iPad19,1 or Mac16,13, which its verdict and where Play
+    /// starts it count (docs/decisions.md, 48): the sheet's own, SHEETMIB,
+    /// and the highest of its RESULTS measured on DEVICE's kind, the
+    /// iPhones' for an iPhone and the iPads' for an iPad; of all its results
+    /// when none of that kind gives one, as on a Mac. An iPad gives a game
+    /// 8,192 to 16,384 MiB behind the console, where an iPhone gives 6,144
+    /// at most, and a game takes more there: Ocarina of Time peaked at
+    /// 8,243 MiB on four iPads of a model, at 8,100 at most on the iPhones,
+    /// where Cartouche's place gives it 8,192 with 12 GB
+    /// (docs/decisions/225.md).
+    static func peakMiB(sheetMiB: Int?, results: [(device: String, peakMiB: Int?)], on device: String) -> Int? {
+        let kind = ["iPhone", "iPad"].first { device.hasPrefix($0) }
+        let ofKind = results.filter { result in kind.map { result.device.hasPrefix($0) } ?? false }
+        let measured = ofKind.contains { $0.peakMiB != nil } ? ofKind : results
+        return ([sheetMiB] + measured.map { $0.peakMiB }).compactMap { $0 }.max()
+    }
 }
