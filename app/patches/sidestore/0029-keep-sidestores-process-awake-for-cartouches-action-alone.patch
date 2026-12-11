@@ -1,0 +1,200 @@
+From 95437a437f3286d70f62d82b0b38a1f4dd420bc3 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 11 Dec 2026 19:38:33 +0000
+Subject: [PATCH] Keep SideStore's process awake for Cartouche's action alone
+
+SideStore's background service, on unless its settings turn it off, plays
+a silent sound in a loop (or follows the location) so that iOS never
+suspends its process. Cartouche runs SideStore in LiveContainer's
+LiveProcess, which declares the audio background mode, for one action at
+a time: Refresh All Apps, Sign In to Cartouche, Register Cartouche's
+iPhone, Update Cartouche. LiveContainer leaves that process running once
+the action is over, to take the next one, and the sound SideStore started
+as it launched went on, in the background, until iOS ended the process:
+Cartouche looked closed, and the battery drained all the same.
+
+CartoucheKeepalive now says when the keepalive may run: from SideStore's
+launch, which an action asks for, until that action ends, done or
+failed, then again from each later action's start to its end. A launch
+that no action follows within a minute lets the process sleep too.
+BackgroundServiceManager.ensureBackgroundServicesStarted(), which
+SideStore calls as it launches, enters the background or comes back,
+starts the service only then, and stops it otherwise.
+LiveContainer's bridge, in SideStore's process, tells it of each action
+through CartoucheKeepaliveBridge, which it finds by its Objective-C name
+(app/patches/livecontainer/0021). Each of SideStore's operations still
+holds a background task of its own while it runs (PipelineRunner), and
+the setting that turns the service off still does.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01MzPJotSH3E7kgnNMQn8oYG
+---
+ AltStore/AppDelegate.swift                    |  3 +
+ .../BackgroundService.swift                   |  4 +-
+ .../CartoucheKeepalive.swift                  | 91 +++++++++++++++++++
+ .../CartoucheKeepaliveBridge.swift            | 26 ++++++
+ 4 files changed, 123 insertions(+), 1 deletion(-)
+ create mode 100644 SideStore/Core/BackgroundServices/CartoucheKeepalive.swift
+ create mode 100644 SideStore/Core/BackgroundServices/CartoucheKeepaliveBridge.swift
+
+diff --git a/AltStore/AppDelegate.swift b/AltStore/AppDelegate.swift
+index 8025b41..b5c62a9 100644
+--- a/AltStore/AppDelegate.swift
++++ b/AltStore/AppDelegate.swift
+@@ -126,6 +126,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
+         
+         // Register default settings before doing anything else.
+         UserDefaults.registerDefaults()
++        // Cartouche: awake for the action SideStore launches for, not after
++        // it (CartoucheKeepalive).
++        CartoucheKeepalive.launched()
+         BackgroundServiceManager.ensureBackgroundServicesStarted()
+         syncMinimuxerBackendFromUserDefaults()
+ 
+diff --git a/SideStore/Core/BackgroundServices/BackgroundService.swift b/SideStore/Core/BackgroundServices/BackgroundService.swift
+index 9dae8c7..6acd612 100644
+--- a/SideStore/Core/BackgroundServices/BackgroundService.swift
++++ b/SideStore/Core/BackgroundServices/BackgroundService.swift
+@@ -80,7 +80,9 @@ public final class BackgroundServiceManager: @unchecked Sendable {
+ 
+     @discardableResult
+     public static func ensureBackgroundServicesStarted() -> Bool {
+-        guard UserDefaults.standard.isBackgroundServiceEnabled else {
++        // Cartouche: only as SideStore launches for one of Cartouche's
++        // actions, and while one runs (CartoucheKeepalive).
++        guard UserDefaults.standard.isBackgroundServiceEnabled, CartoucheKeepalive.isWanted else {
+             stop()
+             return false
+         }
+diff --git a/SideStore/Core/BackgroundServices/CartoucheKeepalive.swift b/SideStore/Core/BackgroundServices/CartoucheKeepalive.swift
+new file mode 100644
+index 0000000..a6e0c39
+--- /dev/null
++++ b/SideStore/Core/BackgroundServices/CartoucheKeepalive.swift
+@@ -0,0 +1,91 @@
++//
++//  CartoucheKeepalive.swift
++//  SideStore
++//
++//  Cartouche: when SideStore keeps its process awake. Its background service
++//  (BackgroundServiceManager), on unless its settings turn it off, plays a
++//  silent sound in a loop, or follows the location, so that iOS never
++//  suspends SideStore. Cartouche runs SideStore in LiveContainer's
++//  LiveProcess, which declares the audio background mode, for one action at
++//  a time (Refresh All Apps, Sign In to Cartouche, Register Cartouche's
++//  iPhone, Update Cartouche), and LiveContainer leaves that process running
++//  once the action is over. The sound SideStore started as it launched went
++//  on after its action, in the background, until iOS ended the process:
++//  after a renewal, Cartouche seemed to stay open in the background, and it
++//  drained the battery.
++//
++//  SideStore now keeps its process awake only while Cartouche needs it: from
++//  its launch, which an action asks for, until that action ends, done or
++//  failed, then again from each later action's start to its end, which
++//  LiveContainer's bridge, in this process, tells it
++//  (CartoucheKeepaliveBridge). A launch that no action follows within
++//  `launchWait` lets the process sleep too. Each of SideStore's operations
++//  still holds a background task of its own while it runs (PipelineRunner).
++//
++
++import Foundation
++
++enum CartoucheKeepalive
++{
++    /// How long SideStore stays awake after it launches for an action that
++    /// has not started yet.
++    static let launchWait: TimeInterval = 60
++
++    private static let lock = NSLock()
++    /// The actions under way.
++    private static var actions = 0
++    /// Whether the launch no longer keeps SideStore awake: an action ended,
++    /// or none started within `launchWait`.
++    private static var launchOver = false
++
++    /// Whether SideStore keeps its process awake now: as it launches, and
++    /// while an action runs.
++    static var isWanted: Bool
++    {
++        self.lock.lock()
++        defer { self.lock.unlock() }
++        return self.actions > 0 || !self.launchOver
++    }
++
++    /// SideStore launched: it stays awake for the action it launched for,
++    /// and lets its process sleep `launchWait` later if that action has not
++    /// started by then.
++    static func launched()
++    {
++        DispatchQueue.main.asyncAfter(deadline: .now() + self.launchWait) {
++            self.lock.lock()
++            self.launchOver = true
++            self.lock.unlock()
++            BackgroundServiceManager.ensureBackgroundServicesStarted()
++        }
++    }
++
++    /// An action of Cartouche's starts: SideStore stays awake until it ends.
++    static func actionStarted()
++    {
++        self.lock.lock()
++        self.actions += 1
++        self.lock.unlock()
++        self.settle()
++    }
++
++    /// An action of Cartouche's ended, done or failed: once no other runs,
++    /// SideStore lets its process sleep.
++    static func actionEnded()
++    {
++        self.lock.lock()
++        self.actions = max(self.actions - 1, 0)
++        self.launchOver = true
++        self.lock.unlock()
++        self.settle()
++    }
++
++    /// Starts or stops the keepalive as `isWanted` says, on the main queue,
++    /// where SideStore's own calls run, in the order they came.
++    private static func settle()
++    {
++        DispatchQueue.main.async {
++            BackgroundServiceManager.ensureBackgroundServicesStarted()
++        }
++    }
++}
+diff --git a/SideStore/Core/BackgroundServices/CartoucheKeepaliveBridge.swift b/SideStore/Core/BackgroundServices/CartoucheKeepaliveBridge.swift
+new file mode 100644
+index 0000000..72c801a
+--- /dev/null
++++ b/SideStore/Core/BackgroundServices/CartoucheKeepaliveBridge.swift
+@@ -0,0 +1,26 @@
++//
++//  CartoucheKeepaliveBridge.swift
++//  SideStore
++//
++//  Cartouche: how LiveContainer's bridge, in SideStore's process, tells
++//  SideStore that one of Cartouche's actions starts and ends, so that it
++//  keeps its process awake for that action alone (CartoucheKeepalive). The
++//  bridge cannot import SideStore: it finds this class by its Objective-C
++//  name (Cartouche's CartoucheSideStoreKeepalive).
++//
++
++import Foundation
++
++@objc(CartoucheKeepaliveBridge)
++final class CartoucheKeepaliveBridge: NSObject
++{
++    @objc static func actionStarted()
++    {
++        CartoucheKeepalive.actionStarted()
++    }
++
++    @objc static func actionEnded()
++    {
++        CartoucheKeepalive.actionEnded()
++    }
++}
+-- 
+2.43.0
+

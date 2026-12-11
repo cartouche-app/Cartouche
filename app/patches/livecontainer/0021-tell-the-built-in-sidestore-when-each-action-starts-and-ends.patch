@@ -1,0 +1,101 @@
+From 17838d6ee202c0a6283101a0dd8d9e5a841cb6da Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 11 Dec 2026 19:38:46 +0000
+Subject: [PATCH] Tell the built-in SideStore when each action starts and ends
+
+The built-in SideStore kept its LiveProcess awake with a silent sound,
+which it started as it launched for an action and never stopped:
+LiveContainer leaves that process running once the action is over, to
+take the next one, and the sound went on in the background until iOS
+ended the process, which drained the battery.
+
+- SideStoreClient, in SideStore's process, tells SideStore that the
+  action it hands it starts, and that it ended, done or failed, through
+  CartoucheSideStoreKeepalive (Cartouche's, in SideStoreSupport/Cartouche),
+  which finds SideStore's CartoucheKeepaliveBridge by its Objective-C
+  name. SideStore keeps its process awake for that action alone
+  (app/patches/sidestore/0029).
+- Between two actions, SideStore's process may now sleep, and lose its
+  connections with it, the relay WireGuard's tunnel reaches this iPhone
+  through among them. RefreshHandler notes when an action ended, and ends
+  a SideStore that has waited longer than
+  CartoucheSideStoreKeepalive.idleLimit for the next one, its
+  interruption block emptied first, so that its end leaves the next
+  action alone; a new SideStore starts for that action, as when the last
+  one had quit.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01MzPJotSH3E7kgnNMQn8oYG
+---
+ SideStoreSupport/SideStore.swift       | 23 +++++++++++++++++++++++
+ SideStoreSupport/SideStoreClient.swift |  5 +++++
+ 2 files changed, 28 insertions(+)
+
+diff --git a/SideStoreSupport/SideStore.swift b/SideStoreSupport/SideStore.swift
+index 45c420d..aea0aa8 100644
+--- a/SideStoreSupport/SideStore.swift
++++ b/SideStoreSupport/SideStore.swift
+@@ -98,6 +98,9 @@ class RefreshHandler: NSObject, RefreshServer {
+     var sideStorePid: Int32 = 0
+     var client: RefreshClient? = nil
+     var ext: NSExtension? = nil
++    // Cartouche: when the running SideStore's last action ended; nil while
++    // an action runs, or before its first one ended.
++    var lastActionEnded: Date? = nil
+     
+     static var shared = RefreshHandler()
+     
+@@ -121,6 +124,24 @@ class RefreshHandler: NSObject, RefreshServer {
+             return
+         }
+ 
++        // Cartouche: SideStore keeps its process awake only while an action
++        // runs (Cartouche/CartoucheSideStoreKeepalive.swift). One that has
++        // waited for this action longer than its idle limit may have slept,
++        // and lost its connections, the relay WireGuard's tunnel reaches this
++        // iPhone through among them: it ends, and a new SideStore starts for
++        // this action.
++        if sideStorePid > 0 && getpgid(sideStorePid) > 0 && !launch.isWaiting,
++           CartoucheSideStoreKeepalive.isIdle(since: lastActionEnded), let idle = ext {
++            // Its end is no longer this handler's: a later SideStore's action
++            // goes on.
++            idle.setRequestInterruptionBlock { _ in }
++            idle._kill(9)
++            self.ext = nil
++            self.client = nil
++            sideStorePid = 0
++        }
++        lastActionEnded = nil
++
+         // launch SideStore if it's not running
+         if (sideStorePid <= 0 || getpgid(sideStorePid) <= 0) && !launch.isWaiting {
+             let lcHome = String(cString:getenv("LC_HOME_PATH"))
+@@ -189,6 +210,8 @@ class RefreshHandler: NSObject, RefreshServer {
+     }
+     
+     func finish(_ error: String?) {
++        // Cartouche: from now, SideStore waits for its next action.
++        lastActionEnded = Date()
+         if let error {
+             c?.resume(throwing: NSError(domain: "SideStore", code: 1, userInfo: [NSLocalizedDescriptionKey: error]))
+             c = nil
+diff --git a/SideStoreSupport/SideStoreClient.swift b/SideStoreSupport/SideStoreClient.swift
+index cd6c49a..f87d635 100644
+--- a/SideStoreSupport/SideStoreClient.swift
++++ b/SideStoreSupport/SideStoreClient.swift
+@@ -90,7 +90,12 @@ struct SideStoreIntentCaller {
+ @objc extension SideStoreClient {
+     @objc(performRefreshForRealWithIdentifier:mangledTypeName:server:)
+     func performRefreshForReal(identifier: String, mangledTypeName: String, server: any RefreshServer) {
++        // Cartouche: SideStore keeps its process awake for this action, and
++        // lets it sleep once the action has ended, done or failed
++        // (Cartouche/CartoucheSideStoreKeepalive.swift).
++        CartoucheSideStoreKeepalive.actionStarted()
+         Task {
++            defer { CartoucheSideStoreKeepalive.actionEnded() }
+             do {
+                 var obs: NSKeyValueObservation? = nil
+                 try await SideStoreIntentCaller.shared.callRefreshIntent2(identifier: identifier, mangledTypeName: mangledTypeName) { progress in
+-- 
+2.43.0
+
