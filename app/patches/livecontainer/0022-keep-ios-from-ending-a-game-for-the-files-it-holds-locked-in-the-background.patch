@@ -1,0 +1,70 @@
+From d196f5ece9efdb89515257946021ecf56a2f8f26 Mon Sep 17 00:00:00 2001
+From: khanhduytran0 <khanhduytran0@users.noreply.github.com>
+Date: Thu, 30 Jul 2026 18:15:04 +0700
+Subject: [PATCH] Fix #1491: 0xdead10cc regression
+
+LiveContainer's own fix for its issue #1491, commit e98699a, which is on
+its multitask-experimental branch only: its main, where Cartouche's pin
+is, does not have it.
+
+From iOS 18 on, LiveContainer hosts an app's scene with
+_UISceneHostingController (5727a3b), and AppSceneViewController then
+takes LiveProcess's NSExtension off the host's background notifications,
+so that the scene's own events reach the app. NSExtension no longer
+tells LiveProcess that its host went to the background
+(NSExtensionHostDidEnterBackgroundNotification), and Dead10ccFix, which
+waited for that notification alone in LiveProcess, never ran there: a
+file the app held locked as iOS suspended it was neither marked
+com.apple.runningboard.can-suspend-locked nor let go, and RunningBoard
+ended the app for it (0xdead10cc, "suspended with locked system files").
+RunningBoard allows LiveProcess no directory of its own, so any lock
+counts. A game nxnative built with Metal 4 archives (pso_mtl4) holds one
+as soon as Metal opens its pipeline cache,
+Library/Caches/<bundle identifier>/com.apple.metal/archiveUsage.db/lock.mdb,
+and was ended a few minutes after it left the screen (Cartouche#548).
+
+Dead10ccFix cannot see the process's own record locks: F_GETLKPID skips
+the caller's. But it opens each file it checks and closes it again, and
+closing any descriptor of a file lets go every record lock the process
+holds on it, LMDB's on lock.mdb among them, so that RunningBoard finds
+none. LMDB's record locks only tell other processes that this one
+uses the environment: the game's process goes on using it as before.
+
+Dead10ccFix now waits for both notifications, whichever way the app
+runs: the app's own UIApplicationDidEnterBackgroundNotification is the
+one a scene hosted with the new API posts.
+
+(cherry picked from commit e98699a9f7ec32f334592f25bd5f973104d2936b)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01MzPJouubNqhMRaG2YpWFWh
+---
+ LiveContainer/Tweaks/Dead10ccFix.m | 12 ++++--------
+ 1 file changed, 4 insertions(+), 8 deletions(-)
+
+diff --git a/LiveContainer/Tweaks/Dead10ccFix.m b/LiveContainer/Tweaks/Dead10ccFix.m
+index b4b5bae..f656519 100644
+--- a/LiveContainer/Tweaks/Dead10ccFix.m
++++ b/LiveContainer/Tweaks/Dead10ccFix.m
+@@ -33,14 +33,10 @@
+ Dead10ccFix* fix = nil;
+ 
+ void initDead10ccFix(void) {
+-
+-    if(NSUserDefaults.isLiveProcess) {
+-        fix = [[Dead10ccFix alloc] init];
+-        [NSNotificationCenter.defaultCenter addObserver:fix selector:@selector(handleAppDidEnterBackground:) name:NSExtensionHostDidEnterBackgroundNotification object:nil];
+-    } else if (NSUserDefaults.isSharedApp){
+-        fix = [[Dead10ccFix alloc] init];
+-        [NSNotificationCenter.defaultCenter addObserver:fix selector:@selector(handleAppDidEnterBackground:) name:@"UIApplicationDidEnterBackgroundNotification" object:nil];
+-    }
++    fix = [[Dead10ccFix alloc] init];
++    // Note on LiveProcess: depending on Scene API, it could invoke either of these, so just register both
++    [NSNotificationCenter.defaultCenter addObserver:fix selector:@selector(handleAppDidEnterBackground:) name:NSExtensionHostDidEnterBackgroundNotification object:nil];
++    [NSNotificationCenter.defaultCenter addObserver:fix selector:@selector(handleAppDidEnterBackground:) name:@"UIApplicationDidEnterBackgroundNotification" object:nil];
+ }
+ 
+ 
+-- 
+2.43.0
+
