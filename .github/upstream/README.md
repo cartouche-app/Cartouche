@@ -1,6 +1,6 @@
 # Upstream
 
-Cartouche is built on projects that others maintain: LiveContainer and SideStore, with our patches, dylibify and SMBClient, pinned as submodules ([app/README.md](../../app/README.md#pinned-sources)), and nxnative's game profiles, pinned by a commit ([`catalog/nxnative.commit`](../../catalog/nxnative.commit)). Each month, each of them moves to its upstream's newest commit ([decision 194](../../docs/decisions/194.md)), so that Cartouche never falls far behind, and a branch rewritten upstream is seen within a month.
+Cartouche is built on projects that others maintain: LiveContainer and SideStore, with our patches, dylibify and SMBClient, pinned as submodules ([app/README.md](../../app/README.md#pinned-sources)), and nxnative's game profiles, pinned by a commit ([`catalog/nxnative.commit`](../../catalog/nxnative.commit)). Each month, each of them moves to its upstream's newest commit ([decision 194](../../docs/decisions/194.md)), so that Cartouche never falls far behind, and a branch rewritten upstream is seen within a month. nxnative's catalog may also move between two firsts, when the owner chooses it, as on 13 December 2026, in a pull request that goes as a monthly one; the next move stays on the first ([decision 228](../../docs/decisions/228.md)).
 
 ## The monthly report
 

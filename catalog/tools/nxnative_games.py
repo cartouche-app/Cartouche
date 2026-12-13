@@ -13,7 +13,9 @@ The list comes from nxnative's game profiles at the commit Cartouche pins
   come first and the comment only fills in what they do not say;
 - dm/games/README.md: the table of games, with the build, SDK, engine and
   graphics API, which tells whether a build that converts BC textures
-  covers the game (launcher/Sources/CartoucheBCConversion.swift).
+  covers the game (launcher/Sources/CartoucheBCConversion.swift). Its
+  build also marks what was checked of the game on the Mac, which says
+  where it plays when neither the notes nor the comment do.
 
 A release for another region with its own profile ("13 Sentinels: Aegis
 Rim, Asian release") becomes a variant of the main release, and a program
@@ -91,6 +93,15 @@ IPHONE = re.compile(
 BRINGUP = re.compile(r"\b[Ii]n bring-up\b|\b[Bb]ring-up has just started\b")
 MAC = re.compile(r"\bPlays on the Mac\b|\b(tested|played|brought up) on the Mac\b|\bon the Mac\b", re.I)
 
+# What the table of games marks in a game's build of what was checked on the
+# Mac, as nxnative has since December 2026, for the profiles it adds and for
+# some it had, whose notes often no longer say it: "1.0.1 (provisional Mac
+# profile)", which the table says had a successful Mac playtest, "1.0.0 (Mac
+# opening verified)", "1.0.3 (Mac tested)". "(Mac boot only)", checked
+# through startup alone, and "(Mac bring-up)" are in bring-up.
+TABLE_MAC = re.compile(r"\(([^()]*\bMac\b[^()]*)\)")
+TABLE_BRINGUP = re.compile(r"\bMac (boot only|bring-up)\b")
+
 
 def read_notes(readme: Path) -> str:
     """The opening paragraphs of a game's notes, before their first section:
@@ -106,12 +117,13 @@ def read_notes(readme: Path) -> str:
     return " ".join(line for line in intro if line)
 
 
-def status(comment: str, notes: str = "") -> str:
+def status(comment: str, notes: str = "", build: str = "") -> str:
     """Where nxnative says the game plays: "iphone", "mac", "bringup", or
-    "unknown" when neither its notes nor its profile's opening comment say.
-    The notes are the newer of the two, so they come first: a game they say
-    plays on the iPhone, is in bring-up or plays on the Mac does, whatever
-    the comment says."""
+    "unknown" when neither its notes, its profile's opening comment nor its
+    build in the table of games say. The notes are the newer of the two, so
+    they come first: a game they say plays on the iPhone, is in bring-up or
+    plays on the Mac does, whatever the comment says. The table's build
+    comes last, as it only says what was checked on the Mac (TABLE_MAC)."""
     for text in (notes, comment):
         if IPHONE.search(text):
             return "iphone"
@@ -120,6 +132,9 @@ def status(comment: str, notes: str = "") -> str:
             return "bringup"
         if MAC.search(text):
             return "mac"
+    marks = TABLE_MAC.findall(build)
+    if marks:
+        return "bringup" if any(TABLE_BRINGUP.search(mark) for mark in marks) else "mac"
     return "unknown"
 
 
@@ -187,7 +202,7 @@ def games(nxnative: Path) -> list[dict]:
             "name": keys.get("name") or row["name"],
             "platform": "switch2" if title_id.startswith("04") else "switch",
             "genre": GENRES.get(category, "other"),
-            "status": status(comment, read_notes(tsv.parent / "README.md")),
+            "status": status(comment, read_notes(tsv.parent / "README.md"), row["build"]),
             "engine": row["engine"],
             "build": row["build"],
             "sdk": row["sdk"],

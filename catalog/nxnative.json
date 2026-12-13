@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "nxnative": "aac1c76b07d4c0f2a48137be70754dfce5c281b5",
+  "nxnative": "db69ab7614293fde96383f253e808846205bc5a0",
   "games": [
     {
       "titleId": "01003FC01670C000",
@@ -37,6 +37,17 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "01004890117B2000",
+      "name": "A Short Hike",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2019.4.29f1 IL2CPP, FMOD",
+      "build": "1.9.21.1 (Mac opening verified)",
+      "sdk": "12.3.9",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "0100A83022A22000",
       "name": "Absolum",
       "platform": "switch",
@@ -48,11 +59,187 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "0100EBE002B3E000",
+      "name": "ACA NEOGEO METAL SLUG",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "HAMSTER’s ACA NEOGEO emulator",
+      "build": "1.0.2",
+      "sdk": "6.4.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010086300486E000",
+      "name": "ACA NEOGEO METAL SLUG 2",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "HAMSTER’s ACA NEOGEO emulator",
+      "build": "1.0.0 (base)",
+      "sdk": "1.3.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100BA8001DC6000",
+      "name": "ACA NEOGEO METAL SLUG 3",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "HAMSTER’s ACA NEOGEO emulator",
+      "build": "1.0.2",
+      "sdk": "4.5.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01009CE00AFAE000",
+      "name": "ACA NEOGEO METAL SLUG 4",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "HAMSTER’s ACA NEOGEO emulator",
+      "build": "1.0.1",
+      "sdk": "4.5.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01004C000AFDC000",
+      "name": "ACA NEOGEO METAL SLUG 5",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "HAMSTER’s ACA NEOGEO emulator",
+      "build": "1.0.0 (base)",
+      "sdk": "6.4.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01008FD004DB6000",
+      "name": "ACA NEOGEO METAL SLUG X",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "HAMSTER’s ACA NEOGEO emulator",
+      "build": "1.0.0 (base)",
+      "sdk": "1.3.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100EB2001DCC000",
+      "name": "ACA NEOGEO THE KING OF FIGHTERS '94",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "HAMSTER’s ACA NEOGEO emulator",
+      "build": "1.0.1",
+      "sdk": "6.4.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01009DC001DB6000",
+      "name": "ACA NEOGEO THE KING OF FIGHTERS '95",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "HAMSTER’s ACA NEOGEO emulator",
+      "build": "1.0.1",
+      "sdk": "3.5.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01006F0004FB4000",
+      "name": "ACA NEOGEO THE KING OF FIGHTERS '96",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "HAMSTER’s ACA NEOGEO emulator",
+      "build": "1.0.0 (base)",
+      "sdk": "3.5.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100170008728000",
+      "name": "ACA NEOGEO THE KING OF FIGHTERS '97",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "HAMSTER’s ACA NEOGEO emulator",
+      "build": "1.0.0 (base)",
+      "sdk": "4.5.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100B42001DB4000",
+      "name": "ACA NEOGEO THE KING OF FIGHTERS '98",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "HAMSTER’s ACA NEOGEO emulator",
+      "build": "1.0.2",
+      "sdk": "9.3.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100583001DCA000",
+      "name": "ACA NEOGEO THE KING OF FIGHTERS '99",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "HAMSTER’s ACA NEOGEO emulator",
+      "build": "1.0.0 (base)",
+      "sdk": "1.3.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100B97002B44000",
+      "name": "ACA NEOGEO THE KING OF FIGHTERS 2000",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "HAMSTER’s ACA NEOGEO emulator",
+      "build": "1.0.0 (base)",
+      "sdk": "1.3.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010048200AFC2000",
+      "name": "ACA NEOGEO THE KING OF FIGHTERS 2001",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "HAMSTER’s ACA NEOGEO emulator",
+      "build": "1.0.0 (base)",
+      "sdk": "4.5.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100CFD00AFDE000",
+      "name": "ACA NEOGEO THE KING OF FIGHTERS 2002",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "HAMSTER’s ACA NEOGEO emulator",
+      "build": "1.0.0 (base)",
+      "sdk": "6.4.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100EF100AFE6000",
+      "name": "ACA NEOGEO THE KING OF FIGHTERS 2003",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "HAMSTER’s ACA NEOGEO emulator",
+      "build": "1.0.0 (base)",
+      "sdk": "6.4.0",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "01007C50132C8000",
       "name": "Ace Angler: Fishing Spirits",
       "platform": "switch",
       "genre": "other",
-      "status": "unknown",
+      "status": "mac",
       "engine": "Unity 2021.2.17f1 IL2CPP, CRIWARE",
       "build": "1.2.3 (provisional Mac profile)",
       "sdk": "13.3.5",
@@ -74,7 +261,7 @@
       "name": "ACE COMBAT™7: SKIES UNKNOWN DELUXE EDITION",
       "platform": "switch",
       "genre": "other",
-      "status": "unknown",
+      "status": "mac",
       "engine": "Unreal Engine 4.18.2, trueSKY, CRIWARE, Wwise",
       "build": "1.0.0 (provisional Mac profile)",
       "sdk": "15.3.2",
@@ -85,7 +272,7 @@
       "name": "ACE COMBAT™7: SKIES UNKNOWN DELUXE EDITION",
       "platform": "switch",
       "genre": "other",
-      "status": "unknown",
+      "status": "mac",
       "engine": "Unreal Engine 4.18.2, trueSKY, CRIWARE, Wwise",
       "build": "1.0.0 (provisional Mac profile)",
       "sdk": "15.3.2",
@@ -125,6 +312,17 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "01007FB013B10000",
+      "name": "Alba",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2019.4.13f1 IL2CPP, Wwise, FMOD",
+      "build": "1.2.3 (base, Mac opening verified)",
+      "sdk": "10.4.1",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "010075D00E8BA000",
       "name": "Alien: Isolation",
       "platform": "switch",
@@ -147,6 +345,17 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "04006F8002326000",
+      "name": "Animal Crossing: New Horizons – Nintendo Switch 2 Edition",
+      "platform": "switch2",
+      "genre": "simulation",
+      "status": "mac",
+      "engine": "Nintendo EPD (sead / agl / gsys)",
+      "build": "3.0.3 (Switch 2, Mac island arrival tested)",
+      "sdk": "20.5.4 (Ounce)",
+      "graphics": "NVN2"
+    },
+    {
       "titleId": "010020D01AD24000",
       "name": "ANIMAL WELL",
       "platform": "switch",
@@ -155,6 +364,28 @@
       "engine": "its own (not named)",
       "build": "1.0.10",
       "sdk": "20.5.7",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100CB9018F5A000",
+      "name": "Another Code: Recollection",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2021.2.9f1 IL2CPP, CRIWARE",
+      "build": "1.0.0 (Mac opening verified)",
+      "sdk": "13.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100A21017C42000",
+      "name": "Another Crab's Treasure",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 2020.3.48f1 IL2CPP, FMOD",
+      "build": "2.0.001.6",
+      "sdk": "16.2.4",
       "graphics": "NVN"
     },
     {
@@ -180,14 +411,47 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "0100EE601A408000",
+      "name": "Arcade Archives TETRIS THE ABSOLUTE THE GRAND MASTER 2 PLUS",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "HAMSTER's Arcade Archives emulator",
+      "build": "1.0.1 (Mac tested)",
+      "sdk": "14.3.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100A88012504000",
+      "name": "art of rally",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2019.4.40f1 IL2CPP, FMOD",
+      "build": "1.1.9 (Mac opening verified)",
+      "sdk": "13.3.2",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "01007F600B134000",
       "name": "Assassin's Creed® Ⅲ Remastered",
       "platform": "switch",
       "genre": "other",
-      "status": "unknown",
+      "status": "mac",
       "engine": "Ubisoft Scimitar / Anvil",
       "build": "1.0.0 (provisional Mac profile)",
       "sdk": "5.4.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100670014482000",
+      "name": "Assassin’s Creed® The Ezio Collection",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Ubisoft Scimitar / Anvil, Havok, Wwise, Bink",
+      "build": "1.3 (partial Mac validation)",
+      "sdk": "11.4.3",
       "graphics": "NVN"
     },
     {
@@ -202,6 +466,17 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "010099801870E000",
+      "name": "Atari 50: The Anniversary Celebration",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Digital Eclipse's Bakesale Engine",
+      "build": "1.0.11 (Mac, arcade Asteroids)",
+      "sdk": "20.5.14",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "01009A9012022000",
       "name": "Atelier Ryza 2: Lost Legends & the Secret Fairy",
       "platform": "switch",
@@ -210,6 +485,17 @@
       "engine": "Gust's engine on Koei Tecmo's KTGL",
       "build": "1.0.7",
       "sdk": "9.6.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01004D5023B32000",
+      "name": "Atelier Ryza 2: Lost Legends & the Secret Fairy DX",
+      "platform": "switch",
+      "genre": "rpg",
+      "status": "mac",
+      "engine": "Gust's engine on Koei Tecmo's KTGL",
+      "build": "1.1.0",
+      "sdk": "18.3.2",
       "graphics": "NVN"
     },
     {
@@ -224,6 +510,17 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "0100A4C023B34000",
+      "name": "Atelier Ryza 3: Alchemist of the End & the Secret Key DX",
+      "platform": "switch",
+      "genre": "rpg",
+      "status": "mac",
+      "engine": "Gust's engine on Koei Tecmo's KTGL",
+      "build": "1.1.0 (Mac opening verified)",
+      "sdk": "18.3.2",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "0100199023B2E000",
       "name": "Atelier Ryza: Ever Darkness & the Secret Hideout DX",
       "platform": "switch",
@@ -232,6 +529,28 @@
       "engine": "Gust's engine on Koei Tecmo's KTGL",
       "build": "1.2.0",
       "sdk": "18.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100544020572000",
+      "name": "Atelier Yumia: The Alchemist of Memories & the Envisioned Land",
+      "platform": "switch",
+      "genre": "rpg",
+      "status": "unknown",
+      "engine": "Gust's engine on Koei Tecmo's KTGL",
+      "build": "1.2.1",
+      "sdk": "18.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100CBB027BA4000",
+      "name": "Avatar Legends™: The Fighting Game",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Abare Engine, bgfx, FMOD",
+      "build": "1.0.5",
+      "sdk": "21.4.1",
       "graphics": "NVN"
     },
     {
@@ -279,6 +598,17 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "0100A4E00F670000",
+      "name": "Barony",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Turning Wheel's engine, FMOD, EOS",
+      "build": "4.3.2 (Mac Floor 1 verified)",
+      "sdk": "18.3.1",
+      "graphics": "OpenGL"
+    },
+    {
       "titleId": "010038600B27E000",
       "name": "Bastion",
       "platform": "switch",
@@ -308,6 +638,17 @@
       "status": "mac",
       "engine": "Unreal Engine 3 (Rocksteady), FMOD, Scaleform, Bink",
       "build": "1.0.1 (provisional Mac profile)",
+      "sdk": "14.3.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01003F00163CE000",
+      "name": "Batman: Arkham City",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unreal Engine 3 (Rocksteady), Wwise, CRI Sofdec",
+      "build": "1.0.2",
       "sdk": "14.3.0",
       "graphics": "NVN"
     },
@@ -367,6 +708,17 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "0100E0A01DD20000",
+      "name": "Beyond Good & Evil - 20th Anniversary Edition",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Ubisoft Jade, Wwise, Bink",
+      "build": "1.0.1",
+      "sdk": "16.2.0",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "0100620012D6E000",
       "name": "Big Brain Academy: Brain vs. Brain",
       "platform": "switch",
@@ -384,6 +736,17 @@
       "genre": "other",
       "status": "mac",
       "engine": "Unreal Engine 3 (Blind Squirrel), Scaleform, Bink",
+      "build": "1.0.2 (provisional Mac profile)",
+      "sdk": "9.3.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100D560102C8000",
+      "name": "BioShock Infinite: The Complete Edition",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unreal Engine 3 (Blind Squirrel), Wwise, Bink",
       "build": "1.0.2 (provisional Mac profile)",
       "sdk": "9.3.1",
       "graphics": "NVN"
@@ -455,6 +818,17 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "0100DBD024EF6000",
+      "name": "BLUE REFLECTION Quartet",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Gust's engine on Koei Tecmo's KTGL",
+      "build": "1.0.0 (cartridge)",
+      "sdk": "20.5.14",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "01005970258FE000",
       "name": "Bluey's Happy Snaps",
       "platform": "switch",
@@ -499,6 +873,28 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "010096F00FF22000",
+      "name": "Borderlands 2: Game of the Year Edition",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unreal Engine 3 (package version 884), Wwise",
+      "build": "1.0.2 (provisional Mac profile)",
+      "sdk": "9.3.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01009970122E4000",
+      "name": "Borderlands 3",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unreal Engine 4.24, Wwise, Havok",
+      "build": "1.0.3 (Mac opening verified)",
+      "sdk": "16.2.3",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "010064800F66A000",
       "name": "Borderlands: Game of the Year Edition",
       "platform": "switch",
@@ -519,6 +915,17 @@
       "build": "1.0.0 (base)",
       "sdk": "16.2.4",
       "graphics": "NVN"
+    },
+    {
+      "titleId": "0400DC401FCE6000",
+      "name": "Bravely Default Flying Fairy HD Remaster",
+      "platform": "switch2",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 6000.0.28f1 IL2CPP, CRIWARE",
+      "build": "v131072 (Mac opening verified)",
+      "sdk": "19.3.7 (Ounce)",
+      "graphics": "NVN2"
     },
     {
       "titleId": "01006DC010326000",
@@ -543,6 +950,17 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "01002EF01A316000",
+      "name": "Brotato",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Godot 3.6.1 (Seaven)",
+      "build": "1.1.15.4",
+      "sdk": "20.5.17",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "0100DBF01000A000",
       "name": "Burnout Paradise Remastered",
       "platform": "switch",
@@ -551,6 +969,61 @@
       "engine": "Criterion's engine",
       "build": "1.0.0 (base)",
       "sdk": "9.3.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01000B900D8B0000",
+      "name": "Cadence of Hyrule: Crypt of the NecroDancer featuring The Legend of Zelda",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "FMOD",
+      "build": "1.5.0",
+      "sdk": "6.5.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100DC60167B4000",
+      "name": "Capcom Arcade 2nd Stadium",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Capcom's RE Engine",
+      "build": "1.0.5",
+      "sdk": "13.3.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01001E0013208000",
+      "name": "Capcom Arcade Stadium",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Capcom's RE Engine, Havok, Wwise",
+      "build": "1.0.9",
+      "sdk": "10.4.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010094E00B52E000",
+      "name": "CAPCOM BEAT 'EM UP BUNDLE",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Capcom's MT Framework",
+      "build": "1.0.1",
+      "sdk": "5.4.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01002DD016E50000",
+      "name": "CAPCOM FIGHTING COLLECTION",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Capcom's MT Framework",
+      "build": "1.0.5",
+      "sdk": "16.2.4",
       "graphics": "NVN"
     },
     {
@@ -576,6 +1049,17 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "0100FA501AF90000",
+      "name": "Castlevania Dominus Collection",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "M2, NintendoSDK_movie",
+      "build": "1.3.1 (Mac tested)",
+      "sdk": "17.5.4",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "0100BA4026E94000",
       "name": "Castlevania: Belmont's Curse",
       "platform": "switch",
@@ -584,6 +1068,17 @@
       "engine": "Unity 2022.3.62f2 IL2CPP, FMOD",
       "build": "1.1.0",
       "sdk": "19.3.16",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010088501B8F2000",
+      "name": "Cat Quest III",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2022.3.55f1 IL2CPP, FMOD, NintendoSDK_movie",
+      "build": "1.4.7 (Mac opening verified)",
+      "sdk": "19.3.13",
       "graphics": "NVN"
     },
     {
@@ -620,6 +1115,28 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "0100DEC01622A000",
+      "name": "Chicory: A Colorful Tale",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "GameMaker, NintendoSDK_movie",
+      "build": "1.0.4 (Mac opening verified)",
+      "sdk": "13.3.0",
+      "graphics": "OpenGL ES"
+    },
+    {
+      "titleId": "0100AC20128AC000",
+      "name": "CHRONO CROSS: THE RADICAL DREAMERS EDITION",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Collection launcher, Chrono Cross remaster, Radical Dreamers",
+      "build": "1.0.3 (Mac)",
+      "sdk": "13.3.0",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "010047700D540000",
       "name": "Clubhouse Games: 51 Worldwide Classics",
       "platform": "switch",
@@ -631,6 +1148,17 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "010070201D1BA000",
+      "name": "Core Keeper",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 6000.0.59f2 IL2CPP, FMOD",
+      "build": "1.3.0.5",
+      "sdk": "20.5.21",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "0100777022394000",
       "name": "Cozy Land",
       "platform": "switch",
@@ -639,6 +1167,83 @@
       "engine": "Unity 2023.2.20f1 IL2CPP",
       "build": "1.0.0 (base)",
       "sdk": "17.5.8",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100F9F00C696000",
+      "name": "Crash™ Team Racing Nitro-Fueled",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Beenox's Alchemy engine, Havok, FMOD, Bink",
+      "build": "1.0.15 (Mac tested)",
+      "sdk": "8.2.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01003D90058FC000",
+      "name": "CrossCode",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Haxe / Kha / Kinc (`CrossCrossCode`)",
+      "build": "1.0.19 (Mac opening verified)",
+      "sdk": "16.2.4",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100CEA007D08000",
+      "name": "Crypt of the NecroDancer",
+      "platform": "switch",
+      "genre": "action",
+      "status": "mac",
+      "engine": "Brace Yourself Games / Vortex Buffer, bgfx, NintendoSDK_movie",
+      "build": "4.2.1-b5668 (Mac opening verified)",
+      "sdk": "21.4.0",
+      "graphics": "Vulkan"
+    },
+    {
+      "titleId": "0100582010AE0000",
+      "name": "Crysis 2 Remastered",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Saber's CryEngine port",
+      "build": "1.3.0 (Mac opening verified)",
+      "sdk": "10.8.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100CD3010AE2000",
+      "name": "Crysis 3 Remastered",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Saber's CryEngine port",
+      "build": "1.3.0 (Mac tutorial verified)",
+      "sdk": "10.8.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100E66010ADE000",
+      "name": "Crysis Remastered",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Saber's CryEngine port",
+      "build": "1.8.0 (Mac opening verified)",
+      "sdk": "10.8.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01000500296CA000",
+      "name": "Cubic Cosmos",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2022.3.62f3 IL2CPP, FMOD",
+      "build": "1.3 (Mac opening verified)",
+      "sdk": "19.3.16",
       "graphics": "NVN"
     },
     {
@@ -661,6 +1266,28 @@
       "engine": "Unity 2017.4.9f1 IL2CPP",
       "build": "1.3.7",
       "sdk": "5.5.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010079500E0DA000",
+      "name": "Curious Expedition",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 2018.4.11f1 IL2CPP, FMOD",
+      "build": "1.0.4",
+      "sdk": "9.3.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010033500E0DC000",
+      "name": "Curious Expedition 2",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 2020.3.14f1 IL2CPP, FMOD",
+      "build": "3.3.2",
+      "sdk": "12.3.6",
       "graphics": "NVN"
     },
     {
@@ -690,7 +1317,7 @@
       "name": "Danganronpa 2: Goodbye Despair Anniversary Edition",
       "platform": "switch",
       "genre": "adventure",
-      "status": "unknown",
+      "status": "mac",
       "engine": "Unity 2020.1.17f1 IL2CPP, FMOD",
       "build": "1.0.1 (provisional Mac profile)",
       "sdk": "10.4.1",
@@ -701,7 +1328,7 @@
       "name": "Danganronpa S: Ultimate Summer Camp",
       "platform": "switch",
       "genre": "other",
-      "status": "unknown",
+      "status": "mac",
       "engine": "Unity 2020.1.17f1 IL2CPP, FMOD",
       "build": "1.0.3 (provisional Mac profile)",
       "sdk": "10.4.1",
@@ -712,7 +1339,7 @@
       "name": "Danganronpa V3: Killing Harmony Anniversary Edition",
       "platform": "switch",
       "genre": "other",
-      "status": "unknown",
+      "status": "mac",
       "engine": "Unity 2020.1.17f1 IL2CPP, FMOD",
       "build": "1.0.2 (provisional Mac profile)",
       "sdk": "10.4.1",
@@ -723,7 +1350,7 @@
       "name": "Danganronpa: Trigger Happy Havoc Anniversary Edition",
       "platform": "switch",
       "genre": "adventure",
-      "status": "unknown",
+      "status": "mac",
       "engine": "Unity 2020.1.17f1 IL2CPP, FMOD",
       "build": "1.0.1 (provisional Mac profile)",
       "sdk": "10.4.1",
@@ -738,6 +1365,28 @@
       "engine": "FromSoftware's engine",
       "build": "1.0.3",
       "sdk": "4.5.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01008F1008DA6000",
+      "name": "Darkest Dungeon",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Red Hook's engine, FMOD",
+      "build": "1.3.0",
+      "sdk": "22.2.5",
+      "graphics": "OpenGL"
+    },
+    {
+      "titleId": "0100E5E01C098000",
+      "name": "Darkest Dungeon II",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2022.3.62f2 IL2CPP, FMOD",
+      "build": "1.1.0 (Mac opening tested)",
+      "sdk": "19.3.14",
       "graphics": "NVN"
     },
     {
@@ -763,6 +1412,50 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "01009CC00C97C000",
+      "name": "DEAD OR ALIVE Xtreme 3 Scarlet",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Team Ninja's KTGL, NintendoSDK_movie",
+      "build": "1.0.6 (Mac opening verified)",
+      "sdk": "6.4.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100B31015AF8000",
+      "name": "Death's Door",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2019.4.29f1 IL2CPP, Wwise",
+      "build": "1.1.6a (Mac opening tested)",
+      "sdk": "12.3.6",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01003EC027CC8000",
+      "name": "Deep Rock Galactic: Survivor",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 6000.4.12f1 IL2CPP, FMOD",
+      "build": "1.0.3 (Mac opening tested)",
+      "sdk": "21.4.11",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0400303021AAC000",
+      "name": "DELTARUNE",
+      "platform": "switch2",
+      "genre": "other",
+      "status": "mac",
+      "engine": "GameMaker Studio 2",
+      "build": "v655360 (Switch 2, Mac Chapter 1 opening tested)",
+      "sdk": "19.3.7 (Ounce)",
+      "graphics": "OpenGL"
+    },
+    {
       "titleId": "0100AD80208A8000",
       "name": "Demon Slayer -Kimetsu no Yaiba- The Hinokami Chronicles 2",
       "platform": "switch",
@@ -783,6 +1476,17 @@
       "build": "1.0.1",
       "sdk": "8.2.0",
       "graphics": "NVN"
+    },
+    {
+      "titleId": "0400CA902660C000",
+      "name": "Devil May Cry 5",
+      "platform": "switch2",
+      "genre": "other",
+      "status": "mac",
+      "engine": "RE Engine, Havok, Wwise",
+      "build": "1.1.0 (Switch 2, Mac opening tested)",
+      "sdk": "21.4.3 (Ounce)",
+      "graphics": "NVN2"
     },
     {
       "titleId": "0100726014352000",
@@ -807,6 +1511,17 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "01000C0029156000",
+      "name": "Dicevaders",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 6000.3.10f1 IL2CPP, FMOD",
+      "build": "1.0.1 (Mac opening verified)",
+      "sdk": "21.4.0",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "010014E00DB56000",
       "name": "Digimon Story Cyber Sleuth: Complete Edition",
       "platform": "switch",
@@ -826,6 +1541,28 @@
       "engine": "Media.Vision MVGL",
       "build": "1.2.2",
       "sdk": "20.5.21",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01006C5015E84000",
+      "name": "Disco Elysium - The Final Cut",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2020.3.12f1 IL2CPP, FMOD",
+      "build": "1.0.13 (Mac opening verified)",
+      "sdk": "11.4.9",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01008BA02525A000",
+      "name": "Dispatch",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unreal Engine 4.27, FMOD",
+      "build": "1.0.19657 (Mac opening verified)",
+      "sdk": "20.5.15",
       "graphics": "NVN"
     },
     {
@@ -873,6 +1610,28 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "0100416004C00000",
+      "name": "DOOM",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "id Tech 6, Wwise, Bink",
+      "build": "1.4.1 (Mac first level tested)",
+      "sdk": "6.4.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01008CB01E52E000",
+      "name": "DOOM + DOOM II",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "KEX Engine",
+      "build": "1.0.6",
+      "sdk": "17.5.3",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "010029D00E740000",
       "name": "DOOM 3",
       "platform": "switch",
@@ -882,6 +1641,39 @@
       "build": "1.0.5",
       "sdk": "14.3.0",
       "graphics": "OpenGL"
+    },
+    {
+      "titleId": "0100B1A00D8CE000",
+      "name": "DOOM: Eternal",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "id Tech 7, Havok, Wwise, Bink 2",
+      "build": "1.15 (Mac opening tested)",
+      "sdk": "12.3.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100C0E00F0AC000",
+      "name": "Double Dragon & Kunio-kun: Retro Brawler Bundle",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 2018.2.21f1 IL2CPP, FMOD",
+      "build": "1.0.0",
+      "sdk": "6.4.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01005D001AE48000",
+      "name": "Double Dragon Gaiden: Rise of the Dragons",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2021.3.16f1 IL2CPP, FMOD, EOS",
+      "build": "1.0.15 (Mac opening verified)",
+      "sdk": "14.3.1",
+      "graphics": "NVN"
     },
     {
       "titleId": "0100A250097F0000",
@@ -961,6 +1753,28 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "0100A77018EA0000",
+      "name": "DRAGON QUEST MONSTERS: The Dark Prince",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2020.3.32f1 IL2CPP, CRIWARE",
+      "build": "1.0.6 (Mac opening verified)",
+      "sdk": "13.3.5",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01000F1021FB0000",
+      "name": "DRAGON QUEST MONSTERS: The Withered World",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unreal Engine 5, CRIWARE",
+      "build": "1.0.1 (Mac opening verified)",
+      "sdk": "21.4.4",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "0100A9D01C446000",
       "name": "DRAGON QUEST VII Reimagined",
       "platform": "switch",
@@ -983,6 +1797,61 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "01008CD0172D6000",
+      "name": "DREDGE",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2021.3.5f1 IL2CPP, FMOD",
+      "build": "1.5.3 (Mac opening verified)",
+      "sdk": "14.3.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100F7901971C000",
+      "name": "Dungeons 4 - Nintendo Switch™ Edition",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2022.3.31f1 IL2CPP, FMOD",
+      "build": "v1.11 (Mac opening verified)",
+      "sdk": "17.5.8",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100DC601B96E000",
+      "name": "Dungeons of Dreadrock - The Dead King's Secret",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 6000.3.24f1 IL2CPP, FMOD",
+      "build": "1.07 (Mac opening verified)",
+      "sdk": "22.2.10",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010054E01D878000",
+      "name": "EA SPORTS FC 25",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Frostbite (its NVN renderer in an NRO)",
+      "build": "1.7e.e73a (Mac match tested)",
+      "sdk": "17.5.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01004FF021942000",
+      "name": "EA SPORTS FC 26",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Frostbite 2024.1.2 (its NVN renderer in an NRO)",
+      "build": "1.8b.4f9e (Mac match tested)",
+      "sdk": "19.3.3",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "0100C49025D3E000",
       "name": "EA SPORTS FC 27",
       "platform": "switch",
@@ -994,6 +1863,39 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "0400984020BE8000",
+      "name": "eFootball Kick-Off!",
+      "platform": "switch2",
+      "genre": "sports",
+      "status": "mac",
+      "engine": "Unreal Engine 5.4.2, CRIWARE",
+      "build": "v0 (Switch 2, Mac opening verified)",
+      "sdk": "20.5.24 (Ounce)",
+      "graphics": "NVN2"
+    },
+    {
+      "titleId": "010079701C15C000",
+      "name": "Eigengrau",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Core Engine, SDL2",
+      "build": "1.3.4 (Mac Stage 0-1 verified)",
+      "sdk": "17.5.6",
+      "graphics": "OpenGL"
+    },
+    {
+      "titleId": "0400F5802371E000",
+      "name": "ELDEN RING Tarnished Edition",
+      "platform": "switch2",
+      "genre": "other",
+      "status": "mac",
+      "engine": "FromSoftware's engine, Havok, Wwise, Bink 2",
+      "build": "1.0.1 (Switch 2)",
+      "sdk": "19.3.9 (Ounce)",
+      "graphics": "NVN2"
+    },
+    {
       "titleId": "0100CCF012E9A000",
       "name": "ENDER LILIES: Quietus of the Knights",
       "platform": "switch",
@@ -1002,6 +1904,17 @@
       "engine": "Unreal Engine 4.27, FMOD",
       "build": "1.1.5c",
       "sdk": "10.4.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100EF901E552000",
+      "name": "ENDER MAGNOLIA: Bloom in the Mist",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unreal Engine 5.4.4, FMOD",
+      "build": "1.1.1",
+      "sdk": "18.3.1",
       "graphics": "NVN"
     },
     {
@@ -1025,6 +1938,17 @@
       "build": "2.0.76",
       "sdk": "21.4.2",
       "graphics": "OpenGL"
+    },
+    {
+      "titleId": "0100755017EE0000",
+      "name": "FANTASY LIFE i: The Girl Who Steals Time",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unreal Engine 5, CRIWARE, EOS",
+      "build": "2.1.2 (Mac opening verified)",
+      "sdk": "18.3.7",
+      "graphics": "NVN"
     },
     {
       "titleId": "0100D440269E8000",
@@ -1069,6 +1993,17 @@
       "build": "1.4.1",
       "sdk": "16.2.6",
       "graphics": "OpenGL"
+    },
+    {
+      "titleId": "01008D900B984000",
+      "name": "FEZ",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "MonoGame",
+      "build": "1.0.2",
+      "sdk": "10.4.1",
+      "graphics": "NVN"
     },
     {
       "titleId": "01001C8016B4E000",
@@ -1144,6 +2079,17 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "0100A5B00BDC6000",
+      "name": "FINAL FANTASY VII",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "BaseEngine",
+      "build": "1.0.3_5 (Mac opening verified)",
+      "sdk": "7.3.2",
+      "graphics": "OpenGL"
+    },
+    {
       "titleId": "01008B900DC0A000",
       "name": "FINAL FANTASY VIII Remastered",
       "platform": "switch",
@@ -1170,7 +2116,7 @@
       "name": "FINAL FANTASY XII THE ZODIAC AGE",
       "platform": "switch",
       "genre": "other",
-      "status": "mac",
+      "status": "iphone",
       "engine": "PhyreEngine",
       "build": "1.1.0",
       "sdk": "6.4.0",
@@ -1199,6 +2145,17 @@
       "graphics": "NVN2"
     },
     {
+      "titleId": "010071F0143EA000",
+      "name": "Fire Emblem Warriors: Three Hopes",
+      "platform": "switch",
+      "genre": "action",
+      "status": "mac",
+      "engine": "Koei Tecmo's KTGL",
+      "build": "1.0.2 (Mac prologue battle tested)",
+      "sdk": "12.3.7",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "010055D009F78000",
       "name": "Fire Emblem: Three Houses",
       "platform": "switch",
@@ -1207,6 +2164,28 @@
       "engine": "Koei Tecmo's KTGL",
       "build": "1.2.0",
       "sdk": "6.5.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100073011382000",
+      "name": "Fitness Boxing 2: Rhythm & Exercise",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2019.3.2f1 IL2CPP, FMOD",
+      "build": "1.2.0 (Mac tutorial tested)",
+      "sdk": "9.4.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100B1C0249B4000",
+      "name": "Frostpunk",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "11 bit studios' Liquid Engine",
+      "build": "1.0.1 (Mac tested)",
+      "sdk": "20.5.19",
       "graphics": "NVN"
     },
     {
@@ -1243,6 +2222,50 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "010035E0184E2000",
+      "name": "Gloomhaven",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 2021.3.5f1 IL2CPP, FMOD",
+      "build": "1.0.7.0",
+      "sdk": "14.3.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100C3C012718000",
+      "name": "Grand Theft Auto III – The Definitive Edition",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unreal Engine 4.26, NintendoSDK_movie",
+      "build": "1.0.8 (Mac tested)",
+      "sdk": "10.4.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010065A014024000",
+      "name": "Grand Theft Auto: San Andreas – The Definitive Edition",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unreal Engine 4.26, NintendoSDK_movie",
+      "build": "1.0.8 (Mac tested)",
+      "sdk": "10.4.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100182014022000",
+      "name": "Grand Theft Auto: Vice City – The Definitive Edition",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unreal Engine 4.26, NintendoSDK_movie",
+      "build": "1.0.8 (Mac tested)",
+      "sdk": "10.4.1",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "0100B6800B5C8000",
       "name": "Graveyard Keeper",
       "platform": "switch",
@@ -1261,6 +2284,50 @@
       "status": "unknown",
       "engine": "Unity 6000.3.9f1 IL2CPP, FMOD, NintendoSDK_movie",
       "build": "1.0.5",
+      "sdk": "21.4.4",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100453012FEA000",
+      "name": "Green Hell",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2019.4.4f1 IL2CPP, FMOD",
+      "build": "1.0 (base, Mac tested)",
+      "sdk": "10.4.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100DC800A602000",
+      "name": "GRID Autosport",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Codemasters' EGO, Wwise",
+      "build": "1.10.1_70328 (Mac tested)",
+      "sdk": "15.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100F300169B6000",
+      "name": "GRIME",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2021.3.30f1 IL2CPP, FMOD, NintendoSDK_movie",
+      "build": "1.3.9 (Mac tested)",
+      "sdk": "16.2.6",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010003402954C000",
+      "name": "GRIME II",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 6000.3.13f1 IL2CPP, FMOD, NintendoSDK_movie",
+      "build": "1.3.19000 (Mac tested)",
       "sdk": "21.4.4",
       "graphics": "NVN"
     },
@@ -1298,6 +2365,28 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "01003620068EA000",
+      "name": "Hand of Fate 2",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2017.4.0f1 IL2CPP, FMOD",
+      "build": "1.0.5 (Mac opening verified)",
+      "sdk": "4.5.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010037C022390000",
+      "name": "Hitman: Absolution",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "IO Interactive's Glacier 2 (Feral Interactive), FMOD",
+      "build": "1.4_107768 (Mac prologue verified)",
+      "sdk": "22.2.0",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "0100F7E00C70E000",
       "name": "Hogwarts Legacy",
       "platform": "switch",
@@ -1307,6 +2396,17 @@
       "build": "1.0.5",
       "sdk": "17.5.4",
       "graphics": "NVN"
+    },
+    {
+      "titleId": "04009570209F8000",
+      "name": "Hogwarts Legacy",
+      "platform": "switch2",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unreal Engine 4.27.2, Wwise, Bink 2",
+      "build": "v0 (Switch 2, Mac opening verified)",
+      "sdk": "20.5.7 (Ounce)",
+      "graphics": "NVN2"
     },
     {
       "titleId": "0100633007D48000",
@@ -1328,6 +2428,28 @@
       "engine": "Unity 6000.0.50f1 IL2CPP",
       "build": "1.0.30000",
       "sdk": "20.5.8",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "040013C00E930000",
+      "name": "Hollow Knight: Silksong – Nintendo Switch 2 Edition",
+      "platform": "switch2",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 6000.0.50f1 IL2CPP, FMOD",
+      "build": "1.0.30000 (Mac opening tested)",
+      "sdk": "20.5.14 (Ounce)",
+      "graphics": "NVN2"
+    },
+    {
+      "titleId": "0100001019F6E000",
+      "name": "Horizon Chase 2",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unreal Engine 4.27, FMOD",
+      "build": "1.6.9 (Mac opening race verified)",
+      "sdk": "14.3.1",
       "graphics": "NVN"
     },
     {
@@ -1375,15 +2497,169 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "01009F20086A0000",
+      "name": "Ikaruga",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Treasure's engine, NintendoWare Atk",
+      "build": "1.0.2 (Mac Chapter 1 verified)",
+      "sdk": "3.5.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01004A600EC0A000",
+      "name": "Immortals Fenyx Rising",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Ubisoft Anvil, Havok, Wwise",
+      "build": "1.3.4 (Mac prologue verified)",
+      "sdk": "10.4.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100B36008F90000",
+      "name": "INAZUMA ELEVEN: Victory Road",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Level-5's engine, CRIWARE, EOS/KITT",
+      "build": "7.3.0 (Mac opening verified)",
+      "sdk": "20.5.15",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100D2D009028000",
+      "name": "INSIDE",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 5.6.4p2 IL2CPP, Wwise",
+      "build": "1.0.3 (Mac opening verified)",
+      "sdk": "3.5.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010057D00B612000",
+      "name": "Into The Breach",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Subset Games' engine, FMOD, Lua",
+      "build": "1.2.88 (Mac opening verified)",
+      "sdk": "13.3.5",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100522014E10000",
+      "name": "Islanders",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2019.4.21f1 IL2CPP, FMOD",
+      "build": "1.0.1 (Mac tutorial verified)",
+      "sdk": "10.4.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100522020894000",
+      "name": "ISLANDERS: New Shores",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2022.3.51f1 IL2CPP, FMOD",
+      "build": "1.0.7 (Mac tutorial verified)",
+      "sdk": "18.3.7",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01008E700CAAC000",
+      "name": "Istanbul: Digital Edition",
+      "platform": "switch",
+      "genre": "board",
+      "status": "mac",
+      "engine": "Unity 6000.0.58f2 IL2CPP, FMOD",
+      "build": "1.2.6 (Mac tutorial verified)",
+      "sdk": "20.5.19",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "010092A0172E4000",
       "name": "It Takes Two",
       "platform": "switch",
       "genre": "other",
       "status": "mac",
       "engine": "Unreal Engine 4 (Hazelight, AngelScript), Wwise",
-      "build": "1.0.3",
+      "build": "1.0.3, 1.0.5 (Mac tested)",
       "sdk": "13.3.5",
       "graphics": "NVN"
+    },
+    {
+      "titleId": "010036D01937E000",
+      "name": "Jack Jeanne",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2020.3.36f1 IL2CPP, FMOD",
+      "build": "1.0.2 (Mac opening verified)",
+      "sdk": "14.3.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010017A0128C4000",
+      "name": "JoJo's Bizarre Adventure: All-Star Battle R",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "CyberConnect2, CRIWARE",
+      "build": "2.3.3 (Mac tested)",
+      "sdk": "13.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100183010F12000",
+      "name": "JUMP FORCE Deluxe Edition",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unreal Engine 4.22.3, CRIWARE",
+      "build": "1.08 (Mac opening verified)",
+      "sdk": "9.3.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100F2900B3E2000",
+      "name": "Killer Queen Black",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2019.4.17f1 IL2CPP, FMOD",
+      "build": "1.67 (Mac tutorial verified)",
+      "sdk": "10.4.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100204021538000",
+      "name": "King of Tokyo",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 6000.0.60f1 IL2CPP, FMOD",
+      "build": "1.1.5",
+      "sdk": "20.5.19",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010090C022978000",
+      "name": "KINGDOM HEARTS - HD 1.5+2.5 ReMIX -",
+      "platform": "switch",
+      "genre": "other",
+      "status": "bringup",
+      "engine": "Square Enix's collection launcher and game engines",
+      "build": "1.0.0 (Mac bring-up)",
+      "sdk": "20.5.24",
+      "graphics": "Vulkan"
     },
     {
       "titleId": "040077201BE50000",
@@ -1408,6 +2684,17 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "04004D300C5AE001",
+      "name": "Kirby and the Forgotten Land – Nintendo Switch 2 Edition + Star-Crossed World",
+      "platform": "switch2",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "HAL Laboratory's engine (NintendoWare)",
+      "build": "1.1.0 (Switch 2)",
+      "sdk": "19.3.7 (Ounce)",
+      "graphics": "NVN2"
+    },
+    {
       "titleId": "01007E3006DDA000",
       "name": "Kirby Star Allies",
       "platform": "switch",
@@ -1423,11 +2710,33 @@
       "name": "Kirby's Dream Buffet",
       "platform": "switch",
       "genre": "other",
-      "status": "mac",
+      "status": "unknown",
       "engine": "HAL Laboratory's engine (Basil, NintendoWare)",
-      "build": "1.0.0",
+      "build": "1.0.0, 1.0.0a",
       "sdk": "13.3.0",
       "graphics": "NVN"
+    },
+    {
+      "titleId": "01006B601380E000",
+      "name": "Kirby’s Return to Dream Land Deluxe",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "HAL Laboratory's engine (Basil, NintendoWare)",
+      "build": "1.0.0",
+      "sdk": "13.3.5",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "04000470212CE000",
+      "name": "Kunitsu-Gami: Path of the Goddess",
+      "platform": "switch2",
+      "genre": "other",
+      "status": "mac",
+      "engine": "RE Engine, Wwise",
+      "build": "4.1.0 (Switch 2, Mac title + Mt. Kafuku Summit verified)",
+      "sdk": "20.5.1 (Ounce)",
+      "graphics": "NVN2"
     },
     {
       "titleId": "0100830004FB6000",
@@ -1441,6 +2750,28 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "0100BAB00E8C0000",
+      "name": "LANGRISSERⅠ&Ⅱ",
+      "platform": "switch",
+      "genre": "rpg",
+      "status": "mac",
+      "engine": "Unity 2018.1.3f1 IL2CPP, FMOD",
+      "build": "1.0.0 (Mac opening verified)",
+      "sdk": "5.4.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100FB700D224000",
+      "name": "Layton's Mystery Journey: Katrielle and the Millionaires' Conspiracy – Deluxe Edition",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "CRIWARE, NintendoSDK_movie",
+      "build": "1.0.1 (Mac opening verified)",
+      "sdk": "7.3.2",
+      "graphics": "OpenGL"
+    },
+    {
       "titleId": "010052A00B5D2000",
       "name": "LEGO Harry Potter Collection",
       "platform": "switch",
@@ -1449,6 +2780,17 @@
       "engine": "Traveller's Tales / Double Eleven",
       "build": "1.0.1",
       "sdk": "5.4.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01003A30012C0000",
+      "name": "LEGO® CITY UNDERCOVER",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Traveller's Tales' engine",
+      "build": "1.0.2",
+      "sdk": "1.3.1",
       "graphics": "NVN"
     },
     {
@@ -1474,6 +2816,83 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "01005B901F8EE000",
+      "name": "LEGO® Voyagers",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2022.3.52f1 IL2CPP, FMOD",
+      "build": "1.1.0 (Mac opening verified)",
+      "sdk": "18.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100E7A019246000",
+      "name": "Library Of Ruina",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2021.3.19f1 IL2CPP, FMOD",
+      "build": "1.03 (provisional Mac profile)",
+      "sdk": "15.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01009C8009026000",
+      "name": "LIMBO",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Playdead's engine, Wwise",
+      "build": "1.0.3 (Mac opening verified)",
+      "sdk": "14.3.1",
+      "graphics": "OpenGL"
+    },
+    {
+      "titleId": "01002FC00412C000",
+      "name": "Little Nightmares",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unreal Engine 4",
+      "build": "1.0.4 (Mac tested)",
+      "sdk": "3.5.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010097100EDD6000",
+      "name": "Little Nightmares II",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unreal Engine 4.24, Wwise",
+      "build": "1.4 (Mac tested)",
+      "sdk": "10.4.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010066101A55A000",
+      "name": "Little Nightmares III",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unreal Engine 4.27.2, Wwise",
+      "build": "1.2.2 (Mac opening verified)",
+      "sdk": "20.5.27",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01009F701688E000",
+      "name": "Lorelei and the Laser Eyes",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2021.3.42f1 IL2CPP, FMOD",
+      "build": "1.1.0 (Mac opening verified)",
+      "sdk": "18.3.2",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "0100D2C024D06000",
       "name": "Love Is All Around 2",
       "platform": "switch",
@@ -1485,6 +2904,17 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "010048701995E000",
+      "name": "Luigi's Mansion 2 HD",
+      "platform": "switch",
+      "genre": "action",
+      "status": "unknown",
+      "engine": "Next Level Games' engine (ARM32)",
+      "build": "1.0.0",
+      "sdk": "16.2.4",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "0100DCA0064A6000",
       "name": "Luigi's Mansion 3",
       "platform": "switch",
@@ -1493,6 +2923,39 @@
       "engine": "Next Level Games' engine",
       "build": "1.4.0",
       "sdk": "7.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100DCD01E9EE000",
+      "name": "LUNAR Remastered Collection",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Collection launcher and two games, CRIWARE",
+      "build": "1.0.3",
+      "sdk": "18.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01002AA026586000",
+      "name": "Maid of Salvation",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 2022.3.62f2 IL2CPP, FMOD",
+      "build": "1.1.3",
+      "sdk": "19.3.14",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100748009A28000",
+      "name": "Manual Samuel",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 5.6.4p2 IL2CPP, FMOD",
+      "build": "1.0.0 (base)",
+      "sdk": "3.5.3",
       "graphics": "NVN"
     },
     {
@@ -1551,6 +3014,17 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "0400152000022000",
+      "name": "Mario Kart 8 Deluxe",
+      "platform": "switch2",
+      "genre": "racing",
+      "status": "mac",
+      "engine": "Nintendo (sead / agl / gsys, NintendoWare, Pia)",
+      "build": "4.0.1 (Switch 2, Mac Mario Kart Stadium tested)",
+      "sdk": "21.4.7 (Ounce)",
+      "graphics": "NVN2"
+    },
+    {
       "titleId": "0400C3F00006E000",
       "name": "Mario Kart World",
       "platform": "switch2",
@@ -1570,6 +3044,28 @@
       "engine": "NintendoWare Bezel Engine 1.55",
       "build": "1.1.1",
       "sdk": "11.4.3",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010019401051C000",
+      "name": "Mario Strikers: Battle League",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Next Level Games' engine, Havok, Wwise",
+      "build": "1.3.2 (Mac Quick Battle)",
+      "sdk": "13.3.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100BDE00862A000",
+      "name": "Mario Tennis Aces",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Camelot's engine, NintendoWare",
+      "build": "3.1.1 (Mac Adventure opening checked)",
+      "sdk": "4.5.0",
       "graphics": "NVN"
     },
     {
@@ -1595,6 +3091,28 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "010059D020C26000",
+      "name": "MARVEL Cosmic Invasion",
+      "platform": "switch",
+      "genre": "action",
+      "status": "mac",
+      "engine": "ParisEngine, FNA / .NET NativeAOT, FMOD",
+      "build": "1.10 (Mac first mission verified)",
+      "sdk": "20.5.29",
+      "graphics": "Vulkan"
+    },
+    {
+      "titleId": "010069301E220000",
+      "name": "MARVEL vs. CAPCOM Fighting Collection: Arcade Classics",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Capcom's MT Framework",
+      "build": "1.0.4",
+      "sdk": "16.2.4",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "01002D4007AE0000",
       "name": "Mega Man Legacy Collection",
       "platform": "switch",
@@ -1604,6 +3122,17 @@
       "build": "1.0.3",
       "sdk": "3.7.0",
       "graphics": "OpenGL"
+    },
+    {
+      "titleId": "0100D0B01C4F4000",
+      "name": "METAL GEAR SOLID 4: Guns of the Patriots - Master Collection Version",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity launcher, [Unreal database](0100D0B01C4F4001/README.md), [MGS4](0100D0B01C4F4002/README.md) (FMOD), [MGS1 sequence](0100D0B01C4F4003/README.md)",
+      "build": "1.4.4",
+      "sdk": "18.3.2, 18.3.1",
+      "graphics": "NVN"
     },
     {
       "titleId": "010099801C4FA000",
@@ -1668,6 +3197,17 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "01006C100EC08000",
+      "name": "Minecraft Dungeons",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unreal Engine 4.22",
+      "build": "1.17.0.0 (Mac offline opening checked)",
+      "sdk": "7.7.0",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "0100A7C01B792000",
       "name": "Minecraft Dungeons II",
       "platform": "switch",
@@ -1694,7 +3234,7 @@
       "name": "Minecraft Legends",
       "platform": "switch",
       "genre": "strategy",
-      "status": "unknown",
+      "status": "mac",
       "engine": "RenderDragon, FMOD, Bink 2",
       "build": "1.18.19068.0 (Mac campaign intro checked)",
       "sdk": "14.3.0",
@@ -1709,6 +3249,50 @@
       "engine": "4J Studios' engine",
       "build": "1.0.17",
       "sdk": "4.4.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01000D3015088000",
+      "name": "Mini Motorways",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 2022.3.62f2 IL2CPP, FMOD",
+      "build": "1.22",
+      "sdk": "19.3.14",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01000A001E978000",
+      "name": "MIO: Memories in Orbit",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Douze Dixièmes’ Tonic, FMOD",
+      "build": "1.2.0.0 (Mac opening checked)",
+      "sdk": "20.5.17",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100A3E015E2C000",
+      "name": "MIYAMOTO",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2021.3.34f1 IL2CPP, FMOD",
+      "build": "1.0.0 (base, Mac opening checked)",
+      "sdk": "17.5.8",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01006F7001D10000",
+      "name": "Monster Boy and the Cursed Kingdom",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Game Atelier's engine, NintendoSDK_movie",
+      "build": "1.0.5",
+      "sdk": "8.3.1",
       "graphics": "NVN"
     },
     {
@@ -1734,6 +3318,39 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "0100A0D02127E000",
+      "name": "Monument Valley",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 2022.3.53f1 IL2CPP, FMOD",
+      "build": "1.0.643 (base)",
+      "sdk": "18.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010078C021280000",
+      "name": "Monument Valley 2",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 2022.3.53f1 IL2CPP, Wwise",
+      "build": "1.0.385 (base)",
+      "sdk": "18.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100EC70226F0000",
+      "name": "Monument Valley 3",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 6000.0.54f1 IL2CPP, Wwise",
+      "build": "1.5.20461",
+      "sdk": "20.5.19",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "0100F2200C984000",
       "name": "Mortal Kombat 11",
       "platform": "switch",
@@ -1742,6 +3359,17 @@
       "engine": "NetherRealm's Unreal Engine 3, Wwise, Havok",
       "build": "1.0.26",
       "sdk": "9.3.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100B63016916000",
+      "name": "My Time at Sandrock",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2021.3.26f1 IL2CPP, Wwise",
+      "build": "1.4.2.0 (Mac opening checked)",
+      "sdk": "16.2.0",
       "graphics": "NVN"
     },
     {
@@ -1811,6 +3439,83 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "010043B013C5C000",
+      "name": "NEO: The World Ends with You",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2019.4.16f1 IL2CPP, CRIWARE, FMOD",
+      "build": "1.03 (Mac opening verified)",
+      "sdk": "10.4.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100B9201406A000",
+      "name": "Neon White",
+      "platform": "switch",
+      "genre": "action",
+      "status": "unknown",
+      "engine": "Unity 2020.3.21f1 IL2CPP, FMOD",
+      "build": "1.0.2",
+      "sdk": "13.3.7",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01001D301B83A000",
+      "name": "Neva",
+      "platform": "switch",
+      "genre": "adventure",
+      "status": "unknown",
+      "engine": "Unity 2022.3.50f1 IL2CPP, Wwise",
+      "build": "1.3.4",
+      "sdk": "18.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100F4300BF2C000",
+      "name": "New Pokémon Snap",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Bandai Namco, Wwise",
+      "build": "2.0.1",
+      "sdk": "10.8.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100EA80032EA000",
+      "name": "New Super Mario Bros. U Deluxe",
+      "platform": "switch",
+      "genre": "action",
+      "status": "mac",
+      "engine": "Nintendo EPD (sead, agl, NintendoWare, ARM32)",
+      "build": "1.0.2",
+      "sdk": "4.4.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100BE7013E06000",
+      "name": "Ni no Kuni II: Revenant Kingdom PRINCE’S EDITION",
+      "platform": "switch",
+      "genre": "rpg",
+      "status": "mac",
+      "engine": "Level-5's engine, CRIWARE",
+      "build": "1.10 (Mac tested)",
+      "sdk": "11.4.3",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100E5600D446000",
+      "name": "Ni no Kuni Wrath of the White Witch",
+      "platform": "switch",
+      "genre": "rpg",
+      "status": "mac",
+      "engine": "Level-5 / Engine Software (ARM32)",
+      "build": "1.0.2 (Mac tested)",
+      "sdk": "9.3.1",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "010056B015FE8000",
       "name": "NieR:Automata The End of YoRHa Edition",
       "platform": "switch",
@@ -1837,6 +3542,39 @@
       "engine": "Unity 5.6.4p1 IL2CPP, FMOD",
       "build": "1.0.2",
       "sdk": "3.5.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01002AF014F4C000",
+      "name": "NINJA GAIDEN 3: Razor's Edge",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Team Ninja's KTGL, KTSL",
+      "build": "1.0.1 (Mac opening verified)",
+      "sdk": "10.4.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100E2F014F46000",
+      "name": "NINJA GAIDEN Σ",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Team Ninja's KTGL, KTSL",
+      "build": "1.0.4 (Mac opening verified)",
+      "sdk": "10.9.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100696014F4A000",
+      "name": "NINJA GAIDEN Σ2",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Team Ninja's KTGL, KTSL",
+      "build": "1.0.2 (Mac opening verified)",
+      "sdk": "10.9.0",
       "graphics": "NVN"
     },
     {
@@ -1906,6 +3644,17 @@
       "graphics": "NVN2"
     },
     {
+      "titleId": "0100AD10185F8000",
+      "name": "Nintendo World Championships: NES Edition",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "NintendoWare Bezel Engine 1.59.0",
+      "build": "1.1.1",
+      "sdk": "15.3.4",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "01007D7001D0E000",
       "name": "Oceanhorn",
       "platform": "switch",
@@ -1958,6 +3707,28 @@
       "engine": "Unreal Engine 4.27",
       "build": "1.1.1",
       "sdk": "12.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100BE1025DA8000",
+      "name": "Opus Magnum: Complete Edition",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 6000.0.58f2 IL2CPP, FMOD",
+      "build": "1.4.1",
+      "sdk": "20.5.19",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010049C0075F0000",
+      "name": "OPUS: The Day We Found Earth",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2017.4.27f1 IL2CPP, FMOD",
+      "build": "3.1.0 (Mac opening tested)",
+      "sdk": "8.2.1",
       "graphics": "NVN"
     },
     {
@@ -2042,7 +3813,7 @@
       "name": "Paper Mario: The Origami King",
       "platform": "switch",
       "genre": "rpg",
-      "status": "mac",
+      "status": "unknown",
       "engine": "Intelligent Systems' engine on NintendoWare",
       "build": "1.0.1",
       "sdk": "8.3.1",
@@ -2060,6 +3831,28 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "0100FA801DB0A000",
+      "name": "PARANORMASIGHT: The Mermaid's Curse",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 6000.0.46f1 IL2CPP, FMOD",
+      "build": "1.1.1",
+      "sdk": "19.3.13",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01006E5019C5A000",
+      "name": "PARANORMASIGHT: The Seven Mysteries of Honjo",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 2021.3.8f1 IL2CPP, FMOD",
+      "build": "1.2",
+      "sdk": "14.3.0",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "0100E44016C22000",
       "name": "Patrick's Parabox",
       "platform": "switch",
@@ -2068,6 +3861,17 @@
       "engine": "Unity 2020.3.30f1 IL2CPP",
       "build": "1.0.1",
       "sdk": "13.3.7",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100274004052000",
+      "name": "PAYDAY 2",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Diesel, Wwise",
+      "build": "1.1.0 (provisional Mac profile)",
+      "sdk": "3.5.1",
       "graphics": "NVN"
     },
     {
@@ -2091,6 +3895,17 @@
       "build": "1.0.2",
       "sdk": "14.3.0",
       "graphics": "NVN"
+    },
+    {
+      "titleId": "040091C0232EE000",
+      "name": "Persona 3 Reload",
+      "platform": "switch2",
+      "genre": "rpg",
+      "status": "unknown",
+      "engine": "Unreal Engine 4.27.2, CRIWARE",
+      "build": "v262144",
+      "sdk": "19.3.5 (Ounce)",
+      "graphics": "NVN2"
     },
     {
       "titleId": "010062B01525C000",
@@ -2148,6 +3963,105 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "0100BA0003EEA000",
+      "name": "Picross S",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 2019.4.35f1 IL2CPP, FMOD",
+      "build": "1.6.1",
+      "sdk": "13.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01009AD023F90000",
+      "name": "PICROSS S CAPCOM CLASSICS edition",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 6000.0.52f1 IL2CPP, FMOD",
+      "build": "1.0.3",
+      "sdk": "20.5.14",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010089701567A000",
+      "name": "Picross S GENESIS & Master System edition",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 2019.4.8f1 IL2CPP, FMOD",
+      "build": "1.1.0",
+      "sdk": "10.4.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100122023706000",
+      "name": "PICROSS S SNK CLASSICS ＆ NEOGEO edition",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 6000.0.52f1 IL2CPP, FMOD",
+      "build": "1.0.3",
+      "sdk": "20.5.14",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100C9600A88E000",
+      "name": "Picross S2",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 2019.4.35f1 IL2CPP, FMOD",
+      "build": "1.5.2",
+      "sdk": "13.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100C250115DC000",
+      "name": "Picross S4",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 2019.4.35f1 IL2CPP, FMOD",
+      "build": "1.4.1",
+      "sdk": "13.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100AC30133EC000",
+      "name": "Picross S5",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 2019.4.35f1 IL2CPP, FMOD",
+      "build": "1.3.1",
+      "sdk": "13.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010025901432A000",
+      "name": "Picross S6",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 2019.4.35f1 IL2CPP, FMOD",
+      "build": "1.3.1",
+      "sdk": "13.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100F4C009322000",
+      "name": "Pikmin 3 Deluxe",
+      "platform": "switch",
+      "genre": "strategy",
+      "status": "mac",
+      "engine": "Nintendo EPD / Eighting (sead, NintendoWare, ARM32)",
+      "build": "1.2.0",
+      "sdk": "8.2.0",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "0100B7C00933A000",
       "name": "Pikmin 4",
       "platform": "switch",
@@ -2156,6 +4070,28 @@
       "engine": "Unreal Engine 4.26.2",
       "build": "1.1.1",
       "sdk": "10.4.8",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0400B7C00933A000",
+      "name": "Pikmin 4 – Nintendo Switch 2 Edition",
+      "platform": "switch2",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unreal Engine 4.26",
+      "build": "2.0.0 (Switch 2)",
+      "sdk": "21.4.1 (Ounce)",
+      "graphics": "NVN2"
+    },
+    {
+      "titleId": "01008C50239BE000",
+      "name": "Plants vs. Zombies: Replanted for Nintendo Switch™",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 6000.0.52f1 IL2CPP, FMOD",
+      "build": "1.5.1",
+      "sdk": "20.5.17",
       "graphics": "NVN"
     },
     {
@@ -2170,6 +4106,17 @@
       "graphics": "NVN2"
     },
     {
+      "titleId": "0100B3F000BE2000",
+      "name": "POKKÉN TOURNAMENT DX",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Bandai Namco's engine",
+      "build": "1.3.3",
+      "sdk": "4.4.1",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "0100000011D90000",
       "name": "Pokémon Brilliant Diamond",
       "platform": "switch",
@@ -2181,6 +4128,17 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "0100554023408000",
+      "name": "Pokémon FireRed Version",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Game Boy Advance emulator",
+      "build": "1.0.0",
+      "sdk": "20.5.19",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "010008C01E742000",
       "name": "Pokémon Friends",
       "platform": "switch",
@@ -2189,6 +4147,17 @@
       "engine": "Unity 2022.3.62f1 IL2CPP, FMOD",
       "build": "1.1.5",
       "sdk": "19.3.11",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010034D02340E000",
+      "name": "Pokémon LeafGreen Version",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Game Boy Advance emulator",
+      "build": "1.0.0",
+      "sdk": "20.5.19",
       "graphics": "NVN"
     },
     {
@@ -2214,6 +4183,17 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "0400F43008C44001",
+      "name": "Pokémon Legends: Z-A – Nintendo Switch 2 Edition",
+      "platform": "switch2",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Game Freak's Trinity engine",
+      "build": "2.0.2 (Switch 2)",
+      "sdk": "19.3.11 (Ounce)",
+      "graphics": "NVN2"
+    },
+    {
       "titleId": "0100A3D008C5C000",
       "name": "Pokémon Scarlet",
       "platform": "switch",
@@ -2223,6 +4203,17 @@
       "build": "1.0.0",
       "sdk": "13.3.5",
       "graphics": "NVN"
+    },
+    {
+      "titleId": "0400A3D008C5C000",
+      "name": "Pokémon Scarlet – Nintendo Switch 2 Edition",
+      "platform": "switch2",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Game Freak's Trinity engine",
+      "build": "4.0.0 (Switch 2)",
+      "sdk": "19.3.9 (Ounce)",
+      "graphics": "NVN2"
     },
     {
       "titleId": "01008DB008C2C000",
@@ -2284,7 +4275,7 @@
       "name": "Pokémon: Let's Go, Pikachu!",
       "platform": "switch",
       "genre": "rpg",
-      "status": "unknown",
+      "status": "mac",
       "engine": "Game Freak's engine",
       "build": "1.0.2 (provisional Mac profile)",
       "sdk": "5.4.151",
@@ -2324,6 +4315,17 @@
       "graphics": "NVN2"
     },
     {
+      "titleId": "0100210019428000",
+      "name": "Prince of Persia: The Lost Crown",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2021.3.29f1 IL2CPP, Wwise",
+      "build": "1.4.2 (Mac opening verified)",
+      "sdk": "16.2.4",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "01007A3009184000",
       "name": "Princess Peach: Showtime!",
       "platform": "switch",
@@ -2332,6 +4334,28 @@
       "engine": "Unreal Engine 4.27 (Good-Feel), Wwise",
       "build": "1.0.0",
       "sdk": "15.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01007E301AA90000",
+      "name": "Professor Layton and the New World of Steam",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unreal Engine 5, CRIWARE",
+      "build": "1.0.1 (Mac opening verified)",
+      "sdk": "21.4.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01003A8019D74000",
+      "name": "R-Type Tactics I • II Cosmos",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unreal Engine 5.6.1",
+      "build": "1.0.11 (Mac opening verified)",
+      "sdk": "20.5.17",
       "graphics": "NVN"
     },
     {
@@ -2390,6 +4414,17 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "040000B0196AA000",
+      "name": "Red Dead Redemption: Nintendo Switch 2 Edition",
+      "platform": "switch2",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Rockstar's RAGE",
+      "build": "v458752 (Mac)",
+      "sdk": "20.5.17 (Ounce)",
+      "graphics": "NVN2"
+    },
+    {
       "titleId": "010050F00BC1A000",
       "name": "Resident Evil",
       "platform": "switch",
@@ -2412,6 +4447,28 @@
       "graphics": "NVN2"
     },
     {
+      "titleId": "0400101024F7A000",
+      "name": "Resident Evil 7 Biohazard Gold Edition",
+      "platform": "switch2",
+      "genre": "other",
+      "status": "mac",
+      "engine": "RE Engine, Havok, Wwise",
+      "build": "v0 (NUP, Mac opening tested)",
+      "sdk": "20.5.15 (Ounce)",
+      "graphics": "NVN2"
+    },
+    {
+      "titleId": "0400A58024718000",
+      "name": "Resident Evil Requiem",
+      "platform": "switch2",
+      "genre": "other",
+      "status": "mac",
+      "engine": "RE Engine, Havok, Wwise",
+      "build": "v0 (NUP, Mac opening tested)",
+      "sdk": "20.5.15 (Ounce)",
+      "graphics": "NVN2"
+    },
+    {
       "titleId": "010032E00E6E2000",
       "name": "Return of the Obra Dinn",
       "platform": "switch",
@@ -2421,6 +4478,17 @@
       "build": "1.0.1",
       "sdk": "8.2.0",
       "graphics": "NVN"
+    },
+    {
+      "titleId": "010021101831E000",
+      "name": "Return to Monkey Island",
+      "platform": "switch",
+      "genre": "adventure",
+      "status": "mac",
+      "engine": "Terrible Toybox's engine (Zipline), FMOD",
+      "build": "1.1.1a (Mac opening verified)",
+      "sdk": "14.3.0",
+      "graphics": "Vulkan"
     },
     {
       "titleId": "0100D9F01D474000",
@@ -2434,6 +4502,50 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "01002FF008C24000",
+      "name": "Ring Fit Adventure",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Nintendo's sead / agl / gsys",
+      "build": "1.2.0 (Mac boot only)",
+      "sdk": "9.3.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100AAA00ACBE000",
+      "name": "Risk of Rain",
+      "platform": "switch",
+      "genre": "action",
+      "status": "unknown",
+      "engine": "—",
+      "build": "1.0.3",
+      "sdk": "4.5.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010076D00E4BA000",
+      "name": "Risk of Rain 2",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2021.3.33f1 IL2CPP, Wwise",
+      "build": "1.4.1 (provisional Mac profile)",
+      "sdk": "16.2.6",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100D1801A0F4000",
+      "name": "Risk of Rain Returns",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "GameMaker Studio 2",
+      "build": "1.0.5",
+      "sdk": "15.3.2",
+      "graphics": "OpenGL ES"
+    },
+    {
       "titleId": "010069C00401A000",
       "name": "RIVE: Ultimate Edition",
       "platform": "switch",
@@ -2442,6 +4554,50 @@
       "engine": "—",
       "build": "1.22",
       "sdk": "8.2.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100026016320000",
+      "name": "River City Girls 2",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2019.4.39f1 IL2CPP, FMOD",
+      "build": "1.1.2 (Mac opening verified)",
+      "sdk": "14.3.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100C0401921A000",
+      "name": "River City: Rival Showdown",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2020.3.36f1 IL2CPP, FMOD",
+      "build": "1.0.4 (Mac opening verified)",
+      "sdk": "14.3.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010056500AD50000",
+      "name": "Rogue Legacy",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "MonoGame, XACT",
+      "build": "1.0.1 (Mac tested)",
+      "sdk": "5.4.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01007DA0134C0000",
+      "name": "Rogue Legacy 2",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2020.3.47f1 IL2CPP, FMOD",
+      "build": "1.2.2 (Mac opening verified)",
+      "sdk": "16.2.0",
       "graphics": "NVN"
     },
     {
@@ -2489,6 +4645,50 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "0100D0400D27A000",
+      "name": "Romancing SaGa 3",
+      "platform": "switch",
+      "genre": "rpg",
+      "status": "mac",
+      "engine": "Unity 2017.4.20f2 IL2CPP, FMOD",
+      "build": "1.0.2 (provisional Mac profile)",
+      "sdk": "7.3.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100E000191B4000",
+      "name": "Rune Factory 3 Special",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 2020.3.40f1 IL2CPP, CRIWARE, FMOD",
+      "build": "1.0.4",
+      "sdk": "14.3.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010051D00E3A4000",
+      "name": "Rune Factory 4 Special",
+      "platform": "switch",
+      "genre": "rpg",
+      "status": "mac",
+      "engine": "Hakama / Marvelous (32-bit ARM)",
+      "build": "1.0.1 (Mac opening verified)",
+      "sdk": "6.5.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01003AF0200B0000",
+      "name": "Rune Factory: Guardians of Azuma",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unreal Engine 5.4.4, CRIWARE, Bink 2",
+      "build": "1.1.4",
+      "sdk": "18.3.1",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "0100EA300DE6E000",
       "name": "Réussir : Code de la route",
       "platform": "switch",
@@ -2504,10 +4704,32 @@
       "name": "Sam & Max: The Devil's Playhouse",
       "platform": "switch",
       "genre": "other",
-      "status": "unknown",
+      "status": "mac",
       "engine": "Telltale Tool, FMOD",
       "build": "1.8.0 (provisional Mac profile)",
       "sdk": "17.5.6",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01000AA018F24000",
+      "name": "SANABI",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2019.4.41f1 IL2CPP, FMOD",
+      "build": "1.0.11 (Mac opening verified)",
+      "sdk": "14.3.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010010A00A95E000",
+      "name": "Sayonara Wild Hearts",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2018.2.17f1 IL2CPP, FMOD",
+      "build": "1.3.3 (Mac opening verified)",
+      "sdk": "6.4.0",
       "graphics": "NVN"
     },
     {
@@ -2555,6 +4777,39 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "0100371013B3E000",
+      "name": "Shadowrun Returns",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 2020.3.25f1 IL2CPP, FMOD",
+      "build": "1.3.0",
+      "sdk": "13.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01008310154C4000",
+      "name": "Shadowrun: Dragonfall - Director's Cut",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2020.3.25f1 IL2CPP, FMOD",
+      "build": "1.3.0 (Mac opening verified)",
+      "sdk": "13.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100C610154CA000",
+      "name": "Shadowrun: Hong Kong - Extended Edition",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2020.3.25f1 IL2CPP, FMOD",
+      "build": "1.3.0 (Mac opening verified)",
+      "sdk": "13.3.2",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "0100430013120000",
       "name": "Shantae",
       "platform": "switch",
@@ -2570,7 +4825,7 @@
       "name": "Shantae Advance: Risky Revolution",
       "platform": "switch",
       "genre": "other",
-      "status": "unknown",
+      "status": "mac",
       "engine": "Unity 2022.3.61f1 IL2CPP, FMOD",
       "build": "1.0.925387 (provisional Mac profile)",
       "sdk": "19.3.13",
@@ -2581,7 +4836,7 @@
       "name": "Shantae: Half-Genie Hero",
       "platform": "switch",
       "genre": "other",
-      "status": "unknown",
+      "status": "mac",
       "engine": "WayForward's engine, FMOD",
       "build": "1.05 (provisional Mac profile)",
       "sdk": "1.4.0",
@@ -2592,7 +4847,7 @@
       "name": "Shantae: Risky's Revenge - Director's Cut",
       "platform": "switch",
       "genre": "other",
-      "status": "unknown",
+      "status": "mac",
       "engine": "WayForward's engine, FMOD",
       "build": "1.01 (provisional Mac profile)",
       "sdk": "9.3.1",
@@ -2621,6 +4876,39 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "010046701B488000",
+      "name": "SHINOBI: Art of Vengeance",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 2021.3.45f2 IL2CPP, Wwise",
+      "build": "1.21",
+      "sdk": "18.3.5",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100B62017E68000",
+      "name": "Shovel Knight Dig",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 2021.3.4f1 IL2CPP, FMOD",
+      "build": "2.0.3",
+      "sdk": "14.3.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010057D0021E8000",
+      "name": "Shovel Knight: Treasure Trove",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Nintendo audio renderer",
+      "build": "4.2",
+      "sdk": "6.5.0",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "010044500C182000",
       "name": "Sid Meier's Civilization VI",
       "platform": "switch",
@@ -2636,10 +4924,21 @@
       "name": "Sid Meier's Civilization VII",
       "platform": "switch",
       "genre": "strategy",
-      "status": "unknown",
+      "status": "mac",
       "engine": "Firaxis, Coherent Gameface / V8, Wwise",
       "build": "1.5.0.1 (Mac; iOS address space open)",
       "sdk": "19.3.11",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01007B5017A12000",
+      "name": "Sifu",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unreal Engine 4.26.2, Wwise",
+      "build": "v393216 (provisional Mac profile)",
+      "sdk": "13.3.2",
       "graphics": "NVN"
     },
     {
@@ -2665,6 +4964,17 @@
       "graphics": "OpenGL"
     },
     {
+      "titleId": "0100FBD013AB6000",
+      "name": "SnowRunner",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Saber Interactive's engine, Havok",
+      "build": "1.0.42 (Mac opening verified)",
+      "sdk": "10.4.1",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "0100111004460000",
       "name": "SONIC FORCES",
       "platform": "switch",
@@ -2680,7 +4990,7 @@
       "name": "SONIC FORCES",
       "platform": "switch",
       "genre": "action",
-      "status": "unknown",
+      "status": "bringup",
       "engine": "Hedgehog Engine 2, Havok, CRIWARE",
       "build": "1.1.0 (Mac boot only)",
       "sdk": "1.5.0",
@@ -2709,6 +5019,39 @@
       "graphics": "NVN2"
     },
     {
+      "titleId": "01009AA000FAA000",
+      "name": "Sonic Mania",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Retro Engine v5",
+      "build": "1.04 (Mac opening verified)",
+      "sdk": "4.5.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100A1A029580000",
+      "name": "SONIC PICO PARK",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 6.3 IL2CPP, FMOD",
+      "build": "1.0.1a (Mac opening verified)",
+      "sdk": "22.2.8",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01006E001823C000",
+      "name": "Sonic Racing: CrossWorlds",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unreal Engine 5, CRIWARE",
+      "build": "1.41",
+      "sdk": "18.3.1",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "01008F701C074000",
       "name": "Sonic Superstars",
       "platform": "switch",
@@ -2717,6 +5060,17 @@
       "engine": "Unity 2021.3.25f1 IL2CPP, CRIWARE, FMOD",
       "build": "1.1.8",
       "sdk": "16.2.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01005EA01C0FC000",
+      "name": "SONIC X SHADOW GENERATIONS",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Hedgehog Engine 2 / Hedgehog Engine, CRIWARE",
+      "build": "v131072 (Shadow 1.10, Sonic 1.01)",
+      "sdk": "17.5.3",
       "graphics": "NVN"
     },
     {
@@ -2742,11 +5096,33 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "010042B015582000",
+      "name": "Spelunker HD Deluxe",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 2019.4.21f1 (IL2CPP), FMOD",
+      "build": "1.0.0",
+      "sdk": "10.4.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01007EC013ABC000",
+      "name": "Spelunky 2",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Mossmouth's engine, FMOD",
+      "build": "1.28.0 (Mac tested)",
+      "sdk": "13.3.0",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "01003BC0000A0000",
       "name": "Splatoon 2",
       "platform": "switch",
       "genre": "other",
-      "status": "unknown",
+      "status": "mac",
       "engine": "Nintendo EPD (sead / agl / gsys)",
       "build": "5.5.2 (provisional Mac profile)",
       "sdk": "3.4.1",
@@ -2757,7 +5133,7 @@
       "name": "Splatoon 3",
       "platform": "switch",
       "genre": "other",
-      "status": "unknown",
+      "status": "mac",
       "engine": "Nintendo EPD (sead / agl / gsys), Pia / NPLN",
       "build": "12.0.0 (provisional Mac profile)",
       "sdk": "20.5.32",
@@ -2797,6 +5173,17 @@
       "graphics": "NVN2"
     },
     {
+      "titleId": "0100EBF00E702000",
+      "name": "STAR OCEAN First Departure R",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Its own engine, CRIWARE",
+      "build": "1.0.0 (Mac, opening)",
+      "sdk": "8.2.1",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "010065301A2E0000",
       "name": "Star Ocean: The Second Story R",
       "platform": "switch",
@@ -2812,7 +5199,7 @@
       "name": "STAR WARS™: Battlefront Classic Collection",
       "platform": "switch",
       "genre": "action",
-      "status": "unknown",
+      "status": "mac",
       "engine": "REI renderer",
       "build": "1.0.4 (Mac, first-run screens)",
       "sdk": "16.2.0",
@@ -2827,6 +5214,28 @@
       "engine": "MonoGame (C# → C++ by BRUTE)",
       "build": "1.6.15.13",
       "sdk": "20.5.27",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01002CC003FE6000",
+      "name": "Starlink: Battle for Atlas",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Ubisoft Snowdrop, Havok, Wwise",
+      "build": "1.0.6 (Mac, flight tutorial)",
+      "sdk": "6.4.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100F57028F40000",
+      "name": "StarVaders",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 6000.0.74f1 IL2CPP, FMOD",
+      "build": "1.0.3 (Mac, opening tutorial)",
+      "sdk": "21.4.0",
       "graphics": "NVN"
     },
     {
@@ -2883,6 +5292,28 @@
       "build": "1.0.3",
       "sdk": "20.5.17",
       "graphics": "NVN"
+    },
+    {
+      "titleId": "01007200201C8000",
+      "name": "Stella of The End",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Key's Luca System",
+      "build": "1.0.0 (base)",
+      "sdk": "18.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0400341027E14000",
+      "name": "Stellar Blade Complete Edition",
+      "platform": "switch2",
+      "genre": "action",
+      "status": "mac",
+      "engine": "Unreal Engine 4.26.2, Bink 2",
+      "build": "1.0.0 (Switch 2, Mac development opening)",
+      "sdk": "21.4.0 (Ounce)",
+      "graphics": "NVN2"
     },
     {
       "titleId": "010025801CEA8000",
@@ -2962,6 +5393,50 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "0100800015926000",
+      "name": "Suika Game",
+      "platform": "switch",
+      "genre": "puzzle",
+      "status": "mac",
+      "engine": "Unity 2022.3.13f1 IL2CPP, FMOD",
+      "build": "2.4.3 (Mac tested)",
+      "sdk": "16.2.6",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100D3D02477A000",
+      "name": "Suika Game Planet",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 6000.3.0b6 IL2CPP, FMOD",
+      "build": "1.0.2 (Mac opening verified)",
+      "sdk": "20.5.21",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100273013ECA000",
+      "name": "Summer Pockets REFLECTION BLUE",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Key's Luca System",
+      "build": "1.0.1",
+      "sdk": "10.8.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100B87017D94000",
+      "name": "SUPER BOMBERMAN R 2",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 2020.3.36f1 IL2CPP, FMOD",
+      "build": "1.3.1",
+      "sdk": "14.3.0",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "010049900F546000",
       "name": "Super Mario 3D All-Stars",
       "platform": "switch",
@@ -2981,6 +5456,17 @@
       "engine": "Nintendo EPD (sead / agl, NintendoWare)",
       "build": "1.2.2",
       "sdk": "10.4.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100277011F1A000",
+      "name": "Super Mario Bros. 35",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "NintendoWare Bezel Engine 1.48.0",
+      "build": "1.0.2 (Offline Course Practice)",
+      "sdk": "9.6.0",
       "graphics": "NVN"
     },
     {
@@ -3028,6 +5514,17 @@
       "graphics": "Vulkan"
     },
     {
+      "titleId": "01009B90006DC000",
+      "name": "Super Mario Maker 2",
+      "platform": "switch",
+      "genre": "action",
+      "status": "mac",
+      "engine": "Nintendo EPD (sead / agl / gsys, NintendoWare)",
+      "build": "3.0.3 (Mac opening verified)",
+      "sdk": "7.3.2",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "0100000000010000",
       "name": "Super Mario Odyssey",
       "platform": "switch",
@@ -3036,6 +5533,17 @@
       "engine": "Nintendo EPD (sead / agl, NintendoWare)",
       "build": "1.4.1",
       "sdk": "7.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010036B0034E4000",
+      "name": "Super Mario Party",
+      "platform": "switch",
+      "genre": "board",
+      "status": "unknown",
+      "engine": "NintendoWare Bezel Engine 1.21.1",
+      "build": "1.1.0",
+      "sdk": "9.4.0",
       "graphics": "NVN"
     },
     {
@@ -3058,6 +5566,17 @@
       "engine": "Unity 2021.3.15f1 IL2CPP, CRIWARE",
       "build": "1.0.1",
       "sdk": "14.3.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010001701248C000",
+      "name": "Super Monkey Ball Banana Mania",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unity 2020.2.7f1 IL2CPP, CRIWARE, FMOD",
+      "build": "1.0.4",
+      "sdk": "10.4.1",
       "graphics": "NVN"
     },
     {
@@ -3105,6 +5624,28 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "0100E12013C1A000",
+      "name": "Tactics Ogre: Reborn",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "BL",
+      "build": "1.0.6 (provisional Mac profile)",
+      "sdk": "13.3.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01006B0016AD6000",
+      "name": "Taiko no Tatsujin: Rhythm Festival",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2020.3.26f1 IL2CPP, CRIWARE",
+      "build": "7.0.0 (first song tested on Mac)",
+      "sdk": "13.3.2",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "0100346017304000",
       "name": "Taiko Risshiden V DX",
       "platform": "switch",
@@ -3144,7 +5685,7 @@
       "genre": "action",
       "status": "unknown",
       "engine": "Tribute Games' ParisEngine / MonoGame",
-      "build": "1.0.9",
+      "build": "1.0.9 (Offline)",
       "sdk": "13.3.2",
       "graphics": "NVN"
     },
@@ -3155,9 +5696,64 @@
       "genre": "other",
       "status": "unknown",
       "engine": "Super Evil Megacorp's engine, FMOD",
-      "build": "2.1.1",
+      "build": "2.1.1 (Offline)",
       "sdk": "17.5.0",
       "graphics": "NVN"
+    },
+    {
+      "titleId": "0100E46006708000",
+      "name": "Terraria",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2021.3.44f1 IL2CPP, FMOD",
+      "build": "4.6.0 (Mac tested)",
+      "sdk": "18.3.5",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100B05026436000",
+      "name": "TetherGeist",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "GameMaker Studio 2",
+      "build": "1.0.8 (Mac opening verified)",
+      "sdk": "20.5.19",
+      "graphics": "OpenGL ES"
+    },
+    {
+      "titleId": "0100DE501433A000",
+      "name": "Tetris® Effect: Connected",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "Unreal Engine 4.26.2, Wwise",
+      "build": "1.0.0 (base) (Offline)",
+      "sdk": "10.4.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100FAA020246000",
+      "name": "Tetris® Forever",
+      "platform": "switch",
+      "genre": "puzzle",
+      "status": "mac",
+      "engine": "Digital Eclipse's Bakesale Engine, NintendoSDK_movie",
+      "build": "1.0.7 (Mac tested)",
+      "sdk": "21.4.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0400B6302227E000",
+      "name": "The Adventures of Elliot: The Millennium Tales",
+      "platform": "switch2",
+      "genre": "rpg",
+      "status": "mac",
+      "engine": "Unreal Engine 5.6, CRIWARE, NintendoSDK_movie",
+      "build": "v196608 (Switch 2, Mac opening verified)",
+      "sdk": "20.5.17 (Ounce)",
+      "graphics": "NVN2"
     },
     {
       "titleId": "01009BC00C38A000",
@@ -3171,14 +5767,58 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "0400A71024D16000",
+      "name": "The Elder Scrolls IV: Oblivion Remastered",
+      "platform": "switch2",
+      "genre": "rpg",
+      "status": "mac",
+      "engine": "Unreal Engine 5, Havok, Wwise, Bink 2, NintendoSDK_movie",
+      "build": "0.1 (Switch 2, Mac opening verified)",
+      "sdk": "21.4.2 (Ounce)",
+      "graphics": "NVN2"
+    },
+    {
       "titleId": "01000A10041EA000",
       "name": "The Elder Scrolls V: Skyrim",
       "platform": "switch",
       "genre": "rpg",
-      "status": "unknown",
+      "status": "mac",
       "engine": "Bethesda's Creation Engine, Havok, Bink",
       "build": "1.1.404.0 (provisional Mac profile)",
       "sdk": "14.3.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "04008C6024BB4000",
+      "name": "The Elder Scrolls V: Skyrim Anniversary Edition",
+      "platform": "switch2",
+      "genre": "rpg",
+      "status": "mac",
+      "engine": "Bethesda's Creation Engine, Havok, Bink",
+      "build": "1.7.86.0 (Switch 2, Mac opening tested)",
+      "sdk": "20.5.17 (Ounce)",
+      "graphics": "NVN2"
+    },
+    {
+      "titleId": "0100B620139D8000",
+      "name": "The Game Of Life 2",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2022.3.43f1 IL2CPP, FMOD",
+      "build": "1.0.2 (Mac tested)",
+      "sdk": "18.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010012B020FDA000",
+      "name": "the Game Of Life for Nintendo Switch",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2021.3.16f1 IL2CPP, FMOD",
+      "build": "1.1.1 (Mac tested)",
+      "sdk": "14.3.1",
       "graphics": "NVN"
     },
     {
@@ -3191,6 +5831,28 @@
       "build": "1.0.0 (base)",
       "sdk": "10.4.1",
       "graphics": "NVN"
+    },
+    {
+      "titleId": "010016101100A000",
+      "name": "The House in Fata Morgana - Dreams of the Revenants Edition",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2017.4.33f1 IL2CPP, FMOD",
+      "build": "1.0.0 (base, Mac opening verified)",
+      "sdk": "9.3.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01001920156C2000",
+      "name": "The Legend of Heroes: Trails from Zero",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Yamaneko, DXVK 1.9.1",
+      "build": "1.5.8 (Mac opening verified)",
+      "sdk": "22.2.8",
+      "graphics": "Vulkan"
     },
     {
       "titleId": "01008CB0156BC000",
@@ -3213,6 +5875,17 @@
       "build": "1.9.0",
       "sdk": "20.5.22",
       "graphics": "NVN"
+    },
+    {
+      "titleId": "04007EF00011E001",
+      "name": "The Legend of Zelda: Breath of the Wild – Nintendo Switch 2 Edition",
+      "platform": "switch2",
+      "genre": "adventure",
+      "status": "mac",
+      "engine": "Nintendo EPD (sead / agl / gsys / ksys, Havok)",
+      "build": "1.9.0 (Switch 2, Mac opening tested)",
+      "sdk": "20.5.22 (Ounce)",
+      "graphics": "NVN2"
     },
     {
       "titleId": "01008CF01BAAC000",
@@ -3270,6 +5943,39 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "0400F2C0115B6001",
+      "name": "The Legend of Zelda: Tears of the Kingdom – Nintendo Switch 2 Edition",
+      "platform": "switch2",
+      "genre": "adventure",
+      "status": "unknown",
+      "engine": "Nintendo EPD (sead / agl / gsys)",
+      "build": "1.4.3 (Switch 2)",
+      "sdk": "20.5.22 (Ounce)",
+      "graphics": "NVN2"
+    },
+    {
+      "titleId": "01007FC00206E000",
+      "name": "The LEGO® NINJAGO® Movie Video Game",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Traveller's Tales' engine",
+      "build": "1.0.2 (Mac opening verified)",
+      "sdk": "1.3.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01009F301D746000",
+      "name": "The Rise of the Golden Idol",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2022.3.38f1 IL2CPP, FMOD",
+      "build": "1.5.0 (Mac opening verified)",
+      "sdk": "18.3.2",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "01008D9022462000",
       "name": "The Rogue Prince of Persia",
       "platform": "switch",
@@ -3279,6 +5985,39 @@
       "build": "1.1.0",
       "sdk": "20.5.29",
       "graphics": "NVN"
+    },
+    {
+      "titleId": "01003B4015BE4000",
+      "name": "The Sokoban",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2019.4.28f1 IL2CPP, FMOD",
+      "build": "1.0.0 (base, Mac tested)",
+      "sdk": "11.4.3",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010029300E5C4000",
+      "name": "The Stanley Parable: Ultra Deluxe",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2019.4.33f1 IL2CPP, FMOD",
+      "build": "1.10 (Mac opening)",
+      "sdk": "13.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010092A00D43C000",
+      "name": "The Talos Principle",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Croteam's Serious Engine",
+      "build": "1.0.2 (Mac opening verified)",
+      "sdk": "6.5.0",
+      "graphics": "Vulkan"
     },
     {
       "titleId": "0100E67012924000",
@@ -3303,14 +6042,91 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "040012F028BC2000",
+      "name": "The Witcher 3: Wild Hunt — Nintendo Switch 2 Edition",
+      "platform": "switch2",
+      "genre": "other",
+      "status": "mac",
+      "engine": "CD PROJEKT RED's REDengine 3, Wwise",
+      "build": "5.01 (Mac)",
+      "sdk": "22.2.0",
+      "graphics": "NVN2"
+    },
+    {
+      "titleId": "0100E000276F6000",
+      "name": "The Wolf Among Us Remastered",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Telltale Tool, FMOD",
+      "build": "1.0.1 (Mac opening verified)",
+      "sdk": "22.2.5",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100C1500B82E000",
+      "name": "The World Ends with You -Final Remix-",
+      "platform": "switch",
+      "genre": "rpg",
+      "status": "mac",
+      "engine": "Unity 2017.2.1p3 IL2CPP",
+      "build": "1.0.0 (provisional Mac profile)",
+      "sdk": "4.4.1",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "0100E910103B4000",
       "name": "Thronebreaker: The Witcher Tales",
       "platform": "switch",
       "genre": "other",
-      "status": "unknown",
+      "status": "mac",
       "engine": "Unity 2018.4.2f1 IL2CPP, Wwise",
       "build": "1.0.2 (provisional Mac profile)",
       "sdk": "8.2.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010081D01E246000",
+      "name": "Ticket To Ride",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 6000.0.60f1 IL2CPP, FMOD",
+      "build": "1.10.0 (Mac tested)",
+      "sdk": "20.5.19",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100DD300CF3A000",
+      "name": "Timespinner",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "FNA / .NET NativeAOT, SDL GPU",
+      "build": "1.0.2 (Mac opening verified)",
+      "sdk": "19.3.3",
+      "graphics": "Vulkan"
+    },
+    {
+      "titleId": "010024601BB16000",
+      "name": "Tomb Raider I-III Remastered Starring Lara Croft",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Custom engine",
+      "build": "1.1.4 (Mac opening verified)",
+      "sdk": "20.5.17",
+      "graphics": "OpenGL"
+    },
+    {
+      "titleId": "0100092021C80000",
+      "name": "Tomb Raider: Definitive Edition",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Foundation Engine, FMOD, Bink",
+      "build": "1.0.4 (Mac opening verified)",
+      "sdk": "19.3.11",
       "graphics": "NVN"
     },
     {
@@ -3325,6 +6141,50 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "01000AD01F94A000",
+      "name": "Tony Hawk's™ Pro Skater™ 3 + 4",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unreal Engine 4.27.2, Wwise, Bink",
+      "build": "1.07 (Mac tested)",
+      "sdk": "18.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100CC00102B4000",
+      "name": "Tony Hawk’s™ Pro Skater™ 1 + 2",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unreal Engine 4.24, Wwise, Bink",
+      "build": "1.0.3 (Mac tutorial verified)",
+      "sdk": "11.4.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01000BA01D500000",
+      "name": "Touhou Mystia's Izakaya",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2021.3.28f1 IL2CPP, FMOD",
+      "build": "1.0.2 (Mac opening verified)",
+      "sdk": "16.2.4",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100A1C00359C000",
+      "name": "TowerFall",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "MonoGame, XACT",
+      "build": "1.4.1.6 (Mac tested)",
+      "sdk": "7.3.2",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "01002C9022770000",
       "name": "Trails in the Sky 1st Chapter",
       "platform": "switch",
@@ -3333,7 +6193,14 @@
       "engine": "Nihon Falcom's SORA engine",
       "build": "1.0.6",
       "sdk": "19.3.13",
-      "graphics": "NVN"
+      "graphics": "NVN",
+      "variants": [
+        {
+          "titleId": "01001E9023920000",
+          "region": "asia",
+          "build": "1.0.6.1"
+        }
+      ]
     },
     {
       "titleId": "01007A2027548000",
@@ -3391,6 +6258,39 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "0100D4A012FF2000",
+      "name": "Two Point Campus",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2020.3.47f1 IL2CPP, FMOD",
+      "build": "10.2.144623 (Mac opening verified)",
+      "sdk": "16.2.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010031200E044000",
+      "name": "Two Point Hospital",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2018.4.16f1 IL2CPP, FMOD",
+      "build": "1.0.14 (Mac opening verified)",
+      "sdk": "9.4.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100FCF002A58000",
+      "name": "Ultimate Chicken Horse",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2021.3.45f1 IL2CPP, Wwise",
+      "build": "1.13.13.765 (Mac opening verified)",
+      "sdk": "18.3.5",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "01007330027EE000",
       "name": "ULTRA STREET FIGHTER II: The Final Challengers",
       "platform": "switch",
@@ -3400,6 +6300,39 @@
       "build": "1.1.1",
       "sdk": "1.3.1",
       "graphics": "NVN"
+    },
+    {
+      "titleId": "0100C18014DC0000",
+      "name": "Unavowed",
+      "platform": "switch",
+      "genre": "adventure",
+      "status": "mac",
+      "engine": "Adventure Game Studio, bgfx",
+      "build": "1.1.0 (Mac opening verified)",
+      "sdk": "10.4.1",
+      "graphics": "Vulkan"
+    },
+    {
+      "titleId": "0100F0E0136BE000",
+      "name": "Uncharted Waters IV with Power-Up Kit HD Version",
+      "platform": "switch",
+      "genre": "strategy",
+      "status": "mac",
+      "engine": "Koei Tecmo's KTGL, KTSL2",
+      "build": "1.0.2 (Mac tested)",
+      "sdk": "10.4.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010080B00AD66000",
+      "name": "Undertale",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "GameMaker",
+      "build": "1.11 (Mac opening verified)",
+      "sdk": "4.5.0",
+      "graphics": "OpenGL ES"
     },
     {
       "titleId": "010069401ADB8000",
@@ -3431,6 +6364,105 @@
       "graphics": "OpenGL"
     },
     {
+      "titleId": "01006D00241E6000",
+      "name": "Unrailed 2: Back on Track",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "W4 Games' Godot 4.6.2, .NET NativeAOT, FMOD",
+      "build": "v1032.4e57e661 (Mac tutorial opening verified)",
+      "sdk": "20.5.28",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010042C011476000",
+      "name": "Unrailed!",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "FNA / .NET NativeAOT, FNA3D, FMOD",
+      "build": "1.0.12 (Mac tutorial verified)",
+      "sdk": "16.2.6",
+      "graphics": "OpenGL"
+    },
+    {
+      "titleId": "010082400BCC6000",
+      "name": "Untitled Goose Game",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2018.4.1f1 IL2CPP, FMOD",
+      "build": "1.1.2 (Mac opening verified)",
+      "sdk": "8.2.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01005C600AC68000",
+      "name": "Valkyria Chronicles 4",
+      "platform": "switch",
+      "genre": "strategy",
+      "status": "mac",
+      "engine": "Sega Fenrir, CRIWARE",
+      "build": "1.0.0 (base, Mac prologue verified)",
+      "sdk": "4.5.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010040502453E000",
+      "name": "Vampire Crawlers",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 6000.0.62f1 IL2CPP, FMOD",
+      "build": "v1.5.1 (Mac opening verified)",
+      "sdk": "20.5.19",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010089A0197E4000",
+      "name": "Vampire Survivors",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 6000.0.36f1 IL2CPP, FMOD",
+      "build": "1.14.111 (Mac opening verified)",
+      "sdk": "19.3.13",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010022D016030000",
+      "name": "Voice of Cards: The Beasts of Burden",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2019.4.36f1 IL2CPP, CRIWARE",
+      "build": "1.0.1 (Mac opening verified)",
+      "sdk": "13.3.5",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100C39012E2A000",
+      "name": "Voice of Cards: The Forsaken Maiden",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2019.4.31f1 IL2CPP, CRIWARE",
+      "build": "1.0.3 (Mac opening verified)",
+      "sdk": "12.3.9",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010071400F836000",
+      "name": "Voice of Cards: The Isle Dragon Roars",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 2019.4.18f1 IL2CPP, CRIWARE",
+      "build": "1.0.3 (Mac opening verified)",
+      "sdk": "10.4.1",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "01007CB025C58000",
       "name": "Volcano Princess",
       "platform": "switch",
@@ -3439,6 +6471,28 @@
       "engine": "Unity 6000.4.7f1 IL2CPP, FMOD",
       "build": "1.0.2",
       "sdk": "21.4.7",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01000F0002BB6000",
+      "name": "Wargroove",
+      "platform": "switch",
+      "genre": "strategy",
+      "status": "unknown",
+      "engine": "Halley",
+      "build": "2.1.7",
+      "sdk": "9.3.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100AD401A2F0000",
+      "name": "Wargroove 2",
+      "platform": "switch",
+      "genre": "strategy",
+      "status": "unknown",
+      "engine": "Halley 3.3.48",
+      "build": "1.2.12",
+      "sdk": "20.5.17",
       "graphics": "NVN"
     },
     {
@@ -3457,7 +6511,7 @@
       "name": "WarioWare: Get It Together!",
       "platform": "switch",
       "genre": "other",
-      "status": "unknown",
+      "status": "mac",
       "engine": "NintendoWare Bezel Engine",
       "build": "1.0.0 (provisional Mac profile)",
       "sdk": "10.4.1",
@@ -3468,7 +6522,7 @@
       "name": "WarioWare: Move It!",
       "platform": "switch",
       "genre": "other",
-      "status": "unknown",
+      "status": "mac",
       "engine": "NintendoWare Bezel Engine 1.58.0",
       "build": "1.0.0 (Mac Story setup verified)",
       "sdk": "14.3.0",
@@ -3486,11 +6540,66 @@
       "graphics": "OpenGL"
     },
     {
+      "titleId": "010038900DFE0000",
+      "name": "What Remains of Edith Finch",
+      "platform": "switch",
+      "genre": "adventure",
+      "status": "mac",
+      "engine": "Unreal Engine 4, Wwise",
+      "build": "1.0.0 (Mac opening verified)",
+      "sdk": "7.3.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100E05011350000",
+      "name": "Wingspan",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unity 6000.0.58f2 IL2CPP, FMOD",
+      "build": "1.7.723 (Mac tested)",
+      "sdk": "20.5.15",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "0100751018DBA000",
+      "name": "WITCH ON THE HOLY NIGHT",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "its own (not named)",
+      "build": "1.0.3 (Mac prologue verified)",
+      "sdk": "14.3.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "01009040091E0000",
+      "name": "Wolfenstein II: The New Colossus",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "id Tech 6, Havok, Wwise, Bink 2",
+      "build": "1.2 (Mac opening verified)",
+      "sdk": "4.4.0",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010072000BD32000",
+      "name": "WORLD OF FINAL FANTASY MAXIMA",
+      "platform": "switch",
+      "genre": "other",
+      "status": "unknown",
+      "engine": "OROCHI, YEBIS, CRIWARE",
+      "build": "1.0.1",
+      "sdk": "4.5.0",
+      "graphics": "NVN"
+    },
+    {
       "titleId": "0100041018810000",
       "name": "WRC Generations - The FIA WRC Official Game",
       "platform": "switch",
       "genre": "other",
-      "status": "unknown",
+      "status": "mac",
       "engine": "KT Engine, FMOD",
       "build": "1.2.2 (Mac rally verified)",
       "sdk": "13.3.0",
@@ -3501,9 +6610,9 @@
       "name": "XCOM 2 Collection",
       "platform": "switch",
       "genre": "other",
-      "status": "unknown",
+      "status": "mac",
       "engine": "Unreal Engine 3, Wwise",
-      "build": "1.0.3 (`v131072`)",
+      "build": "1.0.3 (`v131072`) (Mac)",
       "sdk": "9.3.1",
       "graphics": "NVN"
     },
@@ -3552,6 +6661,17 @@
       "graphics": "NVN"
     },
     {
+      "titleId": "040074F013262001",
+      "name": "Xenoblade Chronicles 3 – Nintendo Switch 2 Edition",
+      "platform": "switch2",
+      "genre": "rpg",
+      "status": "unknown",
+      "engine": "Monolith's engine",
+      "build": "3.0.0 (Switch 2)",
+      "sdk": "21.4.4 (Ounce)",
+      "graphics": "NVN2"
+    },
+    {
       "titleId": "0100453019AA8000",
       "name": "Xenoblade Chronicles X: Definitive Edition",
       "platform": "switch",
@@ -3567,9 +6687,9 @@
       "name": "Xenoblade Chronicles X: Definitive Edition – Nintendo Switch 2 Edition",
       "platform": "switch2",
       "genre": "rpg",
-      "status": "unknown",
+      "status": "mac",
       "engine": "Monolith's engine",
-      "build": "2.0.0 (Switch 2)",
+      "build": "2.0.0 (Switch 2) (Mac)",
       "sdk": "20.5.14 (Ounce)",
       "graphics": "NVN2"
     },
@@ -3594,6 +6714,72 @@
       "build": "2.0.0 (Switch 2)",
       "sdk": "21.4.4 (Ounce)",
       "graphics": "NVN2"
+    },
+    {
+      "titleId": "010029F01BA3E000",
+      "name": "Xuan Yuan Sword 7",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Unreal Engine 4.25 Plus, CRIWARE, Wwise",
+      "build": "1.0.0 (Mac opening verified)",
+      "sdk": "17.5.3",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010037C01B982000",
+      "name": "Xuan Yuan Sword: Mists Beyond the Mountains",
+      "platform": "switch",
+      "genre": "rpg",
+      "status": "mac",
+      "engine": "SWD3engine, SDL",
+      "build": "4.0.5 (Mac opening verified)",
+      "sdk": "15.3.2",
+      "graphics": "OpenGL ES 2.0 / NVN"
+    },
+    {
+      "titleId": "0100C9801FEE6000",
+      "name": "Yakuza Kiwami",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Ryu Ga Gotoku Studio's engine, CRIWARE",
+      "build": "1.01 (Mac opening verified)",
+      "sdk": "18.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010051D010FC2000",
+      "name": "Yo-kai Gakuen Y: Waiwai Gakuen Seikatsu",
+      "platform": "switch",
+      "genre": "rpg",
+      "status": "unknown",
+      "engine": "Level-5's engine, CRIWARE",
+      "build": "4.0.0",
+      "sdk": "10.4.1",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010086C00AF7C000",
+      "name": "Yo-kai Watch 4 PuraPura",
+      "platform": "switch",
+      "genre": "rpg",
+      "status": "mac",
+      "engine": "Level-5's engine, CRIWARE",
+      "build": "2.2.0 (Mac opening verified)",
+      "sdk": "7.3.2",
+      "graphics": "NVN"
+    },
+    {
+      "titleId": "010002D00632E000",
+      "name": "Yoku's Island Express",
+      "platform": "switch",
+      "genre": "other",
+      "status": "mac",
+      "engine": "Villa Gorilla's engine, Wwise",
+      "build": "1.0.2 (Mac opening verified)",
+      "sdk": "4.4.0",
+      "graphics": "OpenGL"
     },
     {
       "titleId": "0400245021D2C000",
