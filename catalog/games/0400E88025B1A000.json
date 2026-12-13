@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "titleId": "0400E88025B1A000",
+  "name": "Star Fox",
+  "platform": "switch2",
+  "requirements": {
+    "minimumIOS": "26.0",
+    "bcTextureCompression": true,
+    "increasedMemoryLimit": true
+  },
+  "results": [
+    {
+      "device": "iPhone19,4",
+      "iOS": "27.2.1",
+      "date": "2026-12-07",
+      "engine": "nxnative ba97cd07c1fa and 2 other builds",
+      "status": "playable-with-issues",
+      "peakMemoryMiB": 4486,
+      "notes": [
+        "Measured by Cartouche on 4 iPhones, 6 sessions from 2026-11-14 to 2026-12-07: 57.5 fps for 60 (median), 29.7 fps in the slowest 5% of the time, 13.7 stutters a minute. None ended badly."
+      ],
+      "measured": {
+        "iPhones": 4,
+        "sessions": 6,
+        "from": "2026-11-14",
+        "to": "2026-12-07",
+        "fps": 57.5,
+        "slowestFps": 29.7,
+        "targetFps": 60,
+        "stuttersPerMinute": 13.7,
+        "endedBadlyPercent": 0,
+        "nxnative": "ba97cd07c1fa",
+        "otherBuilds": 2
+      }
+    }
+  ]
+}

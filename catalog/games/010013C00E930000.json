@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "titleId": "010013C00E930000",
+  "name": "Hollow Knight: Silksong",
+  "platform": "switch",
+  "requirements": {
+    "minimumIOS": "26.0",
+    "bcTextureCompression": true,
+    "increasedMemoryLimit": false
+  },
+  "results": [
+    {
+      "device": "iPhone18,2",
+      "iOS": "27.2",
+      "date": "2026-12-09",
+      "engine": "nxnative ddcc0f625ceb",
+      "status": "playable-with-issues",
+      "peakMemoryMiB": 2177,
+      "notes": [
+        "Measured by Cartouche on 3 iPhones, 6 sessions from 2026-11-15 to 2026-12-09: 60 fps for 60 (median), 32.1 fps in the slowest 5% of the time, 22.6 stutters a minute. None ended badly."
+      ],
+      "measured": {
+        "iPhones": 3,
+        "sessions": 6,
+        "from": "2026-11-15",
+        "to": "2026-12-09",
+        "fps": 60,
+        "slowestFps": 32.1,
+        "targetFps": 60,
+        "stuttersPerMinute": 22.6,
+        "endedBadlyPercent": 0,
+        "nxnative": "ddcc0f625ceb"
+      }
+    },
+    {
+      "device": "iPhone19,4",
+      "iOS": "27.3",
+      "date": "2026-12-09",
+      "engine": "nxnative 72bec7ba4452 and 1 other build",
+      "status": "playable",
+      "notes": [
+        "Measured by Cartouche on 3 iPhones, 8 sessions from 2026-11-29 to 2026-12-09: 60 fps for 60 (median), 56.4 fps in the slowest 5% of the time, 8.5 stutters a minute. None ended badly."
+      ],
+      "measured": {
+        "iPhones": 3,
+        "sessions": 8,
+        "from": "2026-11-29",
+        "to": "2026-12-09",
+        "fps": 60,
+        "slowestFps": 56.4,
+        "targetFps": 60,
+        "stuttersPerMinute": 8.5,
+        "endedBadlyPercent": 0,
+        "nxnative": "72bec7ba4452",
+        "otherBuilds": 1
+      }
+    }
+  ]
+}

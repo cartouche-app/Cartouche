@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "titleId": "010093801237C000",
+  "name": "Metroid Dread",
+  "platform": "switch",
+  "requirements": {
+    "minimumIOS": "26.0",
+    "bcTextureCompression": true,
+    "increasedMemoryLimit": true
+  },
+  "results": [
+    {
+      "device": "iPhone19,4",
+      "iOS": "27.2.1",
+      "date": "2026-12-07",
+      "engine": "nxnative b3fe77702add and 1 other build",
+      "status": "playable-with-issues",
+      "peakMemoryMiB": 3287,
+      "notes": [
+        "Measured by Cartouche on 3 iPhones, 8 sessions from 2026-12-04 to 2026-12-07: 60 fps for 60 (median), 44.6 fps in the slowest 5% of the time, 10.5 stutters a minute. None ended badly."
+      ],
+      "measured": {
+        "iPhones": 3,
+        "sessions": 8,
+        "from": "2026-12-04",
+        "to": "2026-12-07",
+        "fps": 60,
+        "slowestFps": 44.6,
+        "targetFps": 60,
+        "stuttersPerMinute": 10.5,
+        "endedBadlyPercent": 0,
+        "nxnative": "b3fe77702add",
+        "otherBuilds": 1
+      }
+    }
+  ]
+}

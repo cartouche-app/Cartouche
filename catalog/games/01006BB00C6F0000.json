@@ -12,49 +12,49 @@
     {
       "device": "iPhone17,2",
       "iOS": "27.2.1",
-      "date": "2026-11-28",
-      "engine": "nxnative e257bade588c and 3 other builds",
+      "date": "2026-12-07",
+      "engine": "nxnative 39f77b6966eb and 5 other builds",
       "status": "playable-with-issues",
-      "peakMemoryMiB": 2211,
+      "peakMemoryMiB": 2613,
       "notes": [
-        "Measured by Cartouche on 3 iPhones, 9 sessions from 2026-11-25 to 2026-11-28: 51.6 fps for 60 (median), 30.3 fps in the slowest 5% of the time, 84 stutters a minute. None ended badly."
+        "Measured by Cartouche on 4 iPhones, 30 sessions from 2026-11-25 to 2026-12-07: 54.3 fps for 60 (median), 31.3 fps in the slowest 5% of the time, 72.4 stutters a minute. None ended badly."
       ],
       "measured": {
-        "iPhones": 3,
-        "sessions": 9,
+        "iPhones": 4,
+        "sessions": 30,
         "from": "2026-11-25",
-        "to": "2026-11-28",
-        "fps": 51.6,
-        "slowestFps": 30.3,
+        "to": "2026-12-07",
+        "fps": 54.3,
+        "slowestFps": 31.3,
         "targetFps": 60,
-        "stuttersPerMinute": 84,
+        "stuttersPerMinute": 72.4,
         "endedBadlyPercent": 0,
-        "nxnative": "e257bade588c",
-        "otherBuilds": 3
+        "nxnative": "39f77b6966eb",
+        "otherBuilds": 5
       }
     },
     {
       "device": "iPhone19,4",
       "iOS": "27.2.1",
-      "date": "2026-11-26",
-      "engine": "nxnative 60284e7901cb and 3 other builds",
+      "date": "2026-12-05",
+      "engine": "nxnative 60284e7901cb and 6 other builds",
       "status": "playable",
       "peakMemoryMiB": 2486,
       "notes": [
-        "Measured by Cartouche on 4 iPhones, 20 sessions from 2026-11-12 to 2026-11-26: 60 fps for 60 (median), 55.4 fps in the slowest 5% of the time, 17.3 stutters a minute. None ended badly."
+        "Measured by Cartouche on 6 iPhones, 23 sessions from 2026-11-12 to 2026-12-05: 60 fps for 60 (median), 55.8 fps in the slowest 5% of the time, 14.3 stutters a minute. None ended badly."
       ],
       "measured": {
-        "iPhones": 4,
-        "sessions": 20,
+        "iPhones": 6,
+        "sessions": 23,
         "from": "2026-11-12",
-        "to": "2026-11-26",
+        "to": "2026-12-05",
         "fps": 60,
-        "slowestFps": 55.4,
+        "slowestFps": 55.8,
         "targetFps": 60,
-        "stuttersPerMinute": 17.3,
+        "stuttersPerMinute": 14.3,
         "endedBadlyPercent": 0,
         "nxnative": "60284e7901cb",
-        "otherBuilds": 3
+        "otherBuilds": 6
       }
     }
   ]
