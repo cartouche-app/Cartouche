@@ -17,6 +17,16 @@
       "bundleIdentifier": "io.github.clabeuhtegrite.cartouche",
       "versions": [
         {
+          "version": "0.22.0",
+          "date": "2026-12-13T12:22:54Z",
+          "localizedDescription": "Cartouche 0.22.0 lets its built-in SideStore sleep once its action is over, so it no longer keeps your battery busy in the background after a renewal.\n\n- Battery: after a renewal, a sign-in or an update, Cartouche's built-in SideStore went on running in the background, out of the app switcher, and kept the battery busy until iOS ended it. It now runs only while Cartouche's action does, and the night's renewal keeps it awake as before. Not tried on a real iPhone yet.",
+          "downloadURL": "https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.22.0/Cartouche-0.22.0-SideStore.ipa",
+          "size": 32116636,
+          "sha256": "7d750f57b2a8da53cc219f135692e7c60b789a07ed1cf06d3a2d6ff2c61447d1",
+          "signature": "u6CYq+iACEP6cHDIYnIYWxe/HSpAYEYu63Eb18tmlpKa2jZoWYtiTaClQ3kv0weDCATZHs46ImxspRHrTB5TDw==",
+          "minOSVersion": "15.0"
+        },
+        {
           "version": "0.21.1",
           "date": "2026-12-10T15:08:43Z",
           "localizedDescription": "Cartouche 0.21.1 signs in, renews and updates itself through WireGuard when LocalDevVPN, which left the App Store, is not on your iPhone, and says when a game of Cartouche Cloud was really built.\n\n- WireGuard: LocalDevVPN left the App Store. Without it, Cartouche now signs in, renews and updates itself through WireGuard, free on the App Store, with a tunnel of its own that its setup and its guide add to WireGuard in two taps; in WireGuard, turn on Wi-Fi under On-Demand Activation in that tunnel to keep it on. LocalDevVPN, if you have it, goes on working: keep it. Not tried on a real iPhone yet.\n- Cartouche Cloud: a game installed from it says when it was really built, no longer a time some hours off, by the difference between your time zone and Cartouche Cloud's. Games installed before keep the time they showed until they are installed again.",
