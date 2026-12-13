@@ -906,12 +906,12 @@
     },
     {
       "name": "iphone-sheet-gpu-no-bc-converted-no-sheet",
-      "comment": "Metroid Dread, which has no sheet, built by that fork on the same iPhone: no warning that nxnative refuses the GPU.",
+      "comment": "13 Sentinels: Aegis Rim, which has no sheet, built by that fork on the same iPhone: no warning that nxnative refuses the GPU. (Metroid Dread stood here until it got a sheet on 10 December.)",
       "screen": "sheet",
-      "sheet": "010093801237C000",
+      "sheet": "01003FC01670C000",
       "work": "gpu-no-bc-converted",
       "owned": [
-        "010093801237C000",
+        "01003FC01670C000",
         "0400C3F00006E000",
         "01006BB00C6F0000"
       ],
