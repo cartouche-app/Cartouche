@@ -127,19 +127,30 @@ final class HarnessNxnativeViews {
     /// takes (front_ios.m, DmGameView layoutSubviews).
     var drawn: CGSize { game.bounds.size }
 
-    /// A TV connected: nxnative moves the game's view into the TV's view.
-    func moveToTV(_ tv: UIView) {
+    /// A TV connected: nxnative moves the game's view into the TV's view,
+    /// to be laid out (front_ios.m, tv_attach).
+    func moveToTV(_ tv: HarnessTVView) {
         tv.addSubview(game)
+        tv.setNeedsLayout()
     }
 
-    /// The TV's view lays the picture out (front_ios.m, DmTVVC): fitted to
-    /// the TV.
-    func layOutTV(_ tv: UIView) {
-        game.frame = Self.fit(tv.bounds)
+    /// The TV's view lays the picture out, if it is to.
+    func layOutTV(_ tv: HarnessTVView) {
+        tv.layoutIfNeeded()
     }
 
     /// The TV gone: the game's view back at the bottom of the root view.
     func moveBack() {
         root.insertSubview(game, at: 0)
+    }
+}
+
+/// The view of nxnative's view controller for a TV (front_ios.m, DmTVVC
+/// viewDidLayoutSubviews): as it lays itself out, it fits the game's view,
+/// its subview, to the TV.
+final class HarnessTVView: UIView {
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        for view in subviews { view.frame = HarnessNxnativeViews.fit(bounds) }
     }
 }

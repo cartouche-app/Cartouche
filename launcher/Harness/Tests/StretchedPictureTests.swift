@@ -27,10 +27,19 @@ final class StretchedPictureTests: HarnessCase {
     /// An iPhone 17 Pro's screen in landscape, in points.
     private let screen = CGRect(x: 0, y: 0, width: 874, height: 402)
 
-    private func assertEqual(_ found: CGRect, _ expected: CGRect, _ message: String,
+    /// Rectangles and sizes the same to a hundredth of a point: UIKit and
+    /// Core Animation compute a view's frame through its transform.
+    private func assertEqual(_ found: CGRect, _ expected: CGRect, _ message: String = "the picture's rectangle",
                              file: StaticString = #filePath, line: UInt = #line) {
         for (a, b) in [(found.minX, expected.minX), (found.minY, expected.minY), (found.width, expected.width),
                        (found.height, expected.height)] {
+            XCTAssertEqual(a, b, accuracy: 0.01, "\(message): \(found), not \(expected)", file: file, line: line)
+        }
+    }
+
+    private func assertEqual(_ found: CGSize, _ expected: CGSize, _ message: String = "the size the game draws at",
+                             file: StaticString = #filePath, line: UInt = #line) {
+        for (a, b) in [(found.width, expected.width), (found.height, expected.height)] {
             XCTAssertEqual(a, b, accuracy: 0.01, "\(message): \(found), not \(expected)", file: file, line: line)
         }
     }
@@ -52,7 +61,7 @@ final class StretchedPictureTests: HarnessCase {
         XCTAssertEqual(picture.width, 714.67, accuracy: 0.01, "nxnative's 16:9 picture, between two bands")
         views.layOut(picture: picture)
         assertEqual(views.shown, screen, "the picture fills the screen")
-        XCTAssertEqual(views.drawn, picture.size, "the game draws at the size nxnative gave its view")
+        assertEqual(views.drawn, picture.size, "the game draws at the size nxnative gave its view")
         assertEqual(views.touched, screen, "a finger on the game lands where the stretched picture shows it")
         XCTAssertEqual(views.game.transform.b, 0)
         XCTAssertEqual(views.game.transform.c, 0, "stretched, never turned")
@@ -68,7 +77,7 @@ final class StretchedPictureTests: HarnessCase {
         for _ in 0..<3 {
             views.layOut(picture: picture)
             assertEqual(views.shown, screen, "the picture fills the screen")
-            XCTAssertEqual(views.drawn, picture.size, "the game draws at the size nxnative gave its view")
+            assertEqual(views.drawn, picture.size, "the game draws at the size nxnative gave its view")
             assertEqual(views.touched, screen, "a finger follows the stretched picture")
         }
     }
@@ -84,7 +93,7 @@ final class StretchedPictureTests: HarnessCase {
         XCTAssertEqual(picture.width, 1180, accuracy: 0.01, "an iPad's picture: as wide as the window")
         views.layOut(picture: picture)
         assertEqual(views.shown, window, "the picture fills the window")
-        XCTAssertEqual(views.drawn, picture.size)
+        assertEqual(views.drawn, picture.size)
 
         window = CGRect(x: 0, y: 0, width: 820, height: 1180)
         views.resize(width: window.width, height: window.height)
@@ -92,7 +101,7 @@ final class StretchedPictureTests: HarnessCase {
         views.layOut(picture: picture, separated: true)
         XCTAssertFalse(views.isTransformed, "upright, the picture is above the controls")
         assertEqual(views.shown, picture, "and keeps its shape")
-        XCTAssertEqual(views.drawn, picture.size)
+        assertEqual(views.drawn, picture.size)
         assertEqual(views.touched, picture, "a finger on the game as nxnative maps it")
 
         window = CGRect(x: 0, y: 0, width: 1366, height: 1024)
@@ -100,7 +109,7 @@ final class StretchedPictureTests: HarnessCase {
         picture = HarnessNxnativeViews.fit(window)
         views.layOut(picture: picture)
         assertEqual(views.shown, window, "on its side again, the picture fills the window")
-        XCTAssertEqual(views.drawn, picture.size)
+        assertEqual(views.drawn, picture.size)
         assertEqual(views.touched, window)
     }
 
@@ -137,7 +146,7 @@ final class StretchedPictureTests: HarnessCase {
         views.layOut(picture: placed, custom: true)
         XCTAssertFalse(views.isTransformed, "the stretch goes as the player places the picture")
         assertEqual(views.shown, placed, "where the player placed it")
-        XCTAssertEqual(views.drawn, placed.size)
+        assertEqual(views.drawn, placed.size)
         assertEqual(views.touched, placed)
     }
 
@@ -154,14 +163,15 @@ final class StretchedPictureTests: HarnessCase {
 
     /// A TV, by cable or AirPlay: nxnative moves the game's view there, and
     /// fits the picture to the TV, whichever of the TV's view and the
-    /// iPhone's is laid out first; the iPhone is all gamepad, with no game
-    /// to touch. Back on the iPhone, the picture fills its screen again.
+    /// iPhone's is laid out first; the TV's view lays itself out again once
+    /// the stretch is taken away; the iPhone is all gamepad, with no game to
+    /// touch. Back on the iPhone, the picture fills its screen again.
     func testOnATVThePictureKeepsItsShapeAndBackOnTheIPhoneItFillsItsScreenAgain() {
         let views = stretched()
         let picture = HarnessNxnativeViews.fit(screen)
         views.layOut(picture: picture)
         XCTAssertTrue(views.isTransformed)
-        let tv = UIView(frame: CGRect(x: 0, y: 0, width: 1920, height: 1080))
+        let tv = HarnessTVView(frame: CGRect(x: 0, y: 0, width: 1920, height: 1080))
         let onTV = HarnessNxnativeViews.fit(tv.bounds)
 
         // The iPhone's views first, then the TV's.
@@ -170,22 +180,25 @@ final class StretchedPictureTests: HarnessCase {
         views.layOutTV(tv)
         XCTAssertFalse(views.isTransformed, "on the TV, the picture keeps its shape")
         assertEqual(views.shown, onTV, "fitted to the TV")
-        XCTAssertEqual(views.drawn, onTV.size, "the game draws at the TV's size")
+        assertEqual(views.drawn, onTV.size, "the game draws at the TV's size")
         XCTAssertEqual(views.touched, .zero, "the iPhone is all gamepad")
 
         views.moveBack()
         views.layOut(picture: picture)
         assertEqual(views.shown, screen, "back on the iPhone, the picture fills its screen again")
-        XCTAssertEqual(views.drawn, picture.size)
+        assertEqual(views.drawn, picture.size)
         assertEqual(views.touched, screen)
 
-        // The TV's view first, over the stretch, then the iPhone's.
+        // The TV's view first, over the stretch, then the iPhone's, then the
+        // TV's again.
         views.moveToTV(tv)
         views.layOutTV(tv)
         views.layOut(picture: .zero)
         XCTAssertFalse(views.isTransformed, "on the TV, the picture keeps its shape")
+        views.layOutTV(tv)
         assertEqual(views.shown, onTV, "fitted to the TV")
-        XCTAssertEqual(views.drawn, onTV.size, "the game draws at the TV's size")
+        assertEqual(views.drawn, onTV.size, "the game draws at the TV's size")
+        XCTAssertEqual(views.touched, .zero, "the iPhone is all gamepad")
     }
 
     // MARK: nxnative's builds
@@ -197,7 +210,7 @@ final class StretchedPictureTests: HarnessCase {
         let picture = HarnessNxnativeViews.fit(screen)
         views.layOut(picture: picture)
         assertEqual(views.shown, screen, "the picture fills the screen")
-        XCTAssertEqual(views.drawn, picture.size)
+        assertEqual(views.drawn, picture.size)
         assertEqual(views.touched, screen, "a finger follows the stretched picture")
     }
 
