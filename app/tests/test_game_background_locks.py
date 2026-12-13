@@ -286,33 +286,34 @@ class Dead10ccFixOnMacTest(unittest.TestCase):
             lock = Path(home) / LOCK_FILE
             lock.parent.mkdir(parents=True)
             lock.write_bytes(bytes(8192))
-            process = subprocess.Popen([str(self.probes[probe]), str(lock), "liveprocess", notification],
-                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors, text=True)
-            watchdog = threading.Timer(60, process.kill)
-            watchdog.start()
-            try:
-                ended = {}
-                for phase, answer in (("locked", "background\n"), ("background", "done\n")):
-                    line = process.stdout.readline().split()
-                    if len(line) != 2 or line[0] != phase:
+            ended = {}
+            # As it leaves this block, Popen closes the game's pipes and waits
+            # for it to end.
+            with subprocess.Popen([str(self.probes[probe]), str(lock), "liveprocess", notification],
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors, text=True) as process:
+                watchdog = threading.Timer(60, process.kill)
+                watchdog.start()
+                try:
+                    for phase, answer in (("locked", "background\n"), ("background", "done\n")):
+                        line = process.stdout.readline().split()
+                        if len(line) != 2 or line[0] != phase:
+                            process.kill()
+                            process.wait()
+                            errors.seek(0)
+                            self.fail(f"the game ({probe}) stopped before saying {phase!r}, "
+                                      f"exit {process.returncode}: {errors.read()}")
+                        marked = int(line[1]) > 0
+                        ended[phase] = held_by(lock) == process.pid and not marked
+                        process.stdin.write(answer)
+                        process.stdin.flush()
+                    process.wait(timeout=30)
+                finally:
+                    watchdog.cancel()
+                    if process.poll() is None:
                         process.kill()
-                        process.wait()
-                        errors.seek(0)
-                        self.fail(f"the game ({probe}) stopped before saying {phase!r}, "
-                                  f"exit {process.returncode}: {errors.read()}")
-                    marked = int(line[1]) > 0
-                    ended[phase] = held_by(lock) == process.pid and not marked
-                    process.stdin.write(answer)
-                    process.stdin.flush()
-                process.wait(timeout=30)
-                errors.seek(0)
-                self.assertEqual(process.returncode, 0, errors.read())
-                return ended
-            finally:
-                watchdog.cancel()
-                if process.poll() is None:
-                    process.kill()
-                    process.wait()
+            errors.seek(0)
+            self.assertEqual(process.returncode, 0, errors.read())
+            return ended
 
     def test_a_game_lets_go_of_metals_lock_when_its_scene_goes_to_the_background(self):
         ended = self.suspend("every patch", SCENE_NOTIFICATION)
