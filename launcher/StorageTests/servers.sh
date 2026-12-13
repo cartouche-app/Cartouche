@@ -143,7 +143,10 @@ fetch_tools() {
   rm -rf "$DIR/nxnative"
   git init -q "$DIR/nxnative"
   git -C "$DIR/nxnative" remote add origin https://github.com/seedds/nxnative.git
-  git -C "$DIR/nxnative" sparse-checkout set --no-cone /dm/ios/tools/pack_ipa.py /dm/tools/shader_lib.py /dm/tools/romfs.py
+  # pack_ipa.py and the modules of dm/tools it imports: vol_space.py too
+  # since December 2026 (nxnative db69ab76).
+  git -C "$DIR/nxnative" sparse-checkout set --no-cone /dm/ios/tools/pack_ipa.py /dm/tools/shader_lib.py /dm/tools/romfs.py \
+    /dm/tools/vol_space.py
   git -C "$DIR/nxnative" fetch -q --depth 1 --filter=blob:none origin "$commit"
   git -C "$DIR/nxnative" checkout -q FETCH_HEAD
   say "nxnative $commit: pack_ipa.py"

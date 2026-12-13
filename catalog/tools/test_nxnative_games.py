@@ -121,6 +121,44 @@ class NxnativeGamesTest(unittest.TestCase):
         self.assertEqual(nxnative_games.status("Game profile", "Brought up on the Mac and plays on the iPhone."), "iphone")
         self.assertEqual(nxnative_games.status("In bring-up", "Nothing said."), "bringup")
 
+    def test_the_table_s_build_says_what_was_checked_on_the_mac(self):
+        # nxnative's games of December 2026: the notes say nothing of where
+        # the game plays, the table's build says what was checked on the Mac.
+        games = Path(self.tmp.name) / "dm" / "games"
+        readme = games / "README.md"
+        rows = {
+            "0100C2500FC20000": ("Splatoon 3", "12.0.0 (provisional Mac profile)"),
+            "01004890117B2000": ("A Short Hike", "1.9.21.1 (Mac opening verified)"),
+            "01001270012B6000": ("SONIC FORCES", "1.1.0 (Mac boot only)"),
+            "0100A3900C3E2000": ("Paper Mario: The Origami King", "1.0.1"),
+        }
+        readme.write_text(readme.read_text(encoding="utf-8") + "".join(
+            f"| [{name}]({title_id}/README.md) | `{title_id}` | {build} | 13.3.0 | Unity | NVN | — |\n"
+            for title_id, (name, build) in rows.items()), encoding="utf-8")
+        for title_id, (name, _) in rows.items():
+            (games / title_id).mkdir()
+            (games / title_id / "game.tsv").write_text(f"# {name}, SDK 13.3.0, NVN.\ntitle_id\t{title_id}\nname\t{name}\n")
+            (games / title_id / "README.md").write_text(f"# {name}\n\nUnity, NVN. 60 fps.\n\n## Mac verification\n\n"
+                                                        "Plays on the Mac to the end of its opening.\n")
+        found = {game["titleId"]: game["status"] for game in nxnative_games.games(Path(self.tmp.name))}
+        self.assertEqual(found["0100C2500FC20000"], "mac")
+        self.assertEqual(found["01004890117B2000"], "mac")
+        self.assertEqual(found["01001270012B6000"], "bringup")
+        self.assertEqual(found["0100A3900C3E2000"], "unknown")
+        # Each mark of the table's builds that names the Mac, as nxnative writes them.
+        for build in ("1.0.3 (Mac tested)", "1.0.3, 1.0.5 (Mac tested)", "2.0.0 (Switch 2) (Mac)",
+                      "4.0.1 (Switch 2, Mac Mario Kart Stadium tested)", "1.5.0.1 (Mac; iOS address space open)",
+                      "1.0.0 (first song tested on Mac)", "1.0.4 (Mac, first-run screens)"):
+            self.assertEqual(nxnative_games.status("Game profile", "", build), "mac", build)
+        for build in ("1.1.0 (Mac boot only)", "1.0.0 (Mac bring-up)"):
+            self.assertEqual(nxnative_games.status("Game profile", "", build), "bringup", build)
+        for build in ("1.00 (base)", "2.0.0 (Switch 2)", "2.1.1 (Offline)", "1.0.0 (MacroSoft edition)"):
+            self.assertEqual(nxnative_games.status("Game profile", "", build), "unknown", build)
+        # The notes and the comment come first: the table only says what was checked on the Mac.
+        self.assertEqual(nxnative_games.status("Game profile", "Plays on the iPhone.", "1.0 (Mac tested)"), "iphone")
+        self.assertEqual(nxnative_games.status("In bring-up", "", "1.0 (Mac tested)"), "bringup")
+        self.assertEqual(nxnative_games.status("Plays on the Mac", "", "1.2.0 (Mac boot only)"), "mac")
+
     def test_the_columns_by_their_headings_wherever_they_are(self):
         readme = Path(self.tmp.name) / "older.md"
         readme.write_text(OLDER_TABLE, encoding="utf-8")
