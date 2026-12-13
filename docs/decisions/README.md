@@ -153,5 +153,7 @@ The decisions that are files of this folder, by number, as [`index.py`](index.py
 | [222](222.md) | 2026-12-08 | The settings and the lines of the gear menu nxnative added from 2 to 7 December read in the player's language |
 | [223](223.md) | 2026-12-08 | While a batch runs, the library looks at a dump's folders, not at each of its files |
 | [224](224.md) | 2026-12-10 | LocalDevVPN left the App Store: a player who does not have it goes through WireGuard, with the built-in SideStore's own tunnel and the relay SideStore starts for it |
+| [225](225.md) | 2026-12-10 | An iPhone reads a game's peak from the sheet's iPhones, an iPad from its iPads |
 | [226](226.md) | 2026-12-10 | On a Mac short of memory, the UI tests' watch counts a wait of the gallery's own from 4 s, and names the shorter ones apart |
+| [227](227.md) | 2026-12-13 | nxnative's Mute sound reads in the player's language |
 <!-- end of the list -->

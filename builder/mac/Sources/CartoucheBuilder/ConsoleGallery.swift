@@ -63,13 +63,14 @@ enum ConsoleGallery {
     ]
 
     /// The settings nxnative lists for a game built for the Mac
-    /// (dm/games/settings.tsv, its rows for the Mac at its commit 8b9db21b
-    /// of 8 December 2026, for a Switch 2 game drawn with NVN; the app's
+    /// (dm/games/settings.tsv, its rows for the Mac at its commit b6652858
+    /// of 11 December 2026, for a Switch 2 game drawn with NVN; the app's
     /// Contents/Resources/dm/launcher.json), with a game's defaults: one
     /// tested at 30 fps, which shows Frame generation (nxnative's 55d32282,
     /// 2 December 2026), and docked, which shows TV resolution. Its Game
-    /// has the Mac's Pause when the game window loses focus (2a0dddc7, 5
-    /// December 2026), its Controls Buttons by letter (ba97cd07, 7
+    /// has Mute sound (b6652858, 11 December 2026) and the Mac's Pause
+    /// when the game window loses focus (2a0dddc7, 5 December 2026), its
+    /// Controls Buttons by letter (ba97cd07, 7
     /// December 2026), the Mac's Keyboard mode and Controllers in the
     /// background, and the sticks' dead zones (nxnative's 91e6b3da,
     /// fdeb84af and 06ae23e6, 4 December 2026).
@@ -97,6 +98,8 @@ enum ConsoleGallery {
           {"env": "DM_LANG", "kind": "choice", "section": "Game", "label": "Game language", "note": "", "default": "en-US", "level": "basic",
            "options": [["en-US", "American English"], ["en-GB", "British English"], ["ja", "Japanese"], ["fr", "French"], ["de", "German"],
                        ["es-419", "Latin American Spanish"], ["es", "Spanish"], ["it", "Italian"], ["nl", "Dutch"], ["fr-CA", "Canadian French"]]},
+          {"env": "DM_AUDIO_MUTE", "kind": "toggle", "section": "Game", "label": "Mute sound", "note": "", "default": "0",
+           "on": "1", "off": "0"},
           {"env": "DM_FULLSCREEN", "kind": "choice", "section": "Game", "label": "Display mode", "note": "", "default": "0",
            "level": "basic", "options": [["0", "Window"], ["1", "Fullscreen"]]},
           {"env": "DM_PAUSE_ON_FOCUS_LOSS", "kind": "toggle", "section": "Game", "label": "Pause when the game window loses focus",

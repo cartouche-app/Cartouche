@@ -1146,7 +1146,7 @@
     },
     {
       "name": "iphone-game-settings-whole",
-      "comment": "A game's whole Game section, down to Rotation and Picture shape, nxnative's newest rows (decision 173).",
+      "comment": "A game's whole Game section, down to Rotation and Picture shape, nxnative's newest rows (decision 173), with Mute sound (decision 227).",
       "screen": "settings",
       "sheet": "0400C3F00006E000",
       "owned": [
