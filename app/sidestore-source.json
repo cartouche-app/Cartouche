@@ -16,6 +16,20 @@
       "bundleIdentifier": "io.github.clabeuhtegrite.cartouche",
       "versions": [
         {
+          "version": "0.22.0",
+          "date": "2026-12-13T12:22:54Z",
+          "localizedDescription": "Cartouche 0.22.0 lets its built-in SideStore sleep once its action is over, so it no longer keeps your battery busy in the background after a renewal.\n\n- Battery: after a renewal, a sign-in or an update, Cartouche's built-in SideStore went on running in the background, out of the app switcher, and kept the battery busy until iOS ended it. It now runs only while Cartouche's action does, and the night's renewal keeps it awake as before. Not tried on a real iPhone yet.",
+          "downloadURL": "https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.22.0/Cartouche-0.22.0.ipa",
+          "size": 32160440,
+          "sha256": "495ccf8944d7efef48072902904e3b36d9eeaca94529785ae830b651e7f89401",
+          "signature": "SKZQEjwNZdTlVs074WKpr5f6E116XPbofrb6AJ+VyN06/7my0BhYn3iicLWf6WdDNZtlkLu0Zr7AlgkDoUy3Ag==",
+          "minOSVersion": "15.0",
+          "ownCertificateDownloadURL": "https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.22.0/Cartouche-0.22.0-Own-Certificate.ipa",
+          "ownCertificateSize": 28413150,
+          "ownCertificateSHA256": "201be07b4759d6f17fcfeab4b497399425d04332761d03860c501a8ebdddfea0",
+          "ownCertificateSignature": "nVEDsJoYc49I1Puj8KqAj0dWSj1QPexGT3MOgE70nv6DTEmBMNmq8jR176XrTviqu1B6Zc8cFIGO4vD5445zCQ=="
+        },
+        {
           "version": "0.21.1",
           "date": "2026-12-10T15:08:43Z",
           "localizedDescription": "Cartouche 0.21.1 signs in, renews and updates itself through WireGuard when LocalDevVPN, which left the App Store, is not on your iPhone, and says when a game of Cartouche Cloud was really built.\n\n- WireGuard: LocalDevVPN left the App Store. Without it, Cartouche now signs in, renews and updates itself through WireGuard, free on the App Store, with a tunnel of its own that its setup and its guide add to WireGuard in two taps; in WireGuard, turn on Wi-Fi under On-Demand Activation in that tunnel to keep it on. LocalDevVPN, if you have it, goes on working: keep it. Not tried on a real iPhone yet.\n- Cartouche Cloud: a game installed from it says when it was really built, no longer a time some hours off, by the difference between your time zone and Cartouche Cloud's. Games installed before keep the time they showed until they are installed again.",
@@ -130,18 +144,6 @@
           "ownCertificateDownloadURL": "https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.16.0/Cartouche-0.16.0-Own-Certificate.ipa",
           "ownCertificateSize": 26893308,
           "ownCertificateSHA256": "f2ec85e0fc0102b49b23a319067781033a306a5c72d8d333989f19e1e8cc5233"
-        },
-        {
-          "version": "0.15.1",
-          "date": "2026-11-21T13:38:01Z",
-          "localizedDescription": "Cartouche 0.15.1 restores Apple Account sign-in.\n\n- Cartouche uses the client format Apple expects for new sign-ins. This fixes the HTTP 503 at the start of sign-in.\n- If you couldn’t sign in to update Cartouche, install this version over your current copy with Cartouche Installer 0.2.3. Your games and saves stay on the iPhone.\n- A game’s sheet shows results for your device model first, with the newest results first in each group. The genre gets its own line when space is tight.",
-          "downloadURL": "https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.15.1/Cartouche-0.15.1.ipa",
-          "size": 30131069,
-          "sha256": "065c2bda67cdd09c2ebc03e3058c5c04a322a52f15382c768e2aeb44d5ab3eb3",
-          "minOSVersion": "15.0",
-          "ownCertificateDownloadURL": "https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.15.1/Cartouche-0.15.1-Own-Certificate.ipa",
-          "ownCertificateSize": 26413099,
-          "ownCertificateSHA256": "9a61fcfb9f05b844165a931bd43f2b948b1d2b973eae8a09c04090a19d433da5"
         }
       ]
     }
