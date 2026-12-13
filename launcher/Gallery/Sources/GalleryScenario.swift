@@ -480,6 +480,9 @@
 //        stopped-on-error                the sheet's game's process ended on
 //                                        another error (CartoucheGameActions
 //                                        stoppedOnError)
+//        stretch                         the game's settings with Stretch the
+//                                        picture turned on, Cartouche's own
+//                                        among nxnative's (GallerySettings)
 //        too-many                        Apple refused the sign-in for too
 //                                        many requests, with the wait under
 //                                        way

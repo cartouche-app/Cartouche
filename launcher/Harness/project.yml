@@ -61,6 +61,10 @@ targets:
       # the harness's own scene, with a scene delegate of their own
       # (Tests/InPlacePauseTests.swift).
       - path: ../Guest/CartoucheControllerPauseScreen.m
+      # How the game's process stretches its picture to fill the screen in
+      # landscape, when the player turns it on: the tests run it with views
+      # that stand in for nxnative's (Tests/StretchedPictureTests.swift).
+      - path: ../Guest/CartoucheStretchedPictureView.m
       - path: Build/LiveContainer/LiveContainerSwiftUI/Models/LCAppModel.swift
       - path: Build/LiveContainer/LiveContainerSwiftUI/Models/LCContainer.swift
       - path: Build/LiveContainer/LiveContainerSwiftUI/Utilities

@@ -6,12 +6,12 @@
 //  the console or in Cartouche's place (CartoucheGameActions.swift, which
 //  calls prepareStart): nxnative's switch for its settings screen, the file
 //  of its session events, the mods, the cheats and the amiibo of its
-//  sheet, its language, other apps' sound, the pause for its controller in
-//  Cartouche's place, nxnative's texts, the player's console files, its
-//  sending of its shader list and the newest list of nxnative's
-//  (CartoucheGamePrewarm.swift); and the data folder it starts with, and
-//  its home as LiveContainer sets it. Apart from the game actions, which
-//  grow no longer (decision 198).
+//  sheet, its language, other apps' sound, the stretch of its picture, the
+//  pause for its controller in Cartouche's place, nxnative's texts, the
+//  player's console files, its sending of its shader list and the newest
+//  list of nxnative's (CartoucheGamePrewarm.swift); and the data folder it
+//  starts with, and its home as LiveContainer sets it. Apart from the game
+//  actions, which grow no longer (decision 198).
 //
 
 import Foundation
@@ -21,11 +21,11 @@ extension CartoucheGameActions {
     /// game starts with, the file of its session events, the mods the
     /// player turned on in its sheet, the cheats ticked there and the
     /// amiibo chosen there, the game's language, other apps' sound, the
-    /// pause for its controller in Cartouche's place, nxnative's texts in
-    /// Cartouche's language, its sending of the game's shader list, as the
-    /// measurements switch says, the player's console files, and the newest
-    /// list of the pipelines it prepares before its first image, waited for
-    /// a few seconds at most.
+    /// stretch of its picture, the pause for its controller in Cartouche's
+    /// place, nxnative's texts in Cartouche's language, its sending of the
+    /// game's shader list, as the measurements switch says, the player's
+    /// console files, and the newest list of the pipelines it prepares
+    /// before its first image, waited for a few seconds at most.
     static func prepareStart(of app: LCAppModel, showingSettings: Bool) async throws {
         let container = dataFolder(of: app)
         // Only an nxnative game reads it.
@@ -64,6 +64,7 @@ extension CartoucheGameActions {
         }
         chooseLanguage(of: app, bundle: URL(fileURLWithPath: bundle, isDirectory: true), container: container)
         keepOtherAudio(of: app, container: container)
+        stretchPicture(of: app, container: container)
         pauseForController(of: app, container: container)
         giveTexts(of: app, container: container)
         giveConsoleFiles(of: app, container: container)
@@ -158,6 +159,25 @@ extension CartoucheGameActions {
             if keeps { CartoucheReports.note(app.displayName + ": starts with other apps' sound kept") }
         } catch {
             CartoucheReports.note(app.displayName + ": other apps' sound not kept, its file could not be written: "
+                + error.localizedDescription)
+        }
+    }
+
+    /// Whether the game's picture fills the screen in landscape, stretched,
+    /// as the player chose in the game's settings, which its preferences
+    /// keep: Cartouche's code in the game's process reads it in its data
+    /// folder (CartoucheStretchedPicture.swift). Preferences that cannot be
+    /// opened, or a file that cannot be written, leave the picture as
+    /// nxnative fits it: the game starts all the same.
+    private static func stretchPicture(of app: LCAppModel, container: LCContainer) {
+        let stretching = app.appInfo.bundleIdentifier()
+            .flatMap { CartoucheGamePreferences(domain: $0, home: guestHome(of: container)) }
+            .map { CartoucheStretchedPicture.isChosen(in: $0) } ?? false
+        do {
+            try CartoucheStretchedPicture.write(stretching: stretching, home: container.containerURL)
+            if stretching { CartoucheReports.note(app.displayName + ": starts with its picture stretched to the screen in landscape") }
+        } catch {
+            CartoucheReports.note(app.displayName + ": its picture not stretched, its file could not be written: "
                 + error.localizedDescription)
         }
     }

@@ -266,6 +266,10 @@
       "why": "Pairing the iPhone with a Mac, from the iPhone's side: the Builder's iPhone page is the Mac's side.",
       "mac": "CartoucheBuilder/BridgeView.swift"
     },
+    "CartoucheStretchedPicture.swift": {
+      "kind": "iphone",
+      "why": "Stretch the picture, which fills an iPhone's or an iPad's screen in landscape with the game's picture, stretched, by Cartouche's code in the game's process (decision 229): a Mac game is nxnative's own app, where Cartouche puts no code, and its window, in full screen too, keeps the picture's shape, with bands where the window's differs."
+    },
     "CartoucheTV.swift": {
       "kind": "iphone",
       "why": "The game alone on a TV while the iPhone keeps its controls: a Mac shows the game on any of its displays itself."

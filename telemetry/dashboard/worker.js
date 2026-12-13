@@ -133,6 +133,7 @@ export const SESSION = [
   "display.foldSplit",
   "dlc",
   "otherAudio",
+  "stretched",
   "mods",
   "cheats",
   "mii.heads",

@@ -356,6 +356,9 @@ extension GalleryScenario {
             if work == "frame-generation" {
                 GallerySettings.generateFrames()
             }
+            if work == "stretch" {
+                GallerySettings.stretchPicture()
+            }
             if work == "log", let titleId = sheet ?? ownedTitles.first {
                 GalleryLogs.prepare(titleId: titleId)
             }

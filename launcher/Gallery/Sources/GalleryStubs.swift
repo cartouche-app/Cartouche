@@ -294,7 +294,8 @@ final class CartoucheTelemetry: ObservableObject {
 /// a limit of 12000 shaders at startup, a share and a count Cartouche
 /// writes in the player's digits (CartoucheSettingNumber.swift). Frame
 /// generation shows with 30 fps only, which a scenario chooses
-/// (frame-generation), and TV resolution while docked.
+/// (frame-generation), and TV resolution while docked. Stretch the
+/// picture, Cartouche's own, is off until a scenario turns it on (stretch).
 enum GallerySettings {
     static let choices = GalleryChoices(["launcher.DM_RENDER_SCALE": "0.85", "launcher.DM_STICK_DEADZONE_R": "15",
                                          "launcher.DM_PSO_WARM_MAX": "12000"])
@@ -304,6 +305,12 @@ enum GallerySettings {
     static func generateFrames() {
         choices.set("30", forKey: "launcher.DM_FPS_TARGET")
         choices.set("1", forKey: "launcher.DM_FRAMEGEN")
+    }
+
+    /// The player stretches the game's picture to fill the screen in
+    /// landscape (CartoucheStretchedPicture).
+    static func stretchPicture() {
+        CartoucheStretchedPicture.choose(true, in: choices)
     }
 
     static let list = """

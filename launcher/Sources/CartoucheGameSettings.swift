@@ -14,7 +14,10 @@
 //  changes the same ones. A setting an env file sets wins over a choice
 //  (nxnative's main.m): it shows, but does not change here. The game's
 //  language follows the iPhone's until the player chooses one
-//  (CartoucheGameLanguage.swift).
+//  (CartoucheGameLanguage.swift). Among nxnative's rows, the page shows one
+//  of Cartouche's own on the iPhone and the iPad, Stretch the picture, kept
+//  in the game's preferences beside nxnative's choices
+//  (CartoucheStretchedPicture.swift).
 //
 //  Cartouche's console on the Mac shows the same page for a game's app
 //  (builder/mac, ConsoleSettings.swift): the rows of its
@@ -23,7 +26,9 @@
 //  from Cartouche, the Finder or the Dock, so that nxnative's own window is
 //  no longer needed. The game's language follows the Mac's there. The
 //  cloud saves folder is the iPhone's category: on the Mac, the games'
-//  saves come with the console's saves page.
+//  saves come with the console's saves page, and the picture keeps its
+//  shape: the game is nxnative's own app there, where Cartouche puts no
+//  code.
 //
 
 import SwiftUI
@@ -55,6 +60,10 @@ final class CartoucheGameSettingsModel: ObservableObject, Hashable {
     /// The report on the cloud saves folder, when it could not be read or
     /// kept.
     @Published private(set) var cloudReport: CartoucheReport?
+    /// Whether the player stretches the game's picture to fill the screen
+    /// in landscape: Cartouche's own choice, beside nxnative's
+    /// (CartoucheStretchedPicture.swift). On the iPhone and the iPad only.
+    @Published private(set) var stretchesPicture = false
 
     static let cloudKey = "cloudSavesBookmark"
 
@@ -79,6 +88,9 @@ final class CartoucheGameSettingsModel: ObservableObject, Hashable {
                                                            offered: row.optionValues, gameDefault: row.def), of: row)
         }
         readCloudFolder()
+        #if os(iOS)
+        stretchesPicture = choices.map { CartoucheStretchedPicture.isChosen(in: $0) } ?? false
+        #endif
     }
 
     nonisolated static func == (lhs: CartoucheGameSettingsModel, rhs: CartoucheGameSettingsModel) -> Bool { lhs === rhs }
@@ -169,7 +181,9 @@ final class CartoucheGameSettingsModel: ObservableObject, Hashable {
     @Published var category: String?
 
     var categories: [String] {
-        sections.filter { !rows(in: $0).isEmpty } + (canChange && Self.offersCloudSaves ? [Self.savesCategory] : [])
+        let stretch = stretchSection
+        return sections.filter { !rows(in: $0).isEmpty || $0 == stretch }
+            + (canChange && Self.offersCloudSaves ? [Self.savesCategory] : [])
     }
 
     /// The category on screen: the one picked, else the first.
@@ -203,6 +217,7 @@ final class CartoucheGameSettingsModel: ObservableObject, Hashable {
     }
 
     var changed: Bool {
+        if stretchesPicture { return true }
         let language = languageRow?.env
         return settings.contains { setting in
             guard !isFixed(setting) else { return false }
@@ -222,6 +237,43 @@ final class CartoucheGameSettingsModel: ObservableObject, Hashable {
             choices.set(nil, forKey: "launcher." + setting.env)
         }
         followIPhoneLanguage()
+        stretchPicture(false)
+    }
+
+    // MARK: Stretch the picture
+
+    /// The section of nxnative's settings that Stretch the picture shows
+    /// in, on the iPhone and the iPad: Game, else the first; none on the
+    /// Mac, and for a game without settings.
+    var stretchSection: String? {
+        #if os(iOS)
+        return CartoucheStretchedPicture.section(among: sections)
+        #else
+        return nil
+        #endif
+    }
+
+    /// The rows of a category on screen: nxnative's, and in its section,
+    /// Stretch the picture among them, before Custom viewport.
+    func items(in category: String) -> [CartoucheGameSettingsItem] {
+        let rows = rows(in: category)
+        var items = rows.map { CartoucheGameSettingsItem.setting($0) }
+        #if os(iOS)
+        if category == stretchSection {
+            items.insert(.stretch, at: CartoucheStretchedPicture.index(among: rows))
+        }
+        #endif
+        return items
+    }
+
+    /// Saved at once, in the game's preferences; the game takes it at its
+    /// next start, as Play writes it in its data folder.
+    func stretchPicture(_ stretching: Bool) {
+        #if os(iOS)
+        guard let choices, stretching != stretchesPicture else { return }
+        stretchesPicture = stretching
+        CartoucheStretchedPicture.choose(stretching, in: choices)
+        #endif
     }
 
     // MARK: Cloud saves
@@ -317,14 +369,10 @@ struct CartoucheGameSettingsView: View {
                     if category == CartoucheGameSettingsModel.savesCategory {
                         cloudSaves
                     } else {
-                        ForEach(model.rows(in: category)) { setting in
-                            CartoucheGameSettingRow(setting: setting, model: model)
-                        }
+                        rows(in: category)
                     }
                     #else
-                    ForEach(model.rows(in: category)) { setting in
-                        CartoucheGameSettingRow(setting: setting, model: model)
-                    }
+                    rows(in: category)
                     #endif
                 } header: {
                     categoryHeader(category)
@@ -365,6 +413,18 @@ struct CartoucheGameSettingsView: View {
             .ignoresSafeArea()
         }
         #endif
+    }
+
+    /// The rows of a category: nxnative's settings, and Cartouche's own.
+    private func rows(in category: String) -> some View {
+        ForEach(model.items(in: category)) { item in
+            switch item {
+            case .setting(let setting):
+                CartoucheGameSettingRow(setting: setting, model: model)
+            case .stretch:
+                CartoucheStretchedPictureRow(model: model)
+            }
+        }
     }
 
     /// A section's footer, on as many lines as it takes.
@@ -422,14 +482,6 @@ struct CartoucheGameSettingsView: View {
 struct CartoucheGameSettingRow: View {
     let setting: CartoucheGameSetting
     @ObservedObject var model: CartoucheGameSettingsModel
-    @State private var showsNote = false
-
-    // Written out: before Swift 6.4 (SE-0502), the private state above made
-    // the synthesized initializer private.
-    init(setting: CartoucheGameSetting, model: CartoucheGameSettingsModel) {
-        self.setting = setting
-        self.model = model
-    }
 
     private var title: String { CartoucheText.gameSettingText(setting.label) }
 
@@ -499,42 +551,7 @@ struct CartoucheGameSettingRow: View {
     }
 
     private var label: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-                Text(title)
-                if !note.isEmpty && !isLocked {
-                    noteButton
-                }
-            }
-            if isLocked && !lockedNote.isEmpty {
-                Text(lockedNote)
-                    .font(.footnote)
-                    .foregroundStyle(CartoucheTheme.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    /// What the setting does, in a popover, on the iPhone too.
-    private var noteButton: some View {
-        Button {
-            showsNote = true
-        } label: {
-            Image(systemName: "info.circle")
-                .font(.subheadline)
-                .foregroundStyle(CartoucheTheme.secondaryText)
-        }
-        .buttonStyle(.borderless)
-        .accessibilityLabel(Text(CartoucheText.settingAbout))
-        .accessibilityHint(Text(note))
-        .popover(isPresented: $showsNote) {
-            Text(note)
-                .font(.subheadline)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(width: 280, alignment: .leading)
-                .padding()
-                .presentationCompactAdaptation(.popover)
-        }
+        CartoucheSettingLabel(title: title, note: note, lockedNote: isLocked ? lockedNote : nil)
     }
 
     /// An option's name; a language's, from its code, in the reader's
@@ -598,6 +615,95 @@ struct CartoucheGameSettingRow: View {
             }
         }
         .disabled(isLocked)
+    }
+}
+
+/// A setting's name, and what it does behind an info button beside it; for a
+/// setting that cannot change, what it does and why, under its name.
+@available(iOS 17.0, *)
+struct CartoucheSettingLabel: View {
+    let title: String
+    let note: String
+    /// What shows under the name of a setting that cannot change; nil for
+    /// one that can.
+    let lockedNote: String?
+    @State private var showsNote = false
+
+    // Written out: before Swift 6.4 (SE-0502), the private state above made
+    // the synthesized initializer private.
+    init(title: String, note: String, lockedNote: String?) {
+        self.title = title
+        self.note = note
+        self.lockedNote = lockedNote
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                Text(title)
+                if !note.isEmpty && lockedNote == nil {
+                    noteButton
+                }
+            }
+            if let lockedNote, !lockedNote.isEmpty {
+                Text(lockedNote)
+                    .font(.footnote)
+                    .foregroundStyle(CartoucheTheme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    /// What the setting does, in a popover, on the iPhone too.
+    private var noteButton: some View {
+        Button {
+            showsNote = true
+        } label: {
+            Image(systemName: "info.circle")
+                .font(.subheadline)
+                .foregroundStyle(CartoucheTheme.secondaryText)
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(Text(CartoucheText.settingAbout))
+        .accessibilityHint(Text(note))
+        .popover(isPresented: $showsNote) {
+            Text(note)
+                .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: 280, alignment: .leading)
+                .padding()
+                .presentationCompactAdaptation(.popover)
+        }
+    }
+}
+
+/// A row of a game's settings page: one of nxnative's settings, or Stretch
+/// the picture, Cartouche's own.
+enum CartoucheGameSettingsItem: Identifiable {
+    case setting(CartoucheGameSetting)
+    case stretch
+
+    var id: String {
+        switch self {
+        case .setting(let setting): return setting.env
+        case .stretch: return "cartouche.stretchPicture"
+        }
+    }
+}
+
+/// Stretch the picture, among nxnative's settings, a switch as theirs: in
+/// landscape, the game's picture fills the screen, stretched, from its next
+/// start (CartoucheStretchedPicture.swift).
+@available(iOS 17.0, *)
+struct CartoucheStretchedPictureRow: View {
+    @ObservedObject var model: CartoucheGameSettingsModel
+
+    var body: some View {
+        Toggle(isOn: Binding(get: { model.stretchesPicture }, set: { model.stretchPicture($0) })) {
+            CartoucheSettingLabel(title: CartoucheText.stretchPicture, note: CartoucheText.stretchPictureNote,
+                                  lockedNote: model.canChange ? nil : CartoucheText.stretchPictureNote)
+        }
+        .disabled(!model.canChange)
     }
 }
 

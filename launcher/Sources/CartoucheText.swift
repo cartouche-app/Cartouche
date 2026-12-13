@@ -967,6 +967,9 @@ enum CartoucheText {
     static var settingsNxnativeScreenFooter: String { s("settings.nxnativeScreen.footer", "Starts the game on nxnative’s own settings screen, in English, with these choices: its Play button starts the game.") }
     static var settingFixed: String { s("settings.fixed", "Set by an env.txt file") }
     static var settingAbout: String { s("settings.about", "About this setting") }
+    /// Cartouche's own setting among nxnative's (CartoucheStretchedPicture).
+    static var stretchPicture: String { s("settings.stretch", "Stretch the picture") }
+    static var stretchPictureNote: String { s("settings.stretch.note", "In landscape, the game’s picture is stretched to fill the whole screen, with no black bars. From the game’s next start; on a TV, it keeps its shape.") }
     static var cloudTitle: String { s("settings.cloud", "Cloud saves") }
     /// The cloud saves' category, a word on a button.
     static var settingsSaves: String { s("settings.category.saves", "Saves") }

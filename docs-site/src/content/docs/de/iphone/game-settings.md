@@ -21,7 +21,7 @@ Die Einstellungen kommen in Abschnitten, **Spiel**, **Leistung**, **Steuerung** 
 
 - **Bildrate** und **Renderskalierung**, mit der Größe in Pixeln, die die Skalierung ergibt.
 - **Konsolenmodus:** **Handheld** oder **Im Dock**.
-- **Bild:** den Bildschirm **Einpassen** oder **Füllen**.
+- **Eigener Bildausschnitt:** ein kleineres Bild im Querformat, dort, wo du es hinsetzt.
 - **Ausrichtung:** **Automatisch**, wie du das iPhone hältst, oder fest im **Querformat** oder **Hochformat**.
 - **Hochskalierung**, **Dynamische Auflösung**, **Bildratenanzeige** und **Leistungsanzeige**.
 - **Vibration des Spiels** und **Haptisches Feedback**.
@@ -30,6 +30,10 @@ Die Einstellungen kommen in Abschnitten, **Spiel**, **Leistung**, **Steuerung** 
 Das **ⓘ** neben einer Einstellung sagt, was sie tut. Eine Einstellung, die die Dateien eines Spiels festlegen, erscheint ausgegraut.
 
 **Auf getestete Einstellungen zurücksetzen** holt jede Einstellung zurück, mit der das Spiel getestet wurde, und die Sprache des iPhones.
+
+## Bild strecken
+
+**Bild strecken** im Abschnitt **Spiel** ist eine eigene Einstellung von Cartouche, aus, bis du sie einschaltest. Im Querformat füllt das Bild des Spiels dann den ganzen Bildschirm oder das ganze Fenster eines iPads, gestreckt und ohne schwarze Balken, und ein Finger auf dem Spiel trifft dort, wo das Bild es zeigt. Sie gilt ab dem nächsten Start des Spiels. Im Hochformat, mit eingeschaltetem **Eigener Bildausschnitt** und auf einem Fernseher behält das Bild seine Form. **Auf getestete Einstellungen zurücksetzen** schaltet sie aus. Cartouche für Mac hat diese Einstellung nicht: Dort behält das Fenster des Spiels die Form des Bildes.
 
 ## Sprache des Spiels
 

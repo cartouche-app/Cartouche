@@ -21,7 +21,7 @@ Los ajustes vienen en secciones, **Juego**, **Rendimiento**, **Controles** y **P
 
 - **Fotogramas por segundo** y **Escala de renderizado**, con el tamaño en píxeles que da la escala.
 - **Modo de la consola:** **Portátil** o **En la base**.
-- **Imagen:** **Ajustar** o **Rellenar** la pantalla.
+- **Encuadre personalizado:** una imagen más pequeña en horizontal, donde la coloques.
 - **Orientación:** **Automática**, como sostienes el iPhone, o fija en **Horizontal** o **Vertical**.
 - **Reescalado**, **Resolución dinámica**, **Contador de fotogramas** e **Indicadores de rendimiento**.
 - **Vibración del juego** y **Respuesta táctil**.
@@ -30,6 +30,10 @@ Los ajustes vienen en secciones, **Juego**, **Rendimiento**, **Controles** y **P
 La **ⓘ** junto a un ajuste dice lo que hace. Un ajuste que fijan los archivos de un juego aparece en gris.
 
 **Volver a los ajustes probados** recupera todos los ajustes con los que se probó el juego, y el idioma del iPhone.
+
+## Estirar la imagen
+
+**Estirar la imagen**, en la sección **Juego**, es un ajuste propio de Cartouche, desactivado hasta que lo actives. En horizontal, la imagen del juego llena entonces toda la pantalla, o toda la ventana de un iPad, estirada, sin bandas negras, y un dedo sobre el juego cae donde la imagen lo muestra. Se aplica desde el próximo inicio del juego. En vertical, con **Encuadre personalizado** activado y en una tele, la imagen conserva su forma. **Volver a los ajustes probados** lo desactiva. Cartouche para Mac no tiene este ajuste: allí la ventana del juego conserva la forma de la imagen.
 
 ## Idioma del juego
 
