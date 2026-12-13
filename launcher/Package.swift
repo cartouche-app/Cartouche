@@ -99,6 +99,7 @@ let package = Package(
                 "CartoucheSideStoreLink.swift",
                 "CartoucheSignInMessage.swift",
                 "CartoucheSigningCheck.swift",
+                "CartoucheStretchedPicture.swift",
                 "CartoucheSwitchSave.swift",
                 "CartoucheSwitchSaveArchive.swift",
                 "CartoucheTailscale.swift",

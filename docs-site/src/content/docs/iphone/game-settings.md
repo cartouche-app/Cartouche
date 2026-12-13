@@ -21,7 +21,7 @@ The settings come in sections, **Game**, **Performance**, **Controls** and **Sav
 
 - **Frame rate** and **Render scale**, with the size in pixels the scale gives.
 - **Console mode:** **Handheld** or **Docked**.
-- **Picture:** **Fit** or **Fill** the screen.
+- **Custom viewport:** a smaller picture in landscape, where you place it.
 - **Rotation:** **Automatic**, as you hold the iPhone, or locked in **Landscape** or **Portrait**.
 - **Upscaling**, **Dynamic resolution**, **Frame-rate counter** and **Performance HUD**.
 - **Game rumble** and **Touch feedback**.
@@ -30,6 +30,10 @@ The settings come in sections, **Game**, **Performance**, **Controls** and **Sav
 The **ⓘ** beside a setting says what it does. A setting a game's files fix shows greyed out.
 
 **Reset to tested defaults** brings back every setting the game was tested with, and the iPhone's language.
+
+## Stretch the picture
+
+**Stretch the picture**, in the **Game** section, is Cartouche's own setting, off until you turn it on. In landscape, the game's picture then fills the whole screen, or an iPad's whole window, stretched, with no black bars, and a finger on the game lands where the picture shows it. It applies from the game's next start. In portrait, with **Custom viewport** on, and on a TV, the picture keeps its shape. **Reset to tested defaults** turns it off. Cartouche for Mac has no such setting: the game's window there keeps the picture's shape.
 
 ## Game language
 

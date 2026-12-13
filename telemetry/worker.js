@@ -276,6 +276,10 @@ const session = object(
     // On the iPhone, whether the game let other apps' sound play on, as the
     // player chose (launcher/Sources/CartoucheOtherAudio.swift).
     otherAudio: flag,
+    // On the iPhone and the iPad, whether the game's picture filled the
+    // screen in landscape, stretched, as the player chose
+    // (launcher/Sources/CartoucheStretchedPicture.swift).
+    stretched: flag,
     // How many mods the game took (launcher/Sources/CartoucheMods.swift),
     // never their names.
     mods: integer(1, 64),

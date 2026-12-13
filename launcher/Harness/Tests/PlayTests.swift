@@ -5,9 +5,11 @@
 //  Play, in Cartouche's place, as LiveContainer's Run does
 //  (CartoucheGameActions.play, LCAppModel.runApp): the game's data folder
 //  on its first start, nxnative's switch for its settings screen, the
-//  game's language, nxnative's texts in Cartouche's language, the pause
-//  for its controller, the signature, and what the player reads when the game cannot start. LiveContainer then quits Cartouche for the game: the
-//  harness records what it would open (HarnessLC.launches).
+//  game's language, other apps' sound, the stretch of its picture,
+//  nxnative's texts in Cartouche's language, the pause for its controller,
+//  the signature, and what the player reads when the game cannot start.
+//  LiveContainer then quits Cartouche for the game: the harness records
+//  what it would open (HarnessLC.launches).
 //
 
 import XCTest
@@ -135,6 +137,46 @@ final class PlayTests: HarnessCase {
         try await play(app)
         XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
         XCTAssertFalse(HarnessOtherAudio.isKept(home: folder))
+        XCTAssertEqual(HarnessLC.launches.count, 3)
+    }
+
+    /// Stretch the picture, among the game's settings (docs/decisions/229.md):
+    /// kept in the game's preferences, off until the player turns it on,
+    /// and Play tells the game in its data folder, where Cartouche's code in
+    /// the game's process reads it (launcher/Guest/CartoucheStretchedPicture.m,
+    /// StretchedPictureTests). Off, nothing is left there; Reset turns it
+    /// off with nxnative's settings.
+    func testPlayTellsTheGameWhetherItsPictureIsStretched() async throws {
+        let app = try await installed(.plain())
+        let settings = actions.settings(for: app, tileKey: "")
+        XCTAssertFalse(settings.stretchesPicture, "off until the player turns it on")
+        XCTAssertFalse(settings.changed)
+        // In the Game section, after nxnative's rows: the harness's game
+        // has no Custom viewport to show it before.
+        XCTAssertEqual(settings.stretchSection, "Game")
+        XCTAssertEqual(settings.items(in: "Game").map(\.id),
+                       settings.rows(in: "Game").map(\.env) + ["cartouche.stretchPicture"])
+        XCTAssertEqual(settings.items(in: "Graphics").map(\.id), settings.rows(in: "Graphics").map(\.env), "once")
+        try await play(app)
+        let folder = try dataFolder(of: app)
+        let file = folder.appendingPathComponent(CartoucheStretchedPicture.file)
+        XCTAssertEqual(CartoucheStretchedPicture.file, HarnessStretchedPicture.file, "the file the game's process reads")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertFalse(HarnessStretchedPicture.isOn(home: folder))
+
+        settings.stretchPicture(true)
+        XCTAssertTrue(settings.changed, "Reset can turn it off")
+        XCTAssertTrue(actions.settings(for: app, tileKey: "").stretchesPicture, "kept in the game's preferences")
+        try await play(app)
+        XCTAssertTrue(HarnessStretchedPicture.isOn(home: folder), "the game's process reads what Play wrote")
+        XCTAssertTrue(CartoucheStretchedPicture.isStretched(home: folder), "and so do the game measurements")
+
+        settings.reset()
+        XCTAssertFalse(settings.stretchesPicture)
+        XCTAssertFalse(actions.settings(for: app, tileKey: "").stretchesPicture)
+        try await play(app)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertFalse(HarnessStretchedPicture.isOn(home: folder))
         XCTAssertEqual(HarnessLC.launches.count, 3)
     }
 

@@ -89,6 +89,11 @@ struct CartoucheSessionReport: Codable, Equatable {
     /// the player chose (CartoucheOtherAudio.swift); nothing on the Mac,
     /// which plays every app's sound together.
     var otherAudio: Bool?
+    /// On the iPhone and the iPad, whether the game's picture filled the
+    /// screen in landscape, stretched, as the player chose
+    /// (CartoucheStretchedPicture.swift); nothing on the Mac, where the
+    /// picture keeps its shape.
+    var stretched: Bool?
     /// How long the session lasted, from its log's dates.
     var minutes: Double
     /// The reading of nxnative's log that made the measures.
@@ -99,7 +104,8 @@ struct CartoucheSessionReport: Codable, Equatable {
 
     init(id: String, session: String, seq: Int, context: CartoucheTelemetryContext, game: String?, gameVersion: String?,
          nxnative: String?, nxnativeChanged: Bool?, chain: String? = nil, bcTextures: String? = nil, settings: [String: String]?,
-         otherAudio: Bool? = nil, minutes: Double, measures: CartoucheGameMeasures, process: CartoucheGameProcess? = nil) {
+         otherAudio: Bool? = nil, stretched: Bool? = nil, minutes: Double, measures: CartoucheGameMeasures,
+         process: CartoucheGameProcess? = nil) {
         self.id = id
         self.session = session
         self.seq = seq
@@ -112,6 +118,7 @@ struct CartoucheSessionReport: Codable, Equatable {
         self.bcTextures = bcTextures
         self.settings = settings.flatMap { CartoucheTelemetrySettings.cleaned($0) }
         self.otherAudio = otherAudio
+        self.stretched = stretched
         self.minutes = minutes
         self.measures = measures
         self.process = process
@@ -142,8 +149,8 @@ struct CartoucheSessionReport: Codable, Equatable {
 
     // The context and the measures sit beside the report's own keys.
     private enum CodingKeys: String, CodingKey {
-        case schema, kind, id, session, seq, game, gameVersion, nxnative, nxnativeChanged, chain, bcTextures, settings, otherAudio, minutes,
-             reader, process
+        case schema, kind, id, session, seq, game, gameVersion, nxnative, nxnativeChanged, chain, bcTextures, settings, otherAudio, stretched,
+             minutes, reader, process
     }
 
     init(from decoder: Decoder) throws {
@@ -161,6 +168,7 @@ struct CartoucheSessionReport: Codable, Equatable {
         bcTextures = try container.decodeIfPresent(String.self, forKey: .bcTextures)
         settings = try container.decodeIfPresent([String: String].self, forKey: .settings)
         otherAudio = try container.decodeIfPresent(Bool.self, forKey: .otherAudio)
+        stretched = try container.decodeIfPresent(Bool.self, forKey: .stretched)
         minutes = try container.decode(Double.self, forKey: .minutes)
         reader = try container.decode(Int.self, forKey: .reader)
         process = try container.decodeIfPresent(CartoucheGameProcess.self, forKey: .process)
@@ -183,6 +191,7 @@ struct CartoucheSessionReport: Codable, Equatable {
         try container.encodeIfPresent(bcTextures, forKey: .bcTextures)
         try container.encodeIfPresent(settings, forKey: .settings)
         try container.encodeIfPresent(otherAudio, forKey: .otherAudio)
+        try container.encodeIfPresent(stretched, forKey: .stretched)
         try container.encode(minutes, forKey: .minutes)
         try container.encode(reader, forKey: .reader)
         try container.encodeIfPresent(process, forKey: .process)

@@ -124,6 +124,7 @@
         "DM_RENDER_SCALE": "1.0"
       },
       "shaderStallMsPerMinute": 210,
+      "stretched": true,
       "stutters": {
         "count": 108,
         "other": 11,

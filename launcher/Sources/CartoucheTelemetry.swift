@@ -313,6 +313,8 @@ final class CartoucheTelemetry: ObservableObject {
         let settings: [String: String]
         /// Whether the game let other apps' sound play on.
         let otherAudio: Bool
+        /// Whether its picture filled the screen in landscape, stretched.
+        let stretched: Bool
         /// What its process wrote, when the game ran behind the console, and
         /// whether its last reading was close to its limit.
         let process: CartoucheGameProcess?
@@ -365,6 +367,7 @@ final class CartoucheTelemetry: ObservableObject {
                     id: Self.newNumber(), session: job.session, seq: nextSeq(), context: context(limitMiB: sessionLimit),
                     game: job.game, gameVersion: job.gameVersion, nxnative: job.nxnative, nxnativeChanged: job.nxnativeChanged,
                     chain: job.chain, bcTextures: job.bcTextures, settings: job.settings, otherAudio: job.otherAudio,
+                    stretched: job.stretched,
                     minutes: CartoucheGameLogReader.rounded(job.seconds / 60, 1), measures: measures,
                     process: job.process)
                 enqueue(report, id: report.id)
@@ -452,6 +455,7 @@ final class CartoucheTelemetry: ObservableObject {
                                     bcTextures: details?.bcTextures,
                                     settings: details?.settings ?? [:],
                                     otherAudio: CartoucheOtherAudio.isKept(home: container.containerURL),
+                                    stretched: CartoucheStretchedPicture.isStretched(home: container.containerURL),
                                     process: process?.process,
                                     nearLimit: process?.nearLimit ?? false,
                                     events: container.containerURL.appendingPathComponent(CartoucheSessionEvents.file),

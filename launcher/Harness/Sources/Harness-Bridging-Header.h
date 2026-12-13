@@ -13,9 +13,11 @@
 //  (launcher/LiveProcessSupport/CartoucheGuestControllers.h); and how it
 //  mixes its sound with other apps' (launcher/Guest/
 //  CartoucheOtherAudioSession.h), puts nxnative's texts in its
-//  environment (launcher/Guest/CartoucheGameTextsEnvironment.h), and
-//  pauses a game in Cartouche's place as its last controller disconnects
-//  (launcher/Guest/CartoucheControllerPauseScreen.h).
+//  environment (launcher/Guest/CartoucheGameTextsEnvironment.h), pauses a
+//  game in Cartouche's place as its last controller disconnects
+//  (launcher/Guest/CartoucheControllerPauseScreen.h), and stretches its
+//  picture (launcher/Guest/CartoucheStretchedPictureView.h), with views
+//  that stand in for nxnative's (HarnessGameViews.h).
 //
 
 #import <Foundation/Foundation.h>
@@ -25,6 +27,8 @@
 #import "../../Guest/CartoucheOtherAudioSession.h"
 #import "../../Guest/CartoucheGameTextsEnvironment.h"
 #import "../../Guest/CartoucheControllerPauseScreen.h"
+#import "../../Guest/CartoucheStretchedPictureView.h"
+#import "HarnessGameViews.h"
 
 @interface NSUserDefaults (HarnessPrivate)
 - (instancetype)_initWithSuiteName:(NSString *)suiteName container:(NSURL *)container;

@@ -21,7 +21,7 @@ Les réglages sont rangés en sections, **Jeu**, **Performances**, **Commandes**
 
 - **Fréquence d'images** et **Échelle de rendu**, avec la taille en pixels que donne l'échelle.
 - **Mode de la console :** **Portable** ou **TV**.
-- **Image :** **Ajuster** ou **Remplir** l'écran.
+- **Cadrage personnalisé :** une image plus petite en paysage, placée où vous voulez.
 - **Orientation :** **Automatique**, comme vous tenez l'iPhone, ou bloquée en **Paysage** ou en **Portrait**.
 - **Mise à l'échelle**, **Résolution dynamique**, **Compteur d'images par seconde** et **Indicateurs de performance**.
 - **Vibrations du jeu** et **Retour tactile**.
@@ -30,6 +30,10 @@ Les réglages sont rangés en sections, **Jeu**, **Performances**, **Commandes**
 Le **ⓘ** à côté d'un réglage dit ce qu'il fait. Un réglage que les fichiers du jeu fixent apparaît grisé.
 
 **Revenir aux réglages testés** remet tous les réglages avec lesquels le jeu a été testé, et la langue de l'iPhone.
+
+## Étirer l'image
+
+**Étirer l'image**, dans la section **Jeu**, est un réglage de Cartouche, désactivé tant que vous ne l'activez pas. En paysage, l'image du jeu remplit alors tout l'écran, ou toute la fenêtre d'un iPad, étirée, sans bandes noires, et un doigt posé sur le jeu tombe là où l'image le montre. Le réglage vaut dès le prochain lancement du jeu. En portrait, avec **Cadrage personnalisé** activé et sur une TV, l'image garde sa forme. **Revenir aux réglages testés** le désactive. Cartouche pour Mac n'a pas ce réglage : la fenêtre du jeu y garde la forme de l'image.
 
 ## La langue du jeu
 

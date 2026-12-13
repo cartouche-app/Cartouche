@@ -25260,6 +25260,64 @@
         }
       }
     },
+    "settings.stretch" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bild strecken"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stretch the picture"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estirar la imagen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Étirer l’image"
+          }
+        }
+      }
+    },
+    "settings.stretch.note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Querformat wird das Bild des Spiels gestreckt, bis es den ganzen Bildschirm füllt, ohne schwarze Balken. Ab dem nächsten Start des Spiels; auf dem Fernseher behält es seine Form."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In landscape, the game’s picture is stretched to fill the whole screen, with no black bars. From the game’s next start; on a TV, it keeps its shape."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En horizontal, la imagen del juego se estira para llenar toda la pantalla, sin bandas negras. Desde el próximo inicio del juego; en la tele, mantiene su forma."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En paysage, l’image du jeu est étirée pour remplir tout l’écran, sans bandes noires. Dès le prochain lancement du jeu ; sur la télé, elle garde sa forme."
+          }
+        }
+      }
+    },
     "settings.unreachable" : {
       "extractionState" : "manual",
       "localizations" : {
