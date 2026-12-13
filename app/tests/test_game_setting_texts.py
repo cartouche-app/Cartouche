@@ -114,6 +114,11 @@ NXNATIVE_8B9DB21B = NXNATIVE_5B42B6D3 + [
     "Buttons by letter",
 ]
 
+# What its list at its commit b6652858 (11 December 2026) adds: Mute sound
+# (DM_AUDIO_MUTE), on every platform, which the in-game menu turns on and
+# off too. Up to Cartouche 0.22.0, it showed in English.
+NXNATIVE_B6652858 = NXNATIVE_8B9DB21B + ["Mute sound"]
+
 # Texts of older games' lists, which their builds still show.
 OLDER = [
     "Adjusts resolution between 70% and 100% under load. Turn off to keep full resolution for the selected console mode.",
@@ -147,6 +152,10 @@ class GameSettingTextsTest(unittest.TestCase):
         # Buttons by letter, and the Mac's Pause when the game window loses
         # focus, which nxnative offers since 5 and 7 December.
         self.assertEqual(texts_module.untranslated(NXNATIVE_8B9DB21B, self.known), [])
+
+    def test_every_text_of_nxnatives_list_of_11_december_is_translated(self):
+        # Mute sound, which nxnative offers since 11 December.
+        self.assertEqual(texts_module.untranslated(NXNATIVE_B6652858, self.known), [])
 
     def test_the_texts_of_older_lists_stay_translated(self):
         self.assertEqual(texts_module.untranslated(OLDER, self.known), [])

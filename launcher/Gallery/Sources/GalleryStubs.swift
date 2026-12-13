@@ -288,7 +288,7 @@ final class CartoucheTelemetry: ObservableObject {
 }
 
 /// A settings list as nxnative writes one into a game (dm/launcher.json,
-/// from its settings.tsv, at its commit 8b9db21b of 8 December 2026), for
+/// from its settings.tsv, at its commit b6652858 of 11 December 2026), for
 /// a Switch 2 game drawn with NVN, played in handheld mode, and a player's
 /// choices: a lower render scale, a dead zone of 15% on the right stick and
 /// a limit of 12000 shaders at startup, a share and a count Cartouche
@@ -328,6 +328,8 @@ enum GallerySettings {
       {"env": "DM_LANG", "kind": "choice", "section": "Game", "label": "Game language", "note": "", "default": "fr",
        "options": [["en-US", "American English"], ["en-GB", "British English"], ["ja", "Japanese"], ["fr", "French"],
                    ["de", "German"], ["es", "Spanish"], ["it", "Italian"], ["fr-CA", "Canadian French"]], "level": "basic"},
+      {"env": "DM_AUDIO_MUTE", "kind": "toggle", "section": "Game", "label": "Mute sound", "note": "", "default": "0",
+       "on": "1", "off": "0"},
       {"env": "DM_VIEWPORT_CUSTOM", "kind": "toggle", "section": "Game", "label": "Custom viewport",
        "note": "Sizes and moves the landscape picture while keeping its shape and the touch controls in place.",
        "default": "0", "on": "1", "off": "0"},

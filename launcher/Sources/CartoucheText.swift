@@ -1046,6 +1046,9 @@ enum CartoucheText {
         // (2a0dddc7).
         case "Buttons by letter": return s("setting.buttonsByLetter", "Buttons by letter")
         case "Pause when the game window loses focus": return s("setting.pauseOnFocusLoss", "Pause when the game window loses focus")
+        // At its commit b6652858 (11 December 2026): Mute sound, which the
+        // in-game menu turns on and off too.
+        case "Mute sound": return s("setting.muteSound", "Mute sound")
 
         case "Docked": return modeName("docked")
         case "Handheld": return modeName("handheld")
