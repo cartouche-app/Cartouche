@@ -1,21 +1,24 @@
 # nxnative-nobc's games on players' iPhones and Macs
 
-What the players of [Cartouche](https://github.com/cartouche-app/Cartouche) measured of the games built from [nxnative-nobc](https://github.com/mianmuhammadse/nxnative-nobc), a separate fork of nxnative by mianmuhammadse, from 2026-11-19 to 2026-12-09: on their iPhones and iPads whose GPU reads no BC texture, the sessions of the builds that convert those textures for it, and on the Macs that build from nxnative-nobc, summed up for its developers each Thursday. How, and what is left out: [telemetry/README.md](https://github.com/cartouche-app/Cartouche/blob/main/telemetry/README.md#nxnative-nobcs-page).
+What the players of [Cartouche](https://github.com/cartouche-app/Cartouche) measured of the games built from [nxnative-nobc](https://github.com/mianmuhammadse/nxnative-nobc), a separate fork of nxnative by mianmuhammadse, from 2026-11-19 to 2026-12-16: on their iPhones and iPads whose GPU reads no BC texture, the sessions of the builds that convert those textures for it, and on the Macs that build from nxnative-nobc, summed up for its developers each Thursday. How, and what is left out: [telemetry/README.md](https://github.com/cartouche-app/Cartouche/blob/main/telemetry/README.md#nxnative-nobcs-page).
 
-339 game sessions of such builds from 16 installs, 56.4 hours of play. 151 of the 217 sessions that count name their commit.
+540 game sessions of such builds from 18 installs, 101.7 hours of play. 170 of the 351 sessions that count name their commit.
 Every line, and every figure, sums up at least 3 installs, or 3 Macs: a smaller group is left out, and a figure fewer of them gave shows –. Each column means what it means on [nxnative's page](https://github.com/cartouche-app/Cartouche/blob/nxnative-measurements/README.md#how-it-is-summed-up), and is summed up the same way.
 
-Set apart: sessions whose game process ran without Increased Memory Limit, which is Cartouche's doing, from fewer than 3 installs; 120 sessions of builds with changes of their own, from 4 installs.
+Set apart: sessions whose game process ran without Increased Memory Limit, which is Cartouche's doing, from fewer than 3 installs; 187 sessions of builds with changes of their own, from 4 installs.
 
 ## By game
 
 | Game | nxnative-nobc | Installs | Sessions | Hours | Target fps | FPS median | FPS slowest 5% | Frame p99 ms | Stutters a minute | Waiting for shaders | Shader stall ms a minute | Prepare s | Peak MiB | Reached serious heat | Crashed | GPU lost | Failed to boot | Out of memory | Drew no frame |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Blasphemous 2 `010040801A4C8000` | 1 commit | 3 | 29 | 1.0 | 60 | 59.9 | 56.2 | 19.0 | 33 | 0% | 0 | 0.1 | 840 | 6 of 29 | 0 | 0 | 0 | 0 | 1 |
+| DRAGON BALL: Sparking! ZERO `010035F022078000` | 3 commits | 3 | 61 | 6.3 | 30 | 29.9 | 27.4 | 56.8 | 97 | 3% | 297 | – | 2,336 | 33 of 61 | 5 | 0 | 0 | 37 | 5 |
+| Blasphemous 2 `010040801A4C8000` | 1 commit | 3 | 30 | 1.0 | 60 | 59.9 | 56.2 | 19.0 | 33 | 0% | 0 | 0.1 | 860 | 6 of 30 | 0 | 0 | 0 | 0 | 1 |
 
 ## By game and model
 
-No game was played from a build that converts on 3 installs or more of one model.
+| Game | Model | nxnative-nobc | Installs | Sessions | Hours | Target fps | FPS median | FPS slowest 5% | Frame p99 ms | Stutters a minute | Waiting for shaders | Shader stall ms a minute | Prepare s | Peak MiB | Reached serious heat | Crashed | GPU lost | Failed to boot | Out of memory | Drew no frame |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| DRAGON BALL: Sparking! ZERO `010035F022078000` | `iPhone14,5` | 3 commits | 3 | 61 | 6.3 | 30 | 29.9 | 27.4 | 56.8 | 97 | 3% | 297 | – | 2,336 | 33 of 61 | 5 | 0 | 0 | 37 | 5 |
 
 ## By game and nxnative-nobc commit
 
@@ -27,19 +30,21 @@ No game crashed with one signal or exit code and cause on 3 installs or more.
 
 ## Devices
 
-The installs on iPhones whose GPU reads no BC texture (A16 and older) that started Cartouche, as each last did: 104 installs.
+The installs on iPhones whose GPU reads no BC texture (A16 and older) that started Cartouche, as each last did: 122 installs.
 
-- Models: `iPhone12,1` 14, `iPhone15,4` 14, `iPhone14,5` 12, `iPhone14,3` 11, `iPhone15,3` 11, `iPhone15,2` 10, `iPhone13,4` 9, `iPhone14,7` 7, `iPhone13,2` 5, `iPhone12,5` 3.
-- iOS: 26.7 6, 27.0 37, 27.2 50, 27.3 5.
-- The models that played a build that converts: `iPhone14,5` 4.
+- Models: `iPhone14,5` 21, `iPhone14,3` 16, `iPhone12,1` 13, `iPhone15,4` 13, `iPhone13,4` 12, `iPhone15,3` 12, `iPhone15,2` 11, `iPhone14,7` 7, `iPhone13,2` 5, `iPhone12,5` 3, `iPhone14,2` 3, `iPhone15,5` 3.
+- iOS: 26.7 6, 27.0 37, 27.2 65, 27.3 6.
+- The models that played a build that converts: `iPhone14,5` 6.
 
 ## Macs that build from nxnative-nobc
 
-The Macs whose Cartouche Builder builds the games from nxnative-nobc, as **Build for** chooses it for an iPhone without BC, as each last started: 3 Macs.
+The Macs whose Cartouche Builder builds the games from nxnative-nobc, as **Build for** chooses it for an iPhone without BC, as each last started: 5 Macs.
 
 ## Played on players' Macs
 
 Cartouche Builder builds each game's app for the Mac too, from the same commit, and follows each game played on the Mac, started from its Play button or from the Finder: how each play ended, as nxnative's launcher says it in its log. A Mac counts as an install does.
+
+13 plays of 3 games on 3 Macs, 1.3 hours.
 
 No game was played on 3 Macs or more.
 
@@ -53,15 +58,17 @@ No game was measured on 3 Macs or more.
 
 Cartouche Builder builds players' games with nxnative-nobc's build script, on the Macs that build from it. A game of a Mac counts once for a commit, as its last try with it ended, however often its player tried it again. Regressions are the games that fail with the commit and had built on their Mac before, and on how many Macs: a commit that broke a build makes them on several.
 
-In all, from 7 nxnative-nobc commits: 13 IPAs of 10 games built on 3 Macs, in a median of 6 minutes; none failed.
+In all, from 8 nxnative-nobc commits: 21 IPAs of 17 games built on 4 Macs, in a median of 6 minutes; none failed.
 
-No nxnative-nobc commit was built on 3 Macs or more.
+| nxnative-nobc | Macs | Built | Failed | Regressions | Where they failed |
+| --- | --- | --- | --- | --- | --- |
+| `f46dd8aab324` | 3 | 7 | 0 | 0 | – |
 
 ## Mac apps built on players' Macs, by nxnative-nobc commit
 
 Cartouche Builder also builds each game's app for the Mac it builds on, from the same commit and files, after its IPA or alone. A game of a Mac counts once for a commit, as its last try with it ended, however often its player tried it again. Regressions are the games that fail with the commit and had built on their Mac before, and on how many Macs: a commit that broke a build makes them on several.
 
-In all, from 5 nxnative-nobc commits: 6 Mac apps of 4 games built on 3 Macs, in a median of 8 minutes; none failed.
+In all, from 6 nxnative-nobc commits: 8 Mac apps of 6 games built on 4 Macs, in a median of 14 minutes; none failed.
 
 No nxnative-nobc commit was built for the Mac on 3 Macs or more.
 
