@@ -12,22 +12,18 @@
     {
       "device": "iPhone18,2",
       "iOS": "27.2",
-      "date": "2026-12-09",
+      "date": "2026-12-13",
       "engine": "nxnative ddcc0f625ceb",
-      "status": "playable-with-issues",
-      "peakMemoryMiB": 2177,
+      "status": "playable",
       "notes": [
-        "Measured by Cartouche on 3 iPhones, 6 sessions from 2026-11-15 to 2026-12-09: 60 fps for 60 (median), 32.1 fps in the slowest 5% of the time, 22.6 stutters a minute. None ended badly."
+        "Measured by Cartouche on 3 iPhones, 6 sessions from 2026-11-22 to 2026-12-13. None ended badly."
       ],
       "measured": {
         "iPhones": 3,
         "sessions": 6,
-        "from": "2026-11-15",
-        "to": "2026-12-09",
-        "fps": 60,
-        "slowestFps": 32.1,
+        "from": "2026-11-22",
+        "to": "2026-12-13",
         "targetFps": 60,
-        "stuttersPerMinute": 22.6,
         "endedBadlyPercent": 0,
         "nxnative": "ddcc0f625ceb"
       }
@@ -35,21 +31,21 @@
     {
       "device": "iPhone19,4",
       "iOS": "27.3",
-      "date": "2026-12-09",
+      "date": "2026-12-16",
       "engine": "nxnative 72bec7ba4452 and 1 other build",
-      "status": "playable",
+      "status": "playable-with-issues",
       "notes": [
-        "Measured by Cartouche on 3 iPhones, 8 sessions from 2026-11-29 to 2026-12-09: 60 fps for 60 (median), 56.4 fps in the slowest 5% of the time, 8.5 stutters a minute. None ended badly."
+        "Measured by Cartouche on 3 iPhones, 12 sessions from 2026-11-29 to 2026-12-16: 60 fps for 120 (median), 56.4 fps in the slowest 5% of the time, 10 stutters a minute. None ended badly."
       ],
       "measured": {
         "iPhones": 3,
-        "sessions": 8,
+        "sessions": 12,
         "from": "2026-11-29",
-        "to": "2026-12-09",
+        "to": "2026-12-16",
         "fps": 60,
         "slowestFps": 56.4,
-        "targetFps": 60,
-        "stuttersPerMinute": 8.5,
+        "targetFps": 120,
+        "stuttersPerMinute": 10,
         "endedBadlyPercent": 0,
         "nxnative": "72bec7ba4452",
         "otherBuilds": 1

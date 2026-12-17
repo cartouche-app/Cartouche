@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "titleId": "040077201BE50000",
+  "name": "Kirby Air Riders",
+  "platform": "switch2",
+  "requirements": {
+    "minimumIOS": "26.0",
+    "bcTextureCompression": true,
+    "increasedMemoryLimit": true
+  },
+  "results": [
+    {
+      "device": "iPhone19,4",
+      "iOS": "27.3",
+      "date": "2026-12-16",
+      "engine": "nxnative a3663659342e",
+      "status": "playable-with-issues",
+      "peakMemoryMiB": 3277,
+      "notes": [
+        "Measured by Cartouche on 3 iPhones, 11 sessions from 2026-11-26 to 2026-12-16: 58.4 fps for 60 (median), 48.1 fps in the slowest 5% of the time, 3.1 stutters a minute. 2 sessions ended badly: 2 crashes."
+      ],
+      "measured": {
+        "iPhones": 3,
+        "sessions": 11,
+        "from": "2026-11-26",
+        "to": "2026-12-16",
+        "fps": 58.4,
+        "slowestFps": 48.1,
+        "targetFps": 60,
+        "stuttersPerMinute": 3.1,
+        "endedBadlyPercent": 18.2,
+        "endedBadly": {
+          "crashes": 2
+        },
+        "nxnative": "a3663659342e"
+      }
+    }
+  ]
+}

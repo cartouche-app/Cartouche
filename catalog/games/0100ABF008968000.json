@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "titleId": "0100ABF008968000",
+  "name": "Pokémon Sword",
+  "platform": "switch",
+  "requirements": {
+    "minimumIOS": "26.0",
+    "bcTextureCompression": true,
+    "increasedMemoryLimit": true
+  },
+  "results": [
+    {
+      "device": "iPhone18,2",
+      "iOS": "27.2.1",
+      "date": "2026-12-16",
+      "engine": "nxnative d42813c33454 and 3 other builds",
+      "status": "playable",
+      "peakMemoryMiB": 3769,
+      "notes": [
+        "Measured by Cartouche on 3 iPhones, 28 sessions from 2026-11-20 to 2026-12-16: 30 fps for 30 (median), 29.9 fps in the slowest 5% of the time, 39.9 stutters a minute. None ended badly."
+      ],
+      "measured": {
+        "iPhones": 3,
+        "sessions": 28,
+        "from": "2026-11-20",
+        "to": "2026-12-16",
+        "fps": 30,
+        "slowestFps": 29.9,
+        "targetFps": 30,
+        "stuttersPerMinute": 39.9,
+        "endedBadlyPercent": 0,
+        "nxnative": "d42813c33454",
+        "otherBuilds": 3
+      }
+    }
+  ]
+}

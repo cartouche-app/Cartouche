@@ -10,24 +10,52 @@
   },
   "results": [
     {
+      "device": "iPhone14,5",
+      "iOS": "27.2.1",
+      "date": "2026-12-10",
+      "engine": "nxnative 31195acff35e and 2 other builds",
+      "status": "boots",
+      "peakMemoryMiB": 2368,
+      "notes": [
+        "Measured by Cartouche on 3 iPhones, 63 sessions from 2026-11-26 to 2026-12-10: 29.9 fps for 30 (median), 27.4 fps in the slowest 5% of the time, 98.8 stutters a minute. 44 sessions ended badly: 39 out of memory, 5 crashes."
+      ],
+      "measured": {
+        "iPhones": 3,
+        "sessions": 63,
+        "from": "2026-11-26",
+        "to": "2026-12-10",
+        "fps": 29.9,
+        "slowestFps": 27.4,
+        "targetFps": 30,
+        "stuttersPerMinute": 98.8,
+        "endedBadlyPercent": 69.8,
+        "endedBadly": {
+          "crashes": 5,
+          "outOfMemory": 39
+        },
+        "nxnative": "31195acff35e",
+        "otherBuilds": 2
+      }
+    },
+    {
       "device": "iPhone18,2",
       "iOS": "27.2.1",
-      "date": "2026-12-08",
+      "date": "2026-12-15",
       "engine": "nxnative 0ed25e9591fb and 1 other build",
       "status": "playable",
       "peakMemoryMiB": 3311,
       "notes": [
-        "Measured by Cartouche on 3 iPhones, 11 sessions from 2026-11-16 to 2026-12-08: 59.5 fps for 60 (median), 54.4 fps in the slowest 5% of the time, 53.9 stutters a minute. None ended badly."
+        "Measured by Cartouche on 3 iPhones, 12 sessions from 2026-11-24 to 2026-12-15: 59.7 fps for 60 (median), 55.5 fps in the slowest 5% of the time, 61.3 stutters a minute. None ended badly."
       ],
       "measured": {
         "iPhones": 3,
-        "sessions": 11,
-        "from": "2026-11-16",
-        "to": "2026-12-08",
-        "fps": 59.5,
-        "slowestFps": 54.4,
+        "sessions": 12,
+        "from": "2026-11-24",
+        "to": "2026-12-15",
+        "fps": 59.7,
+        "slowestFps": 55.5,
         "targetFps": 60,
-        "stuttersPerMinute": 53.9,
+        "stuttersPerMinute": 61.3,
         "endedBadlyPercent": 0,
         "nxnative": "0ed25e9591fb",
         "otherBuilds": 1
