@@ -10,27 +10,53 @@
   },
   "results": [
     {
-      "device": "iPhone19,4",
-      "iOS": "27.2.1",
-      "date": "2026-12-06",
-      "engine": "nxnative 3d795fecbfef and 4 other builds",
-      "status": "playable-with-issues",
-      "peakMemoryMiB": 5549,
+      "device": "iPhone18,3",
+      "iOS": "27.2",
+      "date": "2026-12-15",
+      "engine": "nxnative 39f77b6966eb and 2 other builds",
+      "status": "playable",
+      "peakMemoryMiB": 5770,
       "notes": [
-        "Measured by Cartouche on 7 iPhones, 21 sessions from 2026-11-12 to 2026-12-06: 30 fps for 60 (median), 29.5 fps in the slowest 5% of the time, 27.5 stutters a minute. None ended badly."
+        "Measured by Cartouche on 4 iPhones, 19 sessions from 2026-12-05 to 2026-12-15: 29.9 fps for 30 (median), 25.3 fps in the slowest 5% of the time, 25.6 stutters a minute. None ended badly."
       ],
       "measured": {
-        "iPhones": 7,
-        "sessions": 21,
-        "from": "2026-11-12",
-        "to": "2026-12-06",
-        "fps": 30,
-        "slowestFps": 29.5,
-        "targetFps": 60,
-        "stuttersPerMinute": 27.5,
+        "iPhones": 4,
+        "sessions": 19,
+        "from": "2026-12-05",
+        "to": "2026-12-15",
+        "fps": 29.9,
+        "slowestFps": 25.3,
+        "targetFps": 30,
+        "stuttersPerMinute": 25.6,
         "endedBadlyPercent": 0,
-        "nxnative": "3d795fecbfef",
-        "otherBuilds": 4
+        "nxnative": "39f77b6966eb",
+        "otherBuilds": 2
+      }
+    },
+    {
+      "device": "iPhone19,4",
+      "iOS": "27.3",
+      "date": "2026-12-16",
+      "engine": "nxnative 505ab9536228 and 2 other builds",
+      "status": "boots",
+      "notes": [
+        "Measured by Cartouche on 5 iPhones, 24 sessions from 2026-11-25 to 2026-12-16: 39.5 fps for 30 (median), 29.7 fps in the slowest 5% of the time, 20.1 stutters a minute. 12 sessions ended badly: 12 crashes."
+      ],
+      "measured": {
+        "iPhones": 5,
+        "sessions": 24,
+        "from": "2026-11-25",
+        "to": "2026-12-16",
+        "fps": 39.5,
+        "slowestFps": 29.7,
+        "targetFps": 30,
+        "stuttersPerMinute": 20.1,
+        "endedBadlyPercent": 50,
+        "endedBadly": {
+          "crashes": 12
+        },
+        "nxnative": "505ab9536228",
+        "otherBuilds": 2
       }
     }
   ]
