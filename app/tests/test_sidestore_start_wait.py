@@ -126,9 +126,9 @@ class SideStoreStartWaitTest(unittest.TestCase):
         self.assertNotEqual(relay, wireguard, "CartoucheWireGuard.tunnelIsUp not found")
         # Two seconds here, for the run in which minimuxer never reads the
         # pairing file; the limit itself is checked above.
-        check = self.check.replace("import Minimuxer\n", "").replace(
-            "static let startTimeout: TimeInterval = 15", "static let startTimeout: TimeInterval = 2")
-        self.assertNotIn("TimeInterval = 15", check, "CartoucheDeviceCheck.startTimeout not found")
+        check, found = re.subn(r"static let startTimeout: TimeInterval = [\d.]+",
+                               "static let startTimeout: TimeInterval = 2", self.check.replace("import Minimuxer\n", ""))
+        self.assertEqual(found, 1, "CartoucheDeviceCheck.startTimeout not found")
         boot = block(patched(BOOT), "func startMinimuxer(pairingFile: String) async throws", "AppBootManager.startMinimuxer")
         stand_ins = r'''
 import Foundation
