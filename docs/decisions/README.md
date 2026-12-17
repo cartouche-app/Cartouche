@@ -156,4 +156,6 @@ The decisions that are files of this folder, by number, as [`index.py`](index.py
 | [225](225.md) | 2026-12-10 | An iPhone reads a game's peak from the sheet's iPhones, an iPad from its iPads |
 | [226](226.md) | 2026-12-10 | On a Mac short of memory, the UI tests' watch counts a wait of the gallery's own from 4 s, and names the shorter ones apart |
 | [227](227.md) | 2026-12-13 | nxnative's Mute sound reads in the player's language |
+| [228](228.md) | 2026-12-13 | nxnative's catalog moves before the first of the month when the owner chooses it, as on 13 December 2026 |
+| [229](229.md) | 2026-12-13 | Stretch the picture: in landscape, a game's picture can fill an iPhone's or an iPad's screen, stretched, off until the player turns it on |
 <!-- end of the list -->
