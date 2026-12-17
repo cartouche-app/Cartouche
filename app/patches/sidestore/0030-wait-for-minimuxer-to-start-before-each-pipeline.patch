@@ -1,0 +1,93 @@
+From fe338538b3a4378d35561ac7525d1b01fbbe3fd2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 08:19:47 +0000
+Subject: [PATCH] Wait for minimuxer to start before each pipeline
+
+SideStore starts minimuxer as it launches (AppBootManager), after
+WireGuard's relay when that tunnel is up (0028), a start that waits up
+to ten seconds for the tunnel to answer. The readiness check each
+pipeline makes before it starts (PipelineRunner) waits for that same
+start, then went on at once, before the boot had started minimuxer:
+minimuxer had not read the pairing file yet, and the renewal or the
+update SideStore had launched for failed, pairingNotComplete. Cartouche
+launches a new SideStore for each action that comes more than 30
+seconds after its last one (LiveContainer's bridge): with WireGuard,
+most renewals failed so.
+
+The pipeline's check now waits, as the sign-in's does (0019), while
+minimuxer only says that it is still starting, 15 seconds at most:
+CartoucheDeviceCheck.waitForStart, which both make. Any other error
+still ends the check at once.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01MzPJouD9n58T7TtxJeR7qQ
+---
+ .../Core/Operations/PipelineRunner.swift      |  5 ++++-
+ SideStore/Intents/CartoucheDeviceCheck.swift  | 21 ++++++++++++++++++-
+ 2 files changed, 24 insertions(+), 2 deletions(-)
+
+diff --git a/SideStore/Core/Operations/PipelineRunner.swift b/SideStore/Core/Operations/PipelineRunner.swift
+index a76344e..724c3e0 100644
+--- a/SideStore/Core/Operations/PipelineRunner.swift
++++ b/SideStore/Core/Operations/PipelineRunner.swift
+@@ -145,7 +145,10 @@ final class PipelineRunner: Sendable
+         
+         /* Minimuxer Readiness Check */
+         do {
+-            try await ensureMinimuxerReady()
++            // Cartouche: an action that comes as SideStore launches waits for
++            // minimuxer to start, as the sign-in's check does
++            // (CartoucheDeviceCheck.waitForStart).
++            try await CartoucheDeviceCheck.waitForStart()
+         } catch let opError as OperationError {
+             group.error = opError
+             for operation in operations {
+diff --git a/SideStore/Intents/CartoucheDeviceCheck.swift b/SideStore/Intents/CartoucheDeviceCheck.swift
+index 5feb56c..5807186 100644
+--- a/SideStore/Intents/CartoucheDeviceCheck.swift
++++ b/SideStore/Intents/CartoucheDeviceCheck.swift
+@@ -16,6 +16,11 @@
+ //  limits. Register Cartouche's iPhone makes it again before it registers
+ //  the iPhone alone, once Apple has accepted the account.
+ //
++//  Each of them, and each pipeline, waits for minimuxer while SideStore
++//  starts it (waitForStart): SideStore starts it as it launches, after
++//  WireGuard's relay when that tunnel is up, and the action Cartouche
++//  launched SideStore for comes meanwhile.
++//
+ 
+ import Foundation
+ import Minimuxer
+@@ -38,6 +43,21 @@ enum CartoucheDeviceCheck
+             throw OperationError.pairingNotComplete(reason: "No pairing file has been loaded")
+         }
+ 
++        try await self.waitForStart()
++        #endif
++    }
++
++    /// Minimuxer's readiness check, made again while it only says that
++    /// minimuxer is still starting, for `startTimeout` at most. SideStore
++    /// starts minimuxer as it launches (AppBootManager), after WireGuard's
++    /// relay when that tunnel is up (CartoucheWireGuard), a start that waits
++    /// up to ten seconds for the tunnel to answer. The readiness check waits
++    /// for that same start, then went on at once, before minimuxer had read
++    /// the pairing file: each action SideStore had launched for failed
++    /// (pairingNotComplete). Every pipeline makes this check
++    /// (PipelineRunner), the sign-in through `run()`.
++    static func waitForStart() async throws
++    {
+         let deadline = Date().addingTimeInterval(self.startTimeout)
+         while true
+         {
+@@ -51,7 +71,6 @@ enum CartoucheDeviceCheck
+                 try await Task.sleep(nanoseconds: 500_000_000)
+             }
+         }
+-        #endif
+     }
+ 
+     /// Whether ERROR only says that minimuxer has not started yet, or not
+-- 
+2.43.0
+
