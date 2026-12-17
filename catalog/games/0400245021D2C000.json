@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "titleId": "0400245021D2C000",
+  "name": "Yoshi and the Mysterious Book",
+  "platform": "switch2",
+  "requirements": {
+    "minimumIOS": "26.0",
+    "bcTextureCompression": true,
+    "increasedMemoryLimit": true
+  },
+  "results": [
+    {
+      "device": "iPhone19,4",
+      "iOS": "27.3",
+      "date": "2026-12-16",
+      "engine": "nxnative c718f7ea7e76 and 2 other builds",
+      "status": "playable",
+      "peakMemoryMiB": 3893,
+      "notes": [
+        "Measured by Cartouche on 3 iPhones, 6 sessions from 2026-11-27 to 2026-12-16: 59.7 fps for 60 (median), 58.7 fps in the slowest 5% of the time, 1.4 stutters a minute. None ended badly."
+      ],
+      "measured": {
+        "iPhones": 3,
+        "sessions": 6,
+        "from": "2026-11-27",
+        "to": "2026-12-16",
+        "fps": 59.7,
+        "slowestFps": 58.7,
+        "targetFps": 60,
+        "stuttersPerMinute": 1.4,
+        "endedBadlyPercent": 0,
+        "nxnative": "c718f7ea7e76",
+        "otherBuilds": 2
+      }
+    }
+  ]
+}
