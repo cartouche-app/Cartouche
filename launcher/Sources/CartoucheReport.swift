@@ -283,9 +283,10 @@ extension CartoucheReport {
 /// Takes out of a text what a report must never hold: the player's own
 /// names, from their settings (their servers' addresses, the names they
 /// gave their places, their buckets, the paths of their folders, their user
-/// names, access key IDs, Apple ID and team's name), and anything shaped
-/// like an address, an e-mail address or a folder of this iPhone's apps.
-/// Cartouche never puts a password or a secret key in a message.
+/// names, access key IDs, Apple ID and team's name), but for Cartouche's
+/// and nxnative's own (publicNames), and anything shaped like an address,
+/// an e-mail address or a folder of this iPhone's apps. Cartouche never
+/// puts a password or a secret key in a message.
 struct CartoucheRedaction: Equatable, Sendable {
     /// The addresses of the player's servers, as they typed them: names or
     /// IP addresses, with or without a port, an S3 address with its http://.
@@ -309,6 +310,13 @@ struct CartoucheRedaction: Equatable, Sendable {
 
     /// Nothing of the player's: only the shapes.
     static let shapes = CartoucheRedaction()
+
+    /// Cartouche's and nxnative's names, lowercased, which a name of the
+    /// player's may be too, a place or a shared folder named Cartouche: they
+    /// tell nothing of the player, and stay, in any case, so that
+    /// Cartouche's lines in a journal or a game's log still read
+    /// "[Cartouche] …" and its folder "Library/Cartouche/…".
+    static let publicNames: Set<String> = ["cartouche", "nxnative"]
 
     func redact(_ text: String) -> String {
         redactor()(text)
@@ -349,7 +357,8 @@ struct CartoucheRedaction: Equatable, Sendable {
 
     /// One expression for each kind of the player's names, servers first:
     /// each name a whole word, so that "nas" stays in "canasta", and the
-    /// longest first, so that "nas.local" goes before "nas".
+    /// longest first, so that "nas.local" goes before "nas". Cartouche's and
+    /// nxnative's names are no one's in particular, and stay.
     private func ownExpressions() -> [(NSRegularExpression, String)] {
         let kinds: [(values: [String], mark: String, ignoringCase: Bool)] = [
             (servers.flatMap(Self.forms(ofServer:)), Self.server, true),
@@ -359,7 +368,8 @@ struct CartoucheRedaction: Equatable, Sendable {
         ]
         return kinds.compactMap { kind in
             // Shorter would take letters out of every word.
-            let values = Set(kind.values.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { $0.count >= 2 })
+            let values = Set(kind.values.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { $0.count >= 2 && !Self.publicNames.contains($0.lowercased()) })
             guard !values.isEmpty else { return nil }
             let alternatives = values.sorted { $0.count != $1.count ? $0.count > $1.count : $0 < $1 }
                 .map(NSRegularExpression.escapedPattern(for:))
