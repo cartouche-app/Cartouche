@@ -43,6 +43,37 @@ final class CartoucheReportTests: XCTestCase {
         XCTAssertEqual(player.redact("Jeux: 3 IPA"), "<name>: 3 IPA")
     }
 
+    /// A player who named a place, a shared folder or a folder of their
+    /// storage after Cartouche or nxnative, or whose user name or server is
+    /// one of them (cartouche-reports #47, #52 to #54): those names are
+    /// Cartouche's and nxnative's own and tell nothing of the player, so
+    /// they stay, in any case, and Cartouche's lines still read
+    /// "[Cartouche] …" and its folder "Library/Cartouche/…"; the player's
+    /// other names still go.
+    func testCartouchesAndNxnativesNamesStayWhenThePlayersAreTheSame() {
+        let player = CartoucheRedaction(servers: ["cartouche", "nxnative.local", "192.168.1.2"],
+                                        names: ["Cartouche", "NXNATIVE", "NAS d'Ad"],
+                                        accounts: ["cartouche", "NxNative", "ad"],
+                                        paths: ["/Cartouche/", "nxnative", "Games/Jeux"])
+        for text in ["[Cartouche] the game's sound mixes with other apps', as the player keeps it: their music or podcast plays on",
+                     "boot: env DM_EVENTS=../Library/Cartouche/session-events.jsonl (env.txt)",
+                     "[Cartouche] nxnative's texts in Cartouche's language: DM_GAME_MENU_TEXT",
+                     "Cartouche could not download the update.", "CARTOUCHE, cartouche, NxNative, NXNATIVE"] {
+            XCTAssertEqual(player.redact(text), text)
+        }
+        XCTAssertEqual(player.redact("Cartouche could not sign in to NAS d'Ad at 192.168.1.2 as ad: 550 /Games/Jeux/Zelda.ipa"),
+                       "Cartouche could not sign in to <name> at <server> as <account>: 550 /<path>/Zelda.ipa")
+        // A server's address that holds one of the names still goes.
+        XCTAssertEqual(player.redact("nxnative.local refused Cartouche"), "<server> refused Cartouche")
+        // The whole report, its journal with it.
+        var report = sample
+        report.message = "Cartouche could not reach NAS d'Ad."
+        report.journal = ["12-18 22:05:11 Cartouche started, nxnative 87100a3e3b52"]
+        let text = report.text(redactedBy: player)
+        XCTAssertTrue(text.contains("\nMessage: Cartouche could not reach <name>.\n"), text)
+        XCTAssertTrue(text.hasSuffix("\n12-18 22:05:11 Cartouche started, nxnative 87100a3e3b52"), text)
+    }
+
     func testAnyAddressGoes() {
         let shapes = CartoucheRedaction.shapes
         XCTAssertEqual(shapes.redact("Could not reach smb://10.0.0.7/Games/x.ipa."), "Could not reach <address>.")

@@ -143,6 +143,32 @@ final class CartoucheGameLogShareTests: XCTestCase {
         XCTAssertEqual(player.clean("[guest] user player@icloud.com"), "[guest] user <e-mail>")
     }
 
+    /// A player who named a place or a shared folder of their storage
+    /// Cartouche, or whose user name is nxnative (cartouche-reports #47, #52
+    /// to #54): Cartouche's lines in the game's log, and the folder of the
+    /// game's session events, keep Cartouche's and nxnative's names, which
+    /// tell nothing of the player; the player's other names still go.
+    func testCartouchesAndNxnativesNamesStayWhenThePlayersAreTheSame() {
+        let player = CartoucheLogCleaning(redaction: CartoucheRedaction(servers: ["nas.local"], names: ["Cartouche", "NAS d'Élodie"],
+                                                                        accounts: ["nxnative", "elodie"]))
+        let lines = ["boot: env DM_EVENTS=../Library/Cartouche/session-events.jsonl (env.txt)",
+                     "2026-12-18 14:28:14.912 DmIOS[1234:567890] [Cartouche] this game's nxnative lays out its picture in a way Cartouche does not know: the picture keeps its shape, as without the setting",
+                     "2026-12-18 22:05:11.403 DmIOS[1234:567890] [Cartouche] nxnative's texts in Cartouche's language: DM_GAME_MENU_TEXT"]
+        for line in lines {
+            XCTAssertEqual(player.clean(line), line)
+        }
+        XCTAssertEqual(player.clean("[dm] save sync: smb://nas.local/Saves failed; NAS d'Élodie offline for elodie"),
+                       "[dm] save sync: <address> failed; <name> offline for <account>")
+        // What Send to Cartouche sends, cleaned the same way.
+        let log = CartoucheGameLogDigest.of(text: lines.joined(separator: "\n") + "\n[dm] NAS d'Élodie offline\n", name: "log.txt")
+        let share = CartoucheGameLogShare(game: "Mario Kart World", what: "[Cartouche] lines missing on NAS d'Élodie",
+                                          environment: environment, logs: [log], cleaning: player)
+        XCTAssertEqual(share.cleaned().words, "[Cartouche] lines missing on <name>")
+        let excerpt = share.excerpt(limit: 50_000)
+        XCTAssertTrue(excerpt.trimmingCharacters(in: .whitespacesAndNewlines)
+                        .hasSuffix("\n" + lines.joined(separator: "\n") + "\n[dm] <name> offline"), excerpt)
+    }
+
     func testTheMemoryACrashWritesOutGoesAndWhereItCrashedStays() {
         let crash = """
         [dm] CRASH sig=11 addr=0x10 pc=main+0x1a2b3c lr=main+0x1a2b00 sp=0x16fdff000
