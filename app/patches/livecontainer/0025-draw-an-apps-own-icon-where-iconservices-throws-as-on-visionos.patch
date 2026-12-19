@@ -1,0 +1,135 @@
+From d5bb598b8d19d13f9bd8bcf8c6b366c7ab0a8b8f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 19 Dec 2026 22:16:25 +0000
+Subject: [PATCH] Draw an app's own icon where IconServices throws, as on
+ visionOS
+
+LiveContainer draws an app's icon with IconServices, with a record of
+the app's bundle of its own making and IFBundle's -platform swizzled,
+so that IconServices does not ask LaunchServices of an app it does not
+know. On visionOS, IconServices also asks whether the app is one of
+visionOS's own (_RSBundleRecordIsXROSNative), of a record that does not
+answer -platform: the NSInvalidArgumentException it throws went up
+through generateIconForBundleURL:style:hasBorder: and ended the app as
+it drew an icon, found on a headset by rebelancap's fork of
+LiveContainer (817b876, branch visionos-guest-apps). Cartouche draws a
+game's icon on its console's cartridges and on its System page.
+
+generateIconForBundleURL:style:hasBorder: now catches an exception from
+IconServices' drawing, says so in the log, and gives the icon the app
+carries itself: the first of the names its Info.plist gives, as an
+iPhone's home screen would take them, that its asset catalog or its
+files hold (CFBundleIcons and CFBundleIcons~ipad, their
+CFBundlePrimaryIcon as a dictionary or a name alone, then the
+CFBundleIconFiles and CFBundleIconFile of older apps; a value of
+another kind is passed over, as rebelancap's d3b32d0 does), or none,
+which every caller takes: Cartouche then draws its own. Where
+IconServices draws the icon, as on every iOS, nothing changes.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01MzPJotfJNVMbdkKmZ9rdhD
+---
+ LiveContainerSwiftUI/Utilities/IconServices.m | 79 ++++++++++++++++++-
+ 1 file changed, 78 insertions(+), 1 deletion(-)
+
+diff --git a/LiveContainerSwiftUI/Utilities/IconServices.m b/LiveContainerSwiftUI/Utilities/IconServices.m
+index 8717b83..357c9be 100644
+--- a/LiveContainerSwiftUI/Utilities/IconServices.m
++++ b/LiveContainerSwiftUI/Utilities/IconServices.m
+@@ -278,7 +278,68 @@ CGImageRef loadCGImageFromURL(NSURL *url) {
+     return image;
+ }
+ 
++// BEGIN cartouche_icon_names
++// Cartouche: the names of the icon a bundle carries itself, as its Info.plist
++// gives them, those an iPhone's home screen would take first: each of
++// CFBundleIcons and CFBundleIcons~ipad, whose CFBundlePrimaryIcon is a
++// dictionary of CFBundleIconFiles, the largest last, and CFBundleIconName, or
++// a name alone; then the CFBundleIconFiles and CFBundleIconFile of iOS before
++// 5. A value of another kind than these is passed over, never read as one.
++static NSArray<NSString *> *cartouche_icon_names(NSDictionary *info) {
++    NSMutableArray<NSString *> *names = [NSMutableArray array];
++    void (^add)(id) = ^(id name) {
++        if ([name isKindOfClass:NSString.class] && [name length] > 0 && ![names containsObject:name]) {
++            [names addObject:name];
++        }
++    };
++    void (^addFiles)(id) = ^(id files) {
++        if ([files isKindOfClass:NSArray.class]) {
++            for (id file in [files reverseObjectEnumerator]) {
++                add(file);
++            }
++        }
++    };
++    if (![info isKindOfClass:NSDictionary.class]) {
++        return names;
++    }
++    for (NSString *key in @[@"CFBundleIcons", @"CFBundleIcons~ipad"]) {
++        id icons = info[key];
++        id primary = [icons isKindOfClass:NSDictionary.class] ? icons[@"CFBundlePrimaryIcon"] : nil;
++        if ([primary isKindOfClass:NSDictionary.class]) {
++            addFiles(primary[@"CFBundleIconFiles"]);
++            add(primary[@"CFBundleIconName"]);
++        } else {
++            add(primary);
++        }
++    }
++    addFiles(info[@"CFBundleIconFiles"]);
++    add(info[@"CFBundleIconFile"]);
++    return names;
++}
++// END cartouche_icon_names
++
+ @implementation UIImage(LiveContainer)
++// Cartouche: the icon a bundle carries itself, from its asset catalog or its
++// files, as its Info.plist names it; nil when it carries none.
+++ (instancetype)cartoucheIconOfBundleAtURL:(NSURL *)url {
++    NSDictionary *info = [NSDictionary dictionaryWithContentsOfURL:[url URLByAppendingPathComponent:@"Info.plist"]];
++    NSBundle *bundle = [NSBundle bundleWithURL:url];
++    for (NSString *name in cartouche_icon_names(info)) {
++        UIImage *image = bundle ? [UIImage imageNamed:name inBundle:bundle compatibleWithTraitCollection:nil] : nil;
++        if (image) {
++            return image;
++        }
++        NSString *base = [name.pathExtension.lowercaseString isEqualToString:@"png"] ? name.stringByDeletingPathExtension : name;
++        for (NSString *suffix in @[@"@3x", @"@2x", @"", @"@2x~ipad", @"~ipad"]) {
++            image = [UIImage imageWithContentsOfFile:[url URLByAppendingPathComponent:[base stringByAppendingFormat:@"%@.png", suffix]].path];
++            if (image) {
++                return image;
++            }
++        }
++    }
++    return nil;
++}
++
+ + (instancetype)generateIconForBundleURL:(NSURL*)url style:(GeneratedIconStyle)style hasBorder:(BOOL)hasBorder {
+     static dispatch_once_t onceToken;
+     dispatch_once(&onceToken, ^{
+@@ -339,7 +400,23 @@ CGImageRef loadCGImageFromURL(NSURL *url) {
+         [iconsNeedToGenerateOriginalIcon addObject:icon];
+     }
+     
+-    IFImage* ifImage = [request generateImageReturningRecordIdentifiers:nil];
++    // Cartouche: on visionOS, IconServices asks whether the app is one of
++    // visionOS's own (_RSBundleRecordIsXROSNative) of a record of its bundle
++    // that does not answer -platform, LiveContainer's IFBundle aside: the
++    // NSInvalidArgumentException it throws ended the app as it drew an app's
++    // icon (rebelancap's fork of LiveContainer, 817b876). An icon IconServices
++    // cannot draw is the one the app carries itself, or none, for Cartouche to
++    // draw its own.
++    IFImage* ifImage = nil;
++    @try {
++        ifImage = [request generateImageReturningRecordIdentifiers:nil];
++    } @catch (NSException *exception) {
++        NSLog(@"[LC] IconServices could not draw an app's icon: %@: %@", exception.name, exception.reason);
++        if(style == Original) {
++            [iconsNeedToGenerateOriginalIcon removeObject:icon];
++        }
++        return [self cartoucheIconOfBundleAtURL:url];
++    }
+     CGImageRef imageRef = [ifImage CGImage];
+     
+     if(style == Original) {
+-- 
+2.43.0
+
