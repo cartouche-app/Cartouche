@@ -8,7 +8,9 @@
 //  whose first step is the IPA for the player's own certificate, each
 //  ticked from what Cartouche sees. Signed by a signing app, the first
 //  step also says what to do without a .p12 (decision 183,
-//  CartoucheWithoutInstallerView.swift). The step left first
+//  CartoucheWithoutInstallerView.swift); installed without its profile, it
+//  says to sign Cartouche again with it, in the place of an import that
+//  cannot work (decision 236). The step left first
 //  is open, with its action; a later one opens with a tap, for a player
 //  who takes them in another order.
 //  Each action is one Cartouche already has: LocalDevVPN connects and
@@ -219,7 +221,8 @@ struct CartoucheGuideView: View {
                 ? CartoucheText.guideWireGuardTitle : CartoucheText.guideVPNTitle
         case .account: return CartoucheText.guideAccountTitle
         case .certificate:
-            return CartoucheImportedSigning.isSignedElsewhere ? CartoucheText.signedElsewhereTitle : CartoucheText.guideCertificateTitle
+            if CartoucheImportedSigning.isSignedElsewhere { return CartoucheText.signedElsewhereTitle }
+            return CartoucheWithoutInstaller.current == .noOwnProfile ? CartoucheText.noOwnProfileTitle : CartoucheText.guideCertificateTitle
         case .build: return CartoucheText.guideBuildTitle
         case .folder: return CartoucheText.guideFolderTitle
         case .play: return CartoucheText.guidePlayTitle
@@ -527,18 +530,23 @@ struct CartoucheGuideView: View {
     /// import: the IPA for the player's own certificate, to download and
     /// sign with the same certificate, takes its place, step by step. Both,
     /// signed by a signing app, say what to do without a .p12, and the
-    /// game measurements hear where the player stops (decision 183).
+    /// game measurements hear where the player stops (decision 183). The
+    /// IPA for the player's own certificate, installed without its profile,
+    /// takes no certificate either: the same IPA, to sign again with its
+    /// profile, takes the import's place (decision 236). A certificate
+    /// refused says why, and where the right file is.
     @ViewBuilder
     private var certificateContent: some View {
         let onIPhone = CartoucheImportedSigning.isSignedOnIPhone
         let withoutInstaller = CartoucheWithoutInstaller.current
-        if CartoucheImportedSigning.isSignedElsewhere {
+        if CartoucheImportedSigning.isSignedElsewhere || withoutInstaller == .noOwnProfile {
             let version = CartoucheImportedSigning.cartoucheVersion
-            detail(CartoucheText.withoutInstallerOtherIPA)
-            CartoucheOwnCertificateSteps(version: version, onStage: true)
+            let withProfile = withoutInstaller == .noOwnProfile
+            detail(withProfile ? CartoucheText.withoutInstallerNoOwnProfile : CartoucheText.withoutInstallerOtherIPA)
+            CartoucheOwnCertificateSteps(version: version, onStage: true, withProfile: withProfile)
             if let ipa = CartoucheImportedSigning.ownCertificateIPA {
                 action(CartoucheText.updateDownloadVersion(version), systemImage: "arrow.down.circle", primary: true) {
-                    CartoucheOffer.ownCertificateIPA.tapped(at: .guide)
+                    withoutInstaller?.offer.tapped(at: .guide)
                     openURL(ipa)
                 }
             }
@@ -558,6 +566,13 @@ struct CartoucheGuideView: View {
                     .font(.footnote)
                     .foregroundStyle(CartoucheTheme.danger)
                     .fixedSize(horizontal: false, vertical: true)
+                // Where the right file is (decision 236).
+                if let hint = setup.signingHint {
+                    Text(hint)
+                        .font(.footnote)
+                        .foregroundStyle(CartoucheTheme.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             action(CartoucheText.signingTitle, systemImage: "signature", primary: true) {
                 if withoutInstaller == .ownCertificate { CartoucheOffer.importCertificate.tapped(at: .guide) }

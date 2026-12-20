@@ -31,6 +31,21 @@ extension CartoucheText {
     static var signingUnreadableKey: String { s("signing.unreadableKey", "iOS cannot read this .p12: it may be damaged or incomplete. Download or copy it again, then choose it.") }
     static var signingSignerRefused: String { s("signing.signerRefused", "Its password is right, but Cartouche cannot sign with this certificate. Export the .p12 again with its private key, or use another certificate.") }
 
+    // Under each, where the right file is, or how to get it
+    // (CartoucheSigningHint, decision 236).
+    static var signingHintBesideTheProfile: String { s("signing.hint.besideTheProfile", "The .p12 usually came with this profile, in the same folder or the same .zip: in the Files app, look in Downloads, or where you saved the profile.") }
+    static var signingHintPasswordInTheZip: String { s("signing.hint.passwordInTheZip", "That folder often holds the certificate’s password too, in a text file.") }
+    static var signingHintWhereTheP12Is: String { s("signing.hint.whereTheP12Is", "It often comes with its profile (.mobileprovision) and its password, in a .zip or a folder: in the Files app, look in Downloads, or where you saved it.") }
+    static var signingHintWhereThePassword: String { s("signing.hint.whereThePassword", "The password came with the .p12: in a text file beside it or in its .zip, or in the message it came with. If you exported the .p12 yourself, it is the one you chose then.") }
+    static var signingHintExportAgain: String { s("signing.hint.exportAgain", "Ask whoever gave you the certificate for a .p12 exported with its private key. If the certificate was made on your Mac, export it from Keychain Access, under My Certificates.") }
+    static var signingHintDownloadAgain: String { s("signing.hint.downloadAgain", "Take it again from where it came, the link or the message, and wait until it has downloaded before choosing it.") }
+    static var signingHintSignAgainWithProfile: String { s("signing.hint.signAgainWithProfile", "If your signing app has a setting that removes the profile from the app, turn it off before signing.") }
+    static var signingHintValidProfile: String { s("signing.hint.validProfile", "Ask whoever gave you the certificate for a valid profile, or make one in your Apple Developer account, under Profiles.") }
+    static var signingHintProfileBesideTheP12: String { s("signing.hint.profileBesideTheP12", "The profile (.mobileprovision) for this certificate came with its .p12, in the same folder or the same .zip. If it was made in your Apple Developer account, download it from there, under Profiles.") }
+    static var signingHintCertificateInstalledWith: String { s("signing.hint.certificateInstalledWith", "It is the certificate you chose in the Cartouche Installer when it installed Cartouche.") }
+    static var signingHintCertificateSignedWith: String { s("signing.hint.certificateSignedWith", "It is the .p12 you added to your signing app for the certificate it signed Cartouche with.") }
+    static var signingHintNewCertificate: String { s("signing.hint.newCertificate", "A revoked certificate does not come back: ask whoever gave it to you for a new one, with its profile, or make one in your Apple Developer account.") }
+
     // Signed on the iPhone, by a signing app, from the IPA for the player's
     // own certificate (docs/imported-signing.md).
     static var signingHowOnIPhone: String { s("signing.howOnIPhone", "Choose the certificate (.p12) your signing app signed Cartouche with, and type its password. Cartouche reads its profile by itself. Neither an Apple ID nor LocalDevVPN is needed.") }
@@ -94,4 +109,14 @@ extension CartoucheText {
     static var withoutInstallerNoP12How: String { s("start.noP12.how", "The .p12 is your certificate’s file, which you added to your signing app with its password. If your signing app signed with a certificate of its own, you have none, and Cartouche cannot sign your games without one: install Cartouche with the Cartouche Installer instead, on a Mac or a Windows PC, with an Apple ID, a free one too.") }
     static var withoutInstallerGetInstaller: String { s("start.getInstaller", "Get the Cartouche Installer") }
     static var setupBannerSignedElsewhere: String { s("setup.banner.signedElsewhere", "This IPA cannot sign in with an Apple ID.") }
+
+    // The IPA for the player's own certificate, installed without its
+    // profile, or with one Cartouche does not read
+    // (CartoucheWithoutInstaller.noOwnProfile, decision 236): its first
+    // step says to sign it again with its profile, in the place of an
+    // import that cannot work.
+    static var noOwnProfileTitle: String { s("signing.noOwnProfile.title", "Sign Cartouche again with its profile") }
+    static var withoutInstallerNoOwnProfile: String { s("start.noOwnProfile", "Your signing app installed Cartouche without its profile (.mobileprovision), or with one Cartouche cannot read, and Cartouche cannot import a certificate without it. With the same certificate:") }
+    static var withoutInstallerSignWithProfile: String { s("start.noOwnProfile.sign", "Sign it in your signing app with your .p12 and its profile, then install it over this one. If your signing app has a setting that removes the profile, turn it off.") }
+    static var setupBannerNoOwnProfile: String { s("setup.banner.noOwnProfile", "Cartouche was installed without the profile a certificate needs.") }
 }

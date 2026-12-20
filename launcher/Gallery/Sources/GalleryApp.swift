@@ -26,8 +26,8 @@ extension GalleryScenario {
         GalleryState.ownSignature = ownSignature
         GalleryState.ownProfile = signingTrial != nil && work != "signing-no-own-profile" ? Self.standInProfile : nil
         // errSecAuthFailed, as iOS answers a password that does not open a
-        // .p12.
-        GalleryState.pkcs12Status = work == "signing-wrong-password" ? -25293 : nil
+        // .p12, or none typed for one that has one.
+        GalleryState.pkcs12Status = ["signing-wrong-password", "signing-password-needed"].contains(work ?? "") ? -25293 : nil
         GalleryState.certificateRefused = work == "certificate"
         GalleryState.appGroupMissing = work == "signed-elsewhere"
         GalleryState.liveProcessMissing = work?.hasSuffix("-no-liveprocess") == true
