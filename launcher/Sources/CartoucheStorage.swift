@@ -334,6 +334,41 @@ final class CartoucheStorageSettings: ObservableObject {
         useGamesFolders(folders)
     }
 
+    /// The folder of Files at BOOKMARK, named NAME, as the games folder at
+    /// PLACE, which iOS no longer found: the player chose it again
+    /// (CartoucheGoneFolderQuestion). It is added as a folder of its own,
+    /// read in PLACE's place among the games folders, and the folder gone
+    /// goes, unless another of Cartouche's places is there too. The games
+    /// folder it is now; nil once PLACE is no longer one.
+    @discardableResult
+    func chooseAgain(_ place: CartoucheStoragePlace, bookmark: Data, name: String) -> CartoucheStoragePlace? {
+        guard gamesFolders.all.contains(place) else { return nil }
+        let server = CartoucheStorageServer(kind: .folder, name: name, bookmark: bookmark)
+        save(server, secret: nil)
+        let chosen = CartoucheStoragePlace(server: server.id, path: "")
+        var folders = gamesFolders
+        folders.move { $0 == place ? chosen : $0 }
+        useGamesFolders(folders)
+        forgetGone(place.server)
+        return chosen
+    }
+
+    /// Stops reading the games folder at PLACE, of Files, which iOS no
+    /// longer found, as the player chose (CartoucheGoneFolderQuestion): the
+    /// folder gone goes too, unless another of Cartouche's places is there.
+    func stopUsingGone(_ place: CartoucheStoragePlace) {
+        removeGamesFolder(place)
+        forgetGone(place.server)
+    }
+
+    /// Removes the folder of Files with ID, which iOS no longer found, once
+    /// no place of Cartouche's is there.
+    private func forgetGone(_ id: UUID) {
+        guard let gone = server(id), gone.kind == .folder,
+              !gamesFolders.all.contains(where: { $0.server == id }), !places.values.contains(where: { $0.server == id }) else { return }
+        remove(gone)
+    }
+
     /// FOLDERS as the games folders, chosen now: the paired Mac sends its
     /// games to the first and offers the Mac apps of all (chosenFolders).
     private func useGamesFolders(_ folders: CartoucheGamesFolderList<CartoucheStoragePlace>) {

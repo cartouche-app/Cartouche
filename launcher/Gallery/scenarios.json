@@ -4798,6 +4798,20 @@
       "controller": false
     },
     {
+      "name": "duo-sim-games-folder-gone",
+      "comment": "A folder of Files, the games folder, which iOS no longer finds (work: folder-gone, decision 234): Cartouche asks once, over the console, whether to choose it again in Files or stop using it, with its report to copy. An alert, so on the iPhone Duo's own simulator.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "work": "folder-gone",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
       "name": "duo-sim-installed-not-a-game",
       "comment": "What Cartouche says once it has installed an IPA that is not an nxnative game (work: installed-not-a-game), to a player who plays by touch: where it is, on the System page under Other installed apps (decision 154), where up to 0.15.1 it said Apps. An alert, so on the iPhone Duo's own simulator.",
       "device": "iPhone Duo",

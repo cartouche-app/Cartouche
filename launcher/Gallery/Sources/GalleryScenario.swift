@@ -215,6 +215,12 @@
 //                                        with two games' saves waiting for it
 //        erasing                         on Reset Cartouche's page, the reset
 //                                        under way
+//        folder-gone                     a folder of Files, the games folder,
+//                                        which iOS no longer finds, and a
+//                                        NAS's after it, the player's games
+//                                        there: Cartouche asks about it once,
+//                                        over the console
+//                                        (GalleryGamesFolders)
 //        frame-generation                the game's settings with 30 fps
 //                                        chosen, and Frame generation with
 //                                        it (GallerySettings)
