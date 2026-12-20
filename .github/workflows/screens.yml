@@ -15,12 +15,15 @@ name: Launcher screens
 # with the run (launcher-ui-tests-1 to -5, and launcher-ui-tests-ipad for
 # the iPad's).
 #
-# A pull request's UI tests and screenshots run once for what it changes in
-# the gallery's files: a rebase or a merge of main that leaves those changes
-# as they were keeps the results of before, half an hour of seven Macs each
-# time. Run the workflow from the Actions tab to run them again, with or
-# without the screenshots. The Full test pass runs them all, and keeps the
-# screenshots with its run only (full-pass.yml).
+# A pull request's UI tests run once for what it changes in the gallery's
+# files, and its screenshots once it asks for them with the label
+# screenshots, which a pull request that changes what players see takes
+# when its screens are ready for Ad to look at (docs/decisions/233.md):
+# about two hours of Macs a run that another pull request would wait for.
+# A rebase or a merge of main that leaves those changes as they were keeps
+# the results of before. Run the workflow from the Actions tab to run them
+# again, with or without the screenshots. The Full test pass runs them all,
+# and keeps the screenshots with its run only (full-pass.yml).
 
 on:
   # Every pull request, whose result main requires (Launcher screens
@@ -32,8 +35,14 @@ on:
   # and passes. Not the release notes it shows too (project.sh): a version's
   # pull request would take a Mac for What's new's screenshots alone, which
   # the next change to the launcher, or the Full test pass, takes with the
-  # rest.
+  # rest. Added to the pull request, the label screenshots runs it again,
+  # for the screenshots alone when the UI tests passed already. A label
+  # added while a run is under way stops that run, as a push does, and the
+  # next one does again what it had not finished: the label goes on as the
+  # pull request opens, or once its run has ended. Any other label runs it
+  # again too, which does nothing done already.
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
     inputs:
       screenshots:
@@ -67,17 +76,21 @@ env:
 
 jobs:
   # The pull request's changes to the files above, as its merge into main
-  # has them, whether it has any, and whether a run of this pull request
-  # passed their UI tests and took their screenshots already. Its key goes
-  # to the Actions cache once it has (memo).
+  # has them, whether it has any, whether a run of this pull request passed
+  # their UI tests already, and whether it asks for their screenshots, with
+  # the label screenshots, and took them already. What a run passed or took
+  # goes to the Actions cache under the changes' key (memo).
   taken:
     name: UI tests and screenshots done already?
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     outputs:
-      changed: ${{ steps.changes.outputs.changed }}
-      key: ${{ steps.changes.outputs.key }}
-      taken: ${{ steps.memo.outputs.cache-hit }}
+      # The changes' key.
+      changes: ${{ steps.changes.outputs.changes }}
+      # false when the UI tests, or the screenshots, need not run: the jobs
+      # below run them unless this job said so, a failure here included.
+      tests: ${{ steps.plan.outputs.tests }}
+      shots: ${{ steps.plan.outputs.shots }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -97,22 +110,55 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
           CHANGES="$(git diff --binary HEAD^1 HEAD -- "${FILES[@]}" | sha256sum | cut -c1-64)"
-          echo "key=ui-screens-xcode-$XCODE_VERSION-$CHANGES" >> "$GITHUB_OUTPUT"
-      - name: Were they done?
-        id: memo
+          echo "changes=xcode-$XCODE_VERSION-$CHANGES" >> "$GITHUB_OUTPUT"
+      - name: Did their UI tests pass already?
+        id: tested
         if: ${{ steps.changes.outputs.changed == 'true' }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: build/screens-taken
-          key: ${{ steps.changes.outputs.key }}
+          path: build/ui-tests-passed
+          key: ui-tests-${{ steps.changes.outputs.changes }}
           lookup-only: true
-      - name: Say so
-        if: ${{ steps.memo.outputs.cache-hit == 'true' }}
+      - name: Were their screenshots taken already?
+        id: shot
+        if: ${{ steps.changes.outputs.changed == 'true' && contains(github.event.pull_request.labels.*.name, 'screenshots') }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/screenshots-taken
+          key: ui-shots-${{ steps.changes.outputs.changes }}
+          lookup-only: true
+      - name: What runs
+        id: plan
         env:
+          CHANGED: ${{ steps.changes.outputs.changed }}
+          ASKED: ${{ contains(github.event.pull_request.labels.*.name, 'screenshots') }}
+          TESTED: ${{ steps.tested.outputs.cache-hit }}
+          SHOT: ${{ steps.shot.outputs.cache-hit }}
           BRANCH: launcher-screens/${{ github.head_ref }}
         run: |
-          echo "::notice::An earlier run passed the UI tests of these very changes and took their screenshots, on $BRANCH: run this workflow from the Actions tab to run them again."
-          echo "The UI tests of these very changes passed, and their screenshots are on \`$BRANCH\` already." >> "$GITHUB_STEP_SUMMARY"
+          TESTS=true
+          SHOTS=true
+          if [ "$CHANGED" = false ]; then
+            TESTS=false
+            SHOTS=false
+          else
+            if [ "$TESTED" = true ]; then
+              TESTS=false
+              echo "::notice::An earlier run passed the UI tests of these very changes: run this workflow from the Actions tab to run them again."
+              echo "The UI tests of these very changes passed already." >> "$GITHUB_STEP_SUMMARY"
+            fi
+            if [ "$ASKED" != true ]; then
+              SHOTS=false
+              echo "No screenshot: this pull request does not carry the label \`screenshots\`, which takes them for a change players can see (docs/decisions/233.md)." >> "$GITHUB_STEP_SUMMARY"
+            elif [ "$SHOT" = true ]; then
+              SHOTS=false
+              echo "::notice::An earlier run took the screenshots of these very changes, on $BRANCH: run this workflow from the Actions tab to take them again."
+              echo "The screenshots of these very changes are on \`$BRANCH\` already." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          echo "tests=$TESTS" >> "$GITHUB_OUTPUT"
+          echo "shots=$SHOTS" >> "$GITHUB_OUTPUT"
+          echo "UI tests: $TESTS. Screenshots: $SHOTS."
 
   # The gallery and its UI tests, built once for the nine Macs below, which
   # take this build rather than each build its own: on 19 December each of
@@ -123,9 +169,9 @@ jobs:
   build:
     name: Build the gallery
     needs: taken
-    # Built unless the first job found the tests done, so that a failure
-    # there cannot skip it.
-    if: ${{ !cancelled() && needs.taken.outputs.taken != 'true' && needs.taken.outputs.changed != 'false' }}
+    # Built unless the first job found that neither the UI tests nor the
+    # screenshots need to run, so that a failure there cannot skip it.
+    if: ${{ !cancelled() && (needs.taken.outputs.tests != 'false' || (needs.taken.outputs.shots != 'false' && (github.event_name != 'workflow_dispatch' || inputs.screenshots))) }}
     runs-on: xcode-27
     # 1 to 8 minutes, with time for a Mac that Xcode keeps waiting.
     timeout-minutes: 30
@@ -174,9 +220,9 @@ jobs:
   screens:
     name: UI tests on an iPhone
     needs: [taken, build]
-    # Once the gallery is built, which it is unless the first job found the
-    # tests done; whatever the first job's result.
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    # Once the gallery is built, unless the first job found the UI tests
+    # passed already; whatever the first job's result.
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.taken.outputs.tests != 'false' }}
     runs-on: xcode-27
     strategy:
       # Each part to its end, whatever the other's.
@@ -230,9 +276,9 @@ jobs:
   ipad:
     name: UI tests on an iPad
     needs: [taken, build]
-    # Once the gallery is built, which it is unless the first job found the
-    # tests done; whatever the first job's result.
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    # Once the gallery is built, unless the first job found the UI tests
+    # passed already; whatever the first job's result.
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.taken.outputs.tests != 'false' }}
     runs-on: xcode-27
     # The iPad booted, then a quarter of an hour of tests, a failed one
     # running once more.
@@ -277,9 +323,10 @@ jobs:
   shots:
     name: Screenshots
     needs: [taken, build]
-    # Once the gallery is built, which it is unless the first job found them
-    # done; unless a run asked without them.
-    if: ${{ !cancelled() && needs.build.result == 'success' && (github.event_name != 'workflow_dispatch' || inputs.screenshots) }}
+    # Once the gallery is built, for a pull request that asks for them and
+    # has not had them yet, as the first job found, whatever its result; for
+    # the Actions tab, unless it asked without them.
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.taken.outputs.shots != 'false' && (github.event_name != 'workflow_dispatch' || inputs.screenshots) }}
     runs-on: xcode-27
     strategy:
       # Each part to its end, whatever the others', so that every screen
@@ -325,34 +372,49 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
-  # Once the UI tests have passed, on the iPhone and on the iPad, and every
-  # scenario has its screenshot, notes it in the Actions cache for the first
-  # job of the pull request's next runs, from Ubuntu as that job looks for
-  # it. The cache puts its compression in an entry's version: Ad's Mac,
-  # which has no zstd, kept a gzip entry there that Ubuntu, with zstd, never
-  # found (runs 43453403759 and 43461548558).
+  # Once the UI tests have passed, on the iPhone and on the iPad, notes it in
+  # the Actions cache for the first job of the pull request's next runs, and
+  # once every scenario has its screenshot, notes that apart: from Ubuntu as
+  # that job looks for them. The cache puts its compression in an entry's
+  # version: Ad's Mac, which has no zstd, kept a gzip entry there that
+  # Ubuntu, with zstd, never found (runs 43453403759 and 43461548558).
   memo:
     name: Note that the UI tests and screenshots are done
     needs: [taken, screens, ipad, shots]
-    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.taken.outputs.key != '' && needs.screens.result == 'success' && needs.ipad.result == 'success' && needs.shots.result == 'success' }}
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.taken.outputs.changes != '' && ((needs.screens.result == 'success' && needs.ipad.result == 'success') || needs.shots.result == 'success') }}
     runs-on: ubuntu-latest
+    env:
+      SOURCE: ${{ github.event.pull_request.head.sha }}
     steps:
-      - name: Note that they are done
-        env:
-          SOURCE: ${{ github.event.pull_request.head.sha }}
+      - name: Note that the UI tests passed
+        id: tested
+        if: ${{ needs.screens.result == 'success' && needs.ipad.result == 'success' }}
         run: |
-          mkdir -p build/screens-taken
-          echo "$SOURCE" > build/screens-taken/source
-      - name: Keep the note in the cache
+          mkdir -p build/ui-tests-passed
+          echo "$SOURCE" > build/ui-tests-passed/source
+      - name: Keep that note in the cache
+        if: ${{ steps.tested.outcome == 'success' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: build/screens-taken
-          key: ${{ needs.taken.outputs.key }}
+          path: build/ui-tests-passed
+          key: ui-tests-${{ needs.taken.outputs.changes }}
+      - name: Note that the screenshots are taken
+        id: shot
+        if: ${{ needs.shots.result == 'success' }}
+        run: |
+          mkdir -p build/screenshots-taken
+          echo "$SOURCE" > build/screenshots-taken/source
+      - name: Keep that note in the cache
+        if: ${{ steps.shot.outcome == 'success' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/screenshots-taken
+          key: ui-shots-${{ needs.taken.outputs.changes }}
 
   # What main requires of every pull request (.github/rulesets/main.json):
-  # the gallery built, the UI tests passed and every screenshot was taken,
-  # or there was nothing to run, as when the pull request changes none of
-  # the gallery's files or did all of it already. A job that failed or was
+  # the gallery built, the UI tests passed and every screenshot asked for was
+  # taken, or there was nothing to run, as when the pull request changes none
+  # of the gallery's files or did all of it already. A job that failed or was
   # cancelled fails it, the build among them, whose failure skips the
   # others (.github/verdicts/verdict.py).
   verdict:
