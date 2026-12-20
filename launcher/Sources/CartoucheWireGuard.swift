@@ -54,6 +54,17 @@ enum CartoucheWireGuard {
         #endif
     }
 
+    /// Whether WireGuard's tunnel is up now, whatever else is on this
+    /// iPhone: in the gallery, as its scenario says. Its step's
+    /// `offer.taken` (CartoucheGuide.noteWireGuardShown).
+    static var tunnelIsUp: Bool {
+        #if CARTOUCHE_GALLERY
+        return GalleryState.tunnelApp == .wireGuard && GalleryState.vpnConnected
+        #else
+        return CartoucheTunnelApp.hasWireGuardTunnel(CartoucheVPN.interfaces())
+        #endif
+    }
+
     /// SideStore's configuration, as the built-in SideStore carries it
     /// (app/scripts/package.sh).
     static var bundledConfiguration: URL? {
