@@ -100,6 +100,10 @@
       "why": "Play on the iPhone asking for the newest prewarm list of nxnative's and putting it in the game's container, beside its saves: on the Mac, the Builder asks for it before each start, in the game's folder of nxnative's, through CartoucheCore (BuilderKit/MacGames.swift), not the console.",
       "mac": "BuilderKit/MacGames.swift"
     },
+    "CartoucheGameScreen.swift": {
+      "kind": "iphone",
+      "why": "The screen of a game running behind the console in LiveContainer's LiveProcess, with its Home button and the ways it turns: a Mac game runs in its own window."
+    },
     "CartoucheGameShortcutsView.swift": {
       "kind": "iphone",
       "why": "A game's Siri and Home Screen page, which the iPhone's sheet opens under #if os(iOS), with the steps of the Shortcuts automation that starts the game when the controller connects (decision 208): on the Mac, each game is an app of its own, with its icon in the Dock, Launchpad and Spotlight, which Shortcuts opens as any app."

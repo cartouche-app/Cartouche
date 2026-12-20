@@ -58,6 +58,7 @@ targets:
           - "CartoucheGamePrewarm.swift"
           - "CartoucheGameStart.swift"
           - "CartoucheGameHost.swift"
+          - "CartoucheGameScreen.swift"
           - "CartoucheTelemetry.swift"
       - path: ../Sources/Cartouche.xcstrings
         buildPhase: resources
