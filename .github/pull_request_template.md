@@ -12,6 +12,6 @@
 - [ ] Nothing in this pull request contains or links to games, keys or firmware.
 - [ ] Changes to LiveContainer or SideStore are patches in `app/patches/`, not edits to the submodules.
 - [ ] A change to the launcher that makes sense on a Mac reaches Cartouche's console there: a file the Mac shares, or `builder/mac/console/unshared.json` with its reason.
-- [ ] A change players can see shows them before and after, in screenshots: the label `screenshots` has Launcher screens take Cartouche's.
+- [ ] A change players can see shows them before and after, in screenshots: the label `screenshots` has Launcher screens take Cartouche's, of the screens that a line of this description beginning `Screenshots: iphone-home iphone-sheet-*` names, or of every screen without it.
 - [ ] No version raised and no release notes written: the pull request of a version does that.
 - [ ] Docs are updated where behaviour changes.

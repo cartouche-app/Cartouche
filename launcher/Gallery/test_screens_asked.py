@@ -9,7 +9,10 @@ not change.
 
     python3 -m unittest discover -s launcher/Gallery -p 'test_screens_asked.py'
 
-The first job's step that says what runs runs here as the workflow has it.
+The first job's step that says what runs runs here as the workflow has it,
+and its step that reads the screens the line Screenshots: of the pull
+request's description names (launcher/Gallery/parts.py), which one Mac
+takes, the others being every screen's.
 """
 
 import os
@@ -113,19 +116,93 @@ class Asked(unittest.TestCase):
             self.assertNotIn("'true'", condition(self.jobs[job]), job)
 
     def test_each_note_goes_where_the_first_job_looks_for_it(self):
-        def notes(block: str, prefix: str) -> set[tuple[str, str]]:
-            return set(re.findall(rf"(?m)^          path: (build/[\w-]+)\n          key: ([\w-]+)-\$\{{\{{ {prefix}\.changes \}}\}}$",
-                                  block))
-        looked_for = notes(self.jobs["taken"], r"steps\.changes\.outputs")
-        kept = notes(self.jobs["memo"], r"needs\.taken\.outputs")
-        self.assertEqual(looked_for, {("build/ui-tests-passed", "ui-tests"), ("build/screenshots-taken", "ui-shots")})
+        def notes(block: str, prefix: str, asked: str) -> set[tuple[str, str, bool]]:
+            found = re.findall(rf"(?m)^          path: (build/[\w-]+)\n          key: ([\w-]+)-\$\{{\{{ {prefix}\.changes \}}\}}"
+                               rf"(\$\{{\{{ {asked} \}}\}})?$", block)
+            return {(path, key, bool(named)) for path, key, named in found}
+        looked_for = notes(self.jobs["taken"], r"steps\.changes\.outputs", r"steps\.asked\.outputs\.key")
+        kept = notes(self.jobs["memo"], r"needs\.taken\.outputs", r"needs\.taken\.outputs\.asked")
+        # The screenshots' under the names of the screens taken too, if the
+        # description names them.
+        self.assertEqual(looked_for, {("build/ui-tests-passed", "ui-tests", False),
+                                      ("build/screenshots-taken", "ui-shots", True)})
         self.assertEqual(kept, looked_for)
+        self.assertIn("asked: ${{ steps.asked.outputs.key }}\n", self.jobs["taken"])
         # The UI tests' note once both of their jobs passed, the screenshots'
         # once they were all taken: each apart.
         memo = steps(self.jobs["memo"])
         self.assertIn("needs.screens.result == 'success' && needs.ipad.result == 'success'",
                       memo["Note that the UI tests passed"])
         self.assertIn("needs.shots.result == 'success'", memo["Note that the screenshots are taken"])
+
+
+class Named(unittest.TestCase):
+    """The screens the line Screenshots: of the description names, on one
+    Mac."""
+
+    def setUp(self):
+        self.workflow = WORKFLOW.read_text()
+        self.jobs = jobs(self.workflow)
+
+    def asked(self, description: str) -> tuple[dict[str, str], str, str]:
+        """The outputs, the summary and what the first job's step Which
+        screens it asks for prints, for a pull request's DESCRIPTION."""
+        step = steps(self.jobs["taken"])["Which screens it asks for"]
+        run = re.search(r"(?m)^        run: (.+)$", step).group(1)
+        with tempfile.TemporaryDirectory() as work:
+            output, summary = Path(work, "output"), Path(work, "summary")
+            output.touch()
+            summary.touch()
+            done = subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", run],
+                                  capture_output=True, text=True, timeout=30, cwd=ROOT,
+                                  env=dict(os.environ, GITHUB_OUTPUT=str(output), GITHUB_STEP_SUMMARY=str(summary),
+                                           DESCRIPTION=description))
+            self.assertEqual(done.returncode, 0, done.stderr)
+            outputs = dict(line.split("=", 1) for line in output.read_text().splitlines())
+            return outputs, summary.read_text(), done.stdout
+
+    def test_reads_the_description_as_the_event_has_it_once_the_label_asks(self):
+        taken = self.jobs["taken"]
+        step = steps(taken)["Which screens it asks for"]
+        self.assertIn("DESCRIPTION: ${{ github.event.pull_request.body }}\n", step)
+        self.assertNotIn("${{", re.search(r"(?m)^        run: (.+)$", step).group(1))
+        # With the label, as the screenshots' note is looked for, and before.
+        self.assertEqual(re.search(r"(?m)^        if: (.+)$", step).group(1),
+                         re.search(r"(?m)^        if: (.+)$", steps(taken)["Were their screenshots taken already?"]).group(1))
+        self.assertLess(taken.index("- name: Which screens it asks for"), taken.index("- name: Were their screenshots taken already?"))
+        for name in ("scenarios", "parts"):
+            self.assertIn(f"{name}: ${{{{ steps.asked.outputs.{name} }}}}\n", taken)
+
+    def test_the_screens_named_on_one_mac(self):
+        outputs, summary, printed = self.asked("Shows the saves.\n\nScreenshots: `iphone-sheet-saves` iphone-hom\n")
+        self.assertEqual(outputs["scenarios"], "iphone-sheet-saves")
+        self.assertEqual(outputs["parts"], "[1]")
+        self.assertRegex(outputs["key"], r"^-[0-9a-f]{16}$")
+        self.assertIn("`iphone-sheet-saves`", summary)
+        self.assertIn("::warning::No scenario of launcher/Gallery/scenarios.json is named iphone-hom,", printed)
+
+    def test_every_screen_without_the_line(self):
+        for description in ("", "Fixes how the home looks.\n\n- [ ] the label `screenshots`"):
+            outputs, summary, _ = self.asked(description)
+            self.assertEqual(outputs, {"scenarios": "", "parts": "", "key": ""}, description)
+            self.assertEqual(summary, "Screenshots of every screen, in parts.\n")
+
+    def test_the_job_of_the_screenshots_takes_those_named_alone(self):
+        shots = self.jobs["shots"]
+        # Every screen in the workflow's parts, as the Actions tab and the
+        # Full test pass take them, and as a first job that failed leaves it.
+        self.assertIn("part: ${{ fromJSON(needs.taken.outputs.parts || '[1, 2, 3]') }}\n", shots)
+        self.assertIn("SCENARIOS: ${{ needs.taken.outputs.scenarios }}\n", shots)
+        line = re.search(r"(?m)^ +(launcher/Gallery/capture\.sh .+)$", shots).group(1)
+        self.assertEqual(line, 'launcher/Gallery/capture.sh --part "$PART" ${SCENARIOS:+--only "$SCENARIOS"} --built build/screens')
+        for scenarios, given in (("", ["--part", "1/3", "--built", "build/screens"]),
+                                 ("iphone-home,tv-paused", ["--part", "1/1", "--only", "iphone-home,tv-paused", "--built",
+                                                            "build/screens"])):
+            done = subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c",
+                                   line.replace("launcher/Gallery/capture.sh", "printf '%s\\n'")],
+                                  capture_output=True, text=True, timeout=30,
+                                  env=dict(os.environ, SCENARIOS=scenarios, PART="1/1" if scenarios else "1/3"))
+            self.assertEqual(done.stdout.splitlines(), given, scenarios)
 
 
 if __name__ == "__main__":
