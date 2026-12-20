@@ -450,7 +450,7 @@ final class CartoucheGameActions: ObservableObject {
                 }
                 work?.fraction = 0
                 work?.stage = "unpacking"
-                let builtAt = CartoucheStoredGames.infoPlistEntry(in: entries)?.modified
+                let builtAt = CartoucheBuildTime(of: CartoucheStoredGames.infoPlistEntry(in: entries))
                 let (app, signing) = try await installUnpacked(into: model, builtAt: builtAt,
                                                                keeping: gameFiles.kept) { folder, whole in
                     // The IPA's part of the progress, and the image's.
@@ -564,7 +564,7 @@ final class CartoucheGameActions: ObservableObject {
                 }
                 work?.fraction = 0
                 work?.stage = "unpacking"
-                let builtAt = CartoucheGameBuild.builtAt(cloud: game.builtAt, ipa: CartoucheStoredGames.infoPlistEntry(in: entries)?.modified)
+                let builtAt = CartoucheGameBuild.built(cloud: game.builtAt, ipa: CartoucheBuildTime(of: CartoucheStoredGames.infoPlistEntry(in: entries)))
                 let (app, signing) = try await installUnpacked(into: model, builtAt: builtAt,
                                                                keeping: gameFiles.kept) { folder, progress in
                     try await CartoucheZip.extract(source, entries: entries, into: folder, progress: progress)
@@ -915,7 +915,7 @@ final class CartoucheGameActions: ObservableObject {
     /// being when the IPA was built (CartoucheInstalledBuilds). KEEPING: the
     /// image of the game's files in the installed copy's app, which goes
     /// over to the new one.
-    private func installUnpacked(into model: SharedModel, builtAt: Date?, keeping kept: URL? = nil,
+    private func installUnpacked(into model: SharedModel, builtAt: CartoucheBuildTime, keeping kept: URL? = nil,
                                  unpack: (URL, Progress) async throws -> Void) async throws -> (LCAppModel, CartoucheSigningError?) {
         let fileManager = FileManager.default
         let progress = Progress.discreteProgress(totalUnitCount: 100)
@@ -1032,7 +1032,7 @@ final class CartoucheGameActions: ObservableObject {
         // No delegate: Play gives runApp Cartouche's own while the game starts.
         let app = LCAppModel(appInfo: info)
         var build = CartoucheInstalledBuilds.installedBuild(of: app)
-        build.builtAt = builtAt
+        build.built = builtAt
         CartoucheInstalledBuilds.shared.record(build, bundleId: bundleId)
         if let previous {
             model.apps.removeAll { $0 == previous }
@@ -1097,9 +1097,9 @@ final class CartoucheGameActions: ObservableObject {
     }
 
     /// When the IPA at URL was built: the time of its Info.plist in it.
-    nonisolated private static func builtAt(ofIPA url: URL) async -> Date? {
-        guard let source = try? CartoucheFileSource(url), let entries = try? await CartoucheZip.entries(of: source) else { return nil }
-        return CartoucheStoredGames.infoPlistEntry(in: entries)?.modified
+    nonisolated private static func builtAt(ofIPA url: URL) async -> CartoucheBuildTime {
+        guard let source = try? CartoucheFileSource(url), let entries = try? await CartoucheZip.entries(of: source) else { return CartoucheBuildTime() }
+        return CartoucheBuildTime(of: CartoucheStoredGames.infoPlistEntry(in: entries))
     }
 
     /// The room this iPhone has for a game, off the main thread: iOS counts
@@ -1990,13 +1990,13 @@ final class CartoucheGameActions: ObservableObject {
         return measures
     }
 
-    /// "Game build: 1.0.0, nxnative 844bf1a5ea8f, built 2026-11-06 19:12:40 +0100".
+    /// "Game build: 1.0.0, nxnative 844bf1a5ea8f, built 2026-11-06 19:12:40 +0100" (reportBuilt).
     private static func buildFacts(_ build: CartoucheGameBuild?) -> [CartoucheReport.Fact] {
         guard let build else { return [] }
         var parts: [String] = []
         if let version = build.version { parts.append(version) }
         if let commit = build.shortCommit { parts.append("nxnative " + commit + (build.isDirty ? "+dirty" : "")) }
-        if let builtAt = build.builtAt { parts.append("built " + CartoucheReport.timestamp(builtAt)) }
+        if let built = build.reportBuilt { parts.append("built " + built) }
         return parts.isEmpty ? [] : [.init("Game build", parts.joined(separator: ", "))]
     }
 

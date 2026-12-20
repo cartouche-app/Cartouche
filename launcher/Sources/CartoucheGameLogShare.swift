@@ -541,13 +541,15 @@ struct CartoucheGameLogShare {
     }
 
     /// "1.0.0, nxnative 7bddb8c1e2f3, shader chain adec7d81d970, built
-    /// 2026-11-13 12:00:00 +0100"; nil when nothing is known of it.
+    /// 2026-11-13 12:00:00 +0100", or "built 2026-11-13 12:00:00 by the
+    /// clock of the computer that built it" from the IPA's own time
+    /// (CartoucheGameBuild.reportBuilt); nil when nothing is known of it.
     static func describe(_ build: CartoucheGameBuild) -> String? {
         var parts: [String] = []
         if let version = build.version { parts.append(version) }
         if let commit = build.commit { parts.append("nxnative " + commit) }
         if let chain = build.chain { parts.append("shader chain " + chain) }
-        if let built = build.builtAt { parts.append("built " + CartoucheReport.timestamp(built)) }
+        if let built = build.reportBuilt { parts.append("built " + built) }
         return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
 
@@ -719,5 +721,19 @@ struct CartoucheGameLogShare {
     /// "0.12.1" of "0.12.1 (5ee6a80)".
     private static func short(_ text: String) -> String {
         text.components(separatedBy: " (").first ?? text
+    }
+}
+
+extension CartoucheGameBuild {
+    /// When it was built, as a report says it: the moment, in this device's
+    /// time zone, "2026-12-18 21:40:12 +0100"; or, when it is the IPA's own
+    /// time, that time as the computer that built it showed it, without a
+    /// time zone the IPA never kept: "2026-12-18 21:40:12 by the clock of
+    /// the computer that built it". Nil when it is not known. Here, beside
+    /// CartoucheReport, which the storage tests do not build
+    /// (launcher/StorageTests), as they build CartoucheGameBuild.swift.
+    var reportBuilt: String? {
+        if let builtClock { return builtClock + " by the clock of the computer that built it" }
+        return builtAt.map(CartoucheReport.timestamp)
     }
 }

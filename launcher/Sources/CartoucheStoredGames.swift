@@ -769,11 +769,11 @@ final class CartoucheStoredGames: ObservableObject {
         do {
             let source = try await remote.open(path)
             let entries = try await CartoucheZip.entries(of: source)
-            let (info, builtAt) = try await Self.infoPlist(of: source, entries: entries)
+            let (info, built) = try await Self.infoPlist(of: source, entries: entries)
             game.bundleId = info["CFBundleIdentifier"] as? String
             game.displayName = (info["CFBundleDisplayName"] as? String) ?? (info["CFBundleName"] as? String)
             game.version = info["CFBundleShortVersionString"] as? String
-            game.build = CartoucheGameBuild(info: info, builtAt: builtAt)
+            game.build = CartoucheGameBuild(info: info, built: built)
             if !named {
                 game.titleId = game.bundleId.flatMap(CartoucheStoredGame.titleId(inBundleId:))
                     ?? CartoucheNxnativeApp.titleId(in: info)
@@ -803,9 +803,10 @@ final class CartoucheStoredGames: ObservableObject {
     }
 
     /// The Info.plist of the app in an IPA of these ENTRIES, and its time
-    /// there, which says when the IPA was built.
+    /// there, which says when the IPA was built, by the clock of the
+    /// computer that built it.
     nonisolated static func infoPlist(of source: CartoucheByteSource,
-                                      entries: [CartoucheZipEntry]) async throws -> (info: [String: Any], builtAt: Date?) {
+                                      entries: [CartoucheZipEntry]) async throws -> (info: [String: Any], built: CartoucheBuildTime) {
         guard let entry = infoPlistEntry(in: entries) else {
             throw CartoucheStorageError(.notAnApp, CartoucheText.storageNotAnApp)
         }
@@ -813,6 +814,6 @@ final class CartoucheStoredGames: ObservableObject {
         guard let plist = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else {
             throw CartoucheStorageError(.notAnApp, CartoucheText.storageNotAnApp)
         }
-        return (plist, entry.modified)
+        return (plist, CartoucheBuildTime(of: entry))
     }
 }

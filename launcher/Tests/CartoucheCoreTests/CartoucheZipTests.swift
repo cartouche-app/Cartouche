@@ -191,6 +191,9 @@ final class CartoucheZipTests: XCTestCase {
         let parts = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day, .hour, .minute, .second], from: plist)
         XCTAssertEqual([parts.year, parts.month, parts.day, parts.hour, parts.minute, parts.second], [2026, 11, 10, 3, 30, 12])
         XCTAssertEqual(entries.first { $0.name.hasSuffix("/Game") }?.modified, Date(timeIntervalSince1970: 1_794_281_225))
+        // The clock of the MS-DOS time, which the exact time leaves out.
+        XCTAssertEqual(entries.first { $0.name.hasSuffix("Info.plist") }?.clock, "2026-11-10 03:30:12")
+        XCTAssertNil(try XCTUnwrap(entries.first { $0.name.hasSuffix("/Game") }).clock)
     }
 
     func testMSDOSTimes() {
@@ -199,6 +202,30 @@ final class CartoucheZipTests: XCTestCase {
         XCTAssertEqual(CartoucheZip.date(dosTime: time, day: day), night)
         // An archive that kept no time.
         XCTAssertNil(CartoucheZip.date(dosTime: 0, day: 0))
+    }
+
+    /// An MS-DOS time has no time zone: an entry keeps it as the clock of
+    /// the computer that made the archive showed it, whatever this device's
+    /// zone. Read as this device's own, the time of an IPA a Mac built in
+    /// another zone was hours off, and a report said it with the iPhone's
+    /// offset, after the sessions the build ended (cartouche-reports #55
+    /// and #56).
+    func testAnEntryKeepsTheClockOfItsMSDOSTime() async throws {
+        // 2026-12-18 21:40:12: (2026 - 1980) << 9 | 12 << 5 | 18, 21 << 11 | 40 << 5 | 12 / 2.
+        XCTAssertEqual(CartoucheZip.clock(dosTime: 44_294, day: 23_954), "2026-12-18 21:40:12")
+        XCTAssertEqual(CartoucheZip.clock(dosTime: 0, day: 33), "1980-01-01 00:00:00")
+        XCTAssertNil(CartoucheZip.clock(dosTime: 0, day: 0))
+        // As an archive keeps it: by the writer's clock, without an extended timestamp.
+        let built = try XCTUnwrap(Calendar(identifier: .gregorian).date(from: DateComponents(
+            year: 2026, month: 12, day: 18, hour: 21, minute: 40, second: 12)))
+        let sink = MemorySink()
+        let writer = CartoucheZipWriter(sink: sink)
+        try await writer.addData("Payload/DmIOS.app/Info.plist", Data("plist".utf8), date: built)
+        try await writer.finish()
+        let entries = try await CartoucheZip.entries(of: MemorySource(sink.data))
+        let entry = try XCTUnwrap(entries.first)
+        XCTAssertEqual(entry.clock, "2026-12-18 21:40:12")
+        XCTAssertEqual(entry.modified, built)
     }
 
     /// The archive is read from start to end once, in long reads, besides
