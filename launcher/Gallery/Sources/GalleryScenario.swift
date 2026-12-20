@@ -16,6 +16,8 @@
 //                                        when none:
 //        cheats                          the cheats of the sheet's game,
 //                                        from its sheet, with work: cheats
+//        check                           Check my installation, as System
+//                                        opens it (decision 243)
 //        album                           the album of the sheet's game, from
 //                                        its sheet (work: album)
 //        album-picture                   its newest picture, open

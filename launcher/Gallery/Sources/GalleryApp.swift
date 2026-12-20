@@ -866,6 +866,11 @@ struct CartoucheGalleryApp: App {
                         }
                     }
             }
+        case "check":
+            // As System opens it (decision 243).
+            NavigationStack {
+                CartoucheInstallCheckView()
+            }
         case "controller-pause":
             if let entry = entries.owned.first(where: { $0.titleId == (scenario.sheet ?? scenario.ownedTitles.first) }) {
                 GalleryControllerPause(name: entry.name, tileKey: entry.tileKey)

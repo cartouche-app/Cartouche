@@ -587,8 +587,9 @@ final class CartoucheTelemetry: ObservableObject {
     /// Cartouche's app group as it runs: the groups its signature carries
     /// and those its profile allows, against the built-in SideStore's
     /// (LCSharedUtils builtInSideStoreAppGroup), and the store that last
-    /// signed it, from its Info.plist.
-    private static func appGroupFacts() -> CartoucheAppGroupFacts {
+    /// signed it, from its Info.plist; Check my installation reads it too
+    /// (CartoucheInstallCheckView).
+    static func appGroupFacts() -> CartoucheAppGroupFacts {
         let task = SecTaskCreateFromSelf(nil)
         var signed: [String] = []
         if let value = SecTaskCopyValueForEntitlement(task, CartoucheAppGroupFacts.groupsEntitlement as CFString, nil) {

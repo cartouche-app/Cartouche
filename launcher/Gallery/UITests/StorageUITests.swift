@@ -13,10 +13,11 @@
 //  the local network; how to name the games, from the page; and the home's
 //  offer of a saves folder once the first game is over, which opens the
 //  page (decision 178); and a folder of Files, the games folder, which iOS
-//  no longer finds, asked about once over the console (decision 234). The
-//  gallery stands in for the servers, Google and the Macs
-//  (GalleryApp.swift): nothing here reaches a real one, but the NAS's Try
-//  again, which knocks on its address, as the app does, and finds no one.
+//  no longer finds, asked about once over the console (decision 234) and
+//  said by Check my installation (decision 243). The gallery stands in for
+//  the servers, Google and the Macs (GalleryApp.swift): nothing here
+//  reaches a real one, but the NAS's Try again, which knocks on its
+//  address, as the app does, and finds no one.
 //
 
 import XCTest
@@ -319,6 +320,28 @@ final class StorageUITests: ConsoleTestCase {
         expect(app.buttons[Words.stopUsingFolder].exists, "The Storage page does not offer \(Words.stopUsingFolder)", in: app)
         closeStorage(in: app)
         expect(!alert.waitForExistence(timeout: 3), "The question came back over the console", in: app)
+        expectMainThreadAnswered(app)
+    }
+
+    /// Check my installation, on the System page (decision 243), says that
+    /// a games folder was not read, and Open Storage, under it, opens the
+    /// page that says why.
+    @MainActor
+    func testCheckMyInstallationSaysAGoneFolder() {
+        let (app, alert) = openGoneFolderQuestion()
+        tap(alert.buttons[Words.goneLater], "Later, on the question", in: app)
+        expect(waitForGone(alert), "Later did not close the question", in: app)
+        openInstallCheck(in: app)
+        let open = app.buttons["check.fix.gamesFolders"]
+        scrollTo(open, "Open Storage, under the games folders' link", in: app)
+        expect(element(beginningWith: Words.foldersUnread, in: app).exists, "The page does not say a games folder was not read",
+               in: app)
+        tap(open, "Open Storage, under the games folders' link", in: app)
+        expect(app.navigationBars[Words.storage].waitForExistence(timeout: 15), "The Storage page did not open", in: app)
+        scrollTo(element(beginningWith: Words.folderGone, in: app),
+                 "what keeps the folder gone from being read, on the Storage page", in: app)
+        back(from: Words.storage, in: app)
+        closeInstallCheck(in: app)
         expectMainThreadAnswered(app)
     }
 
