@@ -20,13 +20,13 @@
 - with a Twitch application's ID and secret, the server has them to find on
   IGDB the covers of the games Cartouche does not know, never the dashboard,
   and neither is printed; without them, the deploy says so;
-- the dashboard goes with them: its Worker and its page as they are, with
-  the catalog's names, covers and chips in the page's place for them, and
-  nothing in a name that could close it; the same database and problems'
-  repository, no logs, its workers.dev address, on the account's workers.dev
-  subdomain, created when it has none, and no daily run; an Access
-  application's team and audience when they are given; and the job's
-  summary says where it is;
+- the dashboard goes with them: its Worker, its page and the page's scripts
+  as they are, with the catalog's names, covers and chips in the page's
+  place for them, and nothing in a name that could close it; the same
+  database and problems' repository, no logs, its workers.dev address, on
+  the account's workers.dev subdomain, created when it has none, and no
+  daily run; an Access application's team and audience when they are
+  given; and the job's summary says where it is;
 - the deploy reads what both addresses answer: the server its name, the
   dashboard its closed page or Access's sign-in; a server behind Access,
   which the iPhones could no longer send to, fails the deploy and says
@@ -52,6 +52,8 @@ DEPLOY = HERE.parent / "deploy.sh"
 WORKER = HERE.parent / "worker.js"
 DASHBOARD_WORKER = HERE.parent / "dashboard" / "worker.js"
 DASHBOARD_PAGE = HERE.parent / "dashboard" / "index.html"
+# The page's scripts, which its Worker writes into it (dashboard/worker.js).
+DASHBOARD_SCRIPTS = sorted((HERE.parent / "dashboard").glob("*.page.js"))
 CATALOG = HERE.parent.parent / "catalog"
 PLACEHOLDER = '<script type="application/json" id="catalog">{}</script>'
 CATALOG_ELEMENT = re.compile(r'<script type="application/json" id="catalog">(.*?)</script>', re.S)
@@ -247,8 +249,11 @@ class DeployTest(unittest.TestCase):
         self.assertEqual(metadata["observability"], {"enabled": False})
         self.assertEqual(metadata["compatibility_date"], self.cloudflare.scripts["cartouche-telemetry"]["metadata"]["compatibility_date"])
         modules = self.dashboard()["modules"]
-        self.assertEqual(sorted(modules), ["index.html", "worker.js"])
+        self.assertTrue(DASHBOARD_SCRIPTS)
+        self.assertEqual(sorted(modules), sorted(["index.html", "worker.js", *(script.name for script in DASHBOARD_SCRIPTS)]))
         self.assertEqual(modules["worker.js"], ("application/javascript+module", DASHBOARD_WORKER.read_bytes()))
+        for script in DASHBOARD_SCRIPTS:
+            self.assertEqual(modules[script.name], ("text/plain", script.read_bytes()), script.name)
         kind, page = modules["index.html"]
         self.assertEqual(kind, "text/plain")
         page = page.decode()

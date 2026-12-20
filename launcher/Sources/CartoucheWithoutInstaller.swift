@@ -92,8 +92,9 @@ enum CartoucheWithoutInstaller: String, CaseIterable, Sendable {
     static let installerPage = URL(string: "https://cartouche.cloud/#install")!
 
     /// The key that keeps that OFFER came on screen once, so that its
-    /// `offer.shown` is told once for each copy of Cartouche.
+    /// `offer.shown` is told once for each copy of Cartouche: the offer's
+    /// own, as for the offers of decision 231.
     static func shownKey(_ offer: CartoucheOffer) -> String {
-        "Cartouche.offer.shown." + offer.rawValue
+        offer.shownKey
     }
 }

@@ -332,7 +332,9 @@ struct CartoucheGuideView: View {
             // LocalDevVPN left the App Store: WireGuard, with Cartouche's
             // tunnel, which the player turns on in WireGuard.
             detail(CartoucheText.guideWireGuardHow)
+                .onAppear { guide.noteWireGuardShown(at: .guide) }
             action(CartoucheText.guideWireGuardGet, systemImage: "arrow.down.app", primary: true) {
+                CartoucheOffer.wireGuardGet.tapped(at: .guide)
                 openURL(CartoucheWireGuard.appStore)
             }
             if let tunnel = CartoucheWireGuard.tunnelFile {
@@ -373,6 +375,9 @@ struct CartoucheGuideView: View {
                 HStack(spacing: 10) { buildActions }
                 VStack(alignment: .leading, spacing: 10) { buildActions }
             }
+            // Cartouche Cloud, the IPAs the player has and No thanks came
+            // on screen: the measurements hear it once (decision 231).
+            .onAppear { CartoucheOffer.buildCloud.noteShown(at: .guide) }
             note(CartoucheText.guideBuildSendNote)
             VStack(alignment: .leading, spacing: 8) {
                 requirement(CartoucheText.guideBuildMac, systemImage: "laptopcomputer")
@@ -452,6 +457,7 @@ struct CartoucheGuideView: View {
             // iPhone's pairing file and hands it over.
             detail(CartoucheText.sideStorePairingHow)
             action(CartoucheText.sideStorePairingAsk, systemImage: "arrow.up.forward.app", primary: true) {
+                CartoucheOffer.sideStorePairing.tapped(at: .guide)
                 CartoucheSideStoreInstall.askForPairingFile()
             }
             action(CartoucheText.guideOpenSetup, systemImage: "checklist", primary: false) {

@@ -307,11 +307,13 @@ struct CartoucheSignInView: View {
     private func connectVPNButton(prominent: Bool) -> some View {
         if guide.tunnelApp == .wireGuard {
             let get = Button {
+                CartoucheOffer.wireGuardGet.tapped(at: .signIn)
                 openURL(CartoucheWireGuard.appStore)
             } label: {
                 Label(CartoucheText.guideWireGuardGet, systemImage: "arrow.down.app")
                     .frame(maxWidth: prominent ? .infinity : nil)
             }
+            .onAppear { guide.noteWireGuardShown(at: .signIn) }
             if prominent {
                 get
                     .buttonStyle(.borderedProminent)

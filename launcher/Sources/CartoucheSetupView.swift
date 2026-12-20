@@ -70,6 +70,7 @@ struct CartoucheSetupView: View {
                         // The player's own SideStore has this iPhone's.
                         if takesFromInstaller && !setup.hasPairingFile {
                             Button {
+                                CartoucheOffer.sideStorePairing.tapped(at: .setup)
                                 CartoucheSideStoreInstall.askForPairingFile()
                             } label: {
                                 Label(CartoucheText.sideStorePairingAsk, systemImage: "arrow.up.forward.app")
@@ -491,6 +492,7 @@ struct CartoucheSetupView: View {
     @ViewBuilder
     private var wireGuardButtons: some View {
         Button {
+            CartoucheOffer.wireGuardGet.tapped(at: .setup)
             UIApplication.shared.open(CartoucheWireGuard.appStore)
         } label: {
             Label(CartoucheText.guideWireGuardGet, systemImage: "arrow.down.app")
@@ -518,6 +520,7 @@ struct CartoucheSetupView: View {
                     VStack(alignment: .leading, spacing: 10) { wireGuardButtons }
                 }
                 .buttonStyle(.bordered)
+                .onAppear { guide.noteWireGuardShown(at: .setup) }
                 Text(CartoucheText.guideWireGuardSteps)
                     .font(.footnote)
                     .foregroundStyle(.secondary)

@@ -70,9 +70,10 @@ pub struct Environment {
     /// The signer's folder, readable by the player's account alone: the
     /// session (session.json) and isideload's files (the anisette machine).
     pub folder: PathBuf,
-    /// The public half of the key that signs Cartouche's releases, and what
-    /// to do with a release without a signature (update_signature.rs): in
-    /// the app, those app/update-signing.env gave the build, and no other.
+    /// The public halves of the key that signs Cartouche's releases and of
+    /// the backup key, and what to do with a release without a signature
+    /// (update_signature.rs): in the app, those app/update-signing.env gave
+    /// the build, and no other.
     pub update_signing: update_signature::Settings,
 }
 

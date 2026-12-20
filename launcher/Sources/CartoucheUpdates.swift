@@ -141,10 +141,10 @@ final class CartoucheUpdates: ObservableObject {
     /// The IPA of each version this copy takes (CartoucheRelease.Install).
     private static var install: CartoucheRelease.Install { .init(CartoucheImportedSigning.mode) }
 
-    /// The public half of the project's key, and what to do with a version
-    /// without a signature, as this build has them (app/update-signing.env,
-    /// app/scripts/package.sh).
-    private static var signing: (key: String?, rule: CartoucheReleaseSignature.Rule) {
+    /// The public halves of the project's key and backup key, and what to
+    /// do with a version without a signature, as this build has them
+    /// (app/update-signing.env, app/scripts/package.sh).
+    private static var signing: (keys: [String], rule: CartoucheReleaseSignature.Rule) {
         CartoucheReleaseSignature.settings(Bundle.main.infoDictionary)
     }
 
@@ -246,7 +246,7 @@ final class CartoucheUpdates: ObservableObject {
                 checkReport = nil
                 if let newest, CartoucheVersion.isHigher(newest.version, than: Self.runningVersion) {
                     let signing = Self.signing
-                    if case .refused(let refusal) = newest.signatureCheck(for: Self.install, key: signing.key, rule: signing.rule) {
+                    if case .refused(let refusal) = newest.signatureCheck(for: Self.install, keys: signing.keys, rule: signing.rule) {
                         // Neither offered nor installed.
                         available = nil
                         isOffered = false
@@ -524,7 +524,7 @@ final class CartoucheUpdates: ObservableObject {
         }
         let install = Self.install
         let signing = Self.signing
-        var outcome = newest.signatureCheck(for: install, key: signing.key, rule: signing.rule)
+        var outcome = newest.signatureCheck(for: install, keys: signing.keys, rule: signing.rule)
         // SideStore checks the IPA it downloads against its SHA-256: a
         // version without one is not installed.
         if outcome.isAccepted, newest.expectation(for: install) == nil { outcome = .refused(.malformed) }

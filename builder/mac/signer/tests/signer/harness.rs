@@ -104,7 +104,7 @@ impl Harness {
             folder: dir.path().join("Signer"),
             // The key the fake GitHub signs Cartouche's releases with, under
             // the rule this build was made with.
-            update_signing: Settings { key: Some(UPDATE_KEY.to_string()), rule: update_signature::settings().rule },
+            update_signing: Settings { keys: vec![UPDATE_KEY.to_string()], rule: update_signature::settings().rule },
         };
         Harness { usbmuxd, iphone, apple, anisette, github, account, team_id, env, dir }
     }

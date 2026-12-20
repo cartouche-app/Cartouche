@@ -29,6 +29,15 @@
 //  shows, and each of its buttons, are measured, never a file, a
 //  certificate nor a password.
 //
+//  The steps where the audit of December 19 could not tell where new
+//  players stop are measured too (decision 231): WireGuard's step, when it
+//  first shows with its tunnel down, Get WireGuard, and when the tunnel is
+//  first seen up after it, with the minutes in between; the guide's Mac
+//  step as it first shows; the page of Cartouche Cloud, as it first shows
+//  unlinked, its buttons, and the first link of this iPhone, by its code
+//  or by the link of the account's page; and the pairing file asked of the
+//  player's own SideStore. Never an address, an account nor a code.
+//
 
 import Foundation
 
@@ -43,7 +52,9 @@ enum CartoucheOffer: String, CaseIterable, Sendable {
     case nightlyBanner
     /// The banner's ×, which takes it off the home for good.
     case nightlyHidden
-    /// The guide's Mac step: No Mac: Cartouche Cloud, its page.
+    /// The guide's Mac step: No Mac: Cartouche Cloud, its page. The step
+    /// showing, with this button, I have my own IPAs already and No
+    /// thanks, is its `offer.shown` (decision 231).
     case buildCloud
     /// The guide's Mac step: I have my own IPAs already, the Files picker.
     case buildHaveIPA
@@ -78,6 +89,23 @@ enum CartoucheOffer: String, CaseIterable, Sendable {
     /// Install again from SideStore: that SideStore installs Cartouche
     /// again (decision 219). The iPhone's alone.
     case sideStoreReinstall
+    /// WireGuard's step, since LocalDevVPN left the App Store (decision
+    /// 224), Get WireGuard: its page of the App Store. Its step showing
+    /// with the tunnel down is its `offer.shown`, and the tunnel first seen
+    /// up after it its `offer.taken` (decision 231). The iPhone's alone.
+    case wireGuardGet
+    /// The page of Cartouche Cloud, unlinked, Make an account on the site,
+    /// or Sign in on the site while the service takes invitations only.
+    /// The page showing unlinked is its `offer.shown`, and the first link
+    /// of this iPhone its `offer.taken` (decision 231). The iPhone's alone.
+    case cloudSignUp
+    /// The same page's Get a code on the site: the account's page.
+    case cloudGetCode
+    /// The same page's Link, or the keyboard's Go, with a code typed.
+    case cloudLink
+    /// Installed by the player's own SideStore, without its pairing file,
+    /// Ask SideStore: that SideStore hands it over. The iPhone's alone.
+    case sideStorePairing
 
     /// Where the player tapped it.
     enum Place: String, CaseIterable, Sendable {
@@ -88,6 +116,8 @@ enum CartoucheOffer: String, CaseIterable, Sendable {
         case signIn
         /// The System page, under the signature.
         case system
+        /// System › Cartouche Cloud, its page.
+        case cloud
     }
 
     static let event = "offer.tapped"
@@ -106,10 +136,27 @@ enum CartoucheOffer: String, CaseIterable, Sendable {
 
     /// The fields of its `offer.taken` event: the player chose a folder on
     /// a storage of KIND (CartoucheStorageKind: smb, folder, s3, ftp, sftp,
-    /// mac, drive), never which.
+    /// mac, drive), never which; or linked this iPhone to Cartouche Cloud
+    /// by its code or its link (`code`, `link`).
     func takenFields(kind: String) -> [String: CartoucheTelemetryValue] {
         ["offer": .text(rawValue), "kind": .text(kind)]
     }
+
+    /// The fields of its `offer.taken` event for an offer whose end
+    /// Cartouche sees by itself, as WireGuard's tunnel up: nil unless it
+    /// showed (SHOWN, when it first did), was never taken (TAKEN) and is
+    /// DONE now, at NOW. With the whole minutes since it showed, none when
+    /// the clock went back meanwhile.
+    func takenFields(shown: Date?, taken: Bool, done: Bool, at now: Date) -> [String: CartoucheTelemetryValue]? {
+        guard let shown, !taken, done else { return nil }
+        let minutes = max(0, now.timeIntervalSince(shown) / 60).rounded(.down)
+        return ["offer": .text(rawValue), "minutes": .number(minutes)]
+    }
+
+    /// Where a copy keeps when it first came on screen, as `offer.shown`
+    /// tells it once, and that it was taken, as `offer.taken` does.
+    var shownKey: String { "Cartouche.offer.shown." + rawValue }
+    var takenKey: String { "Cartouche.offer.taken." + rawValue }
 }
 
 /// When the home offers a saves folder (decision 178): once the player's
