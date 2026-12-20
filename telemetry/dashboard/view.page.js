@@ -1,18 +1,19 @@
 // The page: the controls, then each section drawn from the model
-// (model.page.js, summary.page.js, sample.page.js) with the words and
-// the building blocks of blocks.page.js.
+// (model.page.js, arrivals.page.js, summary.page.js, sample.page.js) with
+// the words and the building blocks of blocks.page.js.
 (function () {
     "use strict";
     const M = window.CartoucheModel;
     const {
-        ABORT_WHY, BUILD_CAUSES, CAUSES, CAUSE_TONES, CLOUD_CHOSEN, CLOUD_REFUSALS, CLOUD_STEPS, DASH, ENDS,
-        END_CAUSES, END_TONES, ERROR_STATES, EVENTS, FAILURE_CAUSES, IMPORT_OUTCOMES, JOURNEY, LINKS,
-        MAC_RENEWAL_KINDS, ORIGINS, REBUILD, RENEWAL_STAGES, RENEWAL_VIA, RENEWAL_VIA_TONES, SAVE_STEPS, SAVE_TONES,
-        SETUP, SIGNALS, SIGN_IN_STAGES, SOURCES, STATUS, STATUS_NOTES, STATUS_TONES, STORAGE, SWITCHES, THERMAL,
-        THERMAL_TONES, TONES, UPSCALERS, bars, breakable, bytesText, capital, card, catalog, charts, clock, columns,
-        count, cover, dayText, deviceLabel, duration, empty, endBar, facts, gameCell, gameName, h, has, hideTip,
-        isDemo, language, long, mib, ms, n0, n1, one, percent, percentiles, plural, section, segmented, shareText,
-        sparkline, statusDot, table, tag, tipOn, two, verdictLines, verdictPill,
+        ABORT_WHY, ARRIVAL_MODES, ARRIVAL_PATHS, ARRIVAL_STEPS, BUILD_CAUSES, CAUSES, CAUSE_TONES, CLOUD_CHOSEN,
+        CLOUD_LINK_KINDS, CLOUD_REFUSALS, CLOUD_STEPS, DASH, ENDS, END_CAUSES, END_TONES, ERROR_STATES, EVENTS,
+        FAILURE_CAUSES, IMPORT_OUTCOMES, JOURNEY, LINKS, MAC_RENEWAL_KINDS, MEASURED_STEPS, MEASURED_TAKEN, OFFERS,
+        ORIGINS, REBUILD, RENEWAL_STAGES, RENEWAL_VIA, RENEWAL_VIA_TONES, SAVE_STEPS, SAVE_TONES, SETUP, SIGNALS,
+        SIGN_IN_STAGES, SOURCES, STATUS, STATUS_NOTES, STATUS_TONES, STORAGE, SWITCHES, THERMAL, THERMAL_TONES, TONES,
+        UPSCALERS, bars, breakable, bytesText, capital, card, catalog, charts, clock, columns, count, cover, dayText,
+        deviceLabel, duration, empty, endBar, facts, gameCell, gameName, h, has, hideTip, isDemo, language, long, mib,
+        ms, n0, n1, one, percent, percentiles, plural, section, segmented, shareText, sparkline, statusDot, table, tag,
+        tipOn, two, verdictLines, verdictPill,
     } = window.CartoucheBlocks;
 
     // MARK: Sections
@@ -24,6 +25,8 @@
         if (higherIsBetter) return value >= good ? "var(--good)" : value >= bad ? "var(--warning)" : "var(--critical)";
         return value <= good ? "var(--good)" : value <= bad ? "var(--warning)" : "var(--critical)";
     };
+    // A share as a short bar beside its figure, in a table's cell.
+    const meter = (value, tone) => (has(value) ? h("span", { class: "meter", "aria-hidden": "true" }, h("i", { "--w": (Math.min(1, value) * 100).toFixed(1) + "%", "--tone": tone })) : null);
 
     function overview(model) {
         const t = model.totals;
@@ -181,6 +184,118 @@
         ];
     }
 
+    // MARK: Arrivals
+
+    // The way of signing the weeks' table shows, "all" for every copy.
+    let arrivalsMode = "all";
+    // A number of copies, or that they were too few to say more.
+    const fewer = "moins de " + M.LEAST;
+    const copiesText = (value) => (value > 0 && value < M.LEAST ? fewer : count(value));
+
+    function arrivals(model) {
+        const a = model.arrivals;
+        if (!a.copies) return [card("Nouvelles copies", null, empty("Aucune nouvelle copie sur cette période : une copie est nouvelle quand la période tient l'un de ses " + M.STARTED + " premiers rapports."))];
+        // The whole period first, so that it stays in sight when the weeks are many.
+        const rows = [{ period: true, ...a.period }, ...a.weeks];
+        const weekLabel = (row) => (row.period
+            ? h("b", { text: "Toute la période" })
+            : [h("span", { class: "nowrap", text: dayText(row.week) + " – " + dayText(row.end) }), row.running ? tag("en cours") : null, row.cut ? tag("coupée", "var(--other)") : null]);
+
+        // How far the copies of each week got, for the way of signing picked.
+        const holder = h("div");
+        const draw = () => {
+            const tally = (row) => (arrivalsMode === "all" ? row.all : row.modes[arrivalsMode]);
+            const step = (key) => ({
+                label: ARRIVAL_STEPS[key],
+                numeric: true,
+                cell: (row) => {
+                    const found = tally(row);
+                    if (!found.copies) return DASH;
+                    if (found.few) return h("small", { text: "trop peu" });
+                    const said = found.steps[key];
+                    return said ? [shareText(said), meter(said.share, "var(--s1)")] : DASH;
+                },
+            });
+            const tabs = h("div", { class: "tabs", role: "tablist", "aria-label": "Façon de signer" },
+                ["all", ...M.ARRIVAL_MODES].filter((mode) => mode === "all" || a.period.modes[mode].copies).map((mode) => h("button", {
+                    type: "button",
+                    role: "tab",
+                    "aria-selected": String(mode === arrivalsMode),
+                    onclick: () => {
+                        arrivalsMode = mode;
+                        draw();
+                    },
+                }, ARRIVAL_MODES[mode], " ", h("b", { text: copiesText(mode === "all" ? a.period.all.copies : a.period.modes[mode].copies) }))));
+            holder.replaceChildren(tabs, table([
+                { label: "Semaine", cell: weekLabel },
+                { label: "Nouvelles copies", numeric: true, cell: (row) => copiesText(tally(row).copies) },
+                ...M.ARRIVAL_STEPS.map(step),
+            ], rows, { limit: 9, more: (hidden) => (hidden === 1 ? "Voir la semaine d'avant" : "Voir les " + count(hidden) + " semaines d'avant") }));
+        };
+        if (arrivalsMode !== "all" && !a.period.modes[arrivalsMode].copies) arrivalsMode = "all";
+        draw();
+        const weeks = h("article", { class: "card span" },
+            h("h3", { text: "Semaine par semaine" }),
+            h("p", { class: "sub", text: "Chaque nouvelle copie compte dans la semaine de son premier rapport, du lundi au dimanche en UTC, avec tout ce qu'elle a fait depuis : les dernières semaines se remplissent encore. Un certificat qui marche : la connexion Apple réussie, son propre certificat importé, ou Cartouche qui dit le sien valide ; un jeu installé en suppose un. Le tunnel ne compte que les copies signées avec un identifiant Apple, dans Cartouche ou par le SideStore du joueur : un démarrage qui l'a dit ouvert, le tunnel de WireGuard venu après son étape, ou un renouvellement de Cartouche par lui-même. Un autre jour : une partie un deuxième jour. Sous " + M.LEAST + " copies, une ligne ne dit que leur nombre ; un filtre de version ou d'appareil garde les copies qui ont commencé avec." }),
+            holder);
+
+        // How the copies of each week were signed.
+        const ways = h("article", { class: "card span" },
+            h("h3", { text: "Comment elles sont signées" }),
+            h("p", { class: "sub", text: "D'après le premier démarrage de chaque copie qui le dit : avec un identifiant Apple dans Cartouche, installée par le SideStore du joueur, ou avec son propre certificat, donné par l'Installeur Cartouche ou signée par une app sur l'iPhone. Non dit : une copie qui n'est jamais allée jusque-là." }),
+            table([
+                { label: "Semaine", cell: weekLabel },
+                { label: "Nouvelles copies", numeric: true, cell: (row) => copiesText(row.all.copies) },
+                ...M.ARRIVAL_MODES.map((mode) => ({
+                    label: ARRIVAL_MODES[mode],
+                    numeric: true,
+                    cell: (row) => {
+                        const copies = row.modes[mode].copies;
+                        if (!copies) return DASH;
+                        return [copiesText(copies), copies >= M.LEAST && row.all.copies >= M.FEW ? h("small", { text: " " + percent(copies / row.all.copies) }) : null];
+                    },
+                })),
+            ], rows, { limit: 9, more: (hidden) => (hidden === 1 ? "Voir la semaine d'avant" : "Voir les " + count(hidden) + " semaines d'avant") }));
+
+        // Where the first game of those that installed one came from.
+        const paths = card("D'où vient leur premier jeu", plural(a.installed, "nouvelle copie a", "nouvelles copies ont") + " installé un jeu : de Cartouche Cloud, de leur Mac par Cartouche Builder, ou une IPA qu'elles avaient déjà, d'un fichier ou d'un dossier de jeux.",
+            bars(a.paths.filter((path) => path.copies >= M.LEAST).map((path) => ({ label: ARRIVAL_PATHS[path.key], value: path.copies, figure: plural(path.copies, "copie", "copies"), note: percent(path.copies / Math.max(1, a.installed)), tone: "var(--s1)" })), { empty: "Moins de " + M.LEAST + " copies de chaque origine." }),
+            a.paths.some((path) => path.copies > 0 && path.copies < M.LEAST) ? h("p", { class: "foot", text: "Une origine de moins de " + M.LEAST + " copies n'est pas montrée." }) : null);
+
+        // What they did at the steps the app measures on the way.
+        const measured = h("article", { class: "card span" },
+            h("h3", { text: "Aux étapes mesurées" }),
+            h("p", { class: "sub", text: "Les nouvelles copies de la période, chacune une fois, d'une version qui mesure ces étapes (décision 231) : celles à qui l'étape est venue à l'écran, celles qui ont touché chacun de ses boutons, et celles qui ont fait ce qu'elle demandait, le tunnel de WireGuard ouvert ou l'iPhone lié à Cartouche Cloud. Une part se lit sur celles qui ont vu l'étape." }),
+            table([
+                { label: "Étape", cell: (row) => MEASURED_STEPS[row.key] || row.key },
+                { label: "Vue", numeric: true, cell: (row) => (row.shown === null ? DASH : copiesText(row.shown)) },
+                {
+                    label: "Boutons touchés",
+                    wide: true,
+                    cell: (row) => (row.few
+                        ? h("small", { text: "trop peu de copies" })
+                        : row.tapped.map((button) => h("div", {}, OFFERS[button.offer] || button.offer, " ", h("b", { text: copiesText(button.copies) }),
+                            row.shown >= M.LEAST && button.copies >= M.LEAST ? h("small", { text: " " + percent(button.copies / row.shown) }) : null))),
+                },
+                {
+                    label: "Fait",
+                    cell: (row) => {
+                        if (row.taken === null) return DASH;
+                        if (row.few) return h("small", { text: "trop peu de copies" });
+                        const kinds = (row.kinds || []).filter((kind) => kind.copies >= M.LEAST);
+                        return [
+                            MEASURED_TAKEN[row.key] + " ", h("b", { text: copiesText(row.taken) }),
+                            row.shown >= M.LEAST && row.taken >= M.LEAST ? h("small", { text: " " + percent(row.taken / row.shown) }) : null,
+                            has(row.minutes) && row.taken >= M.LEAST ? h("small", { class: "block", text: "en " + duration(row.minutes) + ", en médiane" }) : null,
+                            kinds.length ? h("small", { class: "block", text: kinds.map((kind) => (CLOUD_LINK_KINDS[kind.key] || kind.key) + " : " + count(kind.copies)).join(", ") }) : null,
+                        ];
+                    },
+                },
+            ], a.measured));
+
+        return [weeks, ways, paths, measured];
+    }
+
     // MARK: Versions
 
     // Where an error happened and why; its code when the app could not name
@@ -196,7 +311,6 @@
     function versionsTable(model) {
         const rows = model.versions;
         if (!rows.length) return [card("Par version de Cartouche", null, empty())];
-        const meter = (value, tone) => (has(value) ? h("span", { class: "meter", "aria-hidden": "true" }, h("i", { "--w": (Math.min(1, value) * 100).toFixed(1) + "%", "--tone": tone })) : null);
         const newest = rows[0].version;
         const table = h("div", { class: "scroll" }, h("table", {},
             h("thead", {}, h("tr", {}, ["Version", "Copies", "Ont joué", "Connexion Apple", "Config. terminée", "Parties finies mal", "Erreurs / 100 ouv.", "Erreur la plus répandue", "Vue"].map((label, index) => h("th", { class: index && index < 7 || index === 8 ? "n" : null, scope: "col", text: label })))),
@@ -822,6 +936,7 @@
             section("apercu", "En bref", null, overview(model)),
             section("regarder", "À regarder", "Ce qui touche le plus de copies, de jeux ou de Macs en ce moment.", attention(model, pickGame)),
             section("parcours", "Parcours des joueurs", "Combien de copies vont du premier lancement au jeu, et où les autres s'arrêtent.", h("div", { class: "grid wide" }, journey(model))),
+            section("arrivees", "Arrivées", "Les nouvelles copies, semaine par semaine : comment elles sont signées, jusqu'où elles vont, et ce qu'elles font aux étapes mesurées.", h("div", { class: "grid wide" }, arrivals(model))),
             section("versions", "Versions de Cartouche", "Chaque version, ses copies et ce qu'elles ont rencontré.", h("div", { class: "grid wide" }, versionsTable(model))),
             section("jeux", "Jeux", "Ce qui a été joué, et comment ça a tourné.", h("div", { class: "grid wide" }, gamesTable(model, pickGame))),
             section("compatibilite", "Par appareil", "Comment chaque jeu tourne sur chaque modèle.", h("div", { class: "grid wide" }, compatibility(model, pickGame))),

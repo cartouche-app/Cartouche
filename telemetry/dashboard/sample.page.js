@@ -75,7 +75,9 @@
             language: index % 4 === 3 ? "en" : index === 10 ? "de" : index === 5 ? "es" : "fr",
             deviceLanguage: index % 4 === 3 ? "en" : index === 10 ? "de" : index === 5 ? "es" : index === 2 ? "pt" : "fr",
             increased: index !== 4 && index !== 9,
-            seq: 1,
+            // Copies that started before the window: the first of their
+            // reports it holds is not one of their first three.
+            seq: 40 + index,
             favourites: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => rand() - 0.5).slice(0, 3 + (index % 3)),
             updatedOn: dayIndex.length > 10 ? dayIndex.length - 9 + (index % 4) : 0,
             storage: index % 5 === 2 ? "sftp" : index % 6 === 5 ? "folder" : "smb",
@@ -331,11 +333,105 @@
             const day = dayIndex[Math.max(0, dayIndex.length - 1 - (index % 3))];
             const setUp = phone.steps.includes("setUp");
             for (const step of phone.steps) {
-                if (step === "opened") add(phone, day, { kind: "event", name: "app.opened", fields: { games: 0, setUp, signedIn: phone.steps.includes("signedIn"), storage: "none", saves: "none", signatureDays: 7 } });
+                if (step === "opened") add(phone, day, { kind: "event", name: "app.opened", fields: { games: 0, setUp, signedIn: phone.steps.includes("signedIn"), storage: "none", saves: "none", signatureDays: 7, signing: "account", certificate: phone.steps.includes("signedIn") ? "works" : "none", vpnApp: "wireGuard", vpn: index !== 1 } });
                 if (step === "credentials") add(phone, day, { kind: "event", name: "error", fields: { origin: "signIn", error: "SideSign.ServerError 1", cause: "appleCredentials", stage: "credentials", kind: "incorrectCredentials", percent: 10, seconds: 6, vpn: true, pairing: true, codeAsked: false } });
                 if (step === "device") add(phone, day, { kind: "event", name: "error", fields: { origin: "signIn", error: "SideStore 1", cause: "device", stage: "device", kind: "noDevice", percent: 50, seconds: 21, vpn: false, pairing: true, codeAsked: true } });
                 if (step === "signedIn") add(phone, day, { kind: "event", name: "account.signedIn", fields: { seconds: 18, codeAsked: true, automatic: false } });
                 if (step === "installed") add(phone, day, { kind: "event", name: "game.installed", game: profiles[0].id, fields: { version: profiles[0].version, nxnative: builds[0], from: "smb" } });
+            }
+        });
+
+        // New copies of the last six weeks, two a day or so: how each was
+        // signed, how far it got, and what it did at the steps the app
+        // measures on the way to a first game (the model's arrivals). A
+        // generator of their own, the rest staying as it was.
+        const arrRand = random(20261220);
+        const chance = (odds) => arrRand() < odds;
+        const arrPick = (list) => list[Math.floor(arrRand() * list.length)];
+        const arrHex = (length) => Array.from({ length }, () => Math.floor(arrRand() * 16).toString(16)).join("");
+        const arrWeighted = (list) => {
+            let at = arrRand() * list.reduce((all, item) => all + item[1], 0);
+            for (const item of list) if ((at -= item[1]) <= 0) return item[0];
+            return list[0][0];
+        };
+        // How likely a copy of each way gets a certificate that works, its
+        // tunnel up once it has one, and a game.
+        const ODDS = { account: [0.8, 0.75, 0.6], sidestore: [0.6, 0.55, 0.45], imported: [0.9, 0, 0.6], iphone: [0.55, 0, 0.5] };
+        const recent = dayIndex.slice(-42);
+        recent.forEach((day, at) => {
+            const arriving = Math.floor(arrRand() * 5);
+            for (let a = 0; a < arriving; a += 1) {
+                const mode = arrWeighted([["account", 5], ["sidestore", 3], ["imported", 1], ["iphone", 1]]);
+                const language = chance(0.7) ? "fr" : "en";
+                const phone = { install: arrHex(8), device: arrPick(models), ios: "27.3", language, deviceLanguage: language, increased: true, seq: 1, version: "0.10.0" };
+                const [certificateOdds, tunnelOdds, gameOdds] = ODDS[mode];
+                const apple = mode === "account" || mode === "sidestore";
+                const certificate = chance(certificateOdds);
+                const wireGuard = apple && chance(0.6);
+                const tunnel = apple && chance(certificate ? tunnelOdds : 0.25);
+                const installed = certificate && chance(gameOdds);
+                const played = installed && chance(0.85);
+                const later = recent[Math.min(recent.length - 1, at + 1 + Math.floor(arrRand() * 6))];
+                const returned = played && later !== day && chance(0.55);
+                const profile = profiles[Math.floor(arrRand() * Math.min(4, profiles.length))];
+                const event = (name, fields, game = null) => add(phone, day, { kind: "event", name, fields, game });
+                const opened = (fields) => event("app.opened", { games: 0, setUp: false, storage: "none", saves: "none", signatureDays: 7, signing: mode, certificate: "none", ...(apple ? { vpnApp: wireGuard ? "wireGuard" : "localDevVPN", vpn: false } : {}), ...fields });
+                opened({});
+                if (wireGuard) {
+                    event("offer.shown", { offer: "wireGuardGet", place: "guide" });
+                    if (chance(0.7)) event("offer.tapped", { offer: "wireGuardGet", place: "guide" });
+                    if (tunnel) event("offer.taken", { offer: "wireGuardGet", minutes: 1 + Math.floor(arrRand() * 25) });
+                }
+                if (mode === "sidestore" && chance(0.4)) event("offer.tapped", { offer: "sideStorePairing", place: "guide" });
+                if (mode === "iphone") {
+                    event("offer.shown", { offer: "importCertificate", place: "guide" });
+                    if (chance(0.75)) event("offer.tapped", { offer: "importCertificate", place: "guide" });
+                    if (chance(0.25)) event("offer.tapped", { offer: "noP12", place: "guide" });
+                }
+                // A copy a signing app signed without its app group, offered
+                // the IPA for the player's own certificate; one the player's
+                // SideStore installed without LiveProcess, installed again.
+                if (mode === "account" && !certificate && chance(0.4)) {
+                    event("offer.shown", { offer: "ownCertificateIPA", place: "setup" });
+                    if (chance(0.5)) event("offer.tapped", { offer: "ownCertificateIPA", place: "setup" });
+                    if (chance(0.4)) event("offer.tapped", { offer: "getInstaller", place: "setup" });
+                }
+                if (mode === "sidestore" && !certificate && chance(0.4)) event("offer.tapped", { offer: "sideStoreReinstall", place: "system" });
+                if (mode === "account" && certificate) event("account.signedIn", { seconds: 15 + Math.floor(arrRand() * 30), automatic: false });
+                if (!apple) event("signing.imported", { via: mode === "imported" ? "installer" : "setup", outcome: certificate ? "imported" : arrPick(["passwordNeeded", "noOwnProfile", "wrongPassword"]) });
+                if (!certificate) continue;
+                const setUp = !apple || tunnel;
+                opened({ setUp, certificate: "works", ...(apple ? { vpn: tunnel } : {}) });
+                event("offer.shown", { offer: "buildCloud", place: "guide" });
+                const choice = arrWeighted([["buildCloud", 3], ["buildHaveIPA", 1.5], ["buildSkip", 3.5], [null, 2]]);
+                if (choice) event("offer.tapped", { offer: choice, place: "guide" });
+                if (choice === "buildCloud" || chance(0.08)) {
+                    event("offer.shown", { offer: "cloudSignUp", place: "cloud" });
+                    if (chance(0.6)) event("offer.tapped", { offer: "cloudSignUp", place: "cloud" });
+                    if (chance(0.45)) event("offer.tapped", { offer: "cloudGetCode", place: "cloud" });
+                    if (chance(0.35)) {
+                        event("offer.tapped", { offer: "cloudLink", place: "cloud" });
+                        if (chance(0.85)) event("offer.taken", { offer: "cloudSignUp", kind: chance(0.7) ? "code" : "link" });
+                    }
+                }
+                if (!installed) {
+                    if (chance(0.4)) event("offer.tapped", { offer: "howToGetGame", place: "home" });
+                    continue;
+                }
+                const from = arrWeighted([["cloud", 2.5], ["mac", 3], ["file", 2], ["smb", 2.5]]);
+                event("game.installed", { version: profile.version, nxnative: builds[0], from, ...(from === "mac" ? { link: "network" } : {}) }, profile.id);
+                if (!played) continue;
+                const play = (on) => {
+                    const minutes = Math.round(8 + arrRand() * 40);
+                    const fps = Math.round(profile.target * profile.quality * 10) / 10;
+                    add(phone, on, {
+                        kind: "session", game: profile.id, session: arrHex(8), gameVersion: profile.version, nxnative: builds[0], nxnativeChanged: false,
+                        settings: { DM_OPMODE: "0" }, minutes, reader: ALBUM_READER, frames: Math.round(minutes * 60 * fps), targetFps: profile.target,
+                        "fps.median": fps, "fps.low5": Math.round(fps * 8.6) / 10, "memory.peakMiB": Math.round(profile.peak * 0.97),
+                    });
+                };
+                play(day);
+                if (returned) play(later);
             }
         });
 

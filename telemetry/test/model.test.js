@@ -382,6 +382,95 @@ test("the players' journey: a step reached counts those before it, even unsaid",
   assert.equal(journey.neverSignedIn, 1);
 });
 
+test("the new copies, week by week: new from one of their first three reports, in the week of their first, by how each was signed", () => {
+  const at = (day, report) => onDay(day, report);
+  const opened = (n, seq, fields, extra = {}) => eventOf(n, "app.opened", fields, { seq, ...extra });
+  const a = build([
+    // 1 signed in with its Apple ID, got WireGuard's tunnel up after its
+    // step, a game from Cartouche Cloud, and played on two days.
+    at("2026-11-02", opened(1, 1, { signing: "account", certificate: "none", vpnApp: "wireGuard", vpn: false })),
+    at("2026-11-02", eventOf(1, "offer.shown", { offer: "wireGuardGet", place: "guide" }, { seq: 2 })),
+    at("2026-11-02", eventOf(1, "offer.tapped", { offer: "wireGuardGet", place: "guide" }, { seq: 3 })),
+    at("2026-11-02", eventOf(1, "account.signedIn", { seconds: 20 }, { seq: 4 })),
+    at("2026-11-02", eventOf(1, "offer.taken", { offer: "wireGuardGet", minutes: 4 }, { seq: 5 })),
+    at("2026-11-02", eventOf(1, "game.installed", { from: "cloud" }, { seq: 6, game: "0400C3F00006E000" })),
+    at("2026-11-02", sessionOf(1, { seq: 7 })),
+    at("2026-11-04", sessionOf(1, { seq: 8 })),
+    // 2, installed by the player's SideStore in 0.16.0, whose first report
+    // was lost: no certificate, its tunnel down.
+    at("2026-11-08", opened(2, 2, { signing: "sidestore.cartouche", certificate: "none", vpnApp: "localDevVPN", vpn: false })),
+    at("2026-11-08", eventOf(2, "offer.tapped", { offer: "sideStorePairing", place: "guide" }, { seq: 3 })),
+    // 3 started before the window.
+    at("2026-11-02", opened(3, 4, { signing: "account", certificate: "works", vpn: true })),
+    // 4, from the Cartouche Installer with the player's own certificate,
+    // which did not go in; its tunnel is not its to say.
+    at("2026-11-09", opened(4, 1, { signing: "imported", certificate: "none" })),
+    at("2026-11-09", eventOf(4, "signing.imported", { via: "installer", outcome: "noOwnProfile" }, { seq: 2 })),
+    // 5, signed on the iPhone, its certificate in and a game from its Mac,
+    // on the window's first day, a Wednesday.
+    at("2026-10-14", opened(5, 1, { signing: "iphone", certificate: "none" })),
+    at("2026-10-14", eventOf(5, "signing.imported", { via: "setup", outcome: "imported" }, { seq: 2 })),
+    at("2026-10-14", eventOf(5, "game.installed", { from: "mac", link: "cable" }, { seq: 3, game: "0400C3F00006E000" })),
+    // 6 never got to a start that said how it was signed.
+    at("2026-11-09", eventOf(6, "error", { origin: "signIn", cause: "appleServer", stage: "account" }, { seq: 1 })),
+    // 7 played, the report of its game installed lost: a game played was
+    // installed, with a certificate that works.
+    at("2026-11-03", opened(7, 3, { signing: "account", certificate: "checking", vpnApp: "wireGuard", vpn: true })),
+    at("2026-11-03", sessionOf(7, { seq: 4 })),
+    // 8's tunnel was down as it started, up for the renewal it made itself;
+    // 9's version said nothing of it.
+    at("2026-11-09", opened(8, 1, { signing: "account", certificate: "works", vpnApp: "localDevVPN", vpn: false })),
+    at("2026-11-09", eventOf(8, "renewal.done", { seconds: 30, automatic: true }, { seq: 2 })),
+    at("2026-11-09", opened(9, 1, { signing: "account", certificate: "works" })),
+  ]).arrivals;
+  const steps = (tally) => (tally.few ? tally.copies : [tally.copies, ...M.ARRIVAL_STEPS.map((key) => (tally.steps[key] ? `${tally.steps[key].yes}/${tally.steps[key].known}` : null))]);
+  assert.equal(a.copies, 8);
+  assert.deepEqual(M.ARRIVAL_STEPS, ["certificate", "tunnel", "installed", "played", "returned"]);
+  assert.deepEqual(steps(a.period.all), [8, "5/8", "3/4", "3/8", "2/8", "1/8"]);
+  assert.deepEqual(M.ARRIVAL_MODES.map((mode) => steps(a.period.modes[mode])), [[4, "4/4", "3/3", "2/4", "2/4", "1/4"], 1, 1, 1, 1]);
+  // The newest week first, which is not over; the first, which the window cuts.
+  assert.deepEqual(a.weeks.map((week) => [week.week, week.end, week.running, week.cut, steps(week.all)]), [
+    ["2026-11-09", "2026-11-15", true, false, [4, "2/4", "1/1", "0/4", "0/4", "0/4"]],
+    ["2026-11-02", "2026-11-08", false, false, [3, "2/3", "2/3", "2/3", "2/3", "1/3"]],
+    ["2026-10-12", "2026-10-18", false, true, 1],
+  ]);
+  // The first game of those that installed one: from Cartouche Cloud, the Mac, or unsaid.
+  assert.equal(a.installed, 3);
+  assert.deepEqual(a.paths.map((path) => [path.key, path.copies]), [["cloud", 1], ["mac", 1], ["ipa", 0], ["unsaid", 1]]);
+  // Each step the app measures, its copies once; too few to say more under three.
+  const wireGuard = a.measured.find((step) => step.key === "wireGuard");
+  assert.deepEqual([wireGuard.shown, wireGuard.tapped, wireGuard.taken, wireGuard.minutes, wireGuard.few], [1, [{ offer: "wireGuardGet", copies: 1 }], 1, 4, true]);
+  const pairing = a.measured.find((step) => step.key === "sideStorePairing");
+  assert.deepEqual([pairing.shown, pairing.tapped, pairing.taken, pairing.few], [null, [{ offer: "sideStorePairing", copies: 1 }], null, true]);
+  const cloud = a.measured.find((step) => step.key === "cloudPage");
+  assert.deepEqual([cloud.shown, cloud.taken, cloud.kinds, cloud.few], [0, 0, [], false]);
+  // A copy is new from its third report, not its fourth.
+  assert.equal(M.STARTED, 3);
+  assert.equal(M.LEAST, 3);
+});
+
+test("the new copies a filter keeps are those that started on its version or its device, with all they did after", () => {
+  const started = (n, version, extra = {}) => eventOf(n, "app.opened", { signing: "account", certificate: "works", vpn: false }, { seq: 1, cartouche: version, ...extra });
+  const reports = [
+    // 1, 3 and 4 started with 0.23.0; 1 renewed itself in 0.24.0, its tunnel up.
+    started(1, "0.23.0"),
+    eventOf(1, "renewal.done", { seconds: 30, automatic: true }, { seq: 2, cartouche: "0.24.0" }),
+    started(3, "0.23.0"),
+    started(4, "0.23.0"),
+    // 2 started with 0.24.0, on another model.
+    started(2, "0.24.0", { device: "iPhone18,1" }),
+  ].map(asRow);
+  const arrivals = (filters) => M.build(answer(reports), CATALOG, filters).arrivals;
+  assert.equal(arrivals({}).copies, 4);
+  const first = arrivals({ version: "0.23.0" });
+  assert.equal(first.copies, 3);
+  assert.deepEqual(first.period.modes.account.steps.tunnel, { share: 1 / 3, yes: 1, known: 3 });
+  assert.equal(arrivals({ version: "0.24.0" }).copies, 1);
+  assert.equal(arrivals({ device: "iPhone18,1" }).copies, 1);
+  // A week starts on a Monday, in UTC, across the years too.
+  assert.deepEqual(["2026-11-02", "2026-11-08", "2026-11-09", "2027-01-01"].map(M.weekOf), ["2026-11-02", "2026-11-02", "2026-11-09", "2026-12-28"]);
+});
+
 test("each version says how far its copies got, the newest first", () => {
   const older = { cartouche: "0.11.1" };
   const newer = { cartouche: "0.11.2" };
@@ -809,7 +898,8 @@ test("the sample data fills every section, and is the same each time", () => {
   assert.equal(first.demo, true);
   const model = M.build(first, CATALOG);
   assert.equal(model.days.length, 28);
-  assert.equal(model.totals.iphones, 16);
+  assert.equal(model.totals.iphones, 59);
+  assert.equal(model.arrivals.copies, model.totals.iphones - 12, "the dozen iPhones that started before the window, and the new copies");
   assert.equal(model.builder.macs, 2);
   assert.deepEqual(model.builder.deviceLanguages.map((item) => item.key), ["fr"]);
   assert.ok(model.devices.deviceLanguages.length >= 4, "the iPhones' own languages");
@@ -858,8 +948,18 @@ test("the sample data fills every section, and is the same each time", () => {
     cloudRefused: model.cloud.refusedCount,
     cloudInstalls: model.cloud.iphone.installs,
     cloudLinked: model.cloud.iphone.linked?.yes ?? 0,
+    arrivalWeeks: model.arrivals.weeks.filter((week) => !week.all.few).length,
+    arrivalModes: M.ARRIVAL_MODES.filter((mode) => model.arrivals.period.modes[mode].copies >= M.LEAST).length,
+    arrivalPaths: model.arrivals.paths.filter((path) => path.copies >= M.LEAST).length,
+    arrivalTunnels: model.arrivals.period.all.steps.tunnel.yes,
+    arrivalsReturned: model.arrivals.period.all.steps.returned.yes,
+    wireGuardTaken: model.arrivals.measured.find((step) => step.key === "wireGuard").taken,
+    cloudLinkedOnPage: model.arrivals.measured.find((step) => step.key === "cloudPage").taken,
   })) {
     assert.ok(value > 0, name);
+  }
+  for (const step of model.arrivals.measured) {
+    for (const button of step.tapped) assert.ok(button.copies > 0, `${step.key}: ${button.offer}`);
   }
   assert.ok(model.journey.steps.every((step, index) => !index || step.copies <= model.journey.steps[index - 1].copies), "each step holds fewer copies than the one before");
   const year = M.build(M.demo(365, CATALOG, NOW), CATALOG);

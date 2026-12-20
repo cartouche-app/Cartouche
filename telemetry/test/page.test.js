@@ -24,7 +24,7 @@ test("the page's scripts and styles run under its nonce only", () => {
 });
 
 test("every script of the page compiles", () => {
-  assert.deepEqual(SCRIPTS.map((script) => script.id), ["model", "summary", "sample", "blocks", "view"]);
+  assert.deepEqual(SCRIPTS.map((script) => script.id), ["model", "arrivals", "summary", "sample", "blocks", "view"]);
   for (const script of SCRIPTS) {
     assert.doesNotThrow(() => new vm.Script(script.source, { filename: `${script.id}.page.js` }), script.id);
   }

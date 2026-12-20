@@ -80,6 +80,25 @@
         played: ["Ont joué", "une partie qui a affiché une image"],
         returned: ["Revenues jouer un autre jour", null],
     };
+    // How a new copy was signed (app.opened's signing), the steps it got to,
+    // where its first game came from, and the steps the app measures on the
+    // way to a first game with their buttons, in the app's French words
+    // (the model's arrivals, arrivals.page.js).
+    const ARRIVAL_MODES = { all: "Toutes", account: "Identifiant Apple", sidestore: "SideStore du joueur", imported: "Certificat (Installeur)", iphone: "Certificat (sur l'iPhone)", unsaid: "Non dit" };
+    const ARRIVAL_STEPS = { certificate: "Certificat qui marche", tunnel: "Tunnel du VPN", installed: "Jeu installé", played: "Ont joué", returned: "Un autre jour" };
+    const ARRIVAL_PATHS = { cloud: "Cartouche Cloud", mac: "Leur Mac (Cartouche Builder)", ipa: "Une IPA déjà prête", unsaid: "Non dit" };
+    const MEASURED_STEPS = {
+        wireGuard: "Étape de WireGuard", macStep: "Étape du Mac du guide", cloudPage: "Page de Cartouche Cloud", signedElsewhere: "Copie signée par une app",
+        sideStorePairing: "SideStore du joueur sans jumelage", sideStoreReinstall: "SideStore du joueur sans LiveProcess", howToGetGame: "Accueil sans jeu",
+    };
+    const OFFERS = {
+        wireGuardGet: "Obtenir WireGuard", buildCloud: "Sans Mac : Cartouche Cloud", buildHaveIPA: "J'ai déjà mes propres IPA", buildSkip: "Non merci",
+        cloudSignUp: "Créer un compte sur le site", cloudGetCode: "Obtenir un code sur le site", cloudLink: "Lier", importCertificate: "Importer un certificat de signature",
+        ownCertificateIPA: "Télécharger Cartouche (IPA pour son certificat)", noP12: "Je n'ai pas de fichier .p12", getInstaller: "Obtenir l'Installeur Cartouche",
+        sideStorePairing: "Demander à SideStore", sideStoreReinstall: "Réinstaller depuis SideStore", howToGetGame: "Comment avoir un jeu",
+    };
+    const MEASURED_TAKEN = { wireGuard: "Tunnel ouvert", cloudPage: "iPhone lié" };
+    const CLOUD_LINK_KINDS = { code: "par un code", link: "par le lien" };
     // Model identifiers by name, for those the catalog does not name.
     const MODEL_NAMES = {
         "iPhone13,1": "iPhone 12 mini", "iPhone13,2": "iPhone 12", "iPhone13,3": "iPhone 12 Pro", "iPhone13,4": "iPhone 12 Pro Max",
@@ -647,13 +666,14 @@
 
     // What the sections are drawn with.
     window.CartoucheBlocks = {
-        ABORT_WHY, BUILD_CAUSES, CAUSES, CAUSE_TONES, CLOUD_CHOSEN, CLOUD_REFUSALS, CLOUD_STEPS, DASH, ENDS,
-        END_CAUSES, END_TONES, ERROR_STATES, EVENTS, FAILURE_CAUSES, IMPORT_OUTCOMES, JOURNEY, LINKS,
-        MAC_RENEWAL_KINDS, ORIGINS, REBUILD, RENEWAL_STAGES, RENEWAL_VIA, RENEWAL_VIA_TONES, SAVE_STEPS, SAVE_TONES,
-        SETUP, SIGNALS, SIGN_IN_STAGES, SOURCES, STATUS, STATUS_NOTES, STATUS_TONES, STORAGE, SWITCHES, THERMAL,
-        THERMAL_TONES, TONES, UPSCALERS, bars, breakable, bytesText, capital, card, catalog, charts, clock, columns,
-        count, cover, dayText, deviceLabel, duration, empty, endBar, facts, gameCell, gameName, h, has, hideTip,
-        isDemo, language, long, mib, ms, n0, n1, one, percent, percentiles, plural, section, segmented, shareText,
-        sparkline, statusDot, table, tag, tipOn, two, verdictLines, verdictPill,
+        ABORT_WHY, ARRIVAL_MODES, ARRIVAL_PATHS, ARRIVAL_STEPS, BUILD_CAUSES, CAUSES, CAUSE_TONES, CLOUD_CHOSEN,
+        CLOUD_LINK_KINDS, CLOUD_REFUSALS, CLOUD_STEPS, DASH, ENDS, END_CAUSES, END_TONES, ERROR_STATES, EVENTS,
+        FAILURE_CAUSES, IMPORT_OUTCOMES, JOURNEY, LINKS, MAC_RENEWAL_KINDS, MEASURED_STEPS, MEASURED_TAKEN, OFFERS,
+        ORIGINS, REBUILD, RENEWAL_STAGES, RENEWAL_VIA, RENEWAL_VIA_TONES, SAVE_STEPS, SAVE_TONES, SETUP, SIGNALS,
+        SIGN_IN_STAGES, SOURCES, STATUS, STATUS_NOTES, STATUS_TONES, STORAGE, SWITCHES, THERMAL, THERMAL_TONES, TONES,
+        UPSCALERS, bars, breakable, bytesText, capital, card, catalog, charts, clock, columns, count, cover, dayText,
+        deviceLabel, duration, empty, endBar, facts, gameCell, gameName, h, has, hideTip, isDemo, language, long, mib,
+        ms, n0, n1, one, percent, percentiles, plural, section, segmented, shareText, sparkline, statusDot, table, tag,
+        tipOn, two, verdictLines, verdictPill,
     };
 })();
