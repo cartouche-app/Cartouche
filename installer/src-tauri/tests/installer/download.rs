@@ -232,7 +232,7 @@ fn checks_each_release_with_a_key_no_published_installer_has() {
     let url = FakeGithub::project_download_url(&version);
     let sha256 = release["sha256"].as_str().unwrap();
     let built = update_signature::settings();
-    assert_ne!(built.key.as_deref(), Some(UPDATE_KEY), "app/update-signing.env holds the tests' key");
+    assert!(!built.keys.iter().any(|key| key == UPDATE_KEY), "app/update-signing.env holds the tests' key");
     assert_eq!(
         update_signature::check_ipa(&version, &url, sha256, Some(signature), &built),
         Outcome::Refused(Refusal::Wrong)

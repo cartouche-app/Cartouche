@@ -723,7 +723,7 @@ fn run_in_window(scenario: &Scenario) -> ! {
         http,
         Some(apple.proxy_url()),
         keyring_service.clone(),
-        Settings { key: Some(UPDATE_KEY.to_string()), rule: update_signature::settings().rule },
+        Settings { keys: vec![UPDATE_KEY.to_string()], rule: update_signature::settings().rule },
     );
 
     let fakes = Fakes { iphone, usbmuxd, apple, github, keychain, keyring_service: keyring_service.clone(), code, team_id };

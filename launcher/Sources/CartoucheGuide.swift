@@ -152,6 +152,33 @@ final class CartoucheGuide: ObservableObject {
         if connected != vpnConnected { vpnConnected = connected }
         let app = CartoucheWireGuard.refresh()
         if app != tunnelApp { tunnelApp = app }
+        noteWireGuardTaken()
+    }
+
+    // MARK: Measures of WireGuard's step
+
+    /// WireGuard's step came on screen at PLACE, in the guide, the setup or
+    /// the sign-in, with its tunnel down: the game measurements hear it the
+    /// first time on this copy of Cartouche (decision 231). A player who
+    /// goes through LocalDevVPN, or whose tunnel is up, was asked nothing.
+    func noteWireGuardShown(at place: CartoucheOffer.Place) {
+        guard tunnelApp == .wireGuard, !vpnConnected else { return }
+        CartoucheOffer.wireGuardGet.noteShown(at: place, defaults: defaults)
+    }
+
+    /// WireGuard's tunnel up for the first time since its step showed: the
+    /// game measurements hear it once, with the minutes in between. Read
+    /// each time Cartouche comes to the front, as the console's setup
+    /// refreshes then (CartoucheSetupRefresh), and while the guide waits
+    /// for the tunnel.
+    private func noteWireGuardTaken() {
+        let offer = CartoucheOffer.wireGuardGet
+        guard let shown = defaults.object(forKey: offer.shownKey) as? Date, !defaults.bool(forKey: offer.takenKey),
+              let fields = offer.takenFields(shown: shown, taken: false, done: CartoucheWireGuard.tunnelIsUp, at: Date())
+        else { return }
+        defaults.set(true, forKey: offer.takenKey)
+        CartoucheReports.note("WireGuard's tunnel up, the first time since its step showed")
+        CartoucheTelemetry.shared.event(CartoucheOffer.takenEvent, fields: fields)
     }
 
     /// Where the player stands, with these games.
@@ -261,5 +288,19 @@ final class CartoucheGuide: ObservableObject {
     /// installed, as it can no longer be had (CartoucheLocalDevVPN).
     func connectVPN() {
         CartoucheLocalDevVPN.shared.connectForPlayer()
+    }
+}
+
+@available(iOS 17.0, *)
+extension CartoucheOffer {
+    /// Tells the game measurements it came on screen at PLACE, the first
+    /// time on this copy of Cartouche (`offer.shown`), and keeps when, for
+    /// the minutes until it is taken (takenFields(shown:taken:done:at:)).
+    @MainActor
+    func noteShown(at place: Place, defaults: UserDefaults = .standard) {
+        guard defaults.object(forKey: shownKey) == nil else { return }
+        defaults.set(Date(), forKey: shownKey)
+        CartoucheReports.note("Offered on the way to a first game: \(rawValue), at \(place.rawValue)")
+        CartoucheTelemetry.shared.event(Self.shownEvent, fields: fields(at: place))
     }
 }
