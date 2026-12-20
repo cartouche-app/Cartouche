@@ -20,7 +20,9 @@ describes it (docs/frontends.md) and its script does it (seedds/nxnative
   base game, its update, its DLC; prod.keys needed, and more than one game
   refused), a dump (base/exefs/main.npdm, updates/<version>/, dlc/), or a
   NUP, the file or a folder holding it;
-- what it checks before it builds: the room on the build folder's disk (the
+- what it checks before it builds, saying first its work folder: this
+  Mac's tools ("tools not found: ..."), then, once it said the base game it
+  takes ("base: ..."), the room on the build folder's disk (the
   game's size and some slack: "less than N GB free on the volume of ..."),
   and the files of a NUP or a dump, whose .zs files must be zstd streams
   ("v131072: 3 file(s) whose bytes do not start as their names promise ...",
@@ -81,6 +83,10 @@ the JSON file NXSIM_SCENARIO names, read at each build:
                             --allow-other-metal
    "refused": [option],     options this nxnative does not take, as one
                             from before or after them ("-l")
+   "old_keys": [ID],        prod.keys older than the game's packages: their
+                            reading stops, before anything is said
+   "tools": {ID: "zstd"},   a tool of this Mac's that nxnative checks is not
+                            there, once it said its work folder
    "slack_gb": n}           nxnative's room on top of the game's size (6 GB
                             in nxnative; 0 here, for the test machines), or
                             {ID: n}
@@ -350,6 +356,11 @@ def scan_packages(folder: Path, keys: Path | None, want: str | None) -> Family:
     if not wanted and len(games) > 1:
         raise BuildError(f"more than one game in the folder: {', '.join(games)}; keep one game per folder, or name the one to pack with --title-id / TITLE_ID (a cartridge dump that holds two games)")
     title_id = wanted or games[0]
+    if asked(scenario(), "old_keys", title_id):
+        # nx_extract's words for keys that cannot open the packages (its
+        # exit code 6), which nxnative says as they are (KEYS_RED).
+        raise BuildError("prod.keys has no key_area_key_application_13, which this game's packages need: "
+                         "dump the keys of a console updated to firmware 21.0.0 or later")
     family = Family(title_id, "packages")
     for path, held in titles[title_id]:
         family.files.append(path)
@@ -578,6 +589,11 @@ def main(args: argparse.Namespace) -> None:
         keep = True
     say("Mac app: the Mac shaders and the Mac host, packed into a Mac app; no iOS shaders, Xcode project or IPA" if mac_app else f"output IPA: {out or 'beside the build folder'}")
     say(f"work folder (extracted game files in extract/, {'kept for the next build' if keep else 'deleted after the IPA is built'}): {work}")
+    # This Mac's tools (check_prereqs), then the base game it takes (pick_nsps).
+    missing = asked(plan, "tools", title_id)
+    if missing:
+        raise BuildError(f"tools not found: {missing} (brew install {missing})")
+    say(f"base: {family.files[0].name if family.files else source.name}")
 
     # The room the build needs, as nxnative counts it: the game's size and some slack.
     size = sum(p.stat().st_size for p in family.files)

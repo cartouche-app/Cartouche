@@ -610,6 +610,8 @@ class Failures(EndToEnd):
         status = self.app.finish(self.app.build())
         game = self.failure(status, LANTERN, "skipped", "no_space")
         self.assertRegex(game["error"], r"^nxnative needs 1000000 GB free on your Mac's disk to build this game, and [\d.]+ GB are left\.")
+        # Before nxnative's first stage, at its check of the room.
+        self.assertEqual(game["stage"], "check room")
         # A full disk is no failure of the game's: built once there is room.
         self.assertEqual(self.app.game(LANTERN)["state"], "due")
         self.world.scenario()
@@ -672,7 +674,7 @@ class Failures(EndToEnd):
         self.world.scenario(refused=["-l", "--language"])
         status = self.app.finish(self.app.build())
         game = self.failure(status, LANTERN, "failed", "refused")
-        self.assertEqual(game["exit"], 2)
+        self.assertEqual((game["exit"], game["stage"]), (2, "options"))
         self.assertTrue(game["error"].startswith("nxnative refused the builder's options (build_ipa_from_nsp.py: error: unrecognized arguments: -l fr)"), game["error"])
 
     def test_packages_without_keys_and_too_little_room(self):
@@ -680,11 +682,13 @@ class Failures(EndToEnd):
         self.drift()
         self.set_up(keys="")
         status = self.app.finish(self.app.build())
-        self.assertEqual(self.failure(status, LANTERN, "skipped", "keys")["error"], t("batch.needs_keys"))
+        game = self.failure(status, LANTERN, "skipped", "keys")
+        self.assertEqual((game["error"], game["stage"]), (t("batch.needs_keys"), "keys"))
         self.assertEqual(self.app.progress(DRIFT, status)["state"], "built")
         self.app.api("config", "--set", json.dumps({"keys": str(self.world.keys), "min_free_gb": 10000}))
         status = self.app.finish(self.app.build())
         game = self.failure(status, LANTERN, "skipped", "no_room")
+        self.assertEqual(game["stage"], "room")
         self.assertRegex(game["error"], r"^\d+ GB missing to build this game: Cartouche starts a build only with 10000 GB free on your Mac's disk, "
                                         r"and only \d+ GB are free there\. Free some room there ")
         self.assertEqual(game["room"]["needed_gb"], 10000)
@@ -693,6 +697,25 @@ class Failures(EndToEnd):
         # Said before the next build too, on the library's card.
         room = self.app.api("library")["room"]
         self.assertEqual((room["keep_gb"], room["title"]), (10000, f"{10000 - room['free_gb']} GB missing to build"))
+
+    def test_where_nxnative_stopped_before_its_first_stage_is_named(self):
+        """From 10 to 19 December 2026, more than a hundred builds failed on
+        more than twenty Macs before nxnative's first stage, and the
+        measurements said no step (the audit of 19 December, B5): the step
+        is named from what nxnative said last, in the status the app sends
+        and in the game's log."""
+        self.lantern()
+        self.drift()
+        self.set_up()
+        self.world.scenario(old_keys=[LANTERN], tools={DRIFT: "zstd"})
+        status = self.app.finish(self.app.build())
+        keys = self.failure(status, LANTERN, "failed", "nxnative")
+        self.assertEqual((keys["stage"], keys["exit"]), ("read game files", 1))
+        self.assertTrue(keys["error"].startswith("prod.keys has no key_area_key_application_13"), keys["error"])
+        tools = self.failure(status, DRIFT, "failed", "nxnative")
+        self.assertEqual((tools["stage"], tools["error"]), ("check tools", "tools not found: zstd (brew install zstd)"))
+        log = sorted((self.world.home / "logs" / DRIFT).glob("*.log"))[-1].read_text().splitlines()
+        self.assertRegex(log[-1], r"^# exit 1 after \d+ s at the step 'check tools': tools not found: zstd")
 
     def test_an_older_xcode_than_nxnatives_is_said_and_the_game_tried_again(self):
         """Ocarina of Time's update on a Mac with Xcode 27.1 (telemetry of
