@@ -5,8 +5,8 @@
 //  How Cartouche and Cartouche for Mac check the signatures of the project's
 //  releases (Sources/CartoucheReleaseSignature.swift, docs/update-signing.md):
 //  against the signatures every checker of the project agrees on,
-//  app/update-signing-vectors.json, and with the rule for a release without
-//  one.
+//  app/update-signing-vectors.json, with the backup key beside the key, and
+//  with the rule for a release without one.
 //
 
 import CryptoKit
@@ -31,8 +31,10 @@ final class CartoucheReleaseSignatureTests: XCTestCase {
         }
 
         let key: String
+        let backupKey: String
         let message: Message
         let cases: [Case]
+        let backupCases: [Case]
     }
 
     /// RFC 8032's first test key, whose public half the vectors give: never
@@ -66,7 +68,29 @@ final class CartoucheReleaseSignatureTests: XCTestCase {
         for given in vectors.cases {
             XCTAssertEqual(CartoucheReleaseSignature.isValid(name: given.name, sha256: given.sha256, signature: given.signature,
                                                              key: vectors.key), given.valid, given.why)
+            // The backup key takes nothing more.
+            XCTAssertEqual(CartoucheReleaseSignature.check(name: given.name, sha256: given.sha256, signature: given.signature,
+                                                           keys: [vectors.key, vectors.backupKey], rule: .require) == .signed,
+                           given.valid, given.why)
         }
+    }
+
+    func testASignatureOfTheBackupKeyIsTakenBesideTheKey() throws {
+        let vectors = try vectors()
+        XCTAssertTrue(vectors.backupCases.contains { $0.valid })
+        for given in vectors.backupCases {
+            for keys in [[vectors.key, vectors.backupKey], [vectors.backupKey, vectors.key]] {
+                XCTAssertEqual(CartoucheReleaseSignature.check(name: given.name, sha256: given.sha256, signature: given.signature,
+                                                               keys: keys, rule: .require) == .signed, given.valid, given.why)
+            }
+            // A copy built without the backup key takes none of them.
+            XCTAssertEqual(CartoucheReleaseSignature.check(name: given.name, sha256: given.sha256, signature: given.signature,
+                                                           keys: [vectors.key], rule: .require), .refused(.wrong), given.why)
+        }
+        let signed = try XCTUnwrap(vectors.backupCases.first { $0.name == "Cartouche-0.24.0.ipa" && $0.valid })
+        let release = CartoucheRelease(version: "0.24.0", notes: "", size: 1, sha256: signed.sha256, signature: signed.signature)
+        XCTAssertEqual(release.signatureCheck(for: .builtIn, keys: [vectors.key, vectors.backupKey], rule: .require), .signed)
+        XCTAssertEqual(release.signatureCheck(for: .builtIn, keys: [vectors.key], rule: .require), .refused(.wrong))
     }
 
     func testOnlyAPublishedNameAndALowercaseSHA256() {
@@ -93,6 +117,8 @@ final class CartoucheReleaseSignatureTests: XCTestCase {
                                                            key: vectors.key, rule: rule), .refused(.malformed))
             XCTAssertEqual(CartoucheReleaseSignature.check(name: signed.name, sha256: signed.sha256, signature: signed.signature,
                                                            key: nil, rule: rule), .refused(.noKey))
+            XCTAssertEqual(CartoucheReleaseSignature.check(name: signed.name, sha256: signed.sha256, signature: signed.signature,
+                                                           keys: ["not a key"], rule: rule), .refused(.noKey))
         }
         XCTAssertEqual(CartoucheReleaseSignature.check(name: signed.name, sha256: signed.sha256, signature: nil,
                                                        key: vectors.key, rule: .accept), .unsigned)
@@ -104,26 +130,37 @@ final class CartoucheReleaseSignatureTests: XCTestCase {
 
     func testTheSettingsComeFromTheInfoPlist() {
         let key = String(repeating: "A", count: 43) + "="
-        XCTAssertEqual(CartoucheReleaseSignature.settings(["CartoucheUpdateKey": key, "CartoucheUpdateSignatures": "accept"]).key, key)
+        let backup = String(repeating: "B", count: 43) + "="
+        XCTAssertEqual(CartoucheReleaseSignature.settings(["CartoucheUpdateKey": key, "CartoucheUpdateSignatures": "accept"]).keys, [key])
+        XCTAssertEqual(CartoucheReleaseSignature.settings(["CartoucheUpdateBackupKey": backup, "CartoucheUpdateKey": key]).keys, [key, backup])
         XCTAssertEqual(CartoucheReleaseSignature.settings(["CartoucheUpdateSignatures": "accept"]).rule, .accept)
         XCTAssertEqual(CartoucheReleaseSignature.settings(["CartoucheUpdateSignatures": "require"]).rule, .require)
         // Anything else requires one.
         XCTAssertEqual(CartoucheReleaseSignature.settings(["CartoucheUpdateSignatures": "Accept"]).rule, .require)
         XCTAssertEqual(CartoucheReleaseSignature.settings(nil).rule, .require)
-        XCTAssertNil(CartoucheReleaseSignature.settings(["CartoucheUpdateKey": ""]).key)
+        XCTAssertEqual(CartoucheReleaseSignature.settings(["CartoucheUpdateKey": "", "CartoucheUpdateBackupKey": ""]).keys, [])
     }
 
-    func testTheRepositoryBuildsTheAppsWithAKeyAndARule() throws {
+    func testTheRepositoryBuildsTheAppsWithTheKeysAndARule() throws {
         let text = try String(contentsOf: Self.root.appendingPathComponent("app/update-signing.env"), encoding: .utf8)
+        let names = ["CARTOUCHE_UPDATE_KEY": CartoucheReleaseSignature.keyInfoKey,
+                     "CARTOUCHE_UPDATE_BACKUP_KEY": CartoucheReleaseSignature.backupKeyInfoKey,
+                     "CARTOUCHE_UPDATE_SIGNATURES": CartoucheReleaseSignature.ruleInfoKey]
         var settings: [String: Any] = [:]
         for line in text.split(separator: "\n") where !line.hasPrefix("#") && line.contains("=") {
             let parts = line.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
             let name = parts[0].trimmingCharacters(in: .whitespaces)
             let value = parts[1].trimmingCharacters(in: .whitespaces)
-            settings[name == "CARTOUCHE_UPDATE_KEY" ? "CartoucheUpdateKey" : name == "CARTOUCHE_UPDATE_SIGNATURES" ? "CartoucheUpdateSignatures" : name] = value
+            settings[names[name] ?? name] = value
         }
-        let (key, _) = CartoucheReleaseSignature.settings(settings)
-        XCTAssertEqual(Data(base64Encoded: try XCTUnwrap(key))?.count, 32)
+        let (keys, _) = CartoucheReleaseSignature.settings(settings)
+        XCTAssertEqual(keys.count, 2, "app/update-signing.env gives the key and the backup key")
+        for key in keys {
+            XCTAssertEqual(Data(base64Encoded: key)?.count, 32)
+        }
+        XCTAssertNotEqual(keys.first, keys.last, "a backup that is the key backs nothing up")
+        let vectors = try vectors()
+        XCTAssertFalse(keys.contains(vectors.key) || keys.contains(vectors.backupKey), "the vectors' keys are public")
         XCTAssertTrue(["accept", "require"].contains(settings["CartoucheUpdateSignatures"] as? String))
     }
 
@@ -133,15 +170,15 @@ final class CartoucheReleaseSignatureTests: XCTestCase {
         let vectors = try vectors()
         let signed = try XCTUnwrap(vectors.cases.first { $0.name == "Cartouche-0.19.0.ipa" && $0.valid })
         let release = CartoucheRelease(version: "0.19.0", notes: "", size: 1, sha256: signed.sha256, signature: signed.signature)
-        XCTAssertEqual(release.signatureCheck(for: .builtIn, key: vectors.key, rule: .require), .signed)
+        XCTAssertEqual(release.signatureCheck(for: .builtIn, keys: [vectors.key], rule: .require), .signed)
         // The IPA's signature never passes for the other IPAs of the version,
         // which are published, and signed, under their own names.
-        XCTAssertEqual(release.signatureCheck(for: .playerSideStore, key: vectors.key, rule: .require), .refused(.wrong))
-        XCTAssertEqual(release.signatureCheck(for: .ownCertificate, key: vectors.key, rule: .require), .refused(.missing))
-        XCTAssertEqual(release.signatureCheck(for: .ownCertificate, key: vectors.key, rule: .accept), .unsigned)
+        XCTAssertEqual(release.signatureCheck(for: .playerSideStore, keys: [vectors.key], rule: .require), .refused(.wrong))
+        XCTAssertEqual(release.signatureCheck(for: .ownCertificate, keys: [vectors.key], rule: .require), .refused(.missing))
+        XCTAssertEqual(release.signatureCheck(for: .ownCertificate, keys: [vectors.key], rule: .accept), .unsigned)
         // Nor for another version.
         let later = CartoucheRelease(version: "0.20.0", notes: "", size: 1, sha256: signed.sha256, signature: signed.signature)
-        XCTAssertEqual(later.signatureCheck(for: .builtIn, key: vectors.key, rule: .accept), .refused(.wrong))
+        XCTAssertEqual(later.signatureCheck(for: .builtIn, keys: [vectors.key], rule: .accept), .refused(.wrong))
         XCTAssertEqual(CartoucheRelease.ipaName(version: "0.19.0", for: .builtIn), "Cartouche-0.19.0.ipa")
         XCTAssertEqual(CartoucheRelease.ipaName(version: "0.19.0", for: .playerSideStore), "Cartouche-0.19.0-SideStore.ipa")
         XCTAssertEqual(CartoucheRelease.ipaName(version: "0.19.0", for: .ownCertificate), "Cartouche-0.19.0-Own-Certificate.ipa")
@@ -162,11 +199,11 @@ final class CartoucheReleaseSignatureTests: XCTestCase {
         var release = CartoucheRelease(version: "0.19.0", notes: "", size: 1,
                                        ownCertificateURL: URL(string: base + "v0.19.0/" + name),
                                        ownCertificateSHA256: sha, ownCertificateSignature: try signature(name, sha))
-        XCTAssertEqual(release.signatureCheck(for: .ownCertificate, key: vectors.key, rule: .require), .signed)
+        XCTAssertEqual(release.signatureCheck(for: .ownCertificate, keys: [vectors.key], rule: .require), .signed)
         // The player's browser checks no SHA-256: a signed entry that sends it
         // to another file is refused.
         release.ownCertificateURL = URL(string: base + "v0.18.0/Cartouche-0.18.0-Own-Certificate.ipa")
-        XCTAssertEqual(release.signatureCheck(for: .ownCertificate, key: vectors.key, rule: .accept), .refused(.wrong))
+        XCTAssertEqual(release.signatureCheck(for: .ownCertificate, keys: [vectors.key], rule: .accept), .refused(.wrong))
     }
 
     func testEachSigningModeTakesItsIPA() {

@@ -18,9 +18,10 @@ pub struct Environment {
     pub apple_proxy: Option<String>,
     /// The keychain service the installer's entries are under.
     pub keyring_service: String,
-    /// The public half of the key that signs Cartouche's releases, and what
-    /// to do with a release without a signature (update_signature.rs): in
-    /// the app, those app/update-signing.env gave the build, and no other.
+    /// The public halves of the key that signs Cartouche's releases and of
+    /// the backup key, and what to do with a release without a signature
+    /// (update_signature.rs): in the app, those app/update-signing.env gave
+    /// the build, and no other.
     pub update_signing: Settings,
 }
 

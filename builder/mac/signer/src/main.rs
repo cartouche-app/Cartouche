@@ -95,11 +95,11 @@ fn environment(args: &Args) -> Result<Environment> {
         env.http = cartouche_signer::http_client(builder)?;
     }
     // And the key it signs Cartouche's releases with, RFC 8032's test key,
-    // which a release build never takes: the project's alone, from
-    // app/update-signing.env.
+    // in place of the project's key and backup key, which a release build
+    // never takes: the project's alone, from app/update-signing.env.
     #[cfg(debug_assertions)]
     if let Some(key) = std::env::var("CARTOUCHE_SIGNER_TEST_UPDATE_KEY").ok().filter(|k| !k.is_empty()) {
-        env.update_signing.key = Some(key);
+        env.update_signing.keys = vec![key];
     }
     Ok(env)
 }
