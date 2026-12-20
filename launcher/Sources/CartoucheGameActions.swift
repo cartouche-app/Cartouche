@@ -198,8 +198,8 @@ final class CartoucheGameActions: ObservableObject {
     /// from where it stopped (CartoucheResumingSource). A game in several
     /// folders comes from the next copy when the server of the one offered
     /// does not answer, as a NAS away from home (CartoucheGameCopies).
-    /// ASKED, as above.
-    func install(stored offered: CartoucheStoredGame, asked: Bool = false) {
+    /// ASKED, as above; CHOSEN, as for an IPA (CartoucheGameInstallFile.swift).
+    func install(stored offered: CartoucheStoredGame, gameFiles chosen: URL? = nil, asked: Bool = false) {
         let storedGames = CartoucheStoredGames.shared
         guard work == nil, let first = storedGames.server(of: offered),
               startsNow(CartoucheInstallQuestion(source: .stored(offered)), converted: offered.convertedBC,
@@ -284,7 +284,7 @@ final class CartoucheGameActions: ObservableObject {
                 // holds it already.
                 let copy = game
                 let copyServer = server
-                let gameFiles = try await planGameFiles(ofIPA: source, entries: entries, model: model) { needed in
+                let gameFiles = try await planGameFiles(ofIPA: source, entries: entries, model: model, chosen: chosen, for: .stored(offered)) { needed in
                     // The image the last read of the games folder found for
                     // it, else one put beside it since.
                     var path = copy.gameFilesPath
@@ -1608,7 +1608,7 @@ final class CartoucheGameActions: ObservableObject {
                                            stage: stage, seconds: seconds, failure: failure, facts: facts,
                                            measures: installMeasures(origin))
         workFailed = true
-        notice = CartoucheGameNotice(title: title, message: message, report: report, signAgain: signAgain)
+        notice = CartoucheGameNotice(title: title, message: message, report: report, signAgain: signAgain, gameFiles: Self.gameFiles(of: error))
     }
 
     /// How the install's connection to SERVER, a Mac, reaches it, for the

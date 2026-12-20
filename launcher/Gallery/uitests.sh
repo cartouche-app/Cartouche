@@ -205,6 +205,10 @@ if [ -n "$LOCAL" ]; then
   # gallery writes it in its own folder too (GalleryScenario.standInPKCS12).
   { printf '\060\202\001\000\002\001\003'; head -c 253 /dev/zero; } >"$LOCAL/Test Certificate.p12"
   echo "   Test Certificate.p12 in On My iPhone"
+  # And the head of an image of a game's files, romfs.img, which the tests
+  # choose from the message of an IPA built without them (GalleryTest.romfsName).
+  { printf 'DMROMFS1'; head -c 24 /dev/zero; } >"$LOCAL/romfs.img"
+  echo "   romfs.img in On My iPhone"
   # The save JKSV exported on the Switch, for the saves' test to pick, where
   # a player keeps one too, named as the test has it (GalleryWords.switchExport
   # in UITests/SavesUITests.swift), of the first of the player's games (Games.owned):

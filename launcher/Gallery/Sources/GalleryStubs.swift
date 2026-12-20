@@ -206,6 +206,9 @@ final class CartoucheGameActions: ObservableObject {
 
     nonisolated static func takes(_ url: URL) -> Bool { false }
     func install(_ url: URL) { GalleryTest.install(url, with: self) }
+    func install(_ source: CartoucheInstallQuestion.Source, gameFiles image: URL) {
+        GalleryTest.install(source, gameFiles: image, with: self)
+    }
     func install(stored game: CartoucheStoredGame) {}
     func install(cloud game: CartoucheCloudBuilt) {}
     func installAnyway(_ question: CartoucheInstallQuestion) { installQuestion = nil }

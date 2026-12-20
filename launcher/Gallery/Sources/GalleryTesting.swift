@@ -30,9 +30,10 @@
 //  - an IPA to pick, Test Game.ipa in the gallery's Documents, which the
 //    Files picker shows under On My iPhone › Gallery, as uitests.sh puts
 //    one in On My iPhone: the stand-in install says over the console which
-//    file it was given (GalleryStubs.swift); and a certificate to pick
-//    beside it, Test Certificate.p12, for the import of the player's own
-//    certificate;
+//    file it was given (GalleryStubs.swift); a certificate to pick beside
+//    it, Test Certificate.p12, for the import of the player's own
+//    certificate; and an image of a game's files, romfs.img, for the
+//    message of an IPA built without them (GalleryGameFiles.swift);
 //  - a game started, which the stand-in start says over the console, with
 //    how many starts so far, as an install says its IPA; and an app
 //    uninstalled, which goes from the player's apps;
@@ -67,6 +68,11 @@ enum GalleryTest {
     /// The certificate they pick there, for Cartouche signed with the
     /// player's own certificate.
     static let certificateName = "Test Certificate.p12"
+    /// The image of a game's files they pick there, from the message of an
+    /// IPA built without them: the head of one, which the stand-in install
+    /// does not read.
+    static let romfsName = "romfs.img"
+    static let standInRomfs = Data("DMROMFS1".utf8) + Data(count: 24)
 
     /// First thing as the gallery starts, before any part of the launcher
     /// reads its defaults.
@@ -104,8 +110,8 @@ enum GalleryTest {
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let empty = Data([0x50, 0x4B, 0x05, 0x06] + [UInt8](repeating: 0, count: 18))
         // And a .p12, which iOS reads without its key or its certificate,
-        // for the import of the player's own certificate.
-        for (name, data) in [(ipaName, empty), (certificateName, GalleryScenario.standInPKCS12)] {
+        // for the import of the player's own certificate, and a romfs.img.
+        for (name, data) in [(ipaName, empty), (certificateName, GalleryScenario.standInPKCS12), (romfsName, standInRomfs)] {
             do {
                 try data.write(to: documents.appendingPathComponent(name), options: .atomic)
             } catch {
@@ -125,9 +131,28 @@ enum GalleryTest {
     /// over have gone. The tests read it as an alert.
     @MainActor
     static func install(_ url: URL, with actions: CartoucheGameActions) {
+        say(install: url.lastPathComponent, with: actions)
+    }
+
+    /// And with the romfs.img the player chose in Files, from the message
+    /// of an IPA built without its game files: "Install 1: Test Game.ipa
+    /// with romfs.img".
+    @MainActor
+    static func install(_ source: CartoucheInstallQuestion.Source, gameFiles image: URL, with actions: CartoucheGameActions) {
+        let ipa: String
+        switch source {
+        case .file(let url): ipa = url.lastPathComponent
+        case .stored(let game): ipa = game.fileName
+        case .cloud(let game): ipa = game.name
+        }
+        say(install: ipa + " with " + image.lastPathComponent, with: actions)
+    }
+
+    @MainActor
+    private static func say(install what: String, with actions: CartoucheGameActions) {
         guard isOn else { return }
         installs += 1
-        let message = "Install \(installs): \(url.lastPathComponent)"
+        let message = "Install \(installs): \(what)"
         NSLog("[Gallery] %@", message)
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(1))

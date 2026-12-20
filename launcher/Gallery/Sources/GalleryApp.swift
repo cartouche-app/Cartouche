@@ -195,7 +195,7 @@ extension GalleryScenario {
             }
             // Cartouche Cloud's answers, never asked of the platform.
             GalleryCloud.show(screen: screen, work: work)
-            if let notice = signingNotice() ?? roomNotice() {
+            if let notice = signingNotice() ?? roomNotice() ?? GalleryGameFiles.notice(work: work, sheet: sheet) {
                 CartoucheGameActions.shared.notice = notice
             }
             // Cartouche's own updates, on offer, installed or stopped.
