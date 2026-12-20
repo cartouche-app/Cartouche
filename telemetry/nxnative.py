@@ -547,7 +547,13 @@ def page(catalog: Catalog, sessions: list[dict], events: list[dict], first: dt.d
         "out, and so are the builds the player stopped and the errors of Cartouche Builder's own code. A game of a "
         "Mac counts once for a commit, as its last try with it ended, however often its player tried it again. A "
         "regression is such a game that failed and had built on that Mac on an earlier try, from any commit of the "
-        "28 days. Where they failed is nxnative's stage of each failed game's last try. Minutes: the median of "
+        "28 days. Where they failed is nxnative's stage of each failed game's last try; before its first stage, "
+        "from the Cartouche Builder after 0.14.0 on, the step it was at, as Cartouche Builder reads it from what "
+        "nxnative said last: read game files (its packages and their keys, a NUP or a dump folder, then the game's "
+        "profile), check tools (the Mac's tools), pick versions (the base game and the updates it takes), check "
+        "room (the room the build needs), options (it refused Cartouche Builder's options); before nxnative ran, "
+        "Cartouche Builder's own: room, keys, unpack (a zipped dump), prepare. A step not said: a build that ended "
+        "before nxnative's first stage, from a Cartouche Builder before these. Minutes: the median of "
         "each Mac's own median build, from its builds that built.",
         "",
     ]
