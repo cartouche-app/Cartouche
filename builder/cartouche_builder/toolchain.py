@@ -10,10 +10,17 @@ none of the Apple or Homebrew tools: its checks say what is missing and the
 command that fixes it, and the Mac app (mac/Sources/BuilderKit/MacSetup.swift)
 installs them without a Terminal. It makes the Python environment in its own
 folder.
+
+nxnative tested its shaders with Xcode 27.2's Metal compiler, and builds with
+any from Xcode 27.0 on (own_compilers.py, since 15 December 2026). A Mac whose
+Xcode has another may keep Xcode 27.2 beside it, as nxnative says
+(/Applications/Xcode-27.2.app): its builds then run with that one (beside),
+without changing the Xcode the Mac uses.
 """
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import os
 import platform
@@ -56,6 +63,16 @@ STAMP = ".cartouche-builder-requirements"
 XCODE = "27.2"
 OWN_COMPILERS = "dm/gfx/tools/own_compilers.py"
 XCODE_VERSION = re.compile(r"^XCODE_VERSION\s*=\s*['\"](\d+(?:\.\d+)*)['\"]", re.MULTILINE)
+# The oldest Metal compiler nxnative builds the shaders with, from 15 December
+# 2026 (own_compilers.py, MIN_METAL_VERSION): before, the tested one alone.
+MIN_METAL_VERSION = re.compile(r"^MIN_METAL_VERSION\s*=\s*['\"](\d+(?:\.\d+)*)['\"]", re.MULTILINE)
+# "Apple metal version 32023.922 (metalfe-32023.922.4)": the front end's
+# version when it says one, as nxnative compares them (parse_metal_version).
+METAL_VERSION = re.compile(r"\bApple metal version (\d+(?:\.\d+)+)(?:\s+\(metalfe-(\d+(?:\.\d+)+)\))?")
+# The Xcodes an Xcode to build with is looked for among (beside), and
+# whether this is a Mac, which tests change.
+APPLICATIONS = Path("/Applications")
+ON_MAC = sys.platform == "darwin"
 # nxnative's committed nx_extract: a checkout that has it builds without .NET.
 NATIVE_NX_EXTRACT = "dm/tools/nx_extract_bin/nx_extract"
 
@@ -85,13 +102,62 @@ def search_path(paths: Paths, extra: tuple[str, ...] = ()) -> str:
 
 
 def environment(paths: Paths) -> dict[str, str]:
+    """The environment of nxnative's scripts and of the Apple tools: with an
+    Xcode kept beside the Mac's own, that one's (beside)."""
     env = dict(os.environ)
     env["PATH"] = search_path(paths)
     env["PYTHONUNBUFFERED"] = "1"
     env.pop("PYTHONHOME", None)
     env.pop("PYTHONPATH", None)
     env.pop("VIRTUAL_ENV", None)
+    developer = beside(paths, env)
+    if developer:
+        env["DEVELOPER_DIR"] = developer
     return env
+
+
+def beside(paths: Paths, env: dict[str, str]) -> str | None:
+    """The developer folder of the Xcode to build with when it is not the
+    Mac's own (the audit of 19 December 2026, A5): one kept beside it whose
+    Metal compiler is the one nxnative tested its shaders with
+    (dmsh_chain.lock), when the Mac's own Xcode has another, ready to build:
+    its iOS platform there, its licence agreed and its first launch done.
+    DEVELOPER_DIR, which xcrun, xcodebuild and xcode-select -p follow, then
+    names it for the builds, and the Mac's own stays as it is (xcode-select).
+    None for the Mac's own, and when the player set DEVELOPER_DIR."""
+    if not ON_MAC or env.get("DEVELOPER_DIR"):
+        return None
+    locked = locked_metal(paths.engine)
+    if not locked:
+        return None
+    wanted = wanted_xcode(paths.engine)
+    try:
+        apps = [app for app in APPLICATIONS.iterdir() if app.name.startswith("Xcode") and app.suffix == ".app" and (app / "Contents/Developer").is_dir()]
+    except OSError:
+        return None
+    # The name nxnative gives it first (Xcode-27.2.app), then by name.
+    apps.sort(key=lambda app: (app.name != f"Xcode-{wanted}.app", app.name))
+    return _beside(locked, tuple(str(app) for app in apps), env.get("PATH", ""))
+
+
+@functools.lru_cache(maxsize=8)
+def _beside(locked: str, apps: tuple[str, ...], path: str) -> str | None:
+    """beside's answer, once a process: a few seconds of Apple's tools."""
+    env = {key: value for key, value in os.environ.items() if key != "DEVELOPER_DIR"}
+    env["PATH"] = path
+    if metal_version(env) == locked:
+        return None
+    for app in apps:
+        there = dict(env, DEVELOPER_DIR=f"{app}/Contents/Developer")
+        if metal_version(there) == locked and ios_sdk(there) and ready_to_build(there):
+            return there["DEVELOPER_DIR"]
+    return None
+
+
+def ready_to_build(env: dict[str, str]) -> bool:
+    """Whether ENV's Xcode builds without asking: its licence agreed and
+    its first launch done, as the app's page of the Mac's tools checks them."""
+    return run(["xcodebuild", "-license", "check"], env)[0] == 0 and run(["xcodebuild", "-checkFirstLaunchStatus"], env)[0] == 0
 
 
 def run(command: list[str], env: dict[str, str] | None = None, timeout: float = 60) -> tuple[int, str]:
@@ -159,6 +225,29 @@ def locked_metal(engine_root: Path) -> str | None:
     except OSError:
         pass
     return None
+
+
+def minimum_metal(engine_root: Path) -> str | None:
+    """The oldest Metal compiler nxnative builds the shaders with
+    ("32023.920"); None for a checkout from before 15 December 2026, which
+    builds with the tested one alone."""
+    try:
+        found = MIN_METAL_VERSION.search((engine_root / OWN_COMPILERS).read_text(encoding="utf-8", errors="replace"))
+    except OSError:
+        return None
+    return found.group(1) if found else None
+
+
+def metal_at_least(line: str, minimum: str) -> bool:
+    """Whether LINE, as metal --version writes it, names a compiler of
+    version MINIMUM or later, as nxnative compares them (meets_minimum)."""
+    found = METAL_VERSION.search(line or "")
+    if not found:
+        return False
+    mine = tuple(int(n) for n in (found.group(2) or found.group(1)).split("."))
+    least = tuple(int(n) for n in minimum.split("."))
+    width = max(len(mine), len(least))
+    return mine + (0,) * (width - len(mine)) >= least + (0,) * (width - len(least))
 
 
 def identity(env: dict[str, str]) -> str:
@@ -326,8 +415,16 @@ def doctor(paths: Paths, engine_root: Path | None = None) -> list[Check]:
     locked = locked_metal(engine_root) if engine_root else None
     metal_ok = bool(metal) and (not locked or metal == locked)
     # Another compiler stops only an NVN game's build (nxnative checks it
-    # itself); a missing one stops every build.
-    checks.append(Check("metal", metal_ok, metal or "", t("fix.metal", locked=locked or f"Xcode {wanted}"), "xcodebuild -downloadComponent MetalToolchain", blocking=not metal))
+    # itself), and from nxnative's 15 December 2026, one older than its
+    # minimum alone; a missing one stops every build. One nxnative builds
+    # with though it did not test it: Xcode the tested one is of, kept
+    # beside, is the builder's way to that one (beside).
+    minimum = minimum_metal(engine_root) if engine_root and metal and not metal_ok else None
+    if minimum and metal_at_least(metal, minimum):
+        fix, command = t("fix.metal_untested", locked=locked, wanted=wanted, app=f"/Applications/Xcode-{wanted}.app"), ""
+    else:
+        fix, command = t("fix.metal", locked=locked or f"Xcode {wanted}"), "xcodebuild -downloadComponent MetalToolchain"
+    checks.append(Check("metal", metal_ok, metal or "", fix, command, blocking=not metal))
     tools = {name: which(command, env) for name, command in (("xcodegen", "xcodegen"), ("zstd", "zstd"), ("glslang", "glslangValidator"))}
     brew = [name for name, path in tools.items() if not path]
     # What is there: the folders the tools were found in ("/opt/homebrew/bin").
