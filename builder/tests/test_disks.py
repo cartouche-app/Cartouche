@@ -194,6 +194,24 @@ class Causes(unittest.TestCase):
         self.assertTrue(causes.words("metal", said).startswith("nxnative ne construit les shaders de ce jeu qu'avec le compilateur Metal de Xcode 27.2, "
                                                                 "avec lequel il les a testés, et ce Mac a Xcode 27.1. Mettez Xcode à jour dans l'App Store"))
 
+    # nxnative's words from 15 December 2026 (dm/gfx/tools/own_compilers.py,
+    # other_metal_message), for a compiler older than its minimum alone.
+    BELOW = ("[RED] this Mac's Metal compiler is below the minimum 32023.920 (Xcode 27.0): metal_iphoneos Apple metal version 32023.620 (metalfe-32023.620) "
+             "(minimum: 32023.920; recommended/tested: Apple metal version 32023.922 (metalfe-32023.922.4)). Untested compilers are unsupported "
+             "(GitHub issue #242). The Metal compiler is the selected Xcode's (selected: Xcode 26.4 in /Applications/Xcode.app/Contents/Developer): "
+             "install Xcode 27.2 (macOS 26.6 or later) (recommended; minimum Xcode 27.0) from https://developer.apple.com/download/all/ "
+             "(beside another Xcode, as /Applications/Xcode-27.2.app), select it (sudo xcode-select -s /Applications/Xcode-27.2.app, or "
+             "DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer for one build), then download its Metal toolchain "
+             "(xcodebuild -downloadComponent MetalToolchain), or set DM_ALLOW_OTHER_METAL=1 (the NSP script's --allow-other-metal) to build with this one anyway")
+
+    def test_a_metal_compiler_below_nxnatives_minimum(self):
+        """From 15 December 2026, nxnative builds with any Metal compiler
+        from Xcode 27.0's on, and refuses an older one in other words, which
+        the builder said "nxnative" for, with nxnative's English."""
+        self.assertEqual(causes.of_build(self.result(said=[self.BELOW], stage="check v131072 files")), "metal")
+        self.assertTrue(causes.words("metal", self.BELOW).startswith("nxnative builds this game's shaders only with the Metal compiler of Xcode 27.2, "
+                                                                     "which it tested them with, and this Mac has Xcode 26.4. Update Xcode in the App Store"))
+
     def test_older_versions(self):
         self.assertTrue(causes.older("27.1", "27.2"))
         self.assertTrue(causes.older("27.1.1 (27B80)", "27.2"))

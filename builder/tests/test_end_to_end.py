@@ -720,14 +720,16 @@ class Failures(EndToEnd):
     def test_an_older_xcode_than_nxnatives_is_said_and_the_game_tried_again(self):
         """Ocarina of Time's update on a Mac with Xcode 27.1 (telemetry of
         14 November 2026): nxnative refused its Metal compiler after the
-        check of the files, and the builder said "nxnative" nine times."""
+        check of the files, and the builder said "nxnative" nine times.
+        From 15 December 2026, nxnative refuses only one older than Xcode
+        27.0's, in other words, which the builder said "nxnative" again."""
         self.comet()
         self.set_up()
-        self.world.scenario(metal={COMET: "27.1"})
+        self.world.scenario(metal={COMET: "26.4"})
         status = self.app.finish(self.app.build())
         game = self.failure(status, COMET, "skipped", "metal")
         self.assertEqual(game["stage"], "check v131072 files")
-        self.assertEqual(game["error"], t("cause.metal_update", mac="Xcode 27.1", wanted="27.2"))
+        self.assertEqual(game["error"], t("cause.metal_update", mac="Xcode 26.4", wanted="27.2"))
         self.assertEqual(self.app.game(COMET)["state"], "due")
         # Once Xcode is updated, it builds.
         self.world.scenario()
