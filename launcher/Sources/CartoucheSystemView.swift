@@ -162,7 +162,8 @@ struct CartoucheSystemView: View {
                 }
                 #endif
                 // The link of the account's page: the page of Cartouche
-                // Cloud, linking this iPhone.
+                // Cloud, linking this iPhone, or asking first while it is
+                // linked (decision 237).
                 .navigationDestination(isPresented: $cloud.opensPage) {
                     CartoucheCloudPage()
                 }

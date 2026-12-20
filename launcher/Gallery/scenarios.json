@@ -441,6 +441,48 @@
       "work": "cloud-refused"
     },
     {
+      "name": "iphone-cloud-replace-linking",
+      "comment": "This iPhone linked, the link of another account's page said yes to: the page links it to that account, at its top (decision 237).",
+      "screen": "cloud",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ],
+      "work": "cloud-replace-linking"
+    },
+    {
+      "name": "iphone-cloud-replace-refused",
+      "comment": "The same link, whose code the service refused, and why: the iPhone stays linked to its account.",
+      "screen": "cloud",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ],
+      "work": "cloud-replace-refused"
+    },
+    {
       "name": "iphone-cloud-games",
       "comment": "This iPhone linked: the account's credits, those held for the game being built, and its games, each with its cover, in the site's words: being built, at its fifth step of six, with the phases of the build of the game itself, its shaders under way with how much of them is done and the time left; waiting for it; built, with Install and when it is deleted; built and installed on this iPhone since, On this iPhone in place of Install; and not built, with why and until when the site builds it again.",
       "screen": "cloud",
@@ -4336,6 +4378,20 @@
       "setup": true,
       "controller": false,
       "work": "confirm"
+    },
+    {
+      "name": "iphone-sim-cloud-replace",
+      "comment": "The link of another account's page, opened while this iPhone is linked: Cartouche Cloud asks before it links the iPhone to that account, which the link alone no longer does (decision 237); on the iPhone 17 Pro's own screen: drawn at a size on the iPad, the alert would show in the middle of the iPad's screen, outside the frame.",
+      "device": "iPhone 17 Pro",
+      "screen": "cloud",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "work": "cloud-replacing"
     },
     {
       "name": "iphone-reset-erasing",

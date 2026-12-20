@@ -116,6 +116,27 @@ enum CartoucheCloudCode {
     }
 }
 
+/// What Cartouche does with the link of an account's page (decision 237):
+/// an iPhone not linked yet links with its code at once; one linked
+/// already would follow the code's account in place of its own, which the
+/// platform then forgets, so the player says first whether it should. A
+/// link anyone can have a player open, from a web page or a message, then
+/// never changes the account of an iPhone by itself.
+enum CartoucheCloudOpening: Equatable {
+    /// Links this iPhone with the code at once.
+    case link(String)
+    /// Asks the player before it links this iPhone with the code, in place
+    /// of the account it is linked to.
+    case ask(String)
+
+    /// For URL, opened while this iPhone is LINKED to an account or not;
+    /// nil for any other link, which Cartouche leaves.
+    init?(_ url: URL, linked: Bool) {
+        guard let code = CartoucheCloudCode.linked(url) else { return nil }
+        self = linked ? .ask(code) : .link(code)
+    }
+}
+
 // MARK: What the platform answers
 
 /// Why no build starts now, whatever the queue holds: the service paused,

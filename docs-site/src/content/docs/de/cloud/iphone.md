@@ -16,6 +16,8 @@ sidebar:
 
 Verknüpft liest dein iPhone die Spiele deines Accounts und holt die erstellten, nicht mehr: Ein Spiel senden, dein Guthaben und dein Account bleiben auf der Website.
 
+Ist dein iPhone schon mit einem Account verknüpft, fragt es, bevor **Open in Cartouche** es mit einem anderen verknüpft: **Mit dem anderen Account verknüpfen** nur bei einem Link von der Seite deines eigenen Accounts, sonst **Aktuellen Account behalten**.
+
 ## Einen Build verfolgen
 
 Cartouche zeigt jedes Spiel deines Accounts mit seinem Cover, wo es steht, jeden Schritt seines Builds und die verbleibende Zeit, und dein Guthaben.

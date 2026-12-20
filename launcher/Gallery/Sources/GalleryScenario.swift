@@ -186,6 +186,17 @@
 //                                        link opened Cartouche with it
 //        cloud-refused                   the same code, which the service
 //                                        refused
+//        cloud-replacing                 this iPhone linked, as cloud-games,
+//                                        and the link of another account's
+//                                        page opening Cartouche: System, on
+//                                        Cartouche Cloud, asks before it
+//                                        links the iPhone to that account
+//                                        (decision 237)
+//        cloud-replace-linking           the same, said yes to: the iPhone
+//                                        being linked to the other account
+//        cloud-replace-refused           the same, its code refused by the
+//                                        service: the iPhone stays linked
+//                                        to its account
 //        cloud-failed                    on Cartouche Cloud (screen cloud),
 //                                        the account's games not built, each
 //                                        with what its player reads of it:
