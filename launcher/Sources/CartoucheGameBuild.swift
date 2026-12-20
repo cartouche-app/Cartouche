@@ -37,7 +37,8 @@ struct CartoucheGameBuild: Codable, Hashable {
     /// (CartoucheZipEntry.clock), as nxnative's IPAs keep it. builtAt reads
     /// it as this iPhone's own, hours off for an IPA built in another zone,
     /// as a game of Cartouche Cloud taken from a games folder is: a report
-    /// says this one instead (reportBuilt). Nil when builtAt is exact, as
+    /// says this one instead (reportBuilt, with the game log's summary in
+    /// CartoucheGameLogShare.swift). Nil when builtAt is exact, as
     /// Cartouche Cloud's platform gives it, or unknown.
     var builtClock: String?
 
@@ -69,16 +70,6 @@ struct CartoucheGameBuild: Codable, Hashable {
             builtAt = newValue.at
             builtClock = newValue.clock
         }
-    }
-
-    /// When it was built, as a report says it: the moment, in this iPhone's
-    /// time zone, "2026-12-18 21:40:12 +0100"; or, when it is the IPA's own
-    /// time, that time as the computer that built it showed it, without a
-    /// time zone the IPA never kept: "2026-12-18 21:40:12 by the clock of
-    /// the computer that built it". Nil when it is not known.
-    var reportBuilt: String? {
-        if let builtClock { return builtClock + " by the clock of the computer that built it" }
-        return builtAt.map(CartoucheReport.timestamp)
     }
 
     /// The build of the app installed at BUNDLE, as the Info.plist in it

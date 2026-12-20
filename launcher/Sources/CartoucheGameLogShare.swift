@@ -723,3 +723,17 @@ struct CartoucheGameLogShare {
         text.components(separatedBy: " (").first ?? text
     }
 }
+
+extension CartoucheGameBuild {
+    /// When it was built, as a report says it: the moment, in this device's
+    /// time zone, "2026-12-18 21:40:12 +0100"; or, when it is the IPA's own
+    /// time, that time as the computer that built it showed it, without a
+    /// time zone the IPA never kept: "2026-12-18 21:40:12 by the clock of
+    /// the computer that built it". Nil when it is not known. Here, beside
+    /// CartoucheReport, which the storage tests do not build
+    /// (launcher/StorageTests), as they build CartoucheGameBuild.swift.
+    var reportBuilt: String? {
+        if let builtClock { return builtClock + " by the clock of the computer that built it" }
+        return builtAt.map(CartoucheReport.timestamp)
+    }
+}
