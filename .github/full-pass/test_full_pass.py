@@ -700,6 +700,7 @@ class VerdictTests(unittest.TestCase):
         self.assertIs(names[("Builder", "Mac app")], False)
         self.assertIs(names[("Telemetry", "Telemetry server")], False)
         self.assertIs(names[("CI", "Workflow audit")], False)
+        self.assertIs(names[("Launcher screens", "Build the gallery")], False)
         self.assertIs(names[("Launcher screens", "UI tests on an iPhone")], False)
         self.assertIs(names[("Launcher screens", "UI tests on an iPad")], False)
         self.assertIs(names[("Launcher screens", "Screenshots")], False)

@@ -3,12 +3,16 @@
 # launcher/Gallery/scenarios.json into OUT. Needs a Mac with Xcode and
 # XcodeGen (brew install xcodegen).
 #
-#     launcher/Gallery/capture.sh [--part I/N] OUT
+#     launcher/Gallery/capture.sh [--built] [--part I/N] OUT
 #
 # --part I/N takes part I of N alone (parts.py): the CI takes them in three
 # parts, each on a Mac of its own (screens.yml). The sized scenarios are
 # shared between the parts before the last, the device scenarios are the
 # last's.
+#
+# --built takes the screenshots of the gallery built already, as build.sh
+# --unpack put it in place from the build of another Mac, the one of the
+# CI's run: no build here, and no XcodeGen needed.
 #
 # A scenario with a size fits on the screen of the largest iPad simulator,
 # upright: the gallery draws it in the top left corner, at its size in
@@ -43,11 +47,20 @@
 set -euo pipefail
 
 PART=1/1
-if [ "${1:-}" = "--part" ] && [ $# -ge 2 ]; then
-  PART="$2"
-  shift 2
-fi
-[ $# -eq 1 ] || { echo "usage: $0 [--part I/N] OUT" >&2; exit 2; }
+BUILT=0
+usage() {
+  echo "usage: $0 [--built] [--part I/N] OUT" >&2
+  exit 2
+}
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --built) BUILT=1; shift ;;
+    --part) [ $# -ge 2 ] || usage; PART="$2"; shift 2 ;;
+    -*) usage ;;
+    *) break ;;
+  esac
+done
+[ $# -eq 1 ] || usage
 HERE="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$1"
 OUT="$(cd "$1" && pwd)"
@@ -55,8 +68,17 @@ BUILD="$HERE/Build"
 
 # The gallery, built once for every simulator (build.sh): when the UI tests
 # ran first on this Mac, this finds their build done. The CI takes the
-# screenshots on Macs of their own, as the UI tests run (screens.yml).
-"$HERE/build.sh"
+# screenshots on Macs of their own, as the UI tests run, of the one build of
+# the run (--built, screens.yml).
+if [ "$BUILT" = 1 ]; then
+  if [ ! -d "$BUILD/DerivedData/Build/Products/Debug-iphonesimulator/CartoucheGallery.app" ]; then
+    echo "::error::the gallery is not built: no CartoucheGallery.app in $BUILD/DerivedData/Build/Products"
+    exit 1
+  fi
+  echo "   the gallery built already, on another Mac"
+else
+  "$HERE/build.sh"
+fi
 rm -rf "$BUILD/raw"
 mkdir -p "$BUILD/raw"
 
