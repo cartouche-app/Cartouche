@@ -1,18 +1,19 @@
 name: Launcher screens
 
-# Builds the launcher's gallery (launcher/Gallery) for the iOS Simulator and,
-# at the same time, on Macs of their own: runs its UI tests on an iPhone
-# simulator, in five parts, which drive the console as a player would
-# (launcher/Gallery/UITests), the iPad's on an iPad simulator, where a game's
-# sheet stands beside the console, and saves a screenshot of each scenario of
-# launcher/Gallery/scenarios.json, in three parts: the console's screens at
-# the sizes of the iPhone 17 Pro, of the iPhone Duo folded and unfolded, of
-# the iPad mini and of the 11-inch iPad Air, and on the iPhone Duo and
-# 13-inch iPad Pro simulators themselves. The screenshots are kept with the
-# run, each part's apart, and for a branch of this repository all together on
-# the branch launcher-screens/<branch>, one commit that each run replaces;
-# the results of failed UI tests are kept with the run (launcher-ui-tests-1
-# to -5, and launcher-ui-tests-ipad for the iPad's).
+# Builds the launcher's gallery (launcher/Gallery) for the iOS Simulator,
+# once, then, on Macs of their own that each take that build, at the same
+# time: runs its UI tests on an iPhone simulator, in five parts, which drive
+# the console as a player would (launcher/Gallery/UITests), the iPad's on an
+# iPad simulator, where a game's sheet stands beside the console, and saves
+# a screenshot of each scenario of launcher/Gallery/scenarios.json, in three
+# parts: the console's screens at the sizes of the iPhone 17 Pro, of the
+# iPhone Duo folded and unfolded, of the iPad mini and of the 11-inch iPad
+# Air, and on the iPhone Duo and 13-inch iPad Pro simulators themselves. The
+# screenshots are kept with the run, each part's apart, and for a branch of
+# this repository all together on the branch launcher-screens/<branch>, one
+# commit that each run replaces; the results of failed UI tests are kept
+# with the run (launcher-ui-tests-1 to -5, and launcher-ui-tests-ipad for
+# the iPad's).
 #
 # A pull request's UI tests and screenshots run once for what it changes in
 # the gallery's files: a rebase or a merge of main that leaves those changes
@@ -113,6 +114,45 @@ jobs:
           echo "::notice::An earlier run passed the UI tests of these very changes and took their screenshots, on $BRANCH: run this workflow from the Actions tab to run them again."
           echo "The UI tests of these very changes passed, and their screenshots are on \`$BRANCH\` already." >> "$GITHUB_STEP_SUMMARY"
 
+  # The gallery and its UI tests, built once for the nine Macs below, which
+  # take this build rather than each build its own: on 19 December each of
+  # them built it, from 83 s on a Mac alone to 454 s beside an iPhone that
+  # booted (run 50598917872), about 35 minutes of Macs a run, and the CI has
+  # five Macs at a time. What it built goes in a tar archive, which keeps
+  # the modes of its files (launcher/Gallery/build.sh), for this run alone.
+  build:
+    name: Build the gallery
+    needs: taken
+    # Built unless the first job found the tests done, so that a failure
+    # there cannot skip it.
+    if: ${{ !cancelled() && needs.taken.outputs.taken != 'true' && needs.taken.outputs.changed != 'false' }}
+    runs-on: xcode-27
+    # 1 to 8 minutes, with time for a Mac that Xcode keeps waiting.
+    timeout-minutes: 30
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+          xcodebuild -version
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Build the gallery and its UI tests
+        run: launcher/Gallery/build.sh --pack build/gallery/gallery.tar
+      - name: Keep the build for the jobs below
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: launcher-gallery-build
+          path: build/gallery/gallery.tar
+          # The run's jobs alone take it, a job run again among them.
+          retention-days: 3
+          if-no-files-found: error
+
   # The UI tests on an iPhone, in five parts, each on a Mac of its own,
   # with whole classes of tests, shared by how long each takes
   # (launcher/Gallery/parts.py): on one Mac they took 48 minutes (Full test
@@ -133,21 +173,21 @@ jobs:
   # cut or cancelled runs again alone.
   screens:
     name: UI tests on an iPhone
-    needs: taken
-    # Run unless the first job found them done, so that a failure there
-    # cannot skip them.
-    if: ${{ !cancelled() && needs.taken.outputs.taken != 'true' && needs.taken.outputs.changed != 'false' }}
+    needs: [taken, build]
+    # Once the gallery is built, which it is unless the first job found the
+    # tests done; whatever the first job's result.
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: xcode-27
     strategy:
       # Each part to its end, whatever the other's.
       fail-fast: false
       matrix:
         part: [1, 2, 3, 4, 5]
-    # The gallery built and the iPhone booted, 8 to 22 minutes, then about
-    # a minute a test, a failed one running once more, half as long again
-    # on macOS 27.2.1: each part, at the slowest the CI ran them, ends with
-    # a quarter of its time to spare, or a part more is needed
-    # (launcher/Gallery/test_parts.py).
+    # The iPhone booted, and before the gallery was built here, 8 to 22
+    # minutes, then about a minute a test, a failed one running once more,
+    # half as long again on macOS 27.2.1: each part, at the slowest the CI
+    # ran them, ends with a quarter of its time to spare, or a part more is
+    # needed (launcher/Gallery/test_parts.py).
     timeout-minutes: 60
     env:
       # brew install takes the formula the runner knows, without updating
@@ -164,10 +204,15 @@ jobs:
         run: |
           sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
           xcodebuild -version
-      - name: Install XcodeGen
-        run: brew install xcodegen
+      - name: Take the gallery's build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: launcher-gallery-build
+          path: build/gallery
       - name: UI tests
-        run: launcher/Gallery/uitests.sh --part "$PART" build/ui-tests
+        run: |
+          launcher/Gallery/build.sh --unpack build/gallery/gallery.tar
+          launcher/Gallery/uitests.sh --part "$PART" --built build/ui-tests
       - name: Upload the UI tests' results
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -184,13 +229,13 @@ jobs:
   # harness's on an iPad (harness.yml).
   ipad:
     name: UI tests on an iPad
-    needs: taken
-    # Run unless the first job found them done, so that a failure there
-    # cannot skip them.
-    if: ${{ !cancelled() && needs.taken.outputs.taken != 'true' && needs.taken.outputs.changed != 'false' }}
+    needs: [taken, build]
+    # Once the gallery is built, which it is unless the first job found the
+    # tests done; whatever the first job's result.
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: xcode-27
-    # The gallery built, the iPad booted, then a quarter of an hour of
-    # tests, a failed one running once more.
+    # The iPad booted, then a quarter of an hour of tests, a failed one
+    # running once more.
     timeout-minutes: 50
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
@@ -203,10 +248,15 @@ jobs:
         run: |
           sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
           xcodebuild -version
-      - name: Install XcodeGen
-        run: brew install xcodegen
+      - name: Take the gallery's build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: launcher-gallery-build
+          path: build/gallery
       - name: UI tests on an iPad
-        run: launcher/Gallery/uitests.sh --ipad build/ui-tests/ipad
+        run: |
+          launcher/Gallery/build.sh --unpack build/gallery/gallery.tar
+          launcher/Gallery/uitests.sh --ipad --built build/ui-tests/ipad
       - name: Upload the UI tests' results
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -226,9 +276,10 @@ jobs:
   # the job had.
   shots:
     name: Screenshots
-    needs: taken
-    # Unless the first job found them done, or a run asked without them.
-    if: ${{ !cancelled() && needs.taken.outputs.taken != 'true' && needs.taken.outputs.changed != 'false' && (github.event_name != 'workflow_dispatch' || inputs.screenshots) }}
+    needs: [taken, build]
+    # Once the gallery is built, which it is unless the first job found them
+    # done; unless a run asked without them.
+    if: ${{ !cancelled() && needs.build.result == 'success' && (github.event_name != 'workflow_dispatch' || inputs.screenshots) }}
     runs-on: xcode-27
     strategy:
       # Each part to its end, whatever the others', so that every screen
@@ -236,8 +287,9 @@ jobs:
       fail-fast: false
       matrix:
         part: [1, 2, 3]
-    # The gallery built and the simulator booted, then about 22 s a
-    # screenshot, and each device's boot in the last part: each part, at
+    # The simulator booted, and before the gallery was built here, then
+    # about 22 s a screenshot, and each device's boot in the last part:
+    # each part, at
     # the slowest the CI took them, ends with a quarter of its time to
     # spare, or a part more is needed (launcher/Gallery/test_parts.py).
     timeout-minutes: 75
@@ -254,11 +306,16 @@ jobs:
         run: |
           sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
           xcodebuild -version
-      - name: Install XcodeGen
-        run: brew install xcodegen
+      - name: Take the gallery's build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: launcher-gallery-build
+          path: build/gallery
       - name: Take the screenshots
         id: shoot
-        run: launcher/Gallery/capture.sh --part "$PART" build/screens
+        run: |
+          launcher/Gallery/build.sh --unpack build/gallery/gallery.tar
+          launcher/Gallery/capture.sh --part "$PART" --built build/screens
       - name: Upload them
         if: ${{ !cancelled() && (steps.shoot.outcome == 'success' || steps.shoot.outcome == 'failure') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -293,13 +350,14 @@ jobs:
           key: ${{ needs.taken.outputs.key }}
 
   # What main requires of every pull request (.github/rulesets/main.json):
-  # the UI tests passed and every screenshot was taken, or there was nothing
-  # to run, as when the pull request changes none of the gallery's files or
-  # did all of it already. A job that failed or was cancelled fails it
-  # (.github/verdicts/verdict.py).
+  # the gallery built, the UI tests passed and every screenshot was taken,
+  # or there was nothing to run, as when the pull request changes none of
+  # the gallery's files or did all of it already. A job that failed or was
+  # cancelled fails it, the build among them, whose failure skips the
+  # others (.github/verdicts/verdict.py).
   verdict:
     name: Launcher screens verdict
-    needs: [screens, ipad, shots]
+    needs: [build, screens, ipad, shots]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
