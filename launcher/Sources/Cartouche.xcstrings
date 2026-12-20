@@ -32887,6 +32887,35 @@
         }
       }
     },
+    "signing.elsewhere.installer.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den Cartouche-Installer verwenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use the Cartouche Installer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar el Instalador de Cartouche"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passer par l’Installeur Cartouche"
+          }
+        }
+      }
+    },
     "signing.elsewhere.sideStore" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -34366,6 +34395,64 @@
         }
       }
     },
+    "start.otherIPA.installer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Signier-App hat die für eine Apple-ID gemachte IPA von Cartouche signiert, die sich hier nicht anmelden kann. Installiere Cartouche stattdessen mit dem Cartouche-Installer, auf einem Mac oder Windows-PC, mit einer Apple-ID, auch einer kostenlosen: Das ist der sicherste Weg zu deinem ersten Spiel."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your signing app signed the IPA of Cartouche made for an Apple ID, which cannot sign in here. Install Cartouche with the Cartouche Installer instead, on a Mac or a Windows PC, with an Apple ID, a free one too: it is the surest way to your first game."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu app de firma firmó la IPA de Cartouche hecha para un ID de Apple, que no puede iniciar sesión aquí. Instala Cartouche con el Instalador de Cartouche, en un Mac o un PC con Windows, con un ID de Apple, aunque sea gratuito: es el camino más seguro hacia tu primer juego."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre app de signature a signé l’IPA de Cartouche faite pour un identifiant Apple, qui ne peut pas se connecter ici. Installez plutôt Cartouche avec l’Installeur Cartouche, sur un Mac ou un PC Windows, avec un identifiant Apple, même gratuit : c’est le chemin le plus sûr vers votre premier jeu."
+          }
+        }
+      }
+    },
+    "start.otherIPA.noComputer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Computer, mit deiner Signier-App und deinem Zertifikat:"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Without a computer, with your signing app and your certificate:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin ordenador, con tu app de firma y tu certificado:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans ordinateur, avec votre app de signature et votre certificat :"
+          }
+        }
+      }
+    },
     "start.otherIPA.sideStore" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -34391,6 +34478,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’IPA de Cartouche faite pour SideStore a été installée sans le groupe d’apps dont sa connexion a besoin. Avec une app de signature et votre certificat :"
+          }
+        }
+      }
+    },
+    "start.otherIPA.sideStore.installer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die für SideStore gemachte IPA von Cartouche wurde ohne die App-Gruppe installiert, die ihre Anmeldung braucht. Installiere Cartouche stattdessen mit dem Cartouche-Installer, auf einem Mac oder Windows-PC, mit einer Apple-ID, auch einer kostenlosen: Das ist der sicherste Weg zu deinem ersten Spiel."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The IPA of Cartouche made for SideStore was installed without the app group its sign-in needs. Install Cartouche with the Cartouche Installer instead, on a Mac or a Windows PC, with an Apple ID, a free one too: it is the surest way to your first game."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La IPA de Cartouche hecha para SideStore se instaló sin el grupo de apps que necesita su inicio de sesión. Instala Cartouche con el Instalador de Cartouche, en un Mac o un PC con Windows, con un ID de Apple, aunque sea gratuito: es el camino más seguro hacia tu primer juego."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’IPA de Cartouche faite pour SideStore a été installée sans le groupe d’apps dont sa connexion a besoin. Installez plutôt Cartouche avec l’Installeur Cartouche, sur un Mac ou un PC Windows, avec un identifiant Apple, même gratuit : c’est le chemin le plus sûr vers votre premier jeu."
           }
         }
       }

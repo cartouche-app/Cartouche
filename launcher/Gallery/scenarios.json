@@ -2881,7 +2881,7 @@
     },
     {
       "name": "iphone-setup-signed-elsewhere",
-      "comment": "The IPA for an Apple ID, signed by a signing app without its app group, which cannot sign in (work: signed-elsewhere): the setup offers the IPA for the player's own certificate.",
+      "comment": "The IPA for an Apple ID, signed by a signing app without its app group, which cannot sign in (work: signed-elsewhere): the setup leads with the Cartouche Installer, on a computer, then offers the IPA for the player's own certificate without one (decision 241).",
       "screen": "setup",
       "work": "signed-elsewhere",
       "owned": [],
@@ -2898,7 +2898,7 @@
     },
     {
       "name": "iphone-setup-sidestore-signed-elsewhere",
-      "comment": "The IPA for the player's own SideStore, installed without its app group (signing: sidestore, work: signed-elsewhere), as both copies of 0.16.0 installed from it were: the setup offers the IPA for the player's own certificate rather than a sign-in that cannot work.",
+      "comment": "The IPA for the player's own SideStore, installed by a signing app without its app group (signing: sidestore, work: signed-elsewhere), as both copies of 0.16.0 installed from it were: the setup leads with the Cartouche Installer, then offers the IPA for the player's own certificate, rather than a sign-in that cannot work (decision 241).",
       "screen": "setup",
       "signing": "sidestore",
       "work": "signed-elsewhere",
@@ -3379,7 +3379,7 @@
     },
     {
       "name": "iphone-guide-signed-elsewhere",
-      "comment": "The same IPA (work: signed-elsewhere): Your first game offers the IPA for the player's own certificate as its first step.",
+      "comment": "The same IPA (work: signed-elsewhere): Your first game's first step leads with the Cartouche Installer, on a computer, then offers the IPA for the player's own certificate without one (decision 241).",
       "screen": "guide",
       "work": "signed-elsewhere",
       "owned": [],

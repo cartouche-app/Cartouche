@@ -108,6 +108,18 @@ extension CartoucheText {
     static var withoutInstallerNoP12: String { s("start.noP12", "I have no .p12 file") }
     static var withoutInstallerNoP12How: String { s("start.noP12.how", "The .p12 is your certificate’s file, which you added to your signing app with its password. If your signing app signed with a certificate of its own, you have none, and Cartouche cannot sign your games without one: install Cartouche with the Cartouche Installer instead, on a Mac or a Windows PC, with an Apple ID, a free one too.") }
     static var withoutInstallerGetInstaller: String { s("start.getInstaller", "Get the Cartouche Installer") }
+    // The IPA for an Apple ID, or for SideStore, signed without its app
+    // group: the Cartouche Installer first, then, without a computer, the
+    // IPA for the player's own certificate (decision 241).
+    static var installerFirstTitle: String { s("signing.elsewhere.installer.title", "Use the Cartouche Installer") }
+    static var withoutInstallerInstallerFirst: String {
+        #if os(iOS)
+        if CartoucheImportedSigning.mode == .sideStore { return withoutInstallerInstallerFirstSideStore }
+        #endif
+        return s("start.otherIPA.installer", "Your signing app signed the IPA of Cartouche made for an Apple ID, which cannot sign in here. Install Cartouche with the Cartouche Installer instead, on a Mac or a Windows PC, with an Apple ID, a free one too: it is the surest way to your first game.")
+    }
+    static var withoutInstallerInstallerFirstSideStore: String { s("start.otherIPA.sideStore.installer", "The IPA of Cartouche made for SideStore was installed without the app group its sign-in needs. Install Cartouche with the Cartouche Installer instead, on a Mac or a Windows PC, with an Apple ID, a free one too: it is the surest way to your first game.") }
+    static var withoutInstallerNoComputer: String { s("start.otherIPA.noComputer", "Without a computer, with your signing app and your certificate:") }
     static var setupBannerSignedElsewhere: String { s("setup.banner.signedElsewhere", "This IPA cannot sign in with an Apple ID.") }
 
     // The IPA for the player's own certificate, installed without its

@@ -79,17 +79,23 @@ final class CartoucheInstallCheckTests: XCTestCase {
     /// Signed by a signing app without the app group its sign-in needs:
     /// none of the Apple ID's links can work, and the Cartouche Installer
     /// comes first (decision 241). 48 new copies of 3 to 19 December 2026.
-    func testWithoutItsAppGroupTheCheckSendsToTheInstaller() {
+    /// Not for a copy the player's own SideStore installed, whose
+    /// certificate the Installer could revoke: the setup, as its first step.
+    func testWithoutItsAppGroupTheCheckSendsWhereTheFirstStepDoes() {
         for mode in [CartoucheSigningMode.account, .sideStore] {
             for group in [CartoucheAppGroupFacts.State.leftOut, .another, .missing] {
-                var facts = setUp
-                facts.mode = mode
-                facts.appGroup = group
-                let rows = Check.rows(facts)
-                XCTAssertEqual(rows.map(\.link), [.signature, .appGroup, .gamesFolders, .freeSpace, .updates], "\(mode) \(group)")
-                XCTAssertEqual(rows[1].state, .problem)
-                XCTAssertEqual(rows[1].fix, .getInstaller)
-                XCTAssertEqual(rows[1].reason.rawValue, "appGroup" + group.rawValue.prefix(1).uppercased() + group.rawValue.dropFirst())
+                for installer in CartoucheAppGroupFacts.Installer.allCases {
+                    var facts = setUp
+                    facts.mode = mode
+                    facts.appGroup = group
+                    facts.installer = installer
+                    let rows = Check.rows(facts)
+                    let copy = "\(mode) \(group) \(installer)"
+                    XCTAssertEqual(rows.map(\.link), [.signature, .appGroup, .gamesFolders, .freeSpace, .updates], copy)
+                    XCTAssertEqual(rows[1].state, .problem, copy)
+                    XCTAssertEqual(rows[1].fix, installer == .sideStore ? .setup : .getInstaller, copy)
+                    XCTAssertEqual(rows[1].reason.rawValue, "appGroup" + group.rawValue.prefix(1).uppercased() + group.rawValue.dropFirst())
+                }
             }
         }
     }
