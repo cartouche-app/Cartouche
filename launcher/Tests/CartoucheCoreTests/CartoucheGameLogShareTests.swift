@@ -357,6 +357,24 @@ final class CartoucheGameLogShareTests: XCTestCase {
         XCTAssertTrue(summary.hasSuffix("\n\n" + CartoucheGameLogShare.rawNote), summary)
     }
 
+    /// An IPA keeps no time zone: a game log's summary said its time, by
+    /// the clock of the Mac that built it, with the offset of an iPhone in
+    /// another zone, hours off (cartouche-reports #55 and #56). It says
+    /// whose clock it is; a moment Cartouche Cloud's platform gave keeps
+    /// its zone.
+    func testTheBuildTimeOfAnIPAIsTheClockOfTheComputerThatBuiltIt() {
+        var share = share(lines: [20, 10])
+        share.build = CartoucheGameBuild(version: "1.1.0", commit: "7bddb8c1e2f3", chain: "adec7d81d970",
+                                         builtAt: Date(timeIntervalSince1970: 1_797_630_012), builtClock: "2026-12-18 21:40:12")
+        XCTAssertTrue(share.summary.contains("\nBuild: 1.1.0, nxnative 7bddb8c1e2f3, shader chain adec7d81d970, "
+                                             + "built 2026-12-18 21:40:12 by the clock of the computer that built it\n"), share.summary)
+        XCTAssertTrue(share.cleaned().summary.contains("built 2026-12-18 21:40:12 by the clock of the computer that built it\n"))
+        let exact = Date(timeIntervalSince1970: 1_797_626_412)
+        share.build = CartoucheGameBuild(version: "1.1.0", commit: "7bddb8c1e2f3", chain: "adec7d81d970", builtAt: exact)
+        XCTAssertTrue(share.summary.contains("\nBuild: 1.1.0, nxnative 7bddb8c1e2f3, shader chain adec7d81d970, built "
+                                             + CartoucheReport.timestamp(exact) + "\n"), share.summary)
+    }
+
     func testWhatSendToCartoucheSendsIsCleaned() {
         let share = share(lines: [50, 30], what: "Freezes, my NAS is at 192.168.1.2\nsaves in /private/var/mobile/Library/Mobile Documents/Lou")
         // The zip's summary says what the player wrote as they wrote it.

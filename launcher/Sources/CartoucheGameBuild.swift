@@ -6,7 +6,8 @@
 //  version, the nxnative commit and shader chain it was built from, which
 //  nxnative writes into the app's Info.plist (DMCommit, DMChain), and when
 //  it was built, which the IPA says by the time of its Info.plist, written
-//  by the build. Cartouche Builder and nxnative's own build script make
+//  by the build, by the clock of the computer that built it, without a
+//  time zone. Cartouche Builder and nxnative's own build script make
 //  IPAs alike: a game built again after a change to nxnative, or with an
 //  update of the game, is a newer build of it, which the console offers to
 //  install over the one on the iPhone.
@@ -30,18 +31,54 @@ struct CartoucheGameBuild: Codable, Hashable {
     var chain: String?
     /// When the IPA was built.
     var builtAt: Date?
+    /// That time by the clock of the computer that built the IPA,
+    /// "2026-12-18 21:40:12", when it comes from the IPA itself: the time
+    /// of its Info.plist there, an MS-DOS time, which has no time zone
+    /// (CartoucheZipEntry.clock), as nxnative's IPAs keep it. builtAt reads
+    /// it as this iPhone's own, hours off for an IPA built in another zone,
+    /// as a game of Cartouche Cloud taken from a games folder is: a report
+    /// says this one instead (reportBuilt). Nil when builtAt is exact, as
+    /// Cartouche Cloud's platform gives it, or unknown.
+    var builtClock: String?
 
-    init(version: String? = nil, commit: String? = nil, chain: String? = nil, builtAt: Date? = nil) {
+    init(version: String? = nil, commit: String? = nil, chain: String? = nil, builtAt: Date? = nil,
+         builtClock: String? = nil) {
         self.version = Self.text(version)
         self.commit = Self.text(commit)?.lowercased()
         self.chain = Self.text(chain)?.lowercased()
         self.builtAt = builtAt
+        self.builtClock = builtClock
     }
 
     /// From the app's Info.plist, and the time it has in the IPA.
     init(info: [String: Any], builtAt: Date?) {
+        self.init(info: info, built: CartoucheBuildTime(at: builtAt))
+    }
+
+    /// From the app's Info.plist, and the time it has in the IPA, with the
+    /// clock that time was read from (CartoucheBuildTime(of:)).
+    init(info: [String: Any], built: CartoucheBuildTime) {
         self.init(version: info["CFBundleShortVersionString"] as? String, commit: info["DMCommit"] as? String,
-                  chain: info["DMChain"] as? String, builtAt: builtAt)
+                  chain: info["DMChain"] as? String, builtAt: built.at, builtClock: built.clock)
+    }
+
+    /// When it was built, as the install learnt it: builtAt and builtClock.
+    var built: CartoucheBuildTime {
+        get { CartoucheBuildTime(at: builtAt, clock: builtClock) }
+        set {
+            builtAt = newValue.at
+            builtClock = newValue.clock
+        }
+    }
+
+    /// When it was built, as a report says it: the moment, in this iPhone's
+    /// time zone, "2026-12-18 21:40:12 +0100"; or, when it is the IPA's own
+    /// time, that time as the computer that built it showed it, without a
+    /// time zone the IPA never kept: "2026-12-18 21:40:12 by the clock of
+    /// the computer that built it". Nil when it is not known.
+    var reportBuilt: String? {
+        if let builtClock { return builtClock + " by the clock of the computer that built it" }
+        return builtAt.map(CartoucheReport.timestamp)
     }
 
     /// The build of the app installed at BUNDLE, as the Info.plist in it
@@ -62,7 +99,7 @@ struct CartoucheGameBuild: Codable, Hashable {
     static func record(_ recorded: CartoucheGameBuild, of installed: CartoucheGameBuild) -> CartoucheGameBuild? {
         if recorded.version == nil, recorded.commit == nil, recorded.chain == nil {
             return CartoucheGameBuild(version: installed.version, commit: installed.commit, chain: installed.chain,
-                                      builtAt: recorded.builtAt)
+                                      builtAt: recorded.builtAt, builtClock: recorded.builtClock)
         }
         guard recorded.version == installed.version, recorded.commit == installed.commit else { return nil }
         return recorded
@@ -134,6 +171,12 @@ struct CartoucheGameBuild: Codable, Hashable {
         cloud ?? ipa
     }
 
+    /// The same, with the clock of the IPA's time, which the platform's
+    /// moment, exact, leaves out.
+    static func built(cloud: Date?, ipa: CartoucheBuildTime) -> CartoucheBuildTime {
+        CartoucheBuildTime(at: builtAt(cloud: cloud, ipa: ipa.at), clock: cloud == nil ? ipa.clock : nil)
+    }
+
     /// The same commit, one written longer than the other: nxnative writes
     /// 12 digits, a full hash has 40.
     static func sameCommit(_ a: String, _ b: String) -> Bool {
@@ -145,6 +188,25 @@ struct CartoucheGameBuild: Codable, Hashable {
     private static func text(_ value: String?) -> String? {
         guard let value = value?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty else { return nil }
         return value
+    }
+}
+
+/// When a build was made, as an install learns it (CartoucheGameBuild's
+/// builtAt and builtClock): the moment, and, when it is the time an IPA
+/// gives its Info.plist, that time by the clock of the computer that built
+/// the IPA, which keeps no time zone.
+struct CartoucheBuildTime: Hashable {
+    var at: Date?
+    var clock: String?
+
+    init(at: Date? = nil, clock: String? = nil) {
+        self.at = at
+        self.clock = clock
+    }
+
+    /// The time ENTRY, the Info.plist of an IPA, has there.
+    init(of entry: CartoucheZipEntry?) {
+        self.init(at: entry?.modified, clock: entry?.clock)
     }
 }
 
