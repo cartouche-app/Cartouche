@@ -450,7 +450,8 @@ test("the new copies, week by week: new from one of their first three reports, i
   assert.deepEqual(a.paths.map((path) => [path.key, path.copies]), [["cloud", 1], ["mac", 1], ["ipa", 0], ["unsaid", 1]]);
   // Each step the app measures, its copies once; too few to say more under three.
   const wireGuard = a.measured.find((step) => step.key === "wireGuard");
-  assert.deepEqual([wireGuard.shown, wireGuard.tapped, wireGuard.taken, wireGuard.minutes, wireGuard.few], [1, [{ offer: "wireGuardGet", copies: 1 }], 1, 4, true]);
+  assert.deepEqual([wireGuard.shown, wireGuard.tapped, wireGuard.offer, wireGuard.taken, wireGuard.minutes, wireGuard.few],
+    [1, [{ offer: "wireGuardGet", copies: 1 }, { offer: "wireGuardAdd", copies: 0, sent: [] }], "wireGuardGet", 1, 4, true]);
   const pairing = a.measured.find((step) => step.key === "sideStorePairing");
   assert.deepEqual([pairing.shown, pairing.tapped, pairing.taken, pairing.few], [null, [{ offer: "sideStorePairing", copies: 1 }], null, true]);
   const cloud = a.measured.find((step) => step.key === "cloudPage");
@@ -458,6 +459,139 @@ test("the new copies, week by week: new from one of their first three reports, i
   // A copy is new from its third report, not its fourth.
   assert.equal(M.STARTED, 3);
   assert.equal(M.LEAST, 3);
+});
+
+test("the steps the app measures: where a share sheet sent, what a step asked once done, its minutes and its ways, and the first game of Cartouche Cloud on the copies linked", () => {
+  const reports = [];
+  const seqs = {};
+  const event = (n, name, fields) => reports.push(onDay("2026-11-09", eventOf(n, name, fields, { seq: (seqs[n] = (seqs[n] ?? 0) + 1) })));
+  // 1, 2 and 3 sign with their Apple ID through WireGuard, and were shown
+  // WireGuard's step, the home's banner on its tunnel, the guide's step of a
+  // Mac and of a games folder, and the page of Cartouche Cloud.
+  for (const n of [1, 2, 3]) {
+    event(n, "app.opened", { signing: "account", certificate: "works", vpnApp: "wireGuard", vpn: false });
+    event(n, "offer.shown", { offer: "wireGuardGet", place: "guide" });
+    event(n, "offer.tapped", { offer: "wireGuardAdd", place: "guide" });
+    event(n, "offer.shown", { offer: "tunnelBanner", place: "home" });
+    event(n, "offer.shown", { offer: "buildCloud", place: "guide" });
+    event(n, "offer.tapped", { offer: "buildSend", place: "guide" });
+    event(n, "offer.shown", { offer: "folderChoose", place: "guide" });
+    event(n, "offer.shown", { offer: "cloudSignUp", place: "cloud" });
+  }
+  // Where the share sheet of Add Cartouche's tunnel sent it: to an app each
+  // time, and to Files once more.
+  for (const n of [1, 2, 3]) event(n, "offer.taken", { offer: "wireGuardAdd", kind: "app" });
+  event(3, "offer.taken", { offer: "wireGuardAdd", kind: "files" });
+  // The home's banner, tapped by 1 and 2; the tunnel worked after it on 1 and 3.
+  event(1, "offer.tapped", { offer: "tunnelBanner", place: "home" });
+  event(2, "offer.tapped", { offer: "tunnelBanner", place: "home" });
+  event(1, "offer.taken", { offer: "tunnelBanner", minutes: 10 });
+  event(3, "offer.taken", { offer: "tunnelBanner", minutes: 30 });
+  // Send the steps to my Mac, by AirDrop twice and by a message once.
+  event(1, "offer.taken", { offer: "buildSend", kind: "airDrop" });
+  event(2, "offer.taken", { offer: "buildSend", kind: "airDrop" });
+  event(3, "offer.taken", { offer: "buildSend", kind: "message" });
+  // A games folder chosen after the guide's step, on SMB twice and in Files once.
+  event(1, "offer.tapped", { offer: "folderChoose", place: "guide" });
+  event(1, "offer.taken", { offer: "folderChoose", kind: "smb", minutes: 3 });
+  event(2, "offer.taken", { offer: "folderChoose", kind: "folder", minutes: 5 });
+  event(3, "offer.taken", { offer: "folderChoose", kind: "smb", minutes: 7 });
+  // Each linked to Cartouche Cloud; 1's account built a game, 2's failed to,
+  // and 3's has none.
+  for (const n of [1, 2, 3]) event(n, "offer.taken", { offer: "cloudSignUp", kind: n === 3 ? "link" : "code" });
+  event(1, "offer.taken", { offer: "buildCloud", kind: "sent" });
+  event(1, "offer.taken", { offer: "buildCloud", kind: "built" });
+  event(2, "offer.taken", { offer: "buildCloud", kind: "sent" });
+  event(2, "offer.taken", { offer: "buildCloud", kind: "failed" });
+  // 4 and 5, the IPA for an Apple ID a signing app signed without its app
+  // group, went for the Cartouche Installer; 6, the IPA for its own
+  // certificate installed without its profile, for the IPA to sign with it.
+  for (const n of [4, 5]) {
+    event(n, "app.opened", { signing: "account", certificate: "none", vpnApp: "wireGuard", vpn: false });
+    event(n, "offer.shown", { offer: "ownCertificateIPA", place: "guide" });
+    event(n, "offer.tapped", { offer: "installerFirst", place: "guide" });
+  }
+  event(6, "app.opened", { signing: "iphone", certificate: "none" });
+  event(6, "offer.shown", { offer: "signWithProfile", place: "guide" });
+  event(6, "offer.tapped", { offer: "signWithProfile", place: "guide" });
+  const a = build(reports).arrivals;
+  const step = (key) => a.measured.find((row) => row.key === key);
+  assert.equal(a.copies, 6);
+  assert.deepEqual(a.measured.map((row) => row.key),
+    ["wireGuard", "tunnelBanner", "macStep", "gamesFolder", "cloudPage", "cloudGame", "signedElsewhere", "sideStorePairing", "sideStoreReinstall", "howToGetGame"]);
+  // Add Cartouche's tunnel, and where its share sheet sent it, each copy once for each.
+  assert.deepEqual(step("wireGuard").tapped, [{ offer: "wireGuardGet", copies: 0 }, { offer: "wireGuardAdd", copies: 3, sent: [{ key: "app", copies: 3 }, { key: "files", copies: 1 }] }]);
+  // The home's banner: the tunnel worked after it on two copies, in 20
+  // minutes in the median, which says their tunnel came up.
+  const banner = step("tunnelBanner");
+  assert.deepEqual([banner.shown, banner.tapped, banner.offer, banner.taken, banner.minutes, banner.kinds, banner.few], [3, [{ offer: "tunnelBanner", copies: 2 }], "tunnelBanner", 2, 20, null, false]);
+  assert.deepEqual(a.period.all.steps.tunnel, { share: 2 / 5, yes: 2, known: 5 });
+  // The guide's step of a Mac, Send the steps to my Mac first, and where it sent them.
+  assert.deepEqual(step("macStep").tapped, [
+    { offer: "buildSend", copies: 3, sent: [{ key: "airDrop", copies: 2 }, { key: "message", copies: 1 }] },
+    { offer: "buildCloud", copies: 0 },
+    { offer: "buildHaveIPA", copies: 0 },
+    { offer: "buildSkip", copies: 0 },
+  ]);
+  assert.equal(step("macStep").taken, null);
+  // The guide's step of a games folder: one chosen on each copy, in 5 minutes in the median, on SMB twice.
+  const folder = step("gamesFolder");
+  assert.deepEqual([folder.shown, folder.tapped, folder.taken, folder.minutes, folder.kinds], [3, [{ offer: "folderChoose", copies: 1 }], 3, 5, [{ key: "smb", copies: 2 }, { key: "folder", copies: 1 }]]);
+  // Cartouche Cloud's page, then the first game of the accounts linked,
+  // counted on the copies linked, as each said how far it went.
+  assert.deepEqual(step("cloudPage").kinds, [{ key: "code", copies: 2 }, { key: "link", copies: 1 }]);
+  const cloudGame = step("cloudGame");
+  assert.deepEqual([cloudGame.shown, cloudGame.tapped, cloudGame.offer, cloudGame.taken, cloudGame.minutes, cloudGame.kinds, cloudGame.few],
+    [3, [], "buildCloud", 2, null, [{ key: "sent", copies: 2 }, { key: "built", copies: 1 }, { key: "failed", copies: 1 }], false]);
+  // The first step of a copy a signing app signed: the Cartouche Installer
+  // first, and the IPA to sign again with its profile.
+  const elsewhere = step("signedElsewhere");
+  assert.equal(elsewhere.shown, 3);
+  assert.deepEqual(elsewhere.tapped.map((button) => button.offer), ["installerFirst", "importCertificate", "ownCertificateIPA", "signWithProfile", "noP12", "getInstaller"]);
+  assert.deepEqual(elsewhere.tapped.filter((button) => button.copies).map((button) => [button.offer, button.copies]), [["installerFirst", 2], ["signWithProfile", 1]]);
+});
+
+test("Check my installation: what each copy's first check found, what its last still did, and the buttons tapped under a link, on the model picked", () => {
+  const check = (n, seq, fields, extra = {}) => eventOf(n, "check.done", fields, { seq, ...extra });
+  const fix = (n, seq, link, what) => eventOf(n, "check.fix", { link, fix: what }, { seq });
+  const linked = { signature: "certificateWorks", appGroup: "appGroupWorks", liveProcess: "liveProcessThere", pairing: "pairingThere", appleID: "signedIn" };
+  const reports = [
+    // 1's tunnel had never worked, and Increased Memory Limit came with an
+    // install again: WireGuard set up from the page, twice, then the
+    // tunnel worked; the memory is still to get.
+    check(1, 10, { ...linked, tunnel: "tunnelNeverWorked", memory: "memoryReinstall", problems: 1, warnings: 1 }),
+    fix(1, 11, "tunnel", "tunnel"),
+    fix(1, 12, "tunnel", "tunnel"),
+    check(1, 13, { ...linked, tunnel: "tunnelWorked", memory: "memoryReinstall", problems: 0, warnings: 1 }),
+    // 2's tunnel had never worked either; it never checked again.
+    check(2, 4, { ...linked, tunnel: "tunnelNeverWorked", memory: "memoryGranted", problems: 1, warnings: 0 }),
+    // 3, signed without its app group, went for the Cartouche Installer,
+    // and checked again from the same copy.
+    check(3, 6, { signature: "certificateWorks", appGroup: "appGroupMissing", memory: "memoryGranted", problems: 1, warnings: 0 }),
+    fix(3, 7, "appGroup", "getInstaller"),
+    check(3, 8, { signature: "certificateWorks", appGroup: "appGroupMissing", memory: "memoryGranted", problems: 1, warnings: 0 }),
+    // 4 had nothing to set right: no games folder chosen and the automation
+    // of every night not made say only that nothing is to do yet.
+    check(4, 20, { signature: "certificateWorks", gamesFolders: "noFolder", nightly: "nightlyToMake", freeSpace: "roomEnough", problems: 0, warnings: 0 }),
+    // 5, on another model.
+    check(5, 2, { ...linked, tunnel: "tunnelNeverWorked", problems: 1, warnings: 0 }, { device: "iPhone18,1" }),
+  ];
+  const checks = (filters = {}) => M.build(answer(reports.map(asRow)), CATALOG, filters).checks;
+  const all = checks();
+  assert.deepEqual([all.copies, all.few, all.troubled, all.again, all.mended], [5, false, 4, 2, 1]);
+  // Each reason to set a link right, a problem or a warning; those that
+  // say nothing is to do yet are none.
+  assert.deepEqual(all.reasons, [
+    { link: "tunnel", reason: "tunnelNeverWorked", problem: true, first: 3, last: 2 },
+    { link: "appGroup", reason: "appGroupMissing", problem: true, first: 1, last: 1 },
+    { link: "memory", reason: "memoryReinstall", problem: false, first: 1, last: 1 },
+  ]);
+  // Each copy once for each button, however often it tapped it.
+  assert.deepEqual(all.fixes, [{ key: "tunnel", copies: 1 }, { key: "getInstaller", copies: 1 }]);
+  // A model picked keeps the checks made on it.
+  const picked = checks({ device: "iPhone18,1" });
+  assert.deepEqual([picked.copies, picked.few, picked.troubled], [1, true, 1]);
+  assert.deepEqual(M.CHECK_LINKS, ["signature", "appGroup", "liveProcess", "pairing", "appleID", "tunnel", "memory", "gamesFolders", "freeSpace", "updates", "nightly"]);
 });
 
 test("the new copies a filter keeps are those that started on its version or its device, with all they did after", () => {
@@ -1044,12 +1178,24 @@ test("the sample data fills every section, and is the same each time", () => {
     arrivalTunnels: model.arrivals.period.all.steps.tunnel.yes,
     arrivalsReturned: model.arrivals.period.all.steps.returned.yes,
     wireGuardTaken: model.arrivals.measured.find((step) => step.key === "wireGuard").taken,
+    tunnelAfterBanner: model.arrivals.measured.find((step) => step.key === "tunnelBanner").taken,
+    folderChosen: model.arrivals.measured.find((step) => step.key === "gamesFolder").taken,
     cloudLinkedOnPage: model.arrivals.measured.find((step) => step.key === "cloudPage").taken,
+    cloudGames: model.arrivals.measured.find((step) => step.key === "cloudGame").taken,
+    checkCopies: model.checks.copies,
+    checkTroubled: model.checks.troubled,
+    checkMended: model.checks.mended,
+    checkReasons: model.checks.reasons.filter((row) => row.first >= M.LEAST).length,
+    checkFixes: model.checks.fixes.filter((row) => row.copies >= M.LEAST).length,
   })) {
     assert.ok(value > 0, name);
   }
   for (const step of model.arrivals.measured) {
-    for (const button of step.tapped) assert.ok(button.copies > 0, `${step.key}: ${button.offer}`);
+    for (const button of step.tapped) {
+      assert.ok(button.copies > 0, `${step.key}: ${button.offer}`);
+      // Where a share sheet sent what it shares, from three copies at least.
+      if (button.sent) assert.ok(button.sent.some((kind) => kind.copies >= M.LEAST), `${step.key}: ${button.offer}'s share sheet`);
+    }
   }
   assert.ok(model.journey.steps.every((step, index) => !index || step.copies <= model.journey.steps[index - 1].copies), "each step holds fewer copies than the one before");
   const year = M.build(M.demo(365, CATALOG, NOW), CATALOG);

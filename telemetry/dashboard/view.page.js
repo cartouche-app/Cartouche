@@ -5,11 +5,11 @@
     "use strict";
     const M = window.CartoucheModel;
     const {
-        ABORT_WHY, ARRIVAL_MODES, ARRIVAL_PATHS, ARRIVAL_STEPS, BUILD_CAUSES, CAUSES, CAUSE_TONES, CLOUD_CHOSEN,
-        CLOUD_LINK_KINDS, CLOUD_REFUSALS, CLOUD_STEPS, DASH, ENDS, END_CAUSES, END_TONES, ERROR_STATES, EVENTS,
-        FAILURE_CAUSES, IMPORT_OUTCOMES, JOURNEY, LINKS, MAC_RENEWAL_KINDS, MEASURED_STEPS, MEASURED_TAKEN, OFFERS,
+        ABORT_WHY, ARRIVAL_MODES, ARRIVAL_PATHS, ARRIVAL_STEPS, BUILD_CAUSES, CAUSES, CAUSE_TONES, CHECK_FIXES, CHECK_LINKS,
+        CHECK_REASONS, CLOUD_CHOSEN, CLOUD_REFUSALS, CLOUD_STEPS, DASH, ENDS, END_CAUSES, END_TONES, ERROR_STATES, EVENTS,
+        FAILURE_CAUSES, IMPORT_OUTCOMES, JOURNEY, LINKS, MAC_RENEWAL_KINDS, MEASURED_BASE, MEASURED_STEPS, MEASURED_TAKEN, OFFERS,
         ORIGINS, REBUILD, RENEWAL_STAGES, RENEWAL_VIA, RENEWAL_VIA_TONES, SAVE_STEPS, SAVE_TONES, SETUP, SIGNALS,
-        SIGN_IN_STAGES, SOURCES, STATUS, STATUS_NOTES, STATUS_TONES, STORAGE, SWITCHES, THERMAL, THERMAL_TONES, TONES,
+        SIGN_IN_STAGES, SOURCES, STATUS, STATUS_NOTES, STATUS_TONES, STORAGE, SWITCHES, TAKEN_KINDS, THERMAL, THERMAL_TONES, TONES,
         UPSCALERS, bars, breakable, bytesText, capital, card, catalog, charts, clock, columns, count, cover, dayText,
         deviceLabel, duration, empty, endBar, facts, gameCell, gameName, h, has, hideTip, isDemo, language, long, mib,
         ms, n0, n1, one, percent, percentiles, plural, section, segmented, shareText, sparkline, statusDot, table, tag,
@@ -236,7 +236,7 @@
         draw();
         const weeks = h("article", { class: "card span" },
             h("h3", { text: "Semaine par semaine" }),
-            h("p", { class: "sub", text: "Chaque nouvelle copie compte dans la semaine de son premier rapport, du lundi au dimanche en UTC, avec tout ce qu'elle a fait depuis : les dernières semaines se remplissent encore. Un certificat qui marche : la connexion Apple réussie, son propre certificat importé, ou Cartouche qui dit le sien valide ; un jeu installé en suppose un. Le tunnel ne compte que les copies signées avec un identifiant Apple, dans Cartouche ou par le SideStore du joueur : un démarrage qui l'a dit ouvert, le tunnel de WireGuard venu après son étape, ou un renouvellement de Cartouche par lui-même. Un autre jour : une partie un deuxième jour. Sous " + M.LEAST + " copies, une ligne ne dit que leur nombre ; un filtre de version ou d'appareil garde les copies qui ont commencé avec." }),
+            h("p", { class: "sub", text: "Chaque nouvelle copie compte dans la semaine de son premier rapport, du lundi au dimanche en UTC, avec tout ce qu'elle a fait depuis : les dernières semaines se remplissent encore. Un certificat qui marche : la connexion Apple réussie, son propre certificat importé, ou Cartouche qui dit le sien valide ; un jeu installé en suppose un. Le tunnel ne compte que les copies signées avec un identifiant Apple, dans Cartouche ou par le SideStore du joueur : un démarrage qui l'a dit ouvert, le tunnel de WireGuard venu après son étape ou le bandeau de l'accueil, ou un renouvellement de Cartouche par lui-même. Un autre jour : une partie un deuxième jour. Sous " + M.LEAST + " copies, une ligne ne dit que leur nombre ; un filtre de version ou d'appareil garde les copies qui ont commencé avec." }),
             holder);
 
         // How the copies of each week were signed.
@@ -262,38 +262,80 @@
             bars(a.paths.filter((path) => path.copies >= M.LEAST).map((path) => ({ label: ARRIVAL_PATHS[path.key], value: path.copies, figure: plural(path.copies, "copie", "copies"), note: percent(path.copies / Math.max(1, a.installed)), tone: "var(--s1)" })), { empty: "Moins de " + M.LEAST + " copies de chaque origine." }),
             a.paths.some((path) => path.copies > 0 && path.copies < M.LEAST) ? h("p", { class: "foot", text: "Une origine de moins de " + M.LEAST + " copies n'est pas montrée." }) : null);
 
-        // What they did at the steps the app measures on the way.
+        // What they did at the steps the app measures on the way, and the
+        // ways a button's share sheet or what a step asked said, each from
+        // three copies; a way named null goes without saying.
+        const kindsText = (offer, kinds) => {
+            const names = offer === "folderChoose" ? STORAGE : TAKEN_KINDS[offer] || {};
+            const said = (kinds || []).filter((kind) => kind.copies >= M.LEAST && names[kind.key] !== null);
+            return said.length ? h("small", { class: "block", text: said.map((kind) => (names[kind.key] || kind.key) + " : " + count(kind.copies)).join(", ") }) : null;
+        };
         const measured = h("article", { class: "card span" },
             h("h3", { text: "Aux étapes mesurées" }),
-            h("p", { class: "sub", text: "Les nouvelles copies de la période, chacune une fois, d'une version qui mesure ces étapes (décision 231) : celles à qui l'étape est venue à l'écran, celles qui ont touché chacun de ses boutons, et celles qui ont fait ce qu'elle demandait, le tunnel de WireGuard ouvert ou l'iPhone lié à Cartouche Cloud. Une part se lit sur celles qui ont vu l'étape." }),
+            h("p", { class: "sub", text: "Les nouvelles copies de la période, chacune une fois, d'une version qui mesure ces étapes (décisions 231, 239, 241 et 242) : celles à qui l'étape est venue à l'écran, celles qui ont touché chacun de ses boutons, avec où la feuille de partage d'un bouton a envoyé ce qu'il partage, et celles qui ont fait ce que l'étape demandait : le tunnel de WireGuard ouvert, après son étape ou le bandeau de l'accueil, un dossier des jeux choisi, avec la durée en médiane, l'iPhone lié à Cartouche Cloud, puis un premier jeu envoyé sur son compte, compté sur les copies liées. Une part se lit sur celles qui ont vu l'étape." }),
             table([
                 { label: "Étape", cell: (row) => MEASURED_STEPS[row.key] || row.key },
-                { label: "Vue", numeric: true, cell: (row) => (row.shown === null ? DASH : copiesText(row.shown)) },
+                { label: "Vue", numeric: true, cell: (row) => (row.shown === null ? DASH : [copiesText(row.shown), MEASURED_BASE[row.key] ? h("small", { text: " " + MEASURED_BASE[row.key] }) : null]) },
                 {
                     label: "Boutons touchés",
                     wide: true,
-                    cell: (row) => (row.few
-                        ? h("small", { text: "trop peu de copies" })
-                        : row.tapped.map((button) => h("div", {}, OFFERS[button.offer] || button.offer, " ", h("b", { text: copiesText(button.copies) }),
-                            row.shown >= M.LEAST && button.copies >= M.LEAST ? h("small", { text: " " + percent(button.copies / row.shown) }) : null))),
+                    cell: (row) => {
+                        if (row.few) return h("small", { text: "trop peu de copies" });
+                        if (!row.tapped.length) return DASH;
+                        return row.tapped.map((button) => h("div", {}, OFFERS[button.offer] || button.offer, " ", h("b", { text: copiesText(button.copies) }),
+                            row.shown >= M.LEAST && button.copies >= M.LEAST ? h("small", { text: " " + percent(button.copies / row.shown) }) : null,
+                            kindsText(button.offer, button.sent)));
+                    },
                 },
                 {
                     label: "Fait",
                     cell: (row) => {
                         if (row.taken === null) return DASH;
                         if (row.few) return h("small", { text: "trop peu de copies" });
-                        const kinds = (row.kinds || []).filter((kind) => kind.copies >= M.LEAST);
                         return [
                             MEASURED_TAKEN[row.key] + " ", h("b", { text: copiesText(row.taken) }),
                             row.shown >= M.LEAST && row.taken >= M.LEAST ? h("small", { text: " " + percent(row.taken / row.shown) }) : null,
                             has(row.minutes) && row.taken >= M.LEAST ? h("small", { class: "block", text: "en " + duration(row.minutes) + ", en médiane" }) : null,
-                            kinds.length ? h("small", { class: "block", text: kinds.map((kind) => (CLOUD_LINK_KINDS[kind.key] || kind.key) + " : " + count(kind.copies)).join(", ") }) : null,
+                            kindsText(row.offer, row.kinds),
                         ];
                     },
                 },
             ], a.measured));
 
         return [weeks, ways, paths, measured];
+    }
+
+    // What Check my installation found, on every copy that opened it, new
+    // or not, and the buttons tapped under its links.
+    function installChecks(model) {
+        const c = model.checks;
+        const title = "Vérifier mon installation";
+        const sub = "Les copies qui ont ouvert Système › Vérifier mon installation (décision 243), nouvelles ou non, chacune une fois : à leur première vérification, celles qui avaient un maillon en rouge, qui casse la chaîne ; de celles-là, celles qui ont vérifié à nouveau, et celles dont la dernière vérification n'en trouvait plus. Puis chaque raison de régler un maillon, en rouge ou en orange, à la première vérification et à la dernière.";
+        if (!c.copies) return [card(title, sub, empty("Aucune copie ne l'a ouvert sur cette période."))];
+        if (c.few) return [card(title, sub, empty("Moins de " + M.LEAST + " copies l'ont ouvert : trop peu pour en dire plus."))];
+        const said = c.reasons.filter((row) => row.first >= M.LEAST || row.last >= M.LEAST);
+        const fixes = c.fixes.filter((row) => row.copies >= M.LEAST);
+        return [
+            h("article", { class: "card span" },
+                h("h3", { text: title }),
+                h("p", { class: "sub", text: sub }),
+                facts([
+                    ["Copies", count(c.copies)],
+                    ["Un maillon en rouge à la première", copiesText(c.troubled), c.troubled >= M.LEAST ? percent(c.troubled / c.copies) : ""],
+                    ["Vérifiées à nouveau", copiesText(c.again)],
+                    ["Plus rien en rouge à la dernière", c.again >= M.LEAST ? copiesText(c.mended) : DASH, c.again >= M.LEAST && c.mended >= M.LEAST ? percent(c.mended / c.again) : ""],
+                ]),
+                table([
+                    { label: "Maillon", cell: (row) => CHECK_LINKS[row.link] || row.link },
+                    { label: "À régler", wide: true, cell: (row) => statusDot(row.problem ? "var(--serious)" : "var(--warning)", CHECK_REASONS[row.reason] || row.reason) },
+                    { label: "Première", numeric: true, cell: (row) => (row.first ? copiesText(row.first) : DASH) },
+                    { label: "Dernière", numeric: true, cell: (row) => (row.last ? copiesText(row.last) : DASH) },
+                ], said, { limit: 8, empty: "Aucune raison de régler un maillon sur " + M.LEAST + " copies ou plus.", more: (hidden) => (hidden === 1 ? "Voir l'autre raison" : "Voir les " + count(hidden) + " autres raisons") }),
+                said.length < c.reasons.length ? h("p", { class: "foot", text: "Une raison de moins de " + M.LEAST + " copies, à la première comme à la dernière, n'est pas montrée." }) : null),
+            card("Boutons touchés sous un maillon", "Chaque copie une fois par bouton, sur " + plural(c.copies, "copie", "copies") + " qui ont ouvert la page.",
+                bars(fixes.map((row) => ({ label: CHECK_FIXES[row.key] || row.key, value: row.copies, figure: plural(row.copies, "copie", "copies"), note: percent(row.copies / c.copies), tone: "var(--s1)" })),
+                    { empty: c.fixes.length ? "Moins de " + M.LEAST + " copies pour chaque bouton." : "Aucun bouton touché." })),
+        ];
     }
 
     // MARK: Versions
@@ -955,7 +997,7 @@
             section("apercu", "En bref", null, overview(model)),
             section("regarder", "À regarder", "Ce qui touche le plus de copies, de jeux ou de Macs en ce moment.", attention(model, pickGame)),
             section("parcours", "Parcours des joueurs", "Combien de copies vont du premier lancement au jeu, et où les autres s'arrêtent.", h("div", { class: "grid wide" }, journey(model))),
-            section("arrivees", "Arrivées", "Les nouvelles copies, semaine par semaine : comment elles sont signées, jusqu'où elles vont, et ce qu'elles font aux étapes mesurées.", h("div", { class: "grid wide" }, arrivals(model))),
+            section("arrivees", "Arrivées", "Les nouvelles copies, semaine par semaine : comment elles sont signées, jusqu'où elles vont, et ce qu'elles font aux étapes mesurées ; puis ce que trouve « Vérifier mon installation ».", h("div", { class: "grid wide" }, arrivals(model), installChecks(model))),
             section("versions", "Versions de Cartouche", "Chaque version, ses copies et ce qu'elles ont rencontré.", h("div", { class: "grid wide" }, versionsTable(model))),
             section("jeux", "Jeux", "Ce qui a été joué, et comment ça a tourné.", h("div", { class: "grid wide" }, gamesTable(model, pickGame))),
             section("compatibilite", "Par appareil", "Comment chaque jeu tourne sur chaque modèle.", h("div", { class: "grid wide" }, compatibility(model, pickGame))),

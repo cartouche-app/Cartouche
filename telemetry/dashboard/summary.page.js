@@ -1,14 +1,14 @@
 // Everything the page shows, summed up from the reports /data sends, with
-// the model's names and helpers (model.page.js) and the new copies week by
-// week (arrivals.page.js): build, which the view (view.page.js) calls each
-// time the period or a filter changes.
+// the model's names and helpers (model.page.js), and the new copies week by
+// week and Check my installation (arrivals.page.js): build, which the view
+// (view.page.js) calls each time the period or a filter changes.
 (function (root) {
     "use strict";
 
     const {
         ALBUM_READER, ATTENTION, BAD, FOLD_READER, GAME_CODE, GONE_COPIES, GPU_LOST_READER, HOT_MINUTES, STATUSES,
         THERMAL, UNCOUNTED_MINUTES, arrivals, cadence, countBy, countedErrors, drewFrames, endOf, endsOf, errorCode, expand,
-        fromCloud, fromMac, gameOf, groupBy, highest, histogram, lastOf, latestBy, latestSessions, measuredMedian,
+        fromCloud, fromMac, gameOf, groupBy, highest, histogram, installChecks, lastOf, latestBy, latestSessions, measuredMedian,
         median, mode, newestFirst, num, originOf, publishedIn, share, shownDays, slowest, sum, text, verdict,
     } = root.CartoucheModel;
 
@@ -857,6 +857,8 @@
         // The new copies, week by week, by how each was signed: those that
         // started on the device and the version picked, whatever game is.
         const arrivalsView = arrivals(phoneReports, data, filters);
+        // What Check my installation found, on the device and the version picked.
+        const checks = installChecks(named("check.done"), named("check.fix"));
 
         // MARK: Versions
         // Each version of Cartouche side by side, those it published first,
@@ -1036,6 +1038,7 @@
             daily,
             journey,
             arrivals: arrivalsView,
+            checks,
             versions,
             // The versions the window heard from that Cartouche never published.
             unpublished: [...new Set(phoneReports.map((report) => report.cartouche).filter((version) => version && !published(version)))].sort(newestFirst),
