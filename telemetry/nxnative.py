@@ -849,6 +849,13 @@ def builds(events: list[dict], forks: set[str], kind: Builds) -> list[str]:
 # every game's app build (app_build) or splits a game's shaders otherwise than
 # its profile says (tables), nor a stop or the builder's own code.
 GAMES_OWN = (None, "", "nxnative", "crashed", "signal", "no_ipa")
+# The steps Cartouche Builder names where a build ended before nxnative's
+# first stage, from its version after 0.14.0 (builder/cartouche_builder/
+# build.py, STEPS; status.py, OWN_STEPS), which Cartouche for Mac has no
+# words of its own for: the step a game's sheet names is shown as it is, and
+# these are no step of nxnative's that a player waits hours at. unbuilt.json
+# names none for a game most Macs failed at one of them.
+BUILDER_STEPS = frozenset({"read game files", "check tools", "pick versions", "check room", "options", "start", "room", "keys", "prepare"})
 
 
 def unbuilt(events: list[dict], first: dt.date, last: dt.date) -> dict:
@@ -879,7 +886,7 @@ def unbuilt(events: list[dict], first: dt.date, last: dt.date) -> dict:
         if len(longest) >= MIN_INSTALLS:
             entry["hours"] = round(statistics.median(longest) / 3600, 1)
         stages, _ = shared(game["stages"])
-        if stages:
+        if stages and stages[0][0] not in BUILDER_STEPS:
             entry["stage"] = stages[0][0]
         games.append(entry)
     return {"schema": 1, "from": first.isoformat(), "to": last.isoformat(), "games": games}

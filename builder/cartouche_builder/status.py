@@ -45,7 +45,7 @@ INTERVAL = 0.4  # seconds between two writes of a running batch's file
 # said a stage or a step of its own (build.py, STEPS), by its cause: the
 # room the settings keep, the keys, a zipped dump's unpacking, and the rest
 # of its preparation (its folders, the links to the game's files, the
-# shelf's caches).
+# shelf's caches). A new one joins BUILDER_STEPS in telemetry/nxnative.py.
 OWN_STEPS = {"no_room": "room", "keys": "keys", "zip": "unpack"}
 PREPARE = "prepare"
 

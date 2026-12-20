@@ -42,7 +42,9 @@ TAIL = "---- last lines of "
 # at a stage ends at the stage's name; with options nxnative refused (exit
 # code 2, before any event), at "options"; without starting, at "start".
 # From 10 to 19 December 2026, more than a hundred builds failed so on more
-# than twenty Macs, at a step the measurements could not say.
+# than twenty Macs, at a step the measurements could not say. The app has
+# no words for these steps: a new one joins BUILDER_STEPS in
+# telemetry/nxnative.py, which keeps them out of unbuilt.json.
 FIRST_STEP = "read game files"
 STEPS = (
     (re.compile(r"work folder \("), "check tools"),
