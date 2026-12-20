@@ -20,10 +20,10 @@
 //  comes from CartoucheTunnelApp (CartoucheVPN.swift), and the texts that
 //  name it say its name (CartoucheText.vpnName).
 //
-//  Add Cartouche's tunnel shows UIKit's share sheet, rather than SwiftUI's
-//  ShareLink up to decision 239: UIKit's says where it sent the tunnel, an
-//  app, Files or anything else, which the game measurements hear, never
-//  which app (CartoucheTunnelShare).
+//  Add Cartouche's tunnel shows UIKit's share sheet (CartoucheShareSheet),
+//  rather than SwiftUI's ShareLink up to decision 239: UIKit's says where
+//  it sent the tunnel, an app, Files or anything else, which the game
+//  measurements hear, never which app (CartoucheTunnelShare).
 //
 
 import Foundation
@@ -100,90 +100,18 @@ enum CartoucheWireGuard {
 
 // MARK: Add Cartouche's tunnel
 
-@available(iOS 17.0, *)
-extension CartoucheWireGuard {
-    /// Shows the share sheet with Cartouche's tunnel over what is on
-    /// screen, out of ANCHOR on an iPad, the button the player tapped.
-    /// Where the sheet sent it, the game measurements hear the first time
-    /// on this copy, for each kind of place (noteTunnelShared).
-    static func shareTunnel(from anchor: UIView?) {
-        guard let tunnelFile else { return }
-        let sheet = UIActivityViewController(activityItems: [tunnelFile], applicationActivities: nil)
-        sheet.completionWithItemsHandler = { activity, completed, _, _ in
-            guard completed, let kind = CartoucheTunnelShare.kind(activity?.rawValue) else { return }
-            Task { @MainActor in noteTunnelShared(kind) }
-        }
-        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
-        guard var presenter = (anchor?.window ?? windows.first { $0.isKeyWindow })?.rootViewController else { return }
-        while let presented = presenter.presentedViewController, !presented.isBeingDismissed {
-            presenter = presented
-        }
-        if let popover = sheet.popoverPresentationController {
-            if let anchor, anchor.window != nil {
-                popover.sourceView = anchor
-                popover.sourceRect = anchor.bounds
-            } else {
-                let view = presenter.view!
-                popover.sourceView = view
-                popover.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 0, height: 0)
-                popover.permittedArrowDirections = []
-            }
-        }
-        presenter.present(sheet, animated: true)
-    }
-
-    /// The share sheet sent Cartouche's tunnel to KIND, an app, Files or
-    /// anything else (CartoucheTunnelShare): `offer.taken`, the
-    /// first time on this copy for each kind (decision 239).
-    static func noteTunnelShared(_ kind: String, defaults: UserDefaults = .standard) {
-        let offer = CartoucheOffer.wireGuardAdd
-        let key = offer.takenKey(kind: kind)
-        guard !defaults.bool(forKey: key) else { return }
-        defaults.set(true, forKey: key)
-        CartoucheReports.note("Cartouche's tunnel shared, the first time to: \(kind)")
-        CartoucheTelemetry.shared.event(CartoucheOffer.takenEvent, fields: offer.takenFields(kind: kind))
-    }
-}
-
 /// Add Cartouche's tunnel, wherever WireGuard's step is: the guide, the
-/// setup, the sign-in and the tunnel's page. Each tap is measured at PLACE
-/// (decision 239), and the share sheet comes out of the button on an iPad.
+/// setup, the sign-in and the tunnel's page. Each tap is measured at PLACE,
+/// and where the share sheet sent the tunnel, an app, Files or anything
+/// else, the first time for each (decision 239, CartoucheShareSheet.swift).
 @available(iOS 17.0, *)
 struct CartoucheTunnelShareButton<Content: View>: View {
     let place: CartoucheOffer.Place
     @ViewBuilder let label: () -> Content
-    /// The button's own view, which the sheet comes out of on an iPad.
-    @State private var anchor = CartoucheShareAnchor()
 
     var body: some View {
-        Button {
-            CartoucheOffer.wireGuardAdd.tapped(at: place)
-            CartoucheWireGuard.shareTunnel(from: anchor.view)
-        } label: {
-            label()
-                .background(CartoucheShareAnchorView(anchor: anchor))
-        }
-    }
-}
-
-/// Where a share sheet comes out of, on an iPad: the view under a button's
-/// label.
-final class CartoucheShareAnchor {
-    weak var view: UIView?
-}
-
-private struct CartoucheShareAnchorView: UIViewRepresentable {
-    let anchor: CartoucheShareAnchor
-
-    func makeUIView(context: Context) -> UIView {
-        let view = UIView()
-        view.isUserInteractionEnabled = false
-        view.backgroundColor = .clear
-        anchor.view = view
-        return view
-    }
-
-    func updateUIView(_ view: UIView, context: Context) {
-        anchor.view = view
+        CartoucheShareButton(offer: .wireGuardAdd, place: place,
+                             items: { CartoucheWireGuard.tunnelFile.map { [$0] } ?? [] },
+                             kind: CartoucheTunnelShare.kind, label: label)
     }
 }

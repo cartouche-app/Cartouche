@@ -430,6 +430,19 @@ struct CartoucheCloudAccount: Codable, Equatable {
 
     var isBusy: Bool { games.contains(where: \.isUnderWay) }
 
+    /// How far the account has gone towards a game, as the game
+    /// measurements hear it once for each (buildCloud's `offer.taken`,
+    /// decision 242): `sent`, a game on its way or past it; `built`, one
+    /// built, its IPA there or expired since; `failed`, one whose build
+    /// failed. Never which game.
+    var progress: [String] {
+        var reached: [String] = []
+        if !games.isEmpty { reached.append("sent") }
+        if games.contains(where: { $0.state == .built || $0.builtAt != nil }) { reached.append("built") }
+        if games.contains(where: { $0.state == .failed }) { reached.append("failed") }
+        return reached
+    }
+
     /// What the library offers to install at NOW: of each title, the game
     /// built last whose IPA is there to fetch, the latest built first; none
     /// of a title in INSTALLED, the title IDs of the games on this iPhone

@@ -531,7 +531,7 @@ final class CartoucheTelemetryReportTests: XCTestCase {
         XCTAssertEqual(CartoucheSavesSynced.fields(step: "same", when: .after, during: 4, duringFailed: 1),
                        ["step": .text("same"), "when": .text("after"), "during": .number(4), "duringFailed": .number(1)])
         XCTAssertEqual(CartoucheSavesSynced.fields(step: "offline", when: .player, during: -1)["during"], .number(0))
-        // The names the dashboard reads (telemetry/dashboard/index.html's
+        // The names the dashboard reads (telemetry/dashboard/blocks.page.js's
         // SAVE_MOMENTS), the Mac's beside them.
         XCTAssertEqual([CartoucheSavesSynced.Moment.before, .after, .player].map(\.rawValue), ["before", "after", "player"])
         let report = CartoucheEventReport(id: "3d9b2f5e-0000-4000-8000-000000000002", seq: 9, context: context, name: "saves.synced",

@@ -188,6 +188,30 @@ final class CartoucheCloudTests: XCTestCase {
         XCTAssertEqual(sent.authorization, "Bearer " + token)
     }
 
+    /// How far the account went towards a game, which the game measurements
+    /// hear once for each (decision 242): a game sent, one built, one whose
+    /// build failed; never which.
+    func testSaysHowFarTheAccountWentTowardsAGame() async throws {
+        var account = try await client.account(token: try await linked())
+        let (queued, built, failed, open) = (account.games[0], account.games[2], account.games[3], account.games[4])
+        XCTAssertEqual(account.progress, ["sent", "built", "failed"])
+        account.games = []
+        XCTAssertEqual(account.progress, [])
+        account.games = [open]
+        XCTAssertEqual(account.progress, ["sent"])
+        account.games = [queued, failed]
+        XCTAssertEqual(account.progress, ["sent", "failed"])
+        account.games = [built]
+        XCTAssertEqual(account.progress, ["sent", "built"])
+        // Built once, in a state this Cartouche does not know since: built.
+        var words = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(built)) as? [String: Any])
+        words["state"] = "gone"
+        let since = try JSONDecoder().decode(CartoucheCloudGame.self, from: JSONSerialization.data(withJSONObject: words))
+        XCTAssertEqual(since.state, .other)
+        account.games = [since]
+        XCTAssertEqual(account.progress, ["sent", "built"])
+    }
+
     /// A game built whose title is on this iPhone is installed already: the
     /// page offers no Install for it, and System counts it not among those
     /// to install, whatever the library makes of it.
