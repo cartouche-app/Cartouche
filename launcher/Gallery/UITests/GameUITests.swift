@@ -172,9 +172,10 @@ final class GameUITests: ConsoleTestCase {
         expect(alert.waitForExistence(timeout: Self.firstLaunch), "No alert of the install that failed", in: app)
         tap(alert.buttons[Words.copyReport], "Copy the report, on the alert", in: app)
         // The banner reads as one element, and goes after two seconds and a
-        // half.
-        expect(element(containing: Words.reportCopied, in: app).waitForExistence(timeout: 5),
-               "No word that the report was copied", in: app)
+        // half of the main thread's time (CartoucheMoment): looked for at
+        // once, as waitForExistence does only a second after it begins.
+        let copied = element(containing: Words.reportCopied, in: app)
+        expect(waitUntil(5) { copied.exists }, "No word that the report was copied", in: app)
         expect(waitForGone(alert), "Copy the report did not close the alert", in: app)
         expect(waitUntil(10) { isOnConsole(app) }, "The console did not come back after the report", in: app)
         expectMainThreadAnswered(app)

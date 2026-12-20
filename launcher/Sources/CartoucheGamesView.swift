@@ -391,7 +391,7 @@ struct CartoucheGamesView: View {
         .task(id: reportCopied) {
             guard reportCopied else { return }
             AccessibilityNotification.Announcement(CartoucheText.reportCopied).post()
-            try? await Task.sleep(for: .seconds(2.5))
+            try? await CartoucheMoment.wait(2.5)
             reportCopied = false
         }
         // A game just imported: its sheet, with Play, unless there is
