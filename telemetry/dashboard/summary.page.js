@@ -1,12 +1,13 @@
 // Everything the page shows, summed up from the reports /data sends, with
-// the model's names and helpers (model.page.js): build, which the view
-// (view.page.js) calls each time the period or a filter changes.
+// the model's names and helpers (model.page.js) and the new copies week by
+// week (arrivals.page.js): build, which the view (view.page.js) calls each
+// time the period or a filter changes.
 (function (root) {
     "use strict";
 
     const {
         ALBUM_READER, ATTENTION, BAD, FOLD_READER, GAME_CODE, GONE_COPIES, GPU_LOST_READER, HOT_MINUTES, STATUSES,
-        THERMAL, UNCOUNTED_MINUTES, cadence, countBy, countedErrors, drewFrames, endOf, endsOf, errorCode, expand,
+        THERMAL, UNCOUNTED_MINUTES, arrivals, cadence, countBy, countedErrors, drewFrames, endOf, endsOf, errorCode, expand,
         fromCloud, fromMac, gameOf, groupBy, highest, histogram, lastOf, latestBy, latestSessions, measuredMedian,
         median, mode, newestFirst, num, originOf, share, shownDays, slowest, sum, text, verdict,
     } = root.CartoucheModel;
@@ -831,6 +832,11 @@
             neverSignedIn: copies.filter((copy) => copy.signInFailed && !copy.reached.signedIn).length,
         };
 
+        // MARK: Arrivals
+        // The new copies, week by week, by how each was signed: those that
+        // started on the device and the version picked, whatever game is.
+        const arrivalsView = arrivals(phoneReports, data, filters);
+
         // MARK: Versions
         // Each version of Cartouche side by side, the newest first, whatever
         // version is picked: how its copies fared from opening to playing.
@@ -1006,6 +1012,7 @@
             },
             daily,
             journey,
+            arrivals: arrivalsView,
             versions,
             compatibility,
             attention: attention.slice(0, ATTENTION.items),

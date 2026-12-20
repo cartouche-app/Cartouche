@@ -29,6 +29,7 @@
 
 import SHELL from "./index.html";
 import MODEL from "./model.page.js";
+import ARRIVALS from "./arrivals.page.js";
 import SUMMARY from "./summary.page.js";
 import SAMPLE from "./sample.page.js";
 import BLOCKS from "./blocks.page.js";
@@ -41,6 +42,7 @@ export const SCHEMA = 1;
 // the page.
 export const SCRIPTS = {
   "model.page.js": MODEL,
+  "arrivals.page.js": ARRIVALS,
   "summary.page.js": SUMMARY,
   "sample.page.js": SAMPLE,
   "blocks.page.js": BLOCKS,

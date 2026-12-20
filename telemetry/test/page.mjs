@@ -23,9 +23,9 @@ export const SCRIPTS = [...PAGE.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\b
   .filter(([, attributes]) => !attributes.includes('type="application/json"'))
   .map(([, attributes, source]) => ({ id: /\bid="([^"]+)"/.exec(attributes)?.[1] ?? "?", source }));
 
-// The page's model, its first three scripts, run as the browser runs them,
+// The page's model, its first four scripts, run as the browser runs them,
 // here.
-export const MODEL_SCRIPTS = ["model", "summary", "sample"];
+export const MODEL_SCRIPTS = ["model", "arrivals", "summary", "sample"];
 for (const script of SCRIPTS.filter((script) => MODEL_SCRIPTS.includes(script.id))) {
   vm.runInThisContext(script.source, { filename: `${script.id}.page.js` });
 }
