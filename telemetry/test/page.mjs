@@ -19,7 +19,7 @@ export const BUILDER_REPORTS = JSON.parse(readFileSync(new URL("./builder-report
 // parses a script whole before it runs any of it: one error, such as a name
 // declared twice, and none of it runs, which left the page without a section
 // from 15 November.
-export const SCRIPTS = [...PAGE.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)]
+export const SCRIPTS = [...PAGE.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi)]
   .filter(([, attributes]) => !attributes.includes('type="application/json"'))
   .map(([, attributes, source]) => ({ id: /\bid="([^"]+)"/.exec(attributes)?.[1] ?? "?", source }));
 

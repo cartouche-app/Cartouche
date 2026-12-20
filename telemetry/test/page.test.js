@@ -13,7 +13,7 @@ import vm from "node:vm";
 import { APP_REPORTS, CATALOG, PAGE, SCRIPTS, answer, asRow, eventOf, sessionOf } from "./page.mjs";
 
 test("the page's scripts and styles run under its nonce only", () => {
-  const tags = PAGE.match(/<(script|style)\b[^>]*>/g);
+  const tags = PAGE.match(/<(script|style)\b[^>]*>/gi);
   for (const tag of tags) {
     if (tag.includes('type="application/json"')) continue;
     assert.match(tag, /nonce="\{\{nonce\}\}"/, tag);
