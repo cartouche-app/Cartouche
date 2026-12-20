@@ -15,6 +15,7 @@
 
 import SwiftUI
 
+@available(iOS 17.0, *)
 struct CartoucheGoneFolderQuestion: ViewModifier {
     /// The folder asked about, and the one the Files picker chooses again.
     @Binding var asking: CartoucheStoragePlace?
