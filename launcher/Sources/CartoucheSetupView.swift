@@ -480,8 +480,8 @@ struct CartoucheSetupView: View {
         } label: {
             Label(CartoucheText.guideWireGuardGet, systemImage: "arrow.down.app")
         }
-        if let tunnel = CartoucheWireGuard.tunnelFile {
-            ShareLink(item: tunnel) {
+        if CartoucheWireGuard.tunnelFile != nil {
+            CartoucheTunnelShareButton(place: .setup) {
                 Label(CartoucheText.guideWireGuardAdd, systemImage: "plus.app")
             }
         }
@@ -592,24 +592,39 @@ extension CartoucheSetup {
         !usesImportedSigning && !CartoucheImportedSigning.isSignedElsewhere
     }
 
+    /// Set up with an Apple ID through WireGuard, whose tunnel has never
+    /// worked on this copy, unless Cartouche for Mac renews it: the home
+    /// brings the player back to the tunnel, which Cartouche renews and
+    /// updates itself through, and its banner opens the tunnel's page
+    /// (CartoucheTunnelView, decision 239). Until the first game is
+    /// installed, the guide's card does, as its first step stays open.
+    var tunnelLeft: Bool {
+        let guide = CartoucheGuide.shared
+        return !needsSetup && !memoryLeft
+            && CartoucheTunnelRule.isLeft(app: guide.tunnelApp, worked: guide.tunnelWorked, appleID: renewsWithAppleID,
+                                          byMac: renewedByMac)
+    }
+
     /// Set up with an Apple ID, once the player's first game is installed,
     /// while the automation that renews Cartouche every night is still to
     /// make, and the player has not taken its banner off: the home says this
     /// last step is left, which Cartouche plays without (decision 159).
+    /// After the tunnel, which the automation renews Cartouche through.
     var nightlyLeft: Bool {
         let nightly = CartoucheNightly.shared
-        return !needsSetup && !memoryLeft && renewsWithAppleID && CartoucheGuide.shared.isFinishedOnce
+        return !needsSetup && !memoryLeft && !tunnelLeft && renewsWithAppleID && CartoucheGuide.shared.isFinishedOnce
             && nightly.state == .toMake && !nightly.isBannerHidden
     }
 
     /// Whether the banners show: the setup is left, Increased Memory
-    /// Limit, or the automation of every night.
-    var showsBanner: Bool { needsSetup || memoryLeft || nightlyLeft }
+    /// Limit, the tunnel, or the automation of every night.
+    var showsBanner: Bool { needsSetup || memoryLeft || tunnelLeft || nightlyLeft }
 
     /// Whether the setup's banner goes before the offer of a saves folder
-    /// (CartoucheSavesOffer): what Cartouche needs to play, or to play its
-    /// games whole, not the automation of every night, which waits for it.
-    var bannerGoesFirst: Bool { needsSetup || memoryLeft }
+    /// (CartoucheSavesOffer): what Cartouche needs to play, to play its
+    /// games whole, or to go on renewing itself, not the automation of
+    /// every night, which waits for it.
+    var bannerGoesFirst: Bool { needsSetup || memoryLeft || tunnelLeft }
 
     /// Whether the banner has a × that takes it off the home: the
     /// automation's alone, since Cartouche plays without it.
@@ -621,12 +636,14 @@ extension CartoucheSetup {
 
     var bannerIcon: String {
         if !needsSetup && memoryLeft { return "memorychip" }
+        if tunnelLeft { return "network.badge.shield.half.filled" }
         if nightlyLeft { return "moon.zzz" }
         return certificateRefused ? "exclamationmark.shield.fill" : canPlay ? "arrow.triangle.2.circlepath" : "checklist"
     }
 
     var bannerTitle: String {
         if !needsSetup && memoryLeft { return CartoucheText.sideStoreMemoryBannerTitle }
+        if tunnelLeft { return CartoucheText.guideWireGuardTitle }
         if nightlyLeft { return CartoucheText.renewEveryNight }
         if CartoucheImportedSigning.isSignedElsewhere { return CartoucheText.signedElsewhereTitle }
         if certificateRefused { return CartoucheText.setupBannerCertificate }
@@ -635,6 +652,7 @@ extension CartoucheSetup {
 
     func bannerDetail(signingInAgain: Bool, registeringDevice: Bool = false) -> String {
         if !needsSetup && memoryLeft { return CartoucheText.sideStoreMemoryBannerDetail }
+        if tunnelLeft { return CartoucheText.tunnelNeverWorked }
         if nightlyLeft { return CartoucheText.setupBannerNightlyDetail }
         if CartoucheImportedSigning.isSignedElsewhere { return CartoucheText.setupBannerSignedElsewhere }
         if usesImportedSigning {

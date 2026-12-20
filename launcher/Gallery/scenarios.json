@@ -3079,6 +3079,65 @@
       ]
     },
     {
+      "name": "iphone-guide-tunnel-never",
+      "comment": "Your first game for a player signed in through WireGuard, no game yet, its tunnel never up on this copy (work: tunnel-never), as the Cartouche Installer registered the iPhone: the first step stays open until the tunnel has worked, as new copies of 10 to 19 December 2026 signed in and played without it, then could not renew themselves (decision 239).",
+      "screen": "guide",
+      "work": "tunnel-never",
+      "owned": [],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-home-tunnel-never",
+      "comment": "The home of the same player once a game is installed: its banner brings the player back to the tunnel, before Renew every night (decision 239).",
+      "screen": "games",
+      "work": "tunnel-never",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": true,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-tunnel-never",
+      "comment": "The tunnel's page the banner opens: WireGuard, Cartouche's tunnel to add, and what to do in WireGuard (decision 239).",
+      "screen": "tunnel",
+      "work": "tunnel-never",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-guide-build",
       "screen": "guide",
       "owned": [],

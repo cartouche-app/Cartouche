@@ -295,6 +295,10 @@
       "kind": "iphone",
       "why": "The words of Cartouche installed by the player's own SideStore on the iPhone: its setup's pairing file, sign-in and Increased Memory Limit, and the reinstall that gets it."
     },
+    "CartoucheTunnelView.swift": {
+      "kind": "iphone",
+      "why": "The page of the tunnel the built-in SideStore reaches the iPhone through, LocalDevVPN's or WireGuard's, which the home opens while WireGuard's tunnel has never worked on the iPhone (decision 239): a Mac signs, renews and installs without either."
+    },
     "CartoucheUpdateView.swift": {
       "kind": "mac",
       "why": "Cartouche's own update over the console, through SideStore: the Mac's app updates itself.",

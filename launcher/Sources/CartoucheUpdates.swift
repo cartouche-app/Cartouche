@@ -676,6 +676,9 @@ final class CartoucheUpdates: ObservableObject {
             notice = CartoucheGameNotice(title: CartoucheText.updateUnfinishedTitle, message: message, report: report)
         } else {
             CartoucheReports.note("Update to Cartouche " + pending + " installed")
+            // The built-in SideStore installed it through the tunnel, which
+            // works then (decision 239).
+            CartoucheGuide.shared.noteTunnelWorked()
             // What's new says so, with what the version brings.
             guard !CartoucheWhatsNew.shared.shows(running) else { return }
             noteInstalled(running)

@@ -42921,6 +42921,64 @@
         }
       }
     },
+    "tunnel.never" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche erneuert sich über den Tunnel von WireGuard, den es auf diesem iPhone noch nie in Betrieb gesehen hat."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche renews itself through WireGuard’s tunnel, which it has not yet seen working on this iPhone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche se renueva a través del túnel de WireGuard, que aún no ha visto funcionar en este iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche se renouvelle par le tunnel de WireGuard, qu’il n’a encore jamais vu marcher sur cet iPhone."
+          }
+        }
+      }
+    },
+    "tunnel.off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist nicht verbunden: Cartouche erneuert und aktualisiert sich darüber."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is not connected: Cartouche renews and updates itself through it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no está conectado: Cartouche se renueva y se actualiza a través de él."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est pas connecté : Cartouche se renouvelle et se met à jour par lui."
+          }
+        }
+      }
+    },
     "tv.captured" : {
       "extractionState" : "manual",
       "localizations" : {

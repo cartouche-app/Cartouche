@@ -9,7 +9,9 @@
 //  folder once the first game ended (decision 178): when it shows, and its
 //  `offer.shown` and `offer.taken` events. The steps where new players
 //  stop (decision 231): WireGuard's step taken once its tunnel is up, and
-//  the first link to Cartouche Cloud.
+//  the first link to Cartouche Cloud. Add Cartouche's tunnel, where the
+//  share sheet sent it, and the home's banner on a tunnel that never worked
+//  (decision 239).
 //
 
 import Foundation
@@ -61,6 +63,11 @@ final class CartoucheOffersTests: XCTestCase {
         XCTAssertEqual(CartoucheOffer.cloudLink.fields(at: .cloud), ["offer": .text("cloudLink"), "place": .text("cloud")])
         XCTAssertEqual(CartoucheOffer.sideStorePairing.fields(at: .guide),
                        ["offer": .text("sideStorePairing"), "place": .text("guide")])
+        // Add Cartouche's tunnel, and the home's banner on a tunnel that
+        // never worked, whose page offers WireGuard too (decision 239).
+        XCTAssertEqual(CartoucheOffer.wireGuardAdd.fields(at: .guide), ["offer": .text("wireGuardAdd"), "place": .text("guide")])
+        XCTAssertEqual(CartoucheOffer.tunnelBanner.fields(at: .home), ["offer": .text("tunnelBanner"), "place": .text("home")])
+        XCTAssertEqual(CartoucheOffer.wireGuardGet.fields(at: .tunnel), ["offer": .text("wireGuardGet"), "place": .text("tunnel")])
         for offer in CartoucheOffer.allCases {
             for place in CartoucheOffer.Place.allCases {
                 let fields = offer.fields(at: place)
@@ -160,6 +167,34 @@ final class CartoucheOffersTests: XCTestCase {
         XCTAssertNil(offer.takenFields(shown: shown, taken: false, done: false, at: shown.addingTimeInterval(60)))
     }
 
+    /// Add Cartouche's tunnel says where the share sheet sent it, an app,
+    /// Files or anything else, once for each, never which (decision 239).
+    func testAddCartouchesTunnelSaysWhereItWentOnceForEach() {
+        let offer = CartoucheOffer.wireGuardAdd
+        for kind in CartoucheTunnelShare.kinds {
+            let fields = offer.takenFields(kind: kind)
+            XCTAssertEqual(fields, ["offer": .text("wireGuardAdd"), "kind": .text(kind)])
+            assertWords(fields)
+            XCTAssertEqual(report(CartoucheOffer.takenEvent, fields)?.fields, fields)
+        }
+        let keys = CartoucheTunnelShare.kinds.map(offer.takenKey(kind:))
+        XCTAssertEqual(keys, ["Cartouche.offer.taken.wireGuardAdd.app", "Cartouche.offer.taken.wireGuardAdd.files",
+                              "Cartouche.offer.taken.wireGuardAdd.other"])
+        XCTAssertFalse(keys.contains(offer.takenKey))
+    }
+
+    /// The home's banner on a tunnel that never worked is taken once the
+    /// tunnel first works after it showed, with the minutes in between.
+    func testTheTunnelsBannerIsTakenOnceTheTunnelWorks() throws {
+        let shown = Date(timeIntervalSince1970: 1_797_800_000)
+        let offer = CartoucheOffer.tunnelBanner
+        let fields = try XCTUnwrap(offer.takenFields(shown: shown, taken: false, done: true, at: shown.addingTimeInterval(1_500)))
+        XCTAssertEqual(fields, ["offer": .text("tunnelBanner"), "minutes": .number(25)])
+        XCTAssertEqual(report(CartoucheOffer.takenEvent, fields)?.fields, fields)
+        // A tunnel that worked before the banner ever showed.
+        XCTAssertNil(offer.takenFields(shown: nil, taken: false, done: true, at: shown))
+    }
+
     /// The first link to Cartouche Cloud says how it came, never the code.
     func testTheFirstLinkToCartoucheCloudSaysHowItCame() {
         for kind in ["code", "link"] {
@@ -210,12 +245,13 @@ final class CartoucheOffersTests: XCTestCase {
         }
         let shown = try row(CartoucheOffer.shownEvent)
         XCTAssertTrue(shown.contains("`savesBanner`") && shown.contains("`home`"), "offer.shown's row should tell savesBanner at home")
-        for name in ["wireGuardGet", "guide", "setup", "signIn", "buildCloud", "cloudSignUp", "cloud"] {
+        for name in ["wireGuardGet", "guide", "setup", "signIn", "buildCloud", "cloudSignUp", "cloud", "tunnelBanner", "tunnel"] {
             XCTAssertTrue(shown.contains("`\(name)`"), "offer.shown's row should tell \(name)")
         }
         let taken = try row(CartoucheOffer.takenEvent)
         for name in ["savesBanner", "kind", "smb", "folder", "s3", "ftp", "sftp", "mac", "drive",
-                     "wireGuardGet", "minutes", "cloudSignUp", "code", "link"] {
+                     "wireGuardGet", "minutes", "cloudSignUp", "code", "link", "wireGuardAdd", "app", "files", "other",
+                     "tunnelBanner"] {
             XCTAssertTrue(taken.contains("`\(name)`"), "offer.taken's row should tell \(name)")
         }
         let alerts = try row(CartoucheAlertsAsk.event)

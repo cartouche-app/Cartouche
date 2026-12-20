@@ -98,6 +98,9 @@ struct CartoucheGamesView: View {
     /// console comes to the front (CartoucheOwnMemoryWatch).
     @State private var memory = CartoucheMemoryReading.now()
     @State private var showingSetup = false
+    /// The home's banner opened the setup's sheet on the tunnel's page,
+    /// WireGuard's tunnel never having worked (decision 239).
+    @State private var setupOnTunnel = false
     @State private var showingGuide = false
     /// The Storage page over the console, from the home's offer of a saves
     /// folder (CartoucheSavesOffer).
@@ -206,14 +209,20 @@ struct CartoucheGamesView: View {
                     }
             }
         }
-        .sheet(isPresented: $showingSetup) {
+        .sheet(isPresented: $showingSetup, onDismiss: { setupOnTunnel = false }) {
             NavigationStack {
-                CartoucheSetupView()
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            doneButton { showingSetup = false }
-                        }
+                Group {
+                    if setupOnTunnel {
+                        CartoucheTunnelView()
+                    } else {
+                        CartoucheSetupView()
                     }
+                }
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        doneButton { showingSetup = false }
+                    }
+                }
             }
             // B closes the Files picker over the setup's Import signing
             // certificate, not the setup.
@@ -505,7 +514,7 @@ struct CartoucheGamesView: View {
                 onUninstall: { uninstalling = $0 },
                 onSheet: { showSheet($0) },
                 onLibrary: { path.append(.library) },
-                onSetup: { showingSetup = true },
+                onSetup: { openSetupFromHome() },
                 onGuide: { showingGuide = true },
                 onSavesFolder: { showingStorage = true },
                 onTab: { sharedModel.selectedTab = $0 },
@@ -688,6 +697,15 @@ struct CartoucheGamesView: View {
     private func closePages() {
         gameSettings = nil
         shortcutsPage = nil
+    }
+
+    /// The home's banner: the setup, or, while WireGuard's tunnel has never
+    /// worked on this copy, the tunnel's page, whose tap the game
+    /// measurements hear (decision 239).
+    private func openSetupFromHome() {
+        setupOnTunnel = setup.tunnelLeft
+        if setupOnTunnel { CartoucheOffer.tunnelBanner.tapped(at: .home) }
+        showingSetup = true
     }
 
     /// A new install: the guide opens by itself, once, over the console.
