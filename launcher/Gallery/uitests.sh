@@ -4,9 +4,13 @@
 # Mac with Xcode and XcodeGen (brew install xcodegen). One build serves every
 # simulator (build.sh): the iPad's tests and the screenshots after these, on
 # the same Mac, find it done. The CI runs each on a Mac of its own, at the
-# same time (.github/workflows/screens.yml).
+# same time, each with the one build of the run (.github/workflows/screens.yml).
 #
-#     launcher/Gallery/uitests.sh [--ipad | --part I/N] OUT
+#     launcher/Gallery/uitests.sh [--built] [--ipad | --part I/N] OUT
+#
+# --built runs the tests of the gallery built already, as build.sh --unpack
+# put it in place from the build of another Mac: no build here, and no
+# XcodeGen needed.
 #
 # --ipad runs the iPad's tests alone (UITests/IPadUITests.swift), which the
 # iPhone leaves out, on a 13-inch iPad Pro (M5), else the newest iPad, of
@@ -53,21 +57,30 @@ set -euo pipefail
 
 DEVICE=iPhone
 PART=1/1
-if [ "${1:-}" = "--ipad" ]; then
-  DEVICE=iPad
-  shift
-elif [ "${1:-}" = "--part" ] && [ $# -ge 2 ]; then
-  PART="$2"
-  shift 2
-fi
-[ $# -eq 1 ] || { echo "usage: $0 [--ipad | --part I/N] OUT" >&2; exit 2; }
+BUILT=0
+usage() {
+  echo "usage: $0 [--built] [--ipad | --part I/N] OUT" >&2
+  exit 2
+}
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --built) BUILT=1; shift ;;
+    --ipad) DEVICE=iPad; shift ;;
+    --part) [ $# -ge 2 ] || usage; PART="$2"; shift 2 ;;
+    -*) usage ;;
+    *) break ;;
+  esac
+done
+[ $# -eq 1 ] || usage
+# The iPad runs its own tests, in no part.
+[ "$DEVICE" = iPhone ] || [ "$PART" = 1/1 ] || usage
 HERE="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$1"
 OUT="$(cd "$1" && pwd)"
 BUILD="$HERE/Build"
-PROJECT="$HERE/CartoucheGallery.xcodeproj"
+PRODUCTS="$BUILD/DerivedData/Build/Products"
 BUNDLE="io.github.clabeuhtegrite.cartouche.gallery"
-APP="$BUILD/DerivedData/Build/Products/Debug-iphonesimulator/CartoucheGallery.app"
+APP="$PRODUCTS/Debug-iphonesimulator/CartoucheGallery.app"
 started=$SECONDS
 echo "== The Mac: $(python3 "$HERE/heartbeat.py" --mac)"
 # Where the CI keeps the results of the tests that failed (screens.yml).
@@ -151,11 +164,28 @@ echo "   tests: ${TESTS[*]}"
 # iPad's simulator takes more of the Mac, and a build beside its boot, on
 # GitHub's Mac, took it out of memory until GitHub cancelled the job (run
 # 43602029480). The build says every minute that it goes on (build.sh).
+# Built already (--built), both boot at once, nothing beside them.
 if [ "$DEVICE" = iPhone ]; then
   xcrun simctl boot "$UDID" 2>/dev/null || true
 fi
-"$HERE/build.sh"
-echo "   built in $((SECONDS - started)) s"
+if [ "$BUILT" = 1 ]; then
+  echo "   built already, on another Mac"
+else
+  "$HERE/build.sh"
+  echo "   built in $((SECONDS - started)) s"
+fi
+# How to run the build's UI tests, as build-for-testing wrote it beside
+# them: the newest, should an older Xcode have left its own there.
+XCTESTRUN=""
+for found in "$PRODUCTS"/*.xctestrun; do
+  if [ -f "$found" ] && { [ -z "$XCTESTRUN" ] || [ "$found" -nt "$XCTESTRUN" ]; }; then
+    XCTESTRUN="$found"
+  fi
+done
+if [ -z "$XCTESTRUN" ] || [ ! -d "$APP" ]; then
+  echo "::error::the gallery is not built: no .xctestrun or no CartoucheGallery.app in $PRODUCTS"
+  exit 1
+fi
 xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 echo "   booted $((SECONDS - started)) s after the start"
@@ -251,8 +281,8 @@ rm -f "$CONTAINER/tmp/gallery-main-thread.txt" "$CONTAINER/tmp/gallery-console.t
 # (13 November).
 run_tests() {
   rm -rf "$OUT/UITests.xcresult"
-  xcodebuild test-without-building -project "$PROJECT" -scheme CartoucheGallery \
-    -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$BUILD/DerivedData" \
+  xcodebuild test-without-building -xctestrun "$XCTESTRUN" \
+    -destination "platform=iOS Simulator,id=$UDID" \
     -resultBundlePath "$OUT/UITests.xcresult" "${TESTS[@]}" \
     -retry-tests-on-failure -test-iterations 2 \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 900 \

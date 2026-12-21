@@ -635,6 +635,20 @@ class NxnativePageTest(unittest.TestCase):
         for number in self.ids:
             self.assertNotIn(number, text)
 
+    def test_a_step_of_cartouche_builders_own_is_no_step_of_an_unbuilt_game(self):
+        """A game three Macs failed before nxnative's first stage, at a step
+        Cartouche Builder named from what nxnative said last (build.py,
+        STEPS): the app shows a game's step as it is, and has no words of
+        its own for these, so the game's sheet names none."""
+        lantern, comet = "0100F2C0115B6000", "0400A3A01EE4C000"
+        for mac in self.macs[:3]:
+            self.event(mac, "builder.failed", game=lantern, nxnative="aaaaaaaaaaaa", stage="read game files", cause="nxnative", seconds=1)
+            self.event(mac, "builder.failed", game=comet, nxnative="aaaaaaaaaaaa", stage="iOS shaders", cause="nxnative", seconds=3600)
+        self.run_page()
+        found = json.loads((self.work / "page" / "unbuilt.json").read_text(encoding="utf-8"))
+        self.assertEqual(found["games"], [{"titleId": lantern, "macs": 3, "failures": 3, "hours": 0.0},
+                                          {"titleId": comet, "macs": 3, "failures": 3, "hours": 1.0, "stage": "iOS shaders"}])
+
     def test_a_game_built_by_a_fork_alone_is_still_unbuilt(self):
         pokopia = "0400A3A01EE4C000"
         for mac in self.macs[:3]:

@@ -28,12 +28,14 @@
 # 6. the dashboard cartouche-dashboard, which shows the project what the
 #    database holds (README.md#dashboard): dashboard/worker.js and its
 #    page, with the catalog's names and covers of the games and chips of
-#    the iPhones, bound to the database and to the problems' repository as
-#    the server is, on its workers.dev address, on the account's workers.dev
-#    subdomain, which is created when the account has none. It opens only behind
-#    Cloudflare Access; with CLOUDFLARE_ACCESS_TEAM and
-#    CLOUDFLARE_ACCESS_AUD, the team and the audience of a hostname's
-#    Access application, it also reads that application's tokens.
+#    the iPhones, and the page's scripts (dashboard/*.page.js), which the
+#    Worker writes into the page, bound to the database and to the
+#    problems' repository as the server is, on its workers.dev address, on
+#    the account's workers.dev subdomain, which is created when the account
+#    has none. It opens only behind Cloudflare Access; with
+#    CLOUDFLARE_ACCESS_TEAM and CLOUDFLARE_ACCESS_AUD, the team and the
+#    audience of a hostname's Access application, it also reads that
+#    application's tokens.
 #
 # It ends with the server's address, which goes in app/config.env as
 # CARTOUCHE_TELEMETRY_URL, and the dashboard's, with whether Access
@@ -268,6 +270,11 @@ if [ -n "${CLOUDFLARE_ACCESS_TEAM:-}" ] && [ -n "${CLOUDFLARE_ACCESS_AUD:-}" ]; 
     {type: "plain_text", name: "ACCESS_AUD", text: $aud}
   ]' >"$WORK/access.json"
 fi
+# The page's scripts, each a text module the Worker imports, as the page is.
+scripts=()
+for script in "$HERE"/dashboard/*.page.js; do
+  scripts+=(-F "$(basename "$script")=@$script;type=text/plain")
+done
 echo "Uploading the dashboard $DASHBOARD"
 jq -n --arg date "$COMPATIBILITY_DATE" --arg database "$database" --slurpfile problems "$WORK/problems.json" \
   --slurpfile access "$WORK/access.json" '{
@@ -279,7 +286,7 @@ jq -n --arg date "$COMPATIBILITY_DATE" --arg database "$database" --slurpfile pr
 call PUT "/workers/scripts/$DASHBOARD" \
   -F "metadata=@$WORK/dashboard.json;type=application/json" \
   -F "worker.js=@$HERE/dashboard/worker.js;type=application/javascript+module" \
-  -F "index.html=@$WORK/index.html;type=text/plain" >/dev/null
+  -F "index.html=@$WORK/index.html;type=text/plain" "${scripts[@]}" >/dev/null
 call POST "/workers/scripts/$DASHBOARD/subdomain" -H "Content-Type: application/json" \
   --data-binary "$(json '{"enabled": true, "previews_enabled": false}')" >/dev/null
 

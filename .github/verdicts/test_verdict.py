@@ -70,7 +70,8 @@ class Workflows(unittest.TestCase):
 
         expected = {
             "harness.yml": ("Harness verdict", {"harness", "ipad"}),
-            "screens.yml": ("Launcher screens verdict", {"screens", "ipad", "shots"}),
+            # The gallery's build too, whose failure skips the others.
+            "screens.yml": ("Launcher screens verdict", {"build", "screens", "ipad", "shots"}),
             "builder.yml": ("Builder verdict", {"signer", "signer-mac", "mac"}),
         }
         required = {check["context"] for rule in json.loads((ROOT / ".github/rulesets/main.json").read_text())["rules"]

@@ -188,13 +188,14 @@ final class CartoucheCloudLink: ObservableObject {
         CartoucheReports.note("Cartouche Cloud: opened by the link of an account's page")
         shared.pendingCode = code
         if shared.viewers == 0 { shared.opensPage = true }
-        shared.link(code: code)
+        shared.link(code: code, byLink: true)
         return true
     }
 
-    /// Links this iPhone with the code TEXT, as typed: in place of the
-    /// account it is linked to, if it is, which the platform then forgets.
-    func link(code text: String) {
+    /// Links this iPhone with the code TEXT, as typed, or as the link of
+    /// the account's page gave it (BYLINK): in place of the account it is
+    /// linked to, if it is, which the platform then forgets.
+    func link(code text: String, byLink: Bool = false) {
         guard busy == nil else { return }
         guard let code = CartoucheCloudCode.typed(text) else {
             refusal = CartoucheCloudError(.code)
@@ -218,6 +219,7 @@ final class CartoucheCloudLink: ObservableObject {
                 account = nil
                 readAt = nil
                 CartoucheReports.note("Cartouche Cloud: this iPhone is linked to an account")
+                Self.noteFirstLink(byLink: byLink)
                 if let previous, previous != linked.token {
                     try? await client.unlink(token: previous)
                 }
@@ -225,6 +227,20 @@ final class CartoucheCloudLink: ObservableObject {
             } catch let error as CartoucheCloudError {
                 refusal = error
             } catch {}
+        }
+    }
+
+    /// The first link of this copy of Cartouche, by the code typed or by
+    /// the link of the account's page: the game measurements hear it once
+    /// (`offer.taken`, decision 231), the page of Cartouche Cloud shown
+    /// first or not. Never the code, the account nor its token.
+    private static func noteFirstLink(byLink: Bool, defaults: UserDefaults = .standard) {
+        let offer = CartoucheOffer.cloudSignUp
+        guard !defaults.bool(forKey: offer.takenKey) else { return }
+        defaults.set(true, forKey: offer.takenKey)
+        if #available(iOS 17.0, *) {
+            CartoucheTelemetry.shared.event(CartoucheOffer.takenEvent,
+                                            fields: offer.takenFields(kind: byLink ? "link" : "code"))
         }
     }
 

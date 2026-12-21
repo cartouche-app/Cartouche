@@ -18,12 +18,20 @@
 //  iOS does not open the .p12, the signer the games are signed with, and
 //  says each in the setup's words.
 //
+//  Under each, the setup says where the right file is, or how to get it
+//  (CartoucheSigningHint, decision 236): from 11 November to 20 December
+//  2026, 9 of the 28 copies refused for want of the password never got
+//  through, 6 of the 10 refused for a wrong one, 5 of the 7 that chose
+//  the profile in the .p12's place and 4 of the 12 whose certificate was
+//  not the one Cartouche was signed with, each told what was wrong, and
+//  not where the right file was.
+//
 
 import Foundation
 
 /// Why a certificate did not go in, as signing.imported measures it, its
 /// outcome: never the certificate, its password, its team or its profile.
-enum CartoucheSigningTrouble: String, Equatable, Sendable {
+enum CartoucheSigningTrouble: String, CaseIterable, Equatable, Sendable {
     // The file chosen as the certificate, from its first bytes.
 
     /// A provisioning profile (.mobileprovision), chosen in its place.
@@ -64,6 +72,15 @@ enum CartoucheSigningTrouble: String, Equatable, Sendable {
     /// The profile chosen does not list this certificate, or is another
     /// team's.
     case mismatch
+
+    // What iOS lets Cartouche have, once both read.
+
+    /// The profile Cartouche was installed with does not allow this
+    /// certificate: signed on the iPhone, the signing app signed it with
+    /// another one.
+    case reinstall
+    /// iOS does not run what the certificate signs: revoked, as a rule.
+    case refused
 }
 
 extension CartoucheSigningTrouble {
@@ -128,6 +145,57 @@ extension CartoucheSigningTrouble {
         if status == 0 { return .noPrivateKey }
         if passwordStatuses.contains(status) { return password.isEmpty ? .passwordNeeded : .wrongPassword }
         return .unreadableKey
+    }
+}
+
+/// Where the right file is, or how to get it, which the setup says under a
+/// refusal (decision 236): the refusal says what is wrong, and this where
+/// to look, as the player who stopped on it did not know.
+enum CartoucheSigningHint: String, CaseIterable, Equatable, Sendable {
+    /// The .p12 came with the profile chosen in its place.
+    case besideTheProfile
+    /// The .zip, once open, often holds the password too.
+    case passwordInTheZip
+    /// What a certificate looks like, and where it usually is.
+    case whereTheP12Is
+    /// Where the password of a .p12 is.
+    case whereThePassword
+    /// Whoever made the certificate exports it again, with its key.
+    case exportAgain
+    /// The .p12 taken again from where it came, downloaded whole.
+    case downloadAgain
+    /// Signed on the iPhone: Cartouche signed again, its profile kept in.
+    case signAgainWithProfile
+    /// A valid profile, from whoever gave the certificate.
+    case validProfile
+    /// The profile came with the .p12.
+    case profileBesideTheP12
+    /// Installed by the Cartouche Installer: the certificate chosen there.
+    case certificateInstalledWith
+    /// Signed on the iPhone: the certificate the signing app signed with.
+    case certificateSignedWith
+    /// A revoked certificate does not come back: a new one.
+    case newCertificate
+}
+
+extension CartoucheSigningTrouble {
+    /// Where the right file is for this refusal: signed on the iPhone (ON
+    /// IPHONE), Cartouche's own profile is the signing app's to put in;
+    /// installed from a computer, the player chooses it with the .p12.
+    func hint(onIPhone: Bool) -> CartoucheSigningHint {
+        switch self {
+        case .profileFile: return .besideTheProfile
+        case .zipFile: return .passwordInTheZip
+        case .notCertificate: return .whereTheP12Is
+        case .passwordNeeded, .wrongPassword: return .whereThePassword
+        case .noPrivateKey, .signerRefused: return .exportAgain
+        case .unreadableKey: return .downloadAgain
+        case .noOwnProfile, .ownProfileUnreadable: return onIPhone ? .signAgainWithProfile : .profileBesideTheP12
+        case .expired: return .validProfile
+        case .invalidProfile, .mismatch: return .profileBesideTheP12
+        case .reinstall: return onIPhone ? .certificateSignedWith : .certificateInstalledWith
+        case .refused: return .newCertificate
+        }
     }
 }
 

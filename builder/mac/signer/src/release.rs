@@ -178,7 +178,7 @@ mod tests {
     /// The newest release of SOURCE, whose entries carry no signature, as a
     /// build that accepts them reads it.
     fn unsigned(source: &str) -> Result<Release> {
-        latest_signed_in(source, &Settings { key: None, rule: Rule::Accept })
+        latest_signed_in(source, &Settings { keys: Vec::new(), rule: Rule::Accept })
     }
 
     fn source(versions: &[(&str, &str)]) -> String {
@@ -238,7 +238,7 @@ mod tests {
             .iter()
             .find(|c| c["name"] == "Cartouche-0.19.0.ipa" && c["valid"] == true)
             .unwrap();
-        let settings = |rule| Settings { key: vectors["key"].as_str().map(String::from), rule };
+        let settings = |rule| Settings { keys: vec![vectors["key"].as_str().unwrap().to_string()], rule };
         let source = |version: &str, signature: Option<&str>| {
             serde_json::json!({ "apps": [{
             "bundleIdentifier": BUNDLE_ID,
