@@ -10,11 +10,14 @@
 //  pause for its controller in Cartouche's place, nxnative's texts, the
 //  player's console files, its sending of its shader list and the newest
 //  list of nxnative's (CartoucheGamePrewarm.swift); and the data folder it
-//  starts with, and its home as LiveContainer sets it. Apart from the game
-//  actions, which grow no longer (decision 198).
+//  starts with, and its home as LiveContainer sets it. Before it all, the
+//  room on the disk of a game whose memory nxnative keeps in files
+//  (checkRoom, docs/decisions/232.md). Apart from the game actions, which
+//  grow no longer (decision 198).
 //
 
 import Foundation
+import UIKit
 
 extension CartoucheGameActions {
     /// nxnative's switch for its settings screen, in the data folder the
@@ -276,5 +279,108 @@ extension CartoucheGameActions {
                        isDirectory: true)
         }
         return container.containerURL
+    }
+
+    // MARK: Room on the disk
+
+    /// Before the game starts: true when Cartouche warns instead that it
+    /// may close for lack of space. nxnative keeps the memory of a game
+    /// that does not fit under the memory limit in files, which take up to
+    /// its pool on the disk as it plays, and stops it once the room left
+    /// there falls under its minimum, whatever iOS counts as available,
+    /// since iOS frees what it could purge only once it runs short itself
+    /// (CartoucheGameRoom, docs/decisions/169.md). Its log of the last
+    /// start says whether it did and how large the pool is; it is checked
+    /// against what is free now. Short, Cartouche has iOS free what it
+    /// holds for later first, then, still short, warns, once a game since
+    /// Cartouche opened: the next start goes ahead without trying again,
+    /// so that the player may play all the same, and later ones try again
+    /// without a warning (docs/decisions/232.md).
+    func checkRoom(of app: LCAppModel, showingSettings: Bool) async -> Bool {
+        guard let bundleId = app.appInfo.bundleIdentifier(), let container = Self.dataFolder(of: app) else { return false }
+        let log = container.containerURL.appendingPathComponent("Documents/log.txt")
+        let warnedJustNow = roomAnyway.remove(bundleId) != nil
+        guard let short = await Self.roomShort(ofLog: log) else { return false }
+        let needed = short.files.neededBytes
+        let making: CartoucheGameRoom.Making
+        if warnedJustNow {
+            making = CartoucheGameRoom.Making(made: .skipped, freeBefore: short.free, freeAfter: short.free, seconds: 0)
+        } else {
+            making = await Self.makeRoom(needed: needed, available: short.available, free: short.free)
+        }
+        let warn = making.made != .enough && roomWarned[bundleId] == nil
+        Self.noteRoom(of: app, needed: needed, free: short.free, available: short.available, making: making, warned: warn)
+        guard warn else { return false }
+        roomWarned[bundleId] = showingSettings
+        roomAnyway.insert(bundleId)
+        let free = making.made == .failed ? short.free : making.freeAfter
+        let available = CartoucheGameRoom.countsPurgeable(free: free, available: short.available)
+            ? short.available.map(CartoucheText.storageAmount(bytes:)) : nil
+        notice = CartoucheGameNotice(title: CartoucheText.startSpaceTitle(app.displayName),
+                                     message: CartoucheText.startSpace(needed: CartoucheText.storageAmount(bytes: needed),
+                                                                       free: CartoucheText.storageAmount(bytes: free),
+                                                                       available: available),
+                                     playAnyway: bundleId)
+        return true
+    }
+
+    /// The room the log at URL says the game's memory may take, when what
+    /// is free now, without what iOS could purge, is short of it; with what
+    /// iOS counts as available, off the main thread: it takes iOS a moment.
+    nonisolated private static func roomShort(ofLog url: URL)
+        async -> (files: CartoucheGameRoom.Files, free: Int64, available: Int64?)? {
+        guard let files = CartoucheGameRoom.files(ofLog: url),
+              let free = CartoucheFreeSpace.available(at: LCPath.docPath),
+              CartoucheGameRoom.isShort(free, for: files) else { return nil }
+        return (files, free, CartoucheFreeSpace.forImportantUsage(at: LCPath.docPath))
+    }
+
+    /// Has iOS free what it holds for later before the game starts
+    /// (CartoucheGameRoom.makeRoom), with files in Cartouche's temporary
+    /// folder, on the disk of the games' data, off the main thread: given
+    /// up as soon as the player leaves Cartouche. FREE, what was found
+    /// free, stands when Cartouche cannot make its files.
+    nonisolated private static func makeRoom(needed: Int64, available: Int64?,
+                                             free: Int64) async -> CartoucheGameRoom.Making {
+        guard let disk = CartoucheGameRoom.RoomFiles(in: FileManager.default.temporaryDirectory) else {
+            return CartoucheGameRoom.Making(made: .failed, freeBefore: free, freeAfter: free, seconds: 0)
+        }
+        return await CartoucheGameRoom.makeRoom(
+            needed: needed, available: available, on: disk,
+            pause: { try? await Task.sleep(nanoseconds: UInt64($0 * 1_000_000_000)) },
+            stop: { await MainActor.run { UIApplication.shared.applicationState == .background } })
+    }
+
+    /// The journal's line and the measurements' event of a start found
+    /// short of space (game.roomShort): what making room did, and whether
+    /// Cartouche warned the player or the game starts all the same.
+    private static func noteRoom(of app: LCAppModel, needed: Int64, free: Int64, available: Int64?,
+                                 making: CartoucheGameRoom.Making, warned: Bool) {
+        let anyway = !warned && making.made != .enough
+        let amount = CartoucheText.storageAmount(bytes:)
+        var line = app.displayName + ": short of space, needing up to " + amount(needed)
+            + " for its memory in files, with " + amount(free) + " free"
+        switch making.made {
+        case .enough, .short:
+            line += "; iOS freed " + amount(making.freed) + " in " + String(format: "%.1f", making.seconds) + " s"
+        case .nothing: line += "; iOS counted nothing it could purge"
+        case .failed: line += "; Cartouche could not make room"
+        case .skipped: line += "; the start right after the warning"
+        }
+        CartoucheReports.note(line + (warned ? ": may close for lack of space" : anyway ? ": starts all the same" : ": starts"))
+        guard #available(iOS 17.0, *) else { return }
+        let catalog = CartoucheCatalog.shared
+        let game = catalog.gameTitle(of: app).flatMap { $0.isEmpty ? catalog.titleId(matchingName: app.displayName) : $0 }
+        CartoucheTelemetry.shared.event(CartoucheGameRoom.event, game: game,
+                                        fields: CartoucheGameRoom.fields(needed: needed, free: free, available: available,
+                                                                         making: making, warned: warned, anyway: anyway))
+    }
+
+    /// The player read that the game may close for lack of space, and
+    /// starts it all the same.
+    func playAnyway(_ bundleId: String) {
+        notice = nil
+        guard let app = DataManager.shared.model.apps.first(where: { $0.appInfo.bundleIdentifier() == bundleId }) else { return }
+        play(app, showingSettings: roomWarned[bundleId] ?? false)
     }
 }

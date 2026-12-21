@@ -114,10 +114,11 @@ final class CartoucheGameActions: ObservableObject {
     private var runningShowsSettings = false
     /// The games Cartouche warned may close for lack of space, since it
     /// opened, by bundle identifier, with whether they were to open on
-    /// nxnative's settings screen: the next start of one goes ahead, from
-    /// the notice or the console, a controller's A included
-    /// (checkRoom, playAnyway).
-    private var roomWarned: [String: Bool] = [:]
+    /// nxnative's settings screen; and those just warned, whose next start
+    /// goes ahead without making room again, from the notice or the
+    /// console, a controller's A included (CartoucheGameStart.swift).
+    var roomWarned: [String: Bool] = [:]
+    var roomAnyway: Set<String> = []
 
     /// Whether a file another app opened Cartouche with is an app to
     /// install: Cartouche installs it itself instead of the Apps tab
@@ -1408,53 +1409,6 @@ final class CartoucheGameActions: ObservableObject {
             app.appInfo.cartoucheSigningFailure = "asked"
         }
         play(app)
-    }
-
-    /// Before the game starts: true when Cartouche warns instead that it
-    /// may close for lack of space. nxnative keeps the memory of a game
-    /// that does not fit under the memory limit in files, which take up to
-    /// its pool on the disk as it plays, and stops it once the room left
-    /// there falls under its minimum, whatever iOS counts as available,
-    /// since iOS frees what it could purge only once it runs short itself
-    /// (CartoucheGameRoom, docs/decisions/169.md). Its log of the last
-    /// start says whether it did and how large the pool is; it is checked
-    /// against what is free now, once a game since Cartouche opened, so
-    /// that the player may play all the same.
-    private func checkRoom(of app: LCAppModel, showingSettings: Bool) async -> Bool {
-        guard let bundleId = app.appInfo.bundleIdentifier(), roomWarned[bundleId] == nil,
-              let container = Self.dataFolder(of: app) else { return false }
-        let log = container.containerURL.appendingPathComponent("Documents/log.txt")
-        guard let short = await Self.roomShort(ofLog: log) else { return false }
-        roomWarned[bundleId] = showingSettings
-        let needed = CartoucheText.storageAmount(bytes: short.files.neededBytes)
-        let free = CartoucheText.storageAmount(bytes: short.free)
-        let available = CartoucheGameRoom.countsPurgeable(free: short.free, available: short.available)
-            ? short.available.map(CartoucheText.storageAmount(bytes:)) : nil
-        CartoucheReports.note(app.displayName + ": may close for lack of space, needing up to "
-                              + needed + " for its memory in files, with " + free + " free")
-        notice = CartoucheGameNotice(title: CartoucheText.startSpaceTitle(app.displayName),
-                                     message: CartoucheText.startSpace(needed: needed, free: free, available: available),
-                                     playAnyway: bundleId)
-        return true
-    }
-
-    /// The room the log at URL says the game's memory may take, when what
-    /// is free now, without what iOS could purge, is short of it; with what
-    /// iOS counts as available, off the main thread: it takes iOS a moment.
-    nonisolated private static func roomShort(ofLog url: URL)
-        async -> (files: CartoucheGameRoom.Files, free: Int64, available: Int64?)? {
-        guard let files = CartoucheGameRoom.files(ofLog: url),
-              let free = CartoucheFreeSpace.available(at: LCPath.docPath),
-              CartoucheGameRoom.isShort(free, for: files) else { return nil }
-        return (files, free, CartoucheFreeSpace.forImportantUsage(at: LCPath.docPath))
-    }
-
-    /// The player read that the game may close for lack of space, and
-    /// starts it all the same.
-    func playAnyway(_ bundleId: String) {
-        notice = nil
-        guard let app = DataManager.shared.model.apps.first(where: { $0.appInfo.bundleIdentifier() == bundleId }) else { return }
-        play(app, showingSettings: roomWarned[bundleId] ?? false)
     }
 
     /// Starts the game behind the console, if it plays there: true once it
