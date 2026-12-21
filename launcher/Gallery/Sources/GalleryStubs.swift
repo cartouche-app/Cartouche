@@ -51,6 +51,10 @@ enum GalleryState {
     /// or LocalDevVPN (works: localdevvpn, vpn-wait,
     /// tailscale-turned-off).
     static var tunnelApp: CartoucheTunnelApp = .wireGuard
+    /// The tunnel has worked once on this copy (CartoucheGuide.tunnelWorked):
+    /// set up, as for a player who renewed through it, or connected, unless
+    /// it never did (work: tunnel-never, decision 239).
+    static var tunnelWorked = false
     /// The IPA for an Apple ID, signed by a signing app without its app
     /// group, which LiveContainer then does not find (work: signed-elsewhere).
     static var appGroupMissing = false
