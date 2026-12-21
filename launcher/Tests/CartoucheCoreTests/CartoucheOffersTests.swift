@@ -43,6 +43,10 @@ final class CartoucheOffersTests: XCTestCase {
                        ["offer": .text("importCertificate"), "place": .text("setup")])
         XCTAssertEqual(CartoucheOffer.ownCertificateIPA.fields(at: .guide),
                        ["offer": .text("ownCertificateIPA"), "place": .text("guide")])
+        // The IPA for the player's own certificate, installed without its
+        // profile: the same IPA, to sign again with it (decision 236).
+        XCTAssertEqual(CartoucheOffer.signWithProfile.fields(at: .setup),
+                       ["offer": .text("signWithProfile"), "place": .text("setup")])
         XCTAssertEqual(CartoucheOffer.noP12.fields(at: .guide), ["offer": .text("noP12"), "place": .text("guide")])
         XCTAssertEqual(CartoucheOffer.getInstaller.fields(at: .setup), ["offer": .text("getInstaller"), "place": .text("setup")])
         // Installed by the player's own SideStore without LiveProcess: that
