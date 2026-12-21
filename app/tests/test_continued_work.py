@@ -25,7 +25,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = ROOT / "launcher" / "Sources"
 CONTINUED = SOURCES / "CartoucheContinuedWork.swift"
-ACTIONS = SOURCES / "CartoucheGameActions.swift"
+# The install of an IPA picked in Files, out of CartoucheGameActions.swift.
+INSTALL_FILE = SOURCES / "CartoucheGameInstallFile.swift"
 PACKAGE = ROOT / "app" / "scripts" / "package.sh"
 RESIGN = ROOT / "app" / "SideStore" / "SideStore" / "Core" / "Operations" / "PipelineOperations" / "ResignAppOperation.swift"
 CARGO = ROOT / "installer" / "src-tauri" / "Cargo.toml"
@@ -79,8 +80,8 @@ class ContinuedWorkTest(unittest.TestCase):
         added = [line[1:] for line in text.splitlines() if line.startswith("+") and not line.startswith("+++")]
         # Between two blocks, between two files, and as it returns.
         self.assertEqual(sum("progress.cancelled" in line for line in added), 3)
-        actions = ACTIONS.read_text(encoding="utf-8")
-        self.assertRegex(actions, r"withTaskCancellationHandler \{\s*await Self\.unpack\(url\.path, into: folder\.path, progress\)"
+        install = INSTALL_FILE.read_text(encoding="utf-8")
+        self.assertRegex(install, r"withTaskCancellationHandler \{\s*await Self\.unpack\(url\.path, into: folder\.path, progress\)"
                                   r"\s*\} onCancel: \{\s*progress\.cancel\(\)\s*\}")
 
 

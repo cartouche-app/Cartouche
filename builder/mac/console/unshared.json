@@ -69,6 +69,11 @@
       "kind": "iphone",
       "why": "A game running behind the console in LiveContainer's LiveProcess: a Mac game runs in its own window."
     },
+    "CartoucheGameInstallFile.swift": {
+      "kind": "mac",
+      "why": "The install of an IPA picked in Files or opened from another app, and of the game files an IPA built without them needs (CartoucheGameActions.swift): on the Mac, Import opens the Builder, which adds games, and the Mac starts the game's app through the app (MacGames), as the console's stand-in asks it.",
+      "mac": "CartoucheConsole/Mac/ConsoleStandIns.swift"
+    },
     "CartoucheGameNames.swift": {
       "kind": "iphone",
       "why": "The names Siri and Shortcuts know a game of the player's by, its shorter ones among them (CartoucheShortcuts.swift): on the Mac, each game is an app of its own, which Siri, Spotlight and Shortcuts know by its name."
