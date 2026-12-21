@@ -42,6 +42,11 @@ final class CartoucheGuide: ObservableObject {
     /// What the steps read: the setup, the player's games folder and games.
     struct Progress: Equatable {
         var vpnConnected = false
+        /// The app this iPhone reaches itself through, and whether its
+        /// tunnel has worked once on this copy: WireGuard's step stays open
+        /// until it has (CartoucheTunnelRule, decision 239).
+        var tunnelApp: CartoucheTunnelApp = .localDevVPN
+        var tunnelWorked = false
         var hasPairingFile = false
         var signedIn = false
         /// Signed in, with this iPhone left to register, through LocalDevVPN.
@@ -85,8 +90,14 @@ final class CartoucheGuide: ObservableObject {
             switch step {
             // Once signed in, the VPN was on when it counted, unless this
             // iPhone is left to register, or the sign-in stopped before the
-            // certificate.
-            case .vpn: return vpnConnected || (signedIn && !deviceLeft && !signInUnfinished)
+            // certificate. Through WireGuard, which Cartouche cannot turn
+            // on, once its tunnel has worked too: a sign-in goes through
+            // without it when this iPhone is registered already, and
+            // Cartouche then cannot renew itself.
+            case .vpn:
+                return CartoucheTunnelRule.stepIsDone(app: tunnelApp, connected: vpnConnected, worked: tunnelWorked,
+                                                      signedIn: signedIn, deviceLeft: deviceLeft,
+                                                      signInUnfinished: signInUnfinished)
             case .account: return signedIn && canPlay && !deviceLeft
             // The certificate the player gave, or the Installer handed over.
             case .certificate: return canPlay
@@ -120,6 +131,11 @@ final class CartoucheGuide: ObservableObject {
     /// Cartouche connects, or WireGuard, whose tunnel the player adds and
     /// turns on (CartoucheWireGuard).
     @Published private(set) var tunnelApp: CartoucheTunnelApp
+    /// Whether the tunnel has worked once on this copy of Cartouche: seen
+    /// up, LocalDevVPN's or WireGuard's, or a renewal through it. Until it
+    /// has, WireGuard's step stays open, and the home brings the player
+    /// back to it (decision 239). Kept across launches.
+    @Published private(set) var tunnelWorked: Bool
     /// Whether the player has had a game installed once: the home shows the
     /// guide no more.
     @Published private(set) var isFinishedOnce: Bool
@@ -136,10 +152,12 @@ final class CartoucheGuide: ObservableObject {
     private static let finishedKey = "Cartouche.guide.finished"
     private static let buildSkippedKey = "Cartouche.guide.buildSkipped"
     private static let cardHiddenKey = "Cartouche.guide.cardHidden"
+    static let tunnelWorkedKey = "Cartouche.tunnel.worked"
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         tunnelApp = CartoucheWireGuard.refresh()
+        tunnelWorked = defaults.bool(forKey: Self.tunnelWorkedKey)
         isFinishedOnce = defaults.bool(forKey: Self.finishedKey)
         buildSkipped = defaults.bool(forKey: Self.buildSkippedKey)
         isCardHidden = defaults.bool(forKey: Self.cardHiddenKey)
@@ -153,6 +171,36 @@ final class CartoucheGuide: ObservableObject {
         let app = CartoucheWireGuard.refresh()
         if app != tunnelApp { tunnelApp = app }
         noteWireGuardTaken()
+        if connected { noteTunnelWorked() }
+        noteTunnelBannerShown()
+    }
+
+    // MARK: The tunnel that never worked
+
+    /// The tunnel has worked: seen up, or the built-in SideStore renewed
+    /// Cartouche through it (CartoucheRenewal.renew). The first time on this
+    /// copy, WireGuard's step is done for good, the home's banner on it
+    /// goes, and, had the banner shown, the game measurements hear it once,
+    /// with the minutes since it first did (decision 239).
+    func noteTunnelWorked() {
+        guard !tunnelWorked else { return }
+        tunnelWorked = true
+        defaults.set(true, forKey: Self.tunnelWorkedKey)
+        CartoucheReports.note("The tunnel worked, the first time on this copy")
+        let offer = CartoucheOffer.tunnelBanner
+        guard let fields = offer.takenFields(shown: defaults.object(forKey: offer.shownKey) as? Date,
+                                             taken: defaults.bool(forKey: offer.takenKey), done: true, at: Date())
+        else { return }
+        defaults.set(true, forKey: offer.takenKey)
+        CartoucheTelemetry.shared.event(CartoucheOffer.takenEvent, fields: fields)
+    }
+
+    /// The home's banner on the tunnel shows (CartoucheSetup.tunnelLeft),
+    /// once the guide's card no longer does: the game measurements hear it
+    /// the first time on this copy, as Cartouche comes to the front with it.
+    private func noteTunnelBannerShown() {
+        guard CartoucheSetup.shared.tunnelLeft, isFinishedOnce || isCardHidden else { return }
+        CartoucheOffer.tunnelBanner.noteShown(at: .home, defaults: defaults)
     }
 
     // MARK: Measures of WireGuard's step
@@ -186,6 +234,8 @@ final class CartoucheGuide: ObservableObject {
         let setup = CartoucheSetup.shared
         return Progress(
             vpnConnected: vpnConnected,
+            tunnelApp: tunnelApp,
+            tunnelWorked: tunnelWorked,
             hasPairingFile: setup.hasPairingFile,
             signedIn: setup.appleID != nil,
             deviceLeft: setup.needsDevice,
@@ -264,12 +314,27 @@ final class CartoucheGuide: ObservableObject {
     /// scenario of the launcher's gallery (launcher/Gallery): they run one
     /// after the other, and a scenario with a game installed finishes it.
     func startOverForGallery() {
-        for key in [Self.openedKey, Self.finishedKey, Self.buildSkippedKey, Self.cardHiddenKey] {
+        for key in [Self.openedKey, Self.finishedKey, Self.buildSkippedKey, Self.cardHiddenKey, Self.tunnelWorkedKey] {
             defaults.removeObject(forKey: key)
         }
         isFinishedOnce = false
         buildSkipped = false
         isCardHidden = false
+        // The tunnel as the scenario has it: worked once set up, unless
+        // it never did (work: tunnel-never).
+        tunnelWorked = GalleryState.tunnelWorked
+    }
+    #endif
+
+    #if CARTOUCHE_HARNESS
+    /// A copy on which the tunnel has never worked, for the harness's tests
+    /// of what says it did (LocalDevVPNTests).
+    func forgetTunnelForHarness() {
+        defaults.removeObject(forKey: Self.tunnelWorkedKey)
+        for key in [CartoucheOffer.tunnelBanner.shownKey, CartoucheOffer.tunnelBanner.takenKey] {
+            defaults.removeObject(forKey: key)
+        }
+        tunnelWorked = false
     }
     #endif
 

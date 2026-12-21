@@ -308,6 +308,11 @@ final class CartoucheSetup: ObservableObject {
     /// Set when another app opens Cartouche with a pairing file, so that the
     /// games show the setup and what came of it.
     @Published var openedPairingFile = false
+    /// Whether Cartouche for Mac gave Cartouche the signature it has
+    /// (CartoucheSignature.renewedByMac): the Mac renews it, without the
+    /// tunnel, and the home does not bring the player back to it (decision
+    /// 239). Read again each time Cartouche comes to the front.
+    @Published private(set) var renewedByMac = false
 
     /// Games start once LiveContainer has the certificate, and it works.
     var canPlay: Bool { !isImportingSigning && hasCertificate && certificateWorks != false }
@@ -342,8 +347,9 @@ final class CartoucheSetup: ObservableObject {
     private var replacing: Set<Data> = []
     private var tookSigningHandoff = false
 
-    /// What the home's banner reads besides the setup (nightlyLeft): the
-    /// automation of every night and the guide's first game.
+    /// What the home's banner reads besides the setup (tunnelLeft,
+    /// nightlyLeft): the automation of every night, the guide's first game
+    /// and the tunnel.
     private var bannerSources: [AnyCancellable] = []
 
     private init() {
@@ -355,10 +361,13 @@ final class CartoucheSetup: ObservableObject {
     func watchBannerSources() {
         guard bannerSources.isEmpty else { return }
         let nightly = CartoucheNightly.shared
+        let guide = CartoucheGuide.shared
         bannerSources = [
             nightly.$state.dropFirst().sink { [weak self] _ in self?.objectWillChange.send() },
             nightly.$isBannerHidden.dropFirst().sink { [weak self] _ in self?.objectWillChange.send() },
-            CartoucheGuide.shared.$isFinishedOnce.dropFirst().sink { [weak self] _ in self?.objectWillChange.send() },
+            guide.$isFinishedOnce.dropFirst().sink { [weak self] _ in self?.objectWillChange.send() },
+            guide.$tunnelWorked.dropFirst().sink { [weak self] _ in self?.objectWillChange.send() },
+            guide.$tunnelApp.dropFirst().sink { [weak self] _ in self?.objectWillChange.send() },
         ]
     }
 
@@ -405,6 +414,8 @@ final class CartoucheSetup: ObservableObject {
         #else
         appleID = CartoucheStoreKeychain.string("appleIDEmailAddress")
         #endif
+        let byMac = CartoucheSignature.current().renewedByMac
+        if byMac != renewedByMac { renewedByMac = byMac }
     }
 
     /// Notes whether the step that registers this iPhone is left.

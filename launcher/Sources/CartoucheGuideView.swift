@@ -331,14 +331,18 @@ struct CartoucheGuideView: View {
         case .vpn where guide.tunnelApp == .wireGuard:
             // LocalDevVPN left the App Store: WireGuard, with Cartouche's
             // tunnel, which the player turns on in WireGuard.
-            detail(CartoucheText.guideWireGuardHow)
+            // Signed in already, through an iPhone the Cartouche Installer
+            // registered, without the tunnel: it has never worked, and
+            // Cartouche could not renew itself (decision 239).
+            detail(progress.signedIn && !progress.tunnelWorked
+                   ? CartoucheText.tunnelNeverWorked : CartoucheText.guideWireGuardHow)
                 .onAppear { guide.noteWireGuardShown(at: .guide) }
             action(CartoucheText.guideWireGuardGet, systemImage: "arrow.down.app", primary: true) {
                 CartoucheOffer.wireGuardGet.tapped(at: .guide)
                 openURL(CartoucheWireGuard.appStore)
             }
-            if let tunnel = CartoucheWireGuard.tunnelFile {
-                ShareLink(item: tunnel) {
+            if CartoucheWireGuard.tunnelFile != nil {
+                CartoucheTunnelShareButton(place: .guide) {
                     Label(CartoucheText.guideWireGuardAdd, systemImage: "plus.app")
                         .font(.headline)
                         .padding(.horizontal, 6)
