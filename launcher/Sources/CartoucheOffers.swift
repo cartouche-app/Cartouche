@@ -24,9 +24,10 @@
 //  A copy that a signing app signed, without the Cartouche Installer, says
 //  in its first step what to do with what the player has, the certificate
 //  the signing app signed with or none (decision 183,
-//  CartoucheWithoutInstaller.swift): when the step first shows, and each
-//  of its buttons, are measured, never a file, a certificate nor a
-//  password.
+//  CartoucheWithoutInstaller.swift), or, installed without its profile, to
+//  sign it again with that profile (decision 236): when the step first
+//  shows, and each of its buttons, are measured, never a file, a
+//  certificate nor a password.
 //
 //  The steps where the audit of December 19 could not tell where new
 //  players stop are measured too (decision 231): WireGuard's step, when it
@@ -78,6 +79,10 @@ enum CartoucheOffer: String, CaseIterable, Sendable {
     /// Download Cartouche <version>: the IPA for the player's own
     /// certificate, to sign with the same certificate.
     case ownCertificateIPA
+    /// The IPA for the player's own certificate, installed without its
+    /// profile, the first step's Download Cartouche <version>: the same
+    /// IPA, to sign again with its profile (decision 236).
+    case signWithProfile
     /// Either one's I have no .p12 file: what to do without one.
     case noP12
     /// Then Get the Cartouche Installer: the Install section of

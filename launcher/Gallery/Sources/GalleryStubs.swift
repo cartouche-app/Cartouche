@@ -40,8 +40,8 @@ enum GalleryState {
     /// signing-no-own-profile).
     static var ownProfile: Data?
     /// What iOS answers the .p12 of those imports (SecPKCS12Import), which
-    /// the gallery stands in for: a password that does not open it (work:
-    /// signing-wrong-password).
+    /// the gallery stands in for: a password that does not open it (works:
+    /// signing-wrong-password, and signing-password-needed, none typed).
     static var pkcs12Status: Int32?
     /// LocalDevVPN is connected (CartoucheVPN.isConnected), whatever the
     /// interfaces of the Mac under the simulator (work: device-…).

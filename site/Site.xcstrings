@@ -2002,6 +2002,35 @@
         }
       }
     },
+    "download.installedOn15November" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am 15. November 2026 oder früher installiert? Diese Kopie findet ihre Updates nicht mehr: Lade diese hier, zieh sie in „Programme“ und leg dann die alte in den Papierkorb. Deine Spiele und Einstellungen bleiben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installed on 15 November 2026 or before? That copy no longer finds its updates: download this one, drag it onto Applications, then put the old one in the Trash. Your games and settings stay."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Lo instalaste el 15 de noviembre de 2026 o antes? Esa copia ya no encuentra sus actualizaciones: descarga esta, arrástrala a Aplicaciones y luego lleva la antigua a la Papelera. Tus juegos y tus ajustes se conservan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installé le 15 novembre 2026 ou avant ? Cette copie ne trouve plus ses mises à jour : téléchargez celle-ci, glissez-la dans Applications, puis mettez l’ancienne à la corbeille. Vos jeux et vos réglages restent."
+          }
+        }
+      }
+    },
     "download.itsSetupAsksSidestore" : {
       "extractionState" : "manual",
       "localizations" : {

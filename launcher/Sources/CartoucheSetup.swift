@@ -295,6 +295,8 @@ final class CartoucheSetup: ObservableObject {
     @Published private(set) var usesImportedSigning = CartoucheImportedSigning.isSelected
     @Published private(set) var isImportingSigning = false
     @Published private(set) var signingProblem: String?
+    /// Under it, where the right file is, or how to get it (decision 236).
+    @Published private(set) var signingHint: String?
     /// Whether a sign-in that Apple accepted stopped at the step that
     /// registers this iPhone with the account, which is left alone
     /// (CartoucheAccount.registerDevice). Kept across launches.
@@ -392,11 +394,9 @@ final class CartoucheSetup: ObservableObject {
                     do { material = try CartoucheSigningMaterial.openHandoff(data, key: key) }
                     catch { throw CartoucheImportedSigning.ImportError(message: CartoucheText.signingHandoffFailed, kind: "handoff") }
                     let reading = try await CartoucheImportedSigning.importMaterial(material)
-                    signingProblem = nil
-                    CartoucheImportedSigning.measure(via: "installer", error: nil, reading: reading)
+                    signingImported(via: "installer", error: nil, reading: reading)
                 } catch {
-                    signingProblem = error.localizedDescription
-                    CartoucheImportedSigning.measure(via: "installer", error: error)
+                    signingImported(via: "installer", error: error)
                 }
                 try? FileManager.default.removeItem(at: handoff)
                 isImportingSigning = false
@@ -502,14 +502,21 @@ final class CartoucheSetup: ObservableObject {
             }
             let reading = try await CartoucheImportedSigning.importMaterial(.init(certificate: certificate, password: password,
                                                                                  profile: profile))
-            signingProblem = nil
-            CartoucheImportedSigning.measure(via: "setup", error: nil, reading: reading)
+            signingImported(via: "setup", error: nil, reading: reading)
         } catch {
-            signingProblem = error.localizedDescription
-            CartoucheImportedSigning.measure(via: "setup", error: error)
+            signingImported(via: "setup", error: error)
         }
         isImportingSigning = false
         finishSigningImport()
+    }
+
+    /// What came of an import VIA the Cartouche Installer's handoff or the
+    /// setup: why it failed, with where the right file is, then its
+    /// measure, READING for one that went in.
+    private func signingImported(via: String, error: Error?, reading: CartoucheP12Reading? = nil) {
+        signingProblem = error?.localizedDescription
+        signingHint = (error as? CartoucheImportedSigning.ImportError)?.hint
+        CartoucheImportedSigning.measure(via: via, error: error, reading: reading)
     }
 
     private func finishSigningImport() {

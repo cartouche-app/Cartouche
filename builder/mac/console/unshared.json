@@ -92,7 +92,7 @@
     },
     "CartoucheGameStart.swift": {
       "kind": "mac",
-      "why": "What LiveContainer's start of a game puts in its data folder first (CartoucheGameActions.swift): the Mac starts the game's app through the app (MacGames), which writes the same lines in the game's folder before it.",
+      "why": "What LiveContainer's start of a game puts in its data folder first (CartoucheGameActions.swift): the Mac starts the game's app through the app (MacGames), which writes the same lines in the game's folder before it. And the room on the iPhone's disk for a game whose memory nxnative keeps in files, which iOS frees late (decision 232): the Mac sets no memory limit, nxnative keeps a game's memory in files there only when the player turns it on, and its console says so after a stop for lack of room (MacGameEnding).",
       "mac": "CartoucheConsole/Mac/ConsoleStandIns.swift"
     },
     "CartoucheGamesView.swift": {
