@@ -13,14 +13,17 @@ for another version. It is 64 bytes, given in base64, in the source beside
 the SHA-256 for Cartouche's IPAs, and in <name>.sig beside the file for the
 others. Cartouche, Cartouche for Mac, its signer and the Installer check it
 with the public half of the key, CARTOUCHE_UPDATE_KEY in
-app/update-signing.env, before they take the file.
+app/update-signing.env, before they take the file, and take a signature of
+the backup key too, CARTOUCHE_UPDATE_BACKUP_KEY, whose private half is kept
+away from GitHub until it replaces the key (decision 230).
 
 The private half is the secret CARTOUCHE_UPDATE_SIGNING_KEY, the key's 32
 bytes in base64, of the GitHub environment update-signing, which main alone
 reaches. The workflows' signing jobs give it to this script's `sign`, which
 signs with openssl and nothing installed, then checks each signature with
 the public half the repository has: a secret that is not that key's other
-half stops the release before anything is published.
+half, be it the backup key's, stops the release before anything is
+published.
 
 usage: update_signing.py sign --out DIR FILE...       (key in CARTOUCHE_UPDATE_SIGNING_KEY)
        update_signing.py verify FILE [--signature FILE.sig] [--name NAME]
@@ -42,6 +45,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SETTINGS = ROOT / "app" / "update-signing.env"
 SECRET = "CARTOUCHE_UPDATE_SIGNING_KEY"
+KEY = "CARTOUCHE_UPDATE_KEY"
+BACKUP_KEY = "CARTOUCHE_UPDATE_BACKUP_KEY"
 HEADER = "Cartouche signed file 1"
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,199}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
@@ -80,10 +85,25 @@ def decode(text: str, size: int, what: str) -> bytes:
 def public_key(settings: dict[str, str] | None = None) -> bytes:
     """The public half of the key, CARTOUCHE_UPDATE_KEY."""
     settings = read_settings() if settings is None else settings
-    text = settings.get("CARTOUCHE_UPDATE_KEY", "")
+    text = settings.get(KEY, "")
     if not text:
-        raise SigningError("app/update-signing.env has no CARTOUCHE_UPDATE_KEY")
-    return decode(text, 32, "CARTOUCHE_UPDATE_KEY")
+        raise SigningError(f"app/update-signing.env has no {KEY}")
+    return decode(text, 32, KEY)
+
+
+def backup_key(settings: dict[str, str] | None = None) -> bytes | None:
+    """The public half of the backup key, CARTOUCHE_UPDATE_BACKUP_KEY, if
+    there is one."""
+    settings = read_settings() if settings is None else settings
+    text = settings.get(BACKUP_KEY, "")
+    return decode(text, 32, BACKUP_KEY) if text else None
+
+
+def public_keys(settings: dict[str, str] | None = None) -> list[bytes]:
+    """The keys whose signature the copies take: the key, then the backup key."""
+    settings = read_settings() if settings is None else settings
+    backup = backup_key(settings)
+    return [public_key(settings)] + ([backup] if backup else [])
 
 
 def policy(settings: dict[str, str] | None = None) -> str:
@@ -158,13 +178,16 @@ def verify(public: bytes, data: bytes, signature: bytes) -> bool:
     return done.returncode == 0
 
 
-def check(name: str, sha256: str, signature: str, public: bytes) -> None:
-    """Raises unless SIGNATURE, in base64, signs NAME and SHA256 with the key PUBLIC."""
-    if not verify(public, message(name, sha256), decode(signature, 64, f"the signature of {name}")):
+def check(name: str, sha256: str, signature: str, public: bytes | list[bytes]) -> None:
+    """Raises unless SIGNATURE, in base64, signs NAME and SHA256 with the key
+    PUBLIC, or one of the keys PUBLIC."""
+    keys = [public] if isinstance(public, bytes) else public
+    data, signed = message(name, sha256), decode(signature, 64, f"the signature of {name}")
+    if not any(verify(key, data, signed) for key in keys):
         raise SigningError(f"the signature of {name} is not the project's key's")
 
 
-def signature_of(folder: Path, name: str, sha256: str, public: bytes) -> str:
+def signature_of(folder: Path, name: str, sha256: str, public: bytes | list[bytes]) -> str:
     """The signature of NAME that the signing job left in FOLDER, as NAME.sig, checked."""
     path = folder / f"{name}.sig"
     if not path.is_file():
@@ -178,7 +201,7 @@ def sign_files(paths: list[Path], out: Path, seed_text: str, settings: dict[str,
     """Writes OUT/<name>.sig for each file, signed by the key SEED_TEXT, and
     checked against the public half the repository has."""
     seed = decode(seed_text, 32, SECRET)
-    public = public_key(settings)
+    public, backup = public_key(settings), backup_key(settings)
     out.mkdir(parents=True, exist_ok=True)
     written = []
     for path in paths:
@@ -187,7 +210,12 @@ def sign_files(paths: list[Path], out: Path, seed_text: str, settings: dict[str,
         sha256 = file_sha256(path)
         signed = sign(seed, message(path.name, sha256))
         if not verify(public, message(path.name, sha256), signed):
-            raise SigningError(f"{SECRET} is not the other half of CARTOUCHE_UPDATE_KEY in app/update-signing.env: "
+            if backup and verify(backup, message(path.name, sha256), signed):
+                # The backup signs a release only once it has become the key,
+                # in app/update-signing.env (docs/update-signing.md#the-backup-key).
+                raise SigningError(f"{SECRET} is the other half of {BACKUP_KEY}, which signs nothing until it is "
+                                   f"{KEY} in app/update-signing.env: nothing was signed")
+            raise SigningError(f"{SECRET} is not the other half of {KEY} in app/update-signing.env: "
                                "nothing was signed")
         target = out / f"{path.name}.sig"
         target.write_text(base64.b64encode(signed).decode("ascii") + "\n", encoding="ascii")
@@ -218,7 +246,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             name = args.name or args.file.name
             signature = (args.signature or args.file.with_name(args.file.name + ".sig")).read_text(encoding="ascii")
-            check(name, file_sha256(args.file), signature, public_key(read_settings(args.settings)))
+            check(name, file_sha256(args.file), signature, public_keys(read_settings(args.settings)))
             print(f"{name}: signed by the project's key")
     except (SigningError, OSError) as exc:
         print(f"update_signing: {exc}", file=sys.stderr)

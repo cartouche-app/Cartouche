@@ -67,10 +67,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The dashboard's Worker imports its page as Workers import a text
-      # module: text-modules.mjs lets Node do the same.
+      # The dashboard's Worker imports its page and the page's scripts as
+      # Workers import a text module: text-modules.mjs lets Node do the same.
       - name: The server's Worker, the dashboard's and the relay's
-        run: node --disable-warning=ExperimentalWarning --import ./telemetry/test/text-modules.mjs --test telemetry/test/worker.test.js telemetry/test/dashboard.test.js telemetry/test/relay.test.js
+        run: node --disable-warning=ExperimentalWarning --import ./telemetry/test/text-modules.mjs --test telemetry/test/worker.test.js telemetry/test/dashboard.test.js telemetry/test/model.test.js telemetry/test/page.test.js telemetry/test/relay.test.js
       # The publish guard's dev extra brings jsonschema, for the sheets the
       # weekly sum writes.
       - name: The database on SQLite, the deploy, the move and the weekly sum against a stand-in for Cloudflare

@@ -694,7 +694,7 @@ fn environment(
         http,
         Some(apple.proxy_url()),
         keyring_service.to_string(),
-        Settings { key: Some(UPDATE_KEY.to_string()), rule },
+        Settings { keys: vec![UPDATE_KEY.to_string()], rule },
     )
 }
 

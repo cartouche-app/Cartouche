@@ -765,6 +765,24 @@ class DownloadPageTests(unittest.TestCase):
         discord = [attrs["href"] for tag, attrs in self.page.tags if tag == "a" and "discord" in attrs.get("href", "")]
         self.assertEqual(discord, [DISCORD])
 
+    def test_a_copy_of_the_mac_app_that_no_longer_updates_is_told_to_download_it_again(self) -> None:
+        # The Mac's app up to 0.5.0, the newest until 15 November 2026, then
+        # named Cartouche Builder, looks for its updates where the repository
+        # was before it moved (decision 117): five Macs still ran it from 13
+        # to 19 December 2026 (the audit of 19 December, A6). Its card says
+        # so by the date, the page naming no version and the app by its name
+        # alone.
+        card = self.text[self.text.index('id="builder"'):]
+        card = card[:card.index("</li>")]
+        for words in ("Installed on 15 November 2026 or before? That copy no longer finds its updates: download this one, drag it onto "
+                      "Applications, then put the old one in the Trash. Your games and settings stay.",
+                      "Installé le 15 novembre 2026 ou avant ? Cette copie ne trouve plus ses mises à jour : téléchargez celle-ci, "
+                      "glissez-la dans Applications, puis mettez l’ancienne à la corbeille. Vos jeux et vos réglages restent."):
+            self.assertIn(words, card)
+        # Under what the first start asks, before its button.
+        self.assertLess(card.index("Then it updates itself."), card.index("Installed on 15 November 2026 or before?"))
+        self.assertLess(card.index("Installed on 15 November 2026 or before?"), card.index('data-download="builder"'))
+
     def test_a_shared_link_shows_the_sites_own_picture(self) -> None:
         check_shared(self, self.page, SITE_URL + "download/")
 

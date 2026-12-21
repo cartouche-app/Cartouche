@@ -79,6 +79,8 @@ struct CartoucheCloudPage: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.vertical, 4)
+            // The page, unlinked: the measurements hear it once (decision 231).
+            .onAppear { CartoucheOffer.cloudSignUp.noteShown(at: .cloud) }
             if let service = link.service {
                 Label(CartoucheText.cloudPrice(service.costs), systemImage: "creditcard")
                 if service.signup == .invitation {
@@ -98,6 +100,7 @@ struct CartoucheCloudPage: View {
             }
             Button(link.service?.signup == .open ? CartoucheText.cloudSignUp : CartoucheText.cloudSignIn,
                    systemImage: "safari") {
+                CartoucheOffer.cloudSignUp.tapped(at: .cloud)
                 openURL(CartoucheCloud.signInPage)
             }
         }
@@ -134,6 +137,7 @@ struct CartoucheCloudPage: View {
                 note(CartoucheText.cloudRefused(refusal.kind), systemImage: "exclamationmark.triangle.fill", color: .orange)
             }
             Button(CartoucheText.cloudGetCode, systemImage: "safari") {
+                CartoucheOffer.cloudGetCode.tapped(at: .cloud)
                 openURL(CartoucheCloud.accountPage)
             }
         } header: {
@@ -144,8 +148,9 @@ struct CartoucheCloudPage: View {
     }
 
     private func linkNow() {
-        guard CartoucheCloudCode.typed(code) != nil else { return }
+        guard CartoucheCloudCode.typed(code) != nil, link.busy == nil else { return }
         typing = false
+        CartoucheOffer.cloudLink.tapped(at: .cloud)
         link.link(code: code)
     }
 
