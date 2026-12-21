@@ -86,9 +86,13 @@ class Workflows(unittest.TestCase):
                 self.assertEqual(job["if"], "${{ always() }}")
                 self.assertIn(".github/verdicts/verdict.py --needs \"$NEEDS\"", job["steps"][-1]["run"])
                 self.assertEqual(job["steps"][-1]["env"]["NEEDS"], "${{ toJSON(needs) }}")
-                # On every pull request, which may change none of its files.
+                # On every pull request, which may change none of its files,
+                # and on each of its pushes: a label may run it again too.
                 triggers = workflow.get("on", workflow.get(True))
-                self.assertIsNone(triggers["pull_request"])
+                filters = triggers["pull_request"] or {}
+                self.assertEqual(set(filters) - {"types"}, set())
+                self.assertLessEqual({"opened", "synchronize", "reopened"},
+                                     set(filters.get("types", ["opened", "synchronize", "reopened"])))
 
     def test_the_harness_looks_at_the_same_files_on_main_and_in_a_pull_request(self):
         # A file added to one list and not to the other would leave its
