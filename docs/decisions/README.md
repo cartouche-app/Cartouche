@@ -164,4 +164,5 @@ The decisions that are files of this folder, by number, as [`index.py`](index.py
 | [233](233.md) | 2026-12-20 | A pull request's screenshots are taken once it asks for them, with the label screenshots, of the screens its description names |
 | [235](235.md) | 2026-12-20 | Cartouche for Mac builds with an Xcode 27.2 kept beside the Mac's own, and offers no walk to download it |
 | [236](236.md) | 2026-12-20 | A Cartouche installed without its profile says to sign it again before any import, and each certificate refused says where the right file is |
+| [239](239.md) | 2026-12-20 | Cartouche brings the player back to WireGuard's tunnel until it has worked once, and measures Add Cartouche's tunnel |
 <!-- end of the list -->
