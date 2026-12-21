@@ -8,7 +8,8 @@ them. Shared between three Macs each, each part takes about half an hour at
 most, the gallery's build and the simulator's boot included; the UI tests in
 two parts took up to 50 minutes, and were cut there, and in three up to 58
 of their 60 on the Macs of macOS 27.2.1, where they take half as long again
-(screens.yml): they run in five.
+(screens.yml): they ran in five, and in six once five no longer left each
+part a quarter of its time to spare (test_parts.py).
 
 capture.sh --part I/N takes the screenshots of part I of N (scenarios()):
 the scenarios drawn at their size on the largest iPad, shared one by one
