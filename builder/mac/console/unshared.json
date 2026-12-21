@@ -65,6 +65,10 @@
       "why": "LiveContainer's steps (install, start, uninstall a game): the Mac starts the game's app through the app (MacGames), as the console's stand-in asks it.",
       "mac": "CartoucheConsole/Mac/ConsoleStandIns.swift"
     },
+    "CartoucheGameHandoff.swift": {
+      "kind": "iphone",
+      "why": "A game behind the console that asked for its next program, which nxnative records in the game's Documents before it ends, as an iPhone starts another program only in a new process (decision 244): on the Mac, nxnative's app starts the next program itself, in the same process (execve)."
+    },
     "CartoucheGameHost.swift": {
       "kind": "iphone",
       "why": "A game running behind the console in LiveContainer's LiveProcess: a Mac game runs in its own window."

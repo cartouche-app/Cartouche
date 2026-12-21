@@ -4826,11 +4826,26 @@
     },
     {
       "name": "duo-sim-game-stopped-closed",
-      "comment": "What the console said, up to 0.16.2, of a game nxnative stopped for lack of room on the iPhone for its memory kept in files (exit 87): only that it closed on its own (work: stopped-closed). The before of decision 169. An alert, so on the iPhone Duo's own simulator.",
+      "comment": "What the console said, up to 0.16.2, of a game nxnative stopped for lack of room on the iPhone for its memory kept in files (exit 87): only that it closed on its own (work: stopped-closed). The before of decision 169, and of decision 244: what it said too of a game that ended to start the program it asked for (duo-sim-game-starts-again). An alert, so on the iPhone Duo's own simulator.",
       "device": "iPhone Duo",
       "screen": "games",
       "sheet": "01007EF00011E000",
       "work": "stopped-closed",
+      "owned": [
+        "01007EF00011E000",
+        "0400C3F00006E000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "duo-sim-game-starts-again",
+      "comment": "A game behind the console that ended to start the program it asked for, as a collection's menu starts the game the player picked: it starts again at once, as Play starts it, where the console said it had closed on its own (duo-sim-game-stopped-closed). The after of decision 244 (work: starts-again). On the iPhone Duo's own simulator, as the alert it takes the place of.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "sheet": "01007EF00011E000",
+      "work": "starts-again",
       "owned": [
         "01007EF00011E000",
         "0400C3F00006E000",

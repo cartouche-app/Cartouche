@@ -42,7 +42,9 @@
 //    needs more memory than it gets there starts in Cartouche's place, as
 //    LiveContainer's Run does (CartoucheGameKeeping), and so does a game
 //    that iOS stopped there within seconds, its process without Increased
-//    Memory Limit, at once.
+//    Memory Limit, at once. A game that asked for its next program, which
+//    nxnative records before it ends, starts again at once and runs it
+//    (CartoucheGameHandoff).
 //
 //  Each step goes into Cartouche's journal, and a step that fails tells the
 //  player why with a report they can copy (CartoucheReporting.swift).
@@ -114,6 +116,9 @@ final class CartoucheGameActions: ObservableObject {
     private var pendingStart: (app: LCAppModel, showingSettings: Bool)?
     /// The running game opened on nxnative's settings screen.
     private var runningShowsSettings = false
+    /// The starts the console made for games that asked for their next
+    /// program: three a game within a minute (CartoucheGameHandoff).
+    private var handoffStarts = CartoucheGameHandoff.Starts()
     /// The games Cartouche warned may close for lack of space, since it
     /// opened, by bundle identifier, with whether they were to open on
     /// nxnative's settings screen; and those just warned, whose next start
@@ -1303,7 +1308,9 @@ final class CartoucheGameActions: ObservableObject {
     /// Bananza lasted two seconds there (CartoucheGamePlace.afterStop).
     /// One that nxnative stopped for lack of room on the disk for its
     /// memory in files stays where it was, and the notice says so
-    /// (stoppedForRoom).
+    /// (stoppedForRoom). One that asked for its next program, as a
+    /// collection's menu starts the game the player picked, starts again
+    /// at once, without a word, and runs that program (handoff).
     func gameDidEnd(_ app: LCAppModel, quit: Bool, wasInFront: Bool, reading: CartoucheGameMemoryReading?,
                     error: Error? = nil) {
         guard let ended = running, ended.app === app else { return }
@@ -1323,6 +1330,13 @@ final class CartoucheGameActions: ObservableObject {
             // memory in files: memory is not what it lacked, nothing to
             // start again elsewhere, and the player reads why.
             stoppedForRoom(app, stop)
+        } else if !quit, work == nil, let record = Self.handoff(of: app, ended: ended),
+                  handoffStarts.allow(ended.dataFolder) {
+            // An iPhone starts another program of the game only in a
+            // process of its own: nxnative recorded it, and the game's next
+            // start reads the record (CartoucheGameHandoff).
+            CartoucheReports.note(app.displayName + ": asked for its next program (" + record.rawValue + "), starts again")
+            pendingStart = (app, false)
         } else if !quit {
             let title = CartoucheText.gameStoppedTitle(app.displayName)
             let needs = sheetNeeds(of: app)
@@ -1369,6 +1383,15 @@ final class CartoucheGameActions: ObservableObject {
     private static func roomStop(of app: LCAppModel, dataFolder: String) -> CartoucheGameRoom.Stop? {
         guard let container = app.uiContainers.first(where: { $0.folderName == dataFolder }) else { return nil }
         return CartoucheGameRoom.stop(ofLog: container.containerURL.appendingPathComponent("Documents/log.txt"))
+    }
+
+    /// What the game's session that ENDED left in its data folder for the
+    /// game's next start, if it asked for its next program
+    /// (CartoucheGameHandoff).
+    private static func handoff(of app: LCAppModel, ended: CartoucheRunningGame) -> CartoucheGameHandoff.Record? {
+        guard let container = app.uiContainers.first(where: { $0.folderName == ended.dataFolder }) else { return nil }
+        return CartoucheGameHandoff.record(inDocuments: container.containerURL.appendingPathComponent("Documents"),
+                                           since: ended.started)
     }
 
     /// nxnative stopped the game: the room left on the iPhone for its

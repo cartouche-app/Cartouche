@@ -147,6 +147,15 @@ extension GalleryScenario {
                                                                      step: CartoucheText.installUnpacking, fraction: 0.42,
                                                                      outside: true)
             }
+            if work == "starts-again" {
+                // A game behind the console that ended to start the program
+                // it asked for, as a collection's menu starts the game the
+                // player picked, starts again at once, as Play starts it
+                // (CartoucheGameActions.gameDidEnd, decision 244).
+                let name = sheet.flatMap { CartoucheCatalog.shared.game(titleId: $0)?.name } ?? "Game"
+                CartoucheGameActions.shared.work = CartoucheGameWork(kind: .starting, name: name, step: CartoucheText.startSoon,
+                                                                     fraction: nil, stage: "starting")
+            }
             if work == "installing-cable" || work == "installing-mac" {
                 // From the player's Mac, how it comes and how fast
                 // (CartoucheTransferSpeed.swift), as from iOS 26.
