@@ -11,7 +11,8 @@ cannot run nxnative's games": the question looked at the GPU alone. The
 game's sheet said the textures were converted once it was installed.
 
 Each of the three installs CartoucheGameActions.swift asks the question of
-(the install of a file, in CartoucheGameInstallFile.swift) passes what it
+(the install of a file, in CartoucheGameInstallFile.swift, and of a game
+Cartouche Cloud built, in CartoucheGameInstallCloud.swift) passes what it
 knows of the build: a file's executable read on this iPhone,
 a game in the games folder as its scan read it, and a game Cartouche Cloud
 built by the nxnative the platform says it built it from.
@@ -25,7 +26,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = ROOT / "launcher" / "Sources"
-ACTIONS = [SOURCES / "CartoucheGameActions.swift", SOURCES / "CartoucheGameInstallFile.swift"]
+ACTIONS = [SOURCES / "CartoucheGameActions.swift", SOURCES / "CartoucheGameInstallFile.swift",
+           SOURCES / "CartoucheGameInstallCloud.swift"]
 
 
 class InstallReadsBuildTest(unittest.TestCase):
