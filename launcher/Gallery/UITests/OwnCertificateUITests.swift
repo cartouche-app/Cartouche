@@ -13,6 +13,10 @@
 //  offer the IPA for the player's own certificate in the place of the
 //  Apple ID, step by step. Signed by a signing app, the first step says
 //  what to do without a .p12: the Cartouche Installer (decision 183).
+//  Installed without its profile, the IPA for the player's own certificate
+//  takes no certificate: its first step says to sign it again with its
+//  profile, and no import is offered; a certificate refused says why, and
+//  where the right file is (decision 236).
 //
 
 import XCTest
@@ -49,6 +53,13 @@ extension Words {
     static let wrongPasswordOnIPhone = "This password does not open this certificate. Type the one that came with the .p12, which your signing app asked for too" // signing.wrongPasswordOnIPhone
     static let ownProfileUnreadable = "Cartouche cannot read the profile your signing app signed it with" // signing.ownProfileUnreadable
     static let certificateChosen = "Choose another certificate (.p12)" // signing.certificateChosen
+    static let passwordNeeded = "This certificate has a password" // signing.passwordNeeded
+    static let besideTheProfile = "The .p12 usually came with this profile" // signing.hint.besideTheProfile
+    static let whereThePassword = "The password came with the .p12" // signing.hint.whereThePassword
+    static let signAgainWithProfile = "If your signing app has a setting that removes the profile from the app" // signing.hint.signAgainWithProfile
+    static let noOwnProfileStep = "Sign Cartouche again with its profile" // signing.noOwnProfile.title
+    static let noOwnProfile = "Your signing app installed Cartouche without its profile (.mobileprovision)" // start.noOwnProfile
+    static let signWithProfile = "Sign it in your signing app with your .p12 and its profile" // start.noOwnProfile.sign
 }
 
 /// The certificate the tests pick in the Files picker, in the gallery's
@@ -191,25 +202,88 @@ final class OwnCertificateUITests: ConsoleTestCase {
     }
 
     /// A certificate the setup refused says why, in words of its own, on the
-    /// guide's step: a profile chosen in the certificate's place; a
-    /// password that does not open the .p12; a Cartouche its signing app
-    /// put no profile in, which no file chosen here makes up for. Up to
+    /// guide's step, and under it where the right file is: a profile chosen
+    /// in the certificate's place, the .p12 beside it; a password that does
+    /// not open the .p12, or none typed, where the password is; a Cartouche
+    /// whose profile the import does not find, which no file chosen here
+    /// makes up for, the setting of signing apps that leaves it out. Up to
     /// 0.13.1, the first two said "This certificate does not open. Check
     /// its password, and that the .p12 holds its private key", and the
     /// third that the profile, which the player does not choose, was
-    /// invalid.
+    /// invalid; up to 0.23.0, none said where the right file was (decision
+    /// 236).
     @MainActor
-    func testSignedOnTheIPhoneACertificateRefusedSaysWhy() {
-        for (work, words) in [("signing-profile-file", Words.profileFile),
-                              ("signing-wrong-password", Words.wrongPasswordOnIPhone),
-                              ("signing-no-own-profile", Words.ownProfileUnreadable)] {
+    func testSignedOnTheIPhoneACertificateRefusedSaysWhyAndWhereTheRightFileIs() {
+        for (work, words, hint) in [("signing-profile-file", Words.profileFile, Words.besideTheProfile),
+                                    ("signing-wrong-password", Words.wrongPasswordOnIPhone, Words.whereThePassword),
+                                    ("signing-password-needed", Words.passwordNeeded, Words.whereThePassword),
+                                    ("signing-no-own-profile", Words.ownProfileUnreadable, Words.signAgainWithProfile)] {
             let app = launchGallery(Launch(setupDone: false, owned: [], work: work, signing: "iphone"))
             expect(app.navigationBars[Words.guide].waitForExistence(timeout: Self.firstLaunch),
                    "The guide did not open by itself (\(work))", in: app)
             expect(element(beginningWith: words, in: app).waitForExistence(timeout: 15),
                    "The guide's certificate step does not say \(words) (\(work))", in: app)
+            expect(element(beginningWith: hint, in: app).exists,
+                   "The guide's certificate step does not say where the right file is, \(hint) (\(work))", in: app)
             expectMainThreadAnswered(app)
         }
+    }
+
+    /// The IPA for the player's own certificate, installed without its
+    /// profile: the import refused every certificate for want of it, and 10
+    /// copies tried 127 times up to 0.23.0, one alone getting through once
+    /// signed again (decision 236). The guide opens by itself on a step that
+    /// says to sign Cartouche again with its profile, with the IPA of this
+    /// version to download, and offers no import; the home's card says that
+    /// step; the setup, from the System page, says the same and offers no
+    /// import either.
+    @MainActor
+    func testSignedOnTheIPhoneWithoutItsProfileCartoucheSaysToSignItAgain() {
+        let app = launchGallery(Launch(setupDone: false, owned: [], work: "no-own-profile", signing: "iphone"))
+        let guide = app.navigationBars[Words.guide]
+        expect(guide.waitForExistence(timeout: Self.firstLaunch), "The guide did not open by itself on the first launch", in: app)
+        // The gallery's version is 0.3.0 (project.yml).
+        let download = String(format: Words.downloadVersion, "0.3.0")
+        expect(app.buttons[download].waitForExistence(timeout: 10),
+               "The guide's first step does not offer the IPA for the player's own certificate, to sign again", in: app)
+        expect(element(beginningWith: Words.noOwnProfile, in: app).exists,
+               "The guide's first step does not say that Cartouche was installed without its profile", in: app)
+        expect(element(beginningWith: Words.signWithProfile, in: app).exists,
+               "The guide's first step does not say to sign Cartouche with its profile", in: app)
+        expect(!app.buttons[Words.importCertificate].exists, "The guide offers an import that cannot work", in: app)
+        expectNoP12OpensTheInstallersOffer("in the guide", in: app)
+        for step in [Words.noOwnProfileStep, Words.buildStep, Words.folderStep, Words.playStep] {
+            expect(element(labelled: step, in: app).exists, "The guide shows no step \(step)", in: app)
+        }
+        for step in [Words.vpnStep, Words.accountStep, Words.certificateStep] {
+            expect(!element(labelled: step, in: app).exists, "The guide shows \(step), which this copy cannot take", in: app)
+        }
+
+        tap(guide.buttons[Words.done], "Done of the guide", in: app)
+        expect(waitForGone(guide), "Done did not close the guide", in: app)
+        expect(waitUntil(10) { isOnConsole(app) }, "The console did not come back once the guide closed", in: app)
+        let card = element(in: app.buttons, containing: Words.guide)
+        expect(card.waitForExistence(timeout: 10), "No guide's card on the home", in: app)
+        let step = String(format: Words.guideCard, 1, 4, Words.noOwnProfileStep)
+        expect(card.label.contains(step), "The guide's card does not say \(step): \(card.label)", in: app)
+
+        tap(app.buttons[Words.system], "System in the dock", in: app)
+        expect(app.navigationBars[Words.system].waitForExistence(timeout: 15), "The System page did not open", in: app)
+        let row = element(in: app.buttons, beginningWith: Words.setup)
+        scrollTo(row, "Setup on the System page", in: app)
+        tap(row, "Setup on the System page", in: app)
+        expect(app.navigationBars[Words.setup].waitForExistence(timeout: 15), "Setup did not open", in: app)
+        expect(app.buttons[download].waitForExistence(timeout: 10),
+               "The setup does not offer the IPA for the player's own certificate, to sign again", in: app)
+        expect(element(labelled: Words.noOwnProfileStep, in: app).exists, "The setup's step does not say to sign Cartouche again",
+               in: app)
+        expect(!app.buttons[Words.importCertificate].exists, "The setup offers an import that cannot work", in: app)
+        expect(!app.buttons[Words.signIn].exists, "The setup asks for an Apple ID this copy cannot sign in with", in: app)
+        expect(app.buttons[Words.noP12].exists, "The setup does not say what to do without a .p12", in: app)
+        back(from: Words.setup, in: app)
+        tap(app.buttons[Words.done], "Done of the System page", in: app)
+        expect(waitUntil(10) { isOnConsole(app) }, "Done did not bring the console back", in: app)
+        expectMainThreadAnswered(app)
     }
 
     /// A newer Cartouche on offer, signed on the iPhone: its IPA to

@@ -2665,6 +2665,24 @@
       ]
     },
     {
+      "name": "iphone-setup-no-own-profile",
+      "comment": "The setup of a Cartouche a signing app on the iPhone installed without its profile (signing: iphone, work: no-own-profile): its one step says to sign Cartouche again with its profile, and no import of a certificate, which could not work (decision 236).",
+      "screen": "setup",
+      "work": "no-own-profile",
+      "signing": "iphone",
+      "owned": [],
+      "setup": false,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-signing-own-certificate",
       "comment": "The import of the certificate a signing app on the iPhone signed Cartouche with (screen: signing, signing: iphone).",
       "screen": "signing",
@@ -2700,6 +2718,24 @@
       ]
     },
     {
+      "name": "iphone-signing-password-needed",
+      "comment": "The same, after an import of a .p12 that has a password, none typed (work: signing-password-needed): why, and, under it, where its password is (decision 236).",
+      "screen": "signing",
+      "work": "signing-password-needed",
+      "signing": "iphone",
+      "owned": [],
+      "setup": false,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-signing-profile-file",
       "comment": "The same, after an import of the profile (.mobileprovision) the player chose in the certificate's place (work: signing-profile-file).",
       "screen": "signing",
@@ -2719,7 +2755,7 @@
     },
     {
       "name": "iphone-signing-no-own-profile",
-      "comment": "The same, in a Cartouche its signing app put no profile in (embedded.mobileprovision), after an import of the certificate (work: signing-no-own-profile).",
+      "comment": "The same, in a Cartouche whose profile (embedded.mobileprovision) the import does not find, after an import of the certificate (work: signing-no-own-profile): why, and where the right file is (decision 236). A Cartouche that reads no profile as it opens is no longer offered the import: iphone-guide-no-own-profile.",
       "screen": "signing",
       "work": "signing-no-own-profile",
       "signing": "iphone",
@@ -3121,6 +3157,65 @@
       ]
     },
     {
+      "name": "iphone-guide-tunnel-never",
+      "comment": "Your first game for a player signed in through WireGuard, no game yet, its tunnel never up on this copy (work: tunnel-never), as the Cartouche Installer registered the iPhone: the first step stays open until the tunnel has worked, as new copies of 10 to 19 December 2026 signed in and played without it, then could not renew themselves (decision 239).",
+      "screen": "guide",
+      "work": "tunnel-never",
+      "owned": [],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-home-tunnel-never",
+      "comment": "The home of the same player once a game is installed: its banner brings the player back to the tunnel, before Renew every night (decision 239).",
+      "screen": "games",
+      "work": "tunnel-never",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": true,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-tunnel-never",
+      "comment": "The tunnel's page the banner opens: WireGuard, Cartouche's tunnel to add, and what to do in WireGuard (decision 239).",
+      "screen": "tunnel",
+      "work": "tunnel-never",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-guide-build",
       "screen": "guide",
       "owned": [],
@@ -3243,6 +3338,42 @@
       "screen": "guide",
       "signing": "iphone",
       "work": "no-p12",
+      "owned": [],
+      "setup": false,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-guide-no-own-profile",
+      "comment": "Your first game in a Cartouche a signing app on the iPhone installed without its profile (signing: iphone, work: no-own-profile), as 20 copies were from 11 November to 20 December 2026: its first step says to sign it again with its profile, in the place of an import that refused every certificate (decision 236).",
+      "screen": "guide",
+      "work": "no-own-profile",
+      "signing": "iphone",
+      "owned": [],
+      "setup": false,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-home-no-own-profile",
+      "comment": "The home of the same Cartouche (signing: iphone, work: no-own-profile): the setup's banner says to sign it again with its profile (decision 236).",
+      "screen": "games",
+      "work": "no-own-profile",
+      "signing": "iphone",
       "owned": [],
       "setup": false,
       "controller": false,

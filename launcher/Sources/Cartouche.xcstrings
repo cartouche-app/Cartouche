@@ -25985,6 +25985,35 @@
         }
       }
     },
+    "setup.banner.noOwnProfile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche wurde ohne das Profil installiert, das ein Zertifikat braucht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche was installed without the profile a certificate needs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche se instaló sin el perfil que necesita un certificado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche a été installé sans le profil dont un certificat a besoin."
+          }
+        }
+      }
+    },
     "setup.banner.renewal" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -31205,6 +31234,354 @@
         }
       }
     },
+    "signing.hint.besideTheProfile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die .p12 kam meist mit diesem Profil, im selben Ordner oder in derselben .zip: Sieh in der App „Dateien“ unter „Downloads“ nach oder dort, wo du das Profil gespeichert hast."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The .p12 usually came with this profile, in the same folder or the same .zip: in the Files app, look in Downloads, or where you saved the profile."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El .p12 suele venir con este perfil, en la misma carpeta o el mismo .zip: en la app Archivos, busca en Descargas o donde guardaste el perfil."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le .p12 accompagnait d’ordinaire ce profil, dans le même dossier ou le même .zip : dans l’app Fichiers, regardez dans Téléchargements, ou là où vous avez enregistré le profil."
+          }
+        }
+      }
+    },
+    "signing.hint.certificateInstalledWith" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es ist das Zertifikat, das du im Cartouche-Installer gewählt hast, als er Cartouche installiert hat."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is the certificate you chose in the Cartouche Installer when it installed Cartouche."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es el certificado que elegiste en el Instalador de Cartouche cuando instaló Cartouche."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est le certificat que vous avez choisi dans l’Installeur Cartouche quand il a installé Cartouche."
+          }
+        }
+      }
+    },
+    "signing.hint.certificateSignedWith" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es ist die .p12, die du deiner Signier-App für das Zertifikat hinzugefügt hast, mit dem sie Cartouche signiert hat."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is the .p12 you added to your signing app for the certificate it signed Cartouche with."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es el .p12 que añadiste a tu app de firma para el certificado con el que firmó Cartouche."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est le .p12 que vous avez ajouté à votre app de signature pour le certificat avec lequel elle a signé Cartouche."
+          }
+        }
+      }
+    },
+    "signing.hint.downloadAgain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hol sie noch einmal von dort, woher sie kam, über den Link oder die Nachricht, und warte, bis sie ganz geladen ist, bevor du sie wählst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take it again from where it came, the link or the message, and wait until it has downloaded before choosing it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve a tomarlo de donde vino, el enlace o el mensaje, y espera a que termine de descargarse antes de elegirlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprenez-le là d’où il vient, le lien ou le message, et attendez qu’il soit téléchargé avant de le choisir."
+          }
+        }
+      }
+    },
+    "signing.hint.exportAgain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitte die Person, die dir das Zertifikat gegeben hat, um eine mit privatem Schlüssel exportierte .p12. Wurde das Zertifikat auf deinem Mac erstellt, exportiere es in der Schlüsselbundverwaltung unter „Meine Zertifikate“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask whoever gave you the certificate for a .p12 exported with its private key. If the certificate was made on your Mac, export it from Keychain Access, under My Certificates."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pide a quien te dio el certificado un .p12 exportado con su clave privada. Si el certificado se creó en tu Mac, expórtalo desde Acceso a Llaveros, en Mis certificados."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demandez à la personne qui vous a donné le certificat un .p12 exporté avec sa clé privée. Si le certificat a été créé sur votre Mac, exportez-le depuis Trousseaux d’accès, dans Mes certificats."
+          }
+        }
+      }
+    },
+    "signing.hint.newCertificate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein widerrufenes Zertifikat kommt nicht zurück: Bitte die Person, die es dir gegeben hat, um ein neues mit seinem Profil, oder erstelle eines in deinem Apple-Developer-Konto."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A revoked certificate does not come back: ask whoever gave it to you for a new one, with its profile, or make one in your Apple Developer account."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un certificado revocado no vuelve: pide uno nuevo, con su perfil, a quien te lo dio, o crea uno en tu cuenta de Apple Developer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un certificat révoqué ne revient pas : demandez-en un nouveau, avec son profil, à la personne qui vous l’a donné, ou créez-en un dans votre compte Apple Developer."
+          }
+        }
+      }
+    },
+    "signing.hint.passwordInTheZip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Ordner enthält oft auch das Passwort des Zertifikats, in einer Textdatei."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That folder often holds the certificate’s password too, in a text file."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esa carpeta suele contener también la contraseña del certificado, en un archivo de texto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce dossier contient souvent aussi le mot de passe du certificat, dans un fichier texte."
+          }
+        }
+      }
+    },
+    "signing.hint.profileBesideTheP12" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Profil (.mobileprovision) dieses Zertifikats kam mit seiner .p12, im selben Ordner oder in derselben .zip. Wurde es in deinem Apple-Developer-Konto erstellt, lade es dort unter „Profile“ herunter."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The profile (.mobileprovision) for this certificate came with its .p12, in the same folder or the same .zip. If it was made in your Apple Developer account, download it from there, under Profiles."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El perfil (.mobileprovision) de este certificado venía con su .p12, en la misma carpeta o el mismo .zip. Si se creó en tu cuenta de Apple Developer, descárgalo desde allí, en Perfiles."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le profil (.mobileprovision) de ce certificat accompagnait son .p12, dans le même dossier ou le même .zip. S’il a été créé dans votre compte Apple Developer, téléchargez-le depuis celui-ci, dans Profils."
+          }
+        }
+      }
+    },
+    "signing.hint.signAgainWithProfile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hat deine Signier-App eine Einstellung, die das Profil aus der App entfernt, schalte sie vor dem Signieren aus."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If your signing app has a setting that removes the profile from the app, turn it off before signing."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si tu app de firma tiene un ajuste que quita el perfil de la app, desactívalo antes de firmar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si votre app de signature a un réglage qui retire le profil de l’app, désactivez-le avant de signer."
+          }
+        }
+      }
+    },
+    "signing.hint.validProfile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitte die Person, die dir das Zertifikat gegeben hat, um ein gültiges Profil, oder erstelle eines in deinem Apple-Developer-Konto unter „Profile“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask whoever gave you the certificate for a valid profile, or make one in your Apple Developer account, under Profiles."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pide un perfil válido a quien te dio el certificado, o crea uno en tu cuenta de Apple Developer, en Perfiles."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demandez un profil valide à la personne qui vous a donné le certificat, ou créez-en un dans votre compte Apple Developer, dans Profils."
+          }
+        }
+      }
+    },
+    "signing.hint.whereTheP12Is" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie kommt oft mit ihrem Profil (.mobileprovision) und ihrem Passwort in einer .zip oder einem Ordner: Sieh in der App „Dateien“ unter „Downloads“ nach oder dort, wo du sie gespeichert hast."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It often comes with its profile (.mobileprovision) and its password, in a .zip or a folder: in the Files app, look in Downloads, or where you saved it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suele venir con su perfil (.mobileprovision) y su contraseña, en un .zip o una carpeta: en la app Archivos, busca en Descargas o donde lo guardaste."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il vient souvent avec son profil (.mobileprovision) et son mot de passe, dans un .zip ou un dossier : dans l’app Fichiers, regardez dans Téléchargements, ou là où vous l’avez enregistré."
+          }
+        }
+      }
+    },
+    "signing.hint.whereThePassword" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Passwort kam mit der .p12: in einer Textdatei daneben oder in ihrer .zip, oder in der Nachricht, mit der sie kam. Hast du die .p12 selbst exportiert, ist es das, das du dabei gewählt hast."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The password came with the .p12: in a text file beside it or in its .zip, or in the message it came with. If you exported the .p12 yourself, it is the one you chose then."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La contraseña venía con el .p12: en un archivo de texto junto a él o en su .zip, o en el mensaje con el que te llegó. Si exportaste tú el .p12, es la que elegiste entonces."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mot de passe accompagnait le .p12 : dans un fichier texte à côté de lui ou dans son .zip, ou dans le message qui vous l’a apporté. Si vous avez exporté le .p12 vous-même, c’est celui que vous aviez choisi."
+          }
+        }
+      }
+    },
     "signing.how" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -31317,6 +31694,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce profil n’est pas valide, a expiré ou ne correspond pas à ce certificat."
+          }
+        }
+      }
+    },
+    "signing.noOwnProfile.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signiere Cartouche erneut mit seinem Profil"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign Cartouche again with its profile"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve a firmar Cartouche con su perfil"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signez Cartouche à nouveau avec son profil"
           }
         }
       }
@@ -32013,6 +32419,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Obtenir l’Installeur Cartouche"
+          }
+        }
+      }
+    },
+    "start.noOwnProfile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Signier-App hat Cartouche ohne sein Profil (.mobileprovision) installiert, oder mit einem, das Cartouche nicht lesen kann, und ohne Profil kann Cartouche kein Zertifikat importieren. Mit demselben Zertifikat:"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your signing app installed Cartouche without its profile (.mobileprovision), or with one Cartouche cannot read, and Cartouche cannot import a certificate without it. With the same certificate:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu app de firma instaló Cartouche sin su perfil (.mobileprovision), o con uno que Cartouche no puede leer, y Cartouche no puede importar ningún certificado sin él. Con el mismo certificado:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre app de signature a installé Cartouche sans son profil (.mobileprovision), ou avec un profil que Cartouche ne lit pas, et Cartouche ne peut importer aucun certificat sans lui. Avec le même certificat :"
+          }
+        }
+      }
+    },
+    "start.noOwnProfile.sign" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signiere sie in deiner Signier-App mit deiner .p12 und ihrem Profil und installiere sie dann über diese. Hat deine Signier-App eine Einstellung, die das Profil entfernt, schalte sie aus."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign it in your signing app with your .p12 and its profile, then install it over this one. If your signing app has a setting that removes the profile, turn it off."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fírmala en tu app de firma con tu .p12 y su perfil y luego instálala encima de esta. Si tu app de firma tiene un ajuste que quita el perfil, desactívalo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signez-la dans votre app de signature avec votre .p12 et son profil, puis installez-la par-dessus celle-ci. Si votre app de signature a un réglage qui retire le profil, désactivez-le."
           }
         }
       }
@@ -43091,6 +43555,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La liste des shaders que chaque jeu a préparés part du jeu vers nxnative, avec le numéro et la version du jeu, et, une fois par jour avant une partie, la liste la plus récente faite de celles de tous revient de nxnative sur GitHub, demandée par le numéro du jeu : la première partie de chacun saccade moins."
+          }
+        }
+      }
+    },
+    "tunnel.never" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche erneuert sich über den Tunnel von WireGuard, den es auf diesem iPhone noch nie in Betrieb gesehen hat."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche renews itself through WireGuard’s tunnel, which it has not yet seen working on this iPhone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche se renueva a través del túnel de WireGuard, que aún no ha visto funcionar en este iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche se renouvelle par le tunnel de WireGuard, qu’il n’a encore jamais vu marcher sur cet iPhone."
+          }
+        }
+      }
+    },
+    "tunnel.off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist nicht verbunden: Cartouche erneuert und aktualisiert sich darüber."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is not connected: Cartouche renews and updates itself through it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no está conectado: Cartouche se renueva y se actualiza a través de él."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est pas connecté : Cartouche se renouvelle et se met à jour par lui."
           }
         }
       }

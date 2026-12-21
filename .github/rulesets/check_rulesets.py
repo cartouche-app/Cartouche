@@ -45,6 +45,10 @@ TAG_IN_EXPRESSION = re.compile(r"\bTAG:.*format\('([A-Za-z0-9._-]*)\{0\}'")
 # How a workflow pushes a branch: git push "$URL" "HEAD:refs/heads/<branch>".
 PUSH = re.compile(r"\bgit push\b[^\n]*\brefs/heads/([A-Za-z0-9._/-]+)")
 FROZEN = {"creation", "update", "non_fast_forward", "deletion"}
+# The activities of a pull request that run its workflows when the workflow
+# names none: each push, and its opening, again or not. A workflow that names
+# its own must keep them, a label for one (screens.yml).
+EVERY_PUSH = {"opened", "synchronize", "reopened"}
 
 
 def pull_request_jobs(workflows: Path) -> set[str]:
@@ -61,6 +65,9 @@ def pull_request_jobs(workflows: Path) -> set[str]:
             continue
         filters = triggers["pull_request"] or {}
         if any(key in filters for key in ("paths", "paths-ignore", "branches", "branches-ignore")):
+            continue
+        types = filters.get("types", sorted(EVERY_PUSH))
+        if not EVERY_PUSH <= set([types] if isinstance(types, str) else types):
             continue
         for key, job in workflow.get("jobs", {}).items():
             names.add(job.get("name", key))

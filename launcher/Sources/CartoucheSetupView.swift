@@ -15,7 +15,10 @@
 //  step has Cartouche install itself again, once, for Increased Memory
 //  Limit (CartoucheUpdates.reinstallForMemory). Signed by a signing app,
 //  without the Cartouche Installer, the first step also says what to do
-//  without a .p12 (decision 183, CartoucheWithoutInstallerView.swift).
+//  without a .p12 (decision 183, CartoucheWithoutInstallerView.swift);
+//  installed without its profile, it says to sign Cartouche again with it,
+//  in the place of an import that cannot work (decision 236). A
+//  certificate refused says why, and where the right file is.
 //
 
 import SwiftUI
@@ -55,8 +58,8 @@ struct CartoucheSetupView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 header
-                if CartoucheImportedSigning.isSignedElsewhere {
-                    signedElsewhereStep
+                if CartoucheImportedSigning.isSignedElsewhere || noOwnProfile {
+                    signAgainStep
                 } else if !setup.usesImportedSigning {
                     step(
                         number: 1,
@@ -141,7 +144,7 @@ struct CartoucheSetupView: View {
                         }
                     }
                 }
-                if !CartoucheImportedSigning.isSignedElsewhere {
+                if !CartoucheImportedSigning.isSignedElsewhere && !noOwnProfile {
                     step(
                         number: setup.usesImportedSigning ? 1 : 3,
                         done: setup.hasCertificate && setup.certificateWorks == true,
@@ -171,6 +174,10 @@ struct CartoucheSetupView: View {
                         }
                         if let problem = setup.signingProblem {
                             Text(problem).font(.footnote).foregroundStyle(.red)
+                            // Where the right file is (decision 236).
+                            if let hint = setup.signingHint {
+                                Text(hint).font(.footnote).foregroundStyle(.secondary)
+                            }
                         }
                         if setup.isImportingSigning { ProgressView(CartoucheText.setupCertificateChecking) }
                         if withoutInstaller == .ownCertificate && !setup.isImportingSigning {
@@ -253,14 +260,20 @@ struct CartoucheSetupView: View {
     /// app group: its sign-in cannot work, and the IPA for the player's own
     /// certificate is the one to sign (CartoucheImportedSigning), step by
     /// step, or, without a .p12, the Cartouche Installer (decision 183).
-    private var signedElsewhereStep: some View {
+    /// The IPA for the player's own certificate, installed without its
+    /// profile, takes no certificate: the same IPA is the one to sign
+    /// again, with its profile (decision 236).
+    private var signAgainStep: some View {
         let version = CartoucheImportedSigning.cartoucheVersion
-        return step(number: 1, done: false, title: CartoucheText.signedElsewhereTitle,
-                    detail: CartoucheText.withoutInstallerOtherIPA) {
-            CartoucheOwnCertificateSteps(version: version, onStage: false)
+        let withoutInstaller = CartoucheWithoutInstaller.current
+        let withProfile = withoutInstaller == .noOwnProfile
+        return step(number: 1, done: false,
+                    title: withProfile ? CartoucheText.noOwnProfileTitle : CartoucheText.signedElsewhereTitle,
+                    detail: withProfile ? CartoucheText.withoutInstallerNoOwnProfile : CartoucheText.withoutInstallerOtherIPA) {
+            CartoucheOwnCertificateSteps(version: version, onStage: false, withProfile: withProfile)
             if let ipa = CartoucheImportedSigning.ownCertificateIPA {
                 Button {
-                    CartoucheOffer.ownCertificateIPA.tapped(at: .setup)
+                    withoutInstaller?.offer.tapped(at: .setup)
                     openURL(ipa)
                 } label: {
                     Label(CartoucheText.updateDownloadVersion(version), systemImage: "arrow.down.circle")
@@ -268,9 +281,13 @@ struct CartoucheSetupView: View {
                 .buttonStyle(.borderedProminent)
             }
             CartoucheNoP12(place: .setup, onStage: false)
-                .onAppear { CartoucheWithoutInstaller.current?.noteShown(at: .setup) }
+                .onAppear { withoutInstaller?.noteShown(at: .setup) }
         }
     }
+
+    /// The IPA for the player's own certificate, installed without its
+    /// profile, or with one Cartouche does not read (decision 236).
+    private var noOwnProfile: Bool { CartoucheWithoutInstaller.current == .noOwnProfile }
 
     /// Installed by the player's own SideStore, from its source for
     /// SideStore.
@@ -480,8 +497,8 @@ struct CartoucheSetupView: View {
         } label: {
             Label(CartoucheText.guideWireGuardGet, systemImage: "arrow.down.app")
         }
-        if let tunnel = CartoucheWireGuard.tunnelFile {
-            ShareLink(item: tunnel) {
+        if CartoucheWireGuard.tunnelFile != nil {
+            CartoucheTunnelShareButton(place: .setup) {
                 Label(CartoucheText.guideWireGuardAdd, systemImage: "plus.app")
             }
         }
@@ -592,24 +609,39 @@ extension CartoucheSetup {
         !usesImportedSigning && !CartoucheImportedSigning.isSignedElsewhere
     }
 
+    /// Set up with an Apple ID through WireGuard, whose tunnel has never
+    /// worked on this copy, unless Cartouche for Mac renews it: the home
+    /// brings the player back to the tunnel, which Cartouche renews and
+    /// updates itself through, and its banner opens the tunnel's page
+    /// (CartoucheTunnelView, decision 239). Until the first game is
+    /// installed, the guide's card does, as its first step stays open.
+    var tunnelLeft: Bool {
+        let guide = CartoucheGuide.shared
+        return !needsSetup && !memoryLeft
+            && CartoucheTunnelRule.isLeft(app: guide.tunnelApp, worked: guide.tunnelWorked, appleID: renewsWithAppleID,
+                                          byMac: renewedByMac)
+    }
+
     /// Set up with an Apple ID, once the player's first game is installed,
     /// while the automation that renews Cartouche every night is still to
     /// make, and the player has not taken its banner off: the home says this
     /// last step is left, which Cartouche plays without (decision 159).
+    /// After the tunnel, which the automation renews Cartouche through.
     var nightlyLeft: Bool {
         let nightly = CartoucheNightly.shared
-        return !needsSetup && !memoryLeft && renewsWithAppleID && CartoucheGuide.shared.isFinishedOnce
+        return !needsSetup && !memoryLeft && !tunnelLeft && renewsWithAppleID && CartoucheGuide.shared.isFinishedOnce
             && nightly.state == .toMake && !nightly.isBannerHidden
     }
 
     /// Whether the banners show: the setup is left, Increased Memory
-    /// Limit, or the automation of every night.
-    var showsBanner: Bool { needsSetup || memoryLeft || nightlyLeft }
+    /// Limit, the tunnel, or the automation of every night.
+    var showsBanner: Bool { needsSetup || memoryLeft || tunnelLeft || nightlyLeft }
 
     /// Whether the setup's banner goes before the offer of a saves folder
-    /// (CartoucheSavesOffer): what Cartouche needs to play, or to play its
-    /// games whole, not the automation of every night, which waits for it.
-    var bannerGoesFirst: Bool { needsSetup || memoryLeft }
+    /// (CartoucheSavesOffer): what Cartouche needs to play, to play its
+    /// games whole, or to go on renewing itself, not the automation of
+    /// every night, which waits for it.
+    var bannerGoesFirst: Bool { needsSetup || memoryLeft || tunnelLeft }
 
     /// Whether the banner has a × that takes it off the home: the
     /// automation's alone, since Cartouche plays without it.
@@ -621,22 +653,27 @@ extension CartoucheSetup {
 
     var bannerIcon: String {
         if !needsSetup && memoryLeft { return "memorychip" }
+        if tunnelLeft { return "network.badge.shield.half.filled" }
         if nightlyLeft { return "moon.zzz" }
         return certificateRefused ? "exclamationmark.shield.fill" : canPlay ? "arrow.triangle.2.circlepath" : "checklist"
     }
 
     var bannerTitle: String {
         if !needsSetup && memoryLeft { return CartoucheText.sideStoreMemoryBannerTitle }
+        if tunnelLeft { return CartoucheText.guideWireGuardTitle }
         if nightlyLeft { return CartoucheText.renewEveryNight }
         if CartoucheImportedSigning.isSignedElsewhere { return CartoucheText.signedElsewhereTitle }
+        if CartoucheWithoutInstaller.current == .noOwnProfile { return CartoucheText.noOwnProfileTitle }
         if certificateRefused { return CartoucheText.setupBannerCertificate }
         return canPlay ? CartoucheText.setupBannerRenewal : CartoucheText.setupBannerTitle
     }
 
     func bannerDetail(signingInAgain: Bool, registeringDevice: Bool = false) -> String {
         if !needsSetup && memoryLeft { return CartoucheText.sideStoreMemoryBannerDetail }
+        if tunnelLeft { return CartoucheText.tunnelNeverWorked }
         if nightlyLeft { return CartoucheText.setupBannerNightlyDetail }
         if CartoucheImportedSigning.isSignedElsewhere { return CartoucheText.setupBannerSignedElsewhere }
+        if CartoucheWithoutInstaller.current == .noOwnProfile { return CartoucheText.setupBannerNoOwnProfile }
         if usesImportedSigning {
             if CartoucheImportedSigning.isSignedOnIPhone {
                 return certificateRefused ? CartoucheText.signingRefusedOnIPhone : CartoucheText.signingHowOnIPhone

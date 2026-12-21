@@ -24,9 +24,10 @@
 //  A copy that a signing app signed, without the Cartouche Installer, says
 //  in its first step what to do with what the player has, the certificate
 //  the signing app signed with or none (decision 183,
-//  CartoucheWithoutInstaller.swift): when the step first shows, and each
-//  of its buttons, are measured, never a file, a certificate nor a
-//  password.
+//  CartoucheWithoutInstaller.swift), or, installed without its profile, to
+//  sign it again with that profile (decision 236): when the step first
+//  shows, and each of its buttons, are measured, never a file, a
+//  certificate nor a password.
 //
 //  The steps where the audit of December 19 could not tell where new
 //  players stop are measured too (decision 231): WireGuard's step, when it
@@ -36,6 +37,12 @@
 //  unlinked, its buttons, and the first link of this iPhone, by its code
 //  or by the link of the account's page; and the pairing file asked of the
 //  player's own SideStore. Never an address, an account nor a code.
+//
+//  Add Cartouche's tunnel is measured too (decision 239): each tap, and
+//  where the share sheet sent the tunnel, an app, Files or anything else,
+//  never which; and the home's banner that brings the player back to
+//  WireGuard's tunnel while it has never worked on this copy: when it
+//  first shows, each tap, and the tunnel first working after it.
 //
 
 import Foundation
@@ -72,6 +79,10 @@ enum CartoucheOffer: String, CaseIterable, Sendable {
     /// Download Cartouche <version>: the IPA for the player's own
     /// certificate, to sign with the same certificate.
     case ownCertificateIPA
+    /// The IPA for the player's own certificate, installed without its
+    /// profile, the first step's Download Cartouche <version>: the same
+    /// IPA, to sign again with its profile (decision 236).
+    case signWithProfile
     /// Either one's I have no .p12 file: what to do without one.
     case noP12
     /// Then Get the Cartouche Installer: the Install section of
@@ -101,6 +112,16 @@ enum CartoucheOffer: String, CaseIterable, Sendable {
     /// Installed by the player's own SideStore, without its pairing file,
     /// Ask SideStore: that SideStore hands it over. The iPhone's alone.
     case sideStorePairing
+    /// WireGuard's step, Add Cartouche's tunnel: the share sheet with the
+    /// tunnel, from which the player chooses WireGuard. Where the sheet
+    /// sent it, an app, Files or anything else, is its `offer.taken`, once
+    /// for each (decision 239). The iPhone's alone.
+    case wireGuardAdd
+    /// The home's banner on WireGuard's tunnel, which has never worked on
+    /// this copy: the page of the tunnel. The banner showing is its
+    /// `offer.shown`, and the tunnel first working after it its
+    /// `offer.taken` (decision 239). The iPhone's alone.
+    case tunnelBanner
 
     /// Where the player tapped it.
     enum Place: String, CaseIterable, Sendable {
@@ -113,6 +134,9 @@ enum CartoucheOffer: String, CaseIterable, Sendable {
         case system
         /// System › Cartouche Cloud, its page.
         case cloud
+        /// The page of the tunnel this iPhone reaches itself through, which
+        /// the home's banner opens (decision 239).
+        case tunnel
     }
 
     static let event = "offer.tapped"
@@ -152,6 +176,10 @@ enum CartoucheOffer: String, CaseIterable, Sendable {
     /// tells it once, and that it was taken, as `offer.taken` does.
     var shownKey: String { "Cartouche.offer.shown." + rawValue }
     var takenKey: String { "Cartouche.offer.taken." + rawValue }
+
+    /// Where a copy keeps that it was taken as KIND, once for each: where
+    /// the share sheet sent Cartouche's tunnel (CartoucheTunnelShare).
+    func takenKey(kind: String) -> String { takenKey + "." + kind }
 }
 
 /// When the home offers a saves folder (decision 178): once the player's

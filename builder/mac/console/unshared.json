@@ -69,6 +69,11 @@
       "kind": "iphone",
       "why": "A game running behind the console in LiveContainer's LiveProcess: a Mac game runs in its own window."
     },
+    "CartoucheGameInstallFile.swift": {
+      "kind": "mac",
+      "why": "The install of an IPA picked in Files or opened from another app, and of the game files an IPA built without them needs (CartoucheGameActions.swift): on the Mac, Import opens the Builder, which adds games, and the Mac starts the game's app through the app (MacGames), as the console's stand-in asks it.",
+      "mac": "CartoucheConsole/Mac/ConsoleStandIns.swift"
+    },
     "CartoucheGameNames.swift": {
       "kind": "iphone",
       "why": "The names Siri and Shortcuts know a game of the player's by, its shorter ones among them (CartoucheShortcuts.swift): on the Mac, each game is an app of its own, which Siri, Spotlight and Shortcuts know by its name."
@@ -92,7 +97,7 @@
     },
     "CartoucheGameStart.swift": {
       "kind": "mac",
-      "why": "What LiveContainer's start of a game puts in its data folder first (CartoucheGameActions.swift): the Mac starts the game's app through the app (MacGames), which writes the same lines in the game's folder before it.",
+      "why": "What LiveContainer's start of a game puts in its data folder first (CartoucheGameActions.swift): the Mac starts the game's app through the app (MacGames), which writes the same lines in the game's folder before it. And the room on the iPhone's disk for a game whose memory nxnative keeps in files, which iOS frees late (decision 232): the Mac sets no memory limit, nxnative keeps a game's memory in files there only when the player turns it on, and its console says so after a stop for lack of room (MacGameEnding).",
       "mac": "CartoucheConsole/Mac/ConsoleStandIns.swift"
     },
     "CartoucheGamesView.swift": {
@@ -294,6 +299,10 @@
     "CartoucheTextSideStoreInstall.swift": {
       "kind": "iphone",
       "why": "The words of Cartouche installed by the player's own SideStore on the iPhone: its setup's pairing file, sign-in and Increased Memory Limit, and the reinstall that gets it."
+    },
+    "CartoucheTunnelView.swift": {
+      "kind": "iphone",
+      "why": "The page of the tunnel the built-in SideStore reaches the iPhone through, LocalDevVPN's or WireGuard's, which the home opens while WireGuard's tunnel has never worked on the iPhone (decision 239): a Mac signs, renews and installs without either."
     },
     "CartoucheUpdateView.swift": {
       "kind": "mac",

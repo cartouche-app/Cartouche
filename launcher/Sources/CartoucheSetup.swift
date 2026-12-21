@@ -295,6 +295,8 @@ final class CartoucheSetup: ObservableObject {
     @Published private(set) var usesImportedSigning = CartoucheImportedSigning.isSelected
     @Published private(set) var isImportingSigning = false
     @Published private(set) var signingProblem: String?
+    /// Under it, where the right file is, or how to get it (decision 236).
+    @Published private(set) var signingHint: String?
     /// Whether a sign-in that Apple accepted stopped at the step that
     /// registers this iPhone with the account, which is left alone
     /// (CartoucheAccount.registerDevice). Kept across launches.
@@ -306,6 +308,11 @@ final class CartoucheSetup: ObservableObject {
     /// Set when another app opens Cartouche with a pairing file, so that the
     /// games show the setup and what came of it.
     @Published var openedPairingFile = false
+    /// Whether Cartouche for Mac gave Cartouche the signature it has
+    /// (CartoucheSignature.renewedByMac): the Mac renews it, without the
+    /// tunnel, and the home does not bring the player back to it (decision
+    /// 239). Read again each time Cartouche comes to the front.
+    @Published private(set) var renewedByMac = false
 
     /// Games start once LiveContainer has the certificate, and it works.
     var canPlay: Bool { !isImportingSigning && hasCertificate && certificateWorks != false }
@@ -340,8 +347,9 @@ final class CartoucheSetup: ObservableObject {
     private var replacing: Set<Data> = []
     private var tookSigningHandoff = false
 
-    /// What the home's banner reads besides the setup (nightlyLeft): the
-    /// automation of every night and the guide's first game.
+    /// What the home's banner reads besides the setup (tunnelLeft,
+    /// nightlyLeft): the automation of every night, the guide's first game
+    /// and the tunnel.
     private var bannerSources: [AnyCancellable] = []
 
     private init() {
@@ -353,10 +361,13 @@ final class CartoucheSetup: ObservableObject {
     func watchBannerSources() {
         guard bannerSources.isEmpty else { return }
         let nightly = CartoucheNightly.shared
+        let guide = CartoucheGuide.shared
         bannerSources = [
             nightly.$state.dropFirst().sink { [weak self] _ in self?.objectWillChange.send() },
             nightly.$isBannerHidden.dropFirst().sink { [weak self] _ in self?.objectWillChange.send() },
-            CartoucheGuide.shared.$isFinishedOnce.dropFirst().sink { [weak self] _ in self?.objectWillChange.send() },
+            guide.$isFinishedOnce.dropFirst().sink { [weak self] _ in self?.objectWillChange.send() },
+            guide.$tunnelWorked.dropFirst().sink { [weak self] _ in self?.objectWillChange.send() },
+            guide.$tunnelApp.dropFirst().sink { [weak self] _ in self?.objectWillChange.send() },
         ]
     }
 
@@ -383,11 +394,9 @@ final class CartoucheSetup: ObservableObject {
                     do { material = try CartoucheSigningMaterial.openHandoff(data, key: key) }
                     catch { throw CartoucheImportedSigning.ImportError(message: CartoucheText.signingHandoffFailed, kind: "handoff") }
                     let reading = try await CartoucheImportedSigning.importMaterial(material)
-                    signingProblem = nil
-                    CartoucheImportedSigning.measure(via: "installer", error: nil, reading: reading)
+                    signingImported(via: "installer", error: nil, reading: reading)
                 } catch {
-                    signingProblem = error.localizedDescription
-                    CartoucheImportedSigning.measure(via: "installer", error: error)
+                    signingImported(via: "installer", error: error)
                 }
                 try? FileManager.default.removeItem(at: handoff)
                 isImportingSigning = false
@@ -405,6 +414,8 @@ final class CartoucheSetup: ObservableObject {
         #else
         appleID = CartoucheStoreKeychain.string("appleIDEmailAddress")
         #endif
+        let byMac = CartoucheSignature.current().renewedByMac
+        if byMac != renewedByMac { renewedByMac = byMac }
     }
 
     /// Notes whether the step that registers this iPhone is left.
@@ -491,14 +502,21 @@ final class CartoucheSetup: ObservableObject {
             }
             let reading = try await CartoucheImportedSigning.importMaterial(.init(certificate: certificate, password: password,
                                                                                  profile: profile))
-            signingProblem = nil
-            CartoucheImportedSigning.measure(via: "setup", error: nil, reading: reading)
+            signingImported(via: "setup", error: nil, reading: reading)
         } catch {
-            signingProblem = error.localizedDescription
-            CartoucheImportedSigning.measure(via: "setup", error: error)
+            signingImported(via: "setup", error: error)
         }
         isImportingSigning = false
         finishSigningImport()
+    }
+
+    /// What came of an import VIA the Cartouche Installer's handoff or the
+    /// setup: why it failed, with where the right file is, then its
+    /// measure, READING for one that went in.
+    private func signingImported(via: String, error: Error?, reading: CartoucheP12Reading? = nil) {
+        signingProblem = error?.localizedDescription
+        signingHint = (error as? CartoucheImportedSigning.ImportError)?.hint
+        CartoucheImportedSigning.measure(via: via, error: error, reading: reading)
     }
 
     private func finishSigningImport() {

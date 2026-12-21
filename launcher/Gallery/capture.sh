@@ -3,12 +3,17 @@
 # launcher/Gallery/scenarios.json into OUT. Needs a Mac with Xcode and
 # XcodeGen (brew install xcodegen).
 #
-#     launcher/Gallery/capture.sh [--built] [--part I/N] OUT
+#     launcher/Gallery/capture.sh [--built] [--part I/N] [--only NAMES] OUT
 #
 # --part I/N takes part I of N alone (parts.py): the CI takes them in three
 # parts, each on a Mac of its own (screens.yml). The sized scenarios are
 # shared between the parts before the last, the device scenarios are the
 # last's.
+#
+# --only NAMES takes the scenarios NAMES names alone, comma-separated, as
+# iphone-home,tv-paused: those of a pull request's description, which the
+# CI takes on one Mac (parts.py asked). A name that is no scenario's stops
+# the script before the first.
 #
 # --built takes the screenshots of the gallery built already, as build.sh
 # --unpack put it in place from the build of another Mac, the one of the
@@ -48,14 +53,16 @@ set -euo pipefail
 
 PART=1/1
 BUILT=0
+ONLY=
 usage() {
-  echo "usage: $0 [--built] [--part I/N] OUT" >&2
+  echo "usage: $0 [--built] [--part I/N] [--only NAMES] OUT" >&2
   exit 2
 }
 while [ $# -gt 0 ]; do
   case "$1" in
     --built) BUILT=1; shift ;;
     --part) [ $# -ge 2 ] || usage; PART="$2"; shift 2 ;;
+    --only) [ $# -ge 2 ] || usage; ONLY="$2"; shift 2 ;;
     -*) usage ;;
     *) break ;;
   esac
@@ -85,7 +92,7 @@ mkdir -p "$BUILD/raw"
 # The tool that cuts a screen out of a screenshot, for this Mac.
 xcrun --sdk macosx swiftc -O "$HERE/screenshot.swift" -o "$BUILD/screenshot"
 
-python3 -u - "$HERE" "$OUT" "$BUILD" "$PART" <<'PY'
+python3 -u - "$HERE" "$OUT" "$BUILD" "$PART" "$ONLY" <<'PY'
 import json, re, subprocess, sys, time
 from pathlib import Path
 
@@ -102,7 +109,14 @@ import heartbeat  # noqa: E402
 BUNDLE = "io.github.clabeuhtegrite.cartouche.gallery"
 APP = BUILD / "DerivedData/Build/Products/Debug-iphonesimulator/CartoucheGallery.app"
 document = json.loads((HERE / "scenarios.json").read_text())
-# This part's scenarios alone, from here on: every one for 1/1.
+# Those named alone, with --only; then this part's alone, from here on:
+# every one for 1/1.
+if sys.argv[5]:
+    try:
+        document["scenarios"] = parts.only(document["scenarios"], sys.argv[5].split(","))
+    except ValueError as error:
+        print(f"::error::{error}")
+        sys.exit(2)
 PART, PARTS = parts.parse(sys.argv[4])
 document["scenarios"] = parts.scenarios(document["scenarios"], PART, PARTS)
 failures = []

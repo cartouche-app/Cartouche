@@ -6,6 +6,9 @@
 //  (Sources/CartoucheVPN.swift): its tunnel, utun<n> with an address in
 //  10.7.0.0/16, as SideStore's onboarding reads it. When Cartouche has it
 //  connect by itself, and how long it waits for it (CartoucheVPNConnect).
+//  What Cartouche asks of WireGuard's tunnel until it has worked once, and
+//  where the share sheet sent it (CartoucheTunnelRule,
+//  CartoucheTunnelShare, decision 239).
 //
 
 import Foundation
@@ -66,6 +69,68 @@ final class CartoucheVPNTests: XCTestCase {
         XCTAssertEqual(CartoucheTunnelApp.current(interfaces: [], localDevVPNInstalled: false), .wireGuard)
         XCTAssertEqual(CartoucheTunnelApp.localDevVPN.name, "LocalDevVPN")
         XCTAssertEqual(CartoucheTunnelApp.wireGuard.name, "WireGuard")
+    }
+
+    // MARK: WireGuard's tunnel, until it has worked
+
+    /// The guide's first step: from December 10 to 19, 2026, new copies
+    /// that went through WireGuard signed in without its tunnel, as the
+    /// Cartouche Installer had registered the iPhone, and the step said it
+    /// was done; they could not renew themselves a week later. Through
+    /// WireGuard, the step waits for the tunnel to have worked once
+    /// (decision 239); through LocalDevVPN, which Cartouche connects by
+    /// itself, nothing changes.
+    func testWireGuardsStepWaitsForItsTunnelToHaveWorked() {
+        func done(_ app: CartoucheTunnelApp, connected: Bool = false, worked: Bool = false, signedIn: Bool = true,
+                  deviceLeft: Bool = false, signInUnfinished: Bool = false) -> Bool {
+            CartoucheTunnelRule.stepIsDone(app: app, connected: connected, worked: worked, signedIn: signedIn,
+                                           deviceLeft: deviceLeft, signInUnfinished: signInUnfinished)
+        }
+        XCTAssertFalse(done(.wireGuard), "signed in, the tunnel never up")
+        XCTAssertTrue(done(.wireGuard, worked: true))
+        XCTAssertTrue(done(.wireGuard, connected: true))
+        XCTAssertTrue(done(.localDevVPN), "LocalDevVPN was on when the sign-in counted")
+        // Up now, whatever else.
+        XCTAssertTrue(done(.wireGuard, connected: true, signedIn: false))
+        XCTAssertTrue(done(.localDevVPN, connected: true, deviceLeft: true))
+        // Not signed in yet, this iPhone left to register, or a sign-in
+        // that stopped before the certificate: the tunnel is needed again.
+        for app in CartoucheTunnelApp.allCases {
+            XCTAssertFalse(done(app, worked: true, signedIn: false), "\(app)")
+            XCTAssertFalse(done(app, worked: true, deviceLeft: true), "\(app)")
+            XCTAssertFalse(done(app, worked: true, signInUnfinished: true), "\(app)")
+        }
+    }
+
+    /// The home brings the player back to the tunnel while WireGuard's has
+    /// never worked on a copy that renews itself with an Apple ID; not for
+    /// LocalDevVPN, nor a certificate of the player's own, nor a copy that
+    /// Cartouche for Mac renews without it (decision 239).
+    func testTheHomeAsksForWireGuardsTunnelUntilItWorks() {
+        XCTAssertTrue(CartoucheTunnelRule.isLeft(app: .wireGuard, worked: false, appleID: true, byMac: false))
+        XCTAssertFalse(CartoucheTunnelRule.isLeft(app: .wireGuard, worked: true, appleID: true, byMac: false))
+        XCTAssertFalse(CartoucheTunnelRule.isLeft(app: .localDevVPN, worked: false, appleID: true, byMac: false))
+        XCTAssertFalse(CartoucheTunnelRule.isLeft(app: .wireGuard, worked: false, appleID: false, byMac: false))
+        XCTAssertFalse(CartoucheTunnelRule.isLeft(app: .wireGuard, worked: false, appleID: true, byMac: true))
+    }
+
+    /// Where the share sheet of Add Cartouche's tunnel sent it, as iOS
+    /// names the activity the player chose: an app, WireGuard among them,
+    /// which takes a copy of the file; Files or iCloud Drive; anything
+    /// else. Never the app's name, nor an extension's identifier
+    /// (decision 239).
+    func testTheShareSheetSaysWhereTheTunnelWent() {
+        XCTAssertEqual(CartoucheTunnelShare.kind("com.apple.UIKit.activity.RemoteOpenInApplication-ByCopy"), "app")
+        XCTAssertEqual(CartoucheTunnelShare.kind("com.apple.UIKit.activity.RemoteOpenInApplication"), "app")
+        XCTAssertEqual(CartoucheTunnelShare.kind("com.apple.DocumentManagerUICore.SaveToFiles"), "files")
+        XCTAssertEqual(CartoucheTunnelShare.kind("com.apple.CloudDocsUI.AddToiCloudDrive"), "files")
+        XCTAssertEqual(CartoucheTunnelShare.kind("com.apple.UIKit.activity.AirDrop"), "other")
+        XCTAssertEqual(CartoucheTunnelShare.kind("com.apple.UIKit.activity.Mail"), "other")
+        XCTAssertEqual(CartoucheTunnelShare.kind("com.example.notes.share"), "other")
+        // Cancelled, or nothing chosen.
+        XCTAssertNil(CartoucheTunnelShare.kind(nil))
+        XCTAssertNil(CartoucheTunnelShare.kind(""))
+        XCTAssertEqual(CartoucheTunnelShare.kinds, ["app", "files", "other"])
     }
 
     func testThisMachinesInterfacesAreRead() {

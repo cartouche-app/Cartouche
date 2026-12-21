@@ -162,6 +162,22 @@ class RulesetsTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("main.json requires 'Build'", err)
 
+    def test_fails_on_a_required_check_that_some_pushes_do_not_report(self):
+        # A pull request pushed to again runs only the workflows whose types
+        # have synchronize: the check stays as it was, or waits for ever.
+        labelled = CI.replace("  pull_request:\n", "  pull_request:\n    types: [opened, labeled]\n")
+        root = self.repository({"ci.yml": labelled, "release.yml": RELEASE}, main_ruleset("Tests"),
+                               tag_ruleset("refs/tags/v*"))
+        code, _, err = self.check(root)
+        self.assertEqual(code, 1)
+        self.assertIn("main.json requires 'Tests', which no workflow reports on every pull request", err)
+        # Each push and a label, it passes.
+        for types in ("[opened, synchronize, reopened, labeled]", "[reopened, synchronize, opened]"):
+            text = CI.replace("  pull_request:\n", f"  pull_request:\n    types: {types}\n")
+            root = self.repository({"ci.yml": text, "release.yml": RELEASE}, main_ruleset("Tests"),
+                                   tag_ruleset("refs/tags/v*"))
+            self.assertEqual(self.check(root)[0], 0, self.check(root)[2])
+
     def test_fails_on_a_required_job_a_failure_skips(self):
         # GitHub counts a skipped check as passed.
         skippable = CI + """\

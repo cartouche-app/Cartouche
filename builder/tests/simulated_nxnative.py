@@ -77,10 +77,11 @@ the JSON file NXSIM_SCENARIO names, read at each build:
                             the game's files, as on a disk where it cannot
                             clone them
    "ipa_bytes": {ID: n},    an IPA of about n bytes
-   "metal": {ID: "27.1"},   this Mac's Metal compiler is that Xcode's, not the
-                            one the shaders were tested with (Xcode 27.2's):
-                            refused after the check of the files, unless
-                            --allow-other-metal
+   "metal": {ID: "26.4"},   this Mac's Metal compiler is that Xcode's, older
+                            than nxnative's minimum (Xcode 27.0's; it tested
+                            the shaders with Xcode 27.2's): refused after the
+                            check of the files, unless --allow-other-metal, as
+                            nxnative does from 15 December 2026 (696b723)
    "refused": [option],     options this nxnative does not take, as one
                             from before or after them ("-l")
    "old_keys": [ID],        prod.keys older than the game's packages: their
@@ -457,17 +458,18 @@ def scan(source: Path, keys: Path | None, want: str | None) -> Family:
 
 
 def other_metal(selected: str) -> str:
-    """nxnative's words for a Metal compiler other than the one its shaders
-    were tested with, as dm/gfx/tools/own_compilers.py words them and the
-    build script raises them (check_metal), the selected Xcode SELECTED."""
+    """nxnative's words for a Metal compiler older than its minimum, as
+    dm/gfx/tools/own_compilers.py words them (other_metal_message, from 15
+    December 2026) and the build script raises them (check_metal), the
+    selected Xcode SELECTED."""
     app = "/Applications/Xcode-27.2.app"
-    return ("this Mac's Metal compiler is not the one the shaders were tested with (dm/gfx/tools/dmsh_chain.lock): "
-            "metal_macosx Apple metal version 32023.620 (metalfe-32023.620) (tested: Apple metal version 32023.850 (metalfe-32023.850)); "
-            "metal_iphoneos Apple metal version 32023.620 (metalfe-32023.620) (tested: Apple metal version 32023.850 (metalfe-32023.850)). "
+    return ("this Mac's Metal compiler is below the minimum 32023.920 (Xcode 27.0): "
+            "metal_iphoneos Apple metal version 32023.620 (metalfe-32023.620) (minimum: 32023.920; "
+            "recommended/tested: Apple metal version 32023.922 (metalfe-32023.922.4)). "
             "Untested compilers are unsupported (GitHub issue #242). The Metal compiler is the selected Xcode's"
             f" (selected: Xcode {selected} in /Applications/Xcode.app/Contents/Developer): install Xcode 27.2 (macOS 26.6 or later) "
-            f"from https://developer.apple.com/download/all/ (beside a newer Xcode, as {app}), select it (sudo xcode-select -s {app}, "
-            f"or DEVELOPER_DIR={app}/Contents/Developer for one build), then download its Metal toolchain "
+            f"(recommended; minimum Xcode 27.0) from https://developer.apple.com/download/all/ (beside another Xcode, as {app}), "
+            f"select it (sudo xcode-select -s {app}, or DEVELOPER_DIR={app}/Contents/Developer for one build), then download its Metal toolchain "
             "(xcodebuild -downloadComponent MetalToolchain), or ALLOW_OTHER_METAL = True (--allow-other-metal) to build with this one anyway")
 
 

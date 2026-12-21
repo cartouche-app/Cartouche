@@ -26,6 +26,16 @@ UITESTS = HERE / "UITests"
 TARGET = "CartoucheGalleryUITests"
 
 
+def shots():
+    """How many parts the job of the screenshots takes every screen in, by
+    default, and its timeout in minutes, as screens.yml has them."""
+    workflow = (HERE.parents[1] / ".github/workflows/screens.yml").read_text()
+    block = re.search(r"^  shots:\n(.*?)(?=^  \w+:\n)", workflow, re.M | re.S).group(1)
+    every = re.search(r"^ +part: \$\{\{ fromJSON\(needs\.taken\.outputs\.parts \|\| '\[([^\]]*)\]'\) \}\}$", block, re.M)
+    timeout = re.search(r"^    timeout-minutes: (\d+)$", block, re.M)
+    return len(every.group(1).split(",")), int(timeout.group(1))
+
+
 def weighed():
     """How long each class of the repository's UI tests takes, as parts.py
     shares them."""
@@ -92,10 +102,7 @@ class Screenshots(unittest.TestCase):
         # gallery's install on it 558 s on average, and 223 s for the rest
         # of its job (run 46259841972, 45 minutes). A quarter more for a
         # Mac slower still.
-        workflow = (HERE.parents[1] / ".github/workflows/screens.yml").read_text()
-        block = re.search(r"^  shots:\n(.*?)(?=^  \w+:\n)", workflow, re.M | re.S).group(1)
-        count = len(re.search(r"^ +part: \[([^\]]*)\]", block, re.M).group(1).split(","))
-        timeout = int(re.search(r"^    timeout-minutes: (\d+)$", block, re.M).group(1))
+        count, timeout = shots()
         sized = max(len(parts.scenarios(SCENARIOS, part, count)) for part in range(1, count))
         devices = parts.scenarios(SCENARIOS, count, count)
         for what, seconds in (("sized", 794 + 2255 / 101 * sized),
@@ -104,12 +111,114 @@ class Screenshots(unittest.TestCase):
                                  f"A part of the {what} scenarios takes up to {seconds / 60:.0f} minutes: "
                                  "raise the screenshots' timeout, or share them between more Macs (screens.yml)")
 
+    def test_the_screens_a_pull_request_names_end_on_one_mac_before_its_job_is_cut(self):
+        # As many as one Mac takes, the slowest first: every device's, each
+        # device booted, then sized ones, at the speeds of the slowest parts
+        # above, with the rest of a job of the sized scenarios, the iPad's
+        # boot among it.
+        _, timeout = shots()
+        devices = [s for s in SCENARIOS if s.get("device")]
+        named = (devices + [s for s in SCENARIOS if not s.get("device")])[:parts.ONE_MAC]
+        devices = [s for s in named if s.get("device")]
+        seconds = (794 + 2255 / 101 * (len(named) - len(devices))
+                   + 558 * len({s["device"] for s in devices}) + 831 / 23 * len(devices))
+        self.assertLessEqual(seconds / 60 * 1.25, timeout,
+                             f"{parts.ONE_MAC} screens on one Mac take up to {seconds / 60:.0f} minutes: "
+                             "take fewer on one Mac (parts.ONE_MAC), or raise the screenshots' timeout (screens.yml)")
+
     def test_a_part_without_a_scenario_is_refused(self):
         sized = [{"name": "home"}, {"name": "system"}]
         with self.assertRaisesRegex(ValueError, "part 2 of 2 has no scenario"):
             parts.scenarios(sized, 2, 2)
         with self.assertRaisesRegex(ValueError, "part 3 of 4 has no scenario"):
             parts.scenarios(sized + [{"name": "duo", "device": "iPhone Duo"}], 3, 4)
+
+
+class Named(unittest.TestCase):
+    """The screens a pull request's description names, on its line
+    Screenshots: (screens.yml)."""
+
+    EVERY = [{"name": "iphone-home"}, {"name": "iphone-sheet-saves"}, {"name": "iphone-sheet-saves-newer"},
+             {"name": "iphone-system"}, {"name": "tv-paused", "device": "iPhone 17 Pro"}]
+
+    def names(self, text):
+        return parts.asked(text, self.EVERY)
+
+    def test_without_the_line_every_screen(self):
+        every = [s["name"] for s in self.EVERY]
+        for text in ("", None, "Fixes the sign-in.\n\nNo screenshots: nothing shows.", "screenshots: iphone-home"):
+            self.assertEqual(self.names(text), (every, []), text)
+
+    def test_the_line_names_scenarios_and_patterns_in_the_galleries_order(self):
+        text = "Shows the saves.\n\nScreenshots: `iphone-sheet-saves*`, tv-paused iphone-home\n\nMore."
+        self.assertEqual(self.names(text),
+                         (["iphone-home", "iphone-sheet-saves", "iphone-sheet-saves-newer", "tv-paused"], []))
+        # Each once, whatever names it twice; the first such line alone.
+        self.assertEqual(self.names("  Screenshots: iphone-home iphone-h*\nScreenshots: iphone-system"),
+                         (["iphone-home"], []))
+
+    def test_a_name_of_no_scenario_is_told(self):
+        self.assertEqual(self.names("Screenshots: iphone-home iphone-hom ipad-*"), (["iphone-home"], ["iphone-hom", "ipad-*"]))
+        # Naming none, every screen.
+        self.assertEqual(self.names("Screenshots: home"), ([s["name"] for s in self.EVERY], ["home"]))
+        self.assertEqual(self.names("Screenshots:"), ([s["name"] for s in self.EVERY], []))
+
+    def test_the_pull_request_templates_text_names_none(self):
+        template = (HERE.parents[1] / ".github/pull_request_template.md").read_text()
+        self.assertIn("Screenshots:", template)
+        self.assertEqual(parts.asked(template, SCENARIOS), ([s["name"] for s in SCENARIOS], []))
+
+    def test_only_takes_those_named_in_the_galleries_order(self):
+        self.assertEqual(parts.only(self.EVERY, ["tv-paused", "iphone-home"]), [self.EVERY[0], self.EVERY[4]])
+        with self.assertRaisesRegex(ValueError, "no scenario is named home, iphone-hom"):
+            parts.only(self.EVERY, ["iphone-home", "iphone-hom", "home"])
+
+    def test_what_the_first_job_says(self):
+        outputs, warnings, said = parts.plan("Screenshots: tv-paused iphone-home nothing", self.EVERY)
+        self.assertEqual(outputs["scenarios"], "iphone-home,tv-paused")
+        self.assertEqual(outputs["parts"], "[1]")
+        self.assertRegex(outputs["key"], r"^-[0-9a-f]{16}$")
+        self.assertEqual(warnings, ["No scenario of launcher/Gallery/scenarios.json is named nothing, as the line "
+                                    "Screenshots: of this pull request's description has it"])
+        self.assertEqual(said, "Screenshots of the 2 screens the description names, on one Mac: `iphone-home`, `tv-paused`.")
+        # The same screens, the same key, however the line names them; other
+        # screens, another.
+        self.assertEqual(parts.plan("Screenshots: iphone-h* tv-*", self.EVERY)[0], outputs)
+        self.assertNotEqual(parts.plan("Screenshots: iphone-home", self.EVERY)[0]["key"], outputs["key"])
+        self.assertEqual(parts.plan("Screenshots: iphone-home", self.EVERY)[2],
+                         "Screenshots of the 1 screen the description names, on one Mac: `iphone-home`.")
+
+    def test_every_screen_in_the_workflows_parts(self):
+        every = {"scenarios": "", "parts": "", "key": ""}
+        self.assertEqual(parts.plan("No line.", self.EVERY), (every, [], "Screenshots of every screen, in parts."))
+        self.assertEqual(parts.plan("Screenshots: *", self.EVERY)[0], every)
+        # More than one Mac takes.
+        many = [{"name": f"iphone-{i}"} for i in range(parts.ONE_MAC + 2)]
+        self.assertEqual(parts.plan("Screenshots: iphone-1*", many)[0]["parts"], "[1]")
+        outputs, _, said = parts.plan(f"Screenshots: {' '.join(f'iphone-{i}' for i in range(parts.ONE_MAC + 1))}", many)
+        self.assertEqual(outputs, every)
+        self.assertEqual(said, f"The description names {parts.ONE_MAC + 1} screens, more than the {parts.ONE_MAC} one "
+                               "Mac takes: screenshots of every screen, in parts.")
+
+    def test_the_command_writes_the_outputs_and_the_summary(self):
+        work = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, work, True)
+        scenarios, output, summary = work / "scenarios.json", work / "output", work / "summary"
+        scenarios.write_text(json.dumps({"scenarios": self.EVERY}))
+        output.write_text("changes=xcode-27.2-abc\n")
+        done = subprocess.run([sys.executable, str(HERE / "parts.py"), "asked", str(scenarios), str(output), str(summary)],
+                              input="Screenshots: iphone-home 100%-wrong\n", capture_output=True, text=True, timeout=30)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        lines = output.read_text().splitlines()
+        self.assertEqual(lines[:3], ["changes=xcode-27.2-abc", "scenarios=iphone-home", "parts=[1]"])
+        self.assertRegex(lines[3], r"^key=-[0-9a-f]{16}$")
+        self.assertEqual(summary.read_text(), "Screenshots of the 1 screen the description names, on one Mac: `iphone-home`.\n")
+        self.assertIn("::warning::No scenario of launcher/Gallery/scenarios.json is named 100%25-wrong,", done.stdout)
+        # A file it cannot read stops it.
+        done = subprocess.run([sys.executable, str(HERE / "parts.py"), "asked", str(work / "none.json"), str(output), str(summary)],
+                              input="", capture_output=True, text=True, timeout=30)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("parts.py: ", done.stderr)
 
 
 class UITests(unittest.TestCase):
@@ -294,11 +403,15 @@ class Scripts(unittest.TestCase):
     def test_capture_sh_takes_its_part_alone(self):
         script = (HERE / "capture.sh").read_text()
         python = script[script.index("<<'PY'"):]
+        named = python.index('document["scenarios"] = parts.only(document["scenarios"], sys.argv[5].split(","))')
         chosen = python.index('document["scenarios"] = parts.scenarios(document["scenarios"], PART, PARTS)')
-        # Read before this part's are chosen, the scenarios are its own after.
-        self.assertLess(python.index('document = json.loads((HERE / "scenarios.json").read_text())'), chosen)
-        self.assertEqual(python.count('document["scenarios"] = '), 1)
-        self.assertIn('python3 -u - "$HERE" "$OUT" "$BUILD" "$PART" <<\'PY\'', script)
+        # Read before those named are, and this part's chosen among them, the
+        # scenarios are its own after.
+        self.assertLess(python.index('document = json.loads((HERE / "scenarios.json").read_text())'), named)
+        self.assertLess(named, chosen)
+        self.assertEqual(python.count('document["scenarios"] = '), 2)
+        self.assertIn('python3 -u - "$HERE" "$OUT" "$BUILD" "$PART" "$ONLY" <<\'PY\'', script)
+        self.assertIn('--only) [ $# -ge 2 ] || usage; ONLY="$2"; shift 2 ;;', script)
 
     def test_the_workflow_runs_each_part(self):
         workflow = (HERE.parents[1] / ".github/workflows/screens.yml").read_text()

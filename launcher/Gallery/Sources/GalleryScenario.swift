@@ -96,6 +96,10 @@
 //        system                          the System page, down to
 //                                        -GalleryCategory
 //        telemetry                       Game measurements
+//        tunnel                          the tunnel's page, as the home's
+//                                        banner opens it while WireGuard's
+//                                        tunnel has never worked (work:
+//                                        tunnel-never)
 //        tv                              the TV while the sheet's game, or
 //                                        the first of the player's, runs
 //                                        behind the console, its card where
@@ -368,6 +372,12 @@
 //                                        found no app group, as when a
 //                                        signing app signed the IPA for an
 //                                        Apple ID, LocalDevVPN connected
+//        no-own-profile                  signed on the iPhone (-GallerySigning
+//                                        iphone) by a signing app that left
+//                                        Cartouche's profile out: its first
+//                                        step says to sign it again with its
+//                                        profile, in the place of an import
+//                                        that cannot work (decision 236)
 //        no-p12                          the first step of a copy a signing
 //                                        app signed, I have no .p12 file
 //                                        open (CartoucheNoP12, decision 183)
@@ -466,10 +476,14 @@
 //                                        iphone) by a signing app that put no
 //                                        profile in Cartouche: the import of
 //                                        a certificate, which the setup
-//                                        refused
-//        signing-profile-file            the same, Cartouche's profile in
-//                                        it, for a profile (.mobileprovision)
-//                                        chosen in the certificate's place
+//                                        refused, with where the right file
+//                                        is (decision 236)
+//        signing-password-needed         the same, Cartouche's profile in
+//                                        it, for a .p12 that has a password,
+//                                        none typed
+//        signing-profile-file            the same, for a profile
+//                                        (.mobileprovision) chosen in the
+//                                        certificate's place
 //        signing-wrong-password          the same, for a .p12 whose password
 //                                        is not the one typed
 //        smb-no-guests                   on Add a shared folder (screen
@@ -497,6 +511,13 @@
 //        too-many                        Apple refused the sign-in for too
 //                                        many requests, with the wait under
 //                                        way
+//        tunnel-never                    signed in through WireGuard, whose
+//                                        tunnel has never worked on this
+//                                        copy, as the Cartouche Installer
+//                                        registered the iPhone: the guide's
+//                                        first step stays open, and the
+//                                        home's banner brings the player
+//                                        back to the tunnel (decision 239)
 //        update                          a new version of Cartouche on offer,
 //                                        over the console, or on the System
 //                                        page (screen system); the update-*
@@ -673,6 +694,7 @@ struct GalleryScenario {
     var signingTrial: (certificate: Data, password: String)? {
         switch work {
         case "signing-wrong-password", "signing-no-own-profile": return (Self.standInPKCS12, "cartouche")
+        case "signing-password-needed": return (Self.standInPKCS12, "")
         case "signing-profile-file": return (Self.standInProfile, "cartouche")
         default: return nil
         }
@@ -729,13 +751,18 @@ struct GalleryScenario {
     /// profile, its keychain pattern as it is, which gives the games no
     /// keychain group; work iml-left-out: without Increased Memory Limit,
     /// which the profile allows; iml-not-in-profile: a profile that allows
-    /// neither. The Cartouche Installer signs every group in.
+    /// neither; no-own-profile: none, the profile left out. The Cartouche
+    /// Installer signs every group in.
     var ownSignature: CartoucheOwnSignature? {
         let team = "GALLERY123"
         let memory = CartoucheOwnSignature.memoryEntitlement
         let keychain = CartoucheOwnSignature.keychainEntitlement
         let profile: [String: Any] = [memory: true, keychain: [team + ".*"]]
         switch (signing, work) {
+        // A Cartouche whose profile was left out has no signature to read
+        // (CartoucheOwnSignature.current), as app.opened's ownProfile tells.
+        case ("iphone"?, "no-own-profile"?):
+            return nil
         case ("iphone"?, "iml-left-out"?):
             return CartoucheOwnSignature(signed: [keychain: [team + ".*"]], profile: profile, team: team)
         case ("iphone"?, "iml-not-in-profile"?):

@@ -40,8 +40,8 @@ enum GalleryState {
     /// signing-no-own-profile).
     static var ownProfile: Data?
     /// What iOS answers the .p12 of those imports (SecPKCS12Import), which
-    /// the gallery stands in for: a password that does not open it (work:
-    /// signing-wrong-password).
+    /// the gallery stands in for: a password that does not open it (works:
+    /// signing-wrong-password, and signing-password-needed, none typed).
     static var pkcs12Status: Int32?
     /// LocalDevVPN is connected (CartoucheVPN.isConnected), whatever the
     /// interfaces of the Mac under the simulator (work: device-…).
@@ -51,6 +51,10 @@ enum GalleryState {
     /// or LocalDevVPN (works: localdevvpn, vpn-wait,
     /// tailscale-turned-off).
     static var tunnelApp: CartoucheTunnelApp = .wireGuard
+    /// The tunnel has worked once on this copy (CartoucheGuide.tunnelWorked):
+    /// set up, as for a player who renewed through it, or connected, unless
+    /// it never did (work: tunnel-never, decision 239).
+    static var tunnelWorked = false
     /// The IPA for an Apple ID, signed by a signing app without its app
     /// group, which LiveContainer then does not find (work: signed-elsewhere).
     static var appGroupMissing = false
