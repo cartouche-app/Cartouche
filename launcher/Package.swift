@@ -72,6 +72,7 @@ let package = Package(
                 "CartoucheMeasuredNote.swift",
                 "CartoucheMods.swift",
                 "CartoucheModCode.swift",
+                "CartoucheMoment.swift",
                 "CartoucheNaming.swift",
                 "CartoucheOffers.swift",
                 "CartoucheOwnSignature.swift",

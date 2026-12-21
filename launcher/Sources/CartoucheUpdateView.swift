@@ -150,7 +150,7 @@ struct CartoucheUpdateView: View {
         .sensoryFeedback(.success, trigger: copied) { _, now in now }
         .task(id: copied) {
             guard copied else { return }
-            try? await Task.sleep(for: .seconds(2))
+            try? await CartoucheMoment.wait(2)
             copied = false
         }
     }
