@@ -40,6 +40,13 @@
 //  and the SHA-256 it checked, the only IPA SideStore installs
 //  (app/patches/sidestore/0027).
 //
+//  An update, or the reinstall for Increased Memory Limit, that failed as
+//  the tunnel the built-in SideStore reaches this iPhone through was down
+//  waits for it (CartoucheUpdateWait, decision 240): its card leads to the
+//  tunnel's page (CartoucheTunnelView, decision 239), and Cartouche starts
+//  it again by itself, once, as soon as the tunnel is up with Cartouche in
+//  front.
+//
 
 import Foundation
 import UIKit
@@ -100,6 +107,19 @@ final class CartoucheUpdates: ObservableObject {
     /// What came of an update, over the console.
     @Published private(set) var notice: CartoucheGameNotice?
 
+    /// What the update that failed waits for, to start again by itself,
+    /// and what it installs (decision 240).
+    struct Waiting: Equatable {
+        let wait: CartoucheUpdateWait
+        let kind: Kind
+    }
+
+    /// The update that failed and waits, while its card shows.
+    @Published private(set) var waiting: Waiting?
+    /// Whether the update under way is one Cartouche started again by
+    /// itself: it waits no more if it fails.
+    private var automatic = false
+
     private let defaults = UserDefaults.standard
     private var checking: Task<Void, Never>?
     /// The last version whose signature was refused: its report is kept
@@ -113,6 +133,9 @@ final class CartoucheUpdates: ObservableObject {
     /// What it installs, beside it: an update, or the reinstall for
     /// Increased Memory Limit.
     private static let pendingKindKey = "Cartouche.update.pending.kind"
+    /// The version an update Cartouche started again by itself installs,
+    /// which app.updated says as Cartouche opens on it (decision 240).
+    private static let automaticKey = "Cartouche.update.automatic"
     /// The version the player put off, and when.
     private static let laterVersionKey = "Cartouche.update.later.version"
     private static let laterDateKey = "Cartouche.update.later.date"
@@ -321,6 +344,17 @@ final class CartoucheUpdates: ObservableObject {
 
     func dismissNotice() {
         notice = nil
+        waiting = nil
+    }
+
+    /// The player puts off the update that waited: it no longer starts
+    /// again by itself, and the console asks again tomorrow, as after Later.
+    func stopWaiting() {
+        guard waiting != nil else { return }
+        CartoucheReports.note("The update waits for the tunnel no more: put off")
+        waiting = nil
+        notice = nil
+        later()
     }
 
     /// Opens the IPA for the player's own certificate in Safari, which
@@ -404,6 +438,22 @@ final class CartoucheUpdates: ObservableObject {
         failed(CartoucheRenewal.playerMessage(message, failure: failure), version: version,
                step: CartoucheText.updatePreparingTitle(version), fraction: 0, failure: failure)
     }
+
+    /// The update to VERSION, failed as the tunnel the built-in SideStore
+    /// reaches this iPhone through was down, which Cartouche then waits for
+    /// to start it again by itself (decision 240), for the launcher's
+    /// gallery: as the updates of 14 copies failed from December 10 to 19.
+    func showTunnelDownForGallery(_ version: String) {
+        kind = .update
+        // The version that starts again, once the tunnel is up.
+        available = CartoucheRelease(version: version, notes: "", size: 36_802_806)
+        let failure = CartoucheFailure(.vpn, stage: "FetchSource", fraction: 0.05, seconds: 2,
+                                       codes: "SideStore.OperationError 19",
+                                       details: ["kind": .text("noVPN"), "reason": .text("noTunnel"), "trail": .text("FetchSource"),
+                                                 "vpn": .flag(false), "pairing": .flag(true)])
+        failed(CartoucheRenewal.playerMessage("No utun interface detected", failure: failure), version: version,
+               step: CartoucheText.updatePreparingTitle(version), fraction: 0.05, failure: failure)
+    }
     #endif
 
     // MARK: Updating
@@ -423,10 +473,43 @@ final class CartoucheUpdates: ObservableObject {
         run(available ?? CartoucheRelease(version: Self.runningVersion, notes: "", size: nil), kind: .memory)
     }
 
-    private func run(_ release: CartoucheRelease, kind: Kind) {
+    /// The update that waited for the tunnel starts again by itself, once,
+    /// now that the tunnel is up, Cartouche in front and nothing else under
+    /// way (decision 240): the update's card asks every two seconds while
+    /// it shows on the console with nothing over it, and as Cartouche comes
+    /// back to the front, and the tunnel's page as it sees the tunnel come
+    /// up. Whether it started.
+    @discardableResult
+    func startAgainIfBack() -> Bool {
+        guard let waiting, phase == nil,
+              waiting.wait.startsAgain(tunnelUp: CartoucheVPN.isConnected,
+                                       inFront: UIApplication.shared.applicationState == .active) else { return false }
+        self.waiting = nil
+        switch waiting.kind {
+        case .update:
+            // The version may no longer be on offer, or Cartouche signed so
+            // that it no longer updates itself: nothing waits then.
+            guard !CartoucheImportedSigning.accountSigningDisabled, let release = available else {
+                notice = nil
+                return false
+            }
+            CartoucheReports.note("The tunnel is up: the update to Cartouche " + release.version + " starts again by itself")
+            run(release, kind: .update, automatic: true)
+        case .memory:
+            CartoucheReports.note("The tunnel is up: the reinstall for Increased Memory Limit starts again by itself")
+            run(available ?? CartoucheRelease(version: Self.runningVersion, notes: "", size: nil), kind: .memory, automatic: true)
+        }
+        return true
+    }
+
+    /// AUTOMATIC: Cartouche starts it again by itself, the tunnel up
+    /// (startAgainIfBack).
+    private func run(_ release: CartoucheRelease, kind: Kind, automatic: Bool = false) {
         isOffered = false
         notice = nil
         problemReport = nil
+        waiting = nil
+        self.automatic = automatic
         self.kind = kind
         CartoucheReports.note(kind == .memory ? "Reinstall of Cartouche " + release.version + " for Increased Memory Limit started"
                               : "Update to Cartouche " + release.version + " started")
@@ -456,6 +539,11 @@ final class CartoucheUpdates: ObservableObject {
             target = checked
             defaults.set(checked.version, forKey: Self.pendingKey)
             defaults.set(kind.rawValue, forKey: Self.pendingKindKey)
+            if automatic {
+                defaults.set(checked.version, forKey: Self.automaticKey)
+            } else {
+                defaults.removeObject(forKey: Self.automaticKey)
+            }
             // SideStore reaches this iPhone through LocalDevVPN, which
             // Cartouche has connect first, when it is off.
             let vpn = await CartoucheLocalDevVPN.shared.connect(for: kind == .memory ? "Reinstall" : "Update", playerAsked: true)
@@ -507,6 +595,16 @@ final class CartoucheUpdates: ObservableObject {
         defaults.removeObject(forKey: retriesKey)
         guard kept["version"] as? String == version, let retries = kept["retries"] as? Int, retries > 0 else { return nil }
         return retries
+    }
+
+    /// Whether the update that installed VERSION is one Cartouche started
+    /// again by itself, the tunnel up (decision 240), once: app.updated
+    /// sends it as Cartouche opens on that version.
+    static func takeAutomatic(updatedTo version: String) -> Bool {
+        let defaults = UserDefaults.standard
+        guard let kept = defaults.string(forKey: automaticKey) else { return false }
+        defaults.removeObject(forKey: automaticKey)
+        return kept == version
     }
 
     /// The version the built-in SideStore is to install for KIND: the
@@ -573,9 +671,12 @@ final class CartoucheUpdates: ObservableObject {
         CartoucheStoreKeychain.remove(CartoucheRelease.expectationAccount)
         let vpn = self.vpn
         self.vpn = nil
-        // Nothing is installed: the calls Cartouche made again go with the
-        // error alone.
-        if message != nil { defaults.removeObject(forKey: Self.retriesKey) }
+        // Nothing is installed: the calls Cartouche made again, and that it
+        // started the update again by itself, go with the error alone.
+        if message != nil {
+            defaults.removeObject(forKey: Self.retriesKey)
+            defaults.removeObject(forKey: Self.automaticKey)
+        }
         if let message, var stopped {
             if liveProcessRetries > 0 { stopped.details[CartoucheBridgeRetry.field] = .number(Double(liveProcessRetries)) }
             failed(message, version: version, step: step, fraction: fraction, failure: stopped, saysWhatToDo: true)
@@ -639,15 +740,30 @@ final class CartoucheUpdates: ObservableObject {
     /// the notice always said to check LocalDevVPN and try again, before
     /// SideStore's words.
     /// SAYS WHAT TO DO: MESSAGE is Cartouche's own, alone on the notice.
+    /// When the tunnel was down, the notice says instead that Cartouche
+    /// starts it again by itself as soon as the tunnel is up, which it does
+    /// once (CartoucheUpdateWait, decision 240); the report keeps MESSAGE.
     private func failed(_ message: String, version: String, step: String?, fraction: Double?, failure: CartoucheFailure,
                         saysWhatToDo ownWords: Bool = false) {
+        var failure = failure
+        let wait = CartoucheUpdateWait.of(failure, automatic: automatic)
+        if automatic { failure.details[CartoucheUpdateWait.automaticField] = .flag(true) }
+        if let wait { failure.details[CartoucheUpdateWait.field] = .text(wait.rawValue) }
+        automatic = false
         let title = kind == .memory ? CartoucheText.memoryReinstallFailedTitle : CartoucheText.updateFailedTitle
         let report = CartoucheReports.make(.update, title, message: message, step: step,
                                            fraction: fraction, failure: failure, facts: [.init("New version", version)])
         problemReport = report
+        waiting = wait.map { Waiting(wait: $0, kind: kind) }
         let saysWhatToDo = ownWords || CartoucheRenewalTrouble.of(failure) != nil
-        notice = CartoucheGameNotice(title: title,
-                                     message: saysWhatToDo ? message : CartoucheText.updateFailed(message), report: report)
+        let shown = wait != nil ? Self.waitingMessage(kind) : saysWhatToDo ? message : CartoucheText.updateFailed(message)
+        notice = CartoucheGameNotice(title: title, message: shown, report: report)
+    }
+
+    /// What the card says of what waits for the tunnel, which it names: the
+    /// update, or the reinstall for Increased Memory Limit.
+    private static func waitingMessage(_ kind: Kind) -> String {
+        kind == .memory ? CartoucheText.memoryReinstallWaitsForTunnel : CartoucheText.updateWaitsForTunnel
     }
 
     /// What came of the update that was under way when Cartouche closed.
