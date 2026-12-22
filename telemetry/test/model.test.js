@@ -169,7 +169,7 @@ test("errors by version of Cartouche, against its openings, the newest version f
   const error = (cartouche, seq) => ({ ...event, cartouche, seq, name: "error", game: undefined, fields: { origin: "storage", error: "NSPOSIXErrorDomain 60", background: true } });
   const rows = [opened("0.9.0", 1), error("0.9.0", 2), opened("0.10.0", 3), opened("0.10.0", 4), error("0.10.0", 5)].map(asRow);
   const model = M.build(answer(rows), CATALOG);
-  assert.deepEqual(model.errors.byVersion, [{ version: "0.10.0", errors: 1, counted: 1, opens: 2 }, { version: "0.9.0", errors: 1, counted: 1, opens: 1 }]);
+  assert.deepEqual(model.errors.byVersion, [{ version: "0.10.0", published: true, errors: 1, counted: 1, opens: 2 }, { version: "0.9.0", published: true, errors: 1, counted: 1, opens: 1 }]);
   assert.deepEqual(model.errors.byCode.map((row) => [row.origin, row.error, row.count]), [["storage", "NSPOSIXErrorDomain 60", 2]]);
   assert.deepEqual(["0.9.0", "0.10.0", "0.10.1", "1.0"].sort(M.newestFirst), ["1.0", "0.10.1", "0.10.0", "0.9.0"]);
 });
@@ -199,7 +199,7 @@ test("a copy that meets the same error again before it opens the app once more c
   assert.equal(model.totals.counted, 4);
   assert.equal(model.totals.opens, 4);
   assert.equal(model.totals.errorsPer100, 100);
-  assert.deepEqual(model.errors.byVersion, [{ version: "0.16.2", errors: 63, counted: 4, opens: 4 }]);
+  assert.deepEqual(model.errors.byVersion, [{ version: "0.16.2", published: true, errors: 63, counted: 4, opens: 4 }]);
   const [version] = model.versions;
   assert.equal(version.errors, 63);
   assert.equal(version.counted, 4);
@@ -608,6 +608,85 @@ test("the errors the newest version still sends come first, those it no longer s
   ]);
   // With one version alone, none can tell.
   assert.deepEqual(states(build([eventOf(1, "error", error("storage"), newer)])), [["storage", null, "0.11.2"]]);
+});
+
+// The versions Cartouche published, as the deploy lists them from
+// app/releases in the page's catalog (deploy.sh).
+const PUBLISHED = { ...CATALOG, versions: ["0.11.1", "0.11.2"] };
+
+test("a version Cartouche never published is never the newest, and comes after those it published", () => {
+  // A copy built without Cartouche's packaging says LiveContainer's own
+  // version, such as 3.8.14, and a copy built or signed elsewhere may say a
+  // version Cartouche never published: neither is the newest, the
+  // versions' table and the errors' versions put them last, and the filter
+  // and the devices say so.
+  const signIn = { origin: "signIn", cause: "appleServer", stage: "account", kind: "invalidResponseFormat", error: "SideSign.ServerError 1" };
+  const storage = { origin: "storage", cause: "offline", error: "NSPOSIXErrorDomain 60" };
+  const older = { cartouche: "0.11.1" };
+  const newer = { cartouche: "0.11.2" };
+  const elsewhere = { cartouche: "7.4.2" };
+  const reports = [
+    eventOf(1, "app.opened", {}, older),
+    eventOf(1, "error", storage, older),
+    // Three copies of the newest version met an error no published version sent before it.
+    ...[2, 3, 4].flatMap((n) => [eventOf(n, "app.opened", {}, newer), eventOf(n, "error", signIn, newer)]),
+    // A copy built elsewhere met it too, and the older version's.
+    eventOf(5, "app.opened", {}, elsewhere),
+    eventOf(5, "error", signIn, elsewhere),
+    eventOf(5, "error", storage, elsewhere),
+  ];
+  const model = M.build(answer(reports.map(asRow)), PUBLISHED);
+  const published = (rows, key) => rows.map((row) => [row[key], row.published]);
+  assert.deepEqual(published(model.versions, "version"), [["0.11.2", true], ["0.11.1", true], ["7.4.2", false]]);
+  assert.deepEqual(published(model.errors.byVersion, "version"), [["0.11.2", true], ["0.11.1", true], ["7.4.2", false]]);
+  assert.deepEqual(published(model.options.versions, "value"), [["0.11.2", true], ["0.11.1", true], ["7.4.2", false]]);
+  assert.deepEqual(published(model.devices.versions, "key"), [["0.11.2", true], ["0.11.1", true], ["7.4.2", false]]);
+  assert.deepEqual(model.unpublished, ["7.4.2"]);
+  // The errors, against the newest version published: the copy built
+  // elsewhere does not make its error an old one.
+  assert.equal(model.errors.newest, "0.11.2");
+  assert.deepEqual(model.errors.byCode.map((row) => [row.origin, row.newIn, row.state, row.lastIn, row.versions]), [
+    ["signIn", "0.11.2", "new", "0.11.2", ["0.11.2", "7.4.2"]],
+    ["storage", null, null, "0.11.1", ["0.11.1", "7.4.2"]],
+  ]);
+  assert.deepEqual(model.attention.filter((item) => item.key === "newError").map((item) => [item.version, item.copies]), [["0.11.2", 4]]);
+  // A page whose catalog lists no version counts every one as published.
+  assert.ok(build(reports).versions.every((row) => row.published));
+  assert.deepEqual(build(reports).unpublished, []);
+});
+
+test("an update goes from a version Cartouche published to a newer one; the other changes of version are said apart", () => {
+  const model = M.build(answer([
+    eventOf(1, "app.updated", { from: "0.11.1", to: "0.11.2" }, { cartouche: "0.11.2" }),
+    eventOf(2, "app.updated", { from: "0.11.1", to: "0.11.2" }, { cartouche: "0.11.2" }),
+    // An older version installed again over the newest.
+    eventOf(3, "app.updated", { from: "0.11.2", to: "0.11.1" }, { cartouche: "0.11.1" }),
+    // The newest over a copy built without Cartouche's packaging, and a
+    // version never published over the newest.
+    eventOf(4, "app.updated", { from: "7.4.2", to: "0.11.2" }, { cartouche: "0.11.2" }),
+    eventOf(5, "app.updated", { from: "0.11.2", to: "0.11.3" }, { cartouche: "0.11.3" }),
+  ].map(asRow)), PUBLISHED);
+  assert.deepEqual(model.devices.updates.map((row) => [row.key, row.count]), [["0.11.1 → 0.11.2", 2]]);
+  assert.deepEqual(model.devices.moves.map((row) => [row.key, row.count]), [["0.11.2 → 0.11.1", 1], ["0.11.2 → 0.11.3", 1], ["7.4.2 → 0.11.2", 1]]);
+  const { count, copies, moves } = model.renewals.updates;
+  assert.deepEqual([count, copies, moves], [2, 2, 3]);
+});
+
+test("the days of signature tell a signature of more than a week, the player's own certificate's or a paid account's", () => {
+  // A free Apple ID's lasts 7 days, 6 whole ones once it is renewed; the
+  // player's own certificate's, as long as its profile, up to a year.
+  const model = build([1, 6, 6, 8, 340].map((days, index) => eventOf(index + 1, "app.opened", { signatureDays: days })));
+  assert.deepEqual(model.devices.signature.map((bin) => [bin.label, bin.count]), [["0 ou 1 j", 1], ["2 ou 3 j", 0], ["4 à 7 j", 2], ["plus de 7 j", 2]]);
+  assert.equal(model.renewals.signature, model.devices.signature);
+});
+
+test("a Mac whose model is not named Mac first, an iMac or a virtual Mac, is a Mac all the same", () => {
+  for (const device of ["Mac16,12", "MacBookPro18,1", "Macmini9,1", "iMac21,1", "VirtualMac2,1"]) assert.ok(M.fromMac({ device }), device);
+  for (const device of ["iPhone19,4", "iPad13,4", "CartoucheCloud1,1"]) assert.ok(!M.fromMac({ device }), device);
+  // A game played on an iMac is the Macs', not an iPhone's.
+  const model = build([sessionOf(1), sessionOf(2, { device: "iMac21,1", ios: "26.6", cartouche: "0.14.0" })]);
+  assert.equal(model.totals.iphones, 1);
+  assert.deepEqual([model.macPlay.sessions, model.macPlay.macs], [1, 1]);
 });
 
 test("what needs a look comes first, the most serious and the widest first", () => {

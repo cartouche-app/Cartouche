@@ -9,7 +9,7 @@
         ALBUM_READER, ATTENTION, BAD, FOLD_READER, GAME_CODE, GONE_COPIES, GPU_LOST_READER, HOT_MINUTES, STATUSES,
         THERMAL, UNCOUNTED_MINUTES, arrivals, cadence, countBy, countedErrors, drewFrames, endOf, endsOf, errorCode, expand,
         fromCloud, fromMac, gameOf, groupBy, highest, histogram, lastOf, latestBy, latestSessions, measuredMedian,
-        median, mode, newestFirst, num, originOf, share, shownDays, slowest, sum, text, verdict,
+        median, mode, newestFirst, num, originOf, publishedIn, share, shownDays, slowest, sum, text, verdict,
     } = root.CartoucheModel;
 
     /** Everything the page shows, for FILTERS: { game, device, version }. */
@@ -23,13 +23,17 @@
         const macEvents = all.events.filter((event) => fromMac(event) && !fromCloud(event));
         const cloudEvents = all.events.filter(fromCloud);
         const gameId = (report) => gameOf(catalog, report.game).id;
+        // The versions Cartouche published first, the newest first, then
+        // those it never published (publishedIn).
+        const published = publishedIn(catalog);
+        const publishedFirst = (a, b) => Number(published(b)) - Number(published(a)) || newestFirst(a, b);
 
         // What the filters offer, from the whole window.
         const phoneReports = [...sessionsAll, ...phoneEvents];
         const options = {
             games: countBy(sessionsAll, gameId).map((row) => ({ value: row.key, label: gameOf(catalog, row.key).name ?? row.key, count: row.count })),
             devices: countBy(latestBy(phoneReports, (report) => report.install), (report) => report.device).map((row) => ({ value: row.key, count: row.count })),
-            versions: countBy(latestBy(phoneReports, (report) => report.install), (report) => report.cartouche).map((row) => ({ value: row.key, count: row.count })),
+            versions: countBy(latestBy(phoneReports, (report) => report.install), (report) => report.cartouche).map((row) => ({ value: row.key, count: row.count, published: published(row.key) })),
         };
 
         const inContext = (report) => (!filters.device || report.device === filters.device) && (!filters.version || report.cartouche === filters.version);
@@ -307,7 +311,7 @@
                         iphones: new Set(list.map((session) => session.install)).size,
                         games: [...new Set(list.map(gameId).filter(Boolean))],
                         builds: [...new Set(list.map((session) => session.nxnative).filter(Boolean))],
-                        versions: [...new Set(list.map((session) => session.cartouche).filter(Boolean))].sort(newestFirst),
+                        versions: [...new Set(list.map((session) => session.cartouche).filter(Boolean))].sort(publishedFirst),
                         last: list.reduce((latest, session) => (session.day > latest ? session.day : latest), ""),
                     };
                 })
@@ -316,13 +320,22 @@
         };
 
         // MARK: Devices
-        const updates = named("app.updated");
+        // A change of version is an update from a version Cartouche
+        // published to a newer one; the others, an older version installed
+        // again or a version it never published, are said apart.
+        const changes = named("app.updated");
+        const isUpdate = (event) => published(text(event.fields.from)) && published(text(event.fields.to)) && newestFirst(event.fields.to, event.fields.from) < 0;
+        const updates = changes.filter(isUpdate);
+        const moves = changes.filter((event) => !isUpdate(event));
+        const changeOf = (event) => (text(event.fields.from) && text(event.fields.to) ? event.fields.from + " → " + event.fields.to : null);
         const renewals = named("signature.renewed");
         const devices = {
             iphones: iphones.length,
             models: countBy(iphones, (report) => report.device),
             ios: countBy(iphones, (report) => report.ios),
-            versions: countBy(iphones, (report) => report.cartouche),
+            versions: countBy(iphones, (report) => report.cartouche)
+                .map((row) => ({ ...row, published: published(row.key) }))
+                .sort((a, b) => Number(b.published) - Number(a.published) || b.count - a.count || newestFirst(a.key, b.key)),
             languages: countBy(iphones, (report) => report.language),
             deviceLanguages: countBy(iphones, (report) => report.deviceLanguage),
             storage: countBy(opened, (event) => text(event.fields.storage)),
@@ -338,16 +351,21 @@
                 ],
             ),
             setUp: share(opened, (event) => event.fields.setUp),
+            // A free Apple ID's signature lasts 7 days; the player's own
+            // certificate's or a paid account's, as long as its profile, up
+            // to a year.
             signature: histogram(
                 opened.map((event) => num(event.fields.signatureDays)),
                 [
                     { label: "0 ou 1 j", from: -Infinity, to: 2, tone: "critical" },
                     { label: "2 ou 3 j", from: 2, to: 4, tone: "warning" },
-                    { label: "4 à 7 j", from: 4, to: Infinity, tone: "good" },
+                    { label: "4 à 7 j", from: 4, to: 8, tone: "good" },
+                    { label: "plus de 7 j", from: 8, to: Infinity, tone: "lasting" },
                 ],
             ),
             opens: named("app.opened").length,
-            updates: countBy(updates, (event) => (text(event.fields.from) && text(event.fields.to) ? event.fields.from + " → " + event.fields.to : null)),
+            updates: countBy(updates, changeOf),
+            moves: countBy(moves, changeOf),
             renewals: renewals.length,
             renewalDays: median(renewals.map((event) => event.fields.daysLeft)),
         };
@@ -432,6 +450,7 @@
             updates: {
                 count: updates.length,
                 copies: new Set(updates.map((event) => event.install)).size,
+                moves: moves.length,
                 failed: updateErrors.length,
                 failedCopies: new Set(updateErrors.map((event) => event.install)).size,
                 byCause: countBy(updateErrors, (event) => text(event.fields.cause) ?? "unknown"),
@@ -456,15 +475,16 @@
         // MARK: Errors
         const codeOf = errorCode;
         const codes = groupBy(errors, codeOf);
-        // The versions of Cartouche the window heard from, the newest first,
-        // and those each error was seen in, whatever the filters: an error
-        // only the newest version made, when older ones sent reports too,
-        // came with it.
-        const allVersions = [...new Set(phoneReports.map((report) => report.cartouche).filter(Boolean))].sort(newestFirst);
+        // The versions Cartouche published that the window heard from, the
+        // newest first, and those each error was seen in, whatever the
+        // filters: an error only the newest version made, when older ones
+        // sent reports too, came with it. A version never published, a copy
+        // built or signed elsewhere, says nothing of them.
+        const allVersions = [...new Set(phoneReports.map((report) => report.cartouche).filter(published))].sort(newestFirst);
         const newest = allVersions.length > 1 ? allVersions[0] : null;
         const seenIn = new Map();
         for (const event of phoneEvents) {
-            if (event.name !== "error" || !event.cartouche) continue;
+            if (event.name !== "error" || !published(event.cartouche)) continue;
             const key = codeOf(event);
             if (!seenIn.has(key)) seenIn.set(key, new Set());
             seenIn.get(key).add(event.cartouche);
@@ -516,10 +536,10 @@
                     error: text(list[0].fields.error),
                     count: list.length,
                     iphones: new Set(list.map((event) => event.install)).size,
-                    versions: [...new Set(list.map((event) => event.cartouche).filter(Boolean))].sort(newestFirst),
+                    versions: [...new Set(list.map((event) => event.cartouche).filter(Boolean))].sort(publishedFirst),
                     newIn: newIn(key),
                     state: stateIn(key),
-                    // The newest version that sent it, whatever the filters.
+                    // The newest published version that sent it, whatever the filters.
                     lastIn: [...(seenIn.get(key) ?? [])].sort(newestFirst)[0] ?? null,
                     background: share(list, (event) => event.fields.background),
                     first: list.reduce((earliest, event) => (!earliest || event.day < earliest ? event.day : earliest), ""),
@@ -530,11 +550,12 @@
             byVersion: [...groupBy(events.filter((event) => event.name === "error" || event.name === "app.opened"), (event) => event.cartouche)]
                 .map(([version, list]) => ({
                     version,
+                    published: published(version),
                     errors: list.filter((event) => event.name === "error").length,
                     counted: list.filter((event) => counted.has(event)).length,
                     opens: list.filter((event) => event.name === "app.opened").length,
                 }))
-                .sort((a, b) => newestFirst(a.version, b.version))
+                .sort((a, b) => publishedFirst(a.version, b.version))
                 .slice(0, 8),
         };
 
@@ -838,8 +859,9 @@
         const arrivalsView = arrivals(phoneReports, data, filters);
 
         // MARK: Versions
-        // Each version of Cartouche side by side, the newest first, whatever
-        // version is picked: how its copies fared from opening to playing.
+        // Each version of Cartouche side by side, those it published first,
+        // the newest first, whatever version is picked: how its copies fared
+        // from opening to playing.
         const versionReports = phoneReports.filter((report) => !filters.device || report.device === filters.device);
         const versions = [...groupBy(versionReports, (report) => report.cartouche)]
             .map(([version, list]) => {
@@ -854,6 +876,7 @@
                 const topError = countBy(vErrors, errorKey).sort((a, b) => b.installs - a.installs || b.count - a.count)[0];
                 return {
                     version,
+                    published: published(version),
                     copies: new Set(list.map((report) => report.install)).size,
                     opens: opens.length,
                     signIn: {
@@ -883,7 +906,7 @@
                     last: list.reduce((latest, report) => (report.day > latest ? report.day : latest), ""),
                 };
             })
-            .sort((a, b) => newestFirst(a.version, b.version));
+            .sort((a, b) => publishedFirst(a.version, b.version));
 
         // MARK: Compatibility
         // The games most played, on the models they were played on most: how
@@ -1014,6 +1037,8 @@
             journey,
             arrivals: arrivalsView,
             versions,
+            // The versions the window heard from that Cartouche never published.
+            unpublished: [...new Set(phoneReports.map((report) => report.cartouche).filter((version) => version && !published(version)))].sort(newestFirst),
             compatibility,
             attention: attention.slice(0, ATTENTION.items),
             attentionMore: Math.max(0, attention.length - ATTENTION.items),
