@@ -37,7 +37,6 @@ struct CartoucheInstallCheckView: View {
     /// Whether the measurements heard this opening of the page.
     @State private var told = false
     @State private var copied = false
-    @Environment(\.openURL) private var openURL
 
     /// The pages a button opens.
     enum Route: Hashable {
@@ -300,7 +299,10 @@ struct CartoucheInstallCheckView: View {
         case .storage: route = .storage
         case .nightly: route = .nightly
         case .renew: renewals.renewNow()
-        case .getInstaller: openURL(CartoucheWithoutInstaller.installerPage)
+        // By UIKit, as the setup opens WireGuard's page: the views that read
+        // the environment's openURL and declare the pages they open, the
+        // guide and the setup, at times hold the main thread as one opens.
+        case .getInstaller: UIApplication.shared.open(CartoucheWithoutInstaller.installerPage)
         case .tunnel: tunnelShown = true
         case .memoryReinstall: updates.reinstallForMemory()
         case .update:
