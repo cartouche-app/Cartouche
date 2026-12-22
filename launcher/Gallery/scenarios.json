@@ -4943,6 +4943,48 @@
       "controller": false
     },
     {
+      "name": "duo-sim-install-game-files-apart",
+      "comment": "The install of an IPA nxnative built without its game files, picked in Files with no romfs.img beside it that Cartouche can read, as a picked file comes without its folder (work: game-files-apart, decision 238): the message offers Choose the romfs.img, which opens Files, above Copy the report. An alert, so on the iPhone Duo's own simulator.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "sheet": "0400C3F00006E000",
+      "work": "game-files-apart",
+      "owned": [
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "duo-sim-install-game-files-missing",
+      "comment": "The same from the games folder, the romfs.img not beside the game's IPA (work: game-files-missing): put it there, or choose it in Files.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "sheet": "0400C3F00006E000",
+      "work": "game-files-missing",
+      "owned": [
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "duo-sim-install-game-files-wrong",
+      "comment": "The same once the player chose a file in Files that is not the romfs.img the IPA was built with (work: game-files-wrong): choose it again.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "sheet": "0400C3F00006E000",
+      "work": "game-files-wrong",
+      "owned": [
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
       "name": "duo-sim-home-landscape",
       "device": "iPhone Duo",
       "orientation": "landscape",

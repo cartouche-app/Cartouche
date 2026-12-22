@@ -37,7 +37,7 @@ Bajo cada error, Cartouche dice por qué y qué hacer, y **Copiar el informe** d
 
 **La IPA está dañada.** Termina antes de tiempo, o un archivo cambió desde que se creó, como cuando una copia se detiene antes del final. Vuelve a copiarla desde donde se compiló.
 
-**El juego se compiló sin los archivos del juego.** Pon su `romfs.img`, tal como lo escribió nxnative, junto a su IPA en tu carpeta de juegos, y luego instala el juego desde allí.
+**El juego se compiló sin los archivos del juego.** Toca **Elegir el romfs.img** en el mensaje y elige en Archivos el `romfs.img` que nxnative escribió con esta IPA: la instalación sigue con él. O ponlo junto a su IPA en tu carpeta de juegos y luego instala el juego desde allí.
 
 **El juego se cierra al abrirse, en un iPhone 15 o anterior.** nxnative necesita un chip gráfico que lea texturas BC. Cartouche para Mac compila tus juegos con nxnative-nobc para un iPhone así una vez emparejados: mira [Compilar para cada uno de tus iPhone](/es/mac/builder/#compilar-para-cada-uno-de-tus-iphone). En Cartouche Cloud, vuelve a enviar el juego para un iPhone 11 a 15 ([Compilar un juego](/es/cloud/#compilar-un-juego)).
 
