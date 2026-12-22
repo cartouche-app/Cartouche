@@ -55,7 +55,7 @@
     // MARK: What needs a look
 
     function attentionText(item) {
-        const name = (id, value) => gameName(id, value || (catalog.games && catalog.games[id] && catalog.games[id][0]));
+        const name = (id, value) => gameName(id, value || M.gameOf(catalog, id).name);
         // A sentence ends with one period, even after a date that has its own.
         const sentence = (words) => (/[.…]$/.test(words) ? words : words + ".");
         switch (item.key) {
@@ -597,7 +597,7 @@
                 h("p", { class: "sub", text: "Un plantage dans le code du jeu est groupé par son adresse (module + décalage) : la même adresse sur plusieurs iPhones est le même bug. Un arrêt du jeu (SIGABRT) passe toujours par la même adresse du système, quelle qu'en soit la raison : il est groupé par jeu, avec ses parties. Les plus répandus d'abord." }),
                 table([
                     { label: "Plantage", cell: (crash) => crashLabel(crash), sort: (crash) => (crash.where === "code" ? 1 : 0) * 100 + (crash.signal ?? 0), numeric: false },
-                    { label: "Jeu", wide: true, cell: (crash) => crash.games.map((id) => gameName(id, catalog.games && catalog.games[id] && catalog.games[id][0])).slice(0, 4).join(", ") + (crash.games.length > 4 ? "…" : "") || DASH },
+                    { label: "Jeu", wide: true, cell: (crash) => crash.games.map((id) => gameName(id, M.gameOf(catalog, id).name)).slice(0, 4).join(", ") + (crash.games.length > 4 ? "…" : "") || DASH },
                     { label: "Fois", numeric: true, cell: (crash) => [count(crash.count), crash.of ? h("small", { text: " en " + plural(crash.of, "partie", "parties") }) : null], sort: (crash) => crash.count },
                     { label: "iPhones", numeric: true, cell: (crash) => count(crash.iphones), sort: (crash) => crash.iphones },
                     { label: "Adresse", mono: true, cell: (crash) => (crash.where === "code" ? [crash.pc, crash.lr ? h("small", { class: "block", text: "← " + crash.lr }) : null] : DASH) },

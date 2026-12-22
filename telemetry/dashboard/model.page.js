@@ -279,11 +279,30 @@
         return fps !== null && target ? fps / target : null;
     };
 
+    // The names several games of a catalog have.
+    const SHARED_NAMES = new WeakMap();
+    function sharedNames(catalog) {
+        let shared = SHARED_NAMES.get(catalog);
+        if (!shared) {
+            const seen = new Set();
+            shared = new Set();
+            for (const [name] of Object.values(catalog.games)) (seen.has(name) ? shared : seen).add(name);
+            SHARED_NAMES.set(catalog, shared);
+        }
+        return shared;
+    }
+    /** The game of a title ID, a variant's being its game's. A Switch 2
+     * game, whose title ID starts with 04 as Cartouche tells it
+     * (CartoucheGameLookup.swift), says so when another game has its name:
+     * the Switch's, mostly. */
     function gameOf(catalog, titleId) {
         if (!titleId) return { id: null, name: null, cover: null };
         const main = catalog?.aliases?.[titleId] ?? titleId;
         const known = catalog?.games?.[main];
-        return { id: main, name: known ? text(known[0]) : null, cover: known ? text(known[1]) : null };
+        if (!known) return { id: main, name: null, cover: null };
+        const name = text(known[0]);
+        const toTell = name !== null && main.startsWith("04") && sharedNames(catalog).has(name);
+        return { id: main, name: toTell ? name + " (Switch 2)" : name, cover: text(known[1]) };
     }
 
     function endsOf(sessions) {
