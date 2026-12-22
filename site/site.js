@@ -15,10 +15,15 @@
         if (e.target.tagName === "IMG") e.target.classList.add("is-in");
     }, true);
 
+    // What the page holds as JSON, the texts and the games the screens are
+    // drawn from: they are written as HTML, where a "<" of theirs shows as
+    // one, and opens no element.
+    function data(selector) { return JSON.parse($(selector).textContent.replace(/</g, "&lt;")); }
+
     // The texts the screens show, by key, each in French, English, Spanish
     // and German: those of the site's catalog under "screens." (Site.xcstrings),
     // which the publication puts in #words (tools/words.py).
-    var WORDS = JSON.parse($("#words").textContent);
+    var WORDS = data("#words");
     // A text in the four languages, with its VALUES in place of its {name}:
     // the page shows the one of <html data-lang>. A value is the same in each
     // language, or one per language, as a number is written.
@@ -44,7 +49,7 @@
     function glyph(inner) { return '<i class="uglyph" aria-hidden="true"><b>' + inner + "</b></i>"; }
     var MENU = '<i class="uglyph" aria-hidden="true">' + ic("menu") + "</i>";
 
-    var GAMES = JSON.parse($("#games").textContent);
+    var GAMES = data("#games");
     var BY_ID = {};
     GAMES.forEach(function (g) { BY_ID[g.id] = g; });
     // The player's games, by name as the home has them: installed, or in
@@ -550,7 +555,7 @@
         if (track) track.style.setProperty("--i", index);
         $$("[data-art]", scope).forEach(function (img) {
             var on = img.getAttribute("data-art") === g.id;
-            if (on && img.hasAttribute("data-src")) { img.src = img.getAttribute("data-src"); img.removeAttribute("data-src"); }
+            if (on && img.hasAttribute("data-src")) { img.src = igdb("t_screenshot_med", g.artwork); img.removeAttribute("data-src"); }
             img.classList.toggle("is-on", on);
         });
         var focus = $("[data-focus]", scope);
@@ -577,6 +582,7 @@
         $$("[data-label-fr]").forEach(function (el) { el.setAttribute("aria-label", el.getAttribute("data-label-" + lang)); });
         updatePauseToggle();
     }
+    var ADDRESSES = { fr: "/fr/", en: "/", es: "/es/", de: "/de/" };
     $$("[data-set-lang]").forEach(function (b) {
         b.addEventListener("click", function () {
             var lang = b.getAttribute("data-set-lang"), page = root.getAttribute("data-page-lang");
@@ -584,7 +590,7 @@
             // A page the site publishes in one language holds that one's
             // texts only: the page in the other, at the same place.
             if (page) {
-                if (lang !== page) location.href = "/" + (lang === "en" ? "" : lang + "/") + location.hash;
+                if (lang !== page) location.href = ADDRESSES[lang] + location.hash;
                 return;
             }
             applyLang(lang);

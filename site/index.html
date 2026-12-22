@@ -91,7 +91,8 @@
             var wanted = ((navigator.languages && navigator.languages[0]) || navigator.language || "en").toLowerCase().slice(0, 2);
             lang = ["fr", "es", "de"].indexOf(wanted) >= 0 ? wanted : "en";
         }
-        if (page === "en" && lang !== "en") location.replace("/" + lang + "/" + location.search + location.hash);
+        var theirs = { fr: "/fr/", es: "/es/", de: "/de/" }[lang];
+        if (page === "en" && theirs) location.replace(theirs + location.search + location.hash);
         if (page) lang = page;
         root.setAttribute("data-lang", lang);
         root.lang = lang;

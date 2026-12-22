@@ -892,8 +892,14 @@ class SearchEngines(unittest.TestCase):
         # the page in the language chosen.
         code = "\n".join(text for attrs, text in self.page.scripts if not attrs.get("type"))
         self.assertIn('page = root.getAttribute("data-page-lang")', code)
-        self.assertIn('if (page === "en" && lang !== "en") location.replace("/" + lang + "/" + location.search + location.hash);', code)
-        self.assertIn('if (lang !== page) location.href = "/" + (lang === "en" ? "" : lang + "/") + location.hash;', code)
+        self.assertIn('if (page === "en" && theirs) location.replace(theirs + location.search + location.hash);', code)
+        self.assertIn("if (lang !== page) location.href = ADDRESSES[lang] + location.hash;", code)
+        # Each address is one of the pages', whatever the language read says.
+        addresses = {language: f"/{languages.folder(language)}" for language in words.LANGUAGES}
+        for name, wanted in (("theirs", {k: v for k, v in addresses.items() if k != "en"}), ("ADDRESSES", addresses)):
+            with self.subTest(name=name):
+                table = re.search(r"var " + name + r" = \{ (.*?) \}", code).group(1)
+                self.assertEqual(dict(re.findall(r'(\w+): "([^"]*)"', table)), wanted)
         # Its links to its icons and its download page lead to the same
         # files from every folder.
         for tag, attrs in self.page.tags:
@@ -1071,6 +1077,20 @@ class Words(unittest.TestCase):
                         self.assertEqual(sorted(set(re.findall(r"(\w+):", given.group(1)))), wanted)
                     else:
                         self.assertIsNone(given, f"{key} has no value to fill in")
+
+    def test_the_script_draws_the_pages_data_as_text(self) -> None:
+        # The script writes the screens as HTML from what the page holds as
+        # JSON, its texts and its games: it reads both through data(), which
+        # writes a "<" of theirs as one, so that none opens an element, and
+        # none has the quote that would end the attribute it is put in.
+        script = (SITE / "site.js").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r"JSON\.parse\(.*", script), ['JSON.parse($(selector).textContent.replace(/</g, "&lt;")); }'])
+        self.assertEqual(re.findall(r"\bdata\(\"#(\w+)\"\)", script), ["words", "games"])
+        drawn = [text for key, texts in self.texts.items() if key.startswith(words.SCREENS) for text in texts.values()]
+        games = json.loads(re.search(r'<script type="application/json" id="games">(.*?)</script>', self.sources["index.html"], re.S).group(1))
+        for text in drawn + [value for game in games for value in game.values()]:
+            with self.subTest(text=text):
+                self.assertNotRegex(text, '["<>]')
 
     def test_words_writes_each_language_in_its_place(self) -> None:
         texts = {
