@@ -47,6 +47,7 @@ let package = Package(
                 "CartoucheDrive.swift",
                 "CartoucheFTP.swift",
                 "CartoucheFailure.swift",
+                "CartoucheFolderRetry.swift",
                 "CartoucheFreeSpace.swift",
                 "CartoucheGameAlbum.swift",
                 "CartoucheGameBuild.swift",

@@ -12,7 +12,8 @@
 //  the Macs nearby, the digits to check on both screens, and iOS refusing
 //  the local network; how to name the games, from the page; and the home's
 //  offer of a saves folder once the first game is over, which opens the
-//  page (decision 178). The
+//  page (decision 178); and a folder of Files, the games folder, which iOS
+//  no longer finds, asked about once over the console (decision 234). The
 //  gallery stands in for the servers, Google and the Macs
 //  (GalleryApp.swift): nothing here reaches a real one, but the NAS's Try
 //  again, which knocks on its address, as the app does, and finds no one.
@@ -30,6 +31,18 @@ extension Words {
 extension Words {
     static let savesOfferTitle = "Keep your saves safe"     // home.savesOffer.title
     static let hideSavesOffer = "Hide this suggestion"      // home.savesOffer.hide
+}
+
+/// The words of the question about a games folder of Files gone
+/// (CartoucheTextGoneFolder.swift), and the Storage page's of that folder
+/// (CartoucheText.swift).
+extension Words {
+    static let goneFolderTitle = "Games folder not found"   // storage.gone.title
+    static let goneFolderMessage = "Cartouche can no longer open “%@”" // storage.gone.message
+    static let chooseAgain = "Choose it again"              // storage.gone.choose
+    static let goneLater = "Later"                          // storage.gone.later
+    static let stopUsingFolder = "Stop using this folder"   // storage.stopUsing
+    static let folderGone = "Cartouche can no longer open this folder." // storage.folderGone
 }
 
 final class StorageUITests: ConsoleTestCase {
@@ -264,6 +277,96 @@ final class StorageUITests: ConsoleTestCase {
 
         tap(app.buttons[Words.hideSavesOffer], "the × of the offer of a saves folder", in: app)
         expect(waitForGone(banner), "The offer of a saves folder stayed on the home once taken off", in: app)
+        expectMainThreadAnswered(app)
+    }
+
+    // MARK: A games folder of Files gone
+
+    /// The folder of Files the gallery's games folder was, which iOS no
+    /// longer finds (GalleryGamesFolders.files).
+    static let goneFolder = "Jeux Switch"
+
+    /// The gallery opened on a games folder of Files gone, and its question
+    /// over the console, which names it and offers each answer.
+    @MainActor
+    private func openGoneFolderQuestion() -> (XCUIApplication, XCUIElement) {
+        let app = launchGallery(Launch(work: "folder-gone"))
+        let alert = app.alerts[Words.goneFolderTitle]
+        expect(alert.waitForExistence(timeout: Self.firstLaunch), "No question about the games folder gone", in: app)
+        let named = String(format: Words.goneFolderMessage, Self.goneFolder)
+        expect(element(in: alert.staticTexts, beginningWith: named).exists, "The question does not name the folder: \(named)",
+               in: app)
+        for answer in [Words.chooseAgain, Words.stopUsingFolder, Words.copyReport, Words.goneLater] {
+            expect(alert.buttons[answer].exists, "The question does not offer \(answer)", in: app)
+        }
+        return (app, alert)
+    }
+
+    /// Later: the console, and the question does not come back, once the
+    /// System page went and the console shows alone again; the Storage
+    /// page still says what keeps the folder from being read, with Stop
+    /// using this folder.
+    @MainActor
+    func testAGoneFolderIsAskedAboutOnce() {
+        let (app, alert) = openGoneFolderQuestion()
+        tap(alert.buttons[Words.goneLater], "Later, on the question", in: app)
+        expect(waitForGone(alert), "Later did not close the question", in: app)
+        expect(waitUntil(10) { isOnConsole(app) }, "The console did not come back after Later", in: app)
+
+        openStorage(in: app)
+        let gone = element(beginningWith: Words.folderGone, in: app)
+        scrollTo(gone, "what keeps the folder gone from being read, on the Storage page", in: app)
+        expect(app.buttons[Words.stopUsingFolder].exists, "The Storage page does not offer \(Words.stopUsingFolder)", in: app)
+        closeStorage(in: app)
+        expect(!alert.waitForExistence(timeout: 3), "The question came back over the console", in: app)
+        expectMainThreadAnswered(app)
+    }
+
+    /// Copy the report, on the question: copied, as from any error.
+    @MainActor
+    func testTheQuestionOfAGoneFolderGivesItsReport() {
+        let (app, alert) = openGoneFolderQuestion()
+        tap(alert.buttons[Words.copyReport], "Copy the report, on the question", in: app)
+        expect(element(containing: Words.reportCopied, in: app).waitForExistence(timeout: 5),
+               "No word that the report was copied", in: app)
+        expect(waitForGone(alert), "Copy the report did not close the question", in: app)
+        expect(waitUntil(10) { isOnConsole(app) }, "The console did not come back after the report", in: app)
+        expectMainThreadAnswered(app)
+    }
+
+    /// Stop using this folder, on the question: the NAS's folder after it
+    /// is the games folder, and the folder gone leaves the Storage page.
+    @MainActor
+    func testAGoneFolderNoLongerUsedLeavesTheNextOne() {
+        let (app, alert) = openGoneFolderQuestion()
+        tap(alert.buttons[Words.stopUsingFolder], "Stop using this folder, on the question", in: app)
+        expect(waitForGone(alert), "Stop using this folder did not close the question", in: app)
+        expect(waitUntil(10) { isOnConsole(app) }, "The console did not come back", in: app)
+        tap(app.buttons[Words.system], "System in the dock", in: app)
+        let row = element(in: app.buttons, beginningWith: Words.storage)
+        expect(row.waitForExistence(timeout: 15), "No Storage on the System page", in: app)
+        expect(row.label.contains("NAS") || (row.value as? String)?.contains("NAS") == true,
+               "The System page does not say the games folder is the NAS's: \(row.label)", in: app)
+        tap(row, "Storage on the System page", in: app)
+        expect(app.navigationBars[Words.storage].waitForExistence(timeout: 15), "The Storage page did not open", in: app)
+        expect(!element(beginningWith: Words.folderGone, in: app).exists, "The Storage page still says the folder is gone", in: app)
+        expect(!element(containing: Self.goneFolder, in: app).exists, "The folder gone is still on the Storage page", in: app)
+        closeStorage(in: app)
+        expectMainThreadAnswered(app)
+    }
+
+    /// Choose it again, on the question: the Files picker, for a folder;
+    /// closed without one, the console, without the question.
+    @MainActor
+    func testAGoneFolderIsChosenAgainInFiles() {
+        let (app, alert) = openGoneFolderQuestion()
+        tap(alert.buttons[Words.chooseAgain], "Choose it again, on the question", in: app)
+        let picker = FilesPicker(app: app, test: self)
+        expect(picker.waitForIt(), "Choose it again did not show the Files picker", in: app)
+        picker.close()
+        expect(picker.waitForItToGo(), "The Files picker of Choose it again did not close", in: app)
+        expect(waitUntil(10) { isOnConsole(app) }, "The console did not come back once the Files picker closed", in: app)
+        expect(!alert.exists, "The question came back over the console", in: app)
         expectMainThreadAnswered(app)
     }
 

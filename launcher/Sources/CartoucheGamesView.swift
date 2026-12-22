@@ -117,6 +117,11 @@ struct CartoucheGamesView: View {
     @State private var shortcutsPage: String?
     /// The game whose info the player changes, over its sheet.
     @State private var editingInfo: CartoucheEntry?
+    /// The games folder of Files found gone that Cartouche asks about, and
+    /// the one the player chooses again in the Files picker
+    /// (CartoucheGoneFolderQuestion).
+    @State private var goneFolder: CartoucheStoragePlace?
+    @State private var choosingAgain: CartoucheStoragePlace?
     /// The report of a failure was just copied, from its alert.
     @State private var reportCopied = false
     /// A game's sheet grows out of its cartridge.
@@ -150,6 +155,7 @@ struct CartoucheGamesView: View {
         sheetID == nil && !showingSetup && !showingGuide && !showingStorage && !importPicker.isShowing && uninstalling == nil
             && editingInfo == nil && actions.work == nil && actions.notice == nil && !showsWhatsNew && !showsUpdate
             && actions.switching == nil && actions.quitQuestion == nil && actions.installQuestion == nil
+            && goneFolder == nil && choosingAgain == nil
     }
     /// Nothing over the console or beside it that takes the controller.
     private var nothingOver: Bool { nothingOverConsole && gameSettings == nil && shortcutsPage == nil }
@@ -165,7 +171,7 @@ struct CartoucheGamesView: View {
         onGames && sheetID == nil && !showingSetup && !showingGuide && !showingStorage && !importPicker.isShowing
             && uninstalling == nil && editingInfo == nil && actions.work == nil && actions.notice == nil
             && actions.running == nil && actions.switching == nil && actions.quitQuestion == nil
-            && actions.installQuestion == nil
+            && actions.installQuestion == nil && goneFolder == nil && choosingAgain == nil
     }
 
     var body: some View {
@@ -365,6 +371,10 @@ struct CartoucheGamesView: View {
         } message: { notice in
             Text(notice.message)
         }
+        // A games folder of Files gone: asked once, over the console alone,
+        // after What's new and Cartouche's own update.
+        .modifier(CartoucheGoneFolderQuestion(asking: $goneFolder, choosing: $choosingAgain,
+                                              free: onlyConsole && !showsWhatsNew && !showsUpdate, reportCopied: $reportCopied))
         // On an iPhone whose GPU nxnative refuses, an install asks first.
         .alert(CartoucheText.installGPUTitle, isPresented: installAsked, presenting: actions.installQuestion) { question in
             Button(CartoucheText.installAnyway) { actions.installAnyway(question) }
