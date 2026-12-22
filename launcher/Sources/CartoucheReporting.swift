@@ -62,7 +62,8 @@ enum CartoucheReports {
 
     // MARK: Making a report
 
-    /// Posted on the main thread for each report made, with the report,
+    /// Posted on the main thread for each report made, but one of a
+    /// problem Cartouche told already (make's TELLING), with the report,
     /// redacted, as its object. Its user info holds, under "origin", the
     /// report's origin as its raw value ("install"), under "error" the
     /// error behind it, if any, under "failure" why it failed, as names and
@@ -77,14 +78,16 @@ enum CartoucheReports {
     /// sizes. FAILURE says why, as the measurements send it; without one,
     /// it is read off ERROR, with STAGE, the step as a key; MEASURES, what
     /// the step adds to them, names and numbers only. It is noted in
-    /// the journal and posted as reported. Unless it came of a check
-    /// Cartouche makes by itself, IN BACKGROUND, such as reading the games
-    /// folder each time it comes back, which fails whenever the player is
-    /// away from home, it is kept with the last ten.
+    /// the journal, and posted as reported unless Cartouche found the
+    /// same again by itself and told it already (TELLING). Unless it came
+    /// of a check Cartouche makes by itself, IN BACKGROUND, such as reading
+    /// the games folder each time it comes back, which fails whenever the
+    /// player is away from home, it is kept with the last ten.
     static func make(_ origin: CartoucheReport.Origin, _ title: String, message: String, error: Error? = nil,
                      step: String? = nil, fraction: Double? = nil, stage: String? = nil, seconds: Double? = nil,
                      failure: CartoucheFailure? = nil, facts: [CartoucheReport.Fact] = [],
-                     measures: [String: CartoucheTelemetryValue] = [:], inBackground: Bool = false) -> CartoucheReport {
+                     measures: [String: CartoucheTelemetryValue] = [:], inBackground: Bool = false,
+                     telling: Bool = true) -> CartoucheReport {
         let failure = failure ?? error.map {
             CartoucheFailure.of($0, stage: stage, fraction: fraction, seconds: seconds, status: protocolStatus)
         }
@@ -107,7 +110,11 @@ enum CartoucheReports {
         if !measures.isEmpty {
             info["measures"] = measures
         }
-        NotificationCenter.default.post(name: reported, object: report.redacted(by: redaction), userInfo: info)
+        // The measurements learn of it, unless Cartouche told them already
+        // of the same problem, found again by itself (CartoucheFolderRetry).
+        if telling {
+            NotificationCenter.default.post(name: reported, object: report.redacted(by: redaction), userInfo: info)
+        }
         return report
     }
 
@@ -538,7 +545,7 @@ extension CartoucheStorageOffline: CartoucheDescribedError {
 // MARK: The button under an error
 
 /// Copy the report, under an error: copies the report, which says so for a
-/// moment.
+/// moment once it can be drawn (CartoucheMoment).
 @available(iOS 17.0, *)
 struct CartoucheReportButton: View {
     let report: CartoucheReport
@@ -557,7 +564,7 @@ struct CartoucheReportButton: View {
         .sensoryFeedback(.success, trigger: copied) { _, now in now }
         .task(id: copied) {
             guard copied else { return }
-            try? await Task.sleep(for: .seconds(2))
+            try? await CartoucheMoment.wait(2)
             copied = false
         }
     }

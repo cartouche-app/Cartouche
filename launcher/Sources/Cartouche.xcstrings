@@ -6555,6 +6555,180 @@
         }
       }
     },
+    "cloud.replace.confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit dem anderen Account verknüpfen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link to the other account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vincular a la otra cuenta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lier à l’autre compte"
+          }
+        }
+      }
+    },
+    "cloud.replace.keep" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktuellen Account behalten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the current account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantener la cuenta actual"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garder le compte actuel"
+          }
+        }
+      }
+    },
+    "cloud.replace.kept" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses iPhone bleibt mit seinem Account verknüpft."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This iPhone stays linked to its account."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este iPhone sigue vinculado a su cuenta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet iPhone reste lié à son compte."
+          }
+        }
+      }
+    },
+    "cloud.replace.linking" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses iPhone wird mit dem anderen Account verknüpft …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linking this iPhone to the other account…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vinculando este iPhone a la otra cuenta…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liaison de cet iPhone à l’autre compte…"
+          }
+        }
+      }
+    },
+    "cloud.replace.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses iPhone ist bereits mit einem Cartouche Cloud-Account verknüpft. Der geöffnete Link würde es stattdessen mit dem Account der Seite verknüpfen, von der er stammt, und der jetzt verknüpfte Account würde dieses iPhone nicht mehr listen. Sag nur bei einem Link von der Seite deines eigenen Accounts Ja. Die installierten Spiele bleiben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This iPhone is already linked to a Cartouche Cloud account. The link opened would link it to the account of the page it comes from instead, and the account linked now would no longer list this iPhone. Say yes only to a link from your own account’s page. The games installed stay."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este iPhone ya está vinculado a una cuenta de Cartouche Cloud. El enlace abierto lo vincularía en su lugar a la cuenta de la página de la que viene, y la cuenta vinculada ahora dejaría de mostrar este iPhone. Di que sí solo a un enlace de la página de tu propia cuenta. Los juegos instalados se quedan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet iPhone est déjà lié à un compte Cartouche Cloud. Le lien ouvert le lierait plutôt au compte de la page d’où il vient, et le compte lié maintenant ne listerait plus cet iPhone. Ne dites oui qu’à un lien de la page de votre propre compte. Les jeux installés restent."
+          }
+        }
+      }
+    },
+    "cloud.replace.question" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses iPhone mit einem anderen Account verknüpfen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link this iPhone to another account?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Vincular este iPhone a otra cuenta?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lier cet iPhone à un autre compte ?"
+          }
+        }
+      }
+    },
     "cloud.signIn" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -35961,6 +36135,122 @@
         }
       }
     },
+    "storage.gone.choose" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut auswählen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose it again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a elegirla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le choisir à nouveau"
+          }
+        }
+      }
+    },
+    "storage.gone.later" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Später"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Later"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más tarde"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus tard"
+          }
+        }
+      }
+    },
+    "storage.gone.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche kann „%@“, einen deiner Spieleordner, nicht mehr öffnen: Er wurde verschoben, umbenannt oder gelöscht, oder die App, die ihn enthielt, wurde entfernt. Wähle ihn in „Dateien“ erneut aus oder verwende ihn nicht mehr."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche can no longer open “%@”, one of your games folders: it was moved, renamed or deleted, or the app that kept it was removed. Choose it again in Files, or stop using it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche ya no puede abrir “%@”, una de tus carpetas de juegos: se movió, se renombró o se eliminó, o se eliminó la app que la guardaba. Vuelve a elegirla en Archivos o deja de usarla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche ne peut plus ouvrir « %@ », l’un de vos dossiers de jeux : il a été déplacé, renommé ou supprimé, ou l’app qui le gardait a été supprimée. Choisissez-le à nouveau dans Fichiers, ou ne l’utilisez plus."
+          }
+        }
+      }
+    },
+    "storage.gone.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spieleordner nicht gefunden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Games folder not found"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encuentra la carpeta de juegos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossier de jeux introuvable"
+          }
+        }
+      }
+    },
     "storage.guest" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -45479,25 +45769,112 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ wurde ohne seine Spieldateien erstellt. Lege diese IPA und ihre romfs.img zusammen in deinen Spieleordner und installiere das Spiel dann von dort."
+            "value" : "%@ wurde ohne seine Spieldateien erstellt. Wähle seine romfs.img in „Dateien“ aus, so wie nxnative sie geschrieben hat, oder lege diese IPA und ihre romfs.img zusammen in deinen Spieleordner und installiere das Spiel von dort."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ was built without its game files. Put this IPA and its romfs.img together in your games folder, then install the game from there."
+            "value" : "%@ was built without its game files. Choose its romfs.img in Files, as nxnative wrote it, or put this IPA and its romfs.img together in your games folder and install the game from there."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ se compiló sin sus archivos de juego. Pon esta IPA y su romfs.img juntos en tu carpeta de juegos e instala el juego desde allí."
+            "value" : "%@ se compiló sin sus archivos de juego. Elige su romfs.img en Archivos, tal como lo escribió nxnative, o pon esta IPA y su romfs.img juntos en tu carpeta de juegos e instala el juego desde allí."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ a été construit sans les fichiers du jeu. Mettez cette IPA et son romfs.img ensemble dans votre dossier des jeux, puis installez le jeu depuis celui-ci."
+            "value" : "%@ a été construit sans les fichiers du jeu. Choisissez son romfs.img dans Fichiers, tel que nxnative l’a écrit, ou mettez cette IPA et son romfs.img ensemble dans votre dossier des jeux et installez le jeu depuis celui-ci."
+          }
+        }
+      }
+    },
+    "work.install.gameFiles.choose" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "romfs.img auswählen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the romfs.img"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir el romfs.img"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir le romfs.img"
+          }
+        }
+      }
+    },
+    "work.install.gameFiles.chosen.unreadable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche kann die Datei nicht lesen, die du für die Spieldateien von %@ gewählt hast. Wähle seine romfs.img erneut aus."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche cannot read the file you chose for the game files of %@. Choose its romfs.img again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche no puede leer el archivo que elegiste para los archivos de juego de %@. Vuelve a elegir su romfs.img."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche ne peut pas lire le fichier choisi pour les fichiers du jeu de %@. Choisissez à nouveau son romfs.img."
+          }
+        }
+      }
+    },
+    "work.install.gameFiles.chosen.wrong" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die gewählte Datei ist nicht die romfs.img, mit der %@ erstellt wurde. Wähle die aus, die nxnative mit dieser IPA geschrieben hat."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file you chose is not the romfs.img %@ was built with. Choose the one nxnative wrote with this IPA."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El archivo que elegiste no es el romfs.img con el que se compiló %@. Elige el que nxnative escribió con esta IPA."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier choisi n’est pas le romfs.img avec lequel %@ a été construit. Choisissez celui que nxnative a écrit avec cette IPA."
           }
         }
       }
@@ -45508,25 +45885,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die romfs.img neben %@ ist nicht die, mit der es erstellt wurde. Lege die daneben, die nxnative mit dieser IPA geschrieben hat, und installiere das Spiel dann erneut."
+            "value" : "Die romfs.img neben %@ ist nicht die, mit der es erstellt wurde. Lege die daneben, die nxnative mit dieser IPA geschrieben hat, und installiere das Spiel dann erneut, oder wähle diese in „Dateien“ aus."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The romfs.img beside %@ is not the one it was built with. Put the one nxnative wrote with this IPA beside it, then install the game again."
+            "value" : "The romfs.img beside %@ is not the one it was built with. Put the one nxnative wrote with this IPA beside it, then install the game again, or choose that one in Files."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El romfs.img junto a %@ no es aquel con el que se compiló. Pon a su lado el que nxnative escribió con esta IPA y vuelve a instalar el juego."
+            "value" : "El romfs.img junto a %@ no es aquel con el que se compiló. Pon a su lado el que nxnative escribió con esta IPA y vuelve a instalar el juego, o elige ese en Archivos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le romfs.img à côté de %@ n’est pas celui avec lequel il a été construit. Mettez à côté celui que nxnative a écrit avec cette IPA, puis installez le jeu à nouveau."
+            "value" : "Le romfs.img à côté de %@ n’est pas celui avec lequel il a été construit. Mettez à côté celui que nxnative a écrit avec cette IPA, puis installez le jeu à nouveau, ou choisissez celui-ci dans Fichiers."
           }
         }
       }
@@ -45537,25 +45914,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ wurde ohne seine Spieldateien erstellt, und seine romfs.img liegt nicht neben seiner IPA in deinem Spieleordner. Lege sie dorthin, so wie nxnative sie geschrieben hat, und installiere das Spiel dann erneut."
+            "value" : "%@ wurde ohne seine Spieldateien erstellt, und seine romfs.img liegt nicht neben seiner IPA in deinem Spieleordner. Lege sie dorthin, so wie nxnative sie geschrieben hat, und installiere das Spiel dann erneut, oder wähle sie in „Dateien“ aus."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ was built without its game files, and its romfs.img is not beside its IPA in your games folder. Put it there, as nxnative wrote it, then install the game again."
+            "value" : "%@ was built without its game files, and its romfs.img is not beside its IPA in your games folder. Put it there, as nxnative wrote it, then install the game again, or choose it in Files."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ se compiló sin sus archivos de juego, y su romfs.img no está junto a su IPA en tu carpeta de juegos. Ponlo allí, tal como lo escribió nxnative, y vuelve a instalar el juego."
+            "value" : "%@ se compiló sin sus archivos de juego, y su romfs.img no está junto a su IPA en tu carpeta de juegos. Ponlo allí, tal como lo escribió nxnative, y vuelve a instalar el juego, o elígelo en Archivos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ a été construit sans les fichiers du jeu, et son romfs.img n’est pas à côté de son IPA dans votre dossier des jeux. Copiez-le à côté d’elle, tel que nxnative l’a écrit, puis installez le jeu à nouveau."
+            "value" : "%@ a été construit sans les fichiers du jeu, et son romfs.img n’est pas à côté de son IPA dans votre dossier des jeux. Copiez-le à côté d’elle, tel que nxnative l’a écrit, puis installez le jeu à nouveau, ou choisissez-le dans Fichiers."
           }
         }
       }

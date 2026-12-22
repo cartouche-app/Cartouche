@@ -7,17 +7,20 @@
 //  says it, and the way to its site, where an account is made or signed in
 //  to; then the code of the account's page, typed here, or filled in by the
 //  link that page opens Cartouche with, which links this iPhone at once
-//  (CartoucheCloudLink). Linked: the account's credits, and its games as the
-//  site's games page shows them, each with its cover, in the queue with
-//  their place, being built on the track of six steps with the time left,
-//  and at the Mac's build step the phases of the build of the game itself
-//  (CartoucheCloudPhases), built with the day the service deletes them and
-//  Install, which brings the game here as a game of the games folder comes
-//  (CartoucheGameActions.install(cloud:)), or On this iPhone for a game
-//  installed already, or not built, and why. While the page shows, the
-//  account is read every few seconds (CartoucheCloud.pause). Sending a
-//  game, the credits and the account stay on the site, which the page opens
-//  in Safari; Unlink, last, undoes the link, here and on the site.
+//  (CartoucheCloudLink); opened while it is linked, that link first asks
+//  whether to link this iPhone to its account in place of the one it is
+//  linked to (decision 237). Linked: the account's credits, and its games
+//  as the site's games page shows them, each with its cover, in the queue
+//  with their place, being built on the track of six steps with the time
+//  left, and at the Mac's build step the phases of the build of the game
+//  itself (CartoucheCloudPhases), built with the day the service deletes
+//  them and Install, which brings the game here as a game of the games
+//  folder comes (CartoucheGameActions.install(cloud:)), or On this iPhone
+//  for a game installed already, or not built, and why. While the page
+//  shows, the account is read every few seconds (CartoucheCloud.pause).
+//  Sending a game, the credits and the account stay on the site, which the
+//  page opens in Safari; Unlink, last, undoes the link, here and on the
+//  site.
 //
 //  The iPhone's alone: a Mac builds its own games with Cartouche Builder.
 //
@@ -33,11 +36,15 @@ struct CartoucheCloudPage: View {
     /// The code as typed: its own letters, in capitals (CartoucheCloudCode).
     @State private var code = ""
     @State private var confirmingUnlink = false
+    /// The code of the link of another account's page the page asks about
+    /// (CartoucheCloudLink.replacing), once it shows.
+    @State private var asking: String?
     @FocusState private var typing: Bool
 
     var body: some View {
         List {
             if link.isLinked {
+                replaceSection
                 accountSection
                 gamesSection
                 siteSection
@@ -60,6 +67,33 @@ struct CartoucheCloudPage: View {
         .onChange(of: link.pendingCode) { _, pending in
             if let pending { code = pending }
         }
+        // The link of an account's page, opened while this iPhone is
+        // linked: nothing changes until the player says so.
+        .task(id: link.replacing) {
+            guard let code = link.replacing, link.isLinked else { return }
+            // Once the page is on the screen: as the link opens Cartouche,
+            // System comes up, then this page over it, and an alert asked
+            // for meanwhile would not show.
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled, link.replacing == code else { return }
+            asking = code
+        }
+        .alert(CartoucheText.cloudReplaceQuestion, isPresented: isAsking, presenting: asking) { code in
+            Button(CartoucheText.cloudReplaceConfirm, role: .destructive) {
+                link.replace(code: code)
+            }
+            Button(CartoucheText.cloudReplaceKeep, role: .cancel) {
+                link.keep()
+            }
+        } message: { _ in
+            Text(CartoucheText.cloudReplaceMessage)
+        }
+    }
+
+    /// Whether the page asks about the code it was given, until the player
+    /// taps either button, which goes on with it.
+    private var isAsking: Binding<Bool> {
+        Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })
     }
 
     // MARK: Not linked
@@ -133,7 +167,7 @@ struct CartoucheCloudPage: View {
                 }
             }
             .disabled(CartoucheCloudCode.typed(code) == nil || link.busy != nil)
-            if let refusal = link.refusal, link.busy == nil {
+            if let refusal = link.refusal, link.refusalOf == .linking, link.busy == nil {
                 note(CartoucheText.cloudRefused(refusal.kind), systemImage: "exclamationmark.triangle.fill", color: .orange)
             }
             Button(CartoucheText.cloudGetCode, systemImage: "safari") {
@@ -155,6 +189,26 @@ struct CartoucheCloudPage: View {
     }
 
     // MARK: Linked
+
+    /// The link of another account's page, once the player said yes to it:
+    /// under way, or refused, and why, the iPhone linked as it was.
+    @ViewBuilder
+    private var replaceSection: some View {
+        if link.busy == .linking {
+            Section {
+                HStack(spacing: 10) {
+                    ProgressView()
+                    Text(CartoucheText.cloudReplaceLinking)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        } else if let refusal = link.refusal, link.refusalOf == .linking {
+            Section {
+                note(CartoucheText.cloudRefused(refusal.kind), systemImage: "exclamationmark.triangle.fill", color: .orange)
+                note(CartoucheText.cloudReplaceKept, systemImage: "link")
+            }
+        }
+    }
 
     /// The account's credits, and why no build starts, when none does.
     @ViewBuilder
@@ -361,7 +415,7 @@ struct CartoucheCloudPage: View {
             } message: {
                 Text(CartoucheText.cloudUnlinkMessage)
             }
-            if let refusal = link.refusal, link.busy == nil {
+            if let refusal = link.refusal, link.refusalOf == .unlinking, link.busy == nil {
                 note(CartoucheText.cloudRefused(refusal.kind), systemImage: "exclamationmark.triangle.fill", color: .orange)
             }
         } footer: {

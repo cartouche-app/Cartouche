@@ -16,6 +16,8 @@ sidebar:
 
 Lié, votre iPhone lit les jeux de votre compte et récupère ceux qui sont construits, rien de plus : envoyer un jeu, vos crédits et votre compte restent sur le site.
 
+Déjà lié à un compte, votre iPhone demande avant qu'**Ouvrir dans Cartouche** le lie à un autre : **Lier à l'autre compte** seulement pour un lien de la page de votre propre compte, sinon **Garder le compte actuel**.
+
 ## Suivre une construction
 
 Cartouche montre chaque jeu de votre compte avec sa jaquette, où il en est, chaque étape de sa construction et le temps restant, et vos crédits.

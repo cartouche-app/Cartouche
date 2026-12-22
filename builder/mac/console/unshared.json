@@ -105,6 +105,10 @@
       "why": "The Games tab that holds the console on the iPhone: the Mac's window holds the same screens.",
       "mac": "CartoucheConsole/Mac/ConsoleView.swift"
     },
+    "CartoucheGoneFolderQuestion.swift": {
+      "kind": "iphone",
+      "why": "The question about a games folder of Files that iOS no longer finds, over the iPhone's console (decision 234): the Mac has no folder of Files, and its console never reads a games folder itself, the Builder does (CartoucheStoredGames.showForMac)."
+    },
     "CartoucheGuide.swift": {
       "kind": "mac",
       "why": "The way to a first game on a new iPhone (LocalDevVPN, Apple ID, a Mac): the Mac's own guide has its own steps, the Builder's setup assistant, a game built for the Mac, a game played there.",
@@ -121,7 +125,7 @@
     },
     "CartoucheImportPicker.swift": {
       "kind": "mac",
-      "why": "The Files picker an IPA or a signing certificate is imported with: on the Mac, Import opens the Builder, which adds games, and nxnative's build signs them.",
+      "why": "The Files picker an IPA, the romfs.img of one built without its game files, or a signing certificate is imported with: on the Mac, Import opens the Builder, which adds games and pairs an IPA with its romfs.img, and nxnative's build signs them.",
       "mac": "CartoucheConsole/Mac/ConsoleView.swift"
     },
     "CartoucheImportedSigning.swift": {
@@ -287,6 +291,10 @@
     "CartoucheTextCloud.swift": {
       "kind": "iphone",
       "why": "Cartouche Cloud, which builds a player's game without a Mac, is the iPhone's alone (Ad, 18 November): the words of its page; those of a game built in the library and on its sheet, which the console shares, are in CartoucheText.swift."
+    },
+    "CartoucheTextGoneFolder.swift": {
+      "kind": "iphone",
+      "why": "The words of that question, the iPhone's alone (CartoucheGoneFolderQuestion.swift)."
     },
     "CartoucheTextReset.swift": {
       "kind": "iphone",

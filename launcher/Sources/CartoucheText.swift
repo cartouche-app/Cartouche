@@ -517,13 +517,22 @@ enum CartoucheText {
     }
     static var installGameFiles: String { s("work.install.gameFiles", "Copying its game files, romfs.img.") }
     static func installGameFilesMissing(_ name: String) -> String {
-        f("work.install.gameFiles.missing", "%@ was built without its game files, and its romfs.img is not beside its IPA in your games folder. Put it there, as nxnative wrote it, then install the game again.", name)
+        f("work.install.gameFiles.missing", "%@ was built without its game files, and its romfs.img is not beside its IPA in your games folder. Put it there, as nxnative wrote it, then install the game again, or choose it in Files.", name)
     }
     static func installGameFilesMismatch(_ name: String) -> String {
-        f("work.install.gameFiles.mismatch", "The romfs.img beside %@ is not the one it was built with. Put the one nxnative wrote with this IPA beside it, then install the game again.", name)
+        f("work.install.gameFiles.mismatch", "The romfs.img beside %@ is not the one it was built with. Put the one nxnative wrote with this IPA beside it, then install the game again, or choose that one in Files.", name)
     }
     static func installGameFilesApart(_ name: String) -> String {
-        f("work.install.gameFiles.apart", "%@ was built without its game files. Put this IPA and its romfs.img together in your games folder, then install the game from there.", name)
+        f("work.install.gameFiles.apart", "%@ was built without its game files. Choose its romfs.img in Files, as nxnative wrote it, or put this IPA and its romfs.img together in your games folder and install the game from there.", name)
+    }
+    /// The button of those messages that opens Files, for the romfs.img
+    /// (decision 238), and what is said of the file chosen there.
+    static var installGameFilesChoose: String { s("work.install.gameFiles.choose", "Choose the romfs.img") }
+    static func installGameFilesChosenWrong(_ name: String) -> String {
+        f("work.install.gameFiles.chosen.wrong", "The file you chose is not the romfs.img %@ was built with. Choose the one nxnative wrote with this IPA.", name)
+    }
+    static func installGameFilesChosenUnreadable(_ name: String) -> String {
+        f("work.install.gameFiles.chosen.unreadable", "Cartouche cannot read the file you chose for the game files of %@. Choose its romfs.img again.", name)
     }
     static func exportTitle(_ name: String) -> String { f("work.export.title", "Copying %@", name) }
     static func exportStep(_ server: String) -> String { f("work.export.step", "Copying it to %@.", server) }

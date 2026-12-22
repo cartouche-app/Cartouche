@@ -156,6 +156,16 @@
         }
         return [...kept.values()];
     }
+    // The versions of Cartouche it published for the iPhone, as their notes
+    // in app/releases name them, which the deploy lists in the page's
+    // catalog (deploy.sh): a copy built without Cartouche's packaging says
+    // LiveContainer's own version, and one built or signed elsewhere may
+    // say a version Cartouche never published. Neither is the newest, nor
+    // an update. Without the list, every version counts as published.
+    function publishedIn(catalog) {
+        const list = Array.isArray(catalog?.versions) && catalog.versions.length ? new Set(catalog.versions) : null;
+        return (version) => typeof version === "string" && version !== "" && (!list || list.has(version));
+    }
     // Versions such as 0.10.0, the newest first.
     function newestFirst(a, b) {
         const left = String(a).split(/[.-]/);
@@ -248,8 +258,10 @@
         return counted;
     }
 
-    // Cartouche Builder's reports come from a Mac: events named builder.*.
-    const fromMac = (report) => (typeof report.name === "string" && report.name.startsWith("builder.")) || /^Mac/.test(report.device ?? "");
+    // Cartouche Builder's reports come from a Mac: events named builder.*;
+    // and the games played on a Mac, whose model is named Mac first, or
+    // iMac, or VirtualMac on a virtual Mac.
+    const fromMac = (report) => (typeof report.name === "string" && report.name.startsWith("builder.")) || /^(?:i|Virtual)?Mac/.test(report.device ?? "");
     // Cartouche Cloud's platform says how the builds of its Macs ended and
     // what the page that sends a game refused: events named cloud.*, of no
     // iPhone and no player's Mac.
@@ -267,11 +279,30 @@
         return fps !== null && target ? fps / target : null;
     };
 
+    // The names several games of a catalog have.
+    const SHARED_NAMES = new WeakMap();
+    function sharedNames(catalog) {
+        let shared = SHARED_NAMES.get(catalog);
+        if (!shared) {
+            const seen = new Set();
+            shared = new Set();
+            for (const [name] of Object.values(catalog.games)) (seen.has(name) ? shared : seen).add(name);
+            SHARED_NAMES.set(catalog, shared);
+        }
+        return shared;
+    }
+    /** The game of a title ID, a variant's being its game's. A Switch 2
+     * game, whose title ID starts with 04 as Cartouche tells it
+     * (CartoucheGameLookup.swift), says so when another game has its name:
+     * the Switch's, mostly. */
     function gameOf(catalog, titleId) {
         if (!titleId) return { id: null, name: null, cover: null };
         const main = catalog?.aliases?.[titleId] ?? titleId;
         const known = catalog?.games?.[main];
-        return { id: main, name: known ? text(known[0]) : null, cover: known ? text(known[1]) : null };
+        if (!known) return { id: main, name: null, cover: null };
+        const name = text(known[0]);
+        const toTell = name !== null && main.startsWith("04") && sharedNames(catalog).has(name);
+        return { id: main, name: toTell ? name + " (Switch\u00a02)" : name, cover: text(known[1]) };
     }
 
     function endsOf(sessions) {
@@ -367,7 +398,7 @@
     root.CartoucheModel = {
         ENDS, THERMAL, SHOWN, STATUSES, SLOWEST_READER, FOLD_READER, GPU_LOST_READER, ALBUM_READER, GAME_CODE,
         HOT_MINUTES, GONE_COPIES, UNCOUNTED_MINUTES, ATTENTION, FEW, expand, compact, median, dayList, gameOf,
-        newestFirst, verdict, shownDays, shareWords,
+        newestFirst, publishedIn, verdict, shownDays, shareWords,
         DAY, BAD, dayOf, text, num, sum, share, countBy, groupBy, latestBy, lastOf, mode, highest, histogram,
         cadence, originOf, errorCode, countedErrors, fromMac, fromCloud, endOf, endsOf, drewFrames, slowest,
         measuredMedian, latestSessions,

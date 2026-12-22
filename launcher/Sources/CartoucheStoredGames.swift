@@ -315,6 +315,10 @@ final class CartoucheStoredGames: ObservableObject {
     var looseGameFiles: [String] { settings.gamesFolders.all.flatMap { loose[$0] ?? [] } }
     /// The same, by games folder.
     @Published private(set) var loose: [CartoucheStoragePlace: [String]] = [:]
+    /// The games folder of Files found gone that Cartouche asks the player
+    /// about once, whether to choose it again or stop using it
+    /// (CartoucheGoneFolderQuestion).
+    @Published private(set) var goneToAsk: CartoucheStoragePlace?
 
     private let settings: CartoucheStorageSettings
     /// What each folder holds, as last read, without whether their servers
@@ -325,6 +329,23 @@ final class CartoucheStoredGames: ObservableObject {
     private var offline: Set<UUID> = []
     private var known: [String: CartoucheStoredGame] = [:]
     private let cacheFile: URL
+    /// The games folders found gone, which Cartouche tries again by itself
+    /// later and later, reports once and asks about once, kept between its
+    /// starts (CartoucheFolderRetry).
+    private var retry = CartoucheFolderRetry<CartoucheStoragePlace>() {
+        didSet {
+            askAboutGone()
+            // The gallery's, in memory only.
+            #if !CARTOUCHE_GALLERY
+            UserDefaults.standard.set(try? JSONEncoder().encode(retry), forKey: Self.retryKey)
+            #endif
+        }
+    }
+    private static let retryKey = "cartouche.storage.goneFolders"
+    /// The games folders tried since Cartouche opened: the first reading
+    /// of each tries, so that the Storage page tells what keeps it from
+    /// being read, without telling the measurements again.
+    private var tried: Set<CartoucheStoragePlace> = []
     private var scan: Task<Void, Never>?
     /// The reading of the games' builds for their conversion of BC
     /// textures, after a scan (readConversions).
@@ -345,6 +366,12 @@ final class CartoucheStoredGames: ObservableObject {
            let saved = try? JSONDecoder().decode([String: CartoucheStoredGame].self, from: data) {
             known = saved
         }
+        #if !CARTOUCHE_GALLERY
+        if let data = UserDefaults.standard.data(forKey: Self.retryKey),
+           let saved = try? JSONDecoder().decode(CartoucheFolderRetry<CartoucheStoragePlace>.self, from: data) {
+            retry = saved
+        }
+        #endif
         let locations = settings.gamesLocations
         if let first = locations.first {
             serverName = first.server.name
@@ -361,6 +388,7 @@ final class CartoucheStoredGames: ObservableObject {
             }
             found = Self.once(lastList)
         }
+        askAboutGone()
         // As each server goes offline, or answers again, the copy offered
         // of a game in several folders changes: from the list as it is now.
         watching = CartoucheStorageReach.shared.$absences
@@ -483,6 +511,15 @@ final class CartoucheStoredGames: ObservableObject {
         shownForGallery = true
         publish()
     }
+
+    /// The games folder at PLACE found gone, as Cartouche found it the
+    /// first time, with REPORT, for the launcher's gallery: the console
+    /// asks about it (CartoucheGoneFolderQuestion).
+    func showGoneForGallery(_ place: CartoucheStoragePlace, report: CartoucheReport) {
+        shownForGallery = true
+        problems[place] = report
+        retry.noteGone(place, at: Date())
+    }
     #endif
 
     #if os(macOS)
@@ -559,6 +596,7 @@ final class CartoucheStoredGames: ObservableObject {
         found = Self.once(list)
         self.problems = problems
         self.loose = loose
+        if retry.gone.keys.contains(where: { !folders.contains($0) }) { retry.keep(only: folders) }
         publish()
         save()
         readConversionsLater()
@@ -644,12 +682,19 @@ final class CartoucheStoredGames: ObservableObject {
         return apis
     }
 
-    /// Reads the games folder at PATH on SERVER.
+    /// Reads the games folder at PATH on SERVER. EVEN IF OFFLINE, as the
+    /// player asks.
     private func readFolder(_ server: CartoucheStorageServer, path: String, evenIfOffline: Bool) async -> FolderRead {
         let place = CartoucheStoragePlace(server: server.id, path: path)
         if !evenIfOffline && CartoucheStorageReach.shared.isSettledOffline(server.id) {
             return FolderRead(place: place)
         }
+        // A folder found gone a moment ago: its last list and its report
+        // stay, until Cartouche tries it again (CartoucheFolderRetry).
+        if !evenIfOffline && tried.contains(place) && retry.waits(place, at: Date()) {
+            return FolderRead(place: place, problem: problems[place])
+        }
+        tried.insert(place)
         let remote: CartoucheRemote
         do {
             remote = try await CartoucheStorage.connect(server, settings: settings)
@@ -657,7 +702,8 @@ final class CartoucheStoredGames: ObservableObject {
             // No problem: the last list stays until the server answers again.
             return FolderRead(place: place)
         } catch {
-            return FolderRead(place: place, problem: Self.readFailed(error, step: "Connecting to " + CartoucheReports.place(.games, on: server)))
+            return FolderRead(place: place, problem: failed(place, error, step: "Connecting to " + CartoucheReports.place(.games, on: server),
+                                                            byPlayer: evenIfOffline))
         }
         var found: [CartoucheStoredGame] = []
         var images: [CartoucheRomfsImage] = []
@@ -700,9 +746,10 @@ final class CartoucheStoredGames: ObservableObject {
                 }
             }
         } catch {
-            problem = Self.readFailed(error, step: "Listing " + CartoucheReports.place(.games, on: server),
-                                      facts: [.init("Games found", String(found.count))])
+            problem = failed(place, error, step: "Listing " + CartoucheReports.place(.games, on: server),
+                             byPlayer: evenIfOffline, facts: [.init("Games found", String(found.count))])
         }
+        if problem == nil, retry.gone[place] != nil { retry.noteRead(place) }
         await remote.disconnect()
         let paired = Self.pairGameFiles(found, images: images)
         for game in paired.games {
@@ -730,12 +777,45 @@ final class CartoucheStoredGames: ObservableObject {
         return (paired, loose.map(\.path))
     }
 
-    /// The report on the games folder, which ERROR kept Cartouche from
-    /// reading at STEP. Cartouche reads it each time it comes back, away
-    /// from home too: the report is not kept.
-    private static func readFailed(_ error: Error, step: String, facts: [CartoucheReport.Fact] = []) -> CartoucheReport {
+    /// The report on the games folder at PLACE, which ERROR kept Cartouche
+    /// from reading at STEP. Cartouche reads it each time it comes back,
+    /// away from home too: the report is not kept. A folder found gone is
+    /// tried again later and later, and reported the first time only, until
+    /// it reads again, or as the player asks (BY PLAYER): Cartouche found
+    /// the same again, and the report it showed stays.
+    private func failed(_ place: CartoucheStoragePlace, _ error: Error, step: String, byPlayer: Bool,
+                        facts: [CartoucheReport.Fact] = []) -> CartoucheReport {
+        guard Self.isGone(error) else { return Self.readFailed(error, step: step, facts: facts, telling: true) }
+        let first = retry.noteGone(place, at: Date())
+        if !first, !byPlayer, let shown = problems[place] { return shown }
+        return Self.readFailed(error, step: step, facts: facts, telling: first || byPlayer)
+    }
+
+    /// Whether ERROR says the folder is gone: a folder of Files iOS no
+    /// longer finds, or a folder no longer on the Drive.
+    nonisolated static func isGone(_ error: Error) -> Bool {
+        guard let error = error as? CartoucheStorageError else { return false }
+        return error.kind == .folderGone || error.kind == .notThere
+    }
+
+    private static func readFailed(_ error: Error, step: String, facts: [CartoucheReport.Fact] = [],
+                                   telling: Bool) -> CartoucheReport {
         CartoucheReports.make(.storage, CartoucheText.storageGamesFailed, message: error.localizedDescription, error: error,
-                              step: step, stage: "gamesFolder", facts: facts, inBackground: true)
+                              step: step, stage: "gamesFolder", facts: facts, inBackground: true, telling: telling)
+    }
+
+    /// The first games folder of Files found gone that Cartouche has not
+    /// asked the player about yet.
+    private func askAboutGone() {
+        let folders = settings.gamesFolders.all.filter { settings.server($0.server)?.kind == .folder }
+        let ask = retry.toAsk(among: folders)
+        if ask != goneToAsk { goneToAsk = ask }
+    }
+
+    /// Cartouche asked the player about the games folder at PLACE, found
+    /// gone: never again, until it reads again and goes again.
+    func noteAsked(_ place: CartoucheStoragePlace) {
+        retry.noteAsked(place)
     }
 
     private static func key(_ server: CartoucheStorageServer, path: String, size: UInt64, modified: Date?) -> String {

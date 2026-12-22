@@ -60,7 +60,8 @@
     const END_TONES = { ok: "var(--good)", unknown: "var(--other)", boot: "var(--warning)", memory: "var(--serious)", crash: "var(--critical)" };
     const THERMAL = { nominal: "Normale", fair: "Tiède", serious: "Chaude", critical: "Critique" };
     const THERMAL_TONES = { nominal: "var(--good)", fair: "var(--warning)", serious: "var(--serious)", critical: "var(--critical)" };
-    const TONES = { good: "var(--good)", warning: "var(--warning)", serious: "var(--serious)", critical: "var(--critical)" };
+    // The model's tones; lasting, a signature of more than a week, of the player's own certificate or a paid account.
+    const TONES = { good: "var(--good)", warning: "var(--warning)", serious: "var(--serious)", critical: "var(--critical)", lasting: "var(--s1)" };
     const DARK_INK = new Set(["var(--warning)"]);
     const STORAGE = { smb: "Partage SMB", sftp: "SFTP", ftp: "FTP", s3: "S3", webdav: "WebDAV", drive: "Google Drive", folder: "Dossier (Fichiers)", mac: "Mac (Cartouche Builder)", bridge: "Cartouche Builder", none: "Aucun" };
     // A game's status (the model's verdict), by the game sheets' rules.
@@ -167,7 +168,9 @@
         "signature.renewed": "Signature renouvelée", "renewal.done": "Renouvellement réussi", "game.installed": "Jeu installé ou mis à jour",
         "game.infoChanged": "Infos d'un jeu modifiées", "game.shortcut": "Raccourci vers un jeu", "account.signedIn": "Connexion Apple réussie",
         "signing.imported": "Certificat importé", "import.picker": "Sélecteur de fichiers d'un import", error: "Erreur",
-        "saves.synced": "Sauvegardes synchronisées", "game.controllerPause": "Pause pour la manette déconnectée",
+        "saves.synced": "Sauvegardes synchronisées", "game.controllerPause": "Pause pour la manette déconnectée", "game.roomShort": "Jeu lancé à court de place",
+        "offer.shown": "Proposition affichée", "offer.tapped": "Bouton d'une proposition touché", "offer.taken": "Proposition suivie",
+        "alerts.asked": "Autorisation des alertes demandée", "home.filtered": "Filtre de l'accueil changé",
     };
     // What renewed Cartouche's signature (signature.renewed's via).
     const RENEWAL_VIA = {

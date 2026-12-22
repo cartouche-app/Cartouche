@@ -190,6 +190,17 @@
 //                                        link opened Cartouche with it
 //        cloud-refused                   the same code, which the service
 //                                        refused
+//        cloud-replacing                 this iPhone linked, as cloud-games,
+//                                        and the link of another account's
+//                                        page opening Cartouche: System, on
+//                                        Cartouche Cloud, asks before it
+//                                        links the iPhone to that account
+//                                        (decision 237)
+//        cloud-replace-linking           the same, said yes to: the iPhone
+//                                        being linked to the other account
+//        cloud-replace-refused           the same, its code refused by the
+//                                        service: the iPhone stays linked
+//                                        to its account
 //        cloud-failed                    on Cartouche Cloud (screen cloud),
 //                                        the account's games not built, each
 //                                        with what its player reads of it:
@@ -219,9 +230,27 @@
 //                                        with two games' saves waiting for it
 //        erasing                         on Reset Cartouche's page, the reset
 //                                        under way
+//        folder-gone                     a folder of Files, the games folder,
+//                                        which iOS no longer finds, and a
+//                                        NAS's after it, the player's games
+//                                        there: Cartouche asks about it once,
+//                                        over the console
+//                                        (GalleryGamesFolders)
 //        frame-generation                the game's settings with 30 fps
 //                                        chosen, and Frame generation with
 //                                        it (GallerySettings)
+//        game-files-apart                the install of an IPA built without
+//                                        its game files, picked in Files
+//                                        with no romfs.img Cartouche can
+//                                        read beside it: Choose the
+//                                        romfs.img (decision 238,
+//                                        GalleryGameFiles)
+//        game-files-missing              the same of the sheet's game, from
+//                                        the games folder, its romfs.img
+//                                        not beside its IPA
+//        game-files-wrong                the same, the file the player chose
+//                                        not the romfs.img the IPA was built
+//                                        with
 //        games-folders                   two games folders, a NAS's, out of
 //                                        reach away from home, and a Google
 //                                        Drive's, the player's games in

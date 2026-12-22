@@ -2,7 +2,7 @@ name: Launcher screens
 
 # Builds the launcher's gallery (launcher/Gallery) for the iOS Simulator,
 # once, then, on Macs of their own that each take that build, at the same
-# time: runs its UI tests on an iPhone simulator, in five parts, which drive
+# time: runs its UI tests on an iPhone simulator, in six parts, which drive
 # the console as a player would (launcher/Gallery/UITests), the iPad's on an
 # iPad simulator, where a game's sheet stands beside the console, and saves
 # a screenshot of each scenario of launcher/Gallery/scenarios.json, in three
@@ -12,7 +12,7 @@ name: Launcher screens
 # screenshots are kept with the run, each part's apart, and for a branch of
 # this repository all together on the branch launcher-screens/<branch>, one
 # commit that each run replaces; the results of failed UI tests are kept
-# with the run (launcher-ui-tests-1 to -5, and launcher-ui-tests-ipad for
+# with the run (launcher-ui-tests-1 to -6, and launcher-ui-tests-ipad for
 # the iPad's).
 #
 # A pull request's UI tests run once for what it changes in the gallery's
@@ -178,7 +178,7 @@ jobs:
           echo "shots=$SHOTS" >> "$GITHUB_OUTPUT"
           echo "UI tests: $TESTS. Screenshots: $SHOTS."
 
-  # The gallery and its UI tests, built once for the nine Macs below, which
+  # The gallery and its UI tests, built once for the ten Macs below, which
   # take this build rather than each build its own: on 19 December each of
   # them built it, from 83 s on a Mac alone to 454 s beside an iPhone that
   # booted (run 50598917872), about 35 minutes of Macs a run, and the CI has
@@ -217,7 +217,7 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
-  # The UI tests on an iPhone, in five parts, each on a Mac of its own,
+  # The UI tests on an iPhone, in six parts, each on a Mac of its own,
   # with whole classes of tests, shared by how long each takes
   # (launcher/Gallery/parts.py): on one Mac they took 48 minutes (Full test
   # pass 43733690016), and in two parts, of 37 tests and 36, a part took 29
@@ -228,7 +228,11 @@ jobs:
   # those of macOS 27.2.1 (image 20261207.0423 of xcode-27), which GitHub
   # gives jobs from 10 December, and where a booted iPhone leaves 30 % of
   # the Mac's memory free rather than 63 % (runs 48499594632 and
-  # 48532969307). The iPad's UI tests and the
+  # 48532969307). In five, a part took 17 to 25 minutes (run 50684236239,
+  # 21 December), but the seconds each class takes no longer left each
+  # part a quarter of its time to spare at the slowest the CI ran them,
+  # once the tests of #572 and #573 came (launcher/Gallery/test_parts.py):
+  # they run in six. The iPad's UI tests and the
   # screenshots run at the same time, on Macs of their own: one after the
   # other on one of GitHub's Macs, the three took 84 of the job's 95 minutes
   # (run 43637103769), ran out of them in the screenshots (#183, 14
@@ -246,7 +250,7 @@ jobs:
       # Each part to its end, whatever the other's.
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5]
+        part: [1, 2, 3, 4, 5, 6]
     # The iPhone booted, and before the gallery was built here, 8 to 22
     # minutes, then about a minute a test, a failed one running once more,
     # half as long again on macOS 27.2.1: each part, at the slowest the CI
@@ -258,7 +262,7 @@ jobs:
       # Homebrew first.
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
-      # This job's part, as 1/5.
+      # This job's part, as 1/6.
       PART: ${{ matrix.part }}/${{ strategy.job-total }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

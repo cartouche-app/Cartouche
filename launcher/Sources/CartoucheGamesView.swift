@@ -117,6 +117,11 @@ struct CartoucheGamesView: View {
     @State private var shortcutsPage: String?
     /// The game whose info the player changes, over its sheet.
     @State private var editingInfo: CartoucheEntry?
+    /// The games folder of Files found gone that Cartouche asks about, and
+    /// the one the player chooses again in the Files picker
+    /// (CartoucheGoneFolderQuestion).
+    @State private var goneFolder: CartoucheStoragePlace?
+    @State private var choosingAgain: CartoucheStoragePlace?
     /// The report of a failure was just copied, from its alert.
     @State private var reportCopied = false
     /// A game's sheet grows out of its cartridge.
@@ -150,6 +155,7 @@ struct CartoucheGamesView: View {
         sheetID == nil && !showingSetup && !showingGuide && !showingStorage && !importPicker.isShowing && uninstalling == nil
             && editingInfo == nil && actions.work == nil && actions.notice == nil && !showsWhatsNew && !showsUpdate
             && actions.switching == nil && actions.quitQuestion == nil && actions.installQuestion == nil
+            && goneFolder == nil && choosingAgain == nil
     }
     /// Nothing over the console or beside it that takes the controller.
     private var nothingOver: Bool { nothingOverConsole && gameSettings == nil && shortcutsPage == nil }
@@ -165,7 +171,7 @@ struct CartoucheGamesView: View {
         onGames && sheetID == nil && !showingSetup && !showingGuide && !showingStorage && !importPicker.isShowing
             && uninstalling == nil && editingInfo == nil && actions.work == nil && actions.notice == nil
             && actions.running == nil && actions.switching == nil && actions.quitQuestion == nil
-            && actions.installQuestion == nil
+            && actions.installQuestion == nil && goneFolder == nil && choosingAgain == nil
     }
 
     var body: some View {
@@ -349,6 +355,9 @@ struct CartoucheGamesView: View {
             if let bundleId = notice.playAnyway {
                 Button(CartoucheText.playAnyway) { actions.playAnyway(bundleId) }
             }
+            if let install = notice.gameFiles {
+                Button(CartoucheText.installGameFilesChoose) { chooseGameFiles(for: install) }
+            }
             if let report = notice.report {
                 Button(CartoucheText.reportCopy) {
                     CartoucheReports.copy(report)
@@ -362,6 +371,10 @@ struct CartoucheGamesView: View {
         } message: { notice in
             Text(notice.message)
         }
+        // A games folder of Files gone: asked once, over the console alone,
+        // after What's new and Cartouche's own update.
+        .modifier(CartoucheGoneFolderQuestion(asking: $goneFolder, choosing: $choosingAgain,
+                                              free: onlyConsole && !showsWhatsNew && !showsUpdate, reportCopied: $reportCopied))
         // On an iPhone whose GPU nxnative refuses, an install asks first.
         .alert(CartoucheText.installGPUTitle, isPresented: installAsked, presenting: actions.installQuestion) { question in
             Button(CartoucheText.installAnyway) { actions.installAnyway(question) }
@@ -400,7 +413,7 @@ struct CartoucheGamesView: View {
         .task(id: reportCopied) {
             guard reportCopied else { return }
             AccessibilityNotification.Announcement(CartoucheText.reportCopied).post()
-            try? await Task.sleep(for: .seconds(2.5))
+            try? await CartoucheMoment.wait(2.5)
             reportCopied = false
         }
         // A game just imported: its sheet, with Play, unless there is
@@ -815,6 +828,14 @@ struct CartoucheGamesView: View {
     private func importCopy(_ url: URL) {
         sheetID = nil
         actions.install(url)
+    }
+
+    /// The Files picker, from the message of the install of an IPA built
+    /// without its game files, once it has gone: the install starts again
+    /// with the romfs.img picked, read in place (decision 238).
+    private func chooseGameFiles(for install: CartoucheInstallQuestion.Source) {
+        actions.notice = nil
+        importPicker.pick(from: .gameFiles) { image in actions.install(install, gameFiles: image) }
     }
 
     private func uninstall(_ app: LCAppModel, erasingData: Bool) {

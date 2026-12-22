@@ -196,7 +196,7 @@ extension GalleryScenario {
             }
             // Cartouche Cloud's answers, never asked of the platform.
             GalleryCloud.show(screen: screen, work: work)
-            if let notice = signingNotice() ?? roomNotice() {
+            if let notice = signingNotice() ?? roomNotice() ?? GalleryGameFiles.notice(work: work, sheet: sheet) {
                 CartoucheGameActions.shared.notice = notice
             }
             // Cartouche's own updates, on offer, installed or stopped.
@@ -396,6 +396,9 @@ extension GalleryScenario {
                 let catalog = CartoucheCatalog.shared
                 GalleryGamesFolders.prepare(owned: ownedTitles.compactMap { catalog.game(titleId: $0) },
                                             sheet: sheet.flatMap { ownedTitles.contains($0) ? nil : catalog.game(titleId: $0) })
+            }
+            if work == "folder-gone" {
+                GalleryGamesFolders.prepareGone(owned: ownedTitles.compactMap { CartoucheCatalog.shared.game(titleId: $0) })
             }
             if work == "drive-signed-out" {
                 // The player's Google Drive, seven days after the sign-in:
