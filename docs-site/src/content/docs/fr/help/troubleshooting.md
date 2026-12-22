@@ -37,7 +37,7 @@ Sous chaque erreur, Cartouche dit pourquoi et quoi faire, et **Copier le rapport
 
 **L'IPA est abîmée.** Elle s'arrête trop tôt, ou un fichier a changé depuis sa création, comme quand une copie s'arrête avant la fin. Recopiez-la depuis là où elle a été construite.
 
-**Le jeu a été construit sans les fichiers du jeu.** Mettez son `romfs.img`, tel que nxnative l'a écrit, à côté de son IPA dans votre dossier de jeux, puis installez le jeu depuis là.
+**Le jeu a été construit sans les fichiers du jeu.** Touchez **Choisir le romfs.img** dans le message et choisissez dans Fichiers le `romfs.img` que nxnative a écrit avec cette IPA : l'installation continue avec lui. Ou mettez-le à côté de son IPA dans votre dossier de jeux, puis installez le jeu depuis là.
 
 **Le jeu se ferme au lancement, sur un iPhone 15 ou plus ancien.** nxnative demande une puce graphique qui lit les textures BC. Cartouche pour Mac construit vos jeux avec nxnative-nobc pour un tel iPhone une fois associé : voir [Construire pour chacun de vos iPhone](/fr/mac/builder/#construire-pour-chacun-de-vos-iphone). Sur Cartouche Cloud, renvoyez le jeu pour un iPhone 11 à 15 ([Construire un jeu](/fr/cloud/#construire-un-jeu)).
 

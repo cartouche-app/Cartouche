@@ -57,10 +57,10 @@ class InstallReadsBuildTest(unittest.TestCase):
         })
 
     def test_a_file_is_read_before_the_question(self):
-        body = self.function("    func install(_ url: URL, asked: Bool = false) {")
+        body = self.function("    func install(_ url: URL, gameFiles chosen: URL? = nil, asked: Bool = false) {")
         self.assertIn("guard asked || CartoucheDevice.supportsBCTextureCompression else {", body)
         self.assertIn("await Self.bcConversion(ofIPA: url)", body)
-        self.assertIn("install(url, converted: read.apis, titleId: read.titleId, asked: false)", body)
+        self.assertIn("install(url, converted: read.apis, titleId: read.titleId, chosen: chosen, asked: false)", body)
         reader = self.function("    nonisolated private static func bcConversion(ofIPA url: URL)")
         self.assertIn("CartoucheBCConversion.conversion(", reader)
         self.assertIn('plist.info["CFBundleExecutable"]', reader)

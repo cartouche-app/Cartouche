@@ -308,10 +308,18 @@
         ];
     }
 
+    // A version Cartouche never published, which a copy built or signed
+    // elsewhere says: LiveContainer's own, when it was built without
+    // Cartouche's packaging.
+    const UNPUBLISHED = "non publiée";
+    const UNPUBLISHED_NOTE = "« Non publiée » : une version que Cartouche n'a jamais publiée, celle d'une copie construite ou signée ailleurs ; une copie construite sans l'empaquetage de Cartouche dit celle de LiveContainer.";
+    const unpublishedTag = () => tag(UNPUBLISHED, "var(--other)");
+
     function versionsTable(model) {
         const rows = model.versions;
         if (!rows.length) return [card("Par version de Cartouche", null, empty())];
-        const newest = rows[0].version;
+        // The newest Cartouche published, never one it did not.
+        const newest = rows.find((row) => row.published)?.version ?? null;
         const table = h("div", { class: "scroll" }, h("table", {},
             h("thead", {}, h("tr", {}, ["Version", "Copies", "Ont joué", "Connexion Apple", "Config. terminée", "Parties finies mal", "Erreurs / 100 ouv.", "Erreur la plus répandue", "Vue"].map((label, index) => h("th", { class: index && index < 7 || index === 8 ? "n" : null, scope: "col", text: label })))),
             h("tbody", {}, rows.map((row) => {
@@ -320,7 +328,7 @@
                 const bad = row.sessions ? row.bad / row.sessions : null;
                 const errors = row.opens ? (row.counted / row.opens) * 100 : null;
                 return h("tr", { class: row.version === newest ? "newest" : null },
-                    h("td", { class: "nowrap" }, h("b", { text: row.version || "?" }), row.version === newest ? tag("la plus récente") : null),
+                    h("td", { class: "nowrap" }, h("b", { text: row.version || "?" }), row.version === newest ? tag("la plus récente") : row.published ? null : unpublishedTag()),
                     h("td", { class: "n" }, count(row.copies)),
                     h("td", { class: "n" }, shareText(row.copies ? { share: played, yes: row.players, known: row.copies } : null), meter(played, toneOf(played, 0.6, 0.35))),
                     h("td", { class: "n", title: row.signIn.copies ? count(row.signIn.okCopies) + " copies passées sur " + count(row.signIn.copies) + " qui l'ont tentée ; " + count(row.signIn.ok) + " réussites, " + count(row.signIn.failed) + " échecs" : "" },
@@ -333,7 +341,7 @@
             }))));
         return [h("article", { class: "card span" },
             h("h3", { text: "Santé de chaque version" }),
-            h("p", { class: "sub", text: "Les copies, d'après les rapports de chaque version : à comparer d'une version à l'autre, nombres compris. Sous " + M.FEW + ", une part n'est donnée que par ses nombres, et quelques points d'écart entre deux versions ne disent rien. La connexion Apple compte les copies qui l'ont tentée et celles qui l'ont réussie ; la configuration, celles qui l'ont terminée ; les erreurs, une fois chacune tant que la copie ne rouvre pas l'app." }),
+            h("p", { class: "sub", text: "Les copies, d'après les rapports de chaque version : à comparer d'une version à l'autre, nombres compris. Sous " + M.FEW + ", une part n'est donnée que par ses nombres, et quelques points d'écart entre deux versions ne disent rien. La connexion Apple compte les copies qui l'ont tentée et celles qui l'ont réussie ; la configuration, celles qui l'ont terminée ; les erreurs, une fois chacune tant que la copie ne rouvre pas l'app." + (rows.some((row) => !row.published) ? " " + UNPUBLISHED_NOTE : "") }),
             table)];
     }
 
@@ -546,6 +554,14 @@
         ];
     }
 
+    // A limit in GiB, or in MiB when another reads the same in GiB, as
+    // 8,192 and 8,191 MiB do.
+    function limitLabel(key, limits) {
+        if (!has(key)) return "Inconnue";
+        const alike = limits.filter((item) => has(item.key) && mib(item.key) === mib(key));
+        return alike.length > 1 ? count(key) + " Mio" : mib(key);
+    }
+
     function memory(model) {
         const m = model.memory;
         return [
@@ -562,7 +578,7 @@
             card("Mémoire des parties", "Médianes des parties.",
                 facts([["Pic", mib(m.peak)], ["Pic le plus haut", mib(m.highest)], ["Mémoire du GPU", mib(m.gpuPeak)], ["Marge la plus basse", mib(m.headroom)], ["Marge minimale vue", mib(m.lowestHeadroom)], ["Pic exact du système", shareText(m.exactPeak)], ["Mémoire dans un fichier", shareText(m.guestFile)]])),
             card("Limite d'iOS", "La limite qu'iOS donne à Cartouche et à ses jeux, par iPhone.",
-                bars(m.limits.map((item) => ({ label: has(item.key) ? mib(item.key) : "Inconnue", value: item.count, figure: plural(item.count, "iPhone", "iPhones"), tone: item.key && item.key < 4096 ? "var(--warning)" : "var(--s1)" }))),
+                bars(m.limits.map((item) => ({ label: limitLabel(item.key, m.limits), value: item.count, figure: plural(item.count, "iPhone", "iPhones"), tone: item.key && item.key < 4096 ? "var(--warning)" : "var(--s1)" }))),
                 facts([["Mémoire augmentée", shareText(m.increased)]])),
         ];
     }
@@ -605,8 +621,9 @@
             card("Modèles", "Chaque iPhone une fois, tel qu'il s'est présenté en dernier.", ranked(d.models.slice(0, 12), (key) => deviceLabel(key).name, (key) => deviceLabel(key).sub),
                 d.models.length > 12 ? h("p", { class: "foot", text: "Et " + plural(d.models.length - 12, "autre modèle", "autres modèles") + " : " + plural(d.models.slice(12).reduce((all, item) => all + item.count, 0), "appareil", "appareils") + "." }) : null),
             card("iOS", null, ranked(d.ios, (key) => "iOS " + key)),
-            card("Versions de Cartouche", null, ranked(d.versions),
-                d.updates.length ? h("p", { class: "foot", text: "Mises à jour : " + d.updates.map((item) => item.key + " (" + count(item.count) + ")").join(", ") }) : null),
+            card("Versions de Cartouche", null, ranked(d.versions, (key) => key, (key) => (d.versions.find((item) => item.key === key)?.published === false ? UNPUBLISHED : null)),
+                d.updates.length ? h("p", { class: "foot", text: "Mises à jour : " + d.updates.map((item) => item.key + " (" + count(item.count) + ")").join(", ") }) : null,
+                d.moves.length ? h("p", { class: "foot", text: "Autres changements de version, une version plus ancienne installée de nouveau ou une version jamais publiée : " + d.moves.map((item) => item.key + " (" + count(item.count) + ")").join(", ") }) : null),
             card("Langue de Cartouche", null, ranked(d.languages, language)),
             card("Langue de l'iPhone", "La première de ses langues, sans sa région. Les iPhones la disent à partir de la version qui suit la 0.15.1.", ranked(d.deviceLanguages, language)),
             card("Jeux installés par iPhone", null,
@@ -633,6 +650,7 @@
 
     function errors(model) {
         const e = model.errors;
+        const unpublished = new Set(model.unpublished);
         const s = e.signIn;
         const tried = s.succeeded + s.failed;
         return [
@@ -652,10 +670,10 @@
                     ["Durée d'une réussite", has(s.secondsOk) ? n0.format(s.secondsOk) : DASH, "s"],
                 ]),
                 bars(s.byStage.map((row) => ({ label: SIGN_IN_STAGES[row.key] || row.key, value: row.count, figure: count(row.count), note: plural(row.installs, "iPhone", "iPhones"), tip: ["étape atteinte"] })), { empty: "Aucun échec de connexion sur cette période." })),
-            card("Par version de Cartouche", "Erreurs pour 100 ouvertures de l'app, les versions récentes d'abord. Une erreur qu'une copie rencontre encore avant de rouvrir l'app compte une fois.",
-                bars(e.byVersion.filter((row) => row.opens).map((row) => ({ label: "Cartouche " + row.version, value: (row.counted / row.opens) * 100, figure: one((row.counted / row.opens) * 100) + " / 100", note: plural(row.counted, "erreur", "erreurs"), tip: [plural(row.opens, "ouverture", "ouvertures"), ...(row.errors > row.counted ? [plural(row.errors - row.counted, "répétition", "répétitions") + " en plus"] : [])] })), { empty: "Aucune erreur sur cette période." })),
+            card("Par version de Cartouche", "Erreurs pour 100 ouvertures de l'app, les versions récentes d'abord, celles que Cartouche n'a pas publiées après. Une erreur qu'une copie rencontre encore avant de rouvrir l'app compte une fois.",
+                bars(e.byVersion.filter((row) => row.opens).map((row) => ({ label: "Cartouche " + row.version, sub: row.published ? null : UNPUBLISHED, value: (row.counted / row.opens) * 100, figure: one((row.counted / row.opens) * 100) + " / 100", note: plural(row.counted, "erreur", "erreurs"), tip: [plural(row.opens, "ouverture", "ouvertures"), ...(row.errors > row.counted ? [plural(row.errors - row.counted, "répétition", "répétitions") + " en plus"] : [])] })), { empty: "Aucune erreur sur cette période." })),
             h("article", { class: "card span" }, h("h3", { text: "Codes d'erreur" }),
-                h("p", { class: "sub", text: (e.newest ? "D'abord celles que la " + e.newest + ", la version la plus récente, envoie encore, puis celles qu'elle n'envoie plus ; dans chaque groupe, " : "") + "celles que le plus de copies ont rencontrées d'abord : cause, étape atteinte, cas de l'erreur, domaines et codes de l'erreur et de celles qu'elle contient, jamais son texte. « Nouvelle » : seule la version la plus récente l'a envoyée ; « plus vue » : elle ne l'a pas envoyée, sur " + count(M.GONE_COPIES) + " copies au moins." }),
+                h("p", { class: "sub", text: (e.newest ? "D'abord celles que la " + e.newest + ", la version publiée la plus récente, envoie encore, puis celles qu'elle n'envoie plus ; dans chaque groupe, " : "") + "celles que le plus de copies ont rencontrées d'abord : cause, étape atteinte, cas de l'erreur, domaines et codes de l'erreur et de celles qu'elle contient, jamais son texte. « Nouvelle » : seule la version la plus récente l'a envoyée ; « plus vue » : elle ne l'a pas envoyée, sur " + count(M.GONE_COPIES) + " copies au moins." }),
                 table([
                     { label: "Où", cell: (row) => [ORIGINS[row.origin] || row.origin || DASH, row.state ? tag(ERROR_STATES[row.state][0] + e.newest, ERROR_STATES[row.state][1]) : null], sort: (row) => row.origin || "", numeric: false },
                     { label: "Cause", cell: (row) => (row.cause ? FAILURE_CAUSES[row.cause] || row.cause : DASH), sort: (row) => row.cause || "", numeric: false },
@@ -665,7 +683,7 @@
                     { label: "Fois", numeric: true, cell: (row) => count(row.count), sort: (row) => row.count },
                     { label: "iPhones", numeric: true, cell: (row) => count(row.iphones), sort: (row) => row.iphones },
                     { label: "Arrière-plan", numeric: true, cell: (row) => shareText(row.background) },
-                    { label: "Versions", cell: (row) => row.versions.join(", ") || DASH },
+                    { label: "Versions", cell: (row) => row.versions.map((version) => (unpublished.has(version) ? version + " (" + UNPUBLISHED + ")" : version)).join(", ") || DASH },
                     { label: "Dernière", numeric: true, cell: (row) => dayText(row.last), sort: (row) => row.last },
                 ], e.byCode, { empty: "Aucune erreur sur cette période.", limit: 12 })),
         ];
@@ -713,6 +731,7 @@
                 facts([["À 1 jour ou moins", count(r.low), r.low === 1 ? "copie" : "copies"]])),
             card("Mises à jour de Cartouche", plural(r.updates.count, "mise à jour", "mises à jour") + " sur " + plural(r.updates.copies, "copie", "copies") + (r.updates.failed ? ", " + plural(r.updates.failed, "échec", "échecs") + " sur " + plural(r.updates.failedCopies, "copie", "copies") + "." : "."),
                 ranked(r.updates.byCause.slice(0, 6), (row) => FAILURE_CAUSES[row.key] || row.key),
+                r.updates.moves ? h("p", { class: "foot", text: "Une mise à jour va d'une version publiée à une plus récente. " + (r.updates.moves === 1 ? "L'autre changement de version" : "Les " + count(r.updates.moves) + " autres changements de version") + ", une version plus ancienne installée de nouveau ou une version jamais publiée, " + (r.updates.moves === 1 ? "est" : "sont") + " dans Appareils et versions." }) : null,
                 r.imported.length ? h("p", { class: "foot", text: "Certificats donnés : " + r.imported.map((row) => count(row.count) + " " + (IMPORT_OUTCOMES[row.key] || row.key) + " (" + plural(row.installs, "copie", "copies") + ")").join(", ") + "." }) : null),
             card("Quand Cartouche pour Mac le renouvelle", r.mac.done || r.mac.failed || r.mac.reinstalled ? plural(r.mac.done, "renouvellement", "renouvellements") + " sur " + plural(r.mac.macs, "Mac", "Macs") + ", d'un iPhone que le Mac atteint, par câble ou sur le Wi-Fi." : "Aucun renouvellement par un Mac sur cette période.",
                 facts([
@@ -914,7 +933,7 @@
         charts.length = 0;
         fillSelect(document.getElementById("f-game"), model.options.games, state.game, (item) => item.label);
         fillSelect(document.getElementById("f-device"), model.options.devices, state.device, (item) => item.value);
-        fillSelect(document.getElementById("f-version"), model.options.versions, state.version, (item) => item.value);
+        fillSelect(document.getElementById("f-version"), model.options.versions, state.version, (item) => item.value + (item.published ? "" : " · " + UNPUBLISHED));
         document.getElementById("reset").hidden = !(state.game || state.device || state.version);
         document.querySelectorAll(".range button").forEach((button) => button.setAttribute("aria-checked", String(Number(button.dataset.days) === state.days)));
         const span = document.getElementById("span");

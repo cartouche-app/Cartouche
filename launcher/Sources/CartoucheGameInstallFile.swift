@@ -8,6 +8,13 @@
 //  game actions (CartoucheGameActions.swift), in a file of their own, as a
 //  file over 1,400 lines grows no longer (decision 198).
 //
+//  When Cartouche finds no image, or not the one, its message offers Choose
+//  the romfs.img: the player picks it in Files, and the install starts again
+//  with it, read in place, checked before anything is unpacked (decision
+//  238). An IPA picked in Files comes without its folder, which Cartouche
+//  may not read, so that the image beside it there was out of reach, and
+//  players tried the same IPA again and again.
+//
 
 import Foundation
 
@@ -21,8 +28,10 @@ extension CartoucheGameActions {
     /// build is read first, as the install's first check: one that converts
     /// the BC-compressed textures installs without asking, as a game Cartouche
     /// Cloud built from nxnative-nobc, which a player with an iPhone 13
-    /// downloaded from the site, was asked of (26 November).
-    func install(_ url: URL, asked: Bool = false) {
+    /// downloaded from the site, was asked of (26 November). CHOSEN: the
+    /// image of its game files the player chose in Files, for an IPA built
+    /// without them, read in place too.
+    func install(_ url: URL, gameFiles chosen: URL? = nil, asked: Bool = false) {
         guard work == nil else { return }
         guard asked || CartoucheDevice.supportsBCTextureCompression else {
             work = CartoucheGameWork(kind: .installing, name: url.deletingPathExtension().lastPathComponent,
@@ -32,16 +41,30 @@ extension CartoucheGameActions {
                 let read = await Self.bcConversion(ofIPA: url)
                 if accessing { url.stopAccessingSecurityScopedResource() }
                 work = nil
-                install(url, converted: read.apis, titleId: read.titleId, asked: false)
+                install(url, converted: read.apis, titleId: read.titleId, chosen: chosen, asked: false)
             }
             return
         }
-        install(url, converted: nil, titleId: nil, asked: asked)
+        install(url, converted: nil, titleId: nil, chosen: chosen, asked: asked)
+    }
+
+    /// The player chose IMAGE in Files for the romfs.img of SOURCE, from the
+    /// message of its install, which found none or not the one: the install
+    /// starts again with it, past the question it may have asked first.
+    /// Cartouche Cloud builds none apart.
+    func install(_ source: CartoucheInstallQuestion.Source, gameFiles image: URL) {
+        CartoucheReports.note(CartoucheInstallQuestion(source: source).name + ": its game files chosen in Files")
+        switch source {
+        case .file(let url): install(url, gameFiles: image, asked: true)
+        case .stored(let game): install(stored: game, gameFiles: image, asked: true)
+        case .cloud: break
+        }
     }
 
     /// Installs the IPA at URL, whose build converts the BC-compressed
-    /// textures of CONVERTED, of the game TITLEID, as read before (startsNow).
-    private func install(_ url: URL, converted: CartoucheBCConversion.APIs?, titleId: String?, asked: Bool) {
+    /// textures of CONVERTED, of the game TITLEID, as read before (startsNow),
+    /// with the image of its game files CHOSEN, if the player chose one.
+    private func install(_ url: URL, converted: CartoucheBCConversion.APIs?, titleId: String?, chosen: URL?, asked: Bool) {
         guard work == nil, startsNow(CartoucheInstallQuestion(source: .file(url)), converted: converted, titleId: titleId,
                                      answered: asked) else { return }
         installing = ("file", nil)
@@ -70,7 +93,7 @@ extension CartoucheGameActions {
             // beside it, when Cartouche may read its folder.
             let gameFiles: CartoucheGameFiles
             do {
-                gameFiles = try await planLocalGameFiles(ofIPA: url, model: model)
+                gameFiles = try await planLocalGameFiles(ofIPA: url, chosen: chosen, model: model)
             } catch {
                 if accessing { url.stopAccessingSecurityScopedResource() }
                 fail(.install, CartoucheText.installFailed, error: error)
@@ -192,9 +215,11 @@ extension CartoucheGameActions {
     /// them; the image the installed copy of the game holds in its app, when
     /// it is the one this build needs; nothing again when the game's
     /// Documents holds that one, where nxnative looks first; else the image
-    /// IMAGE opens, once checked. Throws, saying what to do, when none is
-    /// the one.
-    func planGameFiles(ofIPA source: CartoucheByteSource, entries: [CartoucheZipEntry], model: SharedModel,
+    /// IMAGE opens, or the one the player CHOSE in Files, once checked.
+    /// Throws, saying what to do, when none is the one, with INSTALL, whose
+    /// message then offers to choose it in Files.
+    func planGameFiles(ofIPA source: CartoucheByteSource, entries: [CartoucheZipEntry], model: SharedModel, chosen: URL? = nil,
+                       for install: CartoucheInstallQuestion.Source? = nil,
                        image: (CartoucheRomfsIdentity) async throws -> CartoucheByteSource?) async throws -> CartoucheGameFiles {
         guard let needed = try await CartoucheRomfs.neededIdentity(ofIPA: source, entries: entries) else { return .init() }
         let name = work?.name ?? ""
@@ -212,7 +237,12 @@ extension CartoucheGameActions {
             ?? bundleId.flatMap { Self.leftData(of: $0, model: model) }
         let documents = container?.containerURL.appendingPathComponent("Documents", isDirectory: true)
         do {
-            switch try await CartoucheRomfs.plan(needed, installed: app, documents: documents, opening: image) {
+            // The one the player chose, in place of the one IMAGE finds.
+            let plan = try await CartoucheRomfs.plan(needed, installed: app, documents: documents) { needed in
+                guard let chosen else { return try await image(needed) }
+                return try Self.open(chosen: chosen, for: install, name: name)
+            }
+            switch plan {
             case .installed(let kept):
                 facts.append(.init("Game files from", "the installed copy"))
                 return CartoucheGameFiles(kept: kept)
@@ -220,32 +250,56 @@ extension CartoucheGameActions {
                 facts.append(.init("Game files from", "the game's Documents"))
                 return .init()
             case .copied(let opened):
-                facts.append(.init("Game files from", "beside the IPA"))
+                facts.append(.init("Game files from", chosen == nil ? "beside the IPA" : "chosen in Files"))
                 return CartoucheGameFiles(copied: (source: opened, needed: needed))
             }
         } catch CartoucheGameFilesProblem.missing {
-            throw CartoucheInstallError(.gameFilesMissing, message: CartoucheText.installGameFilesMissing(name))
+            throw CartoucheInstallError(.gameFilesMissing, message: CartoucheText.installGameFilesMissing(name), gameFiles: install)
         } catch CartoucheGameFilesProblem.mismatch(let size) {
             facts.append(.init("Game files found", CartoucheReport.bytes(Int64(clamping: size))))
-            throw CartoucheInstallError(.gameFilesMismatch, message: CartoucheText.installGameFilesMismatch(name))
+            guard chosen == nil else {
+                throw CartoucheInstallError(.chosenGameFilesMismatch, message: CartoucheText.installGameFilesChosenWrong(name),
+                                            gameFiles: install)
+            }
+            throw CartoucheInstallError(.gameFilesMismatch, message: CartoucheText.installGameFilesMismatch(name), gameFiles: install)
         }
+    }
+
+    /// The image the player CHOSE in Files, for INSTALL, NAME's: one
+    /// Cartouche cannot open says so, and may be chosen again.
+    nonisolated private static func open(chosen url: URL, for install: CartoucheInstallQuestion.Source?,
+                                         name: String) throws -> CartoucheByteSource {
+        do {
+            return try CartoucheChosenFile(url)
+        } catch {
+            throw CartoucheInstallError(.chosenGameFilesUnreadable, message: CartoucheText.installGameFilesChosenUnreadable(name),
+                                        gameFiles: install, underlying: error)
+        }
+    }
+
+    /// The install whose romfs.img the player may choose in Files, from the
+    /// message of ERROR: one of an IPA built without its game files (fail).
+    nonisolated static func gameFiles(of error: Error?) -> CartoucheInstallQuestion.Source? {
+        (error as? CartoucheInstallError)?.gameFiles
     }
 
     /// What the IPA at URL, picked in Files or opened from another app,
     /// needs of its game files: their image from beside it, when Cartouche
-    /// may read the folder it is in, as one of its own. Another file than an
-    /// IPA needs nothing here: unpacking it says what it is.
-    private func planLocalGameFiles(ofIPA url: URL, model: SharedModel) async throws -> CartoucheGameFiles {
+    /// may read the folder it is in, as one of its own, or the one the
+    /// player CHOSE in Files. Another file than an IPA needs nothing here:
+    /// unpacking it says what it is.
+    private func planLocalGameFiles(ofIPA url: URL, chosen: URL?, model: SharedModel) async throws -> CartoucheGameFiles {
         guard let source = try? CartoucheFileSource(url), let entries = try? await CartoucheZip.entries(of: source) else {
             return .init()
         }
         do {
-            return try await planGameFiles(ofIPA: source, entries: entries, model: model) { needed in
+            return try await planGameFiles(ofIPA: source, entries: entries, model: model, chosen: chosen, for: .file(url)) { needed in
                 guard let beside = CartoucheRomfs.image(beside: url, size: needed.size) else { return nil }
                 return try CartoucheFileSource(beside)
             }
         } catch let error as CartoucheInstallError where error.kind == .gameFilesMissing {
-            throw CartoucheInstallError(.gameFilesMissing, message: CartoucheText.installGameFilesApart(work?.name ?? ""))
+            throw CartoucheInstallError(.gameFilesMissing, message: CartoucheText.installGameFilesApart(work?.name ?? ""),
+                                        gameFiles: .file(url))
         }
     }
 
@@ -274,5 +328,38 @@ extension CartoucheGameActions {
         let share = Int64(1000 * (Double(ipa) / Double(ipa + gameFiles)))
         return (Progress(totalUnitCount: 1, parent: progress, pendingUnitCount: share),
                 Progress(totalUnitCount: 1, parent: progress, pendingUnitCount: 1000 - share))
+    }
+}
+
+/// A file the player chose in Files, read in place, as the image of a game's
+/// files: the access the picker granted stays open as long as Cartouche
+/// reads it, until the install is over (decision 238).
+private final class CartoucheChosenFile: CartoucheByteSource {
+    let size: UInt64
+    private let url: URL
+    private let file: CartoucheFileSource
+    private let accessing: Bool
+
+    init(_ url: URL) throws {
+        let accessing = url.startAccessingSecurityScopedResource()
+        let file: CartoucheFileSource
+        do {
+            file = try CartoucheFileSource(url)
+        } catch {
+            if accessing { url.stopAccessingSecurityScopedResource() }
+            throw error
+        }
+        self.url = url
+        self.file = file
+        self.accessing = accessing
+        size = file.size
+    }
+
+    deinit {
+        if accessing { url.stopAccessingSecurityScopedResource() }
+    }
+
+    func read(at offset: UInt64, count: Int) async throws -> Data {
+        try await file.read(at: offset, count: count)
     }
 }

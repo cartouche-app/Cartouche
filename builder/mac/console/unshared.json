@@ -138,7 +138,7 @@
     },
     "CartoucheImportPicker.swift": {
       "kind": "mac",
-      "why": "The Files picker an IPA or a signing certificate is imported with: on the Mac, Import opens the Builder, which adds games, and nxnative's build signs them.",
+      "why": "The Files picker an IPA, the romfs.img of one built without its game files, or a signing certificate is imported with: on the Mac, Import opens the Builder, which adds games and pairs an IPA with its romfs.img, and nxnative's build signs them.",
       "mac": "CartoucheConsole/Mac/ConsoleView.swift"
     },
     "CartoucheImportedSigning.swift": {
