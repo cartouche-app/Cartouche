@@ -44,6 +44,14 @@
 //  WireGuard's tunnel while it has never worked on this copy: when it
 //  first shows, each tap, and the tunnel first working after it.
 //
+//  Each way to a first game is measured to its end too (decision 242):
+//  Send the steps to my Mac, with where the share sheet sent the page of
+//  Cartouche for Mac, AirDrop, a message, copied or anything else, never
+//  which; the guide's games folder step, as it first shows, its button, and
+//  the first games folder chosen after it, with the kind of its storage,
+//  never which; and, linked to Cartouche Cloud, the account's first game
+//  sent, built or failed, as Cartouche reads the account, never which.
+//
 
 import Foundation
 
@@ -60,12 +68,26 @@ enum CartoucheOffer: String, CaseIterable, Sendable {
     case nightlyHidden
     /// The guide's Mac step: No Mac: Cartouche Cloud, its page. The step
     /// showing, with this button, I have my own IPAs already and No
-    /// thanks, is its `offer.shown` (decision 231).
+    /// thanks, is its `offer.shown` (decision 231). Linked to Cartouche
+    /// Cloud, the account's first game sent, built or failed, as Cartouche
+    /// reads the account, is its `offer.taken`, once for each
+    /// (CartoucheCloudAccount.progress, decision 242).
     case buildCloud
     /// The guide's Mac step: I have my own IPAs already, the Files picker.
     case buildHaveIPA
     /// The guide's Mac step: No thanks.
     case buildSkip
+    /// The guide's Mac step, Send the steps to my Mac: the share sheet with
+    /// the page of Cartouche for Mac. Where the sheet sent it, AirDrop, a
+    /// message, copied or anything else, is its `offer.taken`, once for each
+    /// (CartoucheLinkShare, decision 242). The iPhone's alone.
+    case buildSend
+    /// The guide's games folder step, Choose the games folder: the storage
+    /// page. The step showing is its `offer.shown`, and the first games
+    /// folder chosen after it its `offer.taken`, with the kind of its
+    /// storage and the minutes since the step showed (decision 242). The
+    /// iPhone's alone.
+    case folderChoose
     /// The home's banner on a saves folder, once the first game ended with
     /// the saves on this device alone (decision 178): the Storage page.
     case savesBanner
@@ -155,10 +177,25 @@ enum CartoucheOffer: String, CaseIterable, Sendable {
 
     /// The fields of its `offer.taken` event: the player chose a folder on
     /// a storage of KIND (CartoucheStorageKind: smb, folder, s3, ftp, sftp,
-    /// mac, drive), never which; or linked this iPhone to Cartouche Cloud
-    /// by its code or its link (`code`, `link`).
+    /// mac, drive), never which; linked this iPhone to Cartouche Cloud by
+    /// its code or its link (`code`, `link`); sent what the offer shares to
+    /// a kind of place (CartoucheTunnelShare, CartoucheLinkShare); or the
+    /// account linked to Cartouche Cloud first had a game `sent`, `built`
+    /// or `failed`.
     func takenFields(kind: String) -> [String: CartoucheTelemetryValue] {
         ["offer": .text(rawValue), "kind": .text(kind)]
+    }
+
+    /// The fields of its `offer.taken` event for a choice of KIND made
+    /// after the offer showed (SHOWN, when it first did), at NOW: with the
+    /// whole minutes in between, none when it is not known or the clock
+    /// went back meanwhile; the games folder's step (decision 242).
+    func takenFields(kind: String, shown: Date?, at now: Date) -> [String: CartoucheTelemetryValue] {
+        var fields = takenFields(kind: kind)
+        if let shown, now >= shown {
+            fields["minutes"] = .number((now.timeIntervalSince(shown) / 60).rounded(.down))
+        }
+        return fields
     }
 
     /// The fields of its `offer.taken` event for an offer whose end

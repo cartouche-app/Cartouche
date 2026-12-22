@@ -24,6 +24,7 @@
 //  takes its place. The System page opens it at any time.
 //
 
+import Combine
 import SwiftUI
 import UIKit
 
@@ -148,6 +149,9 @@ final class CartoucheGuide: ObservableObject {
     @Published private(set) var isOpenRequested = false
 
     private let defaults: UserDefaults
+    /// The player's storage, for the first games folder chosen after the
+    /// guide's step on it showed (decision 242).
+    private var folderWatch: AnyCancellable?
     private static let openedKey = "Cartouche.guide.opened"
     private static let finishedKey = "Cartouche.guide.finished"
     private static let buildSkippedKey = "Cartouche.guide.buildSkipped"
@@ -161,6 +165,11 @@ final class CartoucheGuide: ObservableObject {
         isFinishedOnce = defaults.bool(forKey: Self.finishedKey)
         buildSkipped = defaults.bool(forKey: Self.buildSkippedKey)
         isCardHidden = defaults.bool(forKey: Self.cardHiddenKey)
+        // Read once the folder is in place, after the change that sends it.
+        folderWatch = CartoucheStorageSettings.shared.$places.sink { [weak self] _ in
+            guard let guide = self else { return }
+            Task { @MainActor in guide.noteFolderTaken() }
+        }
     }
 
     /// Reads again whether LocalDevVPN, or WireGuard, is connected, and
@@ -227,6 +236,30 @@ final class CartoucheGuide: ObservableObject {
         defaults.set(true, forKey: offer.takenKey)
         CartoucheReports.note("WireGuard's tunnel up, the first time since its step showed")
         CartoucheTelemetry.shared.event(CartoucheOffer.takenEvent, fields: fields)
+    }
+
+    // MARK: Measures of the games folder's step
+
+    /// The guide's step on the games folder came on screen, with none
+    /// chosen yet: the game measurements hear it the first time on this
+    /// copy (decision 242).
+    func noteFolderShown() {
+        guard CartoucheStorageSettings.shared.location(.games) == nil else { return }
+        CartoucheOffer.folderChoose.noteShown(at: .guide, defaults: defaults)
+    }
+
+    /// The first games folder chosen since that step showed, in the guide,
+    /// on the Storage page or from the player's Mac: the game measurements
+    /// hear it once, with the kind of its storage, never which, and the
+    /// minutes in between.
+    private func noteFolderTaken() {
+        let offer = CartoucheOffer.folderChoose
+        guard let shown = defaults.object(forKey: offer.shownKey) as? Date, !defaults.bool(forKey: offer.takenKey),
+              let place = CartoucheStorageSettings.shared.location(.games) else { return }
+        defaults.set(true, forKey: offer.takenKey)
+        CartoucheReports.note("A games folder chosen, the first time since the guide's step on it showed")
+        CartoucheTelemetry.shared.event(CartoucheOffer.takenEvent,
+                                        fields: offer.takenFields(kind: place.server.kind.rawValue, shown: shown, at: Date()))
     }
 
     /// Where the player stands, with these games.
@@ -367,5 +400,18 @@ extension CartoucheOffer {
         defaults.set(Date(), forKey: shownKey)
         CartoucheReports.note("Offered on the way to a first game: \(rawValue), at \(place.rawValue)")
         CartoucheTelemetry.shared.event(Self.shownEvent, fields: fields(at: place))
+    }
+
+    /// The player went on with the offer to KIND, a kind of place the share
+    /// sheet sent what it shares to, or how far the account of Cartouche
+    /// Cloud went: `offer.taken`, the first time on this copy for each kind
+    /// (decisions 239 and 242).
+    @MainActor
+    func noteTaken(kind: String, defaults: UserDefaults = .standard) {
+        let key = takenKey(kind: kind)
+        guard !defaults.bool(forKey: key) else { return }
+        defaults.set(true, forKey: key)
+        CartoucheReports.note("Taken on the way to a first game: \(rawValue), \(kind), the first time on this copy")
+        CartoucheTelemetry.shared.event(Self.takenEvent, fields: takenFields(kind: kind))
     }
 }

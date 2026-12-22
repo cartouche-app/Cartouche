@@ -116,6 +116,27 @@ enum CartoucheCloudCode {
     }
 }
 
+/// What Cartouche does with the link of an account's page (decision 237):
+/// an iPhone not linked yet links with its code at once; one linked
+/// already would follow the code's account in place of its own, which the
+/// platform then forgets, so the player says first whether it should. A
+/// link anyone can have a player open, from a web page or a message, then
+/// never changes the account of an iPhone by itself.
+enum CartoucheCloudOpening: Equatable {
+    /// Links this iPhone with the code at once.
+    case link(String)
+    /// Asks the player before it links this iPhone with the code, in place
+    /// of the account it is linked to.
+    case ask(String)
+
+    /// For URL, opened while this iPhone is LINKED to an account or not;
+    /// nil for any other link, which Cartouche leaves.
+    init?(_ url: URL, linked: Bool) {
+        guard let code = CartoucheCloudCode.linked(url) else { return nil }
+        self = linked ? .ask(code) : .link(code)
+    }
+}
+
 // MARK: What the platform answers
 
 /// Why no build starts now, whatever the queue holds: the service paused,
@@ -429,6 +450,19 @@ struct CartoucheCloudAccount: Codable, Equatable {
     }
 
     var isBusy: Bool { games.contains(where: \.isUnderWay) }
+
+    /// How far the account has gone towards a game, as the game
+    /// measurements hear it once for each (buildCloud's `offer.taken`,
+    /// decision 242): `sent`, a game on its way or past it; `built`, one
+    /// built, its IPA there or expired since; `failed`, one whose build
+    /// failed. Never which game.
+    var progress: [String] {
+        var reached: [String] = []
+        if !games.isEmpty { reached.append("sent") }
+        if games.contains(where: { $0.state == .built || $0.builtAt != nil }) { reached.append("built") }
+        if games.contains(where: { $0.state == .failed }) { reached.append("failed") }
+        return reached
+    }
 
     /// What the library offers to install at NOW: of each title, the game
     /// built last whose IPA is there to fetch, the latest built first; none

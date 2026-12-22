@@ -228,7 +228,8 @@ jobs:
   # those of macOS 27.2.1 (image 20261207.0423 of xcode-27), which GitHub
   # gives jobs from 10 December, and where a booted iPhone leaves 30 % of
   # the Mac's memory free rather than 63 % (runs 48499594632 and
-  # 48532969307). The iPad's UI tests and the
+  # 48532969307). In five, a part took 17 to 25 minutes (run 50684236239,
+  # 21 December). The iPad's UI tests and the
   # screenshots run at the same time, on Macs of their own: one after the
   # other on one of GitHub's Macs, the three took 84 of the job's 95 minutes
   # (run 43637103769), ran out of them in the screenshots (#183, 14

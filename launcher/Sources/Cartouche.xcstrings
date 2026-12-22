@@ -6555,6 +6555,180 @@
         }
       }
     },
+    "cloud.replace.confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit dem anderen Account verknüpfen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link to the other account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vincular a la otra cuenta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lier à l’autre compte"
+          }
+        }
+      }
+    },
+    "cloud.replace.keep" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktuellen Account behalten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the current account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantener la cuenta actual"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garder le compte actuel"
+          }
+        }
+      }
+    },
+    "cloud.replace.kept" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses iPhone bleibt mit seinem Account verknüpft."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This iPhone stays linked to its account."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este iPhone sigue vinculado a su cuenta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet iPhone reste lié à son compte."
+          }
+        }
+      }
+    },
+    "cloud.replace.linking" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses iPhone wird mit dem anderen Account verknüpft …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linking this iPhone to the other account…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vinculando este iPhone a la otra cuenta…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liaison de cet iPhone à l’autre compte…"
+          }
+        }
+      }
+    },
+    "cloud.replace.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses iPhone ist bereits mit einem Cartouche Cloud-Account verknüpft. Der geöffnete Link würde es stattdessen mit dem Account der Seite verknüpfen, von der er stammt, und der jetzt verknüpfte Account würde dieses iPhone nicht mehr listen. Sag nur bei einem Link von der Seite deines eigenen Accounts Ja. Die installierten Spiele bleiben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This iPhone is already linked to a Cartouche Cloud account. The link opened would link it to the account of the page it comes from instead, and the account linked now would no longer list this iPhone. Say yes only to a link from your own account’s page. The games installed stay."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este iPhone ya está vinculado a una cuenta de Cartouche Cloud. El enlace abierto lo vincularía en su lugar a la cuenta de la página de la que viene, y la cuenta vinculada ahora dejaría de mostrar este iPhone. Di que sí solo a un enlace de la página de tu propia cuenta. Los juegos instalados se quedan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet iPhone est déjà lié à un compte Cartouche Cloud. Le lien ouvert le lierait plutôt au compte de la page d’où il vient, et le compte lié maintenant ne listerait plus cet iPhone. Ne dites oui qu’à un lien de la page de votre propre compte. Les jeux installés restent."
+          }
+        }
+      }
+    },
+    "cloud.replace.question" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses iPhone mit einem anderen Account verknüpfen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link this iPhone to another account?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Vincular este iPhone a otra cuenta?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lier cet iPhone à un autre compte ?"
+          }
+        }
+      }
+    },
     "cloud.signIn" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -35928,6 +36102,122 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Votre bibliothèque montre les IPA de ces dossiers, prêtes à installer : un jeu présent dans plusieurs n’y est qu’une fois, et s’installe depuis un dossier qui répond. Copiez un jeu dans le premier avant de le désinstaller."
+          }
+        }
+      }
+    },
+    "storage.gone.choose" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut auswählen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose it again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a elegirla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le choisir à nouveau"
+          }
+        }
+      }
+    },
+    "storage.gone.later" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Später"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Later"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más tarde"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus tard"
+          }
+        }
+      }
+    },
+    "storage.gone.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche kann „%@“, einen deiner Spieleordner, nicht mehr öffnen: Er wurde verschoben, umbenannt oder gelöscht, oder die App, die ihn enthielt, wurde entfernt. Wähle ihn in „Dateien“ erneut aus oder verwende ihn nicht mehr."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche can no longer open “%@”, one of your games folders: it was moved, renamed or deleted, or the app that kept it was removed. Choose it again in Files, or stop using it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche ya no puede abrir “%@”, una de tus carpetas de juegos: se movió, se renombró o se eliminó, o se eliminó la app que la guardaba. Vuelve a elegirla en Archivos o deja de usarla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche ne peut plus ouvrir « %@ », l’un de vos dossiers de jeux : il a été déplacé, renommé ou supprimé, ou l’app qui le gardait a été supprimée. Choisissez-le à nouveau dans Fichiers, ou ne l’utilisez plus."
+          }
+        }
+      }
+    },
+    "storage.gone.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spieleordner nicht gefunden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Games folder not found"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encuentra la carpeta de juegos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossier de jeux introuvable"
           }
         }
       }

@@ -168,7 +168,9 @@
         "signature.renewed": "Signature renouvelée", "renewal.done": "Renouvellement réussi", "game.installed": "Jeu installé ou mis à jour",
         "game.infoChanged": "Infos d'un jeu modifiées", "game.shortcut": "Raccourci vers un jeu", "account.signedIn": "Connexion Apple réussie",
         "signing.imported": "Certificat importé", "import.picker": "Sélecteur de fichiers d'un import", error: "Erreur",
-        "saves.synced": "Sauvegardes synchronisées", "game.controllerPause": "Pause pour la manette déconnectée",
+        "saves.synced": "Sauvegardes synchronisées", "game.controllerPause": "Pause pour la manette déconnectée", "game.roomShort": "Jeu lancé à court de place",
+        "offer.shown": "Proposition affichée", "offer.tapped": "Bouton d'une proposition touché", "offer.taken": "Proposition suivie",
+        "alerts.asked": "Autorisation des alertes demandée", "home.filtered": "Filtre de l'accueil changé",
     };
     // What renewed Cartouche's signature (signature.renewed's via).
     const RENEWAL_VIA = {

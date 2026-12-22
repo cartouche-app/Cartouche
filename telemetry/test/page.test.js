@@ -7,6 +7,7 @@
 //     node --import ./telemetry/test/text-modules.mjs --test telemetry/test/page.test.js
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
 
@@ -280,6 +281,34 @@ test("a version Cartouche never published says so, and limits that read alike in
   // The filter of versions, each with its copies.
   const options = page.document.getElementById("f-version").options.slice(1).map((option) => option.textContent);
   assert.deepEqual(options, ["0.11.1 (1)", "0.11.2 (1)", "7.4.2 · non publiée (1)"]);
+});
+
+// The events the app tells, by README.md's table of them.
+const README = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+const EVENT_NAMES = [.../\n\*\*An event\*\*[^\n]*\n\n((?:\|[^\n]*\n)+)/.exec(README)[1].matchAll(/^\| `([^`]+)` \|/gm)].map(([, name]) => name);
+
+test("each event the app tells has its name in French, beside the app's own", async () => {
+  for (const name of ["app.opened", "offer.shown", "error"]) assert.ok(EVENT_NAMES.includes(name), `${name} in README.md's table`);
+  const page = await runPage({ answer: answer(EVENT_NAMES.map((name, index) => asRow(eventOf(index + 1, name)))) });
+  const card = [...page.main.descendants()].find((node) => node.tagName === "ARTICLE" && node.textContent.startsWith("Événements de l'app"));
+  const shown = [...card.descendants()].filter((node) => node.className === "name").map((node) => node.textContent);
+  assert.equal(shown.length, EVENT_NAMES.length);
+  // Without one, the page shows the app's own name alone.
+  assert.deepEqual(shown.filter((name) => EVENT_NAMES.includes(name)), [], "events without a name in EVENTS (blocks.page.js)");
+});
+
+test("two games of the same name are told apart wherever the page names them", async () => {
+  const [first, second] = ["0100F7E00C70E000", "04009570209F8000"];
+  const catalog = { ...CATALOG, games: { ...CATALOG.games, [first]: ["Hogwarts Legacy", "co1"], [second]: ["Hogwarts Legacy", null] } };
+  // The same address in the code of both: one crash, which names them.
+  const end = { kind: "crash", signal: 11, pc: "main+0x8903c8", lr: "main+0x8903bc" };
+  const page = await runPage({ catalog, answer: answer([first, second].map((game, index) => asRow(sessionOf(index + 1, { game, end })))) });
+  const options = page.document.getElementById("f-game").options.slice(1).map((option) => option.textContent);
+  assert.deepEqual(options, ["Hogwarts Legacy (1)", "Hogwarts Legacy (Switch\u00a02) (1)"]);
+  const crashes = [...page.main.descendants()].find((node) => node.tagName === "ARTICLE" && node.textContent.startsWith("Plantages"));
+  assert.match(crashes.textContent, /Hogwarts Legacy, Hogwarts Legacy \(Switch\s2\)/);
+  const looks = [...page.main.descendants()].find((node) => node.tagName === "OL" && node.className === "attention");
+  assert.match(looks.textContent, /dans le code du jeu, 2 fois : Hogwarts Legacy, Hogwarts Legacy \(Switch\s2\)/);
 });
 
 test("a page that cannot read its data says so, and draws nothing", async () => {

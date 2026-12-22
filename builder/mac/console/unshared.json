@@ -65,6 +65,10 @@
       "why": "LiveContainer's steps (install, start, uninstall a game): the Mac starts the game's app through the app (MacGames), as the console's stand-in asks it.",
       "mac": "CartoucheConsole/Mac/ConsoleStandIns.swift"
     },
+    "CartoucheGameExport.swift": {
+      "kind": "iphone",
+      "why": "The copy of a game LiveContainer installed to the games folder as an IPA, before it is uninstalled for one (CartoucheGameActions.swift): a Mac game is the app nxnative built for it, which the Builder installs (MacGames), and the Mac's console offers no copy of it (ConsoleView.swift)."
+    },
     "CartoucheGameHandoff.swift": {
       "kind": "iphone",
       "why": "A game behind the console that asked for its next program, which nxnative records in the game's Documents before it ends, as an iPhone starts another program only in a new process (decision 244): on the Mac, nxnative's app starts the next program itself, in the same process (execve)."
@@ -73,9 +77,18 @@
       "kind": "iphone",
       "why": "A game running behind the console in LiveContainer's LiveProcess: a Mac game runs in its own window."
     },
+    "CartoucheGameInstallCloud.swift": {
+      "kind": "iphone",
+      "why": "Cartouche Cloud, which builds a player's game without a Mac, is the iPhone's alone (Ad, 18 November): the install of a game it built, read where the service keeps it (CartoucheGameActions.swift); a Mac builds its own games with Cartouche Builder."
+    },
     "CartoucheGameInstallFile.swift": {
       "kind": "mac",
       "why": "The install of an IPA picked in Files or opened from another app, and of the game files an IPA built without them needs (CartoucheGameActions.swift): on the Mac, Import opens the Builder, which adds games, and the Mac starts the game's app through the app (MacGames), as the console's stand-in asks it.",
+      "mac": "CartoucheConsole/Mac/ConsoleStandIns.swift"
+    },
+    "CartoucheGameInstalled.swift": {
+      "kind": "mac",
+      "why": "Where a game LiveContainer installed keeps its saves, logs and album, its folders for its size and play time, its settings page, its saves kept in step and its uninstall (CartoucheGameActions.swift): on the Mac, the console's stand-in finds the same in the folders of nxnative's apps, the game's settings page reads its app (ConsoleSettings.swift), the Builder keeps the saves in step (ConsoleSaves.swift) and uninstalls the game's app (ConsoleView's onUninstall).",
       "mac": "CartoucheConsole/Mac/ConsoleStandIns.swift"
     },
     "CartoucheGameNames.swift": {
@@ -90,6 +103,10 @@
       "kind": "mac",
       "why": "Play on the iPhone asking for the newest prewarm list of nxnative's and putting it in the game's container, beside its saves: on the Mac, the Builder asks for it before each start, in the game's folder of nxnative's, through CartoucheCore (BuilderKit/MacGames.swift), not the console.",
       "mac": "BuilderKit/MacGames.swift"
+    },
+    "CartoucheGameScreen.swift": {
+      "kind": "iphone",
+      "why": "The screen of a game running behind the console in LiveContainer's LiveProcess, with its Home button and the ways it turns: a Mac game runs in its own window."
     },
     "CartoucheGameShortcutsView.swift": {
       "kind": "iphone",
@@ -108,6 +125,10 @@
       "kind": "mac",
       "why": "The Games tab that holds the console on the iPhone: the Mac's window holds the same screens.",
       "mac": "CartoucheConsole/Mac/ConsoleView.swift"
+    },
+    "CartoucheGoneFolderQuestion.swift": {
+      "kind": "iphone",
+      "why": "The question about a games folder of Files that iOS no longer finds, over the iPhone's console (decision 234): the Mac has no folder of Files, and its console never reads a games folder itself, the Builder does (CartoucheStoredGames.showForMac)."
     },
     "CartoucheGuide.swift": {
       "kind": "mac",
@@ -135,6 +156,10 @@
     "CartoucheInstallQuestions.swift": {
       "kind": "iphone",
       "why": "The question an install asks on an iPhone whose GPU cannot read BC textures (A16 and older): every Mac Cartouche runs on reads them."
+    },
+    "CartoucheLinkShare.swift": {
+      "kind": "iphone",
+      "why": "Where the guide's Send the steps to my Mac sent the page of Cartouche for Mac, as the game measurements hear it (decision 242): the Mac's console has no guide."
     },
     "CartoucheLocalDevVPN.swift": {
       "kind": "iphone",
@@ -238,6 +263,10 @@
       "kind": "iphone",
       "why": "The iPhone's setup, on screen."
     },
+    "CartoucheShareSheet.swift": {
+      "kind": "iphone",
+      "why": "UIKit's share sheet for the buttons whose sharing the game measurements hear, Add Cartouche's tunnel and the guide's Send the steps to my Mac (decisions 239 and 242): the Mac's console has neither."
+    },
     "CartoucheShortcuts.swift": {
       "kind": "iphone",
       "why": "Cartouche's App Intents, by which Siri and the Shortcuts app start a game in the iPhone's console as Play does: on the Mac, each game is an app of its own, which Siri, Spotlight and Shortcuts open as the Dock does, and the Builder follows it and its saves as it follows a game started from the Dock."
@@ -291,6 +320,10 @@
     "CartoucheTextCloud.swift": {
       "kind": "iphone",
       "why": "Cartouche Cloud, which builds a player's game without a Mac, is the iPhone's alone (Ad, 18 November): the words of its page; those of a game built in the library and on its sheet, which the console shares, are in CartoucheText.swift."
+    },
+    "CartoucheTextGoneFolder.swift": {
+      "kind": "iphone",
+      "why": "The words of that question, the iPhone's alone (CartoucheGoneFolderQuestion.swift)."
     },
     "CartoucheTextReset.swift": {
       "kind": "iphone",
