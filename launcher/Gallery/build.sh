@@ -16,7 +16,7 @@
 # only what changed.
 #
 # The CI builds it once for a whole run, on a Mac of its own, and the Macs
-# that run the UI tests and take the screenshots, nine of them, take that
+# that run the UI tests and take the screenshots, ten of them, take that
 # build rather than each building its own (.github/workflows/screens.yml):
 # --pack puts what the build made, the gallery, its UI tests' runner and the
 # .xctestrun that says how to run them (Build/DerivedData/Build/Products), in

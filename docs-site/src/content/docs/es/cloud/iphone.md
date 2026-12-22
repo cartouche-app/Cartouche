@@ -16,6 +16,8 @@ sidebar:
 
 Vinculado, tu iPhone lee los juegos de tu cuenta y descarga los compilados, nada más: enviar un juego, tus créditos y tu cuenta se quedan en el sitio.
 
+Si tu iPhone ya está vinculado a una cuenta, pregunta antes de que **Open in Cartouche** lo vincule a otra: **Vincular a la otra cuenta** solo para un enlace de la página de tu propia cuenta, si no **Mantener la cuenta actual**.
+
 ## Seguir una compilación
 
 Cartouche muestra cada juego de tu cuenta con su portada, dónde está, cada paso de su compilación y el tiempo restante, y tus créditos.

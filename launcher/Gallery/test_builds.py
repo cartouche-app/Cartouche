@@ -3,7 +3,7 @@ UI tests on the iPhone and on the iPad and the screenshots share on one Mac,
 and the harness's, which its iPad's step shares with the iPhone's there. The
 CI runs each on a Mac of its own (screens.yml, harness.yml): the harness's
 builds once on each, the gallery once for the whole run, on a Mac of its
-own, whose build the nine others take (build.sh --pack and --unpack, then
+own, whose build the ten others take (build.sh --pack and --unpack, then
 uitests.sh --built and capture.sh --built).
 
 Each was built for the simulator it ran on, and built again for the next:
@@ -231,7 +231,7 @@ class Builds(ScriptsCase):
             self.assertIn(said, done.stderr, arguments)
         self.assertFalse((self.work / "xcodebuild-arguments").exists())
 
-    def test_the_run_builds_once_for_its_nine_macs(self):
+    def test_the_run_builds_once_for_its_ten_macs(self):
         workflow = (ROOT / ".github/workflows/screens.yml").read_text()
         jobs = dict(re.findall(r"(?ms)^  (\w+):\n(.*?)(?=^  \w+:\n|\Z)", workflow.split("\njobs:\n", 1)[1]))
         build = jobs["build"]
