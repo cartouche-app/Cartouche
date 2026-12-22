@@ -29,6 +29,11 @@
 //  The card at the top of the home (CartoucheGuideCard.swift) opens the
 //  guide, and its × takes it off the home; the System page opens it then.
 //
+//  Each way to a first game is measured to its end (decision 242): the
+//  Mac's page goes through UIKit's share sheet (CartoucheShareSheet.swift),
+//  which says where it went, and the games folder's step, its button and
+//  the first games folder chosen after it, with the kind of its storage.
+//
 
 import SwiftUI
 
@@ -389,8 +394,12 @@ struct CartoucheGuideView: View {
                 requirement(CartoucheText.guideBuildGame, systemImage: "gamecontroller.fill")
             }
         case .folder:
+            // The step came on screen: the measurements hear it once, and the
+            // first games folder chosen after it (decision 242).
             detail(progress.buildSkipped ? CartoucheText.guideFolderHowNoMac : CartoucheText.guideFolderHow)
+                .onAppear { guide.noteFolderShown() }
             action(CartoucheText.guideFolderChoose, systemImage: "folder.badge.plus", primary: true) {
+                CartoucheOffer.folderChoose.tapped(at: .guide)
                 showingStorage = true
             }
             action(CartoucheText.guideFolderImport, systemImage: "square.and.arrow.down", primary: false) {
@@ -428,8 +437,15 @@ struct CartoucheGuideView: View {
     /// it again once skipped.
     @ViewBuilder
     private var buildActions: some View {
-        ShareLink(item: CartoucheGuide.builderPage, subject: Text(CartoucheText.guideBuildShareSubject),
-                  message: Text(CartoucheText.guideBuildShareMessage)) {
+        // UIKit's share sheet, which says where it sent the page: AirDrop,
+        // a message, copied or anything else (decision 242).
+        CartoucheShareButton(offer: .buildSend, place: .guide,
+                             items: {
+                                 CartoucheLinkShareItems.items(CartoucheGuide.builderPage,
+                                                               subject: CartoucheText.guideBuildShareSubject,
+                                                               message: CartoucheText.guideBuildShareMessage)
+                             },
+                             kind: CartoucheLinkShare.kind) {
             Label(CartoucheText.guideBuildSend, systemImage: "laptopcomputer.and.arrow.down")
                 .font(.headline)
                 .padding(.horizontal, 6)

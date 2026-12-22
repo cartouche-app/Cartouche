@@ -136,6 +136,10 @@
       "kind": "iphone",
       "why": "The question an install asks on an iPhone whose GPU cannot read BC textures (A16 and older): every Mac Cartouche runs on reads them."
     },
+    "CartoucheLinkShare.swift": {
+      "kind": "iphone",
+      "why": "Where the guide's Send the steps to my Mac sent the page of Cartouche for Mac, as the game measurements hear it (decision 242): the Mac's console has no guide."
+    },
     "CartoucheLocalDevVPN.swift": {
       "kind": "iphone",
       "why": "Cartouche having LocalDevVPN connect, by its link, before the built-in SideStore reaches the iPhone (sign-in, renewal, update): LocalDevVPN is the iPhone's alone, and a Mac signs and installs without it."
@@ -237,6 +241,10 @@
     "CartoucheSetupView.swift": {
       "kind": "iphone",
       "why": "The iPhone's setup, on screen."
+    },
+    "CartoucheShareSheet.swift": {
+      "kind": "iphone",
+      "why": "UIKit's share sheet for the buttons whose sharing the game measurements hear, Add Cartouche's tunnel and the guide's Send the steps to my Mac (decisions 239 and 242): the Mac's console has neither."
     },
     "CartoucheShortcuts.swift": {
       "kind": "iphone",
