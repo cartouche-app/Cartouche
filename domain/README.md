@@ -27,6 +27,12 @@ The owner added the domain to [Google Search Console](https://search.google.com/
 
 A Worker's custom domain has a DNS record Cloudflare makes and keeps itself, outside the file, which the Domain workflow leaves alone: `source.cartouche.cloud`, the source for the player's SideStore, which the Showcase site workflow attaches to the Worker `cartouche-source` with the token *Cartouche Workers* ([below](#the-tokens), [source/README.md](../source/README.md)), `docs.cartouche.cloud`, the documentation for players, which the Documentation workflow attaches to the Worker `cartouche-docs` with the same token ([docs-site/README.md](../docs-site/README.md)), `telemetry.cartouche.cloud`, the telemetry's server, which the Telemetry workflow attaches to the Worker `cartouche-telemetry` with it too ([telemetry/README.md](../telemetry/README.md)), and `build.cartouche.cloud`, Cartouche Cloud's.
 
+## HTTPS only
+
+Two settings of the zone hold for every name Cloudflare stands in front of, those above among them, since 2026-12-22, by the owner's choice: [Always Use HTTPS](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/always-use-https/), on, sends a request made over HTTP to the same address over HTTPS, and [Minimum TLS Version](https://developers.cloudflare.com/ssl/edge-certificates/additional-options/minimum-tls/) is 1.2. Until then these names answered over HTTP too, unencrypted. They are in Cloudflare's dashboard, under **SSL/TLS › [Edge Certificates](https://dash.cloudflare.com/?to=/:account/:zone/ssl-tls/edge-certificates)**: they are not records, so the file does not hold them, and no workflow changes them. While the first one holds, `curl -sI http://docs.cartouche.cloud/` answers `301` and the address over HTTPS.
+
+The site is not behind Cloudflare ([above](#the-site)): GitHub Pages sends HTTP on to HTTPS there itself, by **Enforce HTTPS** in the repository's **Settings › Pages**.
+
 ## Certificates
 
 Any certificate authority could certify a name of the zone until its CAA records said which may: an authority they do not name now refuses to, whoever asks ([RFC 8659](https://www.rfc-editor.org/rfc/rfc8659)). They stand at the apex, and hold for every name under it:
@@ -70,4 +76,4 @@ Each workflow that reaches Cloudflare takes the token of its use alone ([decisio
 
 ## What stays with the owner
 
-The registration, at OVH: the domain is registered until 2027-11-16, and its name servers there are Cloudflare's two for the zone. DNSSEC, since 2026-11-17: Cloudflare signs the zone, and the owner gave OVH its DS record, which OVH passes on to the `.cloud` registry. Email Routing, in the owner's Cloudflare account ([Mail](#mail)).
+The registration, at OVH: the domain is registered until 2027-11-16, and its name servers there are Cloudflare's two for the zone. DNSSEC, since 2026-11-17: Cloudflare signs the zone, and the owner gave OVH its DS record, which OVH passes on to the `.cloud` registry. Email Routing, in the owner's Cloudflare account ([Mail](#mail)), and the zone's two settings of HTTPS there ([HTTPS only](#https-only)).
