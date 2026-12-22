@@ -60,6 +60,20 @@ final class CartoucheCloudTests: XCTestCase {
         }
     }
 
+    func testTheLinkOfAnAccountsPageAsksBeforeItReplacesTheAccountLinked() throws {
+        let link = try XCTUnwrap(URL(string: "cartouche://cloud/link?code=abcd-efgh"))
+        // Not linked yet: at once, as the player's own page opened it.
+        XCTAssertEqual(CartoucheCloudOpening(link, linked: false), .link("ABCDEFGH"))
+        // Linked: anyone's link would take the iPhone from its account.
+        XCTAssertEqual(CartoucheCloudOpening(link, linked: true), .ask("ABCDEFGH"))
+        for text in ["cartouche://cloud/link?code=ABCDEFG0", "cartouche://cloud/unlink?code=ABCDEFGH",
+                     "file:///cloud/link?code=ABCDEFGH"] {
+            let url = try XCTUnwrap(URL(string: text))
+            XCTAssertNil(CartoucheCloudOpening(url, linked: false), text)
+            XCTAssertNil(CartoucheCloudOpening(url, linked: true), text)
+        }
+    }
+
     // MARK: Anyone's question
 
     func testAsksTheServiceWithoutAToken() async throws {
