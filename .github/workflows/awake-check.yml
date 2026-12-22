@@ -15,7 +15,7 @@ permissions: {}
 jobs:
   check:
     name: Awake check
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 5
     steps:
       - name: The Mac, caffeinate's manual, and what the runner writes
