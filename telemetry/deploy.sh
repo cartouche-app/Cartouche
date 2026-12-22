@@ -28,13 +28,14 @@
 # 6. the dashboard cartouche-dashboard, which shows the project what the
 #    database holds (README.md#dashboard): dashboard/worker.js and its
 #    page, with the catalog's names and covers of the games and chips of
-#    the iPhones, and the page's scripts (dashboard/*.page.js), which the
-#    Worker writes into the page, bound to the database and to the
-#    problems' repository as the server is, on its workers.dev address, on
-#    the account's workers.dev subdomain, which is created when the account
-#    has none. It opens only behind Cloudflare Access; with
-#    CLOUDFLARE_ACCESS_TEAM and CLOUDFLARE_ACCESS_AUD, the team and the
-#    audience of a hostname's Access application, it also reads that
+#    the iPhones, and the versions of Cartouche published, from their
+#    notes in app/releases; and the page's scripts (dashboard/*.page.js),
+#    which the Worker writes into the page, bound to the database and to
+#    the problems' repository as the server is, on its workers.dev
+#    address, on the account's workers.dev subdomain, which is created
+#    when the account has none. It opens only behind Cloudflare Access;
+#    with CLOUDFLARE_ACCESS_TEAM and CLOUDFLARE_ACCESS_AUD, the team and
+#    the audience of a hostname's Access application, it also reads that
 #    application's tokens.
 #
 # It ends with the server's address, which goes in app/config.env as
@@ -54,6 +55,7 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CATALOG="$HERE/../catalog"
+RELEASES="$HERE/../app/releases"
 NAME=cartouche-telemetry
 DASHBOARD=cartouche-dashboard
 ZONE=cartouche.cloud
@@ -245,7 +247,20 @@ call PUT "/workers/scripts/$NAME/schedules" -H "Content-Type: application/json" 
 # 6. The dashboard. Its page carries the catalog as JSON in a script
 # element, its < > & written \u003c \u003e \u0026 so that nothing in it
 # closes the element: for each title ID its name and IGDB cover, the other
-# regions' title IDs, and for each model its chip and memory.
+# regions' title IDs, for each model its chip and memory, and the versions
+# of Cartouche published for the iPhone, as their notes in app/releases
+# name them (X.Y.Z.md, the English ones): the page tells them from a
+# version a copy built or signed elsewhere says, such as LiveContainer's
+# own, which is never the newest nor an update.
+published=()
+for notes in "$RELEASES"/*.md; do
+  version="$(basename "$notes" .md)"
+  if [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then published+=("$version"); fi
+done
+if [ "${#published[@]}" -eq 0 ]; then
+  echo "app/releases has the notes of no version: the dashboard would take any version for a published one." >&2
+  exit 1
+fi
 jq -nj --slurpfile games "$CATALOG/nxnative.json" --slurpfile covers "$CATALOG/covers.json" \
   --slurpfile devices "$CATALOG/devices.json" '
   ($covers[0].covers | map({key: .titleId, value: .cover}) | from_entries) as $cover
@@ -253,9 +268,10 @@ jq -nj --slurpfile games "$CATALOG/nxnative.json" --slurpfile covers "$CATALOG/c
       games: (($covers[0].covers | map({key: .titleId, value: [.name, .cover]}) | from_entries)
         + ($games[0].games | map({key: .titleId, value: [.name, ($cover[.titleId] // null)]}) | from_entries)),
       aliases: ([$games[0].games[] | .titleId as $game | (.variants // [])[] | {key: .titleId, value: $game}] | from_entries),
-      devices: ($devices[0].devices | map({key: .identifier, value: [.chip, .memoryGB]}) | from_entries)
+      devices: ($devices[0].devices | map({key: .identifier, value: [.chip, .memoryGB]}) | from_entries),
+      versions: ($ARGS.positional | sort_by(split(".") | map(tonumber)))
     }
-  | tojson | gsub("<"; "\\u003c") | gsub(">"; "\\u003e") | gsub("&"; "\\u0026")' >"$WORK/catalog.json"
+  | tojson | gsub("<"; "\\u003c") | gsub(">"; "\\u003e") | gsub("&"; "\\u0026")' --args "${published[@]}" >"$WORK/catalog.json"
 PLACEHOLDER='<script type="application/json" id="catalog">{}</script>'
 jq -Rsj --arg placeholder "$PLACEHOLDER" --rawfile catalog "$WORK/catalog.json" '
   split($placeholder)

@@ -349,6 +349,9 @@ struct CartoucheGamesView: View {
             if let bundleId = notice.playAnyway {
                 Button(CartoucheText.playAnyway) { actions.playAnyway(bundleId) }
             }
+            if let install = notice.gameFiles {
+                Button(CartoucheText.installGameFilesChoose) { chooseGameFiles(for: install) }
+            }
             if let report = notice.report {
                 Button(CartoucheText.reportCopy) {
                     CartoucheReports.copy(report)
@@ -400,7 +403,7 @@ struct CartoucheGamesView: View {
         .task(id: reportCopied) {
             guard reportCopied else { return }
             AccessibilityNotification.Announcement(CartoucheText.reportCopied).post()
-            try? await Task.sleep(for: .seconds(2.5))
+            try? await CartoucheMoment.wait(2.5)
             reportCopied = false
         }
         // A game just imported: its sheet, with Play, unless there is
@@ -815,6 +818,14 @@ struct CartoucheGamesView: View {
     private func importCopy(_ url: URL) {
         sheetID = nil
         actions.install(url)
+    }
+
+    /// The Files picker, from the message of the install of an IPA built
+    /// without its game files, once it has gone: the install starts again
+    /// with the romfs.img picked, read in place (decision 238).
+    private func chooseGameFiles(for install: CartoucheInstallQuestion.Source) {
+        actions.notice = nil
+        importPicker.pick(from: .gameFiles) { image in actions.install(install, gameFiles: image) }
     }
 
     private func uninstall(_ app: LCAppModel, erasingData: Bool) {

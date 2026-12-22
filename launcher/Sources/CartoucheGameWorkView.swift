@@ -147,6 +147,10 @@ struct CartoucheGameNotice: Equatable {
     /// from the notice: Cartouche warned that it may close for lack of
     /// space (CartoucheGameActions playAnyway).
     var playAnyway: String? = nil
+    /// The install of an IPA built without its game files whose romfs.img
+    /// the player may choose in Files, from the notice: Cartouche found
+    /// none, or not the one (CartoucheGameInstallFile.swift, decision 238).
+    var gameFiles: CartoucheInstallQuestion.Source? = nil
 }
 
 /// An install the console asks about before it starts, on an iPhone whose

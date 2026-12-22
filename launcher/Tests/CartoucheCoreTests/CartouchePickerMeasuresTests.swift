@@ -108,6 +108,17 @@ final class CartouchePickerMeasuresTests: XCTestCase {
         XCTAssertEqual(profile.fields(.cancelled, at: picked)["place"], .text("profile"))
     }
 
+    /// The picker of the romfs.img of an IPA built without its game files,
+    /// opened from the message of its install, says so (decision 238).
+    func testThePickerOfAnInstallsRomfsSaysWhichFile() {
+        var gameFiles = measures(place: "gameFiles")
+        gameFiles.shown = opened.addingTimeInterval(0.4)
+        let picked = opened.addingTimeInterval(3)
+        XCTAssertEqual(gameFiles.line(.picked, at: picked),
+                       "Files picker from an install's message, for its romfs.img: picked after 3.0 s, on screen after 0.4 s")
+        XCTAssertEqual(gameFiles.fields(.picked, at: picked)["place"], .text("gameFiles"))
+    }
+
     /// The main thread's answers come in any order with the waits seen from
     /// the watch: the last time Cartouche was seen never goes back.
     func testTheLastTimeSeenNeverGoesBack() {

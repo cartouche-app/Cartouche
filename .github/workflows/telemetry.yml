@@ -19,7 +19,8 @@ name: Telemetry
 # too: they let the server find on IGDB the covers of the games Cartouche
 # does not know.
 # The dashboard, which shows the project what the database holds, goes
-# with the server, with the catalog's names and covers: the variables
+# with the server, with the catalog's names and covers and the versions of
+# Cartouche published, by their notes in app/releases: the variables
 # CLOUDFLARE_ACCESS_TEAM and CLOUDFLARE_ACCESS_AUD are only for a
 # hostname's Access application (telemetry/README.md#dashboard).
 
@@ -31,6 +32,7 @@ on:
       - "catalog/nxnative.json"
       - "catalog/covers.json"
       - "catalog/devices.json"
+      - "app/releases/*.md"
       - ".github/workflows/telemetry.yml"
       - ".github/workflows/telemetry-move.yml"
   push:
@@ -40,6 +42,7 @@ on:
       - "catalog/nxnative.json"
       - "catalog/covers.json"
       - "catalog/devices.json"
+      - "app/releases/*.md"
       - ".github/workflows/telemetry.yml"
   workflow_dispatch:
   # The Full test pass (full-pass.yml): the tests, never the deploy.
