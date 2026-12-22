@@ -1,0 +1,145 @@
+diff --git a/launcher/Gallery/Sources/GalleryTesting.swift b/launcher/Gallery/Sources/GalleryTesting.swift
+index d4396ff..8972476 100644
+--- a/launcher/Gallery/Sources/GalleryTesting.swift
++++ b/launcher/Gallery/Sources/GalleryTesting.swift
+@@ -680,7 +680,7 @@ struct GalleryLook {
+             }
+         }
+         let counted = places.filter { $0.stack.heldBy == .gallery }
+-        let most = 8
++        let most = 120
+         let shown = counted.count <= most ? Array(counted.indices)
+             : (0..<most).map { $0 * (counted.count - 1) / (most - 1) }
+         var text = ""
+diff --git a/launcher/Gallery/uitests.sh b/launcher/Gallery/uitests.sh
+index 6b8758e..f4624e5 100755
+--- a/launcher/Gallery/uitests.sh
++++ b/launcher/Gallery/uitests.sh
+@@ -158,6 +158,15 @@ if [ "$DEVICE" = iPhone ]; then
+     TESTS+=("$option")
+   done <<<"$OPTIONS"
+ fi
++# Research only (.github/guide-push-research): its tests alone, once each,
++# with the time that the pushes held for minutes take.
++ITERATIONS=(-retry-tests-on-failure -test-iterations 2)
++ALLOWANCE=(-default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 900)
++if [ -n "${RESEARCH_TESTS:-}" ]; then
++  TESTS=(-only-testing:"$RESEARCH_TESTS")
++  ITERATIONS=()
++  ALLOWANCE=(-default-test-execution-time-allowance 1500 -maximum-test-execution-time-allowance 1800)
++fi
+ echo "   tests: ${TESTS[*]}"
+ 
+ # The iPhone boots while the gallery builds, the iPad once it is built: the
+@@ -284,8 +293,8 @@ run_tests() {
+   xcodebuild test-without-building -xctestrun "$XCTESTRUN" \
+     -destination "platform=iOS Simulator,id=$UDID" \
+     -resultBundlePath "$OUT/UITests.xcresult" "${TESTS[@]}" \
+-    -retry-tests-on-failure -test-iterations 2 \
+-    -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 900 \
++    ${ITERATIONS[@]+"${ITERATIONS[@]}"} \
++    -test-timeouts-enabled YES "${ALLOWANCE[@]}" \
+     -parallel-testing-enabled NO -collect-test-diagnostics never 2>&1 | tee "$OUT/xcodebuild.log"
+ }
+ # The Mac as the tests start, the simulator booted and the gallery
+diff --git a/launcher/Sources/CartoucheCloudPage.swift b/launcher/Sources/CartoucheCloudPage.swift
+index 7d4bca3..08e5878 100644
+--- a/launcher/Sources/CartoucheCloudPage.swift
++++ b/launcher/Sources/CartoucheCloudPage.swift
+@@ -42,6 +42,8 @@ struct CartoucheCloudPage: View {
+     @FocusState private var typing: Bool
+ 
+     var body: some View {
++        let _ = ResearchLog.body("Cloud")
++        let _ = Self._printChanges()
+         List {
+             if link.isLinked {
+                 replaceSection
+diff --git a/launcher/Sources/CartoucheGamesView.swift b/launcher/Sources/CartoucheGamesView.swift
+index 790c99d..9da4dc8 100644
+--- a/launcher/Sources/CartoucheGamesView.swift
++++ b/launcher/Sources/CartoucheGamesView.swift
+@@ -175,6 +175,8 @@ struct CartoucheGamesView: View {
+     }
+ 
+     var body: some View {
++        let _ = ResearchLog.body("Games")
++        let _ = Self._printChanges()
+         let entries = catalog.entries(for: sharedModel.apps, stored: storedGames.games, cloud: cloud.builtGames)
+         CartoucheArrangement(splits: splits) {
+             console(entries)
+@@ -255,6 +257,8 @@ struct CartoucheGamesView: View {
+         // The guide's steps act on the console: it closes for a game to
+         // install, to import or to play.
+         .sheet(isPresented: $showingGuide) {
++            Group {
++            if ResearchSwitch.guide == "asis" {
+             NavigationStack {
+                 CartoucheGuideView(
+                     entries: entries,
+@@ -280,6 +284,13 @@ struct CartoucheGamesView: View {
+                         }
+                     }
+             }
++            } else {
++                ResearchGuideSheet(entries: entries,
++                                   onInstall: { _ in showingGuide = false }, onInstallCloud: { _ in showingGuide = false },
++                                   onImport: { _ in showingGuide = false }, onPlay: { _ in showingGuide = false },
++                                   onDone: { showingGuide = false })
++            }
++            }
+             // The page of Cartouche Cloud, which the Mac's step opens, reads
+             // the games on this iPhone.
+             .environmentObject(sharedModel)
+diff --git a/launcher/Sources/CartoucheGuideView.swift b/launcher/Sources/CartoucheGuideView.swift
+index c5c48a9..3b9c51b 100644
+--- a/launcher/Sources/CartoucheGuideView.swift
++++ b/launcher/Sources/CartoucheGuideView.swift
+@@ -79,6 +79,8 @@ struct CartoucheGuideView: View {
+     @State private var showingCloud = false
+ 
+     var body: some View {
++        let _ = ResearchLog.body("Guide")
++        let _ = Self._printChanges()
+         let progress = guide.progress(entries)
+         ScrollViewReader { proxy in
+             ScrollView {
+diff --git a/launcher/Sources/CartoucheSetupView.swift b/launcher/Sources/CartoucheSetupView.swift
+index 25e7169..50df815 100644
+--- a/launcher/Sources/CartoucheSetupView.swift
++++ b/launcher/Sources/CartoucheSetupView.swift
+@@ -55,6 +55,8 @@ struct CartoucheSetupView: View {
+     #endif
+ 
+     var body: some View {
++        let _ = ResearchLog.body("Setup")
++        let _ = Self._printChanges()
+         ScrollView {
+             VStack(alignment: .leading, spacing: 16) {
+                 header
+diff --git a/launcher/Sources/CartoucheSigningView.swift b/launcher/Sources/CartoucheSigningView.swift
+index c76847a..8d4704c 100644
+--- a/launcher/Sources/CartoucheSigningView.swift
++++ b/launcher/Sources/CartoucheSigningView.swift
+@@ -24,6 +24,8 @@ struct CartoucheSigningView: View {
+     }
+ 
+     var body: some View {
++        let _ = ResearchLog.body("Signing")
++        let _ = Self._printChanges()
+         Form {
+             Section {
+                 Text(onIPhone ? CartoucheText.signingHowOnIPhone : CartoucheText.signingHow)
+diff --git a/launcher/Sources/CartoucheStorageView.swift b/launcher/Sources/CartoucheStorageView.swift
+index bca6697..b211ed0 100644
+--- a/launcher/Sources/CartoucheStorageView.swift
++++ b/launcher/Sources/CartoucheStorageView.swift
+@@ -65,6 +65,8 @@ struct CartoucheStorageView: View {
+     private static let tailscaleRow = "tailscale"
+ 
+     var body: some View {
++        let _ = ResearchLog.body("Storage")
++        let _ = Self._printChanges()
+         ScrollViewReader { reader in
+             List {
+                 Section {
