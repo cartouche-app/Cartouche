@@ -54,6 +54,7 @@ extension GalleryScenario {
             Self.deviceChecks[$0] != nil || ["sidestore-quit", "no-app-group", "sign-in-no-liveprocess", "altstore"].contains($0)
                 || GalleryAppleAnswer(rawValue: $0) != nil
         } ?? false
+        GalleryState.tunnelWorked = GalleryState.vpnConnected || (setupDone && work != "tunnel-never")
         let pairing = GalleryState.documents.appendingPathComponent("SideStore/Documents", isDirectory: true)
         try? FileManager.default.removeItem(at: pairing)
         if setupDone || GalleryState.signInUnfinished {
@@ -204,7 +205,7 @@ extension GalleryScenario {
             }
             // Cartouche Cloud's answers, never asked of the platform.
             GalleryCloud.show(screen: screen, work: work)
-            if let notice = signingNotice() ?? roomNotice() {
+            if let notice = signingNotice() ?? roomNotice() ?? GalleryGameFiles.notice(work: work, sheet: sheet) {
                 CartoucheGameActions.shared.notice = notice
             }
             // Cartouche's own updates, on offer, installed or stopped.
@@ -861,6 +862,16 @@ struct CartoucheGalleryApp: App {
             }
         case "system", "mac-builds":
             CartoucheSystemView()
+        case "tunnel":
+            // As the home's banner opens it.
+            NavigationStack {
+                CartoucheTunnelView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button(CartoucheText.done) {}
+                        }
+                    }
+            }
         case "controller-pause":
             if let entry = entries.owned.first(where: { $0.titleId == (scenario.sheet ?? scenario.ownedTitles.first) }) {
                 GalleryControllerPause(name: entry.name, tileKey: entry.tileKey)

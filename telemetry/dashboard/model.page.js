@@ -156,6 +156,16 @@
         }
         return [...kept.values()];
     }
+    // The versions of Cartouche it published for the iPhone, as their notes
+    // in app/releases name them, which the deploy lists in the page's
+    // catalog (deploy.sh): a copy built without Cartouche's packaging says
+    // LiveContainer's own version, and one built or signed elsewhere may
+    // say a version Cartouche never published. Neither is the newest, nor
+    // an update. Without the list, every version counts as published.
+    function publishedIn(catalog) {
+        const list = Array.isArray(catalog?.versions) && catalog.versions.length ? new Set(catalog.versions) : null;
+        return (version) => typeof version === "string" && version !== "" && (!list || list.has(version));
+    }
     // Versions such as 0.10.0, the newest first.
     function newestFirst(a, b) {
         const left = String(a).split(/[.-]/);
@@ -248,8 +258,10 @@
         return counted;
     }
 
-    // Cartouche Builder's reports come from a Mac: events named builder.*.
-    const fromMac = (report) => (typeof report.name === "string" && report.name.startsWith("builder.")) || /^Mac/.test(report.device ?? "");
+    // Cartouche Builder's reports come from a Mac: events named builder.*;
+    // and the games played on a Mac, whose model is named Mac first, or
+    // iMac, or VirtualMac on a virtual Mac.
+    const fromMac = (report) => (typeof report.name === "string" && report.name.startsWith("builder.")) || /^(?:i|Virtual)?Mac/.test(report.device ?? "");
     // Cartouche Cloud's platform says how the builds of its Macs ended and
     // what the page that sends a game refused: events named cloud.*, of no
     // iPhone and no player's Mac.
@@ -367,7 +379,7 @@
     root.CartoucheModel = {
         ENDS, THERMAL, SHOWN, STATUSES, SLOWEST_READER, FOLD_READER, GPU_LOST_READER, ALBUM_READER, GAME_CODE,
         HOT_MINUTES, GONE_COPIES, UNCOUNTED_MINUTES, ATTENTION, FEW, expand, compact, median, dayList, gameOf,
-        newestFirst, verdict, shownDays, shareWords,
+        newestFirst, publishedIn, verdict, shownDays, shareWords,
         DAY, BAD, dayOf, text, num, sum, share, countBy, groupBy, latestBy, lastOf, mode, highest, histogram,
         cadence, originOf, errorCode, countedErrors, fromMac, fromCloud, endOf, endsOf, drewFrames, slowest,
         measuredMedian, latestSessions,

@@ -103,6 +103,9 @@ enum CartoucheRenewal {
                 }
                 fields["automatic"] = .flag(automatic)
                 note(vpn, in: &fields)
+                // SideStore reached this iPhone: the tunnel works, which
+                // the home stops asking for (decision 239).
+                CartoucheGuide.shared.noteTunnelWorked()
                 CartoucheTelemetry.shared.renewed(fields: fields)
                 return
             case .quit where attempt == 1:

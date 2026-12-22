@@ -184,6 +184,7 @@ async function runPage({ search = "", answer: body = null, catalog = CATALOG } =
   const main = document.getElementById("main");
   return {
     asked,
+    document,
     state: document.getElementById("state").textContent,
     problem: document.getElementById("problem"),
     sections: main.childNodes.filter((child) => child.tagName === "SECTION").map((section) => section.id),
@@ -248,6 +249,37 @@ test("past eight points to look at, the page shows the others when asked", async
   assert.ok(more, "the button for the ninth");
   more.listeners.filter((item) => item.type === "click").forEach((item) => item.listener());
   assert.equal(points().length, 9);
+});
+
+test("a version Cartouche never published says so, and limits that read alike in GiB say their MiB", async () => {
+  const catalog = { ...CATALOG, versions: ["0.11.1", "0.11.2"] };
+  const page = await runPage({
+    catalog,
+    answer: answer([
+      eventOf(1, "app.opened", {}, { cartouche: "0.11.2", memoryLimitMiB: 8192 }),
+      eventOf(2, "app.opened", {}, { cartouche: "0.11.1", memoryLimitMiB: 8191 }),
+      eventOf(3, "app.opened", {}, { cartouche: "7.4.2", memoryLimitMiB: 6143 }),
+      eventOf(3, "app.updated", { from: "0.11.2", to: "7.4.2" }, { cartouche: "7.4.2", memoryLimitMiB: 6143 }),
+    ].map(asRow)),
+  });
+  const section = (id) => page.main.childNodes.find((child) => child.id === id).textContent;
+  // The newest is the newest published; the other says it never was.
+  assert.match(section("versions"), /0\.11\.2la plus récente/);
+  assert.match(section("versions"), /7\.4\.2non publiée/);
+  assert.doesNotMatch(section("versions"), /7\.4\.2la plus récente/);
+  assert.match(section("erreurs"), /D'abord celles que la 0\.11\.2, la version publiée la plus récente, envoie encore/);
+  assert.match(section("appareils"), /7\.4\.2non publiée/);
+  assert.match(section("appareils"), /Autres changements de version[^:]*: 0\.11\.2 → 7\.4\.2 \(1\)/);
+  assert.doesNotMatch(section("appareils"), /Mises à jour :/);
+  assert.match(section("renouvellements"), /0 mises à jour sur 0 copies/);
+  assert.match(section("renouvellements"), /L'autre changement de version, [^.]* est dans Appareils et versions\./);
+  // 8,192 and 8,191 MiB both read 8 GiB.
+  assert.match(section("memoire"), /8\s192 Mio/);
+  assert.match(section("memoire"), /8\s191 Mio/);
+  assert.match(section("memoire"), /6 Gio/);
+  // The filter of versions, each with its copies.
+  const options = page.document.getElementById("f-version").options.slice(1).map((option) => option.textContent);
+  assert.deepEqual(options, ["0.11.1 (1)", "0.11.2 (1)", "7.4.2 · non publiée (1)"]);
 });
 
 test("a page that cannot read its data says so, and draws nothing", async () => {

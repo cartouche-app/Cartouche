@@ -322,8 +322,8 @@ struct CartoucheSignInView: View {
                 get
                     .buttonStyle(.bordered)
             }
-            if let tunnel = CartoucheWireGuard.tunnelFile {
-                ShareLink(item: tunnel) {
+            if CartoucheWireGuard.tunnelFile != nil {
+                CartoucheTunnelShareButton(place: .signIn) {
                     Label(CartoucheText.guideWireGuardAdd, systemImage: "plus.app")
                         .frame(maxWidth: prominent ? .infinity : nil)
                 }

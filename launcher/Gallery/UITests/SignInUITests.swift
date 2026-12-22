@@ -153,7 +153,11 @@ final class SignInUITests: ConsoleTestCase {
         expect(!wait.isEnabled, "The countdown can be tapped: \(wait.label)", in: app)
 
         tap(app.buttons[Words.copyReport], "Copy the report", in: app)
-        expect(app.buttons[Words.reportCopied].waitForExistence(timeout: 5), "The report does not say it is copied", in: app)
+        // Report copied shows for two seconds of the main thread's time
+        // (CartoucheMoment): looked for at once, as waitForExistence does
+        // only a second after it begins.
+        let copied = app.buttons[Words.reportCopied]
+        expect(waitUntil(5) { copied.exists }, "The report does not say it is copied", in: app)
 
         tap(app.buttons[Words.cancel], "Cancel of the sign-in", in: app)
         expect(waitForGone(app.staticTexts[Words.signInTitle]), "Cancel did not close the sign-in", in: app)

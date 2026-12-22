@@ -51,6 +51,10 @@ enum GalleryState {
     /// or LocalDevVPN (works: localdevvpn, vpn-wait,
     /// tailscale-turned-off).
     static var tunnelApp: CartoucheTunnelApp = .wireGuard
+    /// The tunnel has worked once on this copy (CartoucheGuide.tunnelWorked):
+    /// set up, as for a player who renewed through it, or connected, unless
+    /// it never did (work: tunnel-never, decision 239).
+    static var tunnelWorked = false
     /// The IPA for an Apple ID, signed by a signing app without its app
     /// group, which LiveContainer then does not find (work: signed-elsewhere).
     static var appGroupMissing = false
@@ -206,6 +210,9 @@ final class CartoucheGameActions: ObservableObject {
 
     nonisolated static func takes(_ url: URL) -> Bool { false }
     func install(_ url: URL) { GalleryTest.install(url, with: self) }
+    func install(_ source: CartoucheInstallQuestion.Source, gameFiles image: URL) {
+        GalleryTest.install(source, gameFiles: image, with: self)
+    }
     func install(stored game: CartoucheStoredGame) {}
     func install(cloud game: CartoucheCloudBuilt) {}
     func installAnyway(_ question: CartoucheInstallQuestion) { installQuestion = nil }

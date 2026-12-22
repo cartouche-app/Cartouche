@@ -96,6 +96,10 @@
 //        system                          the System page, down to
 //                                        -GalleryCategory
 //        telemetry                       Game measurements
+//        tunnel                          the tunnel's page, as the home's
+//                                        banner opens it while WireGuard's
+//                                        tunnel has never worked (work:
+//                                        tunnel-never)
 //        tv                              the TV while the sheet's game, or
 //                                        the first of the player's, runs
 //                                        behind the console, its card where
@@ -218,6 +222,18 @@
 //        frame-generation                the game's settings with 30 fps
 //                                        chosen, and Frame generation with
 //                                        it (GallerySettings)
+//        game-files-apart                the install of an IPA built without
+//                                        its game files, picked in Files
+//                                        with no romfs.img Cartouche can
+//                                        read beside it: Choose the
+//                                        romfs.img (decision 238,
+//                                        GalleryGameFiles)
+//        game-files-missing              the same of the sheet's game, from
+//                                        the games folder, its romfs.img
+//                                        not beside its IPA
+//        game-files-wrong                the same, the file the player chose
+//                                        not the romfs.img the IPA was built
+//                                        with
 //        games-folders                   two games folders, a NAS's, out of
 //                                        reach away from home, and a Google
 //                                        Drive's, the player's games in
@@ -496,6 +512,13 @@
 //        too-many                        Apple refused the sign-in for too
 //                                        many requests, with the wait under
 //                                        way
+//        tunnel-never                    signed in through WireGuard, whose
+//                                        tunnel has never worked on this
+//                                        copy, as the Cartouche Installer
+//                                        registered the iPhone: the guide's
+//                                        first step stays open, and the
+//                                        home's banner brings the player
+//                                        back to the tunnel (decision 239)
 //        update                          a new version of Cartouche on offer,
 //                                        over the console, or on the System
 //                                        page (screen system); the update-*

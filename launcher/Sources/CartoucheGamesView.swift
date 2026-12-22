@@ -98,6 +98,9 @@ struct CartoucheGamesView: View {
     /// console comes to the front (CartoucheOwnMemoryWatch).
     @State private var memory = CartoucheMemoryReading.now()
     @State private var showingSetup = false
+    /// The home's banner opened the setup's sheet on the tunnel's page,
+    /// WireGuard's tunnel never having worked (decision 239).
+    @State private var setupOnTunnel = false
     @State private var showingGuide = false
     /// The Storage page over the console, from the home's offer of a saves
     /// folder (CartoucheSavesOffer).
@@ -206,14 +209,20 @@ struct CartoucheGamesView: View {
                     }
             }
         }
-        .sheet(isPresented: $showingSetup) {
+        .sheet(isPresented: $showingSetup, onDismiss: { setupOnTunnel = false }) {
             NavigationStack {
-                CartoucheSetupView()
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            doneButton { showingSetup = false }
-                        }
+                Group {
+                    if setupOnTunnel {
+                        CartoucheTunnelView()
+                    } else {
+                        CartoucheSetupView()
                     }
+                }
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        doneButton { showingSetup = false }
+                    }
+                }
             }
             // B closes the Files picker over the setup's Import signing
             // certificate, not the setup.
@@ -340,6 +349,9 @@ struct CartoucheGamesView: View {
             if let bundleId = notice.playAnyway {
                 Button(CartoucheText.playAnyway) { actions.playAnyway(bundleId) }
             }
+            if let install = notice.gameFiles {
+                Button(CartoucheText.installGameFilesChoose) { chooseGameFiles(for: install) }
+            }
             if let report = notice.report {
                 Button(CartoucheText.reportCopy) {
                     CartoucheReports.copy(report)
@@ -391,7 +403,7 @@ struct CartoucheGamesView: View {
         .task(id: reportCopied) {
             guard reportCopied else { return }
             AccessibilityNotification.Announcement(CartoucheText.reportCopied).post()
-            try? await Task.sleep(for: .seconds(2.5))
+            try? await CartoucheMoment.wait(2.5)
             reportCopied = false
         }
         // A game just imported: its sheet, with Play, unless there is
@@ -505,7 +517,7 @@ struct CartoucheGamesView: View {
                 onUninstall: { uninstalling = $0 },
                 onSheet: { showSheet($0) },
                 onLibrary: { path.append(.library) },
-                onSetup: { showingSetup = true },
+                onSetup: { openSetupFromHome() },
                 onGuide: { showingGuide = true },
                 onSavesFolder: { showingStorage = true },
                 onTab: { sharedModel.selectedTab = $0 },
@@ -690,6 +702,15 @@ struct CartoucheGamesView: View {
         shortcutsPage = nil
     }
 
+    /// The home's banner: the setup, or, while WireGuard's tunnel has never
+    /// worked on this copy, the tunnel's page, whose tap the game
+    /// measurements hear (decision 239).
+    private func openSetupFromHome() {
+        setupOnTunnel = setup.tunnelLeft
+        if setupOnTunnel { CartoucheOffer.tunnelBanner.tapped(at: .home) }
+        showingSetup = true
+    }
+
     /// A new install: the guide opens by itself, once, over the console.
     /// A player who already has a game never sees it.
     private func openGuideIfNew() {
@@ -797,6 +818,14 @@ struct CartoucheGamesView: View {
     private func importCopy(_ url: URL) {
         sheetID = nil
         actions.install(url)
+    }
+
+    /// The Files picker, from the message of the install of an IPA built
+    /// without its game files, once it has gone: the install starts again
+    /// with the romfs.img picked, read in place (decision 238).
+    private func chooseGameFiles(for install: CartoucheInstallQuestion.Source) {
+        actions.notice = nil
+        importPicker.pick(from: .gameFiles) { image in actions.install(install, gameFiles: image) }
     }
 
     private func uninstall(_ app: LCAppModel, erasingData: Bool) {

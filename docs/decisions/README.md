@@ -158,4 +158,11 @@ The decisions that are files of this folder, by number, as [`index.py`](index.py
 | [227](227.md) | 2026-12-13 | nxnative's Mute sound reads in the player's language |
 | [228](228.md) | 2026-12-13 | nxnative's catalog moves before the first of the month when the owner chooses it, as on 13 December 2026 |
 | [229](229.md) | 2026-12-13 | Stretch the picture: in landscape, a game's picture can fill an iPhone's or an iPad's screen, stretched, off until the player turns it on |
+| [230](230.md) | 2026-12-20 | Every copy takes the signature of a backup key too, so that a key lost or stolen is replaced by an update |
+| [231](231.md) | 2026-12-20 | The steps where new players stop are measured: WireGuard's step, the guide's Mac step, the page of Cartouche Cloud and the pairing file asked of the player's own SideStore |
+| [232](232.md) | 2026-12-20 | Before a start that may end for lack of room, Cartouche has iOS free what it holds for later, then warns |
+| [233](233.md) | 2026-12-20 | A pull request's screenshots are taken once it asks for them, with the label screenshots, of the screens its description names |
+| [235](235.md) | 2026-12-20 | Cartouche for Mac builds with an Xcode 27.2 kept beside the Mac's own, and offers no walk to download it |
+| [236](236.md) | 2026-12-20 | A Cartouche installed without its profile says to sign it again before any import, and each certificate refused says where the right file is |
+| [239](239.md) | 2026-12-20 | Cartouche brings the player back to WireGuard's tunnel until it has worked once, and measures Add Cartouche's tunnel |
 <!-- end of the list -->

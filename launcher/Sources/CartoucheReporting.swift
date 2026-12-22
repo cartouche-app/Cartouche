@@ -538,7 +538,7 @@ extension CartoucheStorageOffline: CartoucheDescribedError {
 // MARK: The button under an error
 
 /// Copy the report, under an error: copies the report, which says so for a
-/// moment.
+/// moment once it can be drawn (CartoucheMoment).
 @available(iOS 17.0, *)
 struct CartoucheReportButton: View {
     let report: CartoucheReport
@@ -557,7 +557,7 @@ struct CartoucheReportButton: View {
         .sensoryFeedback(.success, trigger: copied) { _, now in now }
         .task(id: copied) {
             guard copied else { return }
-            try? await Task.sleep(for: .seconds(2))
+            try? await CartoucheMoment.wait(2)
             copied = false
         }
     }
