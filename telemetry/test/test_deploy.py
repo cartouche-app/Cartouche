@@ -22,7 +22,9 @@
   and neither is printed; without them, the deploy says so;
 - the dashboard goes with them: its Worker, its page and the page's scripts
   as they are, with the catalog's names, covers and chips in the page's
-  place for them, and nothing in a name that could close it; the same
+  place for them, and nothing in a name that could close it, and the
+  versions of Cartouche published, by their notes in app/releases, without
+  which it does not go; the same
   database and problems' repository, no logs, its workers.dev address, on
   the account's workers.dev subdomain, created when it has none, and no
   daily run; an Access application's team and audience when they are
@@ -55,6 +57,7 @@ DASHBOARD_PAGE = HERE.parent / "dashboard" / "index.html"
 # The page's scripts, which its Worker writes into it (dashboard/worker.js).
 DASHBOARD_SCRIPTS = sorted((HERE.parent / "dashboard").glob("*.page.js"))
 CATALOG = HERE.parent.parent / "catalog"
+RELEASES = HERE.parent.parent / "app" / "releases"
 PLACEHOLDER = '<script type="application/json" id="catalog">{}</script>'
 CATALOG_ELEMENT = re.compile(r'<script type="application/json" id="catalog">(.*?)</script>', re.S)
 AUD = "4714c1358e65fe4b408ad6d432a5f878f08194bdb4752441fd56faefa9b2b6f2"
@@ -267,17 +270,42 @@ class DeployTest(unittest.TestCase):
                 self.assertEqual(catalog["aliases"][variant["titleId"]], game["titleId"])
         for device in json.loads((CATALOG / "devices.json").read_text())["devices"]:
             self.assertEqual(catalog["devices"][device["identifier"]], [device["chip"], device["memoryGB"]])
+        # The versions published, by their notes in English, the oldest first:
+        # never a translation's, nor the README's.
+        published = sorted((notes.stem for notes in RELEASES.glob("*.md") if re.fullmatch(r"\d+\.\d+\.\d+", notes.stem)),
+                           key=lambda version: [int(part) for part in version.split(".")])
+        self.assertIn("0.23.0", published)
+        self.assertEqual(catalog["versions"], published)
         self.assertIn(f"https://cartouche-dashboard.{self.cloudflare.subdomain}.workers.dev", result.stdout)
         self.assertIn("opens behind Cloudflare Access only", result.stdout)
+
+    def copy_of_the_repository(self, root):
+        """What the deploy reads, in ROOT: telemetry/, the catalog's files
+        and the versions' notes."""
+        shutil.copytree(HERE.parent, root / "telemetry", ignore=shutil.ignore_patterns("__pycache__", "test"))
+        shutil.copytree(RELEASES, root / "app" / "releases")
+        (root / "catalog").mkdir()
+        for file in ("nxnative.json", "covers.json", "devices.json"):
+            shutil.copy(CATALOG / file, root / "catalog" / file)
+
+    def test_without_the_notes_of_a_version_the_dashboard_does_not_go(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            self.copy_of_the_repository(root)
+            # Translations and the README are not a version's notes.
+            for notes in (root / "app" / "releases").glob("*.md"):
+                if re.fullmatch(r"\d+\.\d+\.\d+", notes.stem):
+                    notes.unlink()
+            result = self.deploy(root / "telemetry" / "deploy.sh", CLOUDFLARE_WORKERS_TOKEN=TOKEN)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("app/releases has the notes of no version", result.stderr)
+        self.assertNotIn("cartouche-dashboard", self.cloudflare.scripts)
 
     def test_a_name_in_the_catalog_cannot_close_the_catalogs_element(self):
         name = "</script><script>alert(1)</script> & <!-- co"
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            shutil.copytree(HERE.parent, root / "telemetry", ignore=shutil.ignore_patterns("__pycache__", "test"))
-            (root / "catalog").mkdir()
-            for file in ("covers.json", "devices.json"):
-                shutil.copy(CATALOG / file, root / "catalog" / file)
+            self.copy_of_the_repository(root)
             games = json.loads((CATALOG / "nxnative.json").read_text())
             games["games"][0]["name"] = name
             (root / "catalog" / "nxnative.json").write_text(json.dumps(games))
