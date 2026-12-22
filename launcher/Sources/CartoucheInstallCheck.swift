@@ -20,7 +20,8 @@
 import Foundation
 
 enum CartoucheInstallCheck {
-    /// A link of the chain, in the order the page lists them.
+    /// A link of the chain, in its order, which the report keeps; the page
+    /// shows what is wrong first (sections).
     enum Link: String, CaseIterable, Sendable {
         /// The certificate Cartouche is signed with: there, accepted by
         /// iOS, not revoked, and how long it lasts.
@@ -394,6 +395,17 @@ enum CartoucheInstallCheck {
     }
 
     // MARK: What the page, the report and the measurements say of it
+
+    /// ROWS as the page shows them: first what is wrong, to set right from
+    /// the top, what breaks the chain before what may, then the others, each
+    /// in the chain's order. The app group comes before the certificate all
+    /// the same: the sign-in that gives the certificate needs it.
+    static func sections(_ rows: [Row]) -> (wrong: [Row], others: [Row]) {
+        let problems = rows.filter { $0.state == .problem }
+        return (problems.filter { $0.link == .appGroup } + problems.filter { $0.link != .appGroup }
+                    + rows.filter { $0.state == .warning },
+                rows.filter { $0.state != .problem && $0.state != .warning })
+    }
 
     /// How many links break the chain, and how many may.
     static func count(_ rows: [Row]) -> (problems: Int, warnings: Int) {

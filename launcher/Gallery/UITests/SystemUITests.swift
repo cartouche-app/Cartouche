@@ -131,9 +131,9 @@ final class SystemUITests: ConsoleTestCase {
 
     /// Check my installation, from the System page, for a player signed in
     /// through WireGuard whose tunnel has never worked on this copy
-    /// (decision 243): the page says the chain is broken, the button under
-    /// WireGuard's link opens the tunnel's page, and Copy the report copies
-    /// the report.
+    /// (decision 243): the page says the chain is broken, WireGuard's link
+    /// first, whose button opens the tunnel's page, and Copy the report
+    /// copies the report.
     @MainActor
     func testCheckMyInstallationSaysWhatIsWrongAndSetsItRight() {
         var launch = Launch()
@@ -142,8 +142,10 @@ final class SystemUITests: ConsoleTestCase {
         openInstallCheck(in: app)
         expect(element(beginningWith: Words.checkProblems, in: app).waitForExistence(timeout: 15),
                "The page does not say that the chain is broken", in: app)
+        // Without a scroll: what is wrong comes first.
         let tunnel = app.buttons["check.fix.tunnel"]
-        scrollTo(tunnel, "Set up WireGuard, under WireGuard's link", in: app)
+        expect(tunnel.waitForExistence(timeout: 5) && tunnel.isHittable,
+               "Set up WireGuard, under WireGuard's link, is not in sight as the page opens", in: app)
         expect(tunnel.label == Words.vpnStep, "The button under WireGuard's link says \(tunnel.label)", in: app)
         tap(tunnel, "Set up WireGuard, under WireGuard's link", in: app)
         expect(app.buttons[Words.addTunnel].waitForExistence(timeout: 15), "The button did not open the tunnel's page", in: app)

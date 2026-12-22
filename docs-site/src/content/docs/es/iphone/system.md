@@ -27,7 +27,7 @@ Con **Avisos de caducidad** activado, Cartouche te avisa 24 horas y 6 horas ante
 
 ## Comprobar mi instalación
 
-**Comprobar mi instalación**, bajo **Puesta a punto**, repasa todo lo que Cartouche necesita en este iPhone, de su firma a sus actualizaciones: el archivo de emparejamiento, la cuenta de Apple, el túnel, la memoria ampliada, tus carpetas de juegos y el espacio libre. Bajo lo que va mal, un botón lo arregla, como **Abrir la puesta a punto**, **Configura WireGuard** u **Obtener el Instalador de Cartouche**. Desliza la página hacia abajo para volver a comprobar.
+**Comprobar mi instalación**, bajo **Puesta a punto**, repasa todo lo que Cartouche necesita en este iPhone, de su firma a sus actualizaciones: el archivo de emparejamiento, la cuenta de Apple, el túnel, la memoria ampliada, tus carpetas de juegos y el espacio libre. Lo que va mal aparece primero, con un botón que lo arregla, como **Abrir la puesta a punto**, **Configura WireGuard** u **Obtener el Instalador de Cartouche**. Desliza la página hacia abajo para volver a comprobar.
 
 **Copiar el informe**, al final, dice cómo está cada cosa, nunca tu cuenta de Apple, una dirección ni un nombre: pégalo en tu mensaje cuando [pidas ayuda](/es/help/support/).
 

@@ -27,7 +27,7 @@ Apple-Sitzung abgelaufen? Cartouche meldet sich selbst erneut an oder bittet dic
 
 ## Installation prüfen
 
-**Installation prüfen**, unter **Einrichtung**, geht alles durch, was Cartouche auf diesem iPhone braucht, von seiner Signatur bis zu seinen Updates: die Kopplungsdatei, den Apple Account, den Tunnel, das erhöhte Speicherlimit, deine Spieleordner und den freien Speicher. Unter dem, was nicht stimmt, bringt eine Taste es in Ordnung, etwa **Einrichtung öffnen**, **WireGuard einrichten** oder **Cartouche-Installer holen**. Ziehe die Seite nach unten, um erneut zu prüfen.
+**Installation prüfen**, unter **Einrichtung**, geht alles durch, was Cartouche auf diesem iPhone braucht, von seiner Signatur bis zu seinen Updates: die Kopplungsdatei, den Apple Account, den Tunnel, das erhöhte Speicherlimit, deine Spieleordner und den freien Speicher. Was nicht stimmt, steht zuerst, mit einer Taste, die es in Ordnung bringt, etwa **Einrichtung öffnen**, **WireGuard einrichten** oder **Cartouche-Installer holen**. Ziehe die Seite nach unten, um erneut zu prüfen.
 
 **Bericht kopieren**, ganz unten, sagt, wie es um jeden Punkt steht, nie deinen Apple Account, eine Adresse oder einen Namen: Füge ihn in deine Nachricht ein, wenn du [um Hilfe bittest](/de/help/support/).
 

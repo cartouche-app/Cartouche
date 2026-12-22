@@ -3,8 +3,8 @@
 //  Cartouche
 //
 //  Check my installation, from the System page (decision 243): each link of
-//  the chain this copy of Cartouche needs, where it stands, and under what
-//  is wrong, the button that sets it right; at the top, whether all is in
+//  the chain this copy of Cartouche needs, where it stands, what is wrong
+//  first, with the button that sets it right; at the top, whether all is in
 //  place; at the bottom, Copy the report, for whoever helps the player.
 //  The links and their rules are CartoucheInstallCheck.swift; here, where
 //  Cartouche keeps each fact, read again as the page opens and as it is
@@ -45,13 +45,23 @@ struct CartoucheInstallCheckView: View {
 
     var body: some View {
         let rows = CartoucheInstallCheck.rows(facts)
+        let (wrong, others) = CartoucheInstallCheck.sections(rows)
         List {
             Section {
                 verdict(rows)
             }
-            Section {
-                ForEach(rows, id: \.link) { row in
-                    rowView(row)
+            if !wrong.isEmpty {
+                Section {
+                    ForEach(wrong, id: \.link) { row in
+                        rowView(row)
+                    }
+                }
+            }
+            if !others.isEmpty {
+                Section {
+                    ForEach(others, id: \.link) { row in
+                        rowView(row)
+                    }
                 }
             }
             Section {
@@ -247,6 +257,9 @@ struct CartoucheInstallCheckView: View {
                         .padding(.top, 2)
                 }
             }
+            // Under the words, with a button as without: a button's Label
+            // would move the line to its own.
+            .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .contain)

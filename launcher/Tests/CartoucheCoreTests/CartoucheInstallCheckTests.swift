@@ -252,6 +252,30 @@ final class CartoucheInstallCheckTests: XCTestCase {
         }
     }
 
+    /// The page shows what is wrong first, to set right from the top: what
+    /// breaks the chain, then what may, then the others, each in the
+    /// chain's order; the app group before the certificate, which comes of
+    /// the sign-in it lets work.
+    func testThePageShowsWhatIsWrongFirst() {
+        XCTAssertEqual(Check.sections(Check.rows(setUp)).wrong, [])
+        XCTAssertEqual(Check.sections(Check.rows(setUp)).others, Check.rows(setUp))
+        var facts = setUp
+        facts.daysLeft = 1
+        facts.vpnConnected = false
+        facts.tunnelWorked = false
+        facts.folders = 0
+        facts.update = .checking
+        facts.nightly = "failed"
+        let (wrong, others) = Check.sections(Check.rows(facts))
+        XCTAssertEqual(wrong.map(\.link), [.tunnel, .signature, .nightly])
+        XCTAssertEqual(others.map(\.link), [.appGroup, .liveProcess, .pairing, .appleID, .memory, .gamesFolders, .freeSpace, .updates])
+        facts = setUp
+        facts.certificate = "none"
+        facts.appGroup = .leftOut
+        XCTAssertEqual(Check.rows(facts).prefix(2).map(\.link), [.signature, .appGroup])
+        XCTAssertEqual(Check.sections(Check.rows(facts)).wrong.map(\.link), [.appGroup, .signature])
+    }
+
     /// Copy the report: each link, in English, never a name nor an
     /// address; and the measurements, names a programmer gave and numbers.
     func testWhatTheReportAndTheMeasurementsSay() {
