@@ -35,6 +35,7 @@ class GameFilesChoiceTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.actions = read("CartoucheGameActions.swift")
+        cls.cloud = read("CartoucheGameInstallCloud.swift")
         cls.install = read("CartoucheGameInstallFile.swift")
         cls.types = read("CartoucheGameActionTypes.swift")
         cls.games = read("CartoucheGamesView.swift")
@@ -66,7 +67,7 @@ class GameFilesChoiceTest(unittest.TestCase):
     def test_a_file_and_a_game_of_the_games_folder_offer_it_and_cartouche_cloud_does_not(self):
         self.assertIn("chosen: chosen, for: .file(url)) { needed in", self.install)
         self.assertIn("chosen: chosen, for: .stored(offered)) { needed in", self.actions)
-        cloud = self.body(self.actions, "    func install(cloud game: CartoucheCloudBuilt")
+        cloud = self.body(self.cloud, "    func install(cloud game: CartoucheCloudBuilt")
         self.assertRegex(cloud, r"planGameFiles\(ofIPA: [^)]*\) \{ _ in nil \}")
 
     def test_the_message_offers_choose_the_romfs_which_opens_files(self):
