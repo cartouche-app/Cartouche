@@ -1078,7 +1078,7 @@ final class CartoucheGameActions: ObservableObject {
             // memory in files: memory is not what it lacked, nothing to
             // start again elsewhere, and the player reads why.
             stoppedForRoom(app, stop)
-        } else if !quit, work == nil, let record = Self.handoff(of: app, ended: ended),
+        } else if !quit, work == nil, pendingStart == nil, let record = Self.handoff(of: app, ended: ended),
                   handoffStarts.allow(ended.dataFolder) {
             // An iPhone starts another program of the game only in a
             // process of its own: nxnative recorded it, and the game's next
