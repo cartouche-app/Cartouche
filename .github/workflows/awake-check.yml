@@ -1,0 +1,109 @@
+name: Awake check
+
+# Temporary, on this branch alone: caffeinate -s, started by a daemon whose
+# account has no session, keeps macOS awake from the line a runner writes for
+# a job it takes to the one it writes for its end, and no longer. One Mac,
+# about a minute.
+
+on:
+  push:
+    branches: [claude/project-thread-i5cfke]
+    paths: [.github/workflows/awake-check.yml]
+
+permissions: {}
+
+jobs:
+  check:
+    name: Awake check
+    runs-on: xcode-27
+    timeout-minutes: 5
+    steps:
+      - name: The Mac, caffeinate's manual, and what the runner writes
+        run: |
+          sw_vers; uname -m; /bin/bash --version | head -1; pmset -g batt
+          echo "== caffeinate's manual"
+          man caffeinate 2>/dev/null | col -b | sed -n '/^ *-i /,$p' | head -45
+          echo "== the runner's own words"
+          listener=$(ps -axo comm | grep 'Runner\.Listener$' | head -1)
+          dll="$(dirname "$listener")/Runner.Listener.dll"
+          [ -f "$dll" ] || dll=$(find /Users /opt /usr/local -name Runner.Listener.dll 2>/dev/null | head -1)
+          echo "listener: $listener, $("$(dirname "$dll")/Runner.Listener" --version 2>/dev/null)"
+          python3 -I - "$dll" <<'PY'
+          import re, sys
+          data = open(sys.argv[1], "rb").read()
+          for text in (": Running job: ", ": Job ", " completed with result: ", ": Listening for Jobs"):
+              print(repr(text), text.encode("utf-16-le") in data)
+          PY
+      - name: A daemon's caffeinate -s, from a job's start to its end
+        run: |
+          folder=/private/var/awake-check
+          sudo mkdir -p "$folder"; sudo chmod 777 "$folder"
+          cat > "$folder/runner.sh" <<'EOF'
+          #!/bin/bash
+          # Stands in for a runner: a job on its first start, one cut short on its second, none after.
+          cd /private/var/awake-check || exit 1
+          turn=$(($(cat turn 2>/dev/null || echo 0) + 1)); echo "$turn" > turn
+          now() { date -u '+%Y-%m-%d %H:%M:%SZ'; }
+          echo "$(now): Listening for Jobs"
+          sleep 3
+          if [ "$turn" -le 2 ]; then echo "$(now): Running job: A job"; sleep 6; fi
+          if [ "$turn" = 1 ]; then echo "$(now): Job A job completed with result: Succeeded"; sleep 15; fi
+          if [ "$turn" -gt 2 ]; then sleep 600; fi
+          EOF
+          cat > "$folder/start.sh" <<'EOF'
+          #!/bin/bash
+          hold() {
+            local line held=
+            while IFS= read -r line; do
+              printf '%s\n' "$line"
+              case "$line" in
+                *": Running job: "*)
+                  caffeinate -s -t 60 </dev/null >/dev/null &
+                  held=$!
+                  ;;
+                *": Job "*" completed with result: "*)
+                  if [ -n "$held" ]; then (sleep 10; kill "$held") </dev/null >/dev/null & fi
+                  held=
+                  ;;
+              esac
+            done
+          }
+          exec /private/var/awake-check/runner.sh > >(hold 2>>/private/var/awake-check/notices) 2>&1
+          EOF
+          chmod 755 "$folder/runner.sh" "$folder/start.sh"
+          sudo tee /Library/LaunchDaemons/awake-check.plist >/dev/null <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>Label</key><string>awake-check</string>
+            <key>UserName</key><string>nobody</string>
+            <key>ProgramArguments</key><array><string>/private/var/awake-check/start.sh</string></array>
+            <key>EnvironmentVariables</key><dict><key>PATH</key><string>/usr/bin:/bin:/usr/sbin:/sbin</string></dict>
+            <key>RunAtLoad</key><true/>
+            <key>KeepAlive</key><true/>
+            <key>Nice</key><integer>10</integer>
+            <key>StandardOutPath</key><string>/private/var/awake-check/log</string>
+            <key>StandardErrorPath</key><string>/private/var/awake-check/log</string>
+          </dict>
+          </plist>
+          EOF
+          sudo chown root:wheel /Library/LaunchDaemons/awake-check.plist
+          sudo launchctl bootstrap system /Library/LaunchDaemons/awake-check.plist
+          shown=
+          for _ in $(seq 42); do
+            state=$(pmset -g assertions)
+            level=$(printf '%s\n' "$state" | awk '$1 == "PreventSystemSleep" {print $2}')
+            printf '%s  PreventSystemSleep %s  %s\n' "$(date -u +%H:%M:%S)" "$level" \
+              "$(ps -axo user,pid,pgid,args | awk '/[c]affeinate -s/ {printf "%s pid %s group %s: %s %s %s %s; ", $1, $2, $3, $4, $5, $6, $7}')"
+            if [ "$level" = 1 ] && [ -z "$shown" ]; then shown=1; printf '%s\n' "$state"; fi
+            sleep 1
+          done
+          echo "== the daemon's log"; cat "$folder/log"
+          echo "== what bash said of the caffeinate it stopped"; cat "$folder/notices"
+          sudo launchctl bootout system/awake-check
+      - name: caffeinate's own limit
+        run: |
+          started=$(date +%s); caffeinate -s -t 3; echo "caffeinate -s -t 3 ended, exit $?, after $(($(date +%s) - started)) s"
+          echo "== what pmset's log keeps of them"
+          pmset -g log | grep -iE 'caffeinate' | tail -12
