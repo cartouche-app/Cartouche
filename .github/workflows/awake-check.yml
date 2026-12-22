@@ -54,7 +54,7 @@ jobs:
           #!/bin/bash
           hold() {
             local line held=
-            while IFS= read -r line; do
+            while IFS= read -r line || [ -n "$line" ]; do
               printf '%s\n' "$line"
               case "$line" in
                 *": Running job: "*)
