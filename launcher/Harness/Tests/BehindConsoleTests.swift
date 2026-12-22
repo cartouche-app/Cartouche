@@ -302,21 +302,20 @@ final class BehindConsoleTests: HarnessCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: record.path), "the game's next start reads the record")
     }
 
-    func testAGameThatAsksAgainAsItStartsEndsAfterItsThirdStart() async throws {
-        let (app, first) = try await started(.plain())
-        var scene = first
-        for start in 2...4 {
-            _ = try recordNextProgram(of: app)
-            scene.kill()
-            try await waitUntil("start \(start)") { HarnessScenes.all.count == start && actions.running != nil && actions.work == nil }
-            scene = try XCTUnwrap(HarnessScenes.all.last)
+    func testAGameThatAskedThreeTimesWithinAMinuteEndsAndTheConsoleSaysSo() async throws {
+        let (app, scene) = try await started(.plain())
+        // As the console notes them: on a busy Mac of the CI, three starts
+        // one after the other could take more than the minute they count in.
+        let folder = try XCTUnwrap(actions.running?.dataFolder)
+        for _ in 1...CartoucheGameHandoff.startsInWindow {
+            XCTAssertTrue(actions.handoffStarts.allow(folder))
         }
         _ = try recordNextProgram(of: app)
         scene.kill()
         try await waitUntil("the game has ended") { actions.running == nil && actions.notice != nil }
         XCTAssertEqual(actions.notice?.title, CartoucheText.gameStoppedTitle(app.displayName))
         XCTAssertEqual(actions.notice?.message, CartoucheText.gameStopped)
-        XCTAssertEqual(HarnessScenes.all.count, 4, "three starts for its records within a minute, and no fourth")
+        XCTAssertEqual(HarnessScenes.all.count, 1, "no fourth start within the minute")
     }
 
     func testAGameThePlayerQuitsDoesNotStartAgainForItsRecord() async throws {

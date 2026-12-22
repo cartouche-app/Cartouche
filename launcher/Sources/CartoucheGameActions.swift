@@ -118,7 +118,7 @@ final class CartoucheGameActions: ObservableObject {
     private var runningShowsSettings = false
     /// The starts the console made for games that asked for their next
     /// program: three a game within a minute (CartoucheGameHandoff).
-    private var handoffStarts = CartoucheGameHandoff.Starts()
+    var handoffStarts = CartoucheGameHandoff.Starts()
     /// The games Cartouche warned may close for lack of space, since it
     /// opened, by bundle identifier, with whether they were to open on
     /// nxnative's settings screen; and those just warned, whose next start
