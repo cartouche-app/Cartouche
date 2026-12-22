@@ -17,6 +17,16 @@
       "bundleIdentifier": "io.github.clabeuhtegrite.cartouche",
       "versions": [
         {
+          "version": "0.24.0",
+          "date": "2026-12-22T13:12:56Z",
+          "localizedDescription": "Cartouche 0.24.0 has iOS make room before a game that may lack it, brings you back to WireGuard until its tunnel has worked, and says how to sign your own Cartouche again with its profile.\n\n- Room for a game: before a game that may run short of room starts, Cartouche now has iOS free what it keeps for later, such as downloads from iCloud Drive and caches, and warns you only if room is still short. Not tried on a real iPhone yet.\n- WireGuard: until Cartouche has seen WireGuard's tunnel work once on your iPhone, the guide keeps its step open, and the home's banner says Set up WireGuard and opens a page of the tunnel's own, so that Cartouche renews itself before its week runs out.\n- Your own certificate: a Cartouche your signing app installed without its profile now says so at its first step, with how to sign it again with its profile, instead of offering an import that could not work. Each certificate Cartouche refuses now also says where to find the right file or password.\n- Game sheets: four more games have a sheet measured on players' iPhones: Animal Crossing: New Horizons, Pokémon Sword, Yoshi and the Mysterious Book and Kirby Air Riders, the last two now among the 83 games On iPhone. On an iPhone, Luigi's Mansion 3 starts behind the console again where it has room there, as its latest measurements show. Also in the console on your Mac.\n- Reports and game logs: a storage place, a shared folder or a user name called Cartouche or nxnative no longer hides those words in what you send. Also in the console on your Mac.\n- Build time: in reports and game logs, the time a game was built is now given by the clock of the computer that built it, no longer with your iPhone's time zone, which put it hours off when that computer was in another zone.\n- Updates: Cartouche now also takes an update signed with the project's backup key, which would replace its key if that one were ever lost or stolen. Also in the console on your Mac.",
+          "downloadURL": "https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.24.0/Cartouche-0.24.0-SideStore.ipa",
+          "size": 32276046,
+          "sha256": "fae8eb092dbe5b37f3619a17f17d12d3a4c6314a0a701d5d2b053992160bfa6f",
+          "signature": "fwitewMOYUc31iOuh2c+YYsXdwLhhIWKThPTWwvSoaA5AJQXtDzYcVrRo/RhlT0wt7X0ZPogGlI7DxFvc80vAw==",
+          "minOSVersion": "15.0"
+        },
+        {
           "version": "0.23.0",
           "date": "2026-12-17T12:41:46Z",
           "localizedDescription": "Cartouche 0.23.0 lets a game's picture fill your screen in landscape, keeps a game you left for another app waiting for you, and lists 615 of nxnative's games.\n\n- Stretch the picture: a new setting of each game fills your screen in landscape, the picture stretched, with no black bars, and your finger follows it on the game's touch screen. Off until you turn it on, in the game's settings. On iPhone and iPad. Not tried on a real iPhone yet.\n- Back to your game: a game such as Breath of the Wild, left for another app, was closed by iOS after a few minutes; it now waits for you, unless iOS needs its memory. Not tried on a real iPhone yet.\n- Renewal: with WireGuard, Renew now often failed at once with the built-in SideStore's error 22, then worked when tried again, because SideStore checked that it reached your iPhone before it had read its pairing file. Renewals and updates now wait for it, up to 15 seconds, as the sign-in does. Not tried on a real iPhone yet.\n- Catalog: All games now lists 615 of nxnative's games, 289 more, among them Switch 2 Editions such as Breath of the Wild, Tears of the Kingdom and Pikmin 4, most with their cover; 81 of them on iPhone, 421 on Mac. Also in the console on your Mac.\n- Game sheets: since 0.22.0, ten more games have a sheet measured on players' iPhones: Hollow Knight: Silksong, Super Mario 3D World + Bowser's Fury, DRAGON BALL: Sparking! ZERO, Metroid Dread, Hades II, Cuphead, Castlevania: Belmont's Curse, Luigi's Mansion 3, Super Mario Galaxy 2 and Star Fox. The first results measured on iPads are in too, and an iPhone now reads what iPhones measured, an iPad what iPads measured. On an iPhone, Super Mario Odyssey and Luigi's Mansion 3 now start in Cartouche's place, which has more memory than behind the console. Also in the console on your Mac.\n- Settings in your language: nxnative's new Mute sound, which silences a game and lets your music play on, reads in your language. Also in the console on your Mac.",
@@ -101,15 +111,6 @@
           "downloadURL": "https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.16.2/Cartouche-0.16.2-SideStore.ipa",
           "size": 30612418,
           "sha256": "aa3be55f19fcdaa9c2558c31c3c6026148fc5a7a6cb26f0dd14b790fa42979be",
-          "minOSVersion": "15.0"
-        },
-        {
-          "version": "0.16.1",
-          "date": "2026-11-25T21:22:48Z",
-          "localizedDescription": "Cartouche 0.16.1 installs again from your own SideStore: it asks your SideStore for the pairing file, and a copy without its app group says what to do.\n\n- Your own SideStore: in 0.16.0, Cartouche asked its own built-in SideStore for the pairing file instead of yours; it asks yours again. Not tried on a real iPhone yet.\n- Without its app group: a copy of the IPA for SideStore installed without its app group, as some signing apps do, no longer asks for your Apple ID only to fail; it says so, and offers the IPA for your own certificate or the Installer instead. Not tried on a real iPhone yet.",
-          "downloadURL": "https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.16.1/Cartouche-0.16.1-SideStore.ipa",
-          "size": 30589661,
-          "sha256": "f005490e556e866fd1623913844080ce0bb79965ea9c9064e51c6342090c35b0",
           "minOSVersion": "15.0"
         }
       ]
