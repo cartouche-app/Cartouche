@@ -1,6 +1,6 @@
 ---
 title: La page Système
-description: La signature de Cartouche et son renouvellement, l'automatisation de la nuit, les mises à jour, la mémoire, les fichiers de votre console, les mesures de jeu, signaler un problème, les autres apps et réinitialiser Cartouche.
+description: La signature de Cartouche et son renouvellement, la vérification de votre installation, l'automatisation de la nuit, les mises à jour, la mémoire, les fichiers de votre console, les mesures de jeu, signaler un problème, les autres apps et réinitialiser Cartouche.
 sidebar:
   order: 7
 ---
@@ -24,6 +24,12 @@ Un compte Apple gratuit signe les apps pour sept jours. Le SideStore intégré r
 Avec **Alertes avant expiration** activé, Cartouche vous prévient 24 heures et 6 heures avant l'expiration. Une fois expiré, Cartouche ne s'ouvre plus : réinstallez-le avec l'[Installeur Cartouche](/fr/installer/), par-dessus cette copie, ce qui garde vos jeux et vos sauvegardes.
 
 La session Apple a expiré ? Cartouche se reconnecte tout seul, ou vous le demande, avec **Se reconnecter**.
+
+## Vérifier mon installation
+
+**Vérifier mon installation**, sous **Mise en route**, passe en revue tout ce dont Cartouche a besoin sur cet iPhone, de sa signature à ses mises à jour : le fichier de jumelage, le compte Apple, le tunnel, la mémoire augmentée, vos dossiers de jeux et la place libre. Sous ce qui ne va pas, un bouton le règle, comme **Ouvrir la mise en route**, **Configurez WireGuard** ou **Obtenir l'Installeur Cartouche**. Tirez la page vers le bas pour vérifier à nouveau.
+
+**Copier le rapport**, en bas, dit où en est chaque point, jamais votre compte Apple, une adresse ou un nom : collez-le dans votre message quand vous [demandez de l'aide](/fr/help/support/).
 
 ## Se renouveler chaque nuit
 

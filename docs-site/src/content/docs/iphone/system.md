@@ -1,6 +1,6 @@
 ---
 title: The System page
-description: Cartouche's signature and how it renews itself, the nightly automation, updates, memory, your console's files, game measurements, reporting a problem, other apps and resetting Cartouche.
+description: Cartouche's signature and how it renews itself, checking your installation, the nightly automation, updates, memory, your console's files, game measurements, reporting a problem, other apps and resetting Cartouche.
 sidebar:
   order: 7
 ---
@@ -24,6 +24,12 @@ A free Apple account signs apps for seven days. The built-in SideStore renews Ca
 With **Expiry alerts** on, Cartouche warns you 24 hours and 6 hours before it expires. Once expired, Cartouche no longer opens: install it again with the [Cartouche Installer](/installer/), over this copy, which keeps your games and saves.
 
 Apple session expired? Cartouche signs in again by itself, or asks you to, with **Sign in again**.
+
+## Check my installation
+
+**Check my installation**, under **Setup**, goes through everything Cartouche needs on this iPhone, from its signature to its updates: the pairing file, the Apple account, the tunnel, Increased Memory Limit, your games folders and the free space. Under what is wrong, a button sets it right, such as **Open Setup**, **Set up WireGuard** or **Get the Cartouche Installer**. Pull the page down to check again.
+
+**Copy the report**, at the bottom, says where each of them stands, never your Apple account, an address or a name: paste it in your message when you [ask for help](/help/support/).
 
 ## Renewing every night
 

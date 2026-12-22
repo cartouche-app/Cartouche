@@ -1,6 +1,6 @@
 ---
 title: Die Seite „System“
-description: Die Signatur von Cartouche und wie sie sich erneuert, die nächtliche Automation, Updates, Arbeitsspeicher, die Dateien deiner Konsole, Spielmessungen, ein Problem melden, andere Apps und Cartouche zurücksetzen.
+description: Die Signatur von Cartouche und wie sie sich erneuert, die Prüfung deiner Installation, die nächtliche Automation, Updates, Arbeitsspeicher, die Dateien deiner Konsole, Spielmessungen, ein Problem melden, andere Apps und Cartouche zurücksetzen.
 sidebar:
   order: 7
 ---
@@ -24,6 +24,12 @@ Ein kostenloser Apple Account signiert Apps für sieben Tage. Der integrierte Si
 Mit eingeschalteten **Ablaufhinweisen** warnt dich Cartouche 24 Stunden und 6 Stunden, bevor es abläuft. Ist es abgelaufen, öffnet sich Cartouche nicht mehr: Installiere es mit dem [Cartouche-Installer](/de/installer/) erneut, über diese Kopie, was deine Spiele und Spielstände behält.
 
 Apple-Sitzung abgelaufen? Cartouche meldet sich selbst erneut an oder bittet dich darum, mit **Erneut anmelden**.
+
+## Installation prüfen
+
+**Installation prüfen**, unter **Einrichtung**, geht alles durch, was Cartouche auf diesem iPhone braucht, von seiner Signatur bis zu seinen Updates: die Kopplungsdatei, den Apple Account, den Tunnel, das erhöhte Speicherlimit, deine Spieleordner und den freien Speicher. Unter dem, was nicht stimmt, bringt eine Taste es in Ordnung, etwa **Einrichtung öffnen**, **WireGuard einrichten** oder **Cartouche-Installer holen**. Ziehe die Seite nach unten, um erneut zu prüfen.
+
+**Bericht kopieren**, ganz unten, sagt, wie es um jeden Punkt steht, nie deinen Apple Account, eine Adresse oder einen Namen: Füge ihn in deine Nachricht ein, wenn du [um Hilfe bittest](/de/help/support/).
 
 ## Jede Nacht erneuern
 
