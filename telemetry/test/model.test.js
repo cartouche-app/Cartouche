@@ -73,10 +73,10 @@ test("a Switch 2 game says so when a Switch game has the same name, and each cou
   const catalog = { ...CATALOG, games: { ...CATALOG.games, [first]: ["Hogwarts Legacy", "co1"], [second]: ["Hogwarts Legacy", null] } };
   const names = [first, second, "0400C3F00006E000"].map((id) => M.gameOf(catalog, id).name);
   // A Switch 2 game whose name is its own has nothing to add.
-  assert.deepEqual(names, ["Hogwarts Legacy", "Hogwarts Legacy (Switch 2)", "Mario Kart World"]);
+  assert.deepEqual(names, ["Hogwarts Legacy", "Hogwarts Legacy (Switch\u00a02)", "Mario Kart World"]);
   const model = M.build(answer([first, first, second].map((game, index) => asRow(sessionOf(index + 1, { game, gameVersion: "1.0.5" })))), catalog);
-  assert.deepEqual(model.options.games.map((game) => [game.label, game.count]), [["Hogwarts Legacy", 2], ["Hogwarts Legacy (Switch 2)", 1]]);
-  assert.deepEqual(model.fluidity.gameVersions.map((row) => [row.key, row.count]), [["Hogwarts Legacy 1.0.5", 2], ["Hogwarts Legacy (Switch 2) 1.0.5", 1]]);
+  assert.deepEqual(model.options.games.map((game) => [game.label, game.count]), [["Hogwarts Legacy", 2], ["Hogwarts Legacy (Switch\u00a02)", 1]]);
+  assert.deepEqual(model.fluidity.gameVersions.map((row) => [row.key, row.count]), [["Hogwarts Legacy 1.0.5", 2], ["Hogwarts Legacy (Switch\u00a02) 1.0.5", 1]]);
 });
 
 test("Cartouche Builder's Macs are not iPhones", () => {

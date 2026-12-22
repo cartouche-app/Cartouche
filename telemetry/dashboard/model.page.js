@@ -302,7 +302,7 @@
         if (!known) return { id: main, name: null, cover: null };
         const name = text(known[0]);
         const toTell = name !== null && main.startsWith("04") && sharedNames(catalog).has(name);
-        return { id: main, name: toTell ? name + " (Switch 2)" : name, cover: text(known[1]) };
+        return { id: main, name: toTell ? name + " (Switch\u00a02)" : name, cover: text(known[1]) };
     }
 
     function endsOf(sessions) {

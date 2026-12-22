@@ -304,11 +304,11 @@ test("two games of the same name are told apart wherever the page names them", a
   const end = { kind: "crash", signal: 11, pc: "main+0x8903c8", lr: "main+0x8903bc" };
   const page = await runPage({ catalog, answer: answer([first, second].map((game, index) => asRow(sessionOf(index + 1, { game, end })))) });
   const options = page.document.getElementById("f-game").options.slice(1).map((option) => option.textContent);
-  assert.deepEqual(options, ["Hogwarts Legacy (1)", "Hogwarts Legacy (Switch 2) (1)"]);
+  assert.deepEqual(options, ["Hogwarts Legacy (1)", "Hogwarts Legacy (Switch\u00a02) (1)"]);
   const crashes = [...page.main.descendants()].find((node) => node.tagName === "ARTICLE" && node.textContent.startsWith("Plantages"));
-  assert.match(crashes.textContent, /Hogwarts Legacy, Hogwarts Legacy \(Switch 2\)/);
+  assert.match(crashes.textContent, /Hogwarts Legacy, Hogwarts Legacy \(Switch\s2\)/);
   const looks = [...page.main.descendants()].find((node) => node.tagName === "OL" && node.className === "attention");
-  assert.match(looks.textContent, /dans le code du jeu, 2 fois : Hogwarts Legacy, Hogwarts Legacy \(Switch 2\)/);
+  assert.match(looks.textContent, /dans le code du jeu, 2 fois : Hogwarts Legacy, Hogwarts Legacy \(Switch\s2\)/);
 });
 
 test("a page that cannot read its data says so, and draws nothing", async () => {
