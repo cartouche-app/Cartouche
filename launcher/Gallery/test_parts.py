@@ -331,12 +331,18 @@ class UITests(unittest.TestCase):
 
     def test_each_part_ends_before_its_job_is_cut(self):
         # A part of the UI tests on an iPhone at the slowest the CI ran
-        # them, on the Macs of macOS 27.2.1 (image 20261207.0423 of
-        # xcode-27, from 10 December), whose memory a booted iPhone left
-        # 30 % free rather than 63 %: 1316 s from the job's start to the
-        # first test (run 48499594632, part 1 of 3), then its tests 1.58
-        # times as long as uitests-seconds.json has them (part 1 of 3 of
-        # the same run's second attempt: 2145 s for 1360), and 82 s after
+        # them. From the job's start to the first test, the gallery built
+        # once for the whole run (screens.yml, Build the gallery): 903 s,
+        # the slowest of the 83 jobs of 20 to 22 December, which took 256
+        # to 903 s (Full test pass 50679690360, part 1 of 5: the simulator
+        # booted in 248 s, the gallery's first launch settled in 245 s, and
+        # xcodebuild took four minutes more to the first test); each job
+        # built the gallery itself before, and took up to 1316 s (run
+        # 48499594632, part 1 of 3). Then its tests 1.58 times as long as
+        # uitests-seconds.json has them, on the Macs of macOS 27.2.1 (image
+        # 20261207.0423 of xcode-27, from 10 December), whose memory a
+        # booted iPhone left 30 % free rather than 63 % (part 1 of 3 of run
+        # 48499594632's second attempt: 2145 s for 1360), and 82 s after
         # the last for what the log tells of them (run 47976923645, part 1
         # of 3). In three parts, a part took 58 of its job's 60 minutes
         # there (run 48499594632), and in two, of 37 tests and 36, a part
@@ -349,7 +355,7 @@ class UITests(unittest.TestCase):
         timeout = int(re.search(r"^    timeout-minutes: (\d+)$", block, re.M).group(1))
         found = weighed()
         most = max(sum(found[name] for name in names) for names in parts.shared(found, count))
-        minutes = (1316 + 1.58 * most + 82) / 60
+        minutes = (903 + 1.58 * most + 82) / 60
         self.assertLessEqual(minutes * 1.25, timeout,
                              f"{count} parts, of {most:.0f} s of tests at most, take up to {minutes:.0f} minutes: "
                              "share the UI tests between more Macs (screens.yml)")
