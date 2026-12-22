@@ -68,6 +68,17 @@ test("a session sent again counts once, at its highest seq; a variant counts for
   assert.equal(model.games[0].id, "0400C3F00006E000");
 });
 
+test("a Switch 2 game says so when a Switch game has the same name, and each counts apart", () => {
+  const [first, second] = ["0100F7E00C70E000", "04009570209F8000"];
+  const catalog = { ...CATALOG, games: { ...CATALOG.games, [first]: ["Hogwarts Legacy", "co1"], [second]: ["Hogwarts Legacy", null] } };
+  const names = [first, second, "0400C3F00006E000"].map((id) => M.gameOf(catalog, id).name);
+  // A Switch 2 game whose name is its own has nothing to add.
+  assert.deepEqual(names, ["Hogwarts Legacy", "Hogwarts Legacy (Switch\u00a02)", "Mario Kart World"]);
+  const model = M.build(answer([first, first, second].map((game, index) => asRow(sessionOf(index + 1, { game, gameVersion: "1.0.5" })))), catalog);
+  assert.deepEqual(model.options.games.map((game) => [game.label, game.count]), [["Hogwarts Legacy", 2], ["Hogwarts Legacy (Switch\u00a02)", 1]]);
+  assert.deepEqual(model.fluidity.gameVersions.map((row) => [row.key, row.count]), [["Hogwarts Legacy 1.0.5", 2], ["Hogwarts Legacy (Switch\u00a02) 1.0.5", 1]]);
+});
+
 test("Cartouche Builder's Macs are not iPhones", () => {
   const mac = { schema: 1, kind: "event", seq: 1, install: "0b1e2c3d-0000-4000-8000-000000000000", cartouche: "0.2.1", device: "Mac16,12", ios: "26.6", name: "builder.built", game: "0100000000010000", fields: { seconds: 3600, ipaMB: 2100, source: "dump", reasons: "named,shared" } };
   const model = M.build(answer([asRow(mac), ...APP_REPORTS.map(asRow)]), CATALOG);
