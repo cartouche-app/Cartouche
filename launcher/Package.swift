@@ -70,6 +70,7 @@ let package = Package(
                 "CartoucheHomeHold.swift",
                 "CartoucheInstallQuestions.swift",
                 "CartoucheKits.swift",
+                "CartoucheLinkShare.swift",
                 "CartoucheMeasuredNote.swift",
                 "CartoucheMods.swift",
                 "CartoucheModCode.swift",

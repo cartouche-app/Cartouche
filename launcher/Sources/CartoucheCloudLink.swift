@@ -172,6 +172,7 @@ final class CartoucheCloudLink: ObservableObject {
             readAt = Date()
             problem = nil
             Self.writeCache(read)
+            Self.noteProgress(read)
             return true
         } catch let error as CartoucheCloudError where error.kind == .unlinked {
             guard self.token == token else { return true }
@@ -280,6 +281,17 @@ final class CartoucheCloudLink: ObservableObject {
         if #available(iOS 17.0, *) {
             CartoucheTelemetry.shared.event(CartoucheOffer.takenEvent,
                                             fields: offer.takenFields(kind: byLink ? "link" : "code"))
+        }
+    }
+
+    /// How far the account went towards a game, as Cartouche reads it: the
+    /// game measurements hear the first game sent, built and failed, once
+    /// each on this copy (buildCloud's `offer.taken`, decision 242). Never
+    /// which game, the account nor its token.
+    private static func noteProgress(_ account: CartoucheCloudAccount) {
+        guard #available(iOS 17.0, *) else { return }
+        for kind in account.progress {
+            CartoucheOffer.buildCloud.noteTaken(kind: kind)
         }
     }
 
