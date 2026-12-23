@@ -1,0 +1,194 @@
+From 2760f498f4c05f4c750ec5ae7b59f2a11b16a119 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 22:48:52 +0000
+Subject: [PATCH] Look for this iPhone again until WireGuard's tunnel answers
+
+Each SideStore starts its own relay for WireGuard's tunnel (0028), and
+Cartouche launches a new SideStore for each action that comes more than
+30 seconds after its last one (LiveContainer's bridge). WireGuard goes on
+with the session it had with the relay before, whose packets a new one
+cannot read, and asks for another only once nothing has answered for 15
+seconds, or once that session is two minutes old. SideStore waits 10
+seconds for the tunnel (minimuxer's EMProxyImpl): a sign-in, a renewal or
+an update asked for from 30 seconds to two minutes after the last action
+failed, noDevice.
+
+So did every action after it in the same SideStore, even once the tunnel
+answered: minimuxer looks for this iPhone through the tunnel as SideStore
+starts, then only when the network changes, and keeps what it found. A
+tunnel that came up after SideStore launched failed the same way: the
+network changed before the relay, which the action's check starts, ran.
+
+With WireGuard's tunnel up, the check every action makes
+(CartoucheDeviceCheck.waitForStart, 0030) now has minimuxer look for this
+iPhone again when it does not find it, until 20 seconds after the relay's
+start, and for 3 seconds at least, before it says so. Refresh All Apps,
+which gives up after 27 seconds, gives up 20 seconds later with that
+tunnel up. Nothing changes with LocalDevVPN.
+
+Needs proper testing on an iPhone with WireGuard.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01MzPJotf6xhgKz9wiPUtRdg
+---
+ .../App Intents/RefreshAllAppsIntent.swift    |  4 +-
+ .../Core/DeviceApi/CartoucheWireGuard.swift   | 27 ++++++++++++++
+ SideStore/Intents/CartoucheDeviceCheck.swift  | 37 +++++++++++++++++++
+ 3 files changed, 67 insertions(+), 1 deletion(-)
+
+diff --git a/AltStore/Intents/App Intents/RefreshAllAppsIntent.swift b/AltStore/Intents/App Intents/RefreshAllAppsIntent.swift
+index e2d775f..1c0c3fe 100644
+--- a/AltStore/Intents/App Intents/RefreshAllAppsIntent.swift	
++++ b/AltStore/Intents/App Intents/RefreshAllAppsIntent.swift	
+@@ -145,7 +145,9 @@ struct RefreshAllAppsIntent: AppIntent, CustomIntentMigratedAppIntent, Predictab
+         do
+         {
+             // Request foreground execution at ~27 seconds to gracefully handle timeout.
+-            let deadline: ContinuousClock.Instant = .now + .seconds(27)
++            // Cartouche: later with WireGuard, whose tunnel may take that much
++            // longer to answer before anything is renewed (CartoucheWireGuard).
++            let deadline: ContinuousClock.Instant = .now + .seconds(27 + (CartoucheWireGuard.tunnelIsUp ? CartoucheWireGuard.answerTimeout : 0))
+             
+             try await withThrowingTaskGroup(of: Void.self) { taskGroup in
+                 taskGroup.addTask {
+diff --git a/SideStore/Core/DeviceApi/CartoucheWireGuard.swift b/SideStore/Core/DeviceApi/CartoucheWireGuard.swift
+index c1d2a65..3272e62 100644
+--- a/SideStore/Core/DeviceApi/CartoucheWireGuard.swift
++++ b/SideStore/Core/DeviceApi/CartoucheWireGuard.swift
+@@ -16,6 +16,14 @@
+ //  stops nothing: the action then says that it cannot reach this iPhone,
+ //  as without a VPN, and the outcome gives "relay": "failed".
+ //
++//  WireGuard does not meet a new relay at once. It goes on with the session
++//  it had with the one before, whose packets a new relay cannot read, and
++//  asks for another only once nothing has answered for 15 seconds, or once
++//  that session is two minutes old. Each SideStore has its own relay, and
++//  Cartouche starts a new SideStore for an action that comes more than 30
++//  seconds after the last one: `mayStillAnswer` tells its check
++//  (CartoucheDeviceCheck.waitForStart) how long to wait for the tunnel.
++//
+ //  Needs proper testing on an iPhone with WireGuard and no LocalDevVPN.
+ //
+ 
+@@ -33,6 +41,12 @@ enum CartoucheWireGuard
+     /// again.
+     static let retrySpacing: TimeInterval = 30
+ 
++    /// How long after the relay's start WireGuard's tunnel may take to
++    /// answer: the 15 seconds after which WireGuard asks for a new session,
++    /// up to a third of a second it adds to them, and the time SideStore
++    /// takes to look for this iPhone once more, up to three seconds.
++    static let answerTimeout: TimeInterval = 20
++
+     /// What became of the relay in this process, for Cartouche's
+     /// measurements (CartoucheOutcome, "relay").
+     enum State: String
+@@ -84,6 +98,8 @@ enum CartoucheWireGuard
+     /// The start under way, which every caller waits for.
+     private static var starting: Task<Void, Never>?
+     private static var relay: State?
++    /// When the relay's last start began.
++    private static var startedAt: Date?
+     private static var failedAt: Date?
+ 
+     /// What became of the relay in this process: nil while nothing asked
+@@ -95,6 +111,16 @@ enum CartoucheWireGuard
+         return self.relay
+     }
+ 
++    /// Whether WireGuard's tunnel may still be about to answer: the relay
++    /// runs, and started less than `answerTimeout` ago.
++    static var mayStillAnswer: Bool
++    {
++        self.lock.lock()
++        defer { self.lock.unlock() }
++        guard self.relay == .on, let startedAt = self.startedAt else { return false }
++        return Date().timeIntervalSince(startedAt) < self.answerTimeout
++    }
++
+     /// Starts the relay, once in this process, and returns once it has
+     /// started or failed to: at once when it runs, or when it failed less
+     /// than `retrySpacing` ago. A caller that comes while it starts waits for
+@@ -132,6 +158,7 @@ enum CartoucheWireGuard
+                 self.finished(state)
+             }
+             self.starting = started
++            self.startedAt = Date()
+             running = started
+         }
+         self.lock.unlock()
+diff --git a/SideStore/Intents/CartoucheDeviceCheck.swift b/SideStore/Intents/CartoucheDeviceCheck.swift
+index 5807186..2bdddbf 100644
+--- a/SideStore/Intents/CartoucheDeviceCheck.swift
++++ b/SideStore/Intents/CartoucheDeviceCheck.swift
+@@ -21,6 +21,13 @@
+ //  WireGuard's relay when that tunnel is up, and the action Cartouche
+ //  launched SideStore for comes meanwhile.
+ //
++//  They wait for WireGuard's tunnel too (lookAgain). Minimuxer looks for
++//  this iPhone through the tunnel as SideStore starts, then only when the
++//  network changes, and keeps what it found: a tunnel that did not answer in
++//  time, as one that takes 15 seconds to meet a new relay
++//  (CartoucheWireGuard), or that came up before its relay, failed each
++//  action of that SideStore, noDevice, even once it answered.
++//
+ 
+ import Foundation
+ import Minimuxer
+@@ -31,6 +38,11 @@ enum CartoucheDeviceCheck
+     /// launches (AppBootManager), while the action may already be running.
+     static let startTimeout: TimeInterval = 15
+ 
++    /// How long the check looks for this iPhone through WireGuard's tunnel
++    /// again when its relay has run for longer than the tunnel takes to
++    /// meet it (CartoucheWireGuard.answerTimeout).
++    static let lookTimeout: TimeInterval = 3
++
+     /// Throws the error that keeps this iPhone from being reached, as
+     /// SideStore's operations would: noVPN, noConnection (no Wi-Fi), noDevice,
+     /// invalidPairingFile...
+@@ -56,9 +68,13 @@ enum CartoucheDeviceCheck
+     /// the pairing file: each action SideStore had launched for failed
+     /// (pairingNotComplete). Every pipeline makes this check
+     /// (PipelineRunner), the sign-in through `run()`.
++    ///
++    /// With WireGuard's tunnel up, a check that does not find this iPhone
++    /// looks for it again (lookAgain), once, before it says so.
+     static func waitForStart() async throws
+     {
+         let deadline = Date().addingTimeInterval(self.startTimeout)
++        var looked = false
+         while true
+         {
+             do
+@@ -70,6 +86,27 @@ enum CartoucheDeviceCheck
+             {
+                 try await Task.sleep(nanoseconds: 500_000_000)
+             }
++            catch OperationError.noDevice where !looked && CartoucheWireGuard.tunnelIsUp
++            {
++                looked = true
++                try await self.lookAgain()
++            }
++        }
++    }
++
++    /// Has minimuxer look for this iPhone through the tunnel again until it
++    /// answers, for as long as WireGuard's may still be about to
++    /// (CartoucheWireGuard.mayStillAnswer), `lookTimeout` at least. The
++    /// check made after it says what became of it.
++    private static func lookAgain() async throws
++    {
++        let deadline = Date().addingTimeInterval(self.lookTimeout)
++        while true
++        {
++            await minimuxer.network.refreshEndpoint()
++            guard case .failure(.noDevice) = await isMinimuxerReady(),
++                  CartoucheWireGuard.mayStillAnswer || Date() < deadline else { return }
++            try await Task.sleep(nanoseconds: 500_000_000)
+         }
+     }
+ 
+-- 
+2.43.0
+

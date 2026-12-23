@@ -21,7 +21,9 @@ whenever that tunnel is up (app/patches/sidestore/0028):
   Cartouche reads (launcher/Sources/CartoucheFailure.swift);
 - the start itself, built and run with Swift where there is one: once a
   process, a caller that comes while it starts waits for that start, and a
-  relay that did not start is tried again after its spacing, not before.
+  relay that did not start is tried again after its spacing, not before; the
+  tunnel may still be about to answer for a time after a start, not after a
+  relay that did not start (sidestore/0032).
 
 SideStore's sources are read as app/scripts/prepare.sh leaves them, every
 patch applied. Needs the SideStore submodule, with minimuxer.
@@ -163,9 +165,10 @@ class SideStoreWireGuardTest(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("swiftc"), "Needs Swift")
     def test_the_relay_starts_once_and_again_after_its_spacing(self):
-        source = self.wireguard.replace("static let retrySpacing: TimeInterval = 30",
-                                        "static let retrySpacing: TimeInterval = 0.5")
-        self.assertNotEqual(source, self.wireguard, "CartoucheWireGuard.retrySpacing not found")
+        source = self.wireguard
+        for name, limit in (("retrySpacing", 0.5), ("answerTimeout", 1)):
+            source, found = re.subn(rf"static let {name}: TimeInterval = [\d.]+", f"static let {name}: TimeInterval = {limit}", source)
+            self.assertEqual(found, 1, f"CartoucheWireGuard.{name} not found")
         stand_ins = r'''
 import Foundation
 
@@ -211,6 +214,7 @@ let starts = Starts()
 let failing = CommandLine.arguments.contains("failing")
 starts.failing = failing
 expect(CartoucheWireGuard.state == nil, "nothing before it is asked for")
+expect(!CartoucheWireGuard.mayStillAnswer, "no answer to wait for without a relay")
 
 // Five callers at once: one start, which each waits for.
 await withTaskGroup(of: Void.self) { group in
@@ -222,10 +226,14 @@ expect(starts.value == 1, "one start for five callers, not \(starts.value)")
 
 if !failing {
     expect(CartoucheWireGuard.state == .on, "the relay is on")
+    expect(CartoucheWireGuard.mayStillAnswer, "the tunnel may still answer a relay that has just started")
     await CartoucheWireGuard.startRelay { try await starts.start() }
     expect(starts.value == 1, "a relay that runs is not started again")
+    try await Task.sleep(nanoseconds: 1_000_000_000)
+    expect(!CartoucheWireGuard.mayStillAnswer, "the tunnel has had its time to answer")
 } else {
     expect(CartoucheWireGuard.state == .failed, "the relay failed")
+    expect(!CartoucheWireGuard.mayStillAnswer, "no answer to wait for from a relay that did not start")
     // At once: not again.
     await CartoucheWireGuard.startRelay { try await starts.start() }
     expect(starts.value == 1, "a relay that failed is not tried again before its spacing")
@@ -235,6 +243,7 @@ if !failing {
     await CartoucheWireGuard.startRelay { try await starts.start() }
     expect(starts.value == 2, "a relay that failed is tried again after its spacing")
     expect(CartoucheWireGuard.state == .on, "the relay is on once it starts")
+    expect(CartoucheWireGuard.mayStillAnswer, "the time the tunnel has to answer counts from the start that worked")
 }
 print("Relay checks passed")
 '''
