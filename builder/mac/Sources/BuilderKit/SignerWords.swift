@@ -123,6 +123,8 @@ public enum SignerWords {
             return tr("signer.signInClosed", "Sign-in closed.")
         case "account-refused":
             return tr("signer.appleRefusesThisAccountFor", "Apple refuses this account for now: appleid.apple.com says why.")
+        case "machine-refused":
+            return tr("signer.appleRefusedThisSignIn", "Apple refused this sign-in before it checked the password, which is not the problem. Wait a few minutes, then sign in again.")
         case "too-many-requests":
             return tr("signer.appleAsksToWaitBefore", "Apple asks to wait before trying again.")
         case "anisette":

@@ -879,8 +879,8 @@ struct GalleryWatchReadout: UIViewRepresentable {
 
 /// Apple's answers that end a sign-in before any code, which the built-in
 /// SideStore passes on in English: the outcome it leaves Cartouche
-/// (app/patches/sidestore/0014, 0024) and its words, by the gallery's work
-/// that shows each one, which the stand-in's Apple ID holds too.
+/// (app/patches/sidestore/0014, 0024, 0031) and its words, by the gallery's
+/// work that shows each one, which the stand-in's Apple ID holds too.
 enum GalleryAppleAnswer: String, CaseIterable {
     /// Apple refused, for now, a new machine for the sign-in
     /// (app/patches/sidestore/0024).
@@ -889,6 +889,9 @@ enum GalleryAppleAnswer: String, CaseIterable {
     case sessionExpired = "session-expired"
     /// Apple refused the sign-in without saying why.
     case cannotComplete = "cannot-complete"
+    /// Apple refused every anisette machine the sign-in came from, before
+    /// the password (app/patches/sidestore/0031).
+    case machineRefused = "machine-refused"
 
     /// What SideStore leaves Cartouche of the sign-in, LocalDevVPN
     /// connected and the pairing file in place.
@@ -908,6 +911,9 @@ enum GalleryAppleAnswer: String, CaseIterable {
         case .cannotComplete:
             left.merge(["seconds": 4, "family": "server", "kind": "underlyingError", "codes": "SideSign.ServerError 3",
                         "apple": -22405]) { _, new in new }
+        case .machineRefused:
+            left.merge(["seconds": 21, "family": "server", "kind": "underlyingError", "codes": "SideSign.ServerError 3",
+                        "apple": -29004, "refusedMachines": 8]) { _, new in new }
         }
         return left
     }
@@ -919,6 +925,7 @@ enum GalleryAppleAnswer: String, CaseIterable {
         case .provisioningRefused: return "HTTP error (401): Apple PTM/TK endpoint returned HTTP 401"
         case .sessionExpired: return "Your session has expired. Please log in. (1100)"
         case .cannotComplete: return "This Action Cannot Be Completed (-22405)"
+        case .machineRefused: return "This action could not be completed due to possible environment mismatch. (-29004)"
         }
     }
 }
@@ -948,7 +955,7 @@ enum GalleryAppleAnswer: String, CaseIterable {
 /// - with the name of one of GalleryAppleAnswer's cases in it, Apple ends
 ///   the sign-in with that answer, which SideStore passes on in English,
 ///   and SideStore leaves Cartouche how its sign-in ended, as
-///   app/patches/sidestore/0014 and 0024 do;
+///   app/patches/sidestore/0014, 0024 and 0031 do;
 /// - any other signs the player in.
 ///
 /// Once signed in, the gallery has the Apple ID and the certificate, as the

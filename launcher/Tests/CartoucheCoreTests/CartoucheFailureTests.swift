@@ -303,6 +303,28 @@ final class CartoucheFailureTests: XCTestCase {
         XCTAssertNil(try XCTUnwrap(outcome(["resent": "three"])).facts["resent"])
     }
 
+    // MARK: The anisette machines Apple refused (patch 0031)
+
+    func testSaysHowManyMachinesAppleRefused() throws {
+        // Signed in once Apple took the third machine.
+        let passed = try XCTUnwrap(outcome(["ok": true, "seconds": 11, "refusedMachines": 2]))
+        XCTAssertEqual(CartoucheFailure.sideStoreSuccess(outcome: passed, seconds: 12),
+                       ["seconds": .number(11), "refusedMachines": .number(2)])
+        // Apple took none: its code, which is no word on the account.
+        let refused = try XCTUnwrap(outcome([
+            "seconds": 21, "stage": "account", "family": "server", "kind": "underlyingError", "codes": "SideSign.ServerError 3",
+            "apple": -29004, "refusedMachines": 8,
+        ]))
+        let failure = CartoucheFailure.sideStore(outcome: refused, message: "possible environment mismatch. (-29004)", fraction: nil,
+                                                 seconds: 22, vpn: true, pairing: true)
+        XCTAssertEqual(failure.cause, .appleServer)
+        XCTAssertEqual(failure.fields["apple"], .number(-29004))
+        XCTAssertEqual(failure.fields["refusedMachines"], .number(8))
+        // A count, nothing else.
+        XCTAssertNil(try XCTUnwrap(outcome(["refusedMachines": -1])).facts["refusedMachines"])
+        XCTAssertNil(try XCTUnwrap(outcome(["refusedMachines": "eight"])).facts["refusedMachines"])
+    }
+
     // MARK: What SideStore's code did not expect (patch 0018)
 
     func testSaysWhichOfSideStoresSentencesAndWhatItNames() throws {

@@ -13,12 +13,15 @@ use std::{
 
 pub use cartouche_installer_fakes::{
     AccountConfig, FakeAnisette, FakeApple, FakeGithub, FakeIphone, FakeUsbmuxd, IphoneConfig,
+    apple::Failure as AppleFailure,
     github::UPDATE_KEY,
     ipa::CartoucheIpa,
     iphone::{HeldProfile, misagent},
 };
+pub use cartouche_signer::anisette::{MACHINES, Machines};
 use cartouche_signer::{
     Environment,
+    anisette::SERVERS,
     session::{self, CodeAsker, SessionInfo},
     update_signature::{self, Rule, Settings},
 };
@@ -57,6 +60,9 @@ pub struct Harness {
     pub iphone: FakeIphone,
     pub apple: FakeApple,
     pub anisette: FakeAnisette,
+    /// The servers a sign-in goes on to when Apple refuses the machines of
+    /// that one, in order.
+    pub other_anisettes: Vec<FakeAnisette>,
     pub github: FakeGithub,
     pub account: AccountConfig,
     pub team_id: String,
@@ -85,6 +91,10 @@ impl Harness {
         let usbmuxd = FakeUsbmuxd::start().await.expect("fake usbmuxd");
         let apple = FakeApple::start().await;
         let anisette = FakeAnisette::start().await;
+        let mut other_anisettes = Vec::new();
+        for _ in SERVERS.iter().skip(1) {
+            other_anisettes.push(FakeAnisette::start().await);
+        }
         let github = FakeGithub::start().await;
         let iphone = FakeIphone::new(iphone);
         usbmuxd.plug(&iphone);
@@ -100,13 +110,14 @@ impl Harness {
             usbmuxd: UsbmuxdAddr::TcpSocket(usbmuxd.addr()),
             apple_proxy: Some(apple.proxy_url()),
             anisette_url: anisette.url(),
+            anisette_servers: std::iter::once(&anisette).chain(&other_anisettes).map(FakeAnisette::url).collect(),
             http: cartouche_signer::http_client(http).expect("HTTP client"),
             folder: dir.path().join("Signer"),
             // The key the fake GitHub signs Cartouche's releases with, under
             // the rule this build was made with.
             update_signing: Settings { keys: vec![UPDATE_KEY.to_string()], rule: update_signature::settings().rule },
         };
-        Harness { usbmuxd, iphone, apple, anisette, github, account, team_id, env, dir }
+        Harness { usbmuxd, iphone, apple, anisette, other_anisettes, github, account, team_id, env, dir }
     }
 
     pub fn udid(&self) -> String {
@@ -208,6 +219,11 @@ impl Harness {
         }
     }
 
+    /// How many anisette machines each server made, in their order.
+    pub fn machines_made(&self) -> Vec<u32> {
+        std::iter::once(&self.anisette).chain(&self.other_anisettes).map(|a| a.state().provisionings).collect()
+    }
+
     /// The developer services' requests Apple got, in order.
     pub fn developer_requests(&self) -> Vec<String> {
         self.apple.log().into_iter().filter(|l| l.starts_with("developer ")).collect()
@@ -237,10 +253,11 @@ impl Harness {
     /// What the fakes did, for a failure's message.
     pub fn report(&self) -> String {
         format!(
-            "iPhone: {:#?}\nApple: {:#?}\nanisette: {:#?}\nGitHub: {:#?}",
+            "iPhone: {:#?}\nApple: {:#?}\nanisette: {:#?}\nother servers: {:#?}\nGitHub: {:#?}",
             self.iphone.log(),
             self.apple.log(),
             self.anisette.state().log,
+            self.other_anisettes.iter().map(|a| a.state().log.clone()).collect::<Vec<_>>(),
             self.github.state().requests
         )
     }

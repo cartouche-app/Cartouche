@@ -65,6 +65,7 @@ const SCENARIOS: &[Scenario] = &[
     Scenario { name: "without_a_keychain_en", language: "en", prepare: no_keychain, run: without_a_keychain, file_dialogs: false },
     Scenario { name: "own_certificate_fr", language: "fr", prepare: publish, run: own_certificate, file_dialogs: true },
     Scenario { name: "max_devices_fr", language: "fr", prepare: publish, run: max_devices, file_dialogs: false },
+    Scenario { name: "machine_refused_fr", language: "fr", prepare: publish, run: machine_refused, file_dialogs: false },
     Scenario { name: "late_events_en", language: "en", prepare: publish, run: late_events, file_dialogs: false },
 ];
 
@@ -722,6 +723,7 @@ fn run_in_window(scenario: &Scenario) -> ! {
         UsbmuxdAddr::TcpSocket(usbmuxd.addr()),
         http,
         Some(apple.proxy_url()),
+        vec![anisette.url()],
         keyring_service.clone(),
         Settings { keys: vec![UPDATE_KEY.to_string()], rule: update_signature::settings().rule },
     );
@@ -1075,6 +1077,44 @@ fn max_devices(ui: &Ui, f: &Fakes) {
     assert!(!ui.has_text(".rs:"), "the files of the code shown");
     ui.no_raw_keys();
     assert_eq!(f.installed(), None);
+}
+
+/// Apple refuses every anisette machine the sign-in comes from, before the
+/// password (-29004, issue #591): the window says in the player's language
+/// that the password is not the problem, with what to do, Apple's own words
+/// under More details. Once Apple takes one, a machine it refuses first is
+/// nothing the window tells. The pictures come first, as the player sees the
+/// dialog, then with More details open.
+fn machine_refused(ui: &Ui, f: &Fakes) {
+    let sign_in = || {
+        ui.type_into(&ui.t("apple_id.email_placeholder"), EMAIL);
+        ui.type_into("password", PASSWORD);
+        ui.click(&ui.t("apple_id.login"));
+    };
+    let refusal = "This action could not be completed due to possible environment mismatch.";
+    f.apple.refuse_next_machines(u32::MAX);
+    sign_in();
+    ui.wait_text(&ui.t_with("error.title", &[("msg", &ui.t("apple_id.login_failed"))]));
+    ui.capture("machine-refused", ".modal");
+    // The report the dialog measures, and does not show, aside.
+    let report_at_first = ui.step("return !!document.querySelector('.modal .error-inner:not(.error-details-measure)');");
+    ui.click(&ui.t("common.more_details"));
+    ui.wait_text(&format!("Auth error -29004: {refusal}"));
+    ui.capture("machine-refused-details", ".modal");
+
+    ui.wait_text(&ui.t("error.explanations.machine_refused"));
+    assert_eq!(report_at_first, json!(false), "Apple's words in place of the window's");
+    ui.wait_text(&ui.suggestion("machine_refused"));
+    assert!(!ui.has_text(&ui.suggestion("auth")), "asks to check the password");
+    ui.no_raw_keys();
+    ui.close_dialog();
+
+    f.apple.refuse_next_machines(1);
+    sign_in();
+    ui.wait_text(&ui.t("apple_id.two_factor_title"));
+    ui.type_into(&ui.t("apple_id.verification_placeholder"), &f.code);
+    ui.click(&ui.t("apple_id.submit"));
+    ui.wait_text(&ui.t("apple_id.logged_in_as"));
 }
 
 /// An operation's events reach the window after its command has answered,

@@ -3,8 +3,9 @@
 are those its README lists, those the app's words say in the player's words
 (mac/Sources/BuilderKit/SignerWords.swift) and those their tests go through;
 the file the helper writes in Cartouche's Documents is the one Cartouche
-reads on the iPhone (launcher/Sources/CartoucheRenewalRules.swift); and
-the helper's folder is the app's."""
+reads on the iPhone (launcher/Sources/CartoucheRenewalRules.swift); the
+helper's folder is the app's; and the Installer's files the helper is built
+from start its checks in the CI (.github/workflows/builder.yml)."""
 
 import re
 import unittest
@@ -77,6 +78,12 @@ class SignerTest(unittest.TestCase):
         self.assertIn('"Library/Application Support/Cartouche Builder/Signer"', main)
         engine = text("builder/mac/Sources/BuilderKit/Engine.swift")
         self.assertIn('appendingPathComponent("Signer", isDirectory: true)', engine)
+
+    def test_the_installers_files_it_is_built_from_start_its_checks(self):
+        shared = re.findall(r'#\[path = "(?:\.\./)+(installer/[^"]+)"\]', text("builder/mac/signer/src/lib.rs"))
+        self.assertIn("installer/src-tauri/src/anisette.rs", shared)
+        files = re.search(r"\bFILES=\((.*?)\)", text(".github/workflows/builder.yml"), re.S).group(1).split()
+        self.assertEqual([name for name in shared if name not in files], [])
 
 
 if __name__ == "__main__":

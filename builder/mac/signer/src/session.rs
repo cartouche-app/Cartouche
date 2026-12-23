@@ -12,18 +12,13 @@
 use std::{
     io::Write,
     path::Path,
-    sync::Arc,
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 use base64::{Engine, prelude::BASE64_STANDARD};
-use futures::future::BoxFuture;
 use isideload::{
-    anisette::{
-        AnisetteClientInfo,
-        remote_v3::{ANISETTE_STATE_KEY, RemoteV3AnisetteProvider},
-    },
-    auth::apple_account::{AppToken, AppleAccount, TwoFactorCallbackParams, TwoFactorCallbackResponse},
+    anisette::remote_v3::ANISETTE_STATE_KEY,
+    auth::apple_account::{AppToken, AppleAccount},
     dev::{
         developer_session::DeveloperSession,
         teams::{DeveloperTeam, TeamsApi},
@@ -33,14 +28,9 @@ use isideload::{
 use rootcause::Report;
 use serde::{Deserialize, Serialize};
 
-use crate::{Environment, Failure, Kind, Result, Stage, internal, private, protocol::time};
-
 /// Asks the player for the two-factor code, as the app shows it.
-pub type CodeAsker = Arc<
-    dyn Fn(TwoFactorCallbackParams) -> BoxFuture<'static, std::result::Result<TwoFactorCallbackResponse, Report>>
-        + Send
-        + Sync,
->;
+pub use crate::anisette::CodeAsker;
+use crate::{Environment, Failure, Kind, Result, Stage, anisette::Machines, internal, private, protocol::time};
 
 /// How long before its end an Xcode token is taken as ended: a renewal
 /// that starts with it does not see it end on the way.
@@ -112,6 +102,10 @@ pub struct SessionInfo {
     pub since: Option<SystemTime>,
     #[serde(with = "time::option")]
     pub refreshed: Option<SystemTime>,
+    /// At a sign-in, how many anisette machines Apple refused before it took
+    /// one, when it refused any.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub refused_machines: Option<u32>,
 }
 
 impl SessionInfo {
@@ -123,6 +117,7 @@ impl SessionInfo {
             team_name: saved.and_then(|s| s.team_name.clone()),
             since: saved.map(|s| s.signed_in),
             refreshed: saved.and_then(|s| s.refreshed),
+            refused_machines: None,
         }
     }
 }
@@ -154,24 +149,13 @@ fn carry_anisette_state(folder: &Path) {
     }
 }
 
-/// The anisette machine of this Mac, kept in the signer's folder so that
-/// Apple knows it again, as the Installer does with its own.
-fn anisette(env: &Environment) -> Result<RemoteV3AnisetteProvider> {
+/// The anisette machines of this Mac: the one kept in the signer's folder,
+/// so that Apple knows it again, as the Installer does with its own, then
+/// new ones when Apple refuses it.
+fn machines(env: &Environment) -> Machines {
     crate::init();
-    let url = if env.anisette_url.starts_with("http") {
-        env.anisette_url.clone()
-    } else {
-        format!("https://{}", env.anisette_url)
-    };
     carry_anisette_state(&env.isideload_folder());
-    let provider =
-        RemoteV3AnisetteProvider::new(&url, Box::new(FsStorage::new(env.isideload_folder())), "0".to_string())
-            .map_err(|r| Failure::new(Kind::Anisette, Stage::Session, r.to_string()))?;
-    // As the Installer: GrandSlam expects the "Mac OS X" label.
-    Ok(provider.set_client_info_override(Some(AnisetteClientInfo {
-        client_info: "<Mac15,7> <Mac OS X;27.0;26A5378j> <com.apple.AuthKit/1 (com.apple.akd/1.0)>".to_string(),
-        user_agent: "akd/1.0 CFNetwork/811.5.4".to_string(),
-    })))
+    Machines::new(&env.anisette_url, &env.anisette_servers, Box::new(FsStorage::new(env.isideload_folder())))
 }
 
 /// Signs in with the password and, when Apple asks, a code, and keeps the
@@ -179,14 +163,11 @@ fn anisette(env: &Environment) -> Result<RemoteV3AnisetteProvider> {
 pub async fn sign_in(env: &Environment, email: &str, password: &str, ask: CodeAsker) -> Result<SessionInfo> {
     env.ensure_folder()?;
     let email = email.trim().to_lowercase();
-    let at_sign_in = |r: Report| Failure::from_apple(&r, Stage::Session, true);
-    let two_factor = move |params: TwoFactorCallbackParams| ask(params);
-    let mut account = AppleAccount::builder(&email)
-        .proxy_url(env.apple_proxy.clone())
-        .anisette_provider(anisette(env)?)
-        .login(password, two_factor)
-        .await
-        .map_err(at_sign_in)?;
+    let mut machines = machines(env);
+    let signed_in = machines.sign_in(&email, password, env.apple_proxy.clone(), ask).await;
+    let refused = (machines.refused > 0).then_some(machines.refused);
+    let at_sign_in = |r: Report| Failure { refused_machines: refused, ..Failure::from_apple(&r, Stage::Session, true) };
+    let mut account = signed_in.map_err(at_sign_in)?;
     let token = account.get_app_token("xcode.auth").await.map_err(at_sign_in)?;
     let spd = account.spd.clone().ok_or_else(|| internal("Apple sent no session"))?;
     let text = |key: &str| spd.get(key).and_then(|v| v.as_string()).map(str::to_string);
@@ -214,7 +195,7 @@ pub async fn sign_in(env: &Environment, email: &str, password: &str, ask: CodeAs
         idms: SavedIdms { token: idms, sk, c },
     };
     save(env, &saved)?;
-    Ok(SessionInfo::of(Some(&saved)))
+    Ok(SessionInfo { refused_machines: refused, ..SessionInfo::of(Some(&saved)) })
 }
 
 /// The session, ready for Apple's developer services, without the
@@ -224,7 +205,9 @@ pub async fn resume(env: &Environment) -> Result<Resumed> {
         load(env)?.ok_or_else(|| Failure::new(Kind::NoSession, Stage::Session, "No Apple Account on this Mac"))?;
     let mut account = AppleAccount::builder(&saved.email)
         .proxy_url(env.apple_proxy.clone())
-        .anisette_provider(anisette(env)?)
+        .anisette_provider(
+            machines(env).provider().map_err(|r| Failure::new(Kind::Anisette, Stage::Session, r.to_string()))?,
+        )
         .build()
         .await
         .map_err(|r| Failure::from_apple(&r, Stage::Session, false))?;

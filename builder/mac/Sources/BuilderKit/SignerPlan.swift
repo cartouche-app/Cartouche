@@ -195,15 +195,33 @@ public enum SignerMeasures {
             "stage": .text(failure.stage),
         ]
         if install { fields["how"] = .text("install") }
-        // Apple's and the iPhone's codes are numbers, never a name.
-        if let code = failure.code, (-1_000_000...1_000_000_000).contains(code) { fields["code"] = .count(code) }
+        if let code = code(failure) { fields["code"] = .count(code) }
         if let due = copy?.due { fields["due"] = .text(due) }
         if let days = daysLeft(copy?.expires, now: now) { fields["daysLeft"] = .count(days) }
         return fields
     }
 
-    /// A sign-in on this Mac: "signed-in", or the kind that stopped it.
-    public static func signIn(result: String, seconds: Double) -> [String: TelemetryValue] {
-        ["result": .text(result), "seconds": .number(seconds.rounded())]
+    /// A sign-in on this Mac that went through (SESSION), or that FAILURE
+    /// stopped: "signed-in", or its kind with Apple's code; and how many
+    /// anisette machines Apple refused on the way, when it refused any.
+    public static func signIn(_ session: SignerSession, seconds: Double) -> [String: TelemetryValue] {
+        signIn(result: "signed-in", refusedMachines: session.refusedMachines, seconds: seconds)
+    }
+
+    public static func signIn(_ failure: SignerFailure, seconds: Double) -> [String: TelemetryValue] {
+        var fields = signIn(result: failure.kind, refusedMachines: failure.refusedMachines, seconds: seconds)
+        if let code = code(failure) { fields["code"] = .count(code) }
+        return fields
+    }
+
+    private static func signIn(result: String, refusedMachines: Int?, seconds: Double) -> [String: TelemetryValue] {
+        var fields: [String: TelemetryValue] = ["result": .text(result), "seconds": .number(seconds.rounded())]
+        if let refusedMachines { fields["refusedMachines"] = .count(refusedMachines) }
+        return fields
+    }
+
+    /// Apple's and the iPhone's codes are numbers, never a name.
+    private static func code(_ failure: SignerFailure) -> Int? {
+        failure.code.flatMap { (-1_000_000...1_000_000_000).contains($0) ? $0 : nil }
     }
 }

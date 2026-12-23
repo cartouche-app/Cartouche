@@ -25,12 +25,16 @@ public struct SignerFailure: Error, Decodable, Equatable, Sendable {
     public var stage: String
     public var code: Int?
     public var message: String
+    /// How many anisette machines Apple refused at a sign-in, when it
+    /// refused any (decision 245).
+    public var refusedMachines: Int?
 
-    public init(kind: String, stage: String, code: Int? = nil, message: String) {
+    public init(kind: String, stage: String, code: Int? = nil, message: String, refusedMachines: Int? = nil) {
         self.kind = kind
         self.stage = stage
         self.code = code
         self.message = message
+        self.refusedMachines = refusedMachines
     }
 
     /// Apple ended the session: only the password signs in again.
@@ -51,14 +55,19 @@ public struct SignerSession: Decodable, Equatable, Sendable {
     public var teamName: String?
     public var since: Date?
     public var refreshed: Date?
+    /// At a sign-in, how many anisette machines Apple refused before it
+    /// took one, when it refused any (decision 245).
+    public var refusedMachines: Int?
 
-    public init(signedIn: Bool, email: String? = nil, teamId: String? = nil, teamName: String? = nil, since: Date? = nil, refreshed: Date? = nil) {
+    public init(signedIn: Bool, email: String? = nil, teamId: String? = nil, teamName: String? = nil, since: Date? = nil, refreshed: Date? = nil,
+                refusedMachines: Int? = nil) {
         self.signedIn = signedIn
         self.email = email
         self.teamId = teamId
         self.teamName = teamName
         self.since = since
         self.refreshed = refreshed
+        self.refusedMachines = refusedMachines
     }
 }
 

@@ -9,6 +9,8 @@ use isideload::SideloadError;
 use rootcause::Report;
 use serde::Serialize;
 
+use crate::anisette::{MACHINE_REFUSED, apple_code};
+
 /// Why the signer stopped.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -25,6 +27,9 @@ pub enum Kind {
     Cancelled,
     /// The account is locked, or under 18 for the developer services.
     AccountRefused,
+    /// Apple refused each anisette machine the sign-in came from, before the
+    /// password (anisette.rs).
+    MachineRefused,
     /// Apple asked to wait: too many requests from this Mac.
     TooManyRequests,
     /// The anisette server did not answer, or not as expected.
@@ -77,6 +82,7 @@ impl Kind {
             Kind::WrongCode => "wrong-code",
             Kind::Cancelled => "cancelled",
             Kind::AccountRefused => "account-refused",
+            Kind::MachineRefused => "machine-refused",
             Kind::TooManyRequests => "too-many-requests",
             Kind::Anisette => "anisette",
             Kind::Apple => "apple",
@@ -120,11 +126,15 @@ pub struct Failure {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub code: Option<i64>,
     pub message: String,
+    /// How many anisette machines Apple refused at a sign-in, when it
+    /// refused any.
+    #[serde(rename = "refusedMachines", skip_serializing_if = "Option::is_none")]
+    pub refused_machines: Option<u32>,
 }
 
 impl Failure {
     pub fn new(kind: Kind, stage: Stage, message: impl Into<String>) -> Self {
-        Failure { kind, stage, code: None, message: message.into() }
+        Failure { kind, stage, code: None, message: message.into(), refused_machines: None }
     }
 
     pub fn with_code(mut self, code: i64) -> Self {
@@ -134,22 +144,30 @@ impl Failure {
 
     /// A failure of Apple's services, by what isideload reported. AT_SIGN_IN
     /// tells a wrong password from a session Apple ended: both are -22406.
+    /// At a sign-in, a code that says nothing of the password is Apple's
+    /// refusal, never a wrong password; after one, whatever the code, only
+    /// signing in again gives a session, and a machine Apple takes with it.
     pub fn from_apple(report: &Report, stage: Stage, at_sign_in: bool) -> Self {
         let message = report.to_string();
+        // Its answer to a sign-in first, whatever the steps around it name.
+        if let Some(code) = apple_code(report) {
+            let kind = match code {
+                -20209 => Kind::AccountRefused,
+                -21669 => Kind::WrongCode,
+                _ if !at_sign_in => Kind::SessionEnded,
+                // The last is an account Apple does not know.
+                -22406 | -20101 | -20970 => Kind::WrongPassword,
+                MACHINE_REFUSED => Kind::MachineRefused,
+                // Too many attempts, or codes, as Cartouche reads them on
+                // the iPhone (CartoucheFailure.swift).
+                -20102 | -21668 | -22411 => Kind::TooManyRequests,
+                _ => Kind::Apple,
+            };
+            return Failure::new(kind, Stage::Session, message).with_code(code);
+        }
         for cause in report.iter_reports() {
             if let Some(err) = cause.downcast_current_context::<SideloadError>() {
                 match err {
-                    &SideloadError::AuthWithMessage(code, _) => {
-                        let kind = match code {
-                            -20209 => Kind::AccountRefused,
-                            -22406 | -22421 if at_sign_in => Kind::WrongPassword,
-                            -22406 | -22421 => Kind::SessionEnded,
-                            -21669 => Kind::WrongCode,
-                            _ if at_sign_in => Kind::WrongPassword,
-                            _ => Kind::SessionEnded,
-                        };
-                        return Failure::new(kind, Stage::Session, message).with_code(code);
-                    }
                     &SideloadError::DeveloperError(code, _) => {
                         let kind = match code {
                             1100 => Kind::SessionEnded,

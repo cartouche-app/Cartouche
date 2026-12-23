@@ -9,6 +9,10 @@
 //! It signs in as the Cartouche Installer does (installer/src-tauri), with
 //! isideload and idevice, and is tested against the Installer's fakes.
 
+/// The anisette machines of a sign-in, the Installer's own file
+/// (docs/decisions/245.md).
+#[path = "../../../../installer/src-tauri/src/anisette.rs"]
+pub mod anisette;
 pub mod error;
 pub mod iphone;
 pub mod profile;
@@ -40,8 +44,6 @@ pub const BUNDLE_ID: &str = "io.github.clabeuhtegrite.cartouche";
 pub const APP_GROUP: &str = "group.com.SideStore.SideStore";
 /// The label of the signer's connections to the iPhone.
 pub const PROVIDER_LABEL: &str = "cartouche-signer";
-/// The Installer's anisette server, which the Mac's sign-in takes too.
-pub const DEFAULT_ANISETTE: &str = "https://mac-ani.jkcoxson.com";
 
 /// Picks rustls's cryptography, as the Installer does (ring is in the tree
 /// too), and isideload's error reports. Once, before anything reaches
@@ -63,7 +65,10 @@ pub struct Environment {
     pub usbmuxd: UsbmuxdAddr,
     /// The proxy isideload sends Apple's requests through: none in the app.
     pub apple_proxy: Option<String>,
+    /// The anisette server a sign-in starts with, and those it goes through
+    /// when Apple refuses their machines (anisette.rs).
     pub anisette_url: String,
+    pub anisette_servers: Vec<String>,
     /// The client for Cartouche's source and IPA, on GitHub, for an install
     /// over Cartouche (release.rs).
     pub http: reqwest::Client,
@@ -97,7 +102,9 @@ impl Environment {
         Ok(Environment {
             usbmuxd,
             apple_proxy: None,
-            anisette_url: anisette_url.unwrap_or_else(|| DEFAULT_ANISETTE.to_string()),
+            // As the Installer, until its player picks another.
+            anisette_url: anisette_url.unwrap_or_else(|| anisette::SERVERS[0].to_string()),
+            anisette_servers: anisette::SERVERS.map(str::to_string).to_vec(),
             http: http_client(reqwest::Client::builder())?,
             folder,
             update_signing: update_signature::settings(),

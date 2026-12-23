@@ -1,0 +1,295 @@
+From 1de7c26d43c455073d4f15bb6fcb5d0689748b1a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 22:26:34 +0000
+Subject: [PATCH] Sign in with another machine when Apple refuses one
+
+Since 22 December 2026, Apple refuses about one new anisette machine in
+two at a sign-in's first request, before the password, whichever server
+made it: error -29004, "This action could not be completed due to
+possible environment mismatch.". It refuses the same machine each time,
+and takes others. The next sign-in made a new machine, with the next
+server (0015), but players had to sign in again themselves, as often as
+it took, with only Apple's English words to go by.
+
+The sign-in now goes on by itself with a new machine, made with the next
+server, each time Apple refuses one that way before a code is typed:
+CartoucheAnisette.signIn, eight machines at most, as the Cartouche
+Installer does. Any other error ends the sign-in, as before. When Apple
+took none of them, the machine there was before stays in the keychain,
+for the session an earlier sign-in made with it, and the next sign-in
+makes a new one.
+
+The outcome Cartouche reads says how many machines Apple refused,
+refusedMachines (CartoucheOutcome).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01MzPJousvAckkfBX4MwXucp
+---
+ SideStore/AppConstants.swift                  |   4 +
+ .../Core/Anisette/CartoucheAnisette.swift     | 100 +++++++++++++++++-
+ .../SignInOperation.swift                     |  18 ++--
+ SideStore/Intents/CartoucheOutcome.swift      |  33 +++++-
+ 4 files changed, 142 insertions(+), 13 deletions(-)
+
+diff --git a/SideStore/AppConstants.swift b/SideStore/AppConstants.swift
+index 5ef4548..2d63a72 100644
+--- a/SideStore/AppConstants.swift
++++ b/SideStore/AppConstants.swift
+@@ -89,6 +89,10 @@ public enum AppConstants {
+                 "https://new.ani.sidestore.io",
+                 "https://ani3.stikstore.app",
+             ]
++            /// How many machines a sign-in asks Apple with, when Apple
++            /// refuses them before the password (CartoucheAnisette): as many
++            /// as the Installer's (MACHINES, in its anisette.rs).
++            public static let machines     = 8
+         }
+ 
+         public enum URLs {
+diff --git a/SideStore/Core/Anisette/CartoucheAnisette.swift b/SideStore/Core/Anisette/CartoucheAnisette.swift
+index 2fccfc5..a535350 100644
+--- a/SideStore/Core/Anisette/CartoucheAnisette.swift
++++ b/SideStore/Core/Anisette/CartoucheAnisette.swift
+@@ -27,8 +27,14 @@
+ //  - asks Apple for a new machine once: its provisioning goes from this
+ //    iPhone straight to Apple's servers, whichever server signs it, and
+ //    once Apple answered it with an error, or an answer that cannot be read,
+-//    another server would only ask Apple the same again, as the Cartouche
+-//    Installer, which asks one server, never does.
++//    another server would only ask Apple the same again, which the Cartouche
++//    Installer does not either;
++//  - goes on by itself with another machine, made with the next server, when
++//    Apple refuses the one at hand before the password: its error -29004,
++//    "possible environment mismatch", which about one new machine in two
++//    gets since 22 December 2026, whichever server made it, and gets again
++//    each time. Eight machines at most; when Apple takes none, the one there
++//    was stays, for what goes on with it.
+ //
+ //  What follows such a sign-in (the developer services, renewals) keeps its
+ //  machine and identity, since Apple's token works only with them. An account
+@@ -137,6 +143,59 @@ enum CartoucheAnisette
+         throw lastError ?? SideSign.AnisetteError.allServersFailed
+     }
+ 
++    /// Signs in to Apple with ATTEMPT, which gets the anisette FETCH gives
++    /// and says when the player typed a code: from the machine in the
++    /// keychain, then, each time Apple refuses the machine itself, from a new
++    /// one, as many as AppConstants.Anisette.Cartouche.machines, unless the
++    /// sign-in IS CANCELLED meanwhile. Any other error ends the sign-in: its
++    /// machine stays, as Apple took it. When Apple took none, the machine
++    /// there was before stays, for the session an earlier sign-in made with
++    /// it, and the next sign-in makes a new one.
++    static func signIn<SignedIn>(
++        fetch: () async throws -> ALTAnisetteData,
++        isCancelled: () -> Bool,
++        attempt: (ALTAnisetteData, CodeTyped) async throws -> SignedIn
++    ) async throws -> SignedIn
++    {
++        let kept = self.kept
++        var refused = 0
++        while true
++        {
++            let anisetteData: ALTAnisetteData
++            do
++            {
++                anisetteData = try await fetch()
++            }
++            catch
++            {
++                if refused > 0
++                {
++                    self.kept = kept.markedRefused
++                }
++                throw error
++            }
++
++            let codeTyped = CodeTyped()
++            do
++            {
++                return try await attempt(anisetteData, codeTyped)
++            }
++            catch
++            {
++                self.signInFailed(with: error, afterCode: codeTyped.value)
++                guard !codeTyped.value, self.refusesTheMachine(error) else { throw error }
++                refused += 1
++                CartoucheOutcome.machineRefused()
++                guard refused < AppConstants.Anisette.Cartouche.machines, !isCancelled() else
++                {
++                    self.kept = kept.markedRefused
++                    throw error
++                }
++                debugLog("[CartoucheAnisette] Apple refused this machine: signing in again with a new one.")
++            }
++        }
++    }
++
+     /// After a sign-in Apple refused for something else than the account
+     /// (its password, its code, too many attempts): the next one makes a new
+     /// machine, with the next server. Not when the player had typed a code
+@@ -228,6 +287,32 @@ enum CartoucheAnisette
+ 
+     // MARK: - Machine
+ 
++    /// The machine in the keychain, as it is kept there, with what it was
++    /// made with.
++    private struct Kept
++    {
++        var identifier: String?
++        var adiPb: String?
++        var binding: Binding?
++
++        /// The same one, which the next sign-in replaces.
++        var markedRefused: Kept
++        {
++            var kept = self
++            kept.binding?.refused = true
++            return kept
++        }
++    }
++
++    private static var kept: Kept {
++        get { Kept(identifier: Keychain.shared.identifier, adiPb: Keychain.shared.adiPb, binding: self.binding) }
++        set {
++            Keychain.shared.identifier = newValue.identifier
++            Keychain.shared.adiPb = newValue.adiPb
++            self.binding = newValue.binding
++        }
++    }
++
+     private static func storedMachine() -> Machine?
+     {
+         guard let text = Keychain.shared.identifier, let identifier = UUID(uuidString: text),
+@@ -305,6 +390,17 @@ enum CartoucheAnisette
+ 
+     // MARK: - Errors
+ 
++    /// Apple's refusal of the machine a sign-in comes from, at its first
++    /// request, before the password: "This action could not be completed due
++    /// to possible environment mismatch.".
++    static let machineRefused = -29004
++
++    private static func refusesTheMachine(_ error: Error) -> Bool
++    {
++        guard case ServerError.underlyingError(let code, _) = error else { return false }
++        return code == self.machineRefused
++    }
++
+     /// Whether Apple refused the sign-in for something else than the
+     /// account: a code of its own other than too many attempts, or a page
+     /// instead of an answer. Not Apple's page for too many requests (429):
+diff --git a/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift b/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift
+index 990e362..b961aaa 100644
+--- a/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift
++++ b/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift
+@@ -150,19 +150,20 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
+     private func signIn(appleID: String, password: String) async throws -> (ALTAccount, ALTAppleAPISession) {
+         self.appleIDEmailAddress = appleID
+         
+-        let anisetteData = try await self.getAnisetteData()
+         let handler = self.signInHandler
+         
+         let xcodeVersion = await AnisetteConfigManager.shared.resolvedXcodeVersion()
+ 
+         // Cartouche: what the sign-in sends for a verification code goes with
+         // fresh anisette from the same machine, and a machine Apple refuses
+-        // before any code is typed is not signed in with again
+-        // (CartoucheAnisette).
+-        let codeTyped = CartoucheAnisette.CodeTyped()
+-        let signedIn: (ALTAccount, ALTAppleAPISession)
+-        do {
+-            signedIn = try await AnisetteRefresh.$fetch.withValue({ try await AnisetteProvider.fetch() }) {
++        // before any code is typed is not signed in with again: one it
++        // refuses before the password is replaced at once, and the sign-in
++        // goes on (CartoucheAnisette).
++        let signedIn: (ALTAccount, ALTAppleAPISession) = try await CartoucheAnisette.signIn(
++            fetch: { try await self.getAnisetteData() },
++            isCancelled: { self.isCancelled }
++        ) { anisetteData, codeTyped in
++            try await AnisetteRefresh.$fetch.withValue({ try await AnisetteProvider.fetch() }) {
+                 try await AuthManager.shared.signIn(
+                     appleID: appleID,
+                     password: password,
+@@ -180,9 +181,6 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
+                     }
+                 )
+             }
+-        } catch {
+-            CartoucheAnisette.signInFailed(with: error, afterCode: codeTyped.value)
+-            throw error
+         }
+         let (account, session) = signedIn
+ 
+diff --git a/SideStore/Intents/CartoucheOutcome.swift b/SideStore/Intents/CartoucheOutcome.swift
+index 8d1b813..58bce61 100644
+--- a/SideStore/Intents/CartoucheOutcome.swift
++++ b/SideStore/Intents/CartoucheOutcome.swift
+@@ -18,12 +18,17 @@
+ //   "codes": "Minimuxer.MinimuxerError 3", "apple": -22406, "http": 503,
+ //   "network": -1009, "host": "apple", "codeAsked": true,
+ //   "codeMode": "trustedDevice", "certificates": 1, "bundledCertificate": true,
+-//   "activeCertificate": false, "teams": 2, "teamType": "free", "resent": 2}
++//   "activeCertificate": false, "teams": 2, "teamType": "free", "resent": 2,
++//   "refusedMachines": 3}
+ //
+ //  "resent" is how many of its requests to Apple's sign-in server went
+ //  again after Apple answered 429, Too Many Requests (GrandSlamResend, in
+ //  SideSign), when any did.
+ //
++//  "refusedMachines" is how many anisette machines Apple refused at the
++//  sign-in, before its password, each replaced by a new one but the last
++//  (CartoucheAnisette), when it refused any.
++//
+ //  "portLookup" is what looking for this iPhone's RemotePairing port again
+ //  found, when its port broke the connection or did not answer
+ //  (CartouchePortLookup): "moved", another port, which the action went on
+@@ -139,6 +144,26 @@ final class CartoucheOutcome: @unchecked Sendable
+         return self.resends
+     }
+ 
++    // MARK: - Machines Apple refused
++
++    private static var refusedMachines = 0
++
++    /// Notes that Apple refused the machine a sign-in came from, before its
++    /// password (CartoucheAnisette).
++    static func machineRefused()
++    {
++        self.trailLock.lock()
++        defer { self.trailLock.unlock() }
++        self.refusedMachines += 1
++    }
++
++    private static func takeRefusedMachines() -> Int
++    {
++        self.trailLock.lock()
++        defer { self.trailLock.unlock() }
++        return self.refusedMachines
++    }
++
+     // MARK: - This iPhone's port, looked for again
+ 
+     private static var portLookup: CartouchePortLookup.Found?
+@@ -172,6 +197,7 @@ final class CartoucheOutcome: @unchecked Sendable
+         Self.trailLock.lock()
+         Self.trail = []
+         Self.resends = 0
++        Self.refusedMachines = 0
+         Self.portLookup = nil
+         Self.trailLock.unlock()
+         Self.delete()
+@@ -212,6 +238,11 @@ final class CartoucheOutcome: @unchecked Sendable
+         {
+             outcome["resent"] = resends
+         }
++        let refusedMachines = Self.takeRefusedMachines()
++        if refusedMachines > 0
++        {
++            outcome["refusedMachines"] = refusedMachines
++        }
+         if let found = Self.takePortLookup()
+         {
+             outcome["portLookup"] = found.rawValue
+-- 
+2.43.0
+

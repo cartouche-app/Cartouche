@@ -373,6 +373,10 @@
 //                                        app is 0.5.0 or older: too old to
 //                                        share its builds, and no longer
 //                                        finding its updates by itself
+//        machine-refused                 a sign-in for which Apple refused
+//                                        every anisette machine, before the
+//                                        password, LocalDevVPN connected
+//                                        (GalleryAppleAnswer)
 //        mods                            the saves of the sheet's game, as
 //                                        for saves, and its mods: two on, one
 //                                        off made for version 1.0.0, and one

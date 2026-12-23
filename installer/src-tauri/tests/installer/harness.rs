@@ -21,8 +21,10 @@ pub use cartouche_installer_fakes::{
     github::{BUNDLE_ID, UPDATE_KEY},
     ipa::{CartoucheIpa, other_app_ipa, with_link},
 };
+pub use cartouche_installer_lib::anisette::MACHINES;
 use cartouche_installer_lib::{
     Environment,
+    anisette::SERVERS,
     update_signature::{self, Rule, Settings},
 };
 use idevice::usbmuxd::UsbmuxdAddr;
@@ -103,7 +105,10 @@ pub struct Harness {
     pub usbmuxd: FakeUsbmuxd,
     pub iphone: FakeIphone,
     pub apple: FakeApple,
+    /// The anisette server chosen in Settings.
     pub anisette: FakeAnisette,
+    /// The others Settings lists after it, in its order.
+    pub other_anisettes: Vec<FakeAnisette>,
     pub github: FakeGithub,
     pub keychain: MemoryKeychain,
     /// The keychain service of this test's entries: no other test's.
@@ -218,6 +223,9 @@ impl Harness {
                 FakeGithub::start().await,
             )
         });
+        // As many servers as the installer's own list.
+        let other_anisettes: Vec<FakeAnisette> = SERVERS.iter().skip(1).map(|_| start_anisette()).collect();
+        let anisettes = anisette_urls(&anisette, &other_anisettes);
         let iphone = FakeIphone::new(setup.iphone);
         usbmuxd.plug(&iphone);
         let team_id = apple.add_account(setup.account.clone());
@@ -233,7 +241,7 @@ impl Harness {
             std::process::id()
         );
         let (app, window) =
-            build(&identifier, environment(&github, &apple, usbmuxd_addr, &keyring_service, setup.update_rule));
+            build(&identifier, environment(&github, &apple, anisettes, usbmuxd_addr, &keyring_service, setup.update_rule));
 
         let dir = std::env::temp_dir().join(format!("cartouche-installer-tests-{}-{n}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("test folder");
@@ -245,6 +253,7 @@ impl Harness {
             iphone,
             apple,
             anisette,
+            other_anisettes,
             github,
             keychain,
             keyring_service,
@@ -273,7 +282,14 @@ impl Harness {
         self.close_store();
         let (app, window) = build(
             &self.identifier,
-            environment(&self.github, &self.apple, self.usbmuxd_addr, &self.keyring_service, self.update_rule),
+            environment(
+                &self.github,
+                &self.apple,
+                anisette_urls(&self.anisette, &self.other_anisettes),
+                self.usbmuxd_addr,
+                &self.keyring_service,
+                self.update_rule,
+            ),
         );
         let old = std::mem::replace(&mut self.app, app);
         self.window = window;
@@ -470,15 +486,26 @@ impl Harness {
 
     /// The window's Sign in, whose answer comes later.
     pub fn sign_in_later(&self, email: &str, password: &str, save: bool) -> Pending {
+        self.sign_in_through(&self.anisette.url(), email, password, save)
+    }
+
+    /// The same, with another anisette server chosen in Settings.
+    pub fn sign_in_through(&self, anisette_server: &str, email: &str, password: &str, save: bool) -> Pending {
         self.invoke_later(
             "login_new",
             json!({
                 "email": email,
                 "password": password,
-                "anisetteServer": self.anisette.url(),
+                "anisetteServer": anisette_server,
                 "saveCredentials": save,
             }),
         )
+    }
+
+    /// How many machines each of Settings' anisette servers made, in its
+    /// order.
+    pub fn machines_made(&self) -> Vec<u32> {
+        std::iter::once(&self.anisette).chain(&self.other_anisettes).map(|a| a.state().provisionings).collect()
     }
 
     /// The window's Install button: the newest Cartouche from GitHub.
@@ -631,10 +658,11 @@ impl Harness {
     pub fn report(&self) -> String {
         let github = self.github.state();
         format!(
-            "iPhone: {:#?}\nApple: {:#?}\nanisette: {:#?}\nGitHub: {:#?} (refused: {:?})\nevents: {:#?}",
+            "iPhone: {:#?}\nApple: {:#?}\nanisette: {:#?}\nother servers: {:#?}\nGitHub: {:#?} (refused: {:?})\nevents: {:#?}",
             self.iphone.log(),
             self.apple.log(),
             self.anisette.state().log,
+            self.other_anisettes.iter().map(|a| a.state().log.clone()).collect::<Vec<_>>(),
             github.requests,
             github.refused,
             self.events.lock().unwrap(),
@@ -673,11 +701,22 @@ pub fn read_plist(bytes: &[u8]) -> plist::Dictionary {
     plist::from_bytes::<plist::Dictionary>(bytes).expect("a plist dictionary")
 }
 
+/// One more anisette server.
+pub fn start_anisette() -> FakeAnisette {
+    tauri::async_runtime::block_on(FakeAnisette::start())
+}
+
+/// The addresses of Settings' anisette servers, the chosen one first.
+fn anisette_urls(chosen: &FakeAnisette, others: &[FakeAnisette]) -> Vec<String> {
+    std::iter::once(chosen).chain(others).map(FakeAnisette::url).collect()
+}
+
 /// The installer's environment in the tests: the fakes, and nothing else,
 /// and the key their GitHub signs Cartouche's releases with, under RULE.
 fn environment(
     github: &FakeGithub,
     apple: &FakeApple,
+    anisette_servers: Vec<String>,
     usbmuxd: std::net::SocketAddr,
     keyring_service: &str,
     rule: Rule,
@@ -693,6 +732,7 @@ fn environment(
         UsbmuxdAddr::TcpSocket(usbmuxd),
         http,
         Some(apple.proxy_url()),
+        anisette_servers,
         keyring_service.to_string(),
         Settings { keys: vec![UPDATE_KEY.to_string()], rule },
     )
