@@ -251,7 +251,8 @@ fn keeps_the_machine_there_was_when_apple_takes_no_other() {
 fn keeps_the_machine_apple_took_when_the_password_is_wrong() {
     let h = Harness::new();
     h.apple.refuse_next_machines(1);
-    let error = h.sign_in_as(EMAIL, "Wrong-Horse-8", false).expect_err("signed in");
+    let backwards: String = h.account.password.chars().rev().collect();
+    let error = h.sign_in_as(EMAIL, &backwards, false).expect_err("signed in");
     assert_eq!(error_type(&error), "auth", "{error}");
     assert_eq!(h.machines_made(), [1, 1, 0, 0]);
     h.sign_in(false).unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
@@ -263,7 +264,7 @@ fn keeps_the_machine_apple_took_when_the_password_is_wrong() {
 fn goes_on_with_no_other_machine_once_a_code_is_asked() {
     let h = Harness::new();
     h.answer_by_hand();
-    let signing_in = h.sign_in_later(EMAIL, PASSWORD, false);
+    let signing_in = h.sign_in_later(EMAIL, &h.account.password, false);
     wait_until("the code asked", || h.events("2fa-required").len() == 1);
     h.apple.refuse_known_machines();
     assert!(h.type_code_now(&h.account.code), "the installer was not waiting for the code");
@@ -317,7 +318,9 @@ fn asks_the_server_the_player_picks_since() {
     h.sign_in(false).unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
     assert_eq!(h.machines_made(), [1, 1, 0, 0]);
     let picked = h.other_anisettes[2].url();
-    h.sign_in_through(&picked, EMAIL, PASSWORD, false).wait().unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    h.sign_in_through(&picked, EMAIL, &h.account.password, false)
+        .wait()
+        .unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
     assert_eq!(h.machines_made(), [1, 1, 0, 1]);
 }
 
@@ -326,7 +329,9 @@ fn makes_every_machine_at_a_server_of_the_players_own() {
     let h = Harness::new();
     let own = start_anisette();
     h.apple.refuse_next_machines(3);
-    h.sign_in_through(&own.url(), EMAIL, PASSWORD, false).wait().unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    h.sign_in_through(&own.url(), EMAIL, &h.account.password, false)
+        .wait()
+        .unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
     assert_eq!(own.state().provisionings, 4);
     assert_eq!(h.machines_made(), [0, 0, 0, 0]);
 }

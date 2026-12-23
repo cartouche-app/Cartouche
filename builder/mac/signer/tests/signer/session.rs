@@ -67,7 +67,7 @@ async fn signs_in_with_another_machine_when_apple_refuses_one() {
 async fn apple_refusing_every_machine_is_no_wrong_password() {
     let h = Harness::new().await;
     h.apple.refuse_next_machines(u32::MAX);
-    let error = session::sign_in(&h.env, EMAIL, PASSWORD, h.codes()).await.unwrap_err();
+    let error = session::sign_in(&h.env, EMAIL, &h.account.password, h.codes()).await.unwrap_err();
     assert_eq!(error.kind, Kind::MachineRefused, "{error}");
     assert_eq!(error.code, Some(-29004), "{error}");
     assert_eq!(error.refused_machines, Some(MACHINES));
@@ -81,7 +81,7 @@ async fn a_sign_in_apple_refuses_leaves_the_session_its_machine() {
     h.sign_in().await;
     h.apple.refuse_known_machines();
     h.apple.refuse_next_machines(u32::MAX);
-    let error = session::sign_in(&h.env, EMAIL, PASSWORD, h.codes()).await.unwrap_err();
+    let error = session::sign_in(&h.env, EMAIL, &h.account.password, h.codes()).await.unwrap_err();
     assert_eq!(error.kind, Kind::MachineRefused, "{error}");
     let made = h.machines_made();
     session::resume(&h.env).await.unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
@@ -98,7 +98,7 @@ async fn only_apples_word_on_the_password_makes_it_a_wrong_one() {
         (-22411, "Too many attempts. Try again later.", Kind::TooManyRequests),
     ] {
         h.apple.fail_next("init", AppleFailure::Auth(code, message.into()));
-        let error = session::sign_in(&h.env, EMAIL, PASSWORD, h.codes()).await.unwrap_err();
+        let error = session::sign_in(&h.env, EMAIL, &h.account.password, h.codes()).await.unwrap_err();
         assert_eq!((error.kind, error.code), (kind, Some(code)), "{error}");
         assert_eq!(error.refused_machines, None);
     }
@@ -118,7 +118,7 @@ async fn passes_over_a_server_that_never_answers() {
     let storage = Box::new(InMemoryStorage::new());
     let mut machines = Machines::new(&h.env.anisette_url, &h.env.anisette_servers, storage);
     machines.server_wait = Duration::from_secs(2);
-    let signed_in = machines.sign_in(EMAIL, PASSWORD, h.env.apple_proxy.clone(), h.codes()).await;
+    let signed_in = machines.sign_in(EMAIL, &h.account.password, h.env.apple_proxy.clone(), h.codes()).await;
     signed_in.unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
     assert_eq!(h.machines_made(), [1, 0, 1, 0]);
 }

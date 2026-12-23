@@ -41,6 +41,8 @@ use tauri::{
 use tauri_plugin_store::StoreExt;
 
 pub const EMAIL: &str = "camille.testeur@example.com";
+/// The account's at the fake Apple. A test signs in with
+/// `h.account.password`: CodeQL reports a constant given as a password.
 pub const PASSWORD: &str = "Correct-Horse-7";
 /// Where Cartouche's built-in SideStore reads the pairing file, in
 /// Cartouche's container.
