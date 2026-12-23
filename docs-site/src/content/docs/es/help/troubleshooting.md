@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Bajo cada error, Cartouche dice por qué y qué hacer, y **Copiar el informe** da a quien te ayuda lo que necesita. Estos son los casos más comunes.
+Bajo cada error, Cartouche dice por qué y qué hacer, y **Copiar el informe** da a quien te ayuda lo que necesita. En el iPhone y el iPad, [**Sistema › Comprobar mi instalación**](/es/iphone/system/#comprobar-mi-instalación) repasa todo lo que Cartouche necesita y pone un botón bajo lo que va mal. Estos son los casos más comunes.
 
 ## Firma y renovación
 

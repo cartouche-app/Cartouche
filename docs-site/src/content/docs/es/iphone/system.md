@@ -1,6 +1,6 @@
 ---
 title: La página Sistema
-description: La firma de Cartouche y cómo se renueva, la automatización nocturna, las actualizaciones, la memoria, los archivos de tu consola, las mediciones de juego, informar de un problema, otras apps y restablecer Cartouche.
+description: La firma de Cartouche y cómo se renueva, la comprobación de tu instalación, la automatización nocturna, las actualizaciones, la memoria, los archivos de tu consola, las mediciones de juego, informar de un problema, otras apps y restablecer Cartouche.
 sidebar:
   order: 7
 ---
@@ -24,6 +24,12 @@ Una cuenta de Apple gratuita firma apps por siete días. El SideStore integrado 
 Con **Avisos de caducidad** activado, Cartouche te avisa 24 horas y 6 horas antes de caducar. Una vez caducado, Cartouche ya no se abre: vuelve a instalarlo con el [Instalador de Cartouche](/es/installer/), sobre esta copia, lo que conserva tus juegos y tus partidas guardadas.
 
 ¿Sesión de Apple caducada? Cartouche vuelve a iniciar sesión solo, o te lo pide, con **Volver a iniciar sesión**.
+
+## Comprobar mi instalación
+
+**Comprobar mi instalación**, bajo **Puesta a punto**, repasa todo lo que Cartouche necesita en este iPhone, de su firma a sus actualizaciones: el archivo de emparejamiento, la cuenta de Apple, el túnel, la memoria ampliada, tus carpetas de juegos y el espacio libre. Lo que va mal aparece primero, con un botón que lo arregla, como **Abrir la puesta a punto**, **Configura WireGuard** u **Obtener el Instalador de Cartouche**. Desliza la página hacia abajo para volver a comprobar.
+
+**Copiar el informe**, al final, dice cómo está cada cosa, nunca tu cuenta de Apple, una dirección ni un nombre: pégalo en tu mensaje cuando [pidas ayuda](/es/help/support/).
 
 ## Renovarse cada noche
 

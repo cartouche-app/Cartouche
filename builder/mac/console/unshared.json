@@ -149,6 +149,14 @@
       "kind": "iphone",
       "why": "The certificate an iPhone's games are signed with, imported: a Mac game is signed by nxnative's build."
     },
+    "CartoucheInstallCheck.swift": {
+      "kind": "iphone",
+      "why": "Check my installation (decision 243): the links of the chain an iPhone's copy needs, its signature, the built-in SideStore's app group, LiveProcess, pairing file, Apple ID and tunnel, Increased Memory Limit; a Mac signs, renews and installs without any of them."
+    },
+    "CartoucheInstallCheckView.swift": {
+      "kind": "iphone",
+      "why": "The page of Check my installation, from the iPhone's System page (decision 243), whose links are the iPhone's alone (CartoucheInstallCheck.swift)."
+    },
     "CartoucheInstallQuestions.swift": {
       "kind": "iphone",
       "why": "The question an install asks on an iPhone whose GPU cannot read BC textures (A16 and older): every Mac Cartouche runs on reads them."
@@ -312,6 +320,10 @@
       "kind": "mac",
       "why": "Cartouche's measurements on the iPhone: its switch, its queue and its number, the games' log.txt in LiveContainer's containers, and its own events, by UIKit's notifications. On the Mac, the console reads the sessions of the log nxnative's app for the Mac writes, with the same reader and the same report, and the Builder's telemetry keeps the switch, the queue and the number for both, and sends (BuilderKit/BuilderTelemetry.swift).",
       "mac": "CartoucheConsole/Mac/ConsoleTelemetry.swift"
+    },
+    "CartoucheTextCheck.swift": {
+      "kind": "iphone",
+      "why": "The words of Check my installation (decision 243), the iPhone's alone (CartoucheInstallCheck.swift)."
     },
     "CartoucheTextCloud.swift": {
       "kind": "iphone",

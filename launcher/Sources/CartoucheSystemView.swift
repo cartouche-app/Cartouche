@@ -243,6 +243,13 @@ struct CartoucheSystemView: View {
                     Label(CartoucheText.setupTitle, systemImage: "checklist")
                 }
             }
+            // The whole chain, each link with what sets it right, and its
+            // report (decision 243).
+            NavigationLink {
+                CartoucheInstallCheckView()
+            } label: {
+                Label(CartoucheText.checkTitle, systemImage: "stethoscope")
+            }
             guideRow
         }
     }

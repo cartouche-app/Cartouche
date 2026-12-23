@@ -3237,6 +3237,65 @@
       ]
     },
     {
+      "name": "iphone-check",
+      "comment": "Check my installation, from System, for a player set up with an Apple ID through WireGuard, whose tunnel has worked, and whose games folder is on their Mac (work: mac): each link of the chain in place, and Copy the report (decision 243).",
+      "screen": "check",
+      "work": "mac",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-check-tunnel-never",
+      "comment": "The same page for a player signed in through WireGuard whose tunnel has never worked on this copy (work: tunnel-never): WireGuard's link breaks the chain, with Set up WireGuard under it (decisions 239 and 243).",
+      "screen": "check",
+      "work": "tunnel-never",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-check-signed-elsewhere",
+      "comment": "The same page for the IPA for an Apple ID signed by a signing app without its app group (work: signed-elsewhere): the app group breaks the chain, and the Cartouche Installer comes first (decisions 241 and 243).",
+      "screen": "check",
+      "work": "signed-elsewhere",
+      "owned": [],
+      "setup": false,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-guide-build",
       "screen": "guide",
       "owned": [],

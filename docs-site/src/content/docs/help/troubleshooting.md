@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Under each error, Cartouche says why and what to do, and **Copy the report** gives whoever helps you what they need. Here are the most common cases.
+Under each error, Cartouche says why and what to do, and **Copy the report** gives whoever helps you what they need. On the iPhone and the iPad, [**System › Check my installation**](/iphone/system/#check-my-installation) goes through everything Cartouche needs, and puts a button under what is wrong. Here are the most common cases.
 
 ## Signature and renewal
 

@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Unter jedem Fehler sagt Cartouche, warum und was zu tun ist, und **Bericht kopieren** gibt der Person, die dir hilft, was sie braucht. Hier die häufigsten Fälle.
+Unter jedem Fehler sagt Cartouche, warum und was zu tun ist, und **Bericht kopieren** gibt der Person, die dir hilft, was sie braucht. Auf iPhone und iPad geht [**System › Installation prüfen**](/de/iphone/system/#installation-prüfen) alles durch, was Cartouche braucht, und zeigt eine Taste unter dem, was nicht stimmt. Hier die häufigsten Fälle.
 
 ## Signatur und Erneuerung
 

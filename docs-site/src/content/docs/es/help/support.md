@@ -12,6 +12,7 @@ sidebar:
 ## Dales lo que necesitan
 
 - **Copiar el informe**, bajo cada error, copia lo necesario para entenderlo, sin tus contraseñas ni tus direcciones. Pégalo en tu mensaje.
+- **Sistema › Comprobar mi instalación**, en el iPhone y el iPad, repasa todo lo que Cartouche necesita: **Copiar el informe**, al final, dice cómo está cada cosa.
 - **Sistema › Informar de un problema** muestra un informe completo: lo que hiciste, y los últimos pasos y errores de Cartouche. **Enviar a Cartouche** lo envía al proyecto, en privado; o envíalo por Mensajes, Mail o AirDrop a quien te ayuda.
 - **Compartir el registro**, en la ficha de un juego, comparte lo que el juego escribió mientras funcionaba. **Enviar a Cartouche** quita primero tus rutas, direcciones y nombres, y te muestra lo que se envía.
 

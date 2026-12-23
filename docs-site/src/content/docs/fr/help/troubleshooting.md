@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Sous chaque erreur, Cartouche dit pourquoi et quoi faire, et **Copier le rapport** donne à qui vous aide ce dont il a besoin. Voici les cas les plus courants.
+Sous chaque erreur, Cartouche dit pourquoi et quoi faire, et **Copier le rapport** donne à qui vous aide ce dont il a besoin. Sur l'iPhone et l'iPad, [**Système › Vérifier mon installation**](/fr/iphone/system/#vérifier-mon-installation) passe en revue tout ce dont Cartouche a besoin, et met un bouton sous ce qui ne va pas. Voici les cas les plus courants.
 
 ## Signature et renouvellement
 

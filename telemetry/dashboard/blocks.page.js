@@ -171,6 +171,7 @@
         "saves.synced": "Sauvegardes synchronisées", "game.controllerPause": "Pause pour la manette déconnectée", "game.roomShort": "Jeu lancé à court de place",
         "offer.shown": "Proposition affichée", "offer.tapped": "Bouton d'une proposition touché", "offer.taken": "Proposition suivie",
         "alerts.asked": "Autorisation des alertes demandée", "home.filtered": "Filtre de l'accueil changé",
+        "check.done": "Installation vérifiée", "check.fix": "Bouton de Vérifier mon installation touché",
     };
     // What renewed Cartouche's signature (signature.renewed's via).
     const RENEWAL_VIA = {

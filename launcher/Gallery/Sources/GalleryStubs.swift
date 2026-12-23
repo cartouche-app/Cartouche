@@ -292,6 +292,14 @@ final class CartoucheTelemetry: ObservableObject {
     func erase() async -> Bool { true }
     func event(_ name: String, game: String? = nil, fields: [String: CartoucheTelemetryValue] = [:]) {}
     func renewed(fields: [String: CartoucheTelemetryValue]) {}
+
+    /// The app group as the scenario has it (LCSharedUtils appGroupPath),
+    /// which Check my installation reads: the gallery's signature and
+    /// profile carry none.
+    static func appGroupFacts() -> CartoucheAppGroupFacts {
+        CartoucheAppGroupFacts(reachable: LCSharedUtils.appGroupPath() != nil, own: CartoucheAppGroupFacts.sideStoreGroup,
+                               signed: [], allowed: [], info: Bundle.main.infoDictionary ?? [:])
+    }
 }
 
 /// A settings list as nxnative writes one into a game (dm/launcher.json,
