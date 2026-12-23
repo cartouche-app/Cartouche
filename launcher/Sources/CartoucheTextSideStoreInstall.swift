@@ -65,6 +65,7 @@ extension CartoucheText {
     static var memoryReinstallInstallingTitle: String { s("memoryReinstall.installing.title", "Installing Cartouche again") }
     static var memoryReinstallInstallingMessage: String { s("memoryReinstall.installing.message", "Cartouche goes to the home screen for iOS to install it again. Open it again in a few seconds.") }
     static var memoryReinstallFailedTitle: String { s("memoryReinstall.failed.title", "The reinstall did not go through") }
+    static var memoryReinstallWaitsForTunnel: String { f("memoryReinstall.waits.tunnel", "Cartouche installs itself again through %@, which was not connected. Connect it: Cartouche then starts the reinstall again by itself.", vpnName) }
     static var memoryReinstallDoneTitle: String { s("memoryReinstall.done.title", "Increased Memory Limit is active") }
     static var memoryReinstallDone: String { s("memoryReinstall.done", "Cartouche installed itself again with it: iOS now gives Cartouche and its games more memory.") }
     static var memoryReinstallWithoutTitle: String { s("memoryReinstall.without.title", "Still without Increased Memory Limit") }

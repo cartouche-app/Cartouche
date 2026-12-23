@@ -346,6 +346,10 @@
       "why": "Cartouche's own update over the console, through SideStore: the Mac's app updates itself.",
       "mac": "BuilderKit/Updater.swift"
     },
+    "CartoucheUpdateWait.swift": {
+      "kind": "iphone",
+      "why": "What an update through SideStore that failed with the iPhone's tunnel down waits for, to start again by itself: the Mac's app updates itself, with no tunnel."
+    },
     "CartoucheUpdates.swift": {
       "kind": "mac",
       "why": "Cartouche's own updates, through SideStore: the Mac's app updates itself.",

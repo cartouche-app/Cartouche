@@ -2139,6 +2139,27 @@
       ]
     },
     {
+      "name": "iphone-update-tunnel",
+      "comment": "The update of Cartouche to 0.4.0, failed as WireGuard's tunnel was down: the card says that Cartouche starts it again by itself as soon as WireGuard is connected, with Connect WireGuard, which opens the tunnel's page, and Later, where up to 0.23.0 it said to connect WireGuard, then Done (work: update-tunnel, decision 240).",
+      "screen": "games",
+      "work": "update-tunnel",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": true,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-whats-new",
       "comment": "What's new over the console, as after an update to the newest version the gallery carries notes for (app/releases), in the gallery's French: notes written in English only show in English.",
       "screen": "games",

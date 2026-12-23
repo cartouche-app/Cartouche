@@ -15951,6 +15951,35 @@
         }
       }
     },
+    "memoryReinstall.waits.tunnel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche installiert sich über %@ neu, das nicht verbunden war. Verbinde es: Cartouche startet die Neuinstallation dann von selbst neu."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche installs itself again through %@, which was not connected. Connect it: Cartouche then starts the reinstall again by itself."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche se reinstala a través de %@, que no estaba conectado. Conéctalo: Cartouche volverá a empezar la reinstalación por sí solo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche se réinstalle par %@, qui n’était pas connecté. Connectez-le : Cartouche relance alors la réinstallation de lui-même."
+          }
+        }
+      }
+    },
     "memoryReinstall.without" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -45009,6 +45038,35 @@
         }
       }
     },
+    "updates.tunnel.connect" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ verbinden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecter %@"
+          }
+        }
+      }
+    },
     "updates.unavailable" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -45092,6 +45150,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La mise à jour n’est pas allée au bout"
+          }
+        }
+      }
+    },
+    "updates.waits.tunnel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche aktualisiert sich über %@, das nicht verbunden war. Verbinde es: Cartouche startet das Update dann von selbst neu."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche updates itself through %@, which was not connected. Connect it: Cartouche then starts the update again by itself."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche se actualiza a través de %@, que no estaba conectado. Conéctalo: Cartouche volverá a empezar la actualización por sí solo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche se met à jour par %@, qui n’était pas connecté. Connectez-le : Cartouche relance alors la mise à jour de lui-même."
           }
         }
       }

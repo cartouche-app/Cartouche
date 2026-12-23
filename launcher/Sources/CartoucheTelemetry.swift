@@ -612,6 +612,11 @@ final class CartoucheTelemetry: ObservableObject {
             if let retries = CartoucheUpdates.takeLiveProcessRetries(updatedTo: version) {
                 fields[CartoucheBridgeRetry.field] = .number(Double(retries))
             }
+            // The update Cartouche started again by itself, once the tunnel
+            // it had failed without was up (decision 240).
+            if CartoucheUpdates.takeAutomatic(updatedTo: version) {
+                fields[CartoucheUpdateWait.automaticField] = .flag(true)
+            }
             event("app.updated", fields: fields)
         }
         state.lastVersion = version
