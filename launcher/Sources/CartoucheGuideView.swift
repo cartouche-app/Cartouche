@@ -73,10 +73,15 @@ struct CartoucheGuideView: View {
     /// A later step the player opened; nil: the step left first.
     @State private var opened: Step?
     @State private var signingIn = false
-    @State private var showingSetup = false
-    @State private var showingSigning = false
-    @State private var showingStorage = false
-    @State private var showingCloud = false
+    /// The page the guide opened over itself, nil on the guide.
+    @State private var page: Page?
+
+    /// The pages the guide opens. One item for the four, not a flag each:
+    /// with flags, iOS could loop as the page opened, the main thread held
+    /// for up to minutes (app/tests/test_pages_opened.py).
+    private enum Page {
+        case setup, storage, signing, cloud
+    }
 
     var body: some View {
         let progress = guide.progress(entries)
@@ -103,17 +108,13 @@ struct CartoucheGuideView: View {
         .background(CartoucheStage(key: nil))
         .navigationTitle(CartoucheText.guideTitle)
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(isPresented: $showingSetup) {
-            CartoucheSetupView()
-        }
-        .navigationDestination(isPresented: $showingStorage) {
-            CartoucheStorageView()
-        }
-        .navigationDestination(isPresented: $showingSigning) {
-            CartoucheSigningView()
-        }
-        .navigationDestination(isPresented: $showingCloud) {
-            CartoucheCloudPage()
+        .navigationDestination(item: $page) { page in
+            switch page {
+            case .setup: CartoucheSetupView()
+            case .storage: CartoucheStorageView()
+            case .signing: CartoucheSigningView()
+            case .cloud: CartoucheCloudPage()
+            }
         }
         .sheet(isPresented: $signingIn) {
             CartoucheSignInView()
@@ -371,7 +372,7 @@ struct CartoucheGuideView: View {
             // site, and the game shows once built.
             detail(CartoucheText.guideBuildCloudLinked)
             action(CartoucheText.guideBuildCloudOpen, systemImage: "cloud", primary: true) {
-                showingCloud = true
+                page = .cloud
             }
         case .build:
             detail(CartoucheText.guideBuildHow)
@@ -400,7 +401,7 @@ struct CartoucheGuideView: View {
                 .onAppear { guide.noteFolderShown() }
             action(CartoucheText.guideFolderChoose, systemImage: "folder.badge.plus", primary: true) {
                 CartoucheOffer.folderChoose.tapped(at: .guide)
-                showingStorage = true
+                page = .storage
             }
             action(CartoucheText.guideFolderImport, systemImage: "square.and.arrow.down", primary: false) {
                 chooseIPA()
@@ -455,7 +456,7 @@ struct CartoucheGuideView: View {
         .cartouchePrimaryButton()
         action(CartoucheText.guideBuildCloud, systemImage: "cloud", primary: false) {
             CartoucheOffer.buildCloud.tapped(at: .guide)
-            showingCloud = true
+            page = .cloud
         }
         action(CartoucheText.guideBuildHaveIPA, systemImage: "folder", primary: false) {
             CartoucheOffer.buildHaveIPA.tapped(at: .guide)
@@ -481,7 +482,7 @@ struct CartoucheGuideView: View {
                 CartoucheSideStoreInstall.askForPairingFile()
             }
             action(CartoucheText.guideOpenSetup, systemImage: "checklist", primary: false) {
-                showingSetup = true
+                page = .setup
             }
         } else if !progress.signedIn && !progress.hasPairingFile && CartoucheSideStoreInstall.isAltStoreInstall {
             // The same IPA, installed by AltStore, which has no pairing file
@@ -493,14 +494,14 @@ struct CartoucheGuideView: View {
                 openURL(CartoucheWithoutInstaller.installerPage)
             }
             action(CartoucheText.guideOpenSetup, systemImage: "checklist", primary: false) {
-                showingSetup = true
+                page = .setup
             }
         } else if !progress.signedIn && !progress.hasPairingFile {
             // Only a computer makes the pairing file, and the installer puts it
             // in place: without it, SideStore cannot register this iPhone.
             detail(CartoucheText.guideAccountNoPairing)
             action(CartoucheText.guideOpenSetup, systemImage: "checklist", primary: true) {
-                showingSetup = true
+                page = .setup
             }
         } else if !progress.signedIn {
             detail(CartoucheText.guideAccountHow)
@@ -545,7 +546,7 @@ struct CartoucheGuideView: View {
                 detail(account.phase != nil ? CartoucheText.signInWorking : CartoucheText.guideAccountCertificate)
             }
             action(CartoucheText.guideOpenSetup, systemImage: "checklist", primary: false) {
-                showingSetup = true
+                page = .setup
             }
         }
     }
@@ -602,7 +603,7 @@ struct CartoucheGuideView: View {
             }
             action(CartoucheText.signingTitle, systemImage: "signature", primary: true) {
                 if withoutInstaller == .ownCertificate { CartoucheOffer.importCertificate.tapped(at: .guide) }
-                showingSigning = true
+                page = .signing
             }
             if withoutInstaller == .ownCertificate {
                 CartoucheNoP12(place: .guide, onStage: true)

@@ -37,11 +37,17 @@ struct CartoucheSetupView: View {
     @ObservedObject private var guide = CartoucheGuide.shared
     @State private var choosingPairingFile = false
     @State private var signingIn = false
-    @State private var showingSigning = false
+    /// The page the setup opened by itself, nil on the setup: an item, as
+    /// the guide's (CartoucheGuideView.Page).
+    @State private var page: Page?
     /// Opened from the home's banner on the automation of every night, the
     /// only step left: the setup shows its end, where that step is.
     @State private var opensOnNightly = CartoucheSetup.shared.nightlyLeft
     @Environment(\.openURL) private var openURL
+
+    private enum Page {
+        case signing
+    }
 
     static let localDevVPN = URL(string: "localdevvpn://")!
 
@@ -158,7 +164,7 @@ struct CartoucheSetupView: View {
                             if withoutInstaller == .ownCertificate {
                                 Button {
                                     CartoucheOffer.importCertificate.tapped(at: .setup)
-                                    showingSigning = true
+                                    page = .signing
                                 } label: {
                                     Label(CartoucheText.signingTitle, systemImage: "signature")
                                 }
@@ -238,8 +244,10 @@ struct CartoucheSetupView: View {
         .sheet(isPresented: $signingIn) {
             CartoucheSignInView()
         }
-        .navigationDestination(isPresented: $showingSigning) {
-            CartoucheSigningView()
+        .navigationDestination(item: $page) { page in
+            switch page {
+            case .signing: CartoucheSigningView()
+            }
         }
         // Apple asks for a code while Cartouche signs in again by itself.
         .onAppear { if account.needsCode { signingIn = true } }
