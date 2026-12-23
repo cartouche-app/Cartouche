@@ -389,6 +389,10 @@ enum CartoucheText {
     static var updateInstalledMessage: String { s("updates.installed.message", "Close Cartouche and open it again to use the new version.") }
     static var updateFailedTitle: String { s("updates.failed.title", "The update did not go through") }
     static func updateFailed(_ reason: String) -> String { f("updates.failed.message", "Check that %1$@ is connected, then try again from the System page. SideStore says: %2$@", vpnName, reason) }
+    /// The update failed with the tunnel down, and starts again by itself
+    /// once it is up (CartoucheUpdateWait, decision 240).
+    static var updateWaitsForTunnel: String { f("updates.waits.tunnel", "Cartouche updates itself through %@, which was not connected. Connect it: Cartouche then starts the update again by itself.", vpnName) }
+    static var updateConnectTunnel: String { f("updates.tunnel.connect", "Connect %@", vpnName) }
     static var updateUnfinishedTitle: String { s("updates.unfinished.title", "The update did not finish") }
     static func updateUnfinished(_ version: String) -> String { f("updates.unfinished.message", "Cartouche closed before version %@ was installed. Try again from the System page.", version) }
     static var updatedMessage: String { s("updates.done.message", "Your games, their saves and Cartouche’s settings are all still here.") }

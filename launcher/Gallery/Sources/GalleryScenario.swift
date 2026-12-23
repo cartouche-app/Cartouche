@@ -554,6 +554,13 @@
 //                                        stopped before SideStore as the
 //                                        version in the source does not
 //                                        carry the project's signature
+//        update-tunnel                   the update of Cartouche to 0.4.0,
+//                                        failed with the tunnel down: the
+//                                        card leads to the tunnel's page,
+//                                        and the update starts again by
+//                                        itself once it is up, which its
+//                                        UI test has happen in the
+//                                        background (decision 240)
 //        updated                         Cartouche opening after an update
 //                                        started from it, from 0.2.0 to the
 //                                        gallery's own version (project.yml),

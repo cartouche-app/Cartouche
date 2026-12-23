@@ -110,6 +110,7 @@ let package = Package(
                 "CartoucheTextResults.swift",
                 "CartoucheTransferSpeed.swift",
                 "CartoucheTranslations.swift",
+                "CartoucheUpdateWait.swift",
                 "CartoucheVPN.swift",
                 "CartoucheWithoutInstaller.swift",
                 "CartoucheZip.swift",
