@@ -11,6 +11,12 @@
 //  Installed by the player's own SideStore, the same card follows the
 //  reinstall for Increased Memory Limit (CartoucheUpdates.reinstallForMemory).
 //
+//  An update that failed with the tunnel down waits for it (decision 240):
+//  the card leads to the tunnel's page (CartoucheTunnelView), or puts the
+//  update off, and while it shows on the console with nothing over it, it
+//  looks for the tunnel every two seconds and as Cartouche comes back to
+//  the front, to start the update again by itself, once.
+//
 
 import SwiftUI
 
@@ -18,8 +24,11 @@ import SwiftUI
 struct CartoucheUpdateView: View {
     @ObservedObject var updates: CartoucheUpdates
     @ObservedObject private var gamepad = CartoucheGamepad.shared
+    @ObservedObject private var guide = CartoucheGuide.shared
     /// The report was just copied: its button says so for a moment.
     @State private var copied = false
+    /// The tunnel's page, over the card of an update that waits for it.
+    @State private var showingTunnel = false
 
     /// A button of the card, and the controller's button for it.
     private struct Choice {
@@ -64,9 +73,29 @@ struct CartoucheUpdateView: View {
         return updates.phase == .installing ? "arrow.down.app.fill" : "arrow.down.circle.fill"
     }
 
+    /// The button to the tunnel's page: WireGuard to set up while its tunnel
+    /// has never worked on this copy, as the home's banner says it
+    /// (decision 239); the tunnel to connect otherwise.
+    private var tunnelTitle: String {
+        guide.tunnelApp == .wireGuard && !guide.tunnelWorked ? CartoucheText.guideWireGuardTitle : CartoucheText.updateConnectTunnel
+    }
+
+    /// The update that waited starts again by itself, the tunnel up: the
+    /// tunnel's page goes, if it showed. Whether it started.
+    @discardableResult
+    private func startAgain() -> Bool {
+        guard updates.startAgainIfBack() else { return false }
+        showingTunnel = false
+        return true
+    }
+
     private var choices: [Choice] {
         if let notice = updates.notice, updates.phase == nil {
-            var choices = [Choice(title: CartoucheText.done, input: .a) { updates.dismissNotice() }]
+            // The tunnel's page, or the update put off: it starts again by
+            // itself as soon as the tunnel is up.
+            var choices = updates.waiting == nil ? [Choice(title: CartoucheText.done, input: .a) { updates.dismissNotice() }]
+                : [Choice(title: tunnelTitle, input: .a) { showingTunnel = true },
+                   Choice(title: CartoucheText.updateLater, input: .b) { updates.stopWaiting() }]
             if let report = notice.report {
                 choices.append(Choice(title: copied ? CartoucheText.reportCopied : CartoucheText.reportCopy, input: .y) {
                     CartoucheReports.copy(report)
@@ -145,7 +174,37 @@ struct CartoucheUpdateView: View {
         }
         .accessibilityElement(children: .contain)
         .onReceive(CartoucheGamepad.shared.inputs) { input in
+            // B closes the tunnel's page, which takes the rest.
+            if showingTunnel {
+                if input == .b { showingTunnel = false }
+                return
+            }
             choices.first { $0.input == input }?.action()
+        }
+        .sheet(isPresented: $showingTunnel) {
+            NavigationStack {
+                CartoucheTunnelView(onUp: { startAgain() })
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button(CartoucheText.done) { showingTunnel = false }
+                                .fontWeight(.semibold)
+                        }
+                    }
+            }
+        }
+        // While the update waits for the tunnel, the card looks for it every
+        // two seconds, and as Cartouche comes back to the front, where the
+        // tunnel can come up a moment after.
+        .task(id: updates.waiting) {
+            while updates.waiting != nil && !Task.isCancelled {
+                if startAgain() { return }
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            guard updates.waiting != nil else { return }
+            startAgain()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { startAgain() }
         }
         .sensoryFeedback(.success, trigger: copied) { _, now in now }
         .task(id: copied) {

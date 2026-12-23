@@ -140,7 +140,7 @@ GAME_FILES = re.compile(
 # and size: the icon an iPhone puts on its Home Screen (Cartouche's, from
 # app/icon) and the picture a link to the site shows where it is shared, drawn
 # from tools/social.html.
-SITE_FILES = {".html", ".svg", ".md", ".py", ".xcstrings"}
+SITE_FILES = {".html", ".css", ".js", ".svg", ".md", ".py", ".xcstrings"}
 PICTURES = {"apple-touch-icon.png": (180, 180), "social.png": (1200, 630)}
 # What search engines read first: robots.txt, which lets them read every
 # page and names the sitemap, and sitemap.xml, the site's pages.
@@ -235,9 +235,9 @@ def check_policy(test: unittest.TestCase, page: "Page", policy: str) -> None:
 
 
 def page_text(path: Path) -> str:
-    """The page at PATH as the publication writes it: with its words
-    (tools/words.py)."""
-    return words.fill(path.read_text(encoding="utf-8"), words.read_catalog())
+    """The page at PATH as the publication writes it: with its styles and
+    its script, and its words (tools/words.py)."""
+    return words.fill(words.inline(path.read_text(encoding="utf-8"), path.parent), words.read_catalog())
 
 
 def read_page(path: Path = PAGE) -> tuple[str, Page]:
@@ -892,8 +892,14 @@ class SearchEngines(unittest.TestCase):
         # the page in the language chosen.
         code = "\n".join(text for attrs, text in self.page.scripts if not attrs.get("type"))
         self.assertIn('page = root.getAttribute("data-page-lang")', code)
-        self.assertIn('if (page === "en" && lang !== "en") location.replace("/" + lang + "/" + location.search + location.hash);', code)
-        self.assertIn('if (lang !== page) location.href = "/" + (lang === "en" ? "" : lang + "/") + location.hash;', code)
+        self.assertIn('if (page === "en" && theirs) location.replace(theirs + location.search + location.hash);', code)
+        self.assertIn("if (lang !== page) location.href = ADDRESSES[lang] + location.hash;", code)
+        # Each address is one of the pages', whatever the language read says.
+        addresses = {language: f"/{languages.folder(language)}" for language in words.LANGUAGES}
+        for name, wanted in (("theirs", {k: v for k, v in addresses.items() if k != "en"}), ("ADDRESSES", addresses)):
+            with self.subTest(name=name):
+                table = re.search(r"var " + name + r" = \{ (.*?) \}", code).group(1)
+                self.assertEqual(dict(re.findall(r'(\w+): "([^"]*)"', table)), wanted)
         # Its links to its icons and its download page lead to the same
         # files from every folder.
         for tag, attrs in self.page.tags:
@@ -1022,7 +1028,7 @@ class Words(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.texts = words.read_catalog()
-        cls.sources = {page: (SITE / page).read_text(encoding="utf-8") for page in words.PAGES}
+        cls.sources = {page: words.inline((SITE / page).read_text(encoding="utf-8"), (SITE / page).parent) for page in words.PAGES}
 
     def named(self) -> set[str]:
         """The keys the pages name: by data-text, data-label and data-texts,
@@ -1072,6 +1078,20 @@ class Words(unittest.TestCase):
                     else:
                         self.assertIsNone(given, f"{key} has no value to fill in")
 
+    def test_the_script_draws_the_pages_data_as_text(self) -> None:
+        # The script writes the screens as HTML from what the page holds as
+        # JSON, its texts and its games: it reads both through data(), which
+        # writes a "<" of theirs as one, so that none opens an element, and
+        # none has the quote that would end the attribute it is put in.
+        script = (SITE / "site.js").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r"JSON\.parse\(.*", script), ['JSON.parse($(selector).textContent.replace(/</g, "&lt;")); }'])
+        self.assertEqual(re.findall(r"\bdata\(\"#(\w+)\"\)", script), ["words", "games"])
+        drawn = [text for key, texts in self.texts.items() if key.startswith(words.SCREENS) for text in texts.values()]
+        games = json.loads(re.search(r'<script type="application/json" id="games">(.*?)</script>', self.sources["index.html"], re.S).group(1))
+        for text in drawn + [value for game in games for value in game.values()]:
+            with self.subTest(text=text):
+                self.assertNotRegex(text, '["<>]')
+
     def test_words_writes_each_language_in_its_place(self) -> None:
         texts = {
             "a.title": {"fr": "Le titre", "en": "The title", "es": "El título", "de": "Der Titel"},
@@ -1095,6 +1115,29 @@ class Words(unittest.TestCase):
         self.assertIn('<nav data-label-fr="Langue" data-label-en="Language" data-label-es="Idioma" data-label-de="Sprache" aria-label="Language"></nav>', written)
         screens = re.search(r'<script type="application/json" id="words">(.*?)</script>', written, re.S).group(1)
         self.assertEqual(json.loads(screens), {"screens.play": ["Jouer", "Play", "Jugar", "Spielen"]})
+
+    def test_words_puts_the_pages_styles_and_script_inside_it(self) -> None:
+        # The showcase page's styles and script, in files of their own, are
+        # inline in the page the publication writes, as its Content Security
+        # Policy wants them: the page names them, and nothing else loads them.
+        source = (SITE / "index.html").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r'<(?:style|script)\b[^>]*\sdata-file="([^"]+)"', source), ["site.css", "site.js"])
+        written = page_text(PAGE)
+        self.assertNotIn("data-file", written)
+        for name, tag in (("site.css", "style"), ("site.js", "script")):
+            with self.subTest(name=name):
+                self.assertIn(f"<{tag}>\n" + (SITE / name).read_text(encoding="utf-8") + f"</{tag}>", written)
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            (folder / "a.css").write_text("p { color: red; }\n", encoding="utf-8")
+            (folder / "a.js").write_text("go();\n", encoding="utf-8")
+            self.assertEqual(words.inline('<style data-file="a.css"></style>\n<script data-file="a.js"></script>\n', folder),
+                             "<style>\np { color: red; }\n</style>\n<script>\ngo();\n</script>\n")
+            with self.assertRaisesRegex(words.Problem, "b.css is not in"):
+                words.inline('<style data-file="b.css"></style>', folder)
+            (folder / "c.js").write_text('document.write("</script>");\n', encoding="utf-8")
+            with self.assertRaisesRegex(words.Problem, "closes its <script>"):
+                words.inline('<script data-file="c.js"></script>', folder)
 
     def test_words_stops_at_a_key_the_catalog_lacks(self) -> None:
         with self.assertRaisesRegex(words.Problem, "no a.missing"):

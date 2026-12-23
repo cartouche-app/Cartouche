@@ -9,6 +9,7 @@
 //
 
 import Foundation
+import UIKit
 
 enum GalleryUpdates {
     /// The version the gallery's updates go to.
@@ -22,7 +23,8 @@ enum GalleryUpdates {
     /// (update-no-liveprocess), as Apple said that the session SideStore
     /// asks it with had expired (update-session-expired), or stopped before
     /// SideStore as the version in the source does not carry the project's
-    /// signature (update-signature).
+    /// signature (update-signature); or failed with the tunnel down, which
+    /// it waits for to start again by itself (update-tunnel, decision 240).
     @MainActor
     static func show(screen: String, work: String?) {
         let updates = CartoucheUpdates.shared
@@ -46,8 +48,25 @@ enum GalleryUpdates {
             updates.showSessionExpiredForGallery(version)
         case "update-signature":
             updates.showSignatureRefusedForGallery(version)
+        case "update-tunnel":
+            updates.showTunnelDownForGallery(version)
+            if GalleryTest.isOn { tunnelComesUpInBackground() }
         default:
             break
+        }
+    }
+
+    @MainActor private static var tunnelWatch: NSObjectProtocol?
+
+    /// The player turns the tunnel on in WireGuard while Cartouche is in the
+    /// background: the UI test of the update that waits for it goes to the
+    /// home screen and back (SystemUITests). The gallery's tunnel is
+    /// otherwise as its scenario has it (GalleryState.vpnConnected).
+    @MainActor
+    private static func tunnelComesUpInBackground() {
+        tunnelWatch = NotificationCenter.default.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
+            GalleryState.vpnConnected = true
         }
     }
 }

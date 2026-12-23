@@ -50,7 +50,11 @@
 //  The errors of these steps and the types they hand around are in
 //  CartoucheGameActionTypes.swift; the install of an IPA of the iPhone and
 //  the image of the game files an IPA built without them needs, in
-//  CartoucheGameInstallFile.swift.
+//  CartoucheGameInstallFile.swift; the install of a game Cartouche Cloud
+//  built, in CartoucheGameInstallCloud.swift; the copy of a game to the
+//  games folder, in CartoucheGameExport.swift; what Cartouche finds of an
+//  installed game, its settings page and its uninstall, in
+//  CartoucheGameInstalled.swift.
 //
 
 import Combine
@@ -356,102 +360,6 @@ final class CartoucheGameActions: ObservableObject {
     private static func storedFacts(_ game: CartoucheStoredGame, on server: CartoucheStorageServer) -> [CartoucheReport.Fact] {
         [.init("IPA", game.fileName), .init("IPA size", CartoucheReport.bytes(Int64(clamping: game.size))),
          .init("From", CartoucheReports.place(.games, on: server), own: true)] + buildFacts(game.build)
-    }
-
-    /// Installs the game Cartouche Cloud built for the account this iPhone
-    /// is linked to (CartoucheCloudLink), read where the service keeps it,
-    /// as a game of the games folder is: each file unpacked as it arrives,
-    /// the IPA opened again after the network dropped, and read on from
-    /// where it stopped, as the one download the platform counted. Its
-    /// address lasts a quarter of an hour, and is asked again as it expires
-    /// (CartoucheCloudIPA). Neither the token nor an address goes in the
-    /// report. An IPA built without its game files takes the image the
-    /// installed copy of the game holds: Cartouche Cloud builds none apart.
-    /// ASKED, as above.
-    func install(cloud game: CartoucheCloudBuilt, asked: Bool = false) {
-        guard work == nil,
-              startsNow(CartoucheInstallQuestion(source: .cloud(game)),
-                        converted: CartoucheBCConversion.conversion(ofCloudEngine: game.engine), titleId: game.titleId,
-                        answered: asked) else { return }
-        installing = ("cloud", nil)
-        facts = [.init("IPA", game.file), .init("IPA size", CartoucheReport.bytes(Int64(clamping: game.bytes))),
-                 .init("From", "Cartouche Cloud")]
-        if let builtAt = game.builtAt { facts.append(.init("Built", CartoucheReport.timestamp(builtAt))) }
-        let model = DataManager.shared.model
-        guard model.multiLCStatus != 2 else {
-            fail(.install, CartoucheText.installFailed, message: "lc.appList.manageInPrimaryTip".loc, cause: .notPrimary)
-            return
-        }
-        let link = CartoucheCloudLink.shared
-        guard let token = link.token else {
-            notice = CartoucheGameNotice(title: CartoucheText.installFailed, message: CartoucheText.cloudRefused(.unlinked))
-            return
-        }
-        let place = CartoucheText.cloudName
-        let step = CartoucheText.installFromStorageStep(place)
-        work = CartoucheGameWork(kind: .installing, name: game.name, step: step, fraction: nil, stage: "reading",
-                                 place: place)
-        beginTransfer()
-        let meter = CartoucheTransferMeter()
-        transfer = Task {
-            var file: CartoucheResumingSource?
-            do {
-                let source = try await link.client.ipa(game.id, token: token)
-                file = source
-                // How fast it comes: the install's screen shows it.
-                source.onRead = { meter.add($0) }
-                measure(meter, from: nil)
-                source.onRetry = { @Sendable _, _ in
-                    meter.pause()
-                    Task { @MainActor in
-                        CartoucheGameActions.shared.work?.step = CartoucheText.installFromStorageRetry(place)
-                        CartoucheGameActions.shared.work?.stage = "reconnecting"
-                    }
-                }
-                source.onResumed = { @Sendable in
-                    Task { @MainActor in
-                        CartoucheGameActions.shared.work?.step = step
-                        CartoucheGameActions.shared.work?.stage = "reading"
-                    }
-                }
-                let entries = try await CartoucheZip.entries(of: source)
-                let gameFiles = try await planGameFiles(ofIPA: source, entries: entries, model: model) { _ in nil }
-                let needed = Int64(clamping: entries.reduce(UInt64(0)) { $0 + $1.size }) + 512 * 1_048_576
-                if let free = await Self.freeSpace(), free < needed {
-                    throw CartoucheStorageError(.noSpaceHere, CartoucheText.installFromStorageNoSpace(
-                        needed: CartoucheText.storageAmount(bytes: needed), free: CartoucheText.storageAmount(bytes: free)))
-                }
-                work?.fraction = 0
-                work?.stage = "unpacking"
-                let builtAt = CartoucheGameBuild.built(cloud: game.builtAt, ipa: CartoucheBuildTime(of: CartoucheStoredGames.infoPlistEntry(in: entries)))
-                let (app, signing) = try await installUnpacked(into: model, builtAt: builtAt,
-                                                               keeping: gameFiles.kept) { folder, progress in
-                    try await CartoucheZip.extract(source, entries: entries, into: folder, progress: progress)
-                }
-                await fetchSaves(of: app)
-                finishInstall(app, signing: signing, from: "cloud")
-            } catch let lost as CartoucheResumingSource.Lost where !stopped {
-                facts.append(.init("Connection", "lost after \(lost.attempts) failed attempts, "
-                                       + "the IPA opened again \(file?.reopened ?? 0) times before"))
-                fail(.install, CartoucheText.installFailed,
-                     message: CartoucheText.installFromStorageLost(place, lost.localizedDescription), error: lost.last)
-            } catch let refused as CartoucheCloudError where !stopped {
-                // Unlinked from the site meanwhile: the token goes.
-                if refused.kind == .unlinked { link.forgetToken() }
-                fail(.install, CartoucheText.installFailed, message: CartoucheText.cloudRefused(refused.kind), error: refused)
-            } catch {
-                if stopped {
-                    tellStopped()
-                } else {
-                    if let reopened = file?.reopened, reopened > 0 {
-                        facts.append(.init("Connection", "the IPA opened again \(reopened) times"))
-                    }
-                    fail(.install, CartoucheText.installFailed, error: error)
-                }
-            }
-            endTransfer()
-            await file?.close()
-        }
     }
 
     /// The file at PATH of the games folder on SERVER, read where it sits,
@@ -869,166 +777,6 @@ final class CartoucheGameActions: ObservableObject {
         CartoucheFreeSpace.forImportantUsage(at: LCPath.docPath)
     }
 
-    // MARK: Copy to the games folder
-
-    /// Copies the game, as Cartouche installed it, to the player's games
-    /// folder as an IPA, "<game> [<title ID>].ipa", which the library lists
-    /// and Cartouche installs again. What LiveContainer added for this
-    /// iPhone stays out: its record of the install, the signature and the
-    /// provisioning profile, which names the iPhone; the next install signs
-    /// the game again. THEN runs once the copy is in place.
-    func export(_ app: LCAppModel, titleId: String?, then next: (() -> Void)? = nil) {
-        guard work == nil, let bundlePath = app.appInfo.bundlePath(),
-              let location = CartoucheStorageSettings.shared.location(.games) else { return }
-        let bundle = URL(fileURLWithPath: bundlePath, isDirectory: true)
-        let name = CartoucheStoredGame.fileName(game: app.displayName, titleId: titleId)
-        let path = CartoucheStoragePath.join(location.path, name)
-        // The copy's Info.plist keeps the time the game's IPA gave it, which
-        // says when the game was built (CartoucheGameBuild).
-        let build = CartoucheInstalledBuilds.shared.build(of: app)
-        let builtAt = build.builtAt
-        facts = [CartoucheReports.place(.games, as: "To")] + Self.buildFacts(build)
-        work = CartoucheGameWork(kind: .exporting, name: app.displayName,
-                                 step: CartoucheText.exportStep(location.server.name), fraction: 0, stage: "exporting",
-                                 place: location.server.name)
-        beginTransfer()
-        transfer = Task {
-            var remote: CartoucheRemote?
-            var copied = false
-            do {
-                let connected = try await CartoucheStorage.connect(location.server)
-                remote = connected
-                if await CartoucheStorageSettings.shared.checkAccess(connected, server: location.server.id,
-                                                                     path: location.path) == false {
-                    throw CartoucheStorageError(.readOnly, CartoucheText.exportReadOnly(location.server.name))
-                }
-                var items = try await Self.exportedItems(of: bundle)
-                let infoPlist = "Payload/\(bundle.lastPathComponent)/Info.plist"
-                if let builtAt, let index = items.firstIndex(where: { $0.name == infoPlist }) {
-                    let item = items[index]
-                    items[index] = CartoucheExportedItem(name: item.name, url: item.url, kind: item.kind, size: item.size,
-                                                         mode: item.mode, date: builtAt)
-                }
-                let total = items.reduce(UInt64(0)) { $0 + $1.size }
-                facts.append(.init("IPA size", CartoucheReport.bytes(Int64(clamping: total))))
-                if let free = try? await connected.freeSpace(), free < total + 64 << 20 {
-                    throw CartoucheStorageError(.noSpaceThere, CartoucheText.exportNoSpace(
-                        needed: CartoucheText.storageAmount(bytes: Int64(clamping: total)),
-                        server: location.server.name,
-                        free: CartoucheText.storageAmount(bytes: Int64(clamping: free))))
-                }
-                let upload = try await connected.create(path, size: nil)
-                do {
-                    try await Self.writeIPA(items, to: upload, total: total)
-                    try await upload.finish()
-                } catch {
-                    // Out of the stopped copy's task, whose cancellation
-                    // would leave what it wrote there.
-                    await Task { await upload.cancel() }.value
-                    throw error
-                }
-                copied = true
-            } catch let offline as CartoucheStorageOffline where !stopped {
-                tellOffline(offline)
-            } catch {
-                if stopped {
-                    tellStopped()
-                } else {
-                    fail(.export, CartoucheText.exportFailed, error: error)
-                }
-            }
-            await remote?.disconnect()
-            let wasStopped = stopped
-            endTransfer()
-            if copied {
-                await CartoucheStoredGames.shared.reload()
-                // A stop as the copy ended stops what came next too.
-                if !wasStopped { next?() }
-            }
-        }
-    }
-
-    /// What LiveContainer writes into a bundle for this iPhone: left out of
-    /// a copy.
-    nonisolated static func isLeftOut(_ relativePath: String) -> Bool {
-        let parts = relativePath.split(separator: "/")
-        guard let last = parts.last else { return false }
-        if parts.contains("_CodeSignature") { return true }
-        if parts.count == 1, last == "LCAppInfo.plist" || last == "embedded.mobileprovision" { return true }
-        return last.hasSuffix("_LiveContainerPatchBackUp")
-    }
-
-    /// The bundle's folders, files and links under Payload/<bundle>/, in a
-    /// steady order, without what isLeftOut names. Links stay links.
-    nonisolated static func exportedItems(of bundle: URL) async throws -> [CartoucheExportedItem] {
-        let top = "Payload/" + bundle.lastPathComponent
-        guard let root = status(of: bundle), root.type == S_IFDIR,
-              let walker = FileManager.default.enumerator(atPath: bundle.path) else {
-            throw CartoucheStorageError(.gameUnreadable, CartoucheText.exportUnreadable)
-        }
-        var items = [CartoucheExportedItem(name: top + "/", url: bundle, kind: .folder, size: 0, mode: root.mode, date: root.date)]
-        while let relative = walker.nextObject() as? String {
-            try Task.checkCancellation()
-            if isLeftOut(relative) {
-                walker.skipDescendants()
-                continue
-            }
-            let url = bundle.appendingPathComponent(relative)
-            guard let found = status(of: url) else { throw CartoucheStorageError(.gameUnreadable, CartoucheText.exportUnreadable) }
-            let name = top + "/" + relative
-            switch found.type {
-            case S_IFDIR:
-                items.append(CartoucheExportedItem(name: name + "/", url: url, kind: .folder, size: 0, mode: found.mode, date: found.date))
-            case S_IFLNK:
-                items.append(CartoucheExportedItem(name: name, url: url, kind: .link, size: 0, mode: found.mode, date: found.date))
-            case S_IFREG:
-                items.append(CartoucheExportedItem(name: name, url: url, kind: .file, size: found.size, mode: found.mode, date: found.date))
-            default:
-                continue
-            }
-        }
-        return items.sorted { $0.name < $1.name }
-    }
-
-    /// The type, permissions, size and date of the item at URL itself, a
-    /// link's own and not its target's.
-    nonisolated private static func status(of url: URL) -> (type: mode_t, mode: UInt32, size: UInt64, date: Date)? {
-        var info = stat()
-        guard lstat(url.path, &info) == 0 else { return nil }
-        let date = Date(timeIntervalSince1970: TimeInterval(info.st_mtimespec.tv_sec))
-        return (info.st_mode & S_IFMT, UInt32(info.st_mode & 0o7777), UInt64(max(info.st_size, 0)), date)
-    }
-
-    /// Writes ITEMS to UPLOAD as a zip, off the main thread, and shows how
-    /// far it is.
-    nonisolated private static func writeIPA(_ items: [CartoucheExportedItem], to upload: CartoucheRemoteUpload,
-                                             total: UInt64) async throws {
-        let writer = CartoucheZipWriter(sink: upload)
-        let relay = CartoucheProgressRelay()
-        var done: UInt64 = 0
-        let report: (UInt64) -> Void = { added in
-            done += added
-            let fraction = total == 0 ? 1 : Double(done) / Double(total)
-            guard relay.changed(fraction) else { return }
-            Task { @MainActor in
-                CartoucheGameActions.shared.work?.fraction = fraction
-            }
-        }
-        for item in items {
-            try Task.checkCancellation()
-            switch item.kind {
-            case .folder:
-                try await writer.addFolder(item.name, mode: item.mode, date: item.date)
-            case .link:
-                let target = try FileManager.default.destinationOfSymbolicLink(atPath: item.url.path)
-                try await writer.addSymlink(item.name, target: target, date: item.date)
-            case .file:
-                try await writer.addFile(item.name, from: item.url, mode: item.mode, date: item.date, after: report)
-            }
-        }
-        try await writer.finish()
-    }
-
     // MARK: Play
 
     /// Starts the game, signed for this iPhone first if it needs to be,
@@ -1408,173 +1156,12 @@ final class CartoucheGameActions: ObservableObject {
                                      signAgain: stopped.signingAgainHelps ? app.appInfo.bundleIdentifier() : nil)
     }
 
-    // MARK: Saves
-
-    /// Where the game keeps its saves: the Documents of the data folder it
-    /// starts with, and the game's version, which each copy of them names.
-    /// Nil for an app that is not an nxnative game, or a game that has no
-    /// data folder yet: one installed while no saves folder was chosen,
-    /// which never started.
-    func saves(of app: LCAppModel) -> CartoucheSaveTarget? {
-        let catalog = CartoucheCatalog.shared
-        guard let found = catalog.gameTitle(of: app), let bundleId = app.appInfo.bundleIdentifier(),
-              let container = app.uiSelectedContainer ?? app.uiContainers.first else { return nil }
-        let titleId = found.isEmpty ? catalog.titleId(matchingName: app.displayName) : found
-        return CartoucheSaveTarget(key: bundleId + "|" + container.folderName, name: app.displayName, titleId: titleId,
-                                   documents: container.containerURL.appendingPathComponent("Documents", isDirectory: true),
-                                   gameVersion: CartoucheInstalledBuilds.installedBuild(of: app).version)
-    }
-
-    /// Where the game keeps its saves, its data folder made now if it never
-    /// started, as on its first start: for a save the player brings from
-    /// their Switch before then (CartoucheSwitchSaveView). Nil for an app
-    /// that is not an nxnative game.
-    func savesToImport(of app: LCAppModel) -> CartoucheSaveTarget? {
-        guard CartoucheCatalog.shared.gameTitle(of: app) != nil else { return nil }
-        _ = Self.dataFolder(of: app)
-        return saves(of: app)
-    }
-
-    /// Where an nxnative game writes its logs, in the data folder it plays
-    /// with, for Share the log on its sheet (CartoucheGameLogView); nil for
-    /// any other app, or a game that has no data folder yet.
-    func logs(of app: LCAppModel) -> CartoucheGameLogFolder? {
-        let catalog = CartoucheCatalog.shared
-        guard let found = catalog.gameTitle(of: app),
-              let container = app.uiSelectedContainer ?? app.uiContainers.first else { return nil }
-        let titleId = found.isEmpty ? catalog.titleId(matchingName: app.displayName) : found
-        let build = CartoucheInstalledBuilds.shared.record(of: app) ?? CartoucheInstalledBuilds.installedBuild(of: app)
-        return CartoucheGameLogFolder(game: app.displayName, titleId: titleId, build: build,
-                                      documents: container.containerURL.appendingPathComponent("Documents", isDirectory: true))
-    }
-
-    /// Where nxnative saves the pictures an nxnative game saves to its
-    /// album: Documents/album of the data folder it plays with, made at
-    /// the first one (CartoucheGameAlbum), for its sheet; nil for any other
-    /// app, or a game that has no data folder yet.
-    func album(of app: LCAppModel) -> URL? {
-        guard CartoucheCatalog.shared.gameTitle(of: app) != nil,
-              let container = app.uiSelectedContainer ?? app.uiContainers.first else { return nil }
-        return container.containerURL.appendingPathComponent("Documents", isDirectory: true)
-            .appendingPathComponent(CartoucheGameAlbum.folderName, isDirectory: true)
-    }
-
-    /// Sends the saves of the nxnative games among APPS that changed since
-    /// they were last in step with the player's saves folder, if they chose
-    /// one (CartoucheSaveBackups).
-    func copySaves(of apps: [LCAppModel]) {
-        let backups = CartoucheSaveBackups.shared
-        guard backups.isOn, work == nil else { return }
-        // The game behind the console may be writing its saves: they go as
-        // it makes them, from a copy made at one moment (watch), and what
-        // did not go yet is tried again now.
-        backups.retryPlaying()
-        backups.copyChanged(apps.filter { $0 !== running?.app }.compactMap { saves(of: $0) })
-    }
-
-    /// Syncs the game's saves with the player's saves folder, if they chose
-    /// one, the newest copy coming when it is the one to play: when the game
-    /// is installed, as after Cartouche was installed again, and before it
-    /// starts, as when another iPhone played it since; its mods and cheats
-    /// with them, how far they came shown (CartoucheKits). The game gets its
-    /// data folder for it. A server offline from here is left alone: the
-    /// game plays with the saves it has. What did not go through shows.
-    func fetchSaves(of app: LCAppModel) async {
-        let backups = CartoucheSaveBackups.shared
-        guard backups.isOn, CartoucheCatalog.shared.gameTitle(of: app) != nil,
-              let location = CartoucheStorageSettings.shared.location(.saves),
-              !CartoucheStorageReach.shared.isOffline(location.server.id) else { return }
-        _ = Self.dataFolder(of: app)
-        guard let target = saves(of: app) else { return }
-        work?.syncSaves(with: location.server.name)
-        await backups.sync(target) { done, total in
-            Task { @MainActor [weak self] in self?.work?.kitsCome(done, of: total, from: location.server.name) }
-        }
-    }
-
-    // MARK: Size and play time
-
-    /// The game's bundle and its data folders in Cartouche, for its size and
-    /// its play time (CartoucheGameStats): not the folders the player picked
-    /// elsewhere, which LiveContainer's storage page leaves out too. Nil for
-    /// an app that is not an nxnative game.
-    func folders(of app: LCAppModel) -> CartoucheGameFolders? {
-        guard let found = CartoucheCatalog.shared.gameTitle(of: app), let bundlePath = app.appInfo.bundlePath(),
-              let bundleId = CartoucheGameStats.bundleId(of: app) else { return nil }
-        var data: [String: URL] = [:]
-        for container in app.uiContainers where container.storageBookMark == nil {
-            data[container.folderName] = container.containerURL
-        }
-        return CartoucheGameFolders(bundleId: bundleId, titleId: found.isEmpty ? nil : found,
-                                    bundle: URL(fileURLWithPath: bundlePath, isDirectory: true), data: data)
-    }
-
-    // MARK: Settings
-
-    /// The game's settings page: the rows of its dm/launcher.json, and the
-    /// choices in the game's own preferences, in the data folder it starts
-    /// with (made now if the game never started).
-    func settings(for app: LCAppModel, tileKey: String) -> CartoucheGameSettingsModel {
-        let bundle = app.appInfo.bundlePath().map { URL(fileURLWithPath: $0, isDirectory: true) }
-        let container = Self.dataFolder(of: app)
-        var choices: CartoucheGameChoices?
-        // The game's domain: LiveContainer gives the game its own bundle ID,
-        // the original one when the game borrows LiveContainer's.
-        if let container, let domain = app.appInfo.bundleIdentifier() {
-            choices = CartoucheGamePreferences(domain: domain, home: Self.guestHome(of: container))
-        }
-        return CartoucheGameSettingsModel(
-            name: app.displayName,
-            tileKey: tileKey,
-            settings: bundle.flatMap { CartoucheGameSetting.rows(inBundle: $0, home: container?.containerURL) } ?? [],
-            fixed: bundle.map { CartoucheGameSetting.fixedValues(home: container?.containerURL, bundle: $0) } ?? [:],
-            choices: choices)
-    }
-
-    // MARK: Uninstall
-
-    /// Removes the game. Its data folder stays, with the saves, unless
-    /// erasingData: then it goes too, as LiveContainer deletes it. What the
-    /// game makes again at each start goes either way.
-    func uninstall(_ app: LCAppModel, erasingData: Bool) {
-        guard work == nil, let bundlePath = app.appInfo.bundlePath() else { return }
-        if app === running?.app {
-            notice = CartoucheGameNotice(title: CartoucheText.uninstallFailed, message: CartoucheText.quitFirst(app.displayName))
-            return
-        }
-        let model = DataManager.shared.model
-        // Folders the player picked elsewhere are theirs: never deleted.
-        let folders = app.uiContainers.filter { $0.storageBookMark == nil }.map { container in
-            (name: container.folderName,
-             url: (container.isShared ? LCPath.lcGroupDataPath : LCPath.dataPath).appendingPathComponent(container.folderName))
-        }
-        facts = [.init("Saves", erasingData ? "erased too" : "kept")]
-        work = CartoucheGameWork(kind: .uninstalling, name: app.displayName, step: CartoucheText.uninstallStep, fraction: nil,
-                                 stage: "removing")
-        Task {
-            do {
-                try await Self.remove(bundlePath: bundlePath, folders: folders.map(\.url), erasingData: erasingData)
-                model.apps.removeAll { $0 == app }
-                model.hiddenApps.removeAll { $0 == app }
-                if erasingData {
-                    for folder in folders {
-                        LCUtils.removeAppKeychain(dataUUID: folder.name)
-                        model.appDataFolderNames.removeAll { $0 == folder.name }
-                    }
-                }
-            } catch {
-                fail(.uninstall, CartoucheText.uninstallFailed, error: error)
-            }
-            work = nil
-        }
-    }
-
     // MARK: Reports
 
     /// Tells the player that the step could not start, since the server it
     /// needs is offline from here: without a report, since nothing went
     /// wrong in Cartouche (CartoucheStorageReach).
-    private func tellOffline(_ offline: CartoucheStorageOffline) {
+    func tellOffline(_ offline: CartoucheStorageOffline) {
         CartoucheReports.note((work.map { $0.title + ": " } ?? "") + "not started, the server is offline from this network")
         workFailed = true
         notice = CartoucheGameNotice(title: offline.title, message: offline.localizedDescription)
@@ -1640,7 +1227,7 @@ final class CartoucheGameActions: ObservableObject {
 
     /// Reads, each second while the game comes, how fast it comes with
     /// METER and, from SERVER's Mac, how: the install's screen shows them.
-    private func measure(_ meter: CartoucheTransferMeter, from server: CartoucheStorageServer?) {
+    func measure(_ meter: CartoucheTransferMeter, from server: CartoucheStorageServer?) {
         self.meter = meter
         measuring?.cancel()
         measuring = Task { @MainActor [weak self] in
@@ -1685,29 +1272,13 @@ final class CartoucheGameActions: ObservableObject {
     }
 
     /// "Game build: 1.0.0, nxnative 844bf1a5ea8f, built 2026-11-06 19:12:40 +0100" (reportBuilt).
-    private static func buildFacts(_ build: CartoucheGameBuild?) -> [CartoucheReport.Fact] {
+    static func buildFacts(_ build: CartoucheGameBuild?) -> [CartoucheReport.Fact] {
         guard let build else { return [] }
         var parts: [String] = []
         if let version = build.version { parts.append(version) }
         if let commit = build.shortCommit { parts.append("nxnative " + commit + (build.isDirty ? "+dirty" : "")) }
         if let built = build.reportBuilt { parts.append("built " + built) }
         return parts.isEmpty ? [] : [.init("Game build", parts.joined(separator: ", "))]
-    }
-
-    /// Off the main thread: a game's bundle holds gigabytes.
-    nonisolated private static func remove(bundlePath: String, folders: [URL], erasingData: Bool) async throws {
-        let fileManager = FileManager.default
-        try fileManager.removeItem(atPath: bundlePath)
-        for folder in folders {
-            if erasingData {
-                try fileManager.removeItem(at: folder)
-            } else {
-                // The guest's memory files and caches; Documents keeps the saves.
-                for leftover in ["tmp", "Library/Caches", "Documents/temp"] {
-                    try? fileManager.removeItem(at: folder.appendingPathComponent(leftover))
-                }
-            }
-        }
     }
 }
 

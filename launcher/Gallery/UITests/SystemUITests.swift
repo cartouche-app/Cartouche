@@ -7,8 +7,9 @@
 //  driven from there; the other apps installed, near its end, opened and
 //  uninstalled from there; Reset Cartouche, at its end, which asks twice
 //  before it erases; Cartouche's own update, on offer over the console,
-//  which Later puts off; and Check my installation, which says what is
-//  wrong and opens what sets it right (decision 243).
+//  which Later puts off, and failed with the tunnel down, which starts
+//  again by itself once the tunnel is up; and Check my installation, which
+//  says what is wrong and opens what sets it right (decision 243).
 //
 
 import XCTest
@@ -47,6 +48,14 @@ extension Words {
 extension Words {
     static let openApp = "Open"                             // action.open
     static let uninstall = "Uninstall"                      // action.uninstall
+}
+
+/// The words of an update that failed with the tunnel down, and starts
+/// again by itself once it is up (decision 240).
+extension Words {
+    static let updateWaitsForTunnel = "Cartouche updates itself through %@, which was not connected." // updates.waits.tunnel
+    static let connectTunnel = "Connect %@"                 // updates.tunnel.connect
+    static let updateUnavailable = "The built-in SideStore did not load." // updates.unavailable
 }
 
 /// Reset Cartouche's words (CartoucheTextReset.swift).
@@ -402,6 +411,37 @@ final class SystemUITests: ConsoleTestCase {
         tap(app.buttons[Words.later], "Later, on the update on offer", in: app)
         expect(waitForGone(offer), "Later did not put the update off", in: app)
         expect(waitUntil(10) { isOnConsole(app) }, "The console did not come back once the update was put off", in: app)
+        expectMainThreadAnswered(app)
+    }
+
+    /// An update that failed with WireGuard's tunnel down says that it starts
+    /// again by itself, and its card leads to the tunnel's page. The player
+    /// turns the tunnel on while Cartouche is in the background (the
+    /// gallery's stand-in, GalleryUpdates): as Cartouche comes back, the
+    /// page goes and the update starts again, once. The gallery has no
+    /// built-in SideStore: it stops at once on its bridge, and its card
+    /// waits no more (decision 240).
+    @MainActor
+    func testAnUpdateThatFailedWithTheTunnelDownStartsAgainOnceItIsUp() {
+        let app = launchGallery(Launch(work: "update-tunnel"))
+        let waits = element(beginningWith: String(format: Words.updateWaitsForTunnel, "WireGuard"), in: app)
+        expect(waits.waitForExistence(timeout: Self.firstLaunch),
+               "The card of the update that failed with the tunnel down does not say that it starts again by itself", in: app)
+        expect(app.buttons[Words.later].exists, "The card of the update that waits cannot put it off", in: app)
+        expect(app.buttons[Words.copyReport].exists, "The card of the update that waits has no report", in: app)
+        let connect = app.buttons[String(format: Words.connectTunnel, "WireGuard")]
+        tap(connect, "Connect WireGuard, on the update's card", in: app)
+        let page = app.navigationBars["WireGuard"]
+        expect(page.waitForExistence(timeout: 10), "Connect WireGuard did not open the tunnel's page", in: app)
+        // The player turns the tunnel on in WireGuard, and comes back.
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        expect(waitForGone(page, timeout: 15), "The tunnel's page stayed once the tunnel was up", in: app)
+        expect(element(containing: Words.updateUnavailable, in: app).waitForExistence(timeout: 15),
+               "The update did not start again by itself once the tunnel was up", in: app)
+        expect(!connect.exists, "The update that started again by itself waits for the tunnel again", in: app)
+        tap(app.buttons[Words.done], "Done, on the update's card", in: app)
+        expect(waitUntil(10) { isOnConsole(app) }, "The console did not come back after the update's card", in: app)
         expectMainThreadAnswered(app)
     }
 }

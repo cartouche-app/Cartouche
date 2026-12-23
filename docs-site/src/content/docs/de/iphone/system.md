@@ -53,6 +53,8 @@ iOS hält nur ein VPN gleichzeitig: Solange Tailscale eingeschaltet ist, ist Wir
 
 Cartouche bietet seine neuen Versionen über der Konsole an und installiert sie selbst über WireGuard oder LocalDevVPN, ohne Computer. Danach schließt es sich: Öffne es wieder. Deine Spiele, ihre Spielstände und die Einstellungen von Cartouche bleiben.
 
+Bricht ein Update ab, weil WireGuard oder LocalDevVPN nicht verbunden war, sagt es seine Karte und führt zum Tunnel: Verbinde ihn, und Cartouche startet das Update von selbst neu.
+
 Nach einem Update öffnet sich Cartouche mit **Neuigkeiten**, in deiner Sprache. **System › Updates** hat auch **Nach Update suchen** und die **Neuigkeiten** der letzten Versionen.
 
 ![Neuigkeiten, nach einem Update](../../../../assets/screens/de-iphone-whats-new.webp)
