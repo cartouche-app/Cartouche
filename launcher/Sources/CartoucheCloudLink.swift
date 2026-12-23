@@ -41,6 +41,11 @@ final class CartoucheCloudLink: ObservableObject {
         case linking, unlinking
     }
 
+    /// What System opens by itself.
+    enum SystemPage {
+        case cloud
+    }
+
     /// Whether this iPhone is linked to an account: it has a token.
     @Published private(set) var isLinked = false
     /// What the service says to anyone: how one gets an account, why no
@@ -70,8 +75,9 @@ final class CartoucheCloudLink: ObservableObject {
     /// the code's account, in place of the one it is linked to, until they
     /// answer (decision 237).
     @Published var replacing: String?
-    /// Whether System opens the page of Cartouche Cloud: that link came.
-    @Published var opensPage = false
+    /// The page System opens by itself, Cartouche Cloud's, once that link
+    /// came: an item, as the guide's pages (CartoucheGuideView.Page).
+    @Published var opensPage: SystemPage?
 
     let client: CartoucheCloudClient
     /// The device's token, as the keychain keeps it.
@@ -198,7 +204,7 @@ final class CartoucheCloudLink: ObservableObject {
     /// leaves.
     static func opened(_ url: URL) -> Bool {
         guard let opening = CartoucheCloudOpening(url, linked: shared.isLinked) else { return false }
-        if shared.viewers == 0 { shared.opensPage = true }
+        if shared.viewers == 0 { shared.opensPage = .cloud }
         switch opening {
         case let .link(code):
             CartoucheReports.note("Cartouche Cloud: opened by the link of an account's page")

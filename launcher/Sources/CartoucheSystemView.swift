@@ -116,7 +116,11 @@ struct CartoucheSystemView: View {
     /// Whether the gallery's page opens on the Mac's builds, as the row
     /// under Storage opens them (screen: mac-builds).
     static var opensMacBuilds = false
-    @State private var showsMacBuilds = CartoucheSystemView.opensMacBuilds
+    @State private var galleryPage: GalleryPage? = CartoucheSystemView.opensMacBuilds ? .macBuilds : nil
+
+    private enum GalleryPage {
+        case macBuilds
+    }
     #endif
 
     var body: some View {
@@ -157,15 +161,19 @@ struct CartoucheSystemView: View {
                     reader.scrollTo(section, anchor: UnitPoint(x: 0.5, y: 0.15))
                 }
                 #if CARTOUCHE_GALLERY
-                .navigationDestination(isPresented: $showsMacBuilds) {
-                    CartoucheMacBuildsPage(watch: macBuilds)
+                .navigationDestination(item: $galleryPage) { page in
+                    switch page {
+                    case .macBuilds: CartoucheMacBuildsPage(watch: macBuilds)
+                    }
                 }
                 #endif
                 // The link of the account's page: the page of Cartouche
                 // Cloud, linking this iPhone, or asking first while it is
                 // linked (decision 237).
-                .navigationDestination(isPresented: $cloud.opensPage) {
-                    CartoucheCloudPage()
+                .navigationDestination(item: $cloud.opensPage) { page in
+                    switch page {
+                    case .cloud: CartoucheCloudPage()
+                    }
                 }
             }
         }
