@@ -5,11 +5,12 @@
 //  A game's log as the player shares it (Sources/CartoucheGameLogShare.swift):
 //  what the cleaning takes out of what Send to Cartouche sends, rule by
 //  rule, and what it leaves; the digest of a log, its start, its end and
-//  its problems; the summary, as the zip has it, the logs as the game wrote
-//  them, and as Send to Cartouche sends it, cleaned; what Send to Cartouche
-//  sends, within the server's limits; and the zip's name. The lines are
-//  written as nxnative's format strings write them (main.m, CloudSaves.m,
-//  crash.c, hle_thread.c, hle_account.c, hle_nvn.c).
+//  its problems, and what surrounds its crash; the summary, as the zip has
+//  it, the logs as the game wrote them, and as Send to Cartouche sends it,
+//  cleaned; what Send to Cartouche sends, within the server's limits; and
+//  the zip's name. The lines are written as nxnative's format strings write
+//  them (main.m, CloudSaves.m, crash.c, hle_thread.c, hle_account.c,
+//  hle_nvn.c, nvn_mtl.m).
 //
 
 import Foundation
@@ -266,6 +267,94 @@ final class CartoucheGameLogShareTests: XCTestCase {
         XCTAssertEqual(cleaned.notable, digest.notable)
     }
 
+    /// Wherever a log's crash is, from its first line to past all the
+    /// digest keeps of its start and its end, the digest keeps the lines
+    /// around it, each under its own number.
+    func testADigestKeepsTheLinesAroundTheCrashWhereverItIs() {
+        let before = CartoucheGameLogDigest.beforeCrashKept, after = CartoucheGameLogDigest.afterCrashKept
+        for crash in [1, 2, 120, 300, 301, 302, 421, 899, 1_499, 1_500, 1_501, 5_000] {
+            func line(_ number: Int) -> String { number == crash ? "[dm] CRASH sig=11 at \(number)" : "line \(number)" }
+            let digest = CartoucheGameLogDigest.of(text: (1...(crash + 900)).map(line).joined(separator: "\n"), name: "log.txt")
+            XCTAssertEqual(digest.crash, line(crash))
+            XCTAssertEqual(digest.crashNumber, crash)
+            XCTAssertEqual(digest.beforeCrash, (max(crash - before, 1)..<crash).map(line), "crash at \(crash)")
+            XCTAssertEqual(digest.afterCrash, ((crash + 1)...(crash + after)).map(line), "crash at \(crash)")
+            let kept = digest.kept
+            XCTAssertTrue(kept.allSatisfy { $1 == line($0) }, "crash at \(crash)")
+            let wanted = Set(1...CartoucheGameLogDigest.headKept)
+                .union(max(crash - before, 1)...(crash + after))
+                .union((digest.lines - CartoucheGameLogDigest.tailKept + 1)...digest.lines)
+            XCTAssertEqual(Set(kept.keys), wanted, "crash at \(crash)")
+        }
+        // Those after it stop where nxnative writes the state of the
+        // threads, and none is kept further on.
+        let threads = CartoucheGameLogDigest.of(text: """
+        [dm] CRASH sig=11
+        x0=0 x1=0
+        [dm] bt: main+0x10
+        [dm] thread 0x1001 'main thread' priority 44
+        [dm]   0x1001 backtrace: main+0x20
+        """, name: "log.txt")
+        XCTAssertEqual(threads.afterCrash, ["x0=0 x1=0", "[dm] bt: main+0x10"])
+        // Without a crash, the first lines and the last.
+        let quiet = CartoucheGameLogDigest.of(text: (1...2_000).map { "line \($0)" }.joined(separator: "\n"), name: "log.txt")
+        XCTAssertNil(quiet.crashNumber)
+        XCTAssertEqual(quiet.kept.count, CartoucheGameLogDigest.headKept + CartoucheGameLogDigest.tailKept)
+    }
+
+    /// An error of the GPU, as nxnative writes it on several lines: what
+    /// caused it, one line for each error under it, is after the line it
+    /// marks as a problem.
+    private static let gpuError = "[dm] [nvn-mtl] [RED] command buffer error details fence=7124: "
+        + "Error Domain=MTL4CommandQueueErrorDomain Code=1 \"(null)\" UserInfo={NSMultipleUnderlyingErrorsKey=("
+    private static let gpuCause = "    \"Error Domain=MTLCommandBufferErrorDomain Code=3 "
+        + "\\\"Caused GPU Hang Error (00000003:kIOGPUCommandBufferCallbackErrorHang)\\\" "
+        + "UserInfo={NSLocalizedDescription=Caused GPU Hang Error (00000003:kIOGPUCommandBufferCallbackErrorHang)}\""
+    private static let gpuEnd = ")} | GPU 35.120→35.920"
+
+    /// Two reports of a lost GPU did not say what lost it, a hang, a page
+    /// fault or the memory (cartouche-reports #9 and #67): their summaries
+    /// had the line nxnative marks, which ends where the cause begins.
+    func testAProblemKeepsTheLinesItsTextGoesOnWith() {
+        let state = "[dm] [nvn-mtl] [RED] state of the failed submission fence=7124: frame 983"
+        let quiet = "[dm] [nvn] frame interval up to frame 300: >16.7ms 6 / 300 frames, p99 33.40 ms"
+        let once = [Self.gpuError, Self.gpuCause, Self.gpuEnd, quiet, state, quiet]
+        let digest = CartoucheGameLogDigest.of(text: Array(repeating: once, count: 15).joined().joined(separator: "\n"), name: "log.txt")
+        // As many problems as without these lines, which the first errors
+        // alone keep: a log full of errors leaves the rest of the summary
+        // its room.
+        let whole = CartoucheGameLogDigest.notableRestKept / 2
+        XCTAssertEqual(digest.notable, Array(repeating: [Self.gpuError, Self.gpuCause, Self.gpuEnd, state], count: whole).flatMap { $0 }
+                        + Array(repeating: [Self.gpuError, state], count: CartoucheGameLogDigest.notableKept / 2 - whole).flatMap { $0 })
+        // Cleaned, the cause stays, in what Send to Cartouche sends and in
+        // the zip's summary.
+        let share = CartoucheGameLogShare(game: "Pixel Quest", environment: environment, logs: [digest])
+        for summary in [share.summary, share.cleaned().summary] {
+            XCTAssertTrue(summary.contains("\n    log.txt: " + [Self.gpuError, Self.gpuCause, Self.gpuEnd, state].joined(separator: "\n    log.txt: ")
+                                           + "\n"), summary)
+        }
+    }
+
+    func testAProblemKeepsOnlyItsOwnText() {
+        func notable(_ lines: [String]) -> [String] {
+            CartoucheGameLogDigest.of(text: lines.joined(separator: "\n"), name: "log.txt").notable
+        }
+        // Another line of the log, before the list closed: the text ends.
+        let other = "[dm] audio #0 Start (call site host)"
+        XCTAssertEqual(notable([Self.gpuError, Self.gpuCause, other, Self.gpuCause, Self.gpuEnd]), [Self.gpuError, Self.gpuCause])
+        // Two errors under it, and a list that never closes.
+        XCTAssertEqual(notable([Self.gpuError, Self.gpuCause + ",", Self.gpuCause, Self.gpuEnd, Self.gpuEnd]),
+                       [Self.gpuError, Self.gpuCause + ",", Self.gpuCause, Self.gpuEnd])
+        XCTAssertEqual(notable([Self.gpuError] + Array(repeating: Self.gpuCause, count: 50)),
+                       [Self.gpuError] + Array(repeating: Self.gpuCause, count: CartoucheGameLogDigest.notableRestKept))
+        // A problem said in one line, and a line that is not one.
+        XCTAssertEqual(notable(["[RED] boot: no RomFS for this game (verdict 2)", Self.gpuCause, Self.gpuEnd]),
+                       ["[RED] boot: no RomFS for this game (verdict 2)"])
+        XCTAssertEqual(notable(["[dm] front end: layout split, hinge 0, divisions (", "), picture {{0, 105}, {402, 226}}"]), [])
+        // A problem right after another's text is a problem of its own.
+        XCTAssertEqual(notable([Self.gpuError, Self.gpuError, Self.gpuCause, Self.gpuEnd]), [Self.gpuError, Self.gpuError, Self.gpuCause, Self.gpuEnd])
+    }
+
     func testAShortLogIsAllHeadAndTail() {
         let digest = CartoucheGameLogDigest.of(text: "a\nb\nc", name: "log.prev.txt")
         XCTAssertEqual(digest.lines, 3)
@@ -443,6 +532,130 @@ final class CartoucheGameLogShareTests: XCTestCase {
             // The last session gets more of its lines.
             XCTAssertGreaterThan(parts[1].count, parts[2].count)
         }
+    }
+
+    /// The last lines of the game before it crashed, with a folder of the
+    /// player's in them.
+    private static let lastWords = [
+        "[dm] [nvn] on-screen up to frame 9000: 300 frames, dropped 5 (discarded 1), p99 33.30 ms; footprint 5900 MiB; brightness 0.50; thermal 2",
+        "[dm] save: /private/var/mobile/Library/Mobile Documents/com~apple~CloudDocs/Saves d'Élodie/main.sav written",
+        gpuError, gpuCause, gpuEnd,
+        "[dm] [nvn-mtl] FATAL GPU access revoked: macOS runs none of this process's GPU work any more",
+    ]
+    /// What nxnative writes of the crash itself (crash.c).
+    private static let crashItself = [
+        "[dm] CRASH sig=6 addr=__pthread_kill+0x8 pc=__pthread_kill+0x8 lr=pthread_kill+0x10c sp=0x16fdff000",
+        "x0=0 x1=0x16fdff120 x2=0 x3=0 x4=0 x5=0",
+        "[dm] *x1: 0x16fdff200 main+0x40 0 0x6c6c6548206f6c6c 0x1 0x16fdff300",
+        "[dm] bt: abort+0x94 gpu_lost_check+0x1c4 guest_main+0x120 _pthread_start+0x88",
+        "[dm] fp=0x16fdff100  0x100 bytes below sp:",
+        "[dm]   16fdff200 0 6c6c6548206f6c6c 1",
+        "[dm] stack scan sp=0x16fdff000: [+8]main+0x1a2b00 [+24]nnSdk+0x1234",
+    ]
+
+    /// A session of COUNT lines before its last ones, that crashed: after
+    /// the crash itself, nxnative writes the state of THREADS threads, four
+    /// lines each (hle_thread.c).
+    private func crashedSession(lines count: Int, threads: Int) -> CartoucheGameLogDigest {
+        var lines = ["boot: game files \(container)/Documents/Data/Application/\(dataFolder)/Documents/romfs.img"]
+        for frame in stride(from: 300, to: count * 300, by: 300) {
+            lines.append("[dm] [nvn] frame interval up to frame \(frame): >16.7ms 6 / 300 frames, p99 33.40 ms")
+        }
+        lines += Self.lastWords + Self.crashItself
+        for thread in (1...threads).reversed() {
+            let id = "0x" + String(0x1000 + thread, radix: 16)
+            lines += [
+                "[dm] thread \(id) 'PoolThread \(thread)' priority 44 core 0 mask 0x1 CPU 0.05s svc 204  created at tick 0 (37.4 s ago) waits:condvar addr=0x1445b16cc lock word 0",
+                "[dm]   \(id) waited-for object, 64 bytes from 0x1445b16c0: 6c6c6548 206f6c6c 00000000 00000001",
+                "[dm]   \(id) guest stack: [8]nnSdk+0x151660 [24]nnSdk+0x143f58 [40]nnSdk+0x143f24 [72]main+0x5acc170",
+                "[dm]   \(id) backtrace: nnSdk+0x143f58 main+0x5acc170 main+0x1129424",
+            ]
+        }
+        return CartoucheGameLogDigest.of(text: lines.joined(separator: "\n") + "\n", name: "log.txt")
+    }
+
+    /// The lines of a log an excerpt shows, and how many each of its cuts
+    /// says it leaves out.
+    private func shown(in excerpt: String, of name: String) throws -> (lines: [String], cuts: [Int]) {
+        let part = try XCTUnwrap(excerpt.components(separatedBy: "--- \(name), ").dropFirst().first?
+                                    .components(separatedBy: "\n\n--- log.").first, "no \(name)")
+        var lines: [String] = []
+        var cuts: [Int] = []
+        for line in part.trimmingCharacters(in: .newlines).components(separatedBy: "\n").dropFirst() {
+            if line.hasPrefix("--- "), line.hasSuffix(CartoucheGameLogShare.leftOutNote + " ---") {
+                let number = line.dropFirst(4).prefix { $0 != " " }.filter(\.isNumber)
+                cuts.append(try XCTUnwrap(Int(number), line))
+            } else {
+                lines.append(line)
+            }
+        }
+        return (lines, cuts)
+    }
+
+    /// Twelve of the first twenty crashes sent to Cartouche had lost their
+    /// crash line, and all that came before it: the state of the threads,
+    /// which nxnative writes after it, took all the end's room.
+    func testACrashKeepsTheLinesAroundItHoweverLongTheStateOfTheThreadsAfterIt() throws {
+        for threads in [30, 90, 250] {
+            let last = crashedSession(lines: 900, threads: threads)
+            var before = crashedSession(lines: 200, threads: threads)
+            before.name = "log.prev.txt"
+            let share = CartoucheGameLogShare(game: "Pixel Quest", environment: environment, logs: [last, before])
+            for limit in [16_000, 30_000, 56_000] {
+                let excerpt = share.excerpt(limit: limit)
+                XCTAssertLessThanOrEqual(excerpt.utf8.count, limit)
+                for log in share.logs {
+                    let (lines, cuts) = try shown(in: excerpt, of: log.name)
+                    let what = "\(log.name), \(threads) threads, \(limit) bytes"
+                    // What the game last said and the crash itself, one
+                    // after the other, cleaned.
+                    let around = (Self.lastWords + Self.crashItself).map(cleaning.cleaner())
+                    let crash = try XCTUnwrap(lines.firstIndex(of: Self.crashItself[0]), what)
+                    XCTAssertGreaterThanOrEqual(crash, Self.lastWords.count, what)
+                    XCTAssertEqual(Array(lines[(crash - Self.lastWords.count)...].prefix(around.count)), around, what)
+                    // The log's start and its end, as before.
+                    XCTAssertEqual(lines.first, "boot: game files <container>/Documents/Data/Application/<id>/Documents/romfs.img", what)
+                    XCTAssertEqual(lines.last, "[dm]   0x1001 backtrace: nnSdk+0x143f58 main+0x5acc170 main+0x1129424", what)
+                    // Each cut says how many lines are missing.
+                    XCTAssertEqual(lines.count + cuts.reduce(0, +), log.lines, what)
+                    XCTAssertTrue((1...2).contains(cuts.count), what)
+                }
+                for secret in ["/private/var", "Élodie", dataFolder, "6c6c6548"] {
+                    XCTAssertFalse(excerpt.contains(secret), secret)
+                }
+            }
+        }
+    }
+
+    /// However long what nxnative writes of the crash is, the lines that
+    /// came before it keep their room.
+    func testWhatIsWrittenOfACrashLeavesTheLinesBeforeItTheirRoom() throws {
+        let frames = (1...900).map { "[dm] [nvn] frame interval up to frame \($0 * 300): >16.7ms 6 / 300 frames, p99 33.40 ms" }
+        let long = "[dm] bt:" + String(repeating: " main+0x1a2b3c4", count: 30)
+        let log = CartoucheGameLogDigest.of(text: (frames + [Self.crashItself[0]] + Array(repeating: long, count: 900)).joined(separator: "\n"),
+                                            name: "log.txt")
+        let excerpt = CartoucheGameLogShare(game: "Pixel Quest", environment: environment, logs: [log]).excerpt(limit: 20_000)
+        XCTAssertLessThanOrEqual(excerpt.utf8.count, 20_000)
+        let (lines, _) = try shown(in: excerpt, of: "log.txt")
+        let crash = try XCTUnwrap(lines.firstIndex(of: Self.crashItself[0]))
+        XCTAssertEqual(Array(lines[(crash - 40)..<crash]), Array(frames.suffix(40)))
+        XCTAssertEqual(Array(lines[(crash + 1)...].prefix(5)), Array(repeating: long, count: 5))
+        XCTAssertEqual(lines.last, long)
+    }
+
+    /// A crash as the game starts, in a log too long to go whole.
+    func testACrashAtTheStartKeepsTheLinesAroundItToo() throws {
+        let log = crashedSession(lines: 60, threads: 90)
+        let share = CartoucheGameLogShare(game: "Pixel Quest", environment: environment, logs: [log])
+        let excerpt = share.excerpt(limit: 20_000)
+        XCTAssertLessThanOrEqual(excerpt.utf8.count, 20_000)
+        let (lines, cuts) = try shown(in: excerpt, of: "log.txt")
+        // From the start to the crash without a cut, then the threads'.
+        XCTAssertEqual(Array(lines.prefix(60 + Self.lastWords.count + Self.crashItself.count)),
+                       (1...(60 + Self.lastWords.count + Self.crashItself.count)).compactMap { log.kept[$0] }.map(cleaning.cleaner()))
+        XCTAssertEqual(cuts, [log.lines - lines.count])
+        // Whole when it fits.
+        XCTAssertFalse(share.excerpt(limit: 200_000).contains("left out here"))
     }
 
     func testOneLogTakesTheRoomTheOtherDoesNotNeed() {
