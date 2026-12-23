@@ -183,10 +183,12 @@
     // in to Apple (cartouche-signer's kinds of error, builder/mac/signer).
     const MAC_RENEWAL_KINDS = {
         "no-session": "Pas connecté à Apple", "session-ended": "Session fermée par Apple", "wrong-password": "Mauvais mot de passe",
-        "wrong-code": "Mauvais code", cancelled: "Annulé par le joueur", "account-refused": "Compte refusé par Apple", "too-many-requests": "Trop de demandes à Apple",
+        "wrong-code": "Mauvais code", cancelled: "Annulé par le joueur", "account-refused": "Compte refusé par Apple",
+        "machine-refused": "Machines anisette refusées par Apple", "too-many-requests": "Trop de demandes à Apple",
         anisette: "Anisette", apple: "Apple en erreur", network: "Réseau", "no-iphone": "iPhone absent", "iphone-refused": "iPhone verrouillé ou sans confiance",
-        "no-cartouche": "Cartouche absent de l'iPhone", "other-team": "Installé par un autre compte", "certificate-gone": "Certificat disparu du compte",
-        "no-app-ids": "Plus d'identifiant d'app libre", "no-certificate-left": "Plus de certificat libre", download: "Téléchargement depuis GitHub",
+        "no-cartouche": "Cartouche absent de l'iPhone", "other-team": "Installé par un autre compte", "team-unknown": "Installé par un compte inconnu",
+        "certificate-gone": "Certificat disparu du compte", "no-app-ids": "Plus d'identifiant d'app libre", "no-certificate-left": "Plus de certificat libre",
+        "max-devices": "Trop d'iPhone inscrits au compte", download: "Téléchargement depuis GitHub",
         "profile-refused": "Profil refusé par l'iPhone", iphone: "iPhone en erreur", usage: "Appel de l'app",
         internal: "Erreur de l'outil", "signed-in": "Connecté",
     };

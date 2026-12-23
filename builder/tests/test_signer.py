@@ -1,7 +1,8 @@
 """Cartouche for Mac and its helper cartouche-signer say the same things
 (decision 165): the kinds of error the helper gives (mac/signer/src/error.rs)
 are those its README lists, those the app's words say in the player's words
-(mac/Sources/BuilderKit/SignerWords.swift) and those their tests go through;
+(mac/Sources/BuilderKit/SignerWords.swift), those their tests go through and
+those the telemetry's dashboard names (telemetry/dashboard/blocks.page.js);
 the file the helper writes in Cartouche's Documents is the one Cartouche
 reads on the iPhone (launcher/Sources/CartoucheRenewalRules.swift); the
 helper's folder is the app's; and the Installer's files the helper is built
@@ -47,6 +48,13 @@ class SignerTest(unittest.TestCase):
         listed = tests[tests.index("let kinds = ["):]
         listed = listed[: listed.index("]")]
         self.assertEqual(re.findall(r'"([a-z-]+)"', listed), [kind for kind in helper_kinds() if kind not in TECHNICAL])
+
+    def test_the_dashboard_names_each_kind(self):
+        page = text("telemetry/dashboard/blocks.page.js")
+        names = page[page.index("const MAC_RENEWAL_KINDS = {"):]
+        names = names[: names.index("};")]
+        # And a sign-in that went through, which has no kind.
+        self.assertEqual(set(re.findall(r'"?([a-z-]+)"?: "', names)), {*helper_kinds(), "signed-in"})
 
     def test_the_app_reads_the_kinds_that_say_what_to_do(self):
         signer = text("builder/mac/Sources/BuilderKit/Signer.swift")
