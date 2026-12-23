@@ -226,10 +226,7 @@ struct CartoucheGuideView: View {
                 ? CartoucheText.guideWireGuardTitle : CartoucheText.guideVPNTitle
         case .account: return CartoucheText.guideAccountTitle
         case .certificate:
-            if CartoucheImportedSigning.isSignedElsewhere {
-                return CartoucheWithoutInstaller.currentLeadsWithInstaller
-                    ? CartoucheText.installerFirstTitle : CartoucheText.signedElsewhereTitle
-            }
+            if CartoucheImportedSigning.isSignedElsewhere { return CartoucheWithoutInstaller.signedElsewhereTitle }
             return CartoucheWithoutInstaller.current == .noOwnProfile ? CartoucheText.noOwnProfileTitle : CartoucheText.guideCertificateTitle
         case .build: return CartoucheText.guideBuildTitle
         case .folder: return CartoucheText.guideFolderTitle

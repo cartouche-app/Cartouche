@@ -3467,6 +3467,27 @@
       ]
     },
     {
+      "name": "iphone-home-signed-elsewhere",
+      "comment": "The home of a player whose games are installed, their Cartouche signed again by a signing app without its app group (work: signed-elsewhere): the setup's banner leads with the Cartouche Installer, as the setup's step does (decision 241).",
+      "screen": "games",
+      "work": "signed-elsewhere",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": false,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-system",
       "screen": "system",
       "owned": [

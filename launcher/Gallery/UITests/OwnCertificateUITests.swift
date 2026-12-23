@@ -40,6 +40,7 @@ extension Words {
     static let offerOnIPhone = "You have version %@. Download the new one" // updates.offer.onIPhone
     static let offerOnComputer = "You have version %@. Install the new one from the Cartouche Installer" // updates.offer.onComputer
     static let installerStep = "Use the Cartouche Installer" // signing.elsewhere.installer.title
+    static let setupInstallerFirst = "One step: the Cartouche Installer, on a computer." // setup.intro.installerFirst
     static let signedElsewhere = "A signing app signed the IPA of Cartouche made for an Apple ID" // signing.elsewhere
     static let signedElsewhereSideStore = "The IPA of Cartouche made for SideStore was installed without the app group" // signing.elsewhere.sideStore
     static let otherIPA = "Your signing app signed the IPA of Cartouche made for an Apple ID" // start.otherIPA
@@ -63,6 +64,14 @@ extension Words {
     static let noOwnProfileStep = "Sign Cartouche again with its profile" // signing.noOwnProfile.title
     static let noOwnProfile = "Your signing app installed Cartouche without its profile (.mobileprovision)" // start.noOwnProfile
     static let signWithProfile = "Sign it in your signing app with your .p12 and its profile" // start.noOwnProfile.sign
+}
+
+/// The words of the setup in French, for the test of how they fit: each is
+/// the French of the key beside it, which the same test checks.
+enum FrenchWords {
+    static let installerStep = "Passez par l’Installeur Cartouche" // signing.elsewhere.installer.title
+    static let getInstaller = "Obtenir l’Installeur Cartouche" // start.getInstaller
+    static let noP12 = "Je n’ai pas de fichier .p12"       // start.noP12
 }
 
 /// The certificate the tests pick in the Files picker, in the gallery's
@@ -356,6 +365,8 @@ final class OwnCertificateUITests: ConsoleTestCase {
         expect(app.navigationBars[Words.setup].waitForExistence(timeout: 15), "Setup did not open", in: app)
         expect(app.buttons[Words.getInstaller].waitForExistence(timeout: 10),
                "The setup does not lead with the Cartouche Installer", in: app)
+        expect(element(labelled: Words.setupInstallerFirst, in: app).exists,
+               "The line under the setup's title does not say its step is the Cartouche Installer", in: app)
         expect(app.buttons[download].exists, "The setup does not offer the IPA for the player's own certificate", in: app)
         expect(!app.buttons[Words.signIn].exists, "The setup asks for an Apple ID this IPA cannot sign in with", in: app)
         expect(!app.buttons[Words.importCertificate].exists, "The setup asks for a certificate this IPA cannot use", in: app)
@@ -364,6 +375,28 @@ final class OwnCertificateUITests: ConsoleTestCase {
         tap(app.buttons[Words.done], "Done of the System page", in: app)
         expect(waitUntil(10) { isOnConsole(app) }, "Done did not bring the console back", in: app)
         expectMainThreadAnswered(app)
+    }
+
+    /// In French, the title and the first button of the setup's step take
+    /// two lines each on this iPhone, where the English ones take one. The
+    /// step shows both whole, and ends at its padding, under its last
+    /// button: the first was cut short on one line, and the height of its
+    /// second line left blank at the step's end.
+    @MainActor
+    func testInFrenchTheSetupCutsNoButtonShort() {
+        var launch = Launch(setupDone: false, owned: [], work: "signed-elsewhere")
+        launch.screen = "setup"
+        launch.language = "fr"
+        let app = launchGallery(launch)
+        let last = app.buttons[FrenchWords.noP12]
+        expect(last.waitForExistence(timeout: Self.firstLaunch), "The setup did not come up in French", in: app)
+        expect(app.buttons[FrenchWords.getInstaller].exists, "The setup does not lead with the Cartouche Installer", in: app)
+        // The step, which goes by its title, is the taller of the two.
+        let named = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", FrenchWords.installerStep))
+        let step = named.allElementsBoundByIndex.map(\.frame).max { $0.height < $1.height } ?? .zero
+        let under = step.maxY - last.frame.maxY
+        print("== \(name): \(under) points under the last button of the setup's step")
+        expect(under >= 0 && under < 24, "\(under) points under the last button of the setup's step: a button is cut short", in: app)
     }
 
     /// The IPA for the player's own SideStore, installed by a signing app

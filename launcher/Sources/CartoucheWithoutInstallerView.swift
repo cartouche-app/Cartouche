@@ -36,6 +36,15 @@ extension CartoucheWithoutInstaller {
         current?.leadsWithInstaller(installedBy: CartoucheSideStoreInstall.installer) == true
     }
 
+    /// What the step of a copy signed elsewhere is called, in the guide, on
+    /// its card, in the setup and on the home's banner: the Cartouche
+    /// Installer where it leads, else the IPA for the player's own
+    /// certificate.
+    @MainActor
+    static var signedElsewhereTitle: String {
+        currentLeadsWithInstaller ? CartoucheText.installerFirstTitle : CartoucheText.signedElsewhereTitle
+    }
+
     /// The step came on screen at PLACE: the game measurements hear it the
     /// first time on this copy of Cartouche, wherever it was.
     @MainActor

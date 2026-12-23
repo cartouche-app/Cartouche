@@ -270,8 +270,7 @@ struct CartoucheSetupView: View {
         let withProfile = withoutInstaller == .noOwnProfile
         let installerFirst = CartoucheWithoutInstaller.currentLeadsWithInstaller
         return step(number: 1, done: false,
-                    title: withProfile ? CartoucheText.noOwnProfileTitle
-                        : installerFirst ? CartoucheText.installerFirstTitle : CartoucheText.signedElsewhereTitle,
+                    title: withProfile ? CartoucheText.noOwnProfileTitle : CartoucheWithoutInstaller.signedElsewhereTitle,
                     detail: withProfile ? CartoucheText.withoutInstallerNoOwnProfile
                         : installerFirst ? CartoucheText.withoutInstallerInstallerFirst : CartoucheText.withoutInstallerOtherIPA) {
             if installerFirst {
@@ -445,7 +444,10 @@ struct CartoucheSetupView: View {
     /// certificate is the only step. Installed by the player's own
     /// SideStore, Increased Memory Limit is a fourth.
     private var headerDetail: String {
-        if CartoucheImportedSigning.isSignedElsewhere { return CartoucheText.setupIntroSignedElsewhere }
+        if CartoucheImportedSigning.isSignedElsewhere {
+            return CartoucheWithoutInstaller.currentLeadsWithInstaller
+                ? CartoucheText.setupIntroInstallerFirst : CartoucheText.setupIntroSignedElsewhere
+        }
         if sideStoreInstall {
             if setup.needsSetup { return CartoucheText.sideStoreIntro }
             if setup.memoryLeft { return CartoucheText.sideStoreMemoryLeft }
@@ -500,6 +502,10 @@ struct CartoucheSetupView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 actions()
             }
+            // Each line of the title and of the buttons, in every language:
+            // sharing the step's height out between them, SwiftUI cut a
+            // button of two lines short on one, under a title of two.
+            .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
         .padding(16)
@@ -683,7 +689,7 @@ extension CartoucheSetup {
         if !needsSetup && memoryLeft { return CartoucheText.sideStoreMemoryBannerTitle }
         if tunnelLeft { return CartoucheText.guideWireGuardTitle }
         if nightlyLeft { return CartoucheText.renewEveryNight }
-        if CartoucheImportedSigning.isSignedElsewhere { return CartoucheText.signedElsewhereTitle }
+        if CartoucheImportedSigning.isSignedElsewhere { return CartoucheWithoutInstaller.signedElsewhereTitle }
         if CartoucheWithoutInstaller.current == .noOwnProfile { return CartoucheText.noOwnProfileTitle }
         if certificateRefused { return CartoucheText.setupBannerCertificate }
         return canPlay ? CartoucheText.setupBannerRenewal : CartoucheText.setupBannerTitle

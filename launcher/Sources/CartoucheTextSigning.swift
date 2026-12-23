@@ -112,6 +112,7 @@ extension CartoucheText {
     // group: the Cartouche Installer first, then, without a computer, the
     // IPA for the player's own certificate (decision 241).
     static var installerFirstTitle: String { s("signing.elsewhere.installer.title", "Use the Cartouche Installer") }
+    static var setupIntroInstallerFirst: String { s("setup.intro.installerFirst", "One step: the Cartouche Installer, on a computer.") }
     static var withoutInstallerInstallerFirst: String {
         #if os(iOS)
         if CartoucheImportedSigning.mode == .sideStore { return withoutInstallerInstallerFirstSideStore }

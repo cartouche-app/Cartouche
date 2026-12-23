@@ -28276,6 +28276,35 @@
         }
       }
     },
+    "setup.intro.installerFirst" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Schritt: der Cartouche-Installer, auf einem Computer."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One step: the Cartouche Installer, on a computer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un paso: el Instalador de Cartouche, en un ordenador."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une étape : l’Installeur Cartouche, sur un ordinateur."
+          }
+        }
+      }
+    },
     "setup.intro.ownCertificate" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -32893,7 +32922,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den Cartouche-Installer verwenden"
+            "value" : "Verwende den Cartouche-Installer"
           }
         },
         "en" : {
@@ -32905,13 +32934,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usar el Instalador de Cartouche"
+            "value" : "Usa el Instalador de Cartouche"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Passer par l’Installeur Cartouche"
+            "value" : "Passez par l’Installeur Cartouche"
           }
         }
       }
