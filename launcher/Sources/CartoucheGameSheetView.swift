@@ -813,6 +813,7 @@ struct CartoucheGameSheetView: View {
 
 /// Under Play: the game has no Home button there, and how to come back from
 /// it. Whole, whatever the size of the text and the height the list offers.
+@available(iOS 17.0, *)
 private struct CartoucheInPlaceLine: View {
     /// The console closed behind the game, which runs in its place.
     static let symbol = "rectangle.on.rectangle.slash"
@@ -827,6 +828,7 @@ private struct CartoucheInPlaceLine: View {
 
 /// In the game's management: WHY the game with BUNDLEID starts there, and,
 /// when that may change it, the button that tries behind the console again.
+@available(iOS 17.0, *)
 private struct CartoucheInPlaceNote: View {
     let why: CartoucheGamePlace.InPlace
     let bundleId: String?
