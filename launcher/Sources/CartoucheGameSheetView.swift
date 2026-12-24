@@ -185,8 +185,6 @@ struct CartoucheGameSheetView: View {
     private static let top = "top"
     /// The last row of the game's management.
     private static let management = "management"
-    /// The console closed behind the game, which runs in its place.
-    private static let inPlaceSymbol = "rectangle.on.rectangle.slash"
 
     #if os(iOS)
     /// The game's title IDs, as the player's Mac may know it: its regions',
@@ -460,7 +458,7 @@ struct CartoucheGameSheetView: View {
                 // There, nothing over the game brings the console back: the
                 // player reads how to before the game starts.
                 if inPlace != nil {
-                    buildLine(CartoucheText.startsInPlaceBack, systemImage: Self.inPlaceSymbol, lines: nil)
+                    CartoucheInPlaceLine()
                 }
                 if entry.update != nil, isGamesFolderOffline {
                     if isGamesFolderSignedOut {
@@ -535,14 +533,11 @@ struct CartoucheGameSheetView: View {
         .cartoucheSecondaryButton()
     }
 
-    /// A line under the main action, on LINES at most; nil shows it whole,
-    /// whatever the size of the text and the height the list offers it.
-    private func buildLine(_ text: String, systemImage: String, lines: Int? = 3) -> some View {
+    private func buildLine(_ text: String, systemImage: String) -> some View {
         Label(text, systemImage: systemImage)
             .font(.footnote)
             .foregroundStyle(CartoucheTheme.secondaryText)
-            .lineLimit(lines)
-            .fixedSize(horizontal: false, vertical: lines == nil)
+            .lineLimit(3)
     }
 
     /// Which build of the game is installed, in a few words: as the IPA
@@ -689,18 +684,8 @@ struct CartoucheGameSheetView: View {
     /// it there, its log, once it wrote one, and Uninstall, last, in red.
     private func manageSection(_ app: LCAppModel) -> some View {
         Section {
-            switch inPlace {
-            case .needsMore:
-                inPlaceNote(CartoucheText.startsInPlaceNote)
-            case .stoppedBehind:
-                inPlaceNote(CartoucheText.startsInPlaceNote) {
-                    if let bundleId = app.appInfo.bundleIdentifier() { keeping.startBehind(bundleId: bundleId) }
-                }
-            case .withoutIML(let limitMiB, let canTry):
-                inPlaceNote(CartoucheText.startsInPlaceWithoutIML(CartoucheText.memoryAmount(mebibytes: limitMiB)),
-                            tryAgain: canTry ? { keeping.tryBehindAgain() } : nil)
-            case nil:
-                EmptyView()
+            if let inPlace {
+                CartoucheInPlaceNote(why: inPlace, bundleId: app.appInfo.bundleIdentifier())
             }
             if let stored = entry.stored {
                 if entry.update == nil {
@@ -745,21 +730,6 @@ struct CartoucheGameSheetView: View {
                 .id(Self.management)
             }
         }
-    }
-
-    /// Why the game starts in Cartouche's place, and, when that may change
-    /// it, the button that tries behind the console again.
-    private func inPlaceNote(_ text: String, tryAgain: (() -> Void)? = nil) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label(text, systemImage: Self.inPlaceSymbol)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            if let tryAgain {
-                Button(CartoucheText.tryBehindAgain, action: tryAgain)
-                    .font(.subheadline.weight(.semibold))
-            }
-        }
-        .padding(.vertical, 2)
     }
 
     // MARK: Technical details
@@ -832,6 +802,66 @@ struct CartoucheGameSheetView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+        }
+    }
+}
+
+// What the sheet says of a game that starts in Cartouche's place is in views
+// of their own: most of the time the first sheet takes to open, 1 to 2.4 s in
+// the gallery on GitHub's Macs (run 51549721438), goes to SwiftUI reading the
+// sheet's type, which all that is written out in the sheet makes longer.
+
+/// Under Play: the game has no Home button there, and how to come back from
+/// it. Whole, whatever the size of the text and the height the list offers.
+private struct CartoucheInPlaceLine: View {
+    /// The console closed behind the game, which runs in its place.
+    static let symbol = "rectangle.on.rectangle.slash"
+
+    var body: some View {
+        Label(CartoucheText.startsInPlaceBack, systemImage: Self.symbol)
+            .font(.footnote)
+            .foregroundStyle(CartoucheTheme.secondaryText)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// In the game's management: WHY the game with BUNDLEID starts there, and,
+/// when that may change it, the button that tries behind the console again.
+private struct CartoucheInPlaceNote: View {
+    let why: CartoucheGamePlace.InPlace
+    let bundleId: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(text, systemImage: CartoucheInPlaceLine.symbol)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            if let tryAgain {
+                Button(CartoucheText.tryBehindAgain, action: tryAgain)
+                    .font(.subheadline.weight(.semibold))
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    private var text: String {
+        switch why {
+        case .needsMore, .stoppedBehind:
+            return CartoucheText.startsInPlaceNote
+        case .withoutIML(let limitMiB, _):
+            return CartoucheText.startsInPlaceWithoutIML(CartoucheText.memoryAmount(mebibytes: limitMiB))
+        }
+    }
+
+    private var tryAgain: (() -> Void)? {
+        switch why {
+        case .stoppedBehind:
+            guard let bundleId else { return nil }
+            return { CartoucheGameKeeping.shared.startBehind(bundleId: bundleId) }
+        case .withoutIML(limitMiB: _, canTry: true):
+            return { CartoucheGameKeeping.shared.tryBehindAgain() }
+        case .needsMore, .withoutIML:
+            return nil
         }
     }
 }
