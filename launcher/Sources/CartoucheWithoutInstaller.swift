@@ -25,6 +25,19 @@
 //  tried 127 imports, one 80 times, and one alone got through, once signed
 //  again.
 //
+//  The IPA for an Apple ID, or for SideStore, that a signing app or
+//  AltStore signed without its app group leads with the Cartouche
+//  Installer, on a computer, and keeps the IPA for the player's own
+//  certificate for a player without a computer (decision 241). Of the new
+//  copies of 3 to 19 December 2026, the 64 such IPAs a signing app signed, 48
+//  for SideStore and 16 for an Apple ID, never had a certificate that
+//  worked; of those that then went to the IPA for the player's own
+//  certificate, 3 of 23 played, and of the copies the Cartouche Installer
+//  set up with their app group, 123 of 213. The player's own SideStore,
+//  which gives its IPA its app group, keeps the IPA for the player's own
+//  certificate: the Installer could revoke the certificate that SideStore
+//  signs the player's other apps with.
+//
 //  The game measurements hear where the player stops on the way, never a
 //  file, a certificate nor a password (telemetry/README.md): the step came
 //  on screen (`offer.shown`, once for each copy), then each of its buttons
@@ -84,6 +97,14 @@ enum CartoucheWithoutInstaller: String, CaseIterable, Sendable {
         case .otherIPA: return .ownCertificateIPA
         case .noOwnProfile: return .signWithProfile
         }
+    }
+
+    /// Whether the step leads with the Cartouche Installer, on a computer,
+    /// before the IPA for the player's own certificate (decision 241): the
+    /// IPA for an Apple ID, or for SideStore, signed without its app group,
+    /// installed by anything but the player's own SideStore (INSTALLEDBY).
+    func leadsWithInstaller(installedBy: CartoucheAppGroupFacts.Installer) -> Bool {
+        self == .otherIPA && installedBy != .sideStore
     }
 
     /// Where the Cartouche Installer is, for a player with no .p12 of their

@@ -283,13 +283,17 @@ enum CartoucheInstallCheck {
 
     /// Signed by a signing app without the app group: the Apple ID's
     /// sign-in cannot work, and the Cartouche Installer, on a computer,
-    /// signs Cartouche with all it needs (decision 241).
+    /// signs Cartouche with all it needs. A copy the player's own SideStore
+    /// installed goes to the setup, as its first step does not lead with
+    /// the Installer (decision 241).
     private static func appGroup(_ facts: Facts) -> Row {
+        let fix: Fix = CartoucheWithoutInstaller.otherIPA.leadsWithInstaller(installedBy: facts.installer)
+            ? .getInstaller : .setup
         switch facts.appGroup {
         case .works: return Row(link: .appGroup, state: .good, reason: .appGroupWorks)
-        case .leftOut: return Row(link: .appGroup, state: .problem, reason: .appGroupLeftOut, fix: .getInstaller)
-        case .another: return Row(link: .appGroup, state: .problem, reason: .appGroupAnother, fix: .getInstaller)
-        case .missing: return Row(link: .appGroup, state: .problem, reason: .appGroupMissing, fix: .getInstaller)
+        case .leftOut: return Row(link: .appGroup, state: .problem, reason: .appGroupLeftOut, fix: fix)
+        case .another: return Row(link: .appGroup, state: .problem, reason: .appGroupAnother, fix: fix)
+        case .missing: return Row(link: .appGroup, state: .problem, reason: .appGroupMissing, fix: fix)
         }
     }
 

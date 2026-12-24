@@ -4,11 +4,13 @@ extensions of Words in the files of the tests) against the English the
 launcher shows: each is the English fallback of the key its comment names in
 launcher/Sources/CartoucheText*.swift, or its beginning, so that a change of
 words fails here, on Linux, rather than as a UI test that finds nothing on a
-Mac.
+Mac. The few a test looks for in French (enum FrenchWords) are the French of
+their keys in launcher/Sources/Cartouche.xcstrings.
 
 Run from the repository root: python3 -m unittest discover -s app/tests -v
 """
 
+import json
 import re
 import unittest
 from pathlib import Path
@@ -58,6 +60,20 @@ class LauncherUITestWordsTest(unittest.TestCase):
                 english = self.english[key]
                 self.assertTrue(english.startswith(swift_unescape(words)),
                                 f"{name} is {words!r}, the English of {key} is {english!r}")
+
+    def test_every_french_word_is_the_catalogs(self):
+        catalog = json.loads((SOURCES / "Cartouche.xcstrings").read_text(encoding="utf-8"))["strings"]
+        lines = [line for source in sorted(TESTS.glob("*.swift"))
+                 for found in re.finditer(r"^enum FrenchWords \{\n(.*?)^\}", source.read_text(encoding="utf-8"),
+                                          re.MULTILINE | re.DOTALL)
+                 for line in found.group(1).splitlines() if line.strip()]
+        self.assertTrue(lines, "no enum FrenchWords in the UI tests")
+        for line in lines:
+            with self.subTest(line=line.strip()):
+                self.assertRegex(line, WORD, "a word without its key in a comment")
+                _, words, key = WORD.match(line).groups()
+                self.assertIn(key, catalog, "no such key in Cartouche.xcstrings")
+                self.assertEqual(swift_unescape(words), catalog[key]["localizations"]["fr"]["stringUnit"]["value"])
 
 
 if __name__ == "__main__":

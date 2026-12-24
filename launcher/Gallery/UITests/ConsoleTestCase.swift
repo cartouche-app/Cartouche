@@ -173,6 +173,12 @@ enum Games {
 
 /// How the gallery opens (GalleryApp.swift).
 struct Launch {
+    /// The screen the gallery opens on (-GalleryScreen): the whole console,
+    /// or one screen alone, for a test of how it is laid out.
+    var screen = "root"
+    /// The language it opens in: English, whose Words the tests look for,
+    /// or another, for a test of how its longer words fit (FrenchWords).
+    var language = "en"
     /// The certificate, the pairing file and the Apple ID in place.
     var setupDone = true
     /// The pairing file alone, so that the Apple ID can be signed in.
@@ -207,8 +213,9 @@ struct Launch {
     var siriOnPost: String?
 
     var arguments: [String] {
-        var arguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
-                         "-GalleryScreen", "root", "-GalleryTest", "1",
+        let locale = ["fr": "fr_FR", "es": "es_ES", "de": "de_DE"][language] ?? "en_US"
+        var arguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", locale,
+                         "-GalleryScreen", screen, "-GalleryTest", "1",
                          "-GallerySetup", setupDone ? "1" : "0"]
         if !owned.isEmpty { arguments += ["-GalleryOwned", owned.joined(separator: ",")] }
         if pairingOnly { arguments += ["-GalleryPairing", "1"] }

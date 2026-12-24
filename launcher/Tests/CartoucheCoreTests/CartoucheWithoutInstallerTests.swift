@@ -14,7 +14,11 @@
 //  The IPA for the player's own certificate, installed without its profile,
 //  says to sign it again with that profile rather than ask for a
 //  certificate it cannot take (decision 236): up to 0.23.0, 10 copies
-//  tried 127 imports that could not work, and one alone got through.
+//  tried 127 imports that could not work, and one alone got through. The
+//  IPA for an Apple ID, or for SideStore, signed without its app group
+//  leads with the Cartouche Installer (decision 241): from 3 to 19
+//  December 2026, none of the 64 new copies a signing app signed so had a
+//  certificate that worked.
 //
 
 import Foundation
@@ -64,6 +68,26 @@ final class CartoucheWithoutInstallerTests: XCTestCase {
             XCTAssertEqual(CartoucheWithoutInstaller(mode: .sideStore, hasAppGroup: false, hasCertificate: false,
                                                      readsOwnProfile: readsOwnProfile), .otherIPA)
         }
+    }
+
+    /// The IPA for an Apple ID, or for SideStore, signed without its app
+    /// group leads with the Cartouche Installer, on a computer, whatever
+    /// signed it but the player's own SideStore, which the Installer could
+    /// revoke the certificate of (decision 241); no other step does.
+    func testWithoutItsAppGroupTheIPALeadsWithTheInstallerUnlessTheOwnSideStoreInstalledIt() {
+        let otherIPA = CartoucheWithoutInstaller.otherIPA
+        XCTAssertTrue(otherIPA.leadsWithInstaller(installedBy: .other))
+        XCTAssertTrue(otherIPA.leadsWithInstaller(installedBy: .altStore))
+        XCTAssertFalse(otherIPA.leadsWithInstaller(installedBy: .sideStore))
+        for step in [CartoucheWithoutInstaller.ownCertificate, .noOwnProfile] {
+            for installer in CartoucheAppGroupFacts.Installer.allCases {
+                XCTAssertFalse(step.leadsWithInstaller(installedBy: installer), "\(step), \(installer)")
+            }
+        }
+        // Its button is measured apart from I have no .p12 file's.
+        XCTAssertNotEqual(CartoucheOffer.installerFirst, CartoucheOffer.getInstaller)
+        XCTAssertEqual(CartoucheOffer.installerFirst.fields(at: .guide),
+                       ["offer": .text("installerFirst"), "place": .text("guide")])
     }
 
     /// The copies the Cartouche Installer installed, those the built-in
