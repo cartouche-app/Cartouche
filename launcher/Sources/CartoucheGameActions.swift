@@ -948,20 +948,12 @@ final class CartoucheGameActions: ObservableObject {
         guard CartoucheCatalog.shared.gameTitle(of: app) != nil,
               keeping.keepsConsoleOpen, CartoucheGameKeeping.isAvailable,
               // LiveContainer runs these only in its own place.
-              info.defaultClassicMode == 0, !info.isJITNeeded, !info.is32bit,
-              !keeping.startsInPlace(bundleId: info.bundleIdentifier(),
-                                     ownLimitMiB: keeping.measuredOwn(CartoucheMemoryReading.now())) else { return false }
-        return fitsBehindConsole(app, limitMiB: nil)
-    }
-
-    /// Whether the game starts behind the console, by its sheet, with the
-    /// limit measured there: unless it needs more, and Cartouche's place
-    /// has more.
-    private func fitsBehindConsole(_ app: LCAppModel, limitMiB: Int?) -> Bool {
+              info.defaultClassicMode == 0, !info.isJITNeeded, !info.is32bit else { return false }
+        // Unless it needs more memory than it has there, and Cartouche's
+        // place has more, which its sheet says.
         let needs = sheetNeeds(of: app)
-        let keeping = CartoucheGameKeeping.shared
-        return keeping.fitsBehind(needsIML: needs.iml, peakMiB: needs.peakMiB, limitMiB: limitMiB,
-                                  ownLimitMiB: keeping.measuredOwn(CartoucheMemoryReading.now()))
+        return keeping.whyInPlace(bundleId: info.bundleIdentifier(), needsIML: needs.iml, peakMiB: needs.peakMiB,
+                                  ownLimitMiB: keeping.measuredOwn(CartoucheMemoryReading.now())) == nil
     }
 
     /// What the game's sheet says it needs: Increased Memory Limit, and its

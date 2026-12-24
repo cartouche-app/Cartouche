@@ -92,6 +92,41 @@ enum CartoucheGamePlace {
         return max(behindMiB, ownMiB ?? 0)
     }
 
+    /// Why a game starts in Cartouche's place, for its sheet to say
+    /// (CartoucheGameSheetView): there, no Home button brings the console
+    /// back.
+    enum InPlace: Equatable {
+        /// By its sheet, it needs more than it has behind the console:
+        /// trying there again would change nothing.
+        case needsMore
+        /// iOS stopped it there near its limit, though it fits there by its
+        /// sheet: it can try there again (CartoucheGameKeeping.startBehind).
+        case stoppedBehind
+        /// The process there ran without Increased Memory Limit, with
+        /// LIMITMIB. CANTRY, the game can try there again
+        /// (CartoucheGameKeeping.tryBehindAgain); not one whose sheet says
+        /// that it needs more than that limit anyway.
+        case withoutIML(limitMiB: Int, canTry: Bool)
+    }
+
+    /// Why Play starts a game in Cartouche's place, nil when it starts it
+    /// behind the console: MARKED, whether it starts there since iOS stopped
+    /// it behind the console near its limit, and the rest as for
+    /// startsBehind. Play and the game's sheet both go by this answer
+    /// (CartoucheGameKeeping.whyInPlace): the sheet had a rule of its own,
+    /// which said nothing of a game that needs more by its sheet, as Mario
+    /// Kart World, and its players looked for the Home button.
+    static func inPlace(marked: Bool, needsIML: Bool, peakMiB: Int?, behindMiB: Int?, behindLacksIML: Bool,
+                        ownMiB: Int?) -> InPlace? {
+        if startsBehind(needsIML: needsIML, peakMiB: peakMiB, behindMiB: behindMiB, behindLacksIML: behindLacksIML,
+                        ownMiB: ownMiB) {
+            return marked && staysInPlace(behindMiB: behindMiB, ownMiB: ownMiB) ? .stoppedBehind : nil
+        }
+        guard behindLacksIML, let behindMiB else { return .needsMore }
+        let canTry = startsBehind(needsIML: needsIML, peakMiB: peakMiB, behindMiB: behindMiB, ownMiB: ownMiB)
+        return .withoutIML(limitMiB: behindMiB, canTry: canTry)
+    }
+
     /// What follows the first measurement of a game behind the console,
     /// three seconds in (CartoucheGameActions.gameMeasured).
     enum AfterMeasure: Equatable {

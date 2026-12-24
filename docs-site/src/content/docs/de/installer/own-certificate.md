@@ -27,7 +27,7 @@ Cartouche empfiehlt keine Zertifikatsverkäufer, Signatur-Apps oder Signaturdien
 
 ## Was sich ändert
 
-- Spiele starten anstelle von Cartouche: Die Konsole hinter einem Spiel zu halten braucht die App-Erweiterungen, die ein einzelnes Profil nicht signieren kann.
+- Spiele starten anstelle von Cartouche: Die Konsole hinter einem Spiel zu halten braucht die App-Erweiterungen, die ein einzelnes Profil nicht signieren kann. Ein Spiel hat dann keine **Home**-Taste: So [kehrst du zu Cartouche zurück](/de/iphone/playing/#ein-spiel-das-mehr-arbeitsspeicher-braucht).
 - Cartouche sagt, wann eine neue Version da ist. Installiere sie wie beim ersten Mal mit deinem Zertifikat aus dem Installer: Deine Spiele, ihre Spielstände und dein Zertifikat bleiben.
 - Ein Zertifikat, das abläuft oder widerrufen wird, wird genauso ersetzt: Installiere Cartouche mit dem neuen erneut.
 

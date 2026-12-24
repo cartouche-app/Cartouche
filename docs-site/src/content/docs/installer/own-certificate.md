@@ -27,7 +27,7 @@ Cartouche does not recommend certificate sellers, signing apps or signing servic
 
 ## What changes
 
-- Games start in Cartouche's place: keeping the console behind a game needs the app extensions a single profile cannot sign.
+- Games start in Cartouche's place: keeping the console behind a game needs the app extensions a single profile cannot sign. A game then has no **Home** button: here is [how to come back to Cartouche](/iphone/playing/#a-game-that-needs-more-memory).
 - Cartouche says when a new version is out. Install it from the Installer with your certificate, as the first time: your games, their saves and your certificate stay.
 - A certificate that expires or is revoked is replaced the same way: install Cartouche again with the new one.
 

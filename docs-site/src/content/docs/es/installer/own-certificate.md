@@ -27,7 +27,7 @@ Cartouche no recomienda vendedores de certificados, apps de firma ni servicios d
 
 ## Lo que cambia
 
-- Los juegos se abren en lugar de Cartouche: mantener la consola detrás de un juego necesita las extensiones de la app que un solo perfil no puede firmar.
+- Los juegos se abren en lugar de Cartouche: mantener la consola detrás de un juego necesita las extensiones de la app que un solo perfil no puede firmar. Un juego no tiene entonces botón de **inicio**: así [se vuelve a Cartouche](/es/iphone/playing/#un-juego-que-necesita-más-memoria).
 - Cartouche dice cuándo sale una nueva versión. Instálala desde el Instalador con tu certificado, como la primera vez: tus juegos, sus partidas guardadas y tu certificado se quedan.
 - Un certificado que caduca o se revoca se sustituye igual: vuelve a instalar Cartouche con el nuevo.
 

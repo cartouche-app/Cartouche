@@ -29175,6 +29175,35 @@
         }
       }
     },
+    "sheet.inPlace.back" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Spiel startet anstelle von Cartouche, ohne die Home-Taste. Um zurückzukehren, speichere deinen Spielstand, schließe dann Cartouche im App-Umschalter und öffne es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This game starts in Cartouche’s place, without the Home button. To come back, save your game, then close Cartouche in the App Switcher and open it again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este juego se inicia en lugar de Cartouche, sin el botón de inicio. Para volver, guarda la partida, cierra Cartouche desde el selector de app y vuelve a abrirlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce jeu démarre à la place de Cartouche, sans le bouton Home. Pour revenir, sauvegardez votre partie, puis fermez Cartouche depuis le sélecteur d’app et rouvrez-le."
+          }
+        }
+      }
+    },
     "sheet.inPlace.iml" : {
       "extractionState" : "manual",
       "localizations" : {

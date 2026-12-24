@@ -303,6 +303,13 @@
 //        iml-not-in-profile              the same, with a profile that allows
 //                                        neither Increased Memory Limit nor
 //                                        the games' keychain groups
+//        in-place                        a game that ran behind the console,
+//                                        which iOS gave 6,144 MiB there, as
+//                                        on an iPhone with 12 GB: a game
+//                                        that needs more by its sheet, as
+//                                        Mario Kart World, starts in
+//                                        Cartouche's place, and its sheet
+//                                        says so (CartoucheGameKeeping)
 //        install-failed                  the install of the sheet's game,
 //                                        which the network dropped halfway,
 //                                        with its report to copy

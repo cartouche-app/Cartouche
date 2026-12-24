@@ -43,6 +43,8 @@ Bajo cada error, Cartouche dice por qué y qué hacer, y **Copiar el informe** d
 
 **iOS cerró el juego.** Cerca de su límite de memoria detrás de la consola, el juego se abre entonces en lugar de Cartouche, con toda la memoria de Cartouche. La ficha del juego dice si cabe en tu iPhone. Si no, tu progreso se conserva hasta su último guardado.
 
+**Un juego no tiene botón de inicio.** En la pantalla, el botón se oculta tras unos segundos: toca justo debajo de donde estaba. Si no vuelve, el juego funciona en lugar de Cartouche: necesita más memoria de la que tiene detrás de la consola, **Mantener Cartouche abierto detrás del juego** está desactivado en **Sistema**, o Cartouche está firmado con tu propio certificado. Para volver, guarda la partida, cierra Cartouche desde el selector de app y vuelve a abrirlo: mira [Un juego que necesita más memoria](/es/iphone/playing/#un-juego-que-necesita-más-memoria).
+
 **El juego no está firmado.** Vuelve a firmarlo abriéndolo una vez más; si sigue fallando, vuelve a instalarlo desde su IPA.
 
 ## Almacenamiento

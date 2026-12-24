@@ -43,6 +43,8 @@ Unter jedem Fehler sagt Cartouche, warum und was zu tun ist, und **Bericht kopie
 
 **iOS hat das Spiel geschlossen.** Nahe an seiner Speichergrenze hinter der Konsole startet das Spiel dann anstelle von Cartouche, mit dem ganzen Arbeitsspeicher von Cartouche. Die Infoseite des Spiels sagt, ob es zu deinem iPhone passt. Sonst bleibt dein Fortschritt bis zum letzten Speichern erhalten.
 
+**Ein Spiel hat keine Home-Taste.** Auf dem Bildschirm verschwindet die Taste nach ein paar Sekunden: Tippe knapp unter die Stelle, an der sie war. Kommt sie nicht zurück, läuft das Spiel anstelle von Cartouche: Es braucht mehr Arbeitsspeicher, als es hinter der Konsole hat, **Cartouche hinter dem Spiel geöffnet lassen** ist unter **System** ausgeschaltet, oder Cartouche ist mit deinem eigenen Zertifikat signiert. Um zurückzukehren, speichere deinen Spielstand, schließe dann Cartouche im App-Umschalter und öffne es erneut: siehe [Ein Spiel, das mehr Arbeitsspeicher braucht](/de/iphone/playing/#ein-spiel-das-mehr-arbeitsspeicher-braucht).
+
 **Das Spiel ist nicht signiert.** Signiere es erneut, indem du es noch einmal startest; schlägt es weiter fehl, installiere es erneut aus seiner IPA.
 
 ## Speicher

@@ -6,7 +6,9 @@
 //  Play for the player's own copy, with Game settings and, when the games
 //  folder holds a newer build, Update beside it, or Resume, with Quit, for
 //  the game paused behind the console; Install from the player's
-//  games folder for a copy there; or Import my copy. Under them, its
+//  games folder for a copy there; or Import my copy. Under Play, for a game
+//  that starts in Cartouche's place for its memory, that it has no Home
+//  button there, and how to come back from it. Under them, its
 //  description, the player's or IGDB's (CartoucheGameSummaryView), the time
 //  the player played it and the space it takes (CartoucheGameStats), what
 //  stops the game on this iPhone, if anything (what it needs folds into
@@ -23,8 +25,9 @@
 //  the game's info for the player's own game (CartoucheGameInfoView), with
 //  what IGDB has of a game Cartouche does not know, after which the sheet
 //  goes back to its top, where the name and cover show; for a game installed
-//  on the iPhone, Siri and Home Screen (CartoucheGameShortcutsView); the
-//  game's copy in the games folder, its log to share (CartoucheGameLogView)
+//  on the iPhone, Siri and Home Screen (CartoucheGameShortcutsView); why it
+//  starts in Cartouche's place, the game's copy in the games folder, its log
+//  to share (CartoucheGameLogView)
 //  and Uninstall, the testers' results, in Cartouche's language
 //  (CartoucheGameResultsView), and last, folded, the technical details: the
 //  recommended settings, what nxnative's profile says and which build is
@@ -132,6 +135,16 @@ struct CartoucheGameSheetView: View {
         entry.sheet.map { CartoucheFit.of($0, limitMiB: gameLimitMiB, convertsBCTextures: entry.convertsBCTextures) }
     }
 
+    /// Why Play starts the player's game in Cartouche's place, for its
+    /// memory, while the others start behind the console: by the rule Play
+    /// goes by (CartoucheGameKeeping.whyInPlace).
+    private var inPlace: CartoucheGamePlace.InPlace? {
+        guard let app = entry.app, keeping.keepsConsoleOpen, CartoucheGameKeeping.isAvailable else { return nil }
+        return keeping.whyInPlace(bundleId: app.appInfo.bundleIdentifier(),
+                                  needsIML: entry.sheet?.requirements.increasedMemoryLimit ?? false,
+                                  peakMiB: entry.sheet?.peakMemoryMiB, ownLimitMiB: memory?.limitMiB)
+    }
+
     /// The game's copy in the games folders, the one offered, of the
     /// update first: on a server that answers, of a game in several.
     private var storedCopy: CartoucheStoredGame? { entry.update ?? entry.stored }
@@ -172,6 +185,8 @@ struct CartoucheGameSheetView: View {
     private static let top = "top"
     /// The last row of the game's management.
     private static let management = "management"
+    /// The console closed behind the game, which runs in its place.
+    private static let inPlaceSymbol = "rectangle.on.rectangle.slash"
 
     #if os(iOS)
     /// The game's title IDs, as the player's Mac may know it: its regions',
@@ -442,6 +457,11 @@ struct CartoucheGameSheetView: View {
                         secondaryButton(CartoucheText.updateGame, systemImage: "arrow.down.circle.fill") { onInstallStored(update) }
                     }
                 }
+                // There, nothing over the game brings the console back: the
+                // player reads how to before the game starts.
+                if inPlace != nil {
+                    buildLine(CartoucheText.startsInPlaceBack, systemImage: Self.inPlaceSymbol, lines: nil)
+                }
                 if entry.update != nil, isGamesFolderOffline {
                     if isGamesFolderSignedOut {
                         buildLine(CartoucheText.statusUpdateSignedOut(serverName), systemImage: "person.crop.circle.badge.exclamationmark")
@@ -515,11 +535,14 @@ struct CartoucheGameSheetView: View {
         .cartoucheSecondaryButton()
     }
 
-    private func buildLine(_ text: String, systemImage: String) -> some View {
+    /// A line under the main action, on LINES at most; nil shows it whole,
+    /// whatever the size of the text and the height the list offers it.
+    private func buildLine(_ text: String, systemImage: String, lines: Int? = 3) -> some View {
         Label(text, systemImage: systemImage)
             .font(.footnote)
             .foregroundStyle(CartoucheTheme.secondaryText)
-            .lineLimit(3)
+            .lineLimit(lines)
+            .fixedSize(horizontal: false, vertical: lines == nil)
     }
 
     /// Which build of the game is installed, in a few words: as the IPA
@@ -660,25 +683,24 @@ struct CartoucheGameSheetView: View {
     }
     #endif
 
-    /// Whether the game starts in Cartouche's place, for its own needs or
+    /// Why the game starts in Cartouche's place, for its own needs or
     /// because games behind the console run without Increased Memory Limit
     /// here, the game's copy in the games folder, or the button that copies
     /// it there, its log, once it wrote one, and Uninstall, last, in red.
     private func manageSection(_ app: LCAppModel) -> some View {
         Section {
-            if keeping.keepsConsoleOpen, CartoucheGameKeeping.isAvailable,
-               let bundleId = app.appInfo.bundleIdentifier() {
-                if keeping.startsInPlace(bundleId: bundleId, ownLimitMiB: memory?.limitMiB) {
-                    inPlaceNote(CartoucheText.startsInPlaceNote) {
-                        keeping.startBehind(bundleId: bundleId)
-                    }
-                } else if keeping.sendsGamesInPlace(ownLimitMiB: memory?.limitMiB), let limit = keeping.limitMiB,
-                          !keeping.fitsBehind(needsIML: entry.sheet?.requirements.increasedMemoryLimit ?? false,
-                                              peakMiB: entry.sheet?.peakMemoryMiB, ownLimitMiB: memory?.limitMiB) {
-                    inPlaceNote(CartoucheText.startsInPlaceWithoutIML(CartoucheText.memoryAmount(mebibytes: limit))) {
-                        keeping.tryBehindAgain()
-                    }
+            switch inPlace {
+            case .needsMore:
+                inPlaceNote(CartoucheText.startsInPlaceNote)
+            case .stoppedBehind:
+                inPlaceNote(CartoucheText.startsInPlaceNote) {
+                    if let bundleId = app.appInfo.bundleIdentifier() { keeping.startBehind(bundleId: bundleId) }
                 }
+            case .withoutIML(let limitMiB, let canTry):
+                inPlaceNote(CartoucheText.startsInPlaceWithoutIML(CartoucheText.memoryAmount(mebibytes: limitMiB)),
+                            tryAgain: canTry ? { keeping.tryBehindAgain() } : nil)
+            case nil:
+                EmptyView()
             }
             if let stored = entry.stored {
                 if entry.update == nil {
@@ -725,15 +747,17 @@ struct CartoucheGameSheetView: View {
         }
     }
 
-    /// Why the game starts in Cartouche's place, and the button that tries
-    /// behind the console again.
-    private func inPlaceNote(_ text: String, tryAgain: @escaping () -> Void) -> some View {
+    /// Why the game starts in Cartouche's place, and, when that may change
+    /// it, the button that tries behind the console again.
+    private func inPlaceNote(_ text: String, tryAgain: (() -> Void)? = nil) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label(text, systemImage: "rectangle.on.rectangle.slash")
+            Label(text, systemImage: Self.inPlaceSymbol)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            Button(CartoucheText.tryBehindAgain, action: tryAgain)
-                .font(.subheadline.weight(.semibold))
+            if let tryAgain {
+                Button(CartoucheText.tryBehindAgain, action: tryAgain)
+                    .font(.subheadline.weight(.semibold))
+            }
         }
         .padding(.vertical, 2)
     }

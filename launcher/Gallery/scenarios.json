@@ -1014,6 +1014,28 @@
       ]
     },
     {
+      "name": "iphone-sheet-in-place",
+      "comment": "Mario Kart World's sheet once a game ran behind the console, which iOS gave 6,144 MiB there (work: in-place): under Play, that the game starts in Cartouche's place, without the Home button, and how to come back.",
+      "screen": "sheet",
+      "sheet": "0400C3F00006E000",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ],
+      "work": "in-place"
+    },
+    {
       "name": "iphone-sheet-gpu-no-bc-vulkan-nvn-build",
       "comment": "Hades, a game drawn with Vulkan, built by that fork as on 18 November, which converted NVN's textures alone, on the same iPhone: the warning stays, Until Then stopped at its first image so.",
       "screen": "sheet",
@@ -2432,6 +2454,29 @@
         0
       ],
       "work": "log",
+      "category": "manage"
+    },
+    {
+      "name": "iphone-sheet-manage-in-place",
+      "comment": "The same sheet opened on its management: why the game starts in Cartouche's place, above Uninstall, without Try behind Cartouche again, which would change nothing.",
+      "screen": "sheet",
+      "sheet": "0400C3F00006E000",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ],
+      "work": "in-place",
       "category": "manage"
     },
     {

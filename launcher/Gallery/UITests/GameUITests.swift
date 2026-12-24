@@ -8,10 +8,12 @@
 //  Cartouche cleaned; the game paused behind the console, which the home
 //  offers to resume or to quit, Quit asking first; an install, under way
 //  over the console, or failed, with the report to copy; its builds on
-//  the player's Mac, from its sheet; and the memory its sheet counts once
-//  Game Mode came. The gallery stands in for the games, their logs, their
+//  the player's Mac, from its sheet; the memory its sheet counts once
+//  Game Mode came; and what its sheet says when it starts in Cartouche's
+//  place. The gallery stands in for the games, their logs, their
 //  install and their process (GalleryStubs.swift), for Cartouche's own
-//  memory (GalleryState.ownLimitMiB), and for the Mac (GalleryMac).
+//  memory (GalleryState.ownLimitMiB), for the last game's behind the
+//  console (work: in-place), and for the Mac (GalleryMac).
 //
 
 import XCTest
@@ -46,6 +48,15 @@ extension Words {
 /// iPhone has it all, which shows only when the game's memory fits too.
 extension Words {
     static let requirementsMet = "This iPhone has what it needs" // sheet.requirements.met
+}
+
+/// The words of a game that starts in Cartouche's place, on its sheet: how
+/// to come back from it, why, and the button for one that may start behind
+/// the console after all.
+extension Words {
+    static let withoutHomeButton = "This game starts in Cartouche’s place, without the Home button." // sheet.inPlace.back
+    static let shortOfMemoryBehind = "Behind Cartouche, this game would run short of memory" // sheet.inPlace
+    static let tryBehindAgain = "Try behind Cartouche again" // sheet.inPlace.retry
 }
 
 final class GameUITests: ConsoleTestCase {
@@ -90,6 +101,32 @@ final class GameUITests: ConsoleTestCase {
         openSheet(of: game, in: app)
         let met = element(beginningWith: Words.requirementsMet, in: app)
         scrollTo(met, "\(Words.requirementsMet) on the sheet of \(game)", in: app)
+        expectMainThreadAnswered(app)
+    }
+
+    /// Mario Kart World, which needs more memory than a game has behind the
+    /// console on an iPhone with 12 GB, starts in Cartouche's place, where
+    /// it has no Home button (work: in-place): its sheet says so under
+    /// Play, with how to come back, and further down why, without Try
+    /// behind Cartouche again, which would change nothing. It said nothing
+    /// of it, and players looked for the button. Link's Awakening, which
+    /// starts behind the console, says nothing of it.
+    @MainActor
+    func testTheSheetOfAGameInCartouchesPlaceSaysHowToComeBack() {
+        let app = openConsole(Launch(work: "in-place"))
+        openSheet(of: game, in: app)
+        expect(element(beginningWith: Words.withoutHomeButton, in: app).waitForExistence(timeout: 15),
+               "The sheet of \(game) does not say that it starts in Cartouche's place, nor how to come back", in: app)
+        scrollTo(element(beginningWith: Words.shortOfMemoryBehind, in: app), "why \(game) starts in Cartouche's place", in: app)
+        expect(!app.buttons[Words.tryBehindAgain].exists,
+               "The sheet of \(game) offers to try behind the console again, which would change nothing", in: app)
+        closeSheet(in: app)
+
+        let behind = Games.names[2]
+        openSheet(of: behind, in: app)
+        expect(!element(beginningWith: Words.withoutHomeButton, in: app).exists,
+               "The sheet of \(behind), which starts behind the console, says that it has no Home button", in: app)
+        closeSheet(in: app)
         expectMainThreadAnswered(app)
     }
 
