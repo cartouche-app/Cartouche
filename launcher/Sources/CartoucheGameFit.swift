@@ -97,9 +97,10 @@ enum CartoucheGameFit {
     ///   on (docs/decisions/246.md). Super Mario Odyssey peaked at 6,135 MiB
     ///   on iPhones with 8 GB and at 4,278 on those with 12, where it fits
     ///   behind the console: the higher peak sent it to Cartouche's place
-    ///   there, without the Home button. Where a game does not play, it
-    ///   stopped before it took all it needs: Donkey Kong Bananza, at 2,233
-    ///   MiB on an iPhone where half of its sessions crashed, takes 4,600;
+    ///   there, where going back to Cartouche closes it. Where a game does
+    ///   not play, it stopped before it took all it needs: Donkey Kong
+    ///   Bananza, at 2,233 MiB on an iPhone where half of its sessions
+    ///   crashed, takes 4,600;
     /// - then DEVICE's kind, the iPhones for an iPhone and the iPads for an
     ///   iPad (docs/decisions/225.md). An iPad gives a game 8,192 to 16,384
     ///   MiB behind the console, where an iPhone gives 6,144 at most, and a

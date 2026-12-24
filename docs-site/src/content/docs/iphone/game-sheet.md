@@ -14,7 +14,7 @@ Every game has a sheet: **Details** on the home, or <kbd>X</kbd> on a controller
 - **Play** and **Game settings** for your own game; **Resume**, **Game settings** and **Quit** while it is [paused behind the console](/iphone/playing/).
 - **Install from** your games folder, for a game there that is not installed yet, or **Import my copy** for a game you do not have.
 - **Update from** your games folder when it holds a newer build, with the build installed and the newer one.
-- Under **Play**, for a game that [needs more memory than it has behind the console](/iphone/playing/#a-game-that-needs-more-memory), a line says that it starts without the **Home** button, and how to come back to Cartouche.
+- Under **Play**, for a game that [needs more memory than it has behind the console](/iphone/playing/#a-game-that-needs-more-memory), a line says that it starts in Cartouche's place, and that going back to Cartouche closes it.
 
 ## What it tells you
 

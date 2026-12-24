@@ -15,7 +15,8 @@
 //  CartoucheOtherAudioSession.h), puts nxnative's texts in its
 //  environment (launcher/Guest/CartoucheGameTextsEnvironment.h), pauses a
 //  game in Cartouche's place as its last controller disconnects
-//  (launcher/Guest/CartoucheControllerPauseScreen.h), and stretches its
+//  (launcher/Guest/CartoucheControllerPauseScreen.h) or by its Home
+//  button (launcher/Guest/CartoucheInPlaceHome.h), and stretches its
 //  picture (launcher/Guest/CartoucheStretchedPictureView.h), with views
 //  that stand in for nxnative's (HarnessGameViews.h).
 //
@@ -27,6 +28,7 @@
 #import "../../Guest/CartoucheOtherAudioSession.h"
 #import "../../Guest/CartoucheGameTextsEnvironment.h"
 #import "../../Guest/CartoucheControllerPauseScreen.h"
+#import "../../Guest/CartoucheInPlaceHome.h"
 #import "../../Guest/CartoucheStretchedPictureView.h"
 #import "HarnessGameViews.h"
 

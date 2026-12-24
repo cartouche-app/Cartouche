@@ -889,6 +889,10 @@ struct CartoucheGalleryApp: App {
             if let entry = entries.owned.first(where: { $0.titleId == (scenario.sheet ?? scenario.ownedTitles.first) }) {
                 GalleryControllerPause(name: entry.name, tileKey: entry.tileKey)
             }
+        case "home-in-place", "home-in-place-paused":
+            if let entry = entries.owned.first(where: { $0.titleId == (scenario.sheet ?? scenario.ownedTitles.first) }) {
+                GalleryHomeInPlace(name: entry.name, tileKey: entry.tileKey, paused: scenario.screen == "home-in-place-paused")
+            }
         case "console-files":
             // As System opens it.
             NavigationStack {

@@ -212,6 +212,43 @@ final class ControllerPauseTests: HarnessCase {
         XCTAssertEqual(reports(named: "game.controllerPause").count, 2, "not told again")
     }
 
+    /// So do the pauses by its Home button (InPlaceHomeTests,
+    /// docs/decisions/247.md): how the player asked for Cartouche, how each
+    /// ended, and how long Cartouche took to open again.
+    func testThePausesByTheHomeButtonOfAGameInPlaceReachTheJournalAndTheMeasurementsOnce() async throws {
+        let app = try await installed(.plain())
+        _ = actions.settings(for: app, tileKey: "")
+        let folder = try dataFolder(of: app)
+        let record = folder.appendingPathComponent(CartoucheHomeInPlace.recordFile)
+        try FileManager.default.createDirectory(at: record.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let paused = Date().addingTimeInterval(-7200)
+        let entries: [[String: Any]] = [
+            ["paused": paused, "seconds": 12.4, "ending": "resume", "by": "button"],
+            // The player opened Cartouche by hand, long after: an hour at
+            // most, for the measurements.
+            ["paused": paused.addingTimeInterval(120), "seconds": 3.0, "ending": "left", "by": "sticks"],
+        ]
+        try PropertyListSerialization.data(fromPropertyList: entries, format: .binary, options: 0).write(to: record)
+
+        CartoucheTelemetry.shared.collect()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: record.path), "each pause is told once")
+        XCTAssertTrue(journal().contains(app.displayName
+            + ": in Cartouche's place, its Home button paused the game; Resume after 12 s"))
+        XCTAssertTrue(journal().contains { $0.hasPrefix(app.displayName + ": in Cartouche's place, both sticks held paused the "
+            + "game; back to Cartouche after 3 s, which ended the game; Cartouche open again ") })
+        try await waitUntil("the pauses are reported") { self.reports(named: "game.homeInPlace").count == 2 }
+        let fields = reports(named: "game.homeInPlace").compactMap { $0["fields"] as? [String: Any] }
+        XCTAssertEqual(fields.compactMap { $0["by"] as? String }, ["button", "sticks"])
+        XCTAssertEqual(fields.compactMap { $0["ended"] as? String }, ["resume", "left"])
+        XCTAssertEqual(fields.compactMap { $0["seconds"] as? Double }, [12, 3])
+        XCTAssertEqual(fields.compactMap { $0["reopened"] as? Double }, [3600], "of the one that left the game")
+        XCTAssertEqual(reports(named: "game.controllerPause").count, 0)
+
+        CartoucheTelemetry.shared.collect()
+        try await pause(1)
+        XCTAssertEqual(reports(named: "game.homeInPlace").count, 2, "not told again")
+    }
+
     // MARK: Helpers
 
     /// The steps Cartouche noted for its reports since this test started,

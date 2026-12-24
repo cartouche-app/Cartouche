@@ -383,25 +383,33 @@ final class CartoucheTelemetry: ObservableObject {
         }
     }
 
-    /// The pauses for the controller of the games that ran in Cartouche's
-    /// place since Cartouche last looked, as each game's process recorded
-    /// them in its data folder (CartoucheControllerPauseInPlace,
-    /// docs/decisions/207.md): each goes in the journal, and in the
-    /// measurements as game.controllerPause, as a pause behind the console
-    /// does as it ends, then leaves the data folder. The game in Cartouche's
-    /// place was this process: none of them runs now.
+    /// The pauses of the games that ran in Cartouche's place since Cartouche
+    /// last looked, for their controller and by their Home button, as each
+    /// game's process recorded them in its data folder
+    /// (CartoucheControllerPauseInPlace, docs/decisions/207.md, and
+    /// CartoucheHomeInPlace, docs/decisions/247.md): each goes in the
+    /// journal, and in the measurements as game.controllerPause, as a pause
+    /// behind the console does as it ends, or as game.homeInPlace, then
+    /// leaves the data folder. The game in Cartouche's place was this
+    /// process: none of them runs now.
     private func notePausesInPlace() {
+        let now = Date()
         let catalog = CartoucheCatalog.shared
         let model = DataManager.shared.model
         for app in model.apps + model.hiddenApps {
             for container in app.uiContainers {
                 let pauses = CartoucheControllerPauseInPlace.take(home: container.containerURL)
-                guard !pauses.isEmpty else { continue }
+                let homes = CartoucheHomeInPlace.take(home: container.containerURL)
+                guard !pauses.isEmpty || !homes.isEmpty else { continue }
                 let name = app.displayName
                 let title = catalog.gameTitle(of: app).flatMap { $0.isEmpty ? catalog.titleId(matchingName: name) : $0 }
                 for pause in pauses {
                     CartoucheReports.note(CartoucheControllerPauseInPlace.note(pause, game: name))
                     event("game.controllerPause", game: title, fields: CartoucheControllerLoss.fields(of: pause.pause))
+                }
+                for pause in homes {
+                    CartoucheReports.note(CartoucheHomeInPlace.note(pause, game: name, now: now))
+                    event("game.homeInPlace", game: title, fields: CartoucheHomeInPlace.fields(of: pause, now: now))
                 }
             }
         }

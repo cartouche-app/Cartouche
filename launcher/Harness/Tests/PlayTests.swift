@@ -205,6 +205,36 @@ final class PlayTests: HarnessCase {
         XCTAssertEqual(HarnessLC.launches.count, 2)
     }
 
+    /// The game's Home button in Cartouche's place (docs/decisions/247.md):
+    /// Play writes in its data folder the words of the button and of the
+    /// screen it pauses the game under, in Cartouche's language, where
+    /// Cartouche's code in the game's process reads them
+    /// (launcher/Guest/CartoucheInPlaceHome.m, InPlaceHomeTests); how to
+    /// bring the button back once it has faded away, until a start told it.
+    func testPlayTellsTheGameTheWordsOfItsHomeButton() async throws {
+        let app = try await installed(.plain())
+        try await play(app)
+        let folder = try dataFolder(of: app)
+        XCTAssertEqual(CartoucheHomeInPlace.file, HarnessHomeInPlace.file, "the file the game's process reads")
+        XCTAssertEqual(CartoucheHomeInPlace.recordFile, HarnessHomeInPlace.recordFile, "and the record it writes")
+        XCTAssertEqual(HarnessHomeInPlace.holdDelay, CartoucheHomeHold.delay, "the sticks held as long as behind the console")
+        if #available(iOS 18.0, *) {
+            XCTAssertEqual(CartoucheGameScreen.homeStays, .seconds(HarnessHomeInPlace.stays), "the button stays as long")
+        }
+        let written = try XCTUnwrap(CartoucheHomeInPlace.written(home: folder))
+        XCTAssertEqual(written["game"] as? String, app.displayName)
+        XCTAssertEqual(written["back"] as? String, CartoucheText.backToCartouche)
+        XCTAssertEqual(written["message"] as? String, CartoucheText.pausedInPlace)
+        XCTAssertEqual(written["resume"] as? String, CartoucheText.resume)
+        XCTAssertEqual(written["leaving"] as? String, CartoucheText.openingCartouche)
+        XCTAssertEqual(written["sticks"] as? String, CartoucheText.sticksHoldHint)
+        XCTAssertEqual(written["fades"] as? String, CartoucheText.homeFadesHint, "the first time")
+
+        try await play(app)
+        XCTAssertNil(try XCTUnwrap(CartoucheHomeInPlace.written(home: folder))["fades"], "told once, by the start before")
+        XCTAssertEqual(HarnessLC.launches.count, 2)
+    }
+
     /// nxnative's prompt that waits for more players and its gear menu over
     /// the game, in the language Cartouche speaks, the Mac's words: Play
     /// writes them in the game's data folder, and Cartouche's code in the

@@ -54,7 +54,7 @@ extension Words {
 /// to come back from it, why, and the button for one that may start behind
 /// the console after all.
 extension Words {
-    static let withoutHomeButton = "This game starts in Cartouche’s place, without the Home button." // sheet.inPlace.back
+    static let startsInPlace = "This game starts in Cartouche’s place. Its Home button pauses it" // sheet.inPlace.back
     static let shortOfMemoryBehind = "Behind Cartouche, this game would run short of memory" // sheet.inPlace
     static let tryBehindAgain = "Try behind Cartouche again" // sheet.inPlace.retry
 }
@@ -106,16 +106,15 @@ final class GameUITests: ConsoleTestCase {
 
     /// Mario Kart World, which needs more memory than a game has behind the
     /// console on an iPhone with 12 GB, starts in Cartouche's place, where
-    /// it has no Home button (work: in-place): its sheet says so under
-    /// Play, with how to come back, and further down why, without Try
-    /// behind Cartouche again, which would change nothing. It said nothing
-    /// of it, and players looked for the button. Link's Awakening, which
-    /// starts behind the console, says nothing of it.
+    /// going back to Cartouche closes it (work: in-place): its sheet says so
+    /// under Play, and further down why, without Try behind Cartouche again,
+    /// which would change nothing. Link's Awakening, which starts behind the
+    /// console, says nothing of it.
     @MainActor
     func testTheSheetOfAGameInCartouchesPlaceSaysHowToComeBack() {
         let app = openConsole(Launch(work: "in-place"))
         openSheet(of: game, in: app)
-        expect(element(beginningWith: Words.withoutHomeButton, in: app).waitForExistence(timeout: 15),
+        expect(element(beginningWith: Words.startsInPlace, in: app).waitForExistence(timeout: 15),
                "The sheet of \(game) does not say that it starts in Cartouche's place, nor how to come back", in: app)
         scrollTo(element(beginningWith: Words.shortOfMemoryBehind, in: app), "why \(game) starts in Cartouche's place", in: app)
         expect(!app.buttons[Words.tryBehindAgain].exists,
@@ -124,8 +123,8 @@ final class GameUITests: ConsoleTestCase {
 
         let behind = Games.names[2]
         openSheet(of: behind, in: app)
-        expect(!element(beginningWith: Words.withoutHomeButton, in: app).exists,
-               "The sheet of \(behind), which starts behind the console, says that it has no Home button", in: app)
+        expect(!element(beginningWith: Words.startsInPlace, in: app).exists,
+               "The sheet of \(behind), which starts behind the console, says that it starts in Cartouche's place", in: app)
         closeSheet(in: app)
         expectMainThreadAnswered(app)
     }

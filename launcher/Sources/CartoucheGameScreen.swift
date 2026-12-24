@@ -84,8 +84,9 @@ final class CartoucheGameScreen: UIViewController {
     /// hidden, would never come back.
     static let fadedHomeOpacity: CGFloat = 0.02
     /// The preference that says the player was told, once, as the Home
-    /// button faded away for the first time, how to bring it back.
-    static let homeHintKey = "CartoucheHomeFadeHintShown"
+    /// button faded away for the first time, how to bring it back: here, or
+    /// over a game in Cartouche's place (CartoucheHomeInPlace).
+    static let homeHintKey = CartoucheHomeInPlace.fadesToldKey
 
     /// The Home button shows, rather than faded away.
     private(set) var showsHome = true

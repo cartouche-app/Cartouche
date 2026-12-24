@@ -854,6 +854,9 @@ final class CartoucheGameActions: ObservableObject {
                         "dataFolder": container.folderName, "started": Date(), "behind": false,
                     ])
                 }
+                // Its Home button there says, as it fades away for the first
+                // time, how to bring it back (CartoucheHomeInPlace).
+                if isGame { UserDefaults.standard.set(true, forKey: CartoucheHomeInPlace.fadesToldKey) }
                 try await app.runApp(multitask: false, forceJIT: false)
             } catch {
                 // LiveContainer's signing, which the start runs first, says

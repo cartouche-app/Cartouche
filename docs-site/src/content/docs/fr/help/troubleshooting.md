@@ -45,7 +45,7 @@ Sous chaque erreur, Cartouche dit pourquoi et quoi faire, et **Copier le rapport
 
 **iOS a fermé le jeu.** Près de sa limite de mémoire derrière la console, le jeu démarre ensuite à la place de Cartouche, avec toute la mémoire de Cartouche. La fiche du jeu dit s'il convient à votre iPhone. Sinon, votre progression est gardée jusqu'à sa dernière sauvegarde.
 
-**Un jeu n'a pas de bouton Home.** À l'écran, le bouton se cache après quelques secondes : touchez juste en dessous de là où il était. S'il ne revient pas, le jeu tourne à la place de Cartouche : il demande plus de mémoire qu'il n'en a derrière la console, **Garder Cartouche ouvert derrière le jeu** est désactivé dans **Système**, ou Cartouche est signé avec votre propre certificat. Pour revenir, sauvegardez votre partie, puis fermez Cartouche depuis le sélecteur d'app et rouvrez-le : voir [Un jeu qui demande plus de mémoire](/fr/iphone/playing/#un-jeu-qui-demande-plus-de-mémoire).
+**Un jeu n'a pas de bouton Home.** À l'écran, le bouton se cache après quelques secondes : touchez juste en dessous de là où il était. S'il ne revient pas, sauvegardez votre partie, puis fermez Cartouche depuis le sélecteur d'app et rouvrez-le. Un jeu qui démarre à la place de Cartouche a aussi ce bouton, mais **Revenir à Cartouche** ferme alors le jeu : voir [Un jeu qui demande plus de mémoire](/fr/iphone/playing/#un-jeu-qui-demande-plus-de-mémoire).
 
 **Le jeu n'est pas signé.** Signez-le de nouveau en le relançant ; si cela échoue encore, réinstallez-le depuis son IPA.
 

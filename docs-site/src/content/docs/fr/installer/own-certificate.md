@@ -27,7 +27,7 @@ Cartouche ne recommande ni vendeurs de certificats, ni apps ou services de signa
 
 ## Ce qui change
 
-- Les jeux démarrent à la place de Cartouche : garder la console derrière un jeu demande les extensions d'app qu'un seul profil ne peut pas signer. Un jeu n'a alors pas de bouton **Home** : voici [comment revenir à Cartouche](/fr/iphone/playing/#un-jeu-qui-demande-plus-de-mémoire).
+- Les jeux démarrent à la place de Cartouche : garder la console derrière un jeu demande les extensions d'app qu'un seul profil ne peut pas signer. [Revenir à Cartouche](/fr/iphone/playing/#un-jeu-qui-demande-plus-de-mémoire), depuis son bouton **Home**, ferme alors le jeu.
 - Cartouche dit quand une nouvelle version sort. Installez-la depuis l'Installeur avec votre certificat, comme la première fois : vos jeux, leurs sauvegardes et votre certificat restent.
 - Un certificat qui expire ou est révoqué se remplace de la même façon : réinstallez Cartouche avec le nouveau.
 

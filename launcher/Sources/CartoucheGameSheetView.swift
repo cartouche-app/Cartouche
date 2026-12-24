@@ -811,8 +811,9 @@ struct CartoucheGameSheetView: View {
 // the gallery on GitHub's Macs (run 51549721438), goes to SwiftUI reading the
 // sheet's type, which all that is written out in the sheet makes longer.
 
-/// Under Play: the game has no Home button there, and how to come back from
-/// it. Whole, whatever the size of the text and the height the list offers.
+/// Under Play: what the game's Home button does there, and that going back
+/// to Cartouche closes it. Whole, whatever the size of the text and the
+/// height the list offers.
 @available(iOS 17.0, *)
 private struct CartoucheInPlaceLine: View {
     /// The console closed behind the game, which runs in its place.

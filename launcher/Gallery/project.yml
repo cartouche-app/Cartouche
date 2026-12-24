@@ -63,9 +63,12 @@ targets:
       - path: ../Sources/Cartouche.xcstrings
         buildPhase: resources
       # Cartouche's screen over a game in its place whose controller
-      # disconnected, which the game's process shows
-      # (Sources/GalleryControllerPause.swift).
+      # disconnected, and that game's Home button and its screen, which the
+      # game's process shows (Sources/GalleryControllerPause.swift and
+      # GalleryHomeInPlace.swift).
       - path: ../Guest/CartoucheControllerPauseScreen.m
+      - path: ../Guest/CartoucheInPlaceHome.m
+      - path: ../Guest/CartoucheInPlaceScreen.m
       - path: Build/CartoucheCatalog
         type: folder
         buildPhase: resources

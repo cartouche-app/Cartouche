@@ -32,9 +32,12 @@ Wird der letzte Controller während eines Spiels getrennt, weil sein Akku leer i
 
 ## Ein Spiel, das mehr Arbeitsspeicher braucht
 
-Ein Spiel, das mehr Arbeitsspeicher braucht, als es hinter der Konsole hat, startet stattdessen anstelle von Cartouche, mit dem ganzen Arbeitsspeicher von Cartouche. Die Konsole schließt sich, solange es läuft, und das Spiel hat keine **Home**-Taste: Seine Infoseite sagt es, unter **Spielen**.
+Ein Spiel, das mehr Arbeitsspeicher braucht, als es hinter der Konsole hat, startet stattdessen anstelle von Cartouche, mit dem ganzen Arbeitsspeicher von Cartouche: Seine Infoseite sagt es, unter **Spielen**. Die Konsole schließt sich, solange es läuft.
 
-Um zu Cartouche zurückzukehren, speichere deinen Spielstand, schließe dann Cartouche im App-Umschalter (streiche vom unteren Bildschirmrand nach oben und halte in der Mitte an, streiche dann Cartouche nach oben) und öffne es erneut. Der Fortschritt seit dem letzten Speichern des Spiels geht verloren.
+Seine **Home**-Taste funktioniert auch dort, ebenso die des Controllers und beide Sticks, wenn du sie eine Sekunde lang hineindrückst. Das Spiel pausiert unter einem Bildschirm von Cartouche, der dir die Wahl lässt:
+
+- **Fortsetzen**, oder wieder die Home-Taste des Controllers, kehrt zum Spiel zurück;
+- **Zurück zu Cartouche** schließt das Spiel und öffnet dann Cartouche. Speichere vorher deinen Spielstand: Der Fortschritt seit dem letzten Speichern des Spiels geht verloren.
 
 Wenn iOS ein Spiel nahe an seiner Speichergrenze hinter der Konsole schließt, sagt Cartouche es, und das Spiel startet von da an anstelle von Cartouche. Seine Infoseite hat dann **Erneut hinter Cartouche versuchen**, wenn es dort passen kann. **System › Während ein Spiel läuft › Cartouche hinter dem Spiel geöffnet lassen** schaltet die Konsole hinter dem Spiel für alle Spiele aus.
 
