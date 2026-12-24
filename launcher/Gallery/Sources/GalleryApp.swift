@@ -141,6 +141,11 @@ extension GalleryScenario {
             if work == "own-cover", let titleId = sheet ?? ownedTitles.first {
                 showOwnCover(of: titleId)
             }
+            if work == "in-place" {
+                // As the last game behind the console measured it, on an
+                // iPhone with 12 GB, where Cartouche's place has 8,192 MiB.
+                CartoucheGameKeeping.shared.showForGallery(behindMiB: 6_144)
+            }
             if work == "installing" {
                 let name = sheet.flatMap { CartoucheCatalog.shared.game(titleId: $0)?.name } ?? "Game"
                 // As from iOS 26, which goes on with it outside Cartouche.

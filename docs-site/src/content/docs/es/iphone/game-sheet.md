@@ -14,6 +14,7 @@ Cada juego tiene una ficha: **Detalles** en la pantalla de inicio, o <kbd>X</kbd
 - **Jugar** y **Ajustes del juego** para tu propio juego; **Reanudar**, **Ajustes del juego** y **Salir** mientras está [en pausa detrás de la consola](/es/iphone/playing/).
 - **Instalar desde** tu carpeta de juegos, para un juego que está allí y aún no está instalado, o **Importar mi copia** para un juego que no tienes.
 - **Actualizar desde** tu carpeta de juegos cuando tiene una compilación más reciente, con la compilación instalada y la más reciente.
+- Debajo de **Jugar**, para un juego que [necesita más memoria de la que tiene detrás de la consola](/es/iphone/playing/#un-juego-que-necesita-más-memoria), una línea dice que se abre sin el botón de **inicio**, y cómo volver a Cartouche.
 
 ## Lo que te dice
 

@@ -43,6 +43,8 @@ Under each error, Cartouche says why and what to do, and **Copy the report** giv
 
 **iOS closed the game.** Near its memory limit behind the console, the game then starts in Cartouche's place, with all of Cartouche's memory. The game's sheet says whether it fits your iPhone. Otherwise, your progress is kept up to its last save.
 
+**A game has no Home button.** On the screen, the button hides after a few seconds: touch just below where it was. If it does not come back, the game runs in Cartouche's place: it needs more memory than it has behind the console, **Keep Cartouche open behind the game** is off in **System**, or Cartouche is signed with your own certificate. To come back, save your game, then close Cartouche in the App Switcher and open it again: see [A game that needs more memory](/iphone/playing/#a-game-that-needs-more-memory).
+
 **The game is not signed.** Sign it again by starting it once more; if it still fails, install it again from its IPA.
 
 ## Storage

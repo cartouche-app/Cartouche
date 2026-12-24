@@ -720,6 +720,7 @@ enum CartoucheText {
         return f("start.space", "While it plays, the game keeps its memory in files, which can take up to %1$@, and this iPhone has %2$@ free. Free up some space first.", needed, free)
     }
     static var playAnyway: String { s("action.playAnyway", "Play anyway") }
+    static var startsInPlaceBack: String { s("sheet.inPlace.back", "This game starts in Cartouche’s place, without the Home button. To come back, save your game, then close Cartouche in the App Switcher and open it again.") }
     static var startsInPlaceNote: String { s("sheet.inPlace", "Behind Cartouche, this game would run short of memory: it starts in Cartouche’s place, and the console closes while it runs.") }
     static func startsInPlaceWithoutIML(_ limit: String) -> String {
         f("sheet.inPlace.iml", "Behind Cartouche, games have only %@ here, without Increased Memory Limit: this game starts in Cartouche’s place, and the console closes while it runs.", limit)

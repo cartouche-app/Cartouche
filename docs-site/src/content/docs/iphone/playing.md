@@ -32,9 +32,11 @@ When the last controller disconnects during a game, because its battery ran out 
 
 ## A game that needs more memory
 
-A game that needs more memory than it has behind the console starts in Cartouche's place instead, with all of Cartouche's memory: the console closes while it runs, and opens again when the game ends. The game's sheet says so, with **Try behind Cartouche again**.
+A game that needs more memory than it has behind the console starts in Cartouche's place instead, with all of Cartouche's memory. The console closes while it runs, and the game has no **Home** button: its sheet says so, under **Play**.
 
-If iOS closes a game near its memory limit behind the console, Cartouche says so, and the game starts in Cartouche's place from then on. **System › While a game runs › Keep Cartouche open behind the game** turns the console behind the game off for every game.
+To come back to Cartouche, save your game, then close Cartouche in the App Switcher (swipe up from the bottom of the screen and pause in the middle, then swipe Cartouche up) and open it again. Progress since the game last saved is lost.
+
+If iOS closes a game near its memory limit behind the console, Cartouche says so, and the game starts in Cartouche's place from then on. Its sheet then has **Try behind Cartouche again**, when it may fit there. **System › While a game runs › Keep Cartouche open behind the game** turns the console behind the game off for every game.
 
 ## On a TV
 

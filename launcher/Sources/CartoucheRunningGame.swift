@@ -280,13 +280,15 @@ final class CartoucheGameKeeping: ObservableObject {
         return (version + [Bundle.main.bundleURL.path]).joined(separator: " ")
     }
 
-    /// Whether the game with BUNDLEID starts in Cartouche's place: it ran
-    /// short of memory behind the console, and Cartouche's place has more
-    /// than the limit last measured there, by Cartouche's own, OWNLIMITMIB.
-    /// Once it has no more, the game goes behind the console again.
-    func startsInPlace(bundleId: String?, ownLimitMiB: Int?) -> Bool {
-        guard let bundleId, inPlace.contains(bundleId) else { return false }
-        return CartoucheGamePlace.staysInPlace(behindMiB: limitMiB, ownMiB: placeLimitMiB(ownLimitMiB))
+    /// Why the game with BUNDLEID, which needs NEEDSIML, or PEAKMIB at its
+    /// most, by its sheet, starts in Cartouche's place, nil when it starts
+    /// behind the console: by the limit last measured there, the capability
+    /// of the process there and whether iOS stopped the game there, against
+    /// Cartouche's own limit, OWNLIMITMIB. What Play does, and what the
+    /// game's sheet says of it.
+    func whyInPlace(bundleId: String?, needsIML: Bool, peakMiB: Int?, ownLimitMiB: Int?) -> CartoucheGamePlace.InPlace? {
+        CartoucheGamePlace.inPlace(marked: bundleId.map { inPlace.contains($0) } ?? false, needsIML: needsIML, peakMiB: peakMiB,
+                                   behindMiB: limitMiB, behindLacksIML: behindLacksIML, ownMiB: placeLimitMiB(ownLimitMiB))
     }
 
     /// The most memory Play can give a game here, against Cartouche's own,
@@ -340,14 +342,13 @@ final class CartoucheGameKeeping: ObservableObject {
         imlRecord.clear()
     }
 
-    /// Whether a game that needs NEEDSIML, or PEAKMIB at its most, starts
-    /// behind the console, by the limit measured there, LIMITMIB or the last
-    /// one, against Cartouche's own, OWNLIMITMIB: unless it needs more memory
-    /// than it has there, and Cartouche's place has more.
-    func fitsBehind(needsIML: Bool, peakMiB: Int?, limitMiB limit: Int? = nil, ownLimitMiB: Int?) -> Bool {
-        CartoucheGamePlace.startsBehind(needsIML: needsIML, peakMiB: peakMiB, behindMiB: limit ?? limitMiB,
-                                        behindLacksIML: behindLacksIML, ownMiB: placeLimitMiB(ownLimitMiB))
+    #if CARTOUCHE_GALLERY
+    /// The gallery's last game behind the console, which iOS gave
+    /// BEHINDMIB there (work: in-place); kept for this launch alone.
+    func showForGallery(behindMiB: Int) {
+        limitMiB = behindMiB
     }
+    #endif
 }
 
 /// Measures Cartouche's own memory into MEMORY every 2 s, for half a minute

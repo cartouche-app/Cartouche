@@ -14,6 +14,7 @@ Chaque jeu a sa fiche : **Fiche** sur l'accueil, ou <kbd>X</kbd> sur une manette
 - **Jouer** et **Réglages du jeu** pour votre propre jeu ; **Reprendre**, **Réglages du jeu** et **Quitter** quand il est [en pause derrière la console](/fr/iphone/playing/).
 - **Installer depuis** votre dossier de jeux, pour un jeu qui s'y trouve sans être installé, ou **Importer ma copie** pour un jeu que vous n'avez pas.
 - **Mettre à jour depuis** votre dossier de jeux quand il contient une construction plus récente, avec la construction installée et la nouvelle.
+- Sous **Jouer**, pour un jeu qui [demande plus de mémoire qu'il n'en a derrière la console](/fr/iphone/playing/#un-jeu-qui-demande-plus-de-mémoire), une ligne dit qu'il démarre sans le bouton **Home**, et comment revenir à Cartouche.
 
 ## Ce qu'elle vous dit
 

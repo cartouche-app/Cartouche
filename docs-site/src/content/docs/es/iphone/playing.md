@@ -32,9 +32,11 @@ Cuando el último mando se desconecta durante una partida, porque se le acabó l
 
 ## Un juego que necesita más memoria
 
-Un juego que necesita más memoria de la que tiene detrás de la consola se abre en lugar de Cartouche, con toda la memoria de Cartouche: la consola se cierra mientras funciona y vuelve a abrirse cuando el juego termina. La ficha del juego lo dice, con **Volver a probar detrás de Cartouche**.
+Un juego que necesita más memoria de la que tiene detrás de la consola se abre en lugar de Cartouche, con toda la memoria de Cartouche. La consola se cierra mientras funciona, y el juego no tiene botón de **inicio**: su ficha lo dice, debajo de **Jugar**.
 
-Si iOS cierra un juego cerca de su límite de memoria detrás de la consola, Cartouche lo dice, y desde entonces el juego se abre en lugar de Cartouche. **Sistema › Mientras funciona un juego › Mantener Cartouche abierto detrás del juego** desactiva la consola detrás del juego para todos los juegos.
+Para volver a Cartouche, guarda la partida, cierra Cartouche desde el selector de app (desliza el dedo hacia arriba desde la parte inferior de la pantalla y haz una pausa en el centro, luego desliza Cartouche hacia arriba) y vuelve a abrirlo. Se pierde lo jugado desde la última vez que el juego guardó.
+
+Si iOS cierra un juego cerca de su límite de memoria detrás de la consola, Cartouche lo dice, y desde entonces el juego se abre en lugar de Cartouche. Su ficha tiene entonces **Volver a probar detrás de Cartouche**, cuando puede caber allí. **Sistema › Mientras funciona un juego › Mantener Cartouche abierto detrás del juego** desactiva la consola detrás del juego para todos los juegos.
 
 ## En una tele
 

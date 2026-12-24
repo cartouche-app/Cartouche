@@ -32,9 +32,11 @@ Quand la dernière manette se déconnecte en pleine partie, parce que sa batteri
 
 ## Un jeu qui demande plus de mémoire
 
-Un jeu qui demande plus de mémoire qu'il n'en a derrière la console démarre à la place de Cartouche, avec toute la mémoire de Cartouche : la console se ferme pendant qu'il tourne, et se rouvre quand le jeu s'arrête. La fiche du jeu le dit, avec **Réessayer derrière Cartouche**.
+Un jeu qui demande plus de mémoire qu'il n'en a derrière la console démarre à la place de Cartouche, avec toute la mémoire de Cartouche. La console se ferme pendant qu'il tourne, et le jeu n'a pas de bouton **Home** : sa fiche le dit, sous **Jouer**.
 
-Si iOS ferme un jeu près de sa limite de mémoire derrière la console, Cartouche le dit, et le jeu démarre ensuite à la place de Cartouche. **Système › Pendant une partie › Garder Cartouche ouvert derrière le jeu** désactive la console derrière le jeu pour tous les jeux.
+Pour revenir à Cartouche, sauvegardez votre partie, puis fermez Cartouche depuis le sélecteur d'app (balayez l'écran du bas vers le haut et marquez une pause au milieu, puis balayez Cartouche vers le haut) et rouvrez-le. La progression depuis la dernière sauvegarde du jeu est perdue.
+
+Si iOS ferme un jeu près de sa limite de mémoire derrière la console, Cartouche le dit, et le jeu démarre ensuite à la place de Cartouche. Sa fiche propose alors **Réessayer derrière Cartouche**, quand il peut y tenir. **Système › Pendant une partie › Garder Cartouche ouvert derrière le jeu** désactive la console derrière le jeu pour tous les jeux.
 
 ## Sur une TV
 
