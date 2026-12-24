@@ -69,6 +69,10 @@
       "kind": "iphone",
       "why": "The copy of a game LiveContainer installed to the games folder as an IPA, before it is uninstalled for one (CartoucheGameActions.swift): a Mac game is the app nxnative built for it, which the Builder installs (MacGames), and the Mac's console offers no copy of it (ConsoleView.swift)."
     },
+    "CartoucheGameHandoff.swift": {
+      "kind": "iphone",
+      "why": "A game behind the console that asked for its next program, which nxnative records in the game's Documents before it ends, as an iPhone starts another program only in a new process (decision 244): on the Mac, nxnative's app starts the next program itself, in the same process (execve)."
+    },
     "CartoucheGameHost.swift": {
       "kind": "iphone",
       "why": "A game running behind the console in LiveContainer's LiveProcess: a Mac game runs in its own window."
