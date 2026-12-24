@@ -203,6 +203,11 @@ pub struct AppleState {
     pub accounts: BTreeMap<String, Account>,
     /// The anisette machines Apple provisioned (X-Apple-I-MD-M).
     pub machines: BTreeSet<String>,
+    /// Those of them it refuses, for good, at a sign-in's first request
+    /// (`refuse_next_machines`, `refuse_known_machines`).
+    pub refused_machines: BTreeSet<String>,
+    /// How many of the next machines it provisions it refuses so.
+    refuse_next: u32,
     spims: BTreeSet<String>,
     pending: BTreeMap<String, gsa::PendingLogin>,
     failures: Vec<(String, Failure)>,
@@ -311,11 +316,33 @@ impl FakeApple {
     }
 
     /// Gives `failure` the next time `endpoint` is asked: "init",
-    /// "complete", "apptokens", "validate", "trusteddevice", a developer
-    /// service's action ("listTeams", "submitDevelopmentCSR", "addAppId"…)
-    /// or "bundleIds" for Increased Memory Limit.
+    /// "complete", "apptokens", "validate", "trusteddevice", a step of a new
+    /// anisette machine ("startMachineProvisioning",
+    /// "finishMachineProvisioning"), a developer service's action
+    /// ("listTeams", "submitDevelopmentCSR", "addAppId"…) or "bundleIds" for
+    /// Increased Memory Limit.
     pub fn fail_next(&self, endpoint: &str, failure: Failure) {
         self.state().failures.push((endpoint.to_string(), failure));
+    }
+
+    /// Apple refuses the next COUNT machines it provisions: a sign-in from
+    /// one gets -29004 at its first request, before the password, and gets
+    /// it again each time, as about one new machine in two does since 22
+    /// December 2026 (docs/decisions/245.md).
+    pub fn refuse_next_machines(&self, count: u32) {
+        self.state().refuse_next = count;
+    }
+
+    /// Apple refuses so every machine it provisioned until now, as it does
+    /// since then some of those it took before.
+    pub fn refuse_known_machines(&self) {
+        let mut state = self.state();
+        state.refused_machines = state.machines.clone();
+    }
+
+    /// How many sign-ins' first requests Apple refused for their machine.
+    pub fn machine_refusals(&self) -> usize {
+        self.log().iter().filter(|line| line.starts_with("sign-in init: machine refused")).count()
     }
 
     /// A development certificate made on another computer: the one

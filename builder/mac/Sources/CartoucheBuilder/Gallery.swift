@@ -138,6 +138,10 @@ enum Gallery {
         // allows (cartouche-signer's max-devices, Apple's 5405, decision
         // 220).
         case iphoneRenewalDevices = "iphone-renewal-devices"
+        // Signing in, Apple having refused each of the machines the sign-in
+        // came from, before the password (cartouche-signer's
+        // machine-refused, Apple's -29004, decision 245).
+        case iphoneRenewalRefused = "iphone-renewal-refused"
         // The game page of the builder in the window that showed the
         // console just before, the player back from it with the switch at
         // the top of the window: as the game page, whatever the Mac's
@@ -740,7 +744,7 @@ enum Gallery {
             case .storageMac, .storageNAS: model.section = .storage
             case .activitySplit: model.section = .activity
             case .iphoneTailscale, .iphoneGames, .iphoneCable, .iphoneSending, .iphoneRenewal, .iphoneRenewalSignIn, .iphoneRenewalInstall,
-                 .iphoneRenewalTeam, .iphoneRenewalDevices:
+                 .iphoneRenewalTeam, .iphoneRenewalDevices, .iphoneRenewalRefused:
                 model.section = .iphone
             case .libraryRoom, .game, .gameNarrow, .gameNewer, .gameQueue, .gameXcode, .gameUnbuilt, .gameAfterConsole, .gameSplit, .gameDamaged,
                  .gameHandmade:
@@ -859,6 +863,8 @@ enum Gallery {
             case .iphoneRenewalSignIn:
                 model.renewals.preview(session: nil, iphones: [pro, duo],
                                        signIn: .code(SignerCodeRequest(bySms: false, numbers: [SignerCodeRequest.Number(id: 1, number: "+33 •• •• •• •• 42", lastTwoDigits: "42")])))
+            case .iphoneRenewalRefused:
+                model.renewals.preview(session: nil, iphones: [pro], signIn: .form, failure: SignerWords.failure(kind: "machine-refused"))
             default:
                 model.renewals.preview(session: nil, iphones: [pro])
             }

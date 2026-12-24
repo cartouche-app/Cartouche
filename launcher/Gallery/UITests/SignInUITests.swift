@@ -10,9 +10,9 @@
 //  HTTP 429; "nogroup": SideStore finds no app group for its database;
 //  "othercert": the Apple ID already has a certificate SideStore does not
 //  hold; "noliveprocess": LiveProcess, which SideStore runs in, is missing
-//  from the app; "provisioning-refused", "session-expired" and
-//  "cannot-complete": Apple's answers that SideStore passes on in English
-//  (GalleryAppleAnswer).
+//  from the app; "provisioning-refused", "session-expired",
+//  "cannot-complete" and "machine-refused": Apple's answers that SideStore
+//  passes on in English (GalleryAppleAnswer).
 //
 
 import XCTest
@@ -26,6 +26,7 @@ extension Words {
     static let provisioningRefused = "Apple is refusing, for now, to set up a new sign-in on this iPhone" // signIn.provisioningRefused
     static let sessionExpired = "Apple says this iPhone’s sign-in has expired" // signIn.sessionExpired
     static let cannotComplete = "Apple refused this sign-in without saying why" // signIn.cannotComplete
+    static let machineRefused = "Apple refused this sign-in before it checked your password, which is not the problem" // signIn.machineRefused
     static let signInAgain = "Sign in again"                // signIn.again
     static let renewSessionExpired = "Apple says the session of your Apple ID has expired" // system.signature.renew.sessionExpired
     static let setupSessionExpired = "Apple says the session of " // setup.appleID.sessionExpired
@@ -339,8 +340,9 @@ final class SignInUITests: ConsoleTestCase {
 
     /// Apple saying the sign-in's session has expired, then refusing a
     /// sign-in without saying why: up to 0.14.0, Apple's English words
-    /// showed, with its code. Cartouche says what to do in its own words,
-    /// and the player can sign in again at once.
+    /// showed, with its code. Then refusing every machine the sign-in came
+    /// from, before the password, as up to 0.24.0. Cartouche says what to do
+    /// in its own words, and the player can sign in again at once.
     @MainActor
     func testApplesRefusalsInEnglishSayWhatToDo() {
         let app = openConsole(Launch(setupDone: false, pairingOnly: true, typing: true))
@@ -361,6 +363,14 @@ final class SignInUITests: ConsoleTestCase {
                "The failure does not say Apple refused the sign-in without a reason", in: app)
         expect(!element(in: everything, containing: "This Action Cannot Be Completed").exists, "Apple's words show as they came", in: app)
         expect(!element(in: everything, beginningWith: Words.sessionExpired).exists, "The first failure stayed", in: app)
+
+        replaceText(in: app.textFields[Words.appleID], with: "machine-refused@example.com", "the Apple ID field", in: app)
+        type("not-a-password\n", into: app.secureTextFields[Words.password], "the password field", in: app)
+        everything = app.descendants(matching: .any)
+        expect(element(in: everything, beginningWith: Words.machineRefused).waitForExistence(timeout: 30),
+               "The failure does not say that the password is not the problem", in: app)
+        expect(!element(in: everything, containing: "environment mismatch").exists, "Apple's words show as they came", in: app)
+        expect(!element(in: app.buttons, beginningWith: Words.tryAgainIn).exists, "A countdown keeps the player from signing in again", in: app)
 
         tap(app.buttons[Words.cancel], "Cancel of the sign-in", in: app)
         expect(waitForGone(app.staticTexts[Words.signInTitle]), "Cancel did not close the sign-in", in: app)

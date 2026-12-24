@@ -111,6 +111,12 @@ fn gs_service(apple: &FakeApple, request: &Request) -> Response {
         apple.note(format!("GrandSlam {op}: anisette of an unknown machine"));
         return error(-22421, "This action could not be completed. Try again.");
     }
+    if op == "init" && apple.state().refused_machines.contains(&machine) {
+        apple.note("sign-in init: machine refused (-29004)");
+        let mut refusal = status(-29004, "This action could not be completed due to possible environment mismatch.");
+        refusal.insert("hsc".into(), 433u64.into());
+        return wrap(dict! { "Status" => refusal });
+    }
     match op.as_str() {
         "init" => init(apple, &req),
         "complete" => complete(apple, &req, &machine),
@@ -406,6 +412,12 @@ fn verify_sms(apple: &FakeApple, request: &Request) -> Response {
 }
 
 fn start_provisioning(apple: &FakeApple, request: &Request) -> Response {
+    // Out of the lock first: note() takes it again.
+    let failure = apple.state().failure("startMachineProvisioning");
+    if let Some(failure) = failure {
+        apple.note(format!("anisette: provisioning refused, injected {failure:?}"));
+        return failure_response(failure);
+    }
     if request.header("x-mme-device-id").is_none() || request.header("x-apple-i-md-lu").is_none() {
         return error(-45001, "Missing device headers");
     }
@@ -416,6 +428,12 @@ fn start_provisioning(apple: &FakeApple, request: &Request) -> Response {
 }
 
 fn finish_provisioning(apple: &FakeApple, request: &Request) -> Response {
+    // Out of the lock first: note() takes it again.
+    let failure = apple.state().failure("finishMachineProvisioning");
+    if let Some(failure) = failure {
+        apple.note(format!("anisette: provisioning refused, injected {failure:?}"));
+        return failure_response(failure);
+    }
     let cpim = plist::from_bytes::<plist::Dictionary>(&request.body)
         .ok()
         .and_then(|b| b.get("Request").and_then(|v| v.as_dictionary()).cloned())
@@ -428,6 +446,10 @@ fn finish_provisioning(apple: &FakeApple, request: &Request) -> Response {
     state.spims.remove(&spim);
     let tk = BASE64_STANDARD.encode(random_bytes(32));
     state.machines.insert(machine_id(&tk));
+    if state.refuse_next > 0 {
+        state.refuse_next -= 1;
+        state.refused_machines.insert(machine_id(&tk));
+    }
     drop(state);
     apple.note("anisette: machine provisioned");
     wrap(dict! {

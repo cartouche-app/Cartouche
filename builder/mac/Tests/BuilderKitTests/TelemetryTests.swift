@@ -95,7 +95,9 @@ final class TelemetryTests: XCTestCase {
         let renewFailed = SignerMeasures.failed(SignerFailure(kind: "session-ended", stage: "session", code: -22406, message: "Your session has expired."),
                                                 copy: SignerCartouche(bundleId: bundleId, expires: now.addingTimeInterval(-3_600), due: "expired"),
                                                 asked: true, now: now)
-        let signedIn = SignerMeasures.signIn(result: "wrong-code", seconds: 41.6)
+        let signIn = SignerMeasures.signIn(SignerFailure(kind: "machine-refused", stage: "session", code: -29004, message: "Auth error -29004",
+                                                         refusedMachines: 8),
+                                           seconds: 21.3)
         // Cartouche installed again over itself, its certificate gone, and
         // an install the account's certificates stopped.
         let reinstalled = SignerMeasures.reinstalled(SignerReinstall(reinstalled: true, bundleId: bundleId, version: "0.16.3", previousVersion: "0.16.2",
@@ -140,7 +142,7 @@ final class TelemetryTests: XCTestCase {
             ("builder.macInstalled", "0100000000010000", installedFromThere),
             ("builder.renewed", nil, renewed),
             ("builder.renewFailed", nil, renewFailed),
-            ("builder.appleSignIn", nil, signedIn),
+            ("builder.appleSignIn", nil, signIn),
             ("builder.reinstalled", nil, reinstalled),
             ("builder.renewFailed", nil, reinstallFailed),
             ("builder.skipped", "0100A3D008C5C000", damagedNup),

@@ -27,6 +27,8 @@ pub struct AnisetteState {
     provisioned: BTreeMap<String, (String, String)>,
     /// Answers 502 to everything, as an anisette server that is down.
     pub down: bool,
+    /// Takes every request and never answers it.
+    pub silent: bool,
     /// Forgets every machine, as a server that lost its state: the client
     /// gets -45061 and must provision again.
     pub forget_next: bool,
@@ -81,6 +83,10 @@ impl FakeAnisette {
     async fn serve(&self, stream: tokio::net::TcpStream) -> std::io::Result<()> {
         let mut reader = BufReader::new(stream);
         while let Some(request) = http::read_request(&mut reader).await? {
+            if self.state().silent {
+                // Until the client gives up: the connection stays open.
+                std::future::pending::<()>().await;
+            }
             if self.state().down {
                 http::write_response(reader.get_mut(), &Response::text(502, "Bad Gateway"), true).await?;
                 return Ok(());

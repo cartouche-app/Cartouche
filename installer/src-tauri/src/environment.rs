@@ -5,7 +5,7 @@
 
 use idevice::usbmuxd::UsbmuxdAddr;
 
-use crate::{error::AppError, update_signature::{self, Settings}};
+use crate::{anisette, error::AppError, update_signature::{self, Settings}};
 
 pub struct Environment {
     /// usbmuxd, which reaches the iPhone: where USBMUXD_SOCKET_ADDRESS says,
@@ -16,6 +16,9 @@ pub struct Environment {
     pub http: reqwest::Client,
     /// The proxy isideload sends Apple's requests through: none in the app.
     pub apple_proxy: Option<String>,
+    /// The anisette servers Settings offers, which a sign-in goes through
+    /// when Apple refuses their machines (anisette.rs).
+    pub anisette_servers: Vec<String>,
     /// The keychain service the installer's entries are under.
     pub keyring_service: String,
     /// The public halves of the key that signs Cartouche's releases and of
@@ -31,6 +34,7 @@ impl Environment {
             usbmuxd: UsbmuxdAddr::from_env_var().map_err(|e| e.to_string()),
             http: reqwest::Client::new(),
             apple_proxy: None,
+            anisette_servers: anisette::SERVERS.map(str::to_string).to_vec(),
             keyring_service: crate::KEYRING_SERVICE.to_string(),
             update_signing: update_signature::settings(),
         }
@@ -42,6 +46,7 @@ impl Environment {
         usbmuxd: UsbmuxdAddr,
         http: reqwest::Client,
         apple_proxy: Option<String>,
+        anisette_servers: Vec<String>,
         keyring_service: String,
         update_signing: Settings,
     ) -> Self {
@@ -49,6 +54,7 @@ impl Environment {
             usbmuxd: Ok(usbmuxd),
             http,
             apple_proxy,
+            anisette_servers,
             keyring_service,
             update_signing,
         }

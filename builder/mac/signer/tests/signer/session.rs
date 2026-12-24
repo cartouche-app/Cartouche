@@ -2,8 +2,10 @@
 //! Apple keeps the session (the player, 26 November: "sans garder le mot de
 //! passe, mais faut pas que ca lui demande son mot de passe a chaque fois").
 
+use std::time::Duration;
+
 use cartouche_signer::{Kind, session};
-use isideload::anisette::remote_v3::ANISETTE_STATE_KEY;
+use isideload::{anisette::remote_v3::ANISETTE_STATE_KEY, util::storage::InMemoryStorage};
 
 use crate::harness::*;
 
@@ -38,6 +40,87 @@ async fn a_wrong_password_is_said_so_and_keeps_nothing() {
     assert_eq!(error.kind, Kind::WrongPassword, "{error}");
     assert!(!h.env.session_file().exists());
     assert!(!session::info(&h.env).unwrap().signed_in);
+}
+
+/// Apple refuses about one new anisette machine in two since 22 December
+/// 2026, before the password (docs/decisions/245.md): the Mac said the
+/// password was wrong, and signed in with the same machine each time.
+#[tokio::test(flavor = "multi_thread")]
+async fn signs_in_with_another_machine_when_apple_refuses_one() {
+    let h = Harness::new().await;
+    h.apple.refuse_next_machines(2);
+    let info = h.sign_in().await;
+    assert!(info.signed_in);
+    assert_eq!(info.refused_machines, Some(2));
+    assert_eq!(h.machines_made(), [1, 1, 1, 0]);
+
+    // What follows goes on with the machine Apple took, from the server that
+    // made it, which alone knows it.
+    session::resume(&h.env).await.unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    assert_eq!(h.machines_made(), [1, 1, 1, 0]);
+    // As does the next sign-in, which Apple refuses nothing.
+    assert_eq!(h.sign_in().await.refused_machines, None);
+    assert_eq!(h.machines_made(), [1, 1, 1, 0]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn apple_refusing_every_machine_is_no_wrong_password() {
+    let h = Harness::new().await;
+    h.apple.refuse_next_machines(u32::MAX);
+    let error = session::sign_in(&h.env, EMAIL, &h.account.password, h.codes()).await.unwrap_err();
+    assert_eq!(error.kind, Kind::MachineRefused, "{error}");
+    assert_eq!(error.code, Some(-29004), "{error}");
+    assert_eq!(error.refused_machines, Some(MACHINES));
+    assert_eq!(h.machines_made(), [2, 2, 2, 2]);
+    assert!(!h.env.session_file().exists());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_sign_in_apple_refuses_leaves_the_session_its_machine() {
+    let h = Harness::new().await;
+    h.sign_in().await;
+    h.apple.refuse_known_machines();
+    h.apple.refuse_next_machines(u32::MAX);
+    let error = session::sign_in(&h.env, EMAIL, &h.account.password, h.codes()).await.unwrap_err();
+    assert_eq!(error.kind, Kind::MachineRefused, "{error}");
+    let made = h.machines_made();
+    session::resume(&h.env).await.unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    assert_eq!(h.machines_made(), made, "a new machine");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn only_apples_word_on_the_password_makes_it_a_wrong_one() {
+    let h = Harness::new().await;
+    for (code, message, kind) in [
+        (-20970, "Your account information was entered incorrectly.", Kind::WrongPassword),
+        (-22421, "This action could not be completed. Try again.", Kind::Apple),
+        (-22405, "This Action Cannot Be Completed", Kind::Apple),
+        (-22411, "Too many attempts. Try again later.", Kind::TooManyRequests),
+    ] {
+        h.apple.fail_next("init", AppleFailure::Auth(code, message.into()));
+        let error = session::sign_in(&h.env, EMAIL, &h.account.password, h.codes()).await.unwrap_err();
+        assert_eq!((error.kind, error.code), (kind, Some(code)), "{error}");
+        assert_eq!(error.refused_machines, None);
+    }
+    // None of them is the machine's: the same serves for each.
+    h.sign_in().await;
+    assert_eq!(h.machines_made(), [1, 0, 0, 0]);
+}
+
+/// Once Apple refused a machine of the first server, a sign-in depends on the
+/// others: one that takes the request and never answers would hold it for
+/// ever.
+#[tokio::test(flavor = "multi_thread")]
+async fn passes_over_a_server_that_never_answers() {
+    let h = Harness::new().await;
+    h.apple.refuse_next_machines(1);
+    h.other_anisettes[0].state().silent = true;
+    let storage = Box::new(InMemoryStorage::new());
+    let mut machines = Machines::new(&h.env.anisette_url, &h.env.anisette_servers, storage);
+    machines.server_wait = Duration::from_secs(2);
+    let signed_in = machines.sign_in(EMAIL, &h.account.password, h.env.apple_proxy.clone(), h.codes()).await;
+    signed_in.unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    assert_eq!(h.machines_made(), [1, 0, 1, 0]);
 }
 
 #[tokio::test(flavor = "multi_thread")]

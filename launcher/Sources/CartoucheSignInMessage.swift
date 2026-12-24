@@ -159,12 +159,19 @@ enum CartoucheSignInMessage {
         /// Apple refused the sign-in without saying why (its code -22405),
         /// in English.
         case cannotComplete
+        /// Apple refused each of the anisette machines the sign-in came
+        /// from, before it checked the password (its code -29004), in
+        /// English: SideStore had made several by itself
+        /// (app/patches/sidestore/0031).
+        case machineRefused
     }
 
-    /// Apple's codes for a sign-in whose session has expired, and for one it
-    /// refuses without saying why.
+    /// Apple's codes for a sign-in whose session has expired, for one it
+    /// refuses without saying why, and for one it refuses for the anisette
+    /// machine it comes from.
     static let sessionExpiredCode = 1100
     static let cannotCompleteCode = -22405
+    static let machineRefusedCode = -29004
 
     /// Whether MESSAGE holds a page of HTML, as Apple's servers send one for
     /// an HTTP error, and as the built-in SideStore passed it on as its
@@ -204,6 +211,7 @@ enum CartoucheSignInMessage {
         if case .number(let number)? = failure.details["apple"] { apple = Int(number) }
         if apple == sessionExpiredCode { return .sessionExpired }
         if apple == cannotCompleteCode { return .cannotComplete }
+        if apple == machineRefusedCode { return .machineRefused }
         var service: String?
         if case .text(let text)? = failure.details["service"] { service = text }
         let status = pageStatus(in: message) ?? http

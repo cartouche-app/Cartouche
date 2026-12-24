@@ -4,7 +4,7 @@ sign-in whose identity is not the kind of machine that made its anisette
 (-80045):
 
 - SideStore says it is the Mac the Installer says it is
-  (installer/src-tauri/src/account.rs), and names the isideload the
+  (installer/src-tauri/src/anisette.rs), and names the isideload the
   Installer builds with (installer/src-tauri/Cargo.toml), so that a new
   isideload has these checked again;
 - it takes its anisette from the Installer's Mac servers only, in the
@@ -21,9 +21,11 @@ import re
 import unittest
 from pathlib import Path
 
+from test_sidestore_outcome import patched
+
 ROOT = Path(__file__).resolve().parents[2]
 PATCHES = ROOT / "app" / "patches" / "sidestore"
-ACCOUNT = ROOT / "installer" / "src-tauri" / "src" / "account.rs"
+MACHINES = ROOT / "installer" / "src-tauri" / "src" / "anisette.rs"
 CARGO = ROOT / "installer" / "src-tauri" / "Cargo.toml"
 SETTINGS = ROOT / "installer" / "src" / "pages" / "Settings.tsx"
 FAILURE = ROOT / "launcher" / "Sources" / "CartoucheFailure.swift"
@@ -76,11 +78,11 @@ def constant(body: str, name: str) -> str:
 
 def installer_identity() -> tuple:
     """The client info and user agent the Installer signs in with."""
-    text = ACCOUNT.read_text(encoding="utf-8")
+    text = MACHINES.read_text(encoding="utf-8")
     client_info = re.search(r'client_info:\s*"([^"]+)"', text)
     user_agent = re.search(r'user_agent:\s*"([^"]+)"', text)
     if not client_info or not user_agent:
-        raise AssertionError(f"{ACCOUNT.relative_to(ROOT)} no longer says which Mac it is")
+        raise AssertionError(f"{MACHINES.relative_to(ROOT)} no longer says which Mac it is")
     return client_info.group(1), user_agent.group(1)
 
 
@@ -138,8 +140,10 @@ class SideStoreAnisetteTest(unittest.TestCase):
     def test_a_sign_in_gets_its_anisette_as_the_installer_does(self):
         operation = added(self.files, "SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift")
         self.assertIn("signingIn: true", operation)
-        # A machine Apple refused is made again, unless a code was typed for it.
-        self.assertIn("CartoucheAnisette.signInFailed(with: error, afterCode: codeTyped.value)", operation)
+        # A machine Apple refused is made again, unless a code was typed for it
+        # (CartoucheAnisette.signIn, since patch 0031).
+        self.assertIn("self.signInFailed(with: error, afterCode: codeTyped.value)",
+                      patched("SideStore/Core/Anisette/CartoucheAnisette.swift"))
         self.assertIn("codeTyped.set()", operation)
         self.assertIn("AnisetteRefresh.$fetch.withValue", operation)
 

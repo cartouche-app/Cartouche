@@ -173,6 +173,169 @@ fn forgets_the_anisette_machine_on_reset() {
     assert_eq!(h.events("2fa-required").len(), 2);
 }
 
+/// Apple refuses about one new anisette machine in two since 22 December
+/// 2026, at the sign-in's first request (docs/decisions/245.md): the player
+/// got its error, and had to reset the anisette state and sign in again until
+/// it took one.
+#[test]
+fn signs_in_with_another_machine_when_apple_refuses_one() {
+    let mut h = Harness::new();
+    h.apple.refuse_next_machines(2);
+    h.sign_in(false).unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    // Each from the next of Settings' servers, and a code for the one Apple
+    // took alone.
+    assert_eq!(h.machines_made(), [1, 1, 1, 0]);
+    assert_eq!(h.events("2fa-required").len(), 1);
+
+    // That one is kept, and serves again, from the server that made it.
+    h.restart();
+    h.sign_in(false).unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    assert_eq!(h.machines_made(), [1, 1, 1, 0]);
+    assert_eq!(h.events("2fa-required").len(), 1, "asked again");
+}
+
+#[test]
+fn signs_in_with_another_machine_once_apple_refuses_the_kept_one() {
+    let h = Harness::new();
+    h.sign_in(false).expect("sign-in");
+    h.apple.refuse_known_machines();
+    h.sign_in(false).unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    assert_eq!(h.machines_made(), [1, 1, 0, 0]);
+    assert_eq!(h.events("2fa-required").len(), 2);
+
+    // Kept in the place of the other.
+    h.sign_in(false).unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    assert_eq!(h.machines_made(), [1, 1, 0, 0]);
+    assert_eq!(h.events("2fa-required").len(), 2);
+}
+
+#[test]
+fn says_when_apple_refuses_every_machine() {
+    let h = Harness::new();
+    h.apple.refuse_next_machines(u32::MAX);
+    let error = h.sign_in(true).expect_err("signed in with a machine Apple refused");
+    assert_eq!(error_type(&error), "machine_refused", "{error}");
+    let message = error["message"].as_str().unwrap();
+    assert!(message.contains("-29004") && message.contains(&format!("each of the {MACHINES}")), "{message}");
+    // Twice round the servers, no more, and nothing else asked of Apple nor
+    // of the player.
+    assert_eq!(h.machines_made(), [2, 2, 2, 2]);
+    assert_eq!(h.apple.machine_refusals(), MACHINES as usize);
+    assert_eq!(h.apple.with_account(EMAIL, |a| a.failed_logins), 0);
+    assert!(h.events("2fa-required").is_empty());
+    assert_eq!(h.keychain.password(&h.keyring_service, EMAIL), None);
+    // No machine Apple refused is kept.
+    assert_eq!(h.keychain.get(&h.keyring_service, ANISETTE_STATE_KEY), None);
+}
+
+#[test]
+fn keeps_the_machine_there_was_when_apple_takes_no_other() {
+    let h = Harness::new();
+    h.sign_in(false).expect("sign-in");
+    let kept = h.keychain.get(&h.keyring_service, ANISETTE_STATE_KEY);
+    h.apple.refuse_known_machines();
+    h.apple.refuse_next_machines(u32::MAX);
+    let error = h.sign_in(false).expect_err("signed in with a machine Apple refused");
+    assert_eq!(error_type(&error), "machine_refused", "{error}");
+    assert_eq!(h.apple.machine_refusals(), MACHINES as usize);
+    assert_eq!(h.keychain.get(&h.keyring_service, ANISETTE_STATE_KEY), kept);
+
+    // Should Apple take it again: no new machine, and no code.
+    h.apple.state().refused_machines.clear();
+    h.sign_in(false).unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    assert_eq!(h.machines_made().iter().sum::<u32>(), MACHINES);
+    assert_eq!(h.events("2fa-required").len(), 1);
+}
+
+#[test]
+fn keeps_the_machine_apple_took_when_the_password_is_wrong() {
+    let h = Harness::new();
+    h.apple.refuse_next_machines(1);
+    let backwards: String = h.account.password.chars().rev().collect();
+    let error = h.sign_in_as(EMAIL, &backwards, false).expect_err("signed in");
+    assert_eq!(error_type(&error), "auth", "{error}");
+    assert_eq!(h.machines_made(), [1, 1, 0, 0]);
+    h.sign_in(false).unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    assert_eq!(h.machines_made(), [1, 1, 0, 0]);
+}
+
+/// Another machine would have Apple ask the player for another code.
+#[test]
+fn goes_on_with_no_other_machine_once_a_code_is_asked() {
+    let h = Harness::new();
+    h.answer_by_hand();
+    let signing_in = h.sign_in_later(EMAIL, &h.account.password, false);
+    wait_until("the code asked", || h.events("2fa-required").len() == 1);
+    h.apple.refuse_known_machines();
+    assert!(h.type_code_now(&h.account.code), "the installer was not waiting for the code");
+    let error = signing_in.wait().expect_err("signed in with a machine Apple refused");
+    assert_eq!(error_type(&error), "machine_refused", "{error}");
+    assert_eq!(h.machines_made(), [1, 0, 0, 0]);
+    assert_eq!(h.events("2fa-required").len(), 1);
+}
+
+#[test]
+fn passes_over_a_server_that_is_down_once_apple_refused_a_machine() {
+    let h = Harness::new();
+    h.other_anisettes[0].state().down = true;
+    h.apple.refuse_next_machines(1);
+    h.sign_in(false).unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    assert_eq!(h.machines_made(), [1, 0, 1, 0]);
+}
+
+#[test]
+fn makes_another_machine_when_the_server_of_the_kept_one_is_down() {
+    let h = Harness::new();
+    h.apple.refuse_next_machines(1);
+    h.sign_in(false).unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    assert_eq!(h.machines_made(), [1, 1, 0, 0]);
+    // Not the server Settings names, which the player could not tell is down.
+    h.other_anisettes[0].state().down = true;
+    h.sign_in(false).unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    assert_eq!(h.machines_made(), [1, 1, 1, 0]);
+}
+
+/// What Apple answers to the making of a machine, whichever server signs it,
+/// it would answer the next one too (docs/decisions/134.md).
+#[test]
+fn asks_no_other_server_once_apple_refuses_to_make_a_machine() {
+    for step in ["startMachineProvisioning", "finishMachineProvisioning"] {
+        let h = Harness::new();
+        h.sign_in(false).expect("sign-in");
+        h.apple.refuse_known_machines();
+        h.apple.fail_next(step, Failure::Http(401));
+        let error = h.sign_in(false).expect_err("signed in without a machine");
+        assert_eq!(error_type(&error), "anisette", "{step}: {error}");
+        assert_eq!(h.machines_made(), [1, 0, 0, 0], "{step}");
+        assert_eq!(h.apple.machine_refusals(), 1, "{step}");
+    }
+}
+
+#[test]
+fn asks_the_server_the_player_picks_since() {
+    let h = Harness::new();
+    h.apple.refuse_next_machines(1);
+    h.sign_in(false).unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    assert_eq!(h.machines_made(), [1, 1, 0, 0]);
+    let picked = h.other_anisettes[2].url();
+    h.sign_in_through(&picked, EMAIL, &h.account.password, false)
+        .wait()
+        .unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    assert_eq!(h.machines_made(), [1, 1, 0, 1]);
+}
+
+#[test]
+fn makes_every_machine_at_a_server_of_the_players_own() {
+    let h = Harness::new();
+    let own = start_anisette();
+    h.apple.refuse_next_machines(3);
+    h.sign_in_through(&own.url(), EMAIL, &h.account.password, false)
+        .wait()
+        .unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    assert_eq!(own.state().provisionings, 4);
+    assert_eq!(h.machines_made(), [0, 0, 0, 0]);
+}
+
 /// The keychain as an Installer with isideload 0.5 left it: the anisette
 /// machine under the name isideload 0.5 gave it.
 fn as_isideload_0_5_left_it(h: &Harness) {

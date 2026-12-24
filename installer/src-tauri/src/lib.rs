@@ -8,6 +8,9 @@ mod sideload;
 mod pairing;
 #[macro_use]
 mod secure_storage;
+/// The machines the installer signs in to Apple with, which Cartouche for
+/// Mac's helper takes as they are, and how many, for the tests.
+pub mod anisette;
 mod cartouche;
 mod environment;
 mod error;

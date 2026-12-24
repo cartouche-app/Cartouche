@@ -152,7 +152,7 @@ final class SignerTests: XCTestCase {
         echo '{"event":"code","bySms":false,"lastError":null,"numbers":[{"id":1,"number":"+33 •• •• •• •• 42","lastTwoDigits":"42"}],"selectedNumber":null}'
         read -r code
         printf '%s\\n' "$code" > '\(folder.path)/code.txt'
-        echo '{"result":{"signedIn":true,"email":"camille@example.com","teamId":"ABCDE12345","teamName":"Camille Testeur","since":"2026-11-26T14:00:00Z","refreshed":null}}'
+        echo '{"result":{"signedIn":true,"email":"camille@example.com","teamId":"ABCDE12345","teamName":"Camille Testeur","since":"2026-11-26T14:00:00Z","refreshed":null,"refusedMachines":1}}'
         """)
         let asked = Requests()
         let session = try await signer.signIn(email: "camille@example.com", password: "Correct \"Horse\" 7") { request in
@@ -161,6 +161,7 @@ final class SignerTests: XCTestCase {
         }
         XCTAssertTrue(session.signedIn)
         XCTAssertEqual(session.teamId, "ABCDE12345")
+        XCTAssertEqual(session.refusedMachines, 1)
         XCTAssertEqual(try arguments(), ["--folder", signer.folder.path, "sign-in", "--email", "camille@example.com"])
         // The password, as JSON on the input, and not in the arguments.
         let sent = try Data(contentsOf: folder.appendingPathComponent("password.txt"))
@@ -170,6 +171,23 @@ final class SignerTests: XCTestCase {
         XCTAssertEqual(code, ["code": "246810"])
         XCTAssertEqual(asked.all.count, 1)
         XCTAssertEqual(asked.all.first?.numbers.first?.lastTwoDigits, "42")
+    }
+
+    func testASignInAppleRefusesBeforeThePassword() async throws {
+        let signer = try helper("""
+        echo '{"event":"password"}'
+        read -r password
+        echo '{"error":{"kind":"machine-refused","stage":"session","code":-29004,"message":"Auth error -29004","refusedMachines":8}}'
+        exit 1
+        """)
+        do {
+            _ = try await signer.signIn(email: "camille@example.com", password: "x") { _ in .cancel }
+            XCTFail("signed in")
+        } catch let failure as SignerFailure {
+            XCTAssertEqual(failure.kind, "machine-refused")
+            XCTAssertEqual(failure.code, -29004)
+            XCTAssertEqual(failure.refusedMachines, 8)
+        }
     }
 
     func testASignInThePlayerCloses() async throws {

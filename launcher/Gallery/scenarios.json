@@ -3146,6 +3146,23 @@
       ]
     },
     {
+      "name": "iphone-sign-in-machine-refused",
+      "comment": "A sign-in for which Apple refused every anisette machine the built-in SideStore made, before the password, LocalDevVPN connected: the password is not the problem, and what to do, in Cartouche's words, where Apple's English words showed up to 0.24.0.",
+      "screen": "signin",
+      "work": "machine-refused",
+      "owned": [],
+      "setup": false,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-guide-first-launch",
       "screen": "guide",
       "owned": [],
