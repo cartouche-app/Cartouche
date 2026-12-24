@@ -1,9 +1,11 @@
 // The new copies of Cartouche, week by week and by how each was signed:
 // how many got a certificate that works, the tunnel of their VPN up, a
-// game, a first game played and a second day of play; and what they did at
-// the steps the app measures on the way to a first game (offer.shown,
-// offer.tapped and offer.taken, decision 231). With the model's helpers
-// (model.page.js): arrivals, which build (summary.page.js) calls for the
+// game, a first game played and a second day of play; what they did at the
+// steps the app measures on the way to a first game (offer.shown,
+// offer.tapped and offer.taken, decisions 231, 239, 241 and 242); and what
+// Check my installation found on every copy that opened it (check.done and
+// check.fix, decision 243). With the model's helpers (model.page.js):
+// arrivals and installChecks, which build (summary.page.js) calls for the
 // view's « Arrivées » (view.page.js).
 (function (root) {
     "use strict";
@@ -45,20 +47,50 @@
     const PATHS = ["cloud", "mac", "ipa", "unsaid"];
     const PATH_OF = (origin) => (origin === "cloud" ? "cloud" : origin === "mac" ? "mac" : origin ? "ipa" : "unsaid");
     // The steps the app measures on the way to a first game, each with the
-    // offers that say it came on screen (shown), its buttons (tapped), and
-    // the one that says the player did what it asked (taken): WireGuard's
-    // step (A4), the guide's step of a Mac and Cartouche Cloud's page (A1),
-    // Ask SideStore and Install again from SideStore (A2), the first step of
-    // a copy a signing app signed (A3), and How to get a game.
+    // offers that say it came on screen (shown), its buttons in the order
+    // the app shows them (tapped), and the one that says the player did
+    // what it asked (taken), with the minutes it took (minutes) or how
+    // (kinds); a button of a share sheet says where the sheet sent what it
+    // shares (sent): WireGuard's step, with Add Cartouche's tunnel, and the
+    // home's banner on a tunnel that never worked (decisions 231 and 239);
+    // the guide's step of a Mac, with Send the steps to my Mac, and its step
+    // of a games folder (decision 242); Cartouche Cloud's page, then the
+    // first game of the account an iPhone linked, counted on the copies
+    // linked (after); Ask SideStore and Install again from SideStore; the
+    // first step of a copy a signing app signed, the Cartouche Installer
+    // first since decision 241; and How to get a game.
     const MEASURED = [
-        { key: "wireGuard", shown: ["wireGuardGet"], tapped: ["wireGuardGet"], taken: "wireGuardGet" },
-        { key: "macStep", shown: ["buildCloud"], tapped: ["buildCloud", "buildHaveIPA", "buildSkip"] },
-        { key: "cloudPage", shown: ["cloudSignUp"], tapped: ["cloudSignUp", "cloudGetCode", "cloudLink"], taken: "cloudSignUp" },
-        { key: "signedElsewhere", shown: ["importCertificate", "ownCertificateIPA"], tapped: ["importCertificate", "ownCertificateIPA", "noP12", "getInstaller"] },
+        { key: "wireGuard", shown: ["wireGuardGet"], tapped: ["wireGuardGet", "wireGuardAdd"], sent: ["wireGuardAdd"], taken: "wireGuardGet", minutes: true },
+        { key: "tunnelBanner", shown: ["tunnelBanner"], tapped: ["tunnelBanner"], taken: "tunnelBanner", minutes: true },
+        { key: "macStep", shown: ["buildCloud"], tapped: ["buildSend", "buildCloud", "buildHaveIPA", "buildSkip"], sent: ["buildSend"] },
+        { key: "gamesFolder", shown: ["folderChoose"], tapped: ["folderChoose"], taken: "folderChoose", minutes: true, kinds: true },
+        { key: "cloudPage", shown: ["cloudSignUp"], tapped: ["cloudSignUp", "cloudGetCode", "cloudLink"], taken: "cloudSignUp", kinds: true },
+        { key: "cloudGame", after: "cloudSignUp", shown: [], tapped: [], taken: "buildCloud", kinds: true },
+        {
+            key: "signedElsewhere",
+            shown: ["importCertificate", "ownCertificateIPA", "signWithProfile"],
+            tapped: ["installerFirst", "importCertificate", "ownCertificateIPA", "signWithProfile", "noP12", "getInstaller"],
+        },
         { key: "sideStorePairing", shown: [], tapped: ["sideStorePairing"] },
         { key: "sideStoreReinstall", shown: [], tapped: ["sideStoreReinstall"] },
         { key: "howToGetGame", shown: [], tapped: ["howToGetGame"] },
     ];
+    // The links of Check my installation, in the page's order, and the
+    // reasons that say one is to set right: a problem, which breaks the
+    // chain, or a warning, which may (CartoucheInstallCheck.swift). The
+    // others say it works, that nothing is to do yet (no games folder, the
+    // automation of every night not made, Increased Memory Limit after the
+    // setup, the room iOS does not say), or that it was still being read.
+    const CHECK_LINKS = ["signature", "appGroup", "liveProcess", "pairing", "appleID", "tunnel", "memory", "gamesFolders", "freeSpace", "updates", "nightly"];
+    const CHECK_PROBLEMS = new Set([
+        "noCertificate", "certificateRefused", "revoked", "expired", "appGroupLeftOut", "appGroupAnother", "appGroupMissing",
+        "liveProcessMissing", "pairingMissing", "notSignedIn", "signInUnfinished", "deviceLeft", "sessionExpired",
+        "tunnelNeverWorked", "roomShort",
+    ]);
+    const CHECK_WARNINGS = new Set([
+        "expiresSoon", "memoryReinstall", "memoryMissing", "memoryLeftOut", "memoryNotInProfile", "foldersOffline",
+        "foldersUnread", "updateAvailable", "sourceUnread", "nightlyTrouble",
+    ]);
 
     // The Monday of DAY's week, in UTC.
     function weekOf(day) {
@@ -88,9 +120,22 @@
             || named("signing.imported").some((event) => event.fields.outcome === "imported")
             || opened.some((event) => event.fields.certificate === "works");
         const vpnSaid = opened.filter((event) => typeof event.fields.vpn === "boolean");
-        const tunnelUp = vpnSaid.some((event) => event.fields.vpn === true) || takenOf("wireGuardGet") !== null || named("renewal.done").length > 0;
-        const wireGuard = takenOf("wireGuardGet");
-        const cloud = takenOf("cloudSignUp");
+        const tunnelUp = vpnSaid.some((event) => event.fields.vpn === true)
+            || takenOf("wireGuardGet") !== null
+            || takenOf("tunnelBanner") !== null
+            || named("renewal.done").length > 0;
+        // Of each offer taken, the minutes it took, as its first said, and
+        // every way it was, as each said: an offer of a share sheet, or the
+        // first game of Cartouche Cloud, says each of its kinds once.
+        const minutes = {};
+        const kinds = {};
+        for (const event of taken) {
+            const offer = text(event.fields.offer);
+            if (!offer) continue;
+            if (!(offer in minutes) && num(event.fields.minutes) !== null) minutes[offer] = num(event.fields.minutes);
+            const kind = text(event.fields.kind);
+            if (kind) (kinds[offer] ??= new Set()).add(kind);
+        }
         return {
             install: first.install,
             week: weekOf(first.day),
@@ -106,8 +151,8 @@
             shown: offers("offer.shown"),
             tapped: offers("offer.tapped"),
             taken: new Set(taken.map((event) => text(event.fields.offer)).filter(Boolean)),
-            wireGuardMinutes: wireGuard ? num(wireGuard.fields.minutes) : null,
-            cloudKind: cloud ? text(cloud.fields.kind) : null,
+            minutes,
+            kinds,
         };
     }
 
@@ -150,20 +195,33 @@
             });
         const installed = copies.filter((copy) => copy.path);
         const paths = PATHS.map((path) => ({ key: path, copies: installed.filter((copy) => copy.path === path).length }));
+        // The copies of LIST by each way they took OFFER, the most first.
+        const kindsOf = (list, offer) => countBy(list.flatMap((copy) => [...(copy.kinds[offer] ?? [])].map((kind) => ({ kind }))), (item) => item.kind)
+            .map((row) => ({ key: row.key, copies: row.count }));
         const measured = MEASURED.map((step) => {
-            const shown = copies.filter((copy) => step.shown.some((offer) => copy.shown.has(offer)));
-            const tapped = step.tapped.map((offer) => ({ offer, copies: copies.filter((copy) => copy.tapped.has(offer)).length }));
-            const base = step.shown.length ? shown.length : copies.filter((copy) => step.tapped.some((offer) => copy.tapped.has(offer))).length;
+            // Those it came on screen to; for the first game of Cartouche
+            // Cloud, the copies linked to it, which it comes to.
+            const seen = step.after
+                ? copies.filter((copy) => copy.taken.has(step.after) || copy.taken.has(step.taken))
+                : step.shown.length ? copies.filter((copy) => step.shown.some((offer) => copy.shown.has(offer))) : null;
+            const tapped = step.tapped.map((offer) => {
+                const button = { offer, copies: copies.filter((copy) => copy.tapped.has(offer)).length };
+                if (step.sent?.includes(offer)) button.sent = kindsOf(copies, offer);
+                return button;
+            });
+            const base = seen ? seen.length : copies.filter((copy) => step.tapped.some((offer) => copy.tapped.has(offer))).length;
             const took = step.taken ? copies.filter((copy) => copy.taken.has(step.taken)) : null;
             return {
                 key: step.key,
                 // How many copies it came on screen to, for a step that says so.
-                shown: step.shown.length ? shown.length : null,
+                shown: seen ? seen.length : null,
                 tapped,
+                // The offer whose offer.taken says it was done, and how many copies did.
+                offer: step.taken ?? null,
                 taken: took ? took.length : null,
-                // The minutes from WireGuard's step to its tunnel, and how a copy linked to Cartouche Cloud.
-                minutes: step.key === "wireGuard" ? median(took.map((copy) => copy.wireGuardMinutes)) : null,
-                kinds: step.key === "cloudPage" ? countBy(took.filter((copy) => copy.cloudKind), (copy) => copy.cloudKind).map((row) => ({ key: row.key, copies: row.count })) : null,
+                // The minutes from the step to what it asked, and how it was done.
+                minutes: step.minutes ? median(took.map((copy) => copy.minutes[step.taken])) : null,
+                kinds: step.kinds ? kindsOf(took, step.taken) : null,
                 // Seen or tapped by too few to say more.
                 few: base > 0 && base < LEAST,
             };
@@ -178,6 +236,53 @@
         };
     }
 
+    /** What Check my installation found on the copies that opened it,
+     * new or not, each once: DONE, its check.done events of the filters
+     * picked, each a check the page read to its end; FIXES, its check.fix
+     * events, each a button tapped under a link. How many copies opened it,
+     * how many of them its first check found a problem on, and of those
+     * that checked again, how many the last found none on; each link's
+     * reasons to set it right, on the first check and on the last; and the
+     * buttons the copies tapped. */
+    function installChecks(done, fixes) {
+        const bySeq = (a, b) => (a.seq ?? 0) - (b.seq ?? 0);
+        const wrong = (check) => CHECK_LINKS.map((link) => ({ link, reason: text(check.fields[link]) }))
+            .filter((said) => CHECK_PROBLEMS.has(said.reason) || CHECK_WARNINGS.has(said.reason));
+        const problems = (check) => num(check.fields.problems) ?? 0;
+        const copies = [...groupBy(done, (event) => event.install).values()].map((list) => {
+            const sorted = [...list].sort(bySeq);
+            return { first: sorted[0], last: sorted.at(-1), checks: sorted.length };
+        });
+        const troubled = copies.filter((copy) => problems(copy.first) > 0);
+        const again = troubled.filter((copy) => copy.checks > 1);
+        const reasons = new Map();
+        const tell = (check, when) => {
+            for (const said of wrong(check)) {
+                const key = said.link + "|" + said.reason;
+                if (!reasons.has(key)) reasons.set(key, { link: said.link, reason: said.reason, problem: CHECK_PROBLEMS.has(said.reason), first: 0, last: 0 });
+                reasons.get(key)[when] += 1;
+            }
+        };
+        for (const copy of copies) {
+            tell(copy.first, "first");
+            tell(copy.last, "last");
+        }
+        return {
+            copies: copies.length,
+            few: copies.length < LEAST,
+            // Its first check found a link that breaks the chain.
+            troubled: troubled.length,
+            // Of those, the copies that checked again, and those whose last check found none.
+            again: again.length,
+            mended: again.filter((copy) => problems(copy.last) === 0).length,
+            // Each reason to set a link right, a problem or a warning, the
+            // copies that had it at their first check, and at their last.
+            reasons: [...reasons.values()].sort((a, b) => b.first - a.first || b.last - a.last || CHECK_LINKS.indexOf(a.link) - CHECK_LINKS.indexOf(b.link)),
+            // The buttons tapped under a link, each copy once.
+            fixes: countBy(fixes.filter((event) => text(event.fields.fix)), (event) => event.fields.fix).map((row) => ({ key: row.key, copies: row.installs })),
+        };
+    }
+
     // What build, the view and the tests read.
-    Object.assign(root.CartoucheModel, { ARRIVAL_STEPS: STEPS, ARRIVAL_MODES: MODES, ARRIVAL_PATHS: PATHS, LEAST, STARTED, arrivals, weekOf });
+    Object.assign(root.CartoucheModel, { ARRIVAL_STEPS: STEPS, ARRIVAL_MODES: MODES, ARRIVAL_PATHS: PATHS, CHECK_LINKS, LEAST, STARTED, arrivals, installChecks, weekOf });
 })(typeof window !== "undefined" ? window : globalThis);

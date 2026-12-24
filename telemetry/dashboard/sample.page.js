@@ -347,6 +347,16 @@
         // generator of their own, the rest staying as it was.
         const arrRand = random(20261220);
         const chance = (odds) => arrRand() < odds;
+        // The steps of decisions 239, 241, 242 and 243 and Check my
+        // installation, from a generator of their own: the copies, and what
+        // they did before, stay as they were.
+        const stepRand = random(20261221);
+        const maybe = (odds) => stepRand() < odds;
+        const stepWeighted = (list) => {
+            let at = stepRand() * list.reduce((all, item) => all + item[1], 0);
+            for (const item of list) if ((at -= item[1]) <= 0) return item[0];
+            return list[0][0];
+        };
         const arrPick = (list) => list[Math.floor(arrRand() * list.length)];
         const arrHex = (length) => Array.from({ length }, () => Math.floor(arrRand() * 16).toString(16)).join("");
         const arrWeighted = (list) => {
@@ -380,13 +390,35 @@
                 if (wireGuard) {
                     event("offer.shown", { offer: "wireGuardGet", place: "guide" });
                     if (chance(0.7)) event("offer.tapped", { offer: "wireGuardGet", place: "guide" });
-                    if (tunnel) event("offer.taken", { offer: "wireGuardGet", minutes: 1 + Math.floor(arrRand() * 25) });
+                    // A tunnel that came up only after the home's banner on
+                    // it, once signed in, rather than right after the step.
+                    const afterBanner = tunnel && certificate && maybe(0.35);
+                    if (tunnel) {
+                        const minutes = 1 + Math.floor(arrRand() * 25);
+                        if (!afterBanner) event("offer.taken", { offer: "wireGuardGet", minutes });
+                    }
+                    // Add Cartouche's tunnel, and where its share sheet sent it.
+                    if (maybe(0.6)) {
+                        event("offer.tapped", { offer: "wireGuardAdd", place: "guide" });
+                        event("offer.taken", { offer: "wireGuardAdd", kind: stepWeighted([["app", 6], ["files", 2], ["other", 1]]) });
+                    }
+                    // The home's banner on a tunnel that never worked, once signed in.
+                    if (certificate && (!tunnel || afterBanner)) {
+                        event("offer.shown", { offer: "tunnelBanner", place: "home" });
+                        if (maybe(0.6)) event("offer.tapped", { offer: "tunnelBanner", place: "home" });
+                        if (afterBanner) event("offer.taken", { offer: "tunnelBanner", minutes: 2 + Math.floor(stepRand() * 90) });
+                    }
                 }
                 if (mode === "sidestore" && chance(0.4)) event("offer.tapped", { offer: "sideStorePairing", place: "guide" });
                 if (mode === "iphone") {
                     event("offer.shown", { offer: "importCertificate", place: "guide" });
                     if (chance(0.75)) event("offer.tapped", { offer: "importCertificate", place: "guide" });
                     if (chance(0.25)) event("offer.tapped", { offer: "noP12", place: "guide" });
+                    // Installed without its profile: the IPA to sign again with it.
+                    if (!certificate && maybe(0.6)) {
+                        event("offer.shown", { offer: "signWithProfile", place: "guide" });
+                        if (maybe(0.6)) event("offer.tapped", { offer: "signWithProfile", place: "guide" });
+                    }
                 }
                 // A copy a signing app signed without its app group, offered
                 // the IPA for the player's own certificate; one the player's
@@ -395,23 +427,78 @@
                     event("offer.shown", { offer: "ownCertificateIPA", place: "setup" });
                     if (chance(0.5)) event("offer.tapped", { offer: "ownCertificateIPA", place: "setup" });
                     if (chance(0.4)) event("offer.tapped", { offer: "getInstaller", place: "setup" });
+                    // The Cartouche Installer, first since decision 241.
+                    if (maybe(0.8)) event("offer.tapped", { offer: "installerFirst", place: "setup" });
                 }
                 if (mode === "sidestore" && !certificate && chance(0.4)) event("offer.tapped", { offer: "sideStoreReinstall", place: "system" });
                 if (mode === "account" && certificate) event("account.signedIn", { seconds: 15 + Math.floor(arrRand() * 30), automatic: false });
                 if (!apple) event("signing.imported", { via: mode === "imported" ? "installer" : "setup", outcome: certificate ? "imported" : arrPick(["passwordNeeded", "noOwnProfile", "wrongPassword"]) });
+                // Check my installation, opened by a copy now and then: its
+                // links as they stood, a button under the first that broke
+                // the chain, and a check again that found it set right.
+                if (maybe(0.45)) {
+                    const links = { signature: certificate ? "certificateWorks" : "noCertificate" };
+                    if (apple) {
+                        Object.assign(links, {
+                            appGroup: "appGroupWorks", liveProcess: "liveProcessThere", pairing: "pairingThere", appleID: certificate ? "signedIn" : "notSignedIn",
+                            tunnel: !wireGuard ? "localDevVPN" : tunnel ? "tunnelWorked" : "tunnelNeverWorked", nightly: "nightlyToMake",
+                        });
+                    }
+                    Object.assign(links, {
+                        memory: certificate ? "memoryGranted" : "memoryAfterSetup",
+                        gamesFolders: installed ? "foldersReached" : "noFolder",
+                        freeSpace: maybe(0.15) ? "roomShort" : "roomEnough",
+                        updates: maybe(0.3) ? "updateAvailable" : "upToDate",
+                    });
+                    // The problems and the warnings, with the button under each.
+                    const PROBLEMS = { noCertificate: "setup", notSignedIn: "setup", tunnelNeverWorked: "tunnel", roomShort: null };
+                    const WARNINGS = { updateAvailable: "update" };
+                    const RIGHT = { signature: "certificateWorks", appleID: "signedIn", tunnel: "tunnelWorked", updates: "upToDate" };
+                    const checked = (fields) => ({
+                        ...fields,
+                        problems: Object.values(fields).filter((reason) => reason in PROBLEMS).length,
+                        warnings: Object.values(fields).filter((reason) => reason in WARNINGS).length,
+                    });
+                    event("check.done", checked(links));
+                    const [link, reason] = Object.entries(links).find(([, said]) => PROBLEMS[said])
+                        ?? Object.entries(links).find(([, said]) => WARNINGS[said])
+                        ?? [];
+                    if (link && maybe(0.8)) {
+                        event("check.fix", { link, fix: PROBLEMS[reason] ?? WARNINGS[reason] });
+                        if (maybe(0.7)) event("check.done", checked({ ...links, [link]: RIGHT[link] }));
+                    }
+                }
                 if (!certificate) continue;
                 const setUp = !apple || tunnel;
                 opened({ setUp, certificate: "works", ...(apple ? { vpn: tunnel } : {}) });
                 event("offer.shown", { offer: "buildCloud", place: "guide" });
                 const choice = arrWeighted([["buildCloud", 3], ["buildHaveIPA", 1.5], ["buildSkip", 3.5], [null, 2]]);
                 if (choice) event("offer.tapped", { offer: choice, place: "guide" });
+                // Send the steps to my Mac, and where its share sheet sent them.
+                if (maybe(0.5)) {
+                    event("offer.tapped", { offer: "buildSend", place: "guide" });
+                    event("offer.taken", { offer: "buildSend", kind: stepWeighted([["airDrop", 5], ["message", 3], ["copy", 1], ["other", 1]]) });
+                }
+                // The guide's step of a games folder, and the first one chosen after it.
+                if (maybe(0.8)) {
+                    event("offer.shown", { offer: "folderChoose", place: "guide" });
+                    if (maybe(0.6)) event("offer.tapped", { offer: "folderChoose", place: "guide" });
+                    if (maybe(0.55)) event("offer.taken", { offer: "folderChoose", kind: stepWeighted([["smb", 4], ["folder", 3], ["mac", 2], ["drive", 1]]), minutes: 1 + Math.floor(stepRand() * 40) });
+                }
                 if (choice === "buildCloud" || chance(0.08)) {
                     event("offer.shown", { offer: "cloudSignUp", place: "cloud" });
                     if (chance(0.6)) event("offer.tapped", { offer: "cloudSignUp", place: "cloud" });
                     if (chance(0.45)) event("offer.tapped", { offer: "cloudGetCode", place: "cloud" });
                     if (chance(0.35)) {
                         event("offer.tapped", { offer: "cloudLink", place: "cloud" });
-                        if (chance(0.85)) event("offer.taken", { offer: "cloudSignUp", kind: chance(0.7) ? "code" : "link" });
+                        if (chance(0.85)) {
+                            event("offer.taken", { offer: "cloudSignUp", kind: chance(0.7) ? "code" : "link" });
+                            // The account's first game: sent, then built or failed.
+                            if (maybe(0.75)) {
+                                event("offer.taken", { offer: "buildCloud", kind: "sent" });
+                                event("offer.taken", { offer: "buildCloud", kind: maybe(0.8) ? "built" : "failed" });
+                            }
+                        }
                     }
                 }
                 if (!installed) {

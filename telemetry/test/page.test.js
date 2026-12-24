@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
 
-import { APP_REPORTS, CATALOG, PAGE, SCRIPTS, answer, asRow, eventOf, sessionOf } from "./page.mjs";
+import { APP_REPORTS, CATALOG, M, PAGE, SCRIPTS, answer, asRow, eventOf, sessionOf } from "./page.mjs";
 
 test("the page's scripts and styles run under its nonce only", () => {
   const tags = PAGE.match(/<(script|style)\b[^>]*>/gi);
@@ -295,6 +295,32 @@ test("each event the app tells has its name in French, beside the app's own", as
   assert.equal(shown.length, EVENT_NAMES.length);
   // Without one, the page shows the app's own name alone.
   assert.deepEqual(shown.filter((name) => EVENT_NAMES.includes(name)), [], "events without a name in EVENTS (blocks.page.js)");
+});
+
+// What asks nothing of the player in Check my installation: a link that
+// works, one with nothing to do yet, or one still being read.
+const NOTHING_TO_SET_RIGHT = new Set([
+  "certificateWorks", "certificateChecking", "appGroupWorks", "liveProcessThere", "pairingThere", "signedIn", "tunnelUp", "tunnelWorked",
+  "localDevVPN", "memoryGranted", "memoryAfterSetup", "foldersReached", "foldersChecking", "noFolder", "roomEnough", "roomUnknown",
+  "upToDate", "updatesChecking", "nightlyWorks", "nightlyToMake",
+]);
+
+test("each reason of Check my installation to set a link right is counted, and said in French", async () => {
+  // The links and their reasons, by README.md's row of check.done.
+  const row = /^\| `check\.done` \|.*$/m.exec(README)[0];
+  for (const link of M.CHECK_LINKS) {
+    const reasons = [...new RegExp("`" + link + "`[^(]*\\(([^)]*)\\)").exec(row)[1].matchAll(/`([^`]+)`/g)].map(([, reason]) => reason);
+    const reports = reasons.flatMap((reason, index) => [1, 2, 3].map((n) => eventOf(index * 3 + n, "check.done", { [link]: reason, problems: 0, warnings: 0 })));
+    const page = await runPage({ answer: answer(reports.map(asRow)) });
+    const card = [...page.main.descendants()].find((node) => node.tagName === "ARTICLE" && node.textContent.startsWith("Vérifier mon installation"));
+    // Each line's link and reason, as the page says them.
+    const lines = [...card.descendants()].filter((node) => node.tagName === "TR").slice(1).map((line) => line.childNodes.slice(0, 2).map((cell) => cell.textContent));
+    const wrong = reasons.filter((reason) => !NOTHING_TO_SET_RIGHT.has(reason));
+    assert.ok(wrong.length > 0, link);
+    assert.equal(lines.length, wrong.length, `${link}: ${wrong.join(", ")}, in CHECK_PROBLEMS or CHECK_WARNINGS (arrivals.page.js)`);
+    // Without words, the page shows the app's own names.
+    assert.deepEqual(lines.flat().filter((words) => words === link || reasons.includes(words)), [], "without words in blocks.page.js");
+  }
 });
 
 test("two games of the same name are told apart wherever the page names them", async () => {
