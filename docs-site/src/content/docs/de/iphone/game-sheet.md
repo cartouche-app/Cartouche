@@ -14,7 +14,7 @@ Jedes Spiel hat eine Infoseite: **Details** auf dem Home-Bildschirm oder <kbd>X<
 - **Spielen** und **Spieleinstellungen** für dein eigenes Spiel; **Fortsetzen**, **Spieleinstellungen** und **Beenden**, während es [hinter der Konsole pausiert](/de/iphone/playing/).
 - **Installieren** aus deinem Spieleordner für ein Spiel, das dort liegt und noch nicht installiert ist, oder **Meine Kopie importieren** für ein Spiel, das du nicht hast.
 - **Aktualisieren** aus deinem Spieleordner, wenn er einen neueren Build hat, mit dem installierten und dem neueren Build.
-- Unter **Spielen**, für ein Spiel, das [mehr Arbeitsspeicher braucht, als es hinter der Konsole hat](/de/iphone/playing/#ein-spiel-das-mehr-arbeitsspeicher-braucht): Es startet ohne die **Home**-Taste, und wie du zu Cartouche zurückkehrst.
+- Unter **Spielen** sagt eine Zeile bei einem Spiel, das [mehr Arbeitsspeicher braucht, als es hinter der Konsole hat](/de/iphone/playing/#ein-spiel-das-mehr-arbeitsspeicher-braucht), dass es ohne die **Home**-Taste startet, und wie du zu Cartouche zurückkehrst.
 
 ## Was sie dir sagt
 
