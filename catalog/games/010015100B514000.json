@@ -103,25 +103,25 @@
     {
       "device": "iPhone19,4",
       "iOS": "27.3",
-      "date": "2026-12-16",
-      "engine": "nxnative 90a49f5caf4d and 8 other builds",
+      "date": "2026-12-22",
+      "engine": "nxnative 90a49f5caf4d and 7 other builds",
       "status": "playable",
       "peakMemoryMiB": 4121,
       "notes": [
-        "Measured by Cartouche on 10 iPhones, 32 sessions from 2026-11-20 to 2026-12-16: 60 fps for 60 (median), 58.8 fps in the slowest 5% of the time, 13.8 stutters a minute. None ended badly."
+        "Measured by Cartouche on 9 iPhones, 34 sessions from 2026-11-30 to 2026-12-22: 60 fps for 60 (median), 59.5 fps in the slowest 5% of the time, 8.4 stutters a minute. None ended badly."
       ],
       "measured": {
-        "iPhones": 10,
-        "sessions": 32,
-        "from": "2026-11-20",
-        "to": "2026-12-16",
+        "iPhones": 9,
+        "sessions": 34,
+        "from": "2026-11-30",
+        "to": "2026-12-22",
         "fps": 60,
-        "slowestFps": 58.8,
+        "slowestFps": 59.5,
         "targetFps": 60,
-        "stuttersPerMinute": 13.8,
+        "stuttersPerMinute": 8.4,
         "endedBadlyPercent": 0,
         "nxnative": "90a49f5caf4d",
-        "otherBuilds": 8
+        "otherBuilds": 7
       }
     }
   ]
