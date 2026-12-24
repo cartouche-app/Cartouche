@@ -6,9 +6,10 @@
 //  without the Cartouche Installer (CartoucheWithoutInstaller.swift,
 //  decision 183), which the guide and the setup each show in their own
 //  look: the IPA for the player's own certificate, step by step, for the
-//  IPA for an Apple ID, and for the same IPA installed without its profile,
-//  to sign again with it (decision 236); and what to do without a .p12,
-//  which a tap on I have no .p12 file opens in place, with the Cartouche
+//  IPA for an Apple ID, after the Cartouche Installer, which leads
+//  (decision 241), and for the same IPA installed without its profile, to
+//  sign again with it (decision 236); and what to do without a .p12, which
+//  a tap on I have no .p12 file opens in place, with the Cartouche
 //  Installer's page. Each button tells the game measurements it was
 //  tapped, and the step, once for each copy, that it came on screen.
 //
@@ -26,6 +27,22 @@ extension CartoucheWithoutInstaller {
                                   hasAppGroup: LCSharedUtils.appGroupPath() != nil,
                                   hasCertificate: CartoucheSetup.shared.hasCertificate,
                                   readsOwnProfile: CartoucheOwnSignature.current != nil)
+    }
+
+    /// Whether this copy's step leads with the Cartouche Installer, by the
+    /// store that installed it (decision 241).
+    @MainActor
+    static var currentLeadsWithInstaller: Bool {
+        current?.leadsWithInstaller(installedBy: CartoucheSideStoreInstall.installer) == true
+    }
+
+    /// What the step of a copy signed elsewhere is called, in the guide, on
+    /// its card, in the setup and on the home's banner: the Cartouche
+    /// Installer where it leads, else the IPA for the player's own
+    /// certificate.
+    @MainActor
+    static var signedElsewhereTitle: String {
+        currentLeadsWithInstaller ? CartoucheText.installerFirstTitle : CartoucheText.signedElsewhereTitle
     }
 
     /// The step came on screen at PLACE: the game measurements hear it the
@@ -84,6 +101,9 @@ struct CartoucheNoP12: View {
     let place: CartoucheOffer.Place
     /// The guide's look, on its stage; the setup's otherwise.
     let onStage: Bool
+    /// Whether it has a button to the Installer's page: not under a step
+    /// that leads with one already (decision 241).
+    var offersInstaller = true
 
     /// Whether it opens already open: the launcher's gallery
     /// (launcher/Gallery, work no-p12).
@@ -106,9 +126,11 @@ struct CartoucheNoP12: View {
                     .font(.subheadline)
                     .foregroundStyle(onStage ? CartoucheTheme.secondaryText : Color.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                button(CartoucheText.withoutInstallerGetInstaller, systemImage: "laptopcomputer.and.arrow.down") {
-                    CartoucheOffer.getInstaller.tapped(at: place)
-                    openURL(CartoucheWithoutInstaller.installerPage)
+                if offersInstaller {
+                    button(CartoucheText.withoutInstallerGetInstaller, systemImage: "laptopcomputer.and.arrow.down") {
+                        CartoucheOffer.getInstaller.tapped(at: place)
+                        openURL(CartoucheWithoutInstaller.installerPage)
+                    }
                 }
             }
             .padding(14)

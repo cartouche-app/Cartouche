@@ -112,6 +112,11 @@ enum CartoucheOffer: String, CaseIterable, Sendable {
     /// own SideStore that AltStore installed, which gives Cartouche neither
     /// the pairing file nor the certificate (decision 219).
     case getInstaller
+    /// The IPA for an Apple ID, or for SideStore, that a signing app or
+    /// AltStore signed without its app group, the first step's Get the
+    /// Cartouche Installer, which now leads it, before the IPA for the
+    /// player's own certificate (decision 241). The iPhone's alone.
+    case installerFirst
     /// Installed by the player's own SideStore without LiveProcess, or with
     /// a certificate the built-in SideStore does not find in the app,
     /// Install again from SideStore: that SideStore installs Cartouche

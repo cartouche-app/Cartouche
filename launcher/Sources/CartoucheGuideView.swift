@@ -227,7 +227,7 @@ struct CartoucheGuideView: View {
                 ? CartoucheText.guideWireGuardTitle : CartoucheText.guideVPNTitle
         case .account: return CartoucheText.guideAccountTitle
         case .certificate:
-            if CartoucheImportedSigning.isSignedElsewhere { return CartoucheText.signedElsewhereTitle }
+            if CartoucheImportedSigning.isSignedElsewhere { return CartoucheWithoutInstaller.signedElsewhereTitle }
             return CartoucheWithoutInstaller.current == .noOwnProfile ? CartoucheText.noOwnProfileTitle : CartoucheText.guideCertificateTitle
         case .build: return CartoucheText.guideBuildTitle
         case .folder: return CartoucheText.guideFolderTitle
@@ -554,14 +554,15 @@ struct CartoucheGuideView: View {
     /// The player's own certificate: the import screen, which, signed on
     /// the iPhone, asks for the certificate and its password alone. The IPA
     /// for an Apple ID that a signing app signed has no certificate to
-    /// import: the IPA for the player's own certificate, to download and
-    /// sign with the same certificate, takes its place, step by step. Both,
-    /// signed by a signing app, say what to do without a .p12, and the
-    /// game measurements hear where the player stops (decision 183). The
-    /// IPA for the player's own certificate, installed without its profile,
-    /// takes no certificate either: the same IPA, to sign again with its
-    /// profile, takes the import's place (decision 236). A certificate
-    /// refused says why, and where the right file is.
+    /// import: the Cartouche Installer, on a computer, comes first, then
+    /// the IPA for the player's own certificate, to download and sign with
+    /// the same certificate, step by step (decision 241). Both, signed by a
+    /// signing app, say what to do without a .p12, and the game
+    /// measurements hear where the player stops (decision 183). The IPA for
+    /// the player's own certificate, installed without its profile, takes
+    /// no certificate either: the same IPA, to sign again with its profile,
+    /// takes the import's place (decision 236). A certificate refused says
+    /// why, and where the right file is.
     @ViewBuilder
     private var certificateContent: some View {
         let onIPhone = CartoucheImportedSigning.isSignedOnIPhone
@@ -569,15 +570,27 @@ struct CartoucheGuideView: View {
         if CartoucheImportedSigning.isSignedElsewhere || withoutInstaller == .noOwnProfile {
             let version = CartoucheImportedSigning.cartoucheVersion
             let withProfile = withoutInstaller == .noOwnProfile
-            detail(withProfile ? CartoucheText.withoutInstallerNoOwnProfile : CartoucheText.withoutInstallerOtherIPA)
+            let installerFirst = CartoucheWithoutInstaller.currentLeadsWithInstaller
+            if installerFirst {
+                // The Cartouche Installer, on a computer, first; the IPA for
+                // the player's own certificate without one (decision 241).
+                detail(CartoucheText.withoutInstallerInstallerFirst)
+                action(CartoucheText.withoutInstallerGetInstaller, systemImage: "laptopcomputer.and.arrow.down", primary: true) {
+                    CartoucheOffer.installerFirst.tapped(at: .guide)
+                    openURL(CartoucheWithoutInstaller.installerPage)
+                }
+                detail(CartoucheText.withoutInstallerNoComputer)
+            } else {
+                detail(withProfile ? CartoucheText.withoutInstallerNoOwnProfile : CartoucheText.withoutInstallerOtherIPA)
+            }
             CartoucheOwnCertificateSteps(version: version, onStage: true, withProfile: withProfile)
             if let ipa = CartoucheImportedSigning.ownCertificateIPA {
-                action(CartoucheText.updateDownloadVersion(version), systemImage: "arrow.down.circle", primary: true) {
+                action(CartoucheText.updateDownloadVersion(version), systemImage: "arrow.down.circle", primary: !installerFirst) {
                     withoutInstaller?.offer.tapped(at: .guide)
                     openURL(ipa)
                 }
             }
-            CartoucheNoP12(place: .guide, onStage: true)
+            CartoucheNoP12(place: .guide, onStage: true, offersInstaller: !installerFirst)
                 .onAppear { withoutInstaller?.noteShown(at: .guide) }
         } else if setup.isImportingSigning || (setup.hasCertificate && setup.certificateWorks == nil) {
             HStack(spacing: 10) {
