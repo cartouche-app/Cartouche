@@ -304,15 +304,28 @@ struct CartoucheGameLogFolder: Hashable {
 // MARK: One log
 
 /// One of a game's logs, read: what the summary says of it, its first and
-/// its last lines, and the lines that say what went wrong.
+/// its last lines, those around its crash, and the lines that say what went
+/// wrong.
 struct CartoucheGameLogDigest: Equatable, Sendable {
     /// The first lines kept, and the last: a session's start says how the
     /// game started, its end how it ended.
     static let headKept = 300
     static let tailKept = 600
-    /// The lines nxnative marks as problems ([RED]) and the crash lines
-    /// kept, the first ones.
+    /// The lines kept just before the crash line and just after it. A crash
+    /// ends the session, but not its log: after its registers, its
+    /// backtrace and its stack, some forty lines (crash.c), nxnative writes
+    /// the state of every thread, hundreds of lines (hle_thread.c), and the
+    /// log's last lines say nothing of what the game was doing. Those kept
+    /// after it stop where the threads begin.
+    static let beforeCrashKept = 120
+    static let afterCrashKept = 60
+    static let threadsBegin = "[dm] thread "
+    /// The problems kept, the first ones: the lines nxnative marks as such
+    /// ([RED]), and the crash lines.
     static let notableKept = 20
+    /// The lines kept of what the problems' texts go on with, the first
+    /// ones (opensList(_:)).
+    static let notableRestKept = 10
     /// A log is read up to this size: a long session writes a few
     /// megabytes.
     static let maximumBytes = 64 << 20
@@ -328,9 +341,19 @@ struct CartoucheGameLogDigest: Equatable, Sendable {
     var head: [String] = []
     /// The last lines after the head, oldest first.
     var tail: [String] = []
+    /// The problems, each a line, then those its text goes on with.
     var notable: [String] = []
-    /// The crash line, if the game crashed: "[dm] CRASH sig=11 …".
+    /// How many problems it holds, how many lines their texts go on with,
+    /// and whether the last line read is in the text of one.
+    private var problems = 0
+    private var rest = 0
+    private var isInProblem = false
+    /// The crash line, if the game crashed: "[dm] CRASH sig=11 …", its
+    /// number, and the lines just before it and just after it, oldest first.
     var crash: String?
+    var crashNumber: Int?
+    var beforeCrash: [String] = []
+    var afterCrash: [String] = []
     /// Whether the log was longer than maximumBytes, and read up to it.
     var isCut = false
 
@@ -378,6 +401,16 @@ struct CartoucheGameLogDigest: Equatable, Sendable {
     /// Takes LINE as the next line of the log.
     mutating func add(_ line: String) {
         lines += 1
+        let isCrash = line.contains("CRASH sig=")
+        if isCrash, crash == nil {
+            crash = line
+            crashNumber = lines
+            // The tail holds more than these, or all since the head.
+            beforeCrash = Array((head + tail).suffix(Self.beforeCrashKept))
+        } else if let crashNumber, lines == crashNumber + afterCrash.count + 1,
+                  afterCrash.count < Self.afterCrashKept, !line.hasPrefix(Self.threadsBegin) {
+            afterCrash.append(line)
+        }
         if head.count < Self.headKept {
             head.append(line)
         } else {
@@ -387,18 +420,50 @@ struct CartoucheGameLogDigest: Equatable, Sendable {
                 tail.removeFirst(tail.count - Self.tailKept)
             }
         }
-        let isCrash = line.contains("CRASH sig=")
-        if isCrash, crash == nil { crash = line }
-        if (isCrash || line.contains("[RED]")) && notable.count < Self.notableKept {
+        if isInProblem, rest < Self.notableRestKept, line.hasPrefix(" ") || Self.closesList(line) {
+            rest += 1
             notable.append(line)
+            isInProblem = !Self.closesList(line)
+        } else {
+            let isProblem = (isCrash || line.contains("[RED]")) && problems < Self.notableKept
+            if isProblem {
+                problems += 1
+                notable.append(line)
+            }
+            isInProblem = isProblem && Self.opensList(line)
         }
     }
+
+    /// Whether the text of a problem goes on after LINE, its first one: an
+    /// error of the GPU says its cause there, one line for each error under
+    /// it, as Foundation writes an NSError (nvn_mtl.m):
+    ///
+    ///     … [RED] command buffer error details fence=7124: Error Domain=MTL4CommandQueueErrorDomain Code=1 … UserInfo={NSMultipleUnderlyingErrorsKey=(
+    ///         "Error Domain=… Code=3 \"Caused GPU Hang Error (00000003:kIOGPUCommandBufferCallbackErrorHang)\" …"
+    ///     )}
+    private static func opensList(_ line: String) -> Bool { line.hasSuffix("(") || line.hasSuffix("{") }
+    private static func closesList(_ line: String) -> Bool { line.hasPrefix(")") || line.hasPrefix("}") }
 
     /// The last lines, at most tailKept.
     var lastLines: [String] { Array(tail.suffix(Self.tailKept)) }
 
     /// The number of the first of the last lines.
     var firstOfLast: Int { lines - lastLines.count + 1 }
+
+    /// The lines kept, by their numbers: the first ones, those around the
+    /// crash, and the last ones.
+    var kept: [Int: String] {
+        var kept: [Int: String] = [:]
+        func keep(_ lines: [String], from first: Int) {
+            for (offset, line) in lines.enumerated() { kept[first + offset] = line }
+        }
+        keep(head, from: 1)
+        if let crash, let crashNumber {
+            keep(beforeCrash + [crash] + afterCrash, from: crashNumber - beforeCrash.count)
+        }
+        keep(lastLines, from: firstOfLast)
+        return kept
+    }
 
     /// The same, each line kept cleaned by CLEAN.
     func cleaned(by clean: (String) -> String) -> CartoucheGameLogDigest {
@@ -407,6 +472,8 @@ struct CartoucheGameLogDigest: Equatable, Sendable {
         cleaned.tail = lastLines.map(clean)
         cleaned.notable = notable.map(clean)
         cleaned.crash = crash.map(clean)
+        cleaned.beforeCrash = beforeCrash.map(clean)
+        cleaned.afterCrash = afterCrash.map(clean)
         return cleaned
     }
 }
@@ -559,8 +626,9 @@ struct CartoucheGameLogShare {
     /// UTF-8 bytes: the summary, then each log whole if it fits, else its
     /// first lines and its last, a line saying how many are left out
     /// between them. The last session gets more room than the one before,
-    /// and the end of a log more than its start: a crash, or the last lines
-    /// before iOS stopped the game, are at its end.
+    /// and the end of a log more than its start: a crash, with the lines
+    /// around it, or the last lines before iOS stopped the game, are at its
+    /// end.
     func excerpt(limit: Int) -> String {
         let share = cleaned()
         let summary = share.summary
@@ -585,50 +653,55 @@ struct CartoucheGameLogShare {
     /// LOG within ROOM bytes: its heading, then its lines, all of them, or
     /// its first and its last with what is left out between them: a
     /// quarter of the room for the start, the rest for the end, and what
-    /// the end does not need for the start.
+    /// the end does not need for the start. The end of a session that
+    /// crashed is its crash: two thirds of the end's room go to the lines
+    /// kept around it, half of them at most to what nxnative writes of it,
+    /// and a third to the log's last lines, with what is left out between
+    /// them.
     private static func part(of log: CartoucheGameLogDigest, within room: Int) -> String {
         let heading = "--- " + log.name + ", " + describe(log) + " ---"
-        let lastLines = log.lastLines
-        let all = log.head + lastLines
-        let complete = all.count == log.lines
-        if complete {
-            let text = ([heading] + all).joined(separator: "\n")
+        let kept = log.kept
+        let numbers = 1..<(log.lines + 1)
+        if kept.count == log.lines {
+            let text = ([heading] + numbers.compactMap { kept[$0] }).joined(separator: "\n")
             if text.utf8.count <= room { return text }
         }
-        let left = max(room - heading.utf8.count - 120, 0)
-        let startPool = complete ? all : log.head
-        var firsts = Self.lines(startPool, fromStart: true, within: left / 4)
-        let endPool = complete ? Array(all.dropFirst(firsts.lines.count)) : lastLines
-        let lasts = Self.lines(endPool, fromStart: false, within: left - firsts.bytes)
-        let spare = left - firsts.bytes - lasts.bytes
-        if spare > 0 {
-            let between = complete ? Array(all.dropFirst(firsts.lines.count).dropLast(lasts.lines.count))
-                : Array(log.head.dropFirst(firsts.lines.count))
-            let more = Self.lines(between, fromStart: true, within: spare)
-            firsts = (firsts.lines + more.lines, firsts.bytes + more.bytes)
+        // Room for what says how many lines are left out, on both sides of
+        // a crash.
+        var left = max(room - heading.utf8.count - (log.crashNumber == nil ? 120 : 240), 0)
+        var taken: Set<Int> = []
+        /// Takes the lines NUMBERS one after the other, those taken already
+        /// aside, up to the first that does not fit within ROOM bytes or was
+        /// not kept.
+        func take<Numbers: Sequence>(_ numbers: Numbers, within room: Int) where Numbers.Element == Int {
+            var room = room
+            for number in numbers where !taken.contains(number) {
+                guard let line = kept[number], line.utf8.count < room else { return }
+                taken.insert(number)
+                room -= line.utf8.count + 1
+                left -= line.utf8.count + 1
+            }
         }
-        let leftOut = log.lines - firsts.lines.count - lasts.lines.count
-        var lines = [heading] + firsts.lines
-        if leftOut > 0 {
-            lines.append("--- " + count(leftOut) + (leftOut == 1 ? " line" : " lines") + " left out here. "
-                         + leftOutNote + " ---")
+        take(numbers, within: left / 4)
+        if let crash = log.crashNumber {
+            let lastLines = left / 3
+            take(crash...(crash + log.afterCrash.count), within: lastLines)
+            take((1..<crash).reversed(), within: left - lastLines)
         }
-        lines += lasts.lines
+        take(numbers.reversed(), within: left)
+        take(numbers, within: left)
+        var lines = [heading]
+        var next = 1
+        for number in taken.sorted() + [log.lines + 1] {
+            let leftOut = number - next
+            if leftOut > 0 {
+                lines.append("--- " + count(leftOut) + (leftOut == 1 ? " line" : " lines") + " left out here. "
+                             + leftOutNote + " ---")
+            }
+            if let line = kept[number] { lines.append(line) }
+            next = number + 1
+        }
         return lines.joined(separator: "\n")
-    }
-
-    /// As many of LINES as fit within ROOM bytes, from their start or
-    /// their end, and the bytes they take.
-    private static func lines(_ lines: [String], fromStart: Bool, within room: Int) -> (lines: [String], bytes: Int) {
-        var taken: [String] = []
-        var bytes = 0
-        for line in fromStart ? lines : lines.reversed() {
-            let size = line.utf8.count + 1
-            if bytes + size > room { break }
-            taken.append(line)
-            bytes += size
-        }
-        return (fromStart ? taken : taken.reversed(), bytes)
     }
 
     /// The issue's title: the first line the player wrote, cleaned, else
