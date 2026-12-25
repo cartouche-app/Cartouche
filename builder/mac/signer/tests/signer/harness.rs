@@ -28,6 +28,7 @@ use cartouche_signer::{
 use futures::FutureExt;
 use idevice::usbmuxd::UsbmuxdAddr;
 use isideload::{
+    anisette::remote_v3::ANISETTE_STATE_KEY,
     auth::apple_account::TwoFactorCallbackResponse,
     sideload::{
         SideloaderBuilder,
@@ -224,6 +225,11 @@ impl Harness {
     /// How many anisette machines each server made, in their order.
     pub fn machines_made(&self) -> Vec<u32> {
         std::iter::once(&self.anisette).chain(&self.other_anisettes).map(|a| a.state().provisionings).collect()
+    }
+
+    /// The anisette machine the signer keeps, as it is on disk.
+    pub fn kept_machine(&self) -> Option<Vec<u8>> {
+        std::fs::read(self.env.isideload_folder().join(ANISETTE_STATE_KEY)).ok()
     }
 
     /// The developer services' requests Apple got, in order.

@@ -1,0 +1,77 @@
+From 0ee569b97477177c7e1b8ef6204a2fc48b2936c2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 20:14:23 +0000
+Subject: [PATCH] Name the app a sign-in to Apple comes from
+
+Since the afternoon of 25 December 2026, Apple refuses a sign-in's first
+request when it names no app: error -20970, "Your account information was
+entered incorrectly.", before it looks at the anisette machine, the
+account or the password. SideSign named none, as isideload does not, and
+no new sign-in got through any more, whatever the account.
+
+The sign-in's requests now name the app as the Cartouche Installer does,
+"Xcode", in both places Apple reads it: "capp", in what they say of the
+client (cpd), and the header X-Apple-Client-App-Name. So do those of the
+verification code, in the header.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01MzPJousvAckkfBX4MwXucp
+---
+ Dependencies/SideSign/Sources/Constants.swift          |  3 +++
+ .../Sources/DeveloperPortal/Authentication.swift       | 10 ++++++++--
+ 2 files changed, 11 insertions(+), 2 deletions(-)
+
+diff --git a/Dependencies/SideSign/Sources/Constants.swift b/Dependencies/SideSign/Sources/Constants.swift
+index 53d3070..af155d2 100644
+--- a/Dependencies/SideSign/Sources/Constants.swift
++++ b/Dependencies/SideSign/Sources/Constants.swift
+@@ -15,6 +15,9 @@ public enum Constants {
+         public static let service        = "iCloud"
+         public static let headerVersion  = "1.0.1"
+         public static let authApp        = "com.apple.gs.xcode.auth"
++        /// Cartouche: the app a sign-in says it comes from, as the Cartouche
++        /// Installer's does (APP, in its anisette.rs).
++        public static let appName        = "Xcode"
+         public static let userAgent      = "AuthKit/1 (Macintosh; OS X 26.6) (com.apple.dt.Xcode/26.0)"
+     }
+ 
+diff --git a/Dependencies/SideSign/Sources/DeveloperPortal/Authentication.swift b/Dependencies/SideSign/Sources/DeveloperPortal/Authentication.swift
+index d04a230..1b55931 100644
+--- a/Dependencies/SideSign/Sources/DeveloperPortal/Authentication.swift
++++ b/Dependencies/SideSign/Sources/DeveloperPortal/Authentication.swift
+@@ -36,10 +36,14 @@ public extension DeveloperPortal {
+         debugLog("[SideSign] Starting authenticate...")
+         verboseLog("[SideSign] Authenticating Apple ID: \(sanitizedAppleID)")
+ 
+-        // Cartouche: the client-provided data the Cartouche Installer
+-        // (isideload) sends, nine strings, which Apple accepts.
++        // Cartouche: the client-provided data the Cartouche Installer sends:
++        // isideload's nine strings, and the app's name ("capp"). Since 25
++        // December 2026, Apple refuses a sign-in's first request that names no
++        // app, here or in its headers, whatever the account: -20970, "Your
++        // account information was entered incorrectly.".
+         let clientDictionary: [String: any Sendable] = [
+             "bootstrap": "true",
++            "capp": Constants.GrandSlam.appName,
+             "icscrec": "true",
+             "loc": anisetteData.locale,
+             "pbe": "false",
+@@ -333,6 +337,7 @@ public extension DeveloperPortal {
+             "Accept": "text/x-xml-plist",
+             "User-Agent": anisetteData.userAgent,
+             "X-Apple-App-Info": h.grandSlam.authApp,
++            "X-Apple-Client-App-Name": Constants.GrandSlam.appName,
+             "Connection": "close"
+         ]
+         if let xcodeVersion {
+@@ -965,6 +970,7 @@ public extension DeveloperPortal {
+             // Cartouche: the anisette's own, as for the sign-in (-80046 otherwise).
+             "User-Agent": a.userAgent,
+             "X-Apple-App-Info": h.grandSlam.authApp,
++            "X-Apple-Client-App-Name": Constants.GrandSlam.appName,
+             "X-Xcode-Version": context.xcodeVersion,
+             "X-Apple-Identity-Token": encodedIdentityToken,
+             "X-Apple-I-MD": a.oneTimePassword,
+-- 
+2.43.0
+

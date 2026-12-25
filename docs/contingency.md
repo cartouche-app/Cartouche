@@ -57,7 +57,7 @@ The clock: an installed copy plays until its signature ends, seven days at most 
 
 ### Apple changes its servers, or an iOS version breaks a step
 
-Already happened: on 19 or 20 November 2026, Apple's sign-in refused the client name SideStore sent, and sign-ins ended on HTTP 503 until [#280](https://github.com/cartouche-app/Cartouche/pull/280) changed it, in a patch of SideStore and in isideload.
+Already happened: on 19 or 20 November 2026, Apple's sign-in refused the client name SideStore sent, and sign-ins ended on HTTP 503 until [#280](https://github.com/cartouche-app/Cartouche/pull/280) changed it, in a patch of SideStore and in isideload. From 22 December, it refused some of the machines a sign-in comes from ([decision 245](decisions/245.md)); from the 25th, most of them, and every new sign-in that did not name its app, whatever the account ([decision 248](decisions/248.md)).
 
 1. Find the step and the cause: the measurements' refusals, a report's text.
 2. Mend it where it is: a patch of SideStore or LiveContainer in [`app/patches/`](../app/patches/README.md), never their submodules; isideload in the Installer; with its test, as for any fix.

@@ -31,6 +31,7 @@ use idevice::usbmuxd::UsbmuxdAddr;
 /// Where isideload keeps the anisette machine, in the keychain or the data
 /// folder.
 pub use isideload::anisette::remote_v3::ANISETTE_STATE_KEY;
+use isideload::util::{keyring_storage::KeyringStorage, storage::SideloadingStorage};
 use serde_json::{Value, json};
 use tauri::{
     Emitter, Listener, Manager, WebviewWindow,
@@ -508,6 +509,19 @@ impl Harness {
     /// order.
     pub fn machines_made(&self) -> Vec<u32> {
         std::iter::once(&self.anisette).chain(&self.other_anisettes).map(|a| a.state().provisionings).collect()
+    }
+
+    /// The anisette machine kept, as isideload wrote it.
+    pub fn kept_machine(&self) -> Option<Vec<u8>> {
+        self.storage().retrieve_data(ANISETTE_STATE_KEY).expect("the kept machine")
+    }
+
+    pub fn keep_machine(&self, machine: &[u8]) {
+        self.storage().store_data(ANISETTE_STATE_KEY, machine).expect("the machine to keep");
+    }
+
+    fn storage(&self) -> KeyringStorage {
+        KeyringStorage::new(self.keyring_service.clone())
     }
 
     /// The window's Install button: the newest Cartouche from GitHub.

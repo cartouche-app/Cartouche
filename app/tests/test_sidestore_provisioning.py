@@ -118,10 +118,10 @@ class SideStoreProvisioningTest(unittest.TestCase):
 
     def test_apples_answer_ends_the_loop_before_the_next_server(self):
         self.assertIn("import AnisetteKit", self.anisette)
-        fetch = block(self.anisette, "static func fetch(signingIn: Bool)", "CartoucheAnisette.fetch(signingIn:)")
+        fetch = block(self.anisette, "static func trial(signingIn: Bool)", "CartoucheAnisette.trial(signingIn:)")
         loop = block(fetch, "for server in self.servers(", "the loop over the servers")
         self.assertEqual(len(re.findall(r"\bfor server in\b", self.anisette)), 1, "one loop over the servers")
-        tried = loop.find("return try await self.fetch(from: server,")
+        tried = loop.find("return try await self.trial(from: server,")
         apple = loop.find("catch let error where self.provisioningAnswer(of: error) != nil")
         others = loop.find("lastError = error")
         self.assertGreaterEqual(tried, 0, "the loop no longer asks each server")

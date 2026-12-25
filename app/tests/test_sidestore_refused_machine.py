@@ -1,12 +1,13 @@
 """Checks that a sign-in of the built-in SideStore goes on by itself with
-another anisette machine when Apple refuses the one it comes from
-(app/patches/sidestore/0031, decision 245):
+other anisette machines when Apple refuses the one it comes from
+(app/patches/sidestore/0031 and 0034, decisions 245 and 248):
 
-- since 22 December 2026, Apple refuses about one new machine in two at a
-  sign-in's first request, before the password, whichever server made it
-  (-29004, "This action could not be completed due to possible environment
-  mismatch."), and the same machine each time: the sign-in makes another,
-  with the next server, as many as the Cartouche Installer does
+- since 22 December 2026, Apple refuses many new machines at a sign-in's
+  first request, before the password, whichever server made them (-29004,
+  "This action could not be completed due to possible environment
+  mismatch."), and the same machine each time: one in two at first, thirteen
+  in fourteen since the 25th. The sign-in tries others, which every server
+  makes at the same time, as many as the Cartouche Installer does
   (installer/src-tauri/src/anisette.rs);
 - the sign-in itself, built and run with Swift where there is one:
   SignInOperation's request to Apple, CartoucheAnisette, the identity and
@@ -15,7 +16,8 @@ another anisette machine when Apple refuses the one it comes from
   servers, the keychain and the player. Machines refused, then one taken;
   all of them refused, which leaves the machine there was; a wrong password,
   another refusal, Apple's limit, a code typed, a cancel and servers that do
-  not answer, none of which makes another machine;
+  not answer, none of which makes another machine; and the keychain, where a
+  machine goes only once Apple took it;
 - Cartouche knows Apple's code for it, which its words go by
   (launcher/Sources/CartoucheSignInMessage.swift).
 
@@ -57,15 +59,59 @@ public typealias ALTAnisetteData = AnisetteData
 
 public final class AnisetteDataManager: @unchecked Sendable {
     public static let shared = AnisetteDataManager()
-    public var down = false
-    public var made: [AnisetteData] = []
+    /// Which sign-in asks: a server may still make a machine for one that is
+    /// over.
+    @TaskLocal public static var signIn = 0
+    private let lock = NSLock()
+    /// The servers that answer nothing.
+    public var down: Set<String> = []
+    /// Apple's answer to the making of a machine, when it is an error.
+    public var appleAnswers: Error?
+    /// How many servers must be making a machine at the same time before one
+    /// gives its own.
+    public var together = 0
+    private var making = 0
+    /// The machines made for the last sign-in, and the servers it asked.
+    public private(set) var made: [AnisetteData] = []
+    public private(set) var asked: [String] = []
+    private var last = 0
+
+    public func startAgain() {
+        locked { (down, appleAnswers, together) = ([], nil, 0) }
+    }
+
+    /// The next sign-in's number.
+    public func next() -> Int {
+        locked {
+            (made, asked) = ([], [])
+            last += 1
+            return last
+        }
+    }
+
+    private func locked<T>(_ body: () throws -> T) rethrows -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        return try body()
+    }
 
     public func fetchStrictRemoteAnisetteData(server: URL, identifier: UUID, existingAdiBlob: Data?, clientInfo: String,
                                               userAgent: String, localUserID: String) async throws -> (data: AnisetteData, newAdiBlob: Data?) {
-        guard !down else { throw AnisetteError.badServerResponse(statusCode: 503, payload: "") }
-        let data = AnisetteData(machine: identifier, server: server.absoluteString)
-        guard existingAdiBlob == nil else { return (data, nil) }
-        made.append(data)
+        let name = server.absoluteString, data = AnisetteData(machine: identifier, server: name)
+        guard existingAdiBlob == nil else {
+            guard !locked({ down.contains(name) }) else { throw AnisetteError.badServerResponse(statusCode: 503, payload: "") }
+            return (data, nil)
+        }
+        try locked {
+            if AnisetteDataManager.signIn == last { asked.append(name) }
+            guard !down.contains(name) else { throw AnisetteError.badServerResponse(statusCode: 503, payload: "") }
+            if let appleAnswers { throw appleAnswers }
+            making += 1
+            if making >= together { together = 0 }
+        }
+        defer { locked { making -= 1 } }
+        while locked({ together > 0 }) { try await Task.sleep(nanoseconds: 1_000_000) }
+        locked { if AnisetteDataManager.signIn == last { made.append(data) } }
         return (data, Data(identifier.uuidString.utf8))
     }
 }
@@ -110,11 +156,15 @@ final class Apple: @unchecked Sendable {
     var asksForACode = false
     /// Runs as it refuses a machine.
     var onRefusal: () -> Void = {}
+    private var signingIn = false
 
     static let mismatch = ServerError.underlyingError(
         code: -29004, message: "This action could not be completed due to possible environment mismatch.")
 
     func signIn(from machine: UUID, code: () async throws -> TwoFactorResponse) async throws -> (ALTAccount, ALTAppleAPISession) {
+        precondition(!signingIn, "two sign-ins at once")
+        signingIn = true
+        defer { signingIn = false }
         asked.append(machine)
         if !refused.contains(machine), !taken.contains(machine) {
             if refusesNext > 0 {
@@ -128,7 +178,14 @@ final class Apple: @unchecked Sendable {
             onRefusal()
             throw Apple.mismatch
         }
-        if asksForACode { _ = try await code() }
+        if asksForACode {
+            _ = try await code()
+            // What the sign-in sends for it, from the machine Apple took.
+            let fresh = try await AnisetteRefresh.fetch?()
+            precondition(fresh?.machine == machine, "the code goes with another machine's anisette")
+        }
+        // As long as another sign-in would take to start.
+        await Task.yield()
         if let ending { throw ending }
         return (ALTAccount(), ALTAppleAPISession())
     }
@@ -150,36 +207,43 @@ final class AnisetteConfigManager: Sendable {
     func resolvedXcodeVersion() async -> String { "" }
 }
 
-enum AnisetteProvider {
-    static func fetch(handler: Player? = nil, signingIn: Bool = false) async throws -> ALTAnisetteData {
-        try await CartoucheAnisette.fetch(signingIn: signingIn)
-    }
-}
+/// The player, who types the code Apple sends, unless they give up.
+final class Player: @unchecked Sendable {
+    static var givesUp = false
+    /// The machine in the keychain while they look for the code.
+    static var machineMeanwhile: String?
 
-final class Player: Sendable {
-    func verificationCode(for request: Int) async throws -> TwoFactorResponse { .verificationCode("123456") }
+    func verificationCode(for request: Int) async throws -> TwoFactorResponse {
+        Player.machineMeanwhile = Keychain.shared.identifier
+        guard !Player.givesUp else { throw DeveloperPortalError.userCancelled }
+        return .verificationCode("123456")
+    }
     func accountRepair(url: URL, message: String) async -> AccountRepairDecision { .cancel }
 }
 '''
 
 CHECKS = r'''
+import AnisetteKit
 import Foundation
 import SideSign
 
-func expect(_ condition: Bool, _ what: String) {
+func expect(_ condition: Bool, _ what: @autoclosure () -> String) {
     guard !condition else { return }
-    print("FAILED: \(what)")
+    print("FAILED: \(what())")
     exit(1)
 }
+
+struct Offline: Error {}
 
 /// The end of a sign-in, as Cartouche's outcome tells it: "signed in",
 /// Apple's code, or the error's name.
 func signIn(_ operation: SignInOperation = SignInOperation()) async -> String {
     CartoucheOutcome.started()
     Apple.shared.asked = []
-    AnisetteDataManager.shared.made = []
     do {
-        _ = try await operation.signIn(appleID: "player@example.com", password: "not-a-password")
+        _ = try await AnisetteDataManager.$signIn.withValue(AnisetteDataManager.shared.next()) {
+            try await operation.signIn(appleID: "player@example.com", password: "not-a-password")
+        }
         return "signed in"
     } catch ServerError.underlyingError(let code, _) {
         return String(code)
@@ -187,6 +251,8 @@ func signIn(_ operation: SignInOperation = SignInOperation()) async -> String {
         return "wrong password"
     } catch SideSign.AnisetteError.badServerResponse {
         return "servers down"
+    } catch AnisetteKit.AnisetteError.httpError(let status, _) {
+        return "Apple's \(status) to a new machine"
     } catch {
         return "\(error)"
     }
@@ -198,7 +264,8 @@ func startAgain() {
     (keychain.identifier, keychain.adiPb, keychain.cartoucheAnisette) = (nil, nil, nil)
     (apple.refusesNext, apple.refused, apple.taken) = (0, [], [])
     (apple.ending, apple.asksForACode, apple.onRefusal) = (nil, false, {})
-    AnisetteDataManager.shared.down = false
+    (Player.givesUp, Player.machineMeanwhile) = (false, nil)
+    AnisetteDataManager.shared.startAgain()
 }
 
 /// The machine in the keychain, with its adi.pb.
@@ -215,18 +282,20 @@ var nextIsNew: Bool {
     return binding.refused
 }
 
+let servers = AppConstants.Anisette.Cartouche.servers
+
 /// The servers the last sign-in made its machines with.
 var madeWith: [Int] {
-    AnisetteDataManager.shared.made.map { AppConstants.Anisette.Cartouche.servers.firstIndex(of: $0.server)! }
+    AnisetteDataManager.shared.made.map { servers.firstIndex(of: $0.server)! }
 }
 
 @main
 struct Checks {
     static func main() async {
-        let apple = Apple.shared, servers = AnisetteDataManager.shared
+        let apple = Apple.shared, anisette = AnisetteDataManager.shared
         let machines = AppConstants.Anisette.Cartouche.machines
 
-        // A first sign-in whose machine Apple takes.
+        // A first sign-in whose machine Apple takes: the only one made.
         startAgain()
         var end = await signIn()
         expect(end == "signed in" && madeWith == [0], "a first sign-in: \(end), machines made with \(madeWith)")
@@ -236,104 +305,168 @@ struct Checks {
         end = await signIn()
         expect(end == "signed in" && madeWith.isEmpty && apple.asked == [first], "the next sign-in made another machine")
 
-        // Machines refused, then one taken: a machine with each server in
-        // turn, and the sign-in goes through, without the player.
+        // Machines refused, then one taken: the sign-in goes through,
+        // without the player, and nothing Apple refused reaches the keychain.
         startAgain()
-        apple.refusesNext = 5
+        apple.refusesNext = 20
+        apple.onRefusal = { expect(Keychain.shared.identifier == nil, "a machine Apple refused is in the keychain") }
         end = await signIn()
-        expect(end == "signed in", "Apple refused five machines: \(end)")
-        expect(madeWith == [0, 1, 2, 3, 0, 1], "not a new machine with the next server each time: \(madeWith)")
-        expect(apple.asked == servers.made.map(\.machine), "a machine was asked for twice, or not at all")
-        expect(CartoucheOutcome.count == 5, "the outcome counts \(CartoucheOutcome.count) machines refused, not 5")
+        expect(end == "signed in", "Apple refused twenty machines: \(end)")
+        expect(apple.asked.count == 21 && Set(apple.asked).count == 21, "not a new machine each time: \(apple.asked.count) asked for")
+        expect(apple.asked.allSatisfy { machine in anisette.made.contains { $0.machine == machine } }, "a machine no server made")
+        expect(madeWith.count <= 24, "\(madeWith.count) machines made for the 21 it asked for")
+        expect(CartoucheOutcome.count == 20, "the outcome counts \(CartoucheOutcome.count) machines refused, not 20")
         expect(kept == apple.asked.last && !nextIsNew, "the machine Apple took is not kept")
-        let followed = try? await CartoucheAnisette.fetch(signingIn: false)
+        let followed = try? await CartoucheAnisette.fetch()
         expect(followed?.machine == kept, "what follows the sign-in does not come from its machine")
 
-        // The machine of an earlier sign-in, which Apple refuses since: made
-        // again with the next server.
+        // Once Apple refuses one, and not before, every server makes a
+        // machine at the same time: here, none gives its own before all of
+        // them are making one.
+        startAgain()
+        apple.refusesNext = 1
+        apple.onRefusal = {
+            expect(madeWith == [0], "more than one machine made while Apple refused none: \(madeWith)")
+            anisette.together = servers.count
+        }
+        end = await signIn()
+        expect(end == "signed in" && CartoucheOutcome.count == 1, "every server at once: \(end)")
+
+        // The machine of an earlier sign-in, which Apple refuses since: the
+        // first asked for, and in the keychain until Apple takes another.
+        startAgain()
+        _ = await signIn()
         let earlier = kept!
         apple.refused.insert(earlier)
+        apple.refusesNext = 5
+        apple.onRefusal = { expect(kept == earlier, "a machine Apple refused took the place of the earlier session's") }
         end = await signIn()
-        expect(end == "signed in" && apple.asked.first == earlier && madeWith == [2], "the machine kept: \(end), \(madeWith)")
-        expect(CartoucheOutcome.count == 1 && kept == apple.asked.last && kept != earlier, "the machine refused stays")
+        expect(end == "signed in" && apple.asked.first == earlier && apple.asked.count == 7, "the machine kept: \(end), \(apple.asked.count) asked for")
+        expect(CartoucheOutcome.count == 6 && kept == apple.asked.last && kept != earlier, "the machine refused stays")
 
         // All of them refused: the sign-in ends with Apple's answer, and the
         // machine there was stays, for its session, until the next one.
         let before = kept!
         apple.refused.insert(before)
-        apple.refusesNext = 100
+        apple.refusesNext = 1000
+        apple.onRefusal = {}
         end = await signIn()
         expect(end == "-29004", "every machine refused: \(end)")
         expect(apple.asked.count == machines && Set(apple.asked).count == machines, "\(apple.asked.count) machines asked for")
+        expect(madeWith.count == machines - 1, "\(madeWith.count) machines made for a sign-in that tries \(machines)")
         expect(CartoucheOutcome.count == machines, "the outcome counts \(CartoucheOutcome.count) machines refused")
         expect(kept == before && nextIsNew, "a machine Apple refused replaced the one there was")
-        let session = try? await CartoucheAnisette.fetch(signingIn: false)
-        expect(session?.machine == before, "the earlier session lost its machine")
+        let session = try? await CartoucheAnisette.fetch()
+        expect(session?.machine == before && nextIsNew, "the earlier session lost its machine")
         apple.refusesNext = 0
         end = await signIn()
-        expect(end == "signed in" && madeWith == [3], "the sign-in after it: \(end), \(madeWith)")
+        expect(end == "signed in" && madeWith.count == 1 && apple.asked.count == 1 && kept != before, "the sign-in after it: \(end), \(madeWith)")
 
         // The same on a copy that never signed in: nothing is kept.
         startAgain()
-        apple.refusesNext = 100
+        apple.refusesNext = 1000
         end = await signIn()
-        expect(end == "-29004" && servers.made.count == machines, "a first sign-in, every machine refused: \(end)")
+        expect(end == "-29004" && anisette.made.count == machines, "a first sign-in, every machine refused: \(end)")
         expect(Keychain.shared.identifier == nil && Keychain.shared.adiPb == nil && !CartoucheAnisette.isBound,
                "a machine Apple refused stays in the keychain")
 
         // A wrong password, once Apple took the third machine: no other
-        // one, and the next sign-in comes from that one.
-        startAgain()
-        apple.refusesNext = 2
-        apple.ending = DeveloperPortalError.incorrectCredentials()
-        end = await signIn()
-        expect(end == "wrong password" && servers.made.count == 3, "a wrong password: \(end), \(servers.made.count) machines")
-        let taken = apple.asked.last
-        apple.ending = nil
-        end = await signIn()
-        expect(end == "signed in" && servers.made.isEmpty && apple.asked == [taken], "the machine Apple took was made again")
+        // one, and the next sign-in comes from that one. An address Apple
+        // knows no account by, or its limit, tells the same: Apple looks at
+        // the account once it took the machine.
+        for (ending, name) in [(DeveloperPortalError.incorrectCredentials() as Error, "wrong password"),
+                               (ServerError.underlyingError(code: -20970, message: ""), "-20970"),
+                               (ServerError.underlyingError(code: -22411, message: ""), "-22411")] {
+            startAgain()
+            apple.refusesNext = 2
+            apple.ending = ending
+            end = await signIn()
+            expect(end == name && apple.asked.count == 3, "\(name): \(end), \(apple.asked.count) machines asked for")
+            let taken = apple.asked.last
+            expect(kept == taken && !nextIsNew, "\(name): the machine Apple took is not kept")
+            apple.ending = nil
+            end = await signIn()
+            expect(end == "signed in" && anisette.made.isEmpty && apple.asked == [taken], "\(name): the machine Apple took was made again")
+        }
 
         // Another refusal, whose sign-in ends: the next one makes a machine.
         startAgain()
+        _ = await signIn()
+        let another = kept!
         apple.ending = ServerError.underlyingError(code: -80046, message: "")
         end = await signIn()
-        expect(end == "-80046" && servers.made.count == 1 && nextIsNew, "another refusal: \(end), \(servers.made.count) machines")
+        expect(end == "-80046" && anisette.made.isEmpty && kept == another && nextIsNew, "another refusal: \(end)")
         expect(CartoucheOutcome.count == 0, "another refusal counts as the machine's")
-
-        // Apple's limit: no new machine, now or at the next sign-in.
-        startAgain()
-        apple.ending = ServerError.underlyingError(code: -22411, message: "")
         end = await signIn()
-        expect(end == "-22411" && servers.made.count == 1 && !nextIsNew, "Apple's limit: \(end), \(servers.made.count) machines")
+        expect(end == "-80046" && madeWith == [1] && kept == another, "after another refusal: \(end), \(madeWith)")
 
-        // Refused once a code was typed: Apple trusts the machine by then,
-        // and another would only cost one more code.
+        // Apple out of reach once it refused the machine there was: nothing
+        // says that it takes the new one, and the one there was stays.
         startAgain()
+        _ = await signIn()
+        let reached = kept!
+        apple.refused.insert(reached)
+        apple.ending = Offline()
+        end = await signIn()
+        expect(end == "Offline()" && apple.asked.count == 2 && kept == reached, "Apple out of reach: \(end)")
+
+        // A code: the machine is in the keychain while the player looks for
+        // it, should iOS end Cartouche meanwhile. Refused once it is typed:
+        // Apple trusts the machine by then, and another would only cost one
+        // more code.
+        startAgain()
+        apple.refusesNext = 1
         apple.asksForACode = true
         apple.ending = Apple.mismatch
         end = await signIn()
-        expect(end == "-29004" && servers.made.count == 1 && !nextIsNew, "after a code: \(end), \(servers.made.count) machines")
+        expect(end == "-29004" && apple.asked.count == 2 && !nextIsNew, "after a code: \(end), \(apple.asked.count) machines asked for")
+        expect(Player.machineMeanwhile == apple.asked.last?.uuidString && kept == apple.asked.last, "the machine is lost while the player looks for the code")
+        // The player gives up: the next sign-in comes from it all the same.
+        Player.givesUp = true
+        end = await signIn()
+        expect(end == "userCancelled" && anisette.made.isEmpty && !nextIsNew, "the player gives up: \(end)")
 
         // Cancelled while Apple refuses.
         startAgain()
-        apple.refusesNext = 100
+        apple.refusesNext = 1000
         let operation = SignInOperation()
         apple.onRefusal = { operation.isCancelled = apple.asked.count == 2 }
         end = await signIn(operation)
-        expect(end == "-29004" && servers.made.count == 2 && kept == nil, "cancelled: \(end), \(servers.made.count) machines")
+        expect(end == "-29004" && apple.asked.count == 2 && kept == nil, "cancelled: \(end), \(apple.asked.count) machines asked for")
 
-        // The servers stop answering once Apple refused the machine there was
-        // and a new one: their error, and the machine there was.
+        // One server is down: the others go on, and it is asked twice at
+        // most.
+        startAgain()
+        anisette.down = [servers[1]]
+        apple.refusesNext = 20
+        end = await signIn()
+        expect(end == "signed in", "a server is down: \(end)")
+        expect(anisette.asked.filter { $0 == servers[1] }.count <= 2, "the server that is down was asked again: \(anisette.asked)")
+
+        // The servers stop answering once Apple refused the machine there
+        // was: their error, and the machine there was.
         startAgain()
         _ = await signIn()
         let last = kept!
         apple.refused.insert(last)
-        apple.refusesNext = 1
-        apple.onRefusal = { servers.down = apple.asked.count == 2 }
+        apple.onRefusal = { anisette.down = Set(servers) }
         end = await signIn()
-        expect(end == "servers down" && servers.made.count == 1, "no server answers: \(end), \(servers.made.count) machines")
-        expect(kept == last && nextIsNew, "a machine Apple refused stays in the keychain once no server answers")
-        expect(CartoucheOutcome.count == 2, "the machines refused before that do not count")
+        expect(end == "servers down" && anisette.made.isEmpty, "no server answers: \(end), \(anisette.made.count) machines")
+        expect(servers.allSatisfy { server in anisette.asked.filter { $0 == server }.count == 2 }, "not twice each: \(anisette.asked)")
+        expect(kept == last && nextIsNew && CartoucheOutcome.count == 1, "the machine there was is lost once no server answers")
+
+        // Apple answers the making of a machine with an error: it ends the
+        // sign-in, whichever server the machine was made with.
+        startAgain()
+        apple.refusesNext = 1000
+        apple.onRefusal = {
+            if apple.asked.count == 6 {
+                anisette.appleAnswers = AnisetteKit.AnisetteError.httpError(statusCode: 401, message: "Apple PTM/TK endpoint returned HTTP 401")
+            }
+        }
+        end = await signIn()
+        expect(end == "Apple's 401 to a new machine" && (6...9).contains(apple.asked.count), "\(end), after \(apple.asked.count) machines")
+        expect(anisette.asked.count - madeWith.count <= servers.count, "asked again after Apple's answer: \(anisette.asked.count) times for \(madeWith.count) machines")
 
         print("refused machine checks passed")
     }
@@ -373,8 +506,8 @@ class SideStoreRefusedMachineTest(unittest.TestCase):
         self.assertEqual(self.operation.count("AuthManager.shared.signIn("), 1)
         request = block(self.operation, "private func signIn(appleID: String, password: String)", "SignInOperation.signIn")
         self.assertLess(request.index("CartoucheAnisette.signIn("), request.index("AuthManager.shared.signIn("))
-        self.assertIn("fetch: { try await self.getAnisetteData() }", request)
-        self.assertIn("signingIn: true", block(self.operation, "private func getAnisetteData()", "SignInOperation.getAnisetteData"))
+        # Nowhere else does a sign-in get anisette.
+        self.assertNotIn("AnisetteProvider.fetch(", self.operation)
         # The outcome of each action starts without the last one's count.
         self.assertIn("Self.refusedMachines = 0", block(self.outcome, "init(action: Action)", "CartoucheOutcome.init"))
 
@@ -398,17 +531,15 @@ class SideStoreRefusedMachineTest(unittest.TestCase):
         self.assertNotEqual(anisette, self.anisette, "CartoucheAnisette no longer takes SHA256 from CryptoKit")
         counted = re.search(r"\n    // MARK: - Machines Apple refused\n(.*?)\n    // MARK: - ", self.outcome, re.S)
         self.assertIsNotNone(counted, "the outcome's count of the machines Apple refused not found")
-        operation = "\n\n".join([
-            declaration(self.operation, "private func getAnisetteData()", "SignInOperation.getAnisetteData"),
-            declaration(self.operation, "private func signIn(appleID: String, password: String)", "SignInOperation.signIn"),
-        ]).replace("private func signIn", "func signIn")
+        operation = declaration(self.operation, "private func signIn(appleID: String, password: String)", "SignInOperation.signIn")
+        operation = operation.replace("private func signIn", "func signIn")
         sources = {
             "CartoucheAnisette.swift": anisette,
             "StandIns.swift": STAND_INS + "\nenum AppConstants {\nenum Anisette {\n" + self.constants + "\n}\n}\n"
             + "\nenum CartoucheOutcome {\n    private static let trailLock = NSLock()\n" + counted.group(1)
             + "\n    static func started() { refusedMachines = 0 }\n    static var count: Int { takeRefusedMachines() }\n}\n"
             + "\nfinal class SignInOperation: @unchecked Sendable {\n    var appleIDEmailAddress: String?\n    var isCancelled = false\n"
-            + "    let signInHandler = Player()\n    let anisetteServerHandler = Player()\n\n" + operation + "\n}\n",
+            + "    let signInHandler = Player()\n\n" + operation + "\n}\n",
             "Checks.swift": CHECKS,
         }
         with tempfile.TemporaryDirectory() as temporary:
@@ -429,7 +560,8 @@ class SideStoreRefusedMachineTest(unittest.TestCase):
                 (folder / name).write_text(text, encoding="utf-8")
             build("-module-name", "SideStore", *(str(folder / name) for name in sources),
                   str(folder / "AnisetteKit.o"), str(folder / "SideSign.o"), "-o", str(folder / "checks"))
-            run = subprocess.run([str(folder / "checks")], capture_output=True, text=True, timeout=60)
+            # Without an end when the servers do not make machines together.
+            run = subprocess.run([str(folder / "checks")], capture_output=True, text=True, timeout=30)
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
             self.assertIn("refused machine checks passed", run.stdout)
 
