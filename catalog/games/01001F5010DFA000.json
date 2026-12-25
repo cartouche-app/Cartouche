@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "titleId": "01001F5010DFA000",
+  "name": "Pokémon Legends: Arceus",
+  "platform": "switch",
+  "requirements": {
+    "minimumIOS": "26.0",
+    "bcTextureCompression": true,
+    "increasedMemoryLimit": false
+  },
+  "results": [
+    {
+      "device": "iPhone18,3",
+      "iOS": "27.2.1",
+      "date": "2026-12-23",
+      "engine": "nxnative b3fe77702add",
+      "status": "playable",
+      "peakMemoryMiB": 2578,
+      "notes": [
+        "Measured by Cartouche on 3 iPhones, 21 sessions from 2026-11-29 to 2026-12-23: 30 fps for 30 (median), 29.5 fps in the slowest 5% of the time, 17.9 stutters a minute. None ended badly."
+      ],
+      "measured": {
+        "iPhones": 3,
+        "sessions": 21,
+        "from": "2026-11-29",
+        "to": "2026-12-23",
+        "fps": 30,
+        "slowestFps": 29.5,
+        "targetFps": 30,
+        "stuttersPerMinute": 17.9,
+        "endedBadlyPercent": 0,
+        "nxnative": "b3fe77702add"
+      }
+    }
+  ]
+}

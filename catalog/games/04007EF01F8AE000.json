@@ -17,18 +17,18 @@
       "status": "playable-with-issues",
       "peakMemoryMiB": 2775,
       "notes": [
-        "Measured by Cartouche on 5 iPhones, 9 sessions from 2026-11-23 to 2026-12-15: 59.9 fps for 60 (median), 55.9 fps in the slowest 5% of the time, 85 stutters a minute. 1 session ended badly: 1 crash."
+        "Measured by Cartouche on 4 iPhones, 8 sessions from 2026-11-27 to 2026-12-15: 59.8 fps for 60 (median), 56.9 fps in the slowest 5% of the time, 227.9 stutters a minute. 1 session ended badly: 1 crash."
       ],
       "measured": {
-        "iPhones": 5,
-        "sessions": 9,
-        "from": "2026-11-23",
+        "iPhones": 4,
+        "sessions": 8,
+        "from": "2026-11-27",
         "to": "2026-12-15",
-        "fps": 59.9,
-        "slowestFps": 55.9,
+        "fps": 59.8,
+        "slowestFps": 56.9,
         "targetFps": 60,
-        "stuttersPerMinute": 85,
-        "endedBadlyPercent": 11.1,
+        "stuttersPerMinute": 227.9,
+        "endedBadlyPercent": 12.5,
         "endedBadly": {
           "crashes": 1
         },
