@@ -162,7 +162,17 @@ The decisions that are files of this folder, by number, as [`index.py`](index.py
 | [231](231.md) | 2026-12-20 | The steps where new players stop are measured: WireGuard's step, the guide's Mac step, the page of Cartouche Cloud and the pairing file asked of the player's own SideStore |
 | [232](232.md) | 2026-12-20 | Before a start that may end for lack of room, Cartouche has iOS free what it holds for later, then warns |
 | [233](233.md) | 2026-12-20 | A pull request's screenshots are taken once it asks for them, with the label screenshots, of the screens its description names |
+| [234](234.md) | 2026-12-20 | A games folder found gone is tried again later and later, reported once, and asked about once |
 | [235](235.md) | 2026-12-20 | Cartouche for Mac builds with an Xcode 27.2 kept beside the Mac's own, and offers no walk to download it |
 | [236](236.md) | 2026-12-20 | A Cartouche installed without its profile says to sign it again before any import, and each certificate refused says where the right file is |
+| [237](237.md) | 2026-12-20 | The link of an account's page opened while Cartouche is linked asks before it links Cartouche to that account |
+| [238](238.md) | 2026-12-20 | An IPA built without its game files takes the romfs.img the player chooses in Files, from its message |
 | [239](239.md) | 2026-12-20 | Cartouche brings the player back to WireGuard's tunnel until it has worked once, and measures Add Cartouche's tunnel |
+| [240](240.md) | 2026-12-20 | When an update fails because the tunnel was down, its card leads to the tunnel, and Cartouche starts the update again by itself, once, as soon as the tunnel is up |
+| [241](241.md) | 2026-12-20 | A copy a signing app signed without its app group leads with the Cartouche Installer, and keeps the IPA for the player's own certificate for a player without a computer |
+| [242](242.md) | 2026-12-20 | Each way to a first game is measured to its end: Send the steps to my Mac, the guide's games folder, and the game of Cartouche Cloud after the link |
+| [243](243.md) | 2026-12-20 | Check my installation, on the iPhone's System page, follows the chain a copy of Cartouche needs to its end, with the button that sets each link right |
+| [244](244.md) | 2026-12-21 | A game behind the console that asks for its next program starts again at once |
+| [245](245.md) | 2026-12-23 | When Apple refuses the anisette machine a sign-in comes from, the sign-in goes on by itself with another, in Cartouche, the Cartouche Installer and Cartouche for Mac, and none of them takes that refusal for a wrong password |
+| [246](246.md) | 2026-12-24 | An iPhone reads a game's peak first from the iPhones with as much memory |
 <!-- end of the list -->
