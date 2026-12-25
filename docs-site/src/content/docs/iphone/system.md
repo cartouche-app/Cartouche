@@ -29,6 +29,8 @@ Apple session expired? Cartouche signs in again by itself, or asks you to, with 
 
 **Check my installation**, under **Setup**, goes through everything Cartouche needs on this iPhone, from its signature to its updates: the pairing file, the Apple account, the tunnel, Increased Memory Limit, your games folders and the free space. What is wrong comes first, with a button that sets it right, such as **Open Setup**, **Set up WireGuard** or **Get the Cartouche Installer**. Pull the page down to check again.
 
+![Check my installation, with WireGuard's tunnel to set up](../../../assets/screens/iphone-check.webp)
+
 **Copy the report**, at the bottom, says where each of them stands, never your Apple account, an address or a name: paste it in your message when you [ask for help](/help/support/).
 
 ## Renewing every night
