@@ -10,7 +10,7 @@ use std::{
 
 use base64::{Engine, prelude::BASE64_STANDARD};
 use futures::{SinkExt, StreamExt};
-use tokio::{io::BufReader, net::TcpListener};
+use tokio::{io::BufReader, net::TcpListener, sync::Barrier};
 use tokio_tungstenite::{
     WebSocketStream,
     tungstenite::{Message, protocol::Role},
@@ -32,6 +32,9 @@ pub struct AnisetteState {
     /// Forgets every machine, as a server that lost its state: the client
     /// gets -45061 and must provision again.
     pub forget_next: bool,
+    /// Makes no machine before the others that hold this one are asked for
+    /// theirs too.
+    pub together: Option<Arc<Barrier>>,
     pub provisionings: u32,
     pub log: Vec<String>,
 }
@@ -156,6 +159,10 @@ impl FakeAnisette {
                     _ => return None,
                 }
             }
+        }
+        let together = self.state().together.clone();
+        if let Some(together) = together {
+            together.wait().await;
         }
         let Some(identifier) = ask(&mut ws, serde_json::json!({"result": "GiveIdentifier"})).await else {
             return Ok(());

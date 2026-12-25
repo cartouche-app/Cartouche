@@ -30,7 +30,12 @@ use serde::{Deserialize, Serialize};
 
 /// Asks the player for the two-factor code, as the app shows it.
 pub use crate::anisette::CodeAsker;
-use crate::{Environment, Failure, Kind, Result, Stage, anisette::Machines, internal, private, protocol::time};
+use crate::{
+    Environment, Failure, Kind, Result, Stage,
+    anisette::{self, Machines},
+    internal, private,
+    protocol::time,
+};
 
 /// How long before its end an Xcode token is taken as ended: a renewal
 /// that starts with it does not see it end on the way.
@@ -203,12 +208,8 @@ pub async fn sign_in(env: &Environment, email: &str, password: &str, ask: CodeAs
 pub async fn resume(env: &Environment) -> Result<Resumed> {
     let mut saved =
         load(env)?.ok_or_else(|| Failure::new(Kind::NoSession, Stage::Session, "No Apple Account on this Mac"))?;
-    let mut account = AppleAccount::builder(&saved.email)
-        .proxy_url(env.apple_proxy.clone())
-        .anisette_provider(
-            machines(env).provider().map_err(|r| Failure::new(Kind::Anisette, Stage::Session, r.to_string()))?,
-        )
-        .build()
+    let provider = machines(env).provider().map_err(|r| Failure::new(Kind::Anisette, Stage::Session, r.to_string()))?;
+    let mut account = anisette::account(&saved.email, env.apple_proxy.clone(), provider)
         .await
         .map_err(|r| Failure::from_apple(&r, Stage::Session, false))?;
     let mut refreshed = false;

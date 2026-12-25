@@ -208,6 +208,9 @@ pub struct AppleState {
     pub refused_machines: BTreeSet<String>,
     /// How many of the next machines it provisions it refuses so.
     refuse_next: u32,
+    /// The requests to its sign-in server that named no app
+    /// (docs/decisions/248.md).
+    pub nameless: Vec<String>,
     spims: BTreeSet<String>,
     pending: BTreeMap<String, gsa::PendingLogin>,
     failures: Vec<(String, Failure)>,
@@ -327,8 +330,8 @@ impl FakeApple {
 
     /// Apple refuses the next COUNT machines it provisions: a sign-in from
     /// one gets -29004 at its first request, before the password, and gets
-    /// it again each time, as about one new machine in two does since 22
-    /// December 2026 (docs/decisions/245.md).
+    /// it again each time, as many new machines do since 22 December 2026
+    /// (docs/decisions/245.md and 248.md).
     pub fn refuse_next_machines(&self, count: u32) {
         self.state().refuse_next = count;
     }

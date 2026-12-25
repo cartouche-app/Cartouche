@@ -11,6 +11,9 @@ sign-in whose identity is not the kind of machine that made its anisette
   Installer's order (installer/src/pages/Settings.tsx);
 - a sign-in gets its anisette that way, from /v3/get_headers alone, with
   the identifier in base64;
+- each of its requests names the app the Installer's do (patch 0033): since
+  25 December 2026, Apple refuses a sign-in that names none, whatever the
+  account (-20970, decision 248);
 - what Cartouche's measurements call those servers is a name Cartouche
   reads (launcher/Sources/CartoucheFailure.swift).
 
@@ -21,7 +24,7 @@ import re
 import unittest
 from pathlib import Path
 
-from test_sidestore_outcome import patched
+from test_sidestore_outcome import block, patched
 
 ROOT = Path(__file__).resolve().parents[2]
 PATCHES = ROOT / "app" / "patches" / "sidestore"
@@ -67,6 +70,14 @@ def cartouche_constants(files: dict) -> str:
             if depth == 0:
                 return text[start:index]
     raise AssertionError("AppConstants.Anisette.Cartouche does not close")
+
+
+def installer_app() -> str:
+    """The app the Installer names in its sign-ins."""
+    named = re.search(r'^const APP: &str = "([^"]+)";', MACHINES.read_text(encoding="utf-8"), re.M)
+    if not named:
+        raise AssertionError(f"{MACHINES.relative_to(ROOT)} no longer says which app it is")
+    return named.group(1)
 
 
 def constant(body: str, name: str) -> str:
@@ -138,19 +149,18 @@ class SideStoreAnisetteTest(unittest.TestCase):
         self.assertEqual(listed, expected)
 
     def test_a_sign_in_gets_its_anisette_as_the_installer_does(self):
-        operation = added(self.files, "SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift")
-        self.assertIn("signingIn: true", operation)
-        # A machine Apple refused is made again, unless a code was typed for it
-        # (CartoucheAnisette.signIn, since patch 0031).
-        self.assertIn("self.signInFailed(with: error, afterCode: codeTyped.value)",
-                      patched("SideStore/Core/Anisette/CartoucheAnisette.swift"))
-        self.assertIn("codeTyped.set()", operation)
-        self.assertIn("AnisetteRefresh.$fetch.withValue", operation)
+        operation = patched("SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift")
+        self.assertIn("anisetteData: machine.anisetteData", operation)
+        self.assertIn("AnisetteRefresh.$fetch.withValue({ try await machine.freshAnisetteData() })", operation)
+        # A machine Apple refused is made again, unless a code was typed for it.
+        self.assertIn("machine.codeTyped()", operation)
 
-        provider = added(self.files, "SideStore/Core/Anisette/AnisetteProvider.swift")
-        self.assertIn("CartoucheAnisette.fetch(signingIn: signingIn)", provider)
+        # What follows such a sign-in goes on with its machine.
+        provider = patched("SideStore/Core/Anisette/AnisetteProvider.swift")
+        self.assertRegex(provider, r"if CartoucheAnisette\.isBound \{\n[^}]*return try await CartoucheAnisette\.fetch\(\)\n")
 
-        anisette = added(self.files, "SideStore/Core/Anisette/CartoucheAnisette.swift")
+        anisette = patched("SideStore/Core/Anisette/CartoucheAnisette.swift")
+        self.assertIn("trial.signInFailed(with: error)", anisette)
         self.assertIn("AppConstants.Anisette.Cartouche.servers", anisette)
         self.assertIn("fetchStrictRemoteAnisetteData(", anisette)
         self.assertIn("Keychain.shared.cartoucheAnisette", anisette)
@@ -166,6 +176,24 @@ class SideStoreAnisetteTest(unittest.TestCase):
         # Each request of the verification step goes with fresh anisette:
         # asking for a code on a trusted device or by phone, checking it.
         self.assertEqual(authentication.count("context: await self.refreshed(context))"), 4)
+
+    def test_every_sign_in_request_names_the_app_the_installer_names(self):
+        named = re.search(r'enum GrandSlam \{[^}]*static let appName\s*=\s*"([^"]+)"',
+                          patched("Dependencies/SideSign/Sources/Constants.swift"))
+        self.assertIsNotNone(named, "SideSign's Constants.GrandSlam.appName not found")
+        self.assertEqual(named.group(1), installer_app())
+
+        # In what the sign-in's own requests say of the client, all three of
+        # them, and in the headers of these and of the verification code's.
+        authentication = patched("Dependencies/SideSign/Sources/DeveloperPortal/Authentication.swift")
+        client = re.search(r"let clientDictionary: \[String: any Sendable\] = \[(.*?)\n        \]", authentication, re.S)
+        self.assertIsNotNone(client, "what the sign-in says of the client not found")
+        self.assertIn('"capp": Constants.GrandSlam.appName,', client.group(1))
+        self.assertEqual(authentication.count('"cpd": clientDictionary,'), 3)
+        header = '"X-Apple-Client-App-Name": Constants.GrandSlam.appName,'
+        for function in ("func sendAuthenticationRequest(", "func makeTwoFactorAuthRequest("):
+            self.assertIn(header, block(authentication, function, function), function)
+        self.assertEqual(authentication.count("URLRequest(url:"), 2, "a request of another function's")
 
     def test_cartouche_reads_what_its_measurements_call_those_servers(self):
         outcome = added(self.files, "SideStore/Intents/CartoucheOutcome.swift")

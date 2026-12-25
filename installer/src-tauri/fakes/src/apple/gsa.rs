@@ -26,6 +26,10 @@ pub(super) struct PendingLogin {
 }
 
 pub(super) fn handle(apple: &FakeApple, request: &Request, path: &str) -> Response {
+    // The addresses come first, before the programs name themselves.
+    if app_name(request).is_none() && !path.ends_with("/lookup") {
+        apple.state().nameless.push(format!("{} {path}", request.method));
+    }
     match (request.method.as_str(), path) {
         ("GET", "/grandslam/GsService2/lookup") => url_bag(),
         ("POST", "/grandslam/GsService2") => gs_service(apple, request),
@@ -71,6 +75,11 @@ fn failure_response(failure: Failure) -> Response {
     }
 }
 
+/// The app a request says it comes from, in its header.
+fn app_name(request: &Request) -> Option<&str> {
+    request.header("x-apple-client-app-name").filter(|name| !name.is_empty())
+}
+
 const WRONG_PASSWORD: (i64, &str) = (-22406, "Your Apple Account or password was entered incorrectly.");
 
 fn gs_service(apple: &FakeApple, request: &Request) -> Response {
@@ -93,6 +102,18 @@ fn gs_service(apple: &FakeApple, request: &Request) -> Response {
         return Response::text(400, "no Request");
     };
     let op = get_str(&req, "o").unwrap_or("").to_string();
+    let cpd = req.get("cpd").and_then(|v| v.as_dictionary());
+
+    // Before anything else, since 25 December 2026 (docs/decisions/248.md).
+    // Apple is content with either name; the programs give both.
+    let named = cpd.and_then(|cpd| get_str(cpd, "capp")).is_some_and(|name| !name.is_empty());
+    if !named || app_name(request).is_none() {
+        apple.note(format!("GrandSlam {op}: names no app (-20970)"));
+        let mut refusal = status(-20970, "Your account information was entered incorrectly.");
+        refusal.insert("hsc".into(), 200u64.into());
+        return wrap(dict! { "Status" => refusal });
+    }
+
     // Out of the lock first: note() takes it again.
 
     let failure = apple.state().failure(&op);
@@ -101,12 +122,7 @@ fn gs_service(apple: &FakeApple, request: &Request) -> Response {
         apple.note(format!("GrandSlam {op}: injected {failure:?}"));
         return failure_response(failure);
     }
-    let machine = req
-        .get("cpd")
-        .and_then(|v| v.as_dictionary())
-        .and_then(|cpd| get_str(cpd, "X-Apple-I-MD-M"))
-        .unwrap_or("")
-        .to_string();
+    let machine = cpd.and_then(|cpd| get_str(cpd, "X-Apple-I-MD-M")).unwrap_or("").to_string();
     if !apple.state().machines.contains(&machine) {
         apple.note(format!("GrandSlam {op}: anisette of an unknown machine"));
         return error(-22421, "This action could not be completed. Try again.");

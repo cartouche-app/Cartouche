@@ -1,24 +1,27 @@
-//! Signing in to Apple with an anisette machine Apple takes: the Mac the
-//! program says it is, the servers that make its machines, and another
-//! machine when Apple refuses the one at hand (docs/decisions/245.md).
+//! Signing in to Apple with an anisette machine Apple takes: the Mac and the
+//! app the program says it is, the servers that make its machines, and other
+//! machines when Apple refuses the one at hand (docs/decisions/245.md and
+//! 248.md).
 //!
 //! A machine is an identifier and what Apple gave it when it was made
 //! (`adi_pb`), which only the server that made it can use again. Since 22
 //! December 2026, Apple refuses some of them at the sign-in's very first
 //! request, before the password: its error -29004, "This action could not be
-//! completed due to possible environment mismatch.". About one new machine
-//! in two, whichever server made it and whichever Mac the program says it
-//! is; a machine refused stays refused, one Apple took stays taken. So a
-//! sign-in refused that way goes on by itself with another machine, from the
-//! next server, and keeps the one Apple takes.
+//! completed due to possible environment mismatch.". One new machine in two
+//! until the 24th, thirteen in fourteen on the 25th, whichever server made it
+//! and whichever Mac the program says it is; a machine refused stays refused,
+//! one Apple took stays taken. So a sign-in refused that way goes on by
+//! itself with other machines, which every server then makes at the same
+//! time, and keeps the one Apple takes.
 //!
 //! Cartouche for Mac's helper signs in with this file too
 //! (builder/mac/signer), and Cartouche's built-in SideStore does the same on
-//! the iPhone: app/tests/test_sidestore_anisette.py keeps the Mac and the
-//! servers the same, test_sidestore_refused_machine.py the number of
+//! the iPhone: app/tests/test_sidestore_anisette.py keeps the Mac, the app
+//! and the servers the same, test_sidestore_refused_machine.py the number of
 //! machines.
 
 use std::{
+    collections::VecDeque,
     sync::{
         Arc, Mutex, MutexGuard, PoisonError,
         atomic::{AtomicBool, Ordering},
@@ -27,26 +30,36 @@ use std::{
 };
 
 use futures::future::{BoxFuture, FutureExt};
+use http::Extensions;
 use isideload::{
     SideloadError,
     anisette::{
         AnisetteClientInfo, AnisetteDataGenerator,
         remote_v3::{ANISETTE_STATE_KEY, RemoteV3AnisetteProvider},
     },
-    auth::apple_account::{AppleAccount, TwoFactorCallbackParams, TwoFactorCallbackResponse},
+    auth::{
+        apple_account::{AppleAccount, TwoFactorCallbackParams, TwoFactorCallbackResponse},
+        grandslam::GrandSlam,
+    },
     util::storage::SideloadingStorage,
 };
+use reqwest::{Body, Request, Response, header::HeaderValue};
+use reqwest_middleware::{ClientBuilder, Next};
 use rootcause::prelude::*;
-use tokio::sync::RwLock;
+use tokio::{sync::RwLock, task::JoinSet};
 use tracing::warn;
 
 /// Apple's refusal of the machine a sign-in comes from.
 pub const MACHINE_REFUSED: i64 = -29004;
 
 /// How many machines a sign-in asks Apple with before it gives up, the one
-/// it kept included: twice round the servers. With one in two refused, fewer
-/// than one sign-in in a hundred gets that far.
-pub const MACHINES: u32 = 8;
+/// it kept included. With thirteen in fourteen refused, as on 25 December
+/// 2026, about one sign-in in a hundred gets that far.
+pub const MACHINES: u32 = 60;
+
+/// The app the program says it is, on every request to Apple's sign-in
+/// server.
+const APP: &str = "Xcode";
 
 /// The servers that make the machines, as the Installer's Settings lists
 /// them (Settings.tsx): the first is the one it starts with.
@@ -72,6 +85,51 @@ fn client_info() -> AnisetteClientInfo {
         client_info: "<Mac15,7> <Mac OS X;27.0;26A5378j> <com.apple.AuthKit/1 (com.apple.akd/1.0)>".to_string(),
         user_agent: "akd/1.0 CFNetwork/811.5.4".to_string(),
     }
+}
+
+/// The account EMAIL, to sign in with or to go on with, on PROVIDER's
+/// machine: each of its requests to Apple's sign-in server names the app.
+/// PROXY is where isideload sends Apple's requests, if not straight to Apple.
+pub async fn account(
+    email: &str,
+    proxy: Option<String>,
+    provider: RemoteV3AnisetteProvider,
+) -> Result<AppleAccount, Report> {
+    let mut account = AppleAccount::builder(email).proxy_url(proxy).anisette_provider(provider).build().await?;
+    let apple = Arc::get_mut(&mut account.grandslam_client).ok_or_else(|| report!("Apple's client is in use"))?;
+    apple.client = ClientBuilder::from_client(apple.client.clone()).with(name_the_app).build();
+    Ok(account)
+}
+
+/// Names the app in a REQUEST to Apple's sign-in server, which isideload does
+/// not: in a header, and in what a sign-in's own requests say of the client
+/// (`cpd`). Since 25 December 2026, Apple refuses a sign-in's first request
+/// without it, before it looks at the machine, the account or the password:
+/// its error -20970, "Your account information was entered incorrectly."
+/// (docs/decisions/248.md).
+fn name_the_app<'a>(
+    mut request: Request,
+    extensions: &'a mut Extensions,
+    next: Next<'a>,
+) -> BoxFuture<'a, reqwest_middleware::Result<Response>> {
+    // In the whole address: a proxy has Apple's in its query.
+    if request.url().as_str().contains("gsa.apple.com") {
+        request.headers_mut().insert("X-Apple-Client-App-Name", HeaderValue::from_static(APP));
+        if let Some(named) = request.body().and_then(Body::as_bytes).and_then(with_the_app) {
+            *request.body_mut() = Some(named.into());
+        }
+    }
+    next.run(request, extensions)
+}
+
+/// BODY with the app's name in its `cpd`, if it has one.
+fn with_the_app(body: &[u8]) -> Option<Vec<u8>> {
+    let mut body: plist::Dictionary = plist::from_bytes(body).ok()?;
+    let request = body.get_mut("Request")?.as_dictionary_mut()?;
+    request.get_mut("cpd")?.as_dictionary_mut()?.insert("capp".into(), APP.into());
+    let mut named = Vec::new();
+    plist::to_writer_xml(&mut named, &body).ok()?;
+    Some(named)
 }
 
 /// The machines a program signs in with: the one it kept, then new ones.
@@ -116,6 +174,11 @@ impl Machines {
     /// Signs in to Apple with PASSWORD and, when Apple asks for one, the code
     /// ASK gives. PROXY is where isideload sends Apple's requests, if not
     /// straight to Apple.
+    ///
+    /// Once Apple refuses a machine, each server makes one, all at the same
+    /// time, then its next as Apple refuses that one too. The sign-in tries
+    /// them one after the other, as they come: never two at once, whichever
+    /// ends well.
     pub async fn sign_in(
         &mut self,
         email: &str,
@@ -123,88 +186,60 @@ impl Machines {
         proxy: Option<String>,
         ask: CodeAsker,
     ) -> Result<AppleAccount, Report> {
-        let mut servers = self.servers.clone();
-        let mut at = 0;
-        let mut trial = self.trial(&servers[at], self.kept.clone());
-        let mut account =
-            AppleAccount::builder(email).proxy_url(proxy).anisette_provider(trial.provider()?).build().await?;
-        loop {
-            match self.attempt(&mut account, &trial, password, &ask).await? {
-                Attempt::SignedIn => return Ok(account),
-                Attempt::MachineRefused(report) => {
+        let first = self.trial(&self.servers[0], self.kept.clone());
+        let mut account = account(email, proxy, first.provider()?).await?;
+        let apple = account.grandslam_client.clone();
+        // What a server is making when the sign-in ends goes with this set.
+        let mut making = JoinSet::new();
+        making.spawn(first.make(apple.clone(), self.server_wait));
+        // The servers that make none, the next to ask first.
+        let mut free = VecDeque::from(self.servers[1..].to_vec());
+        // Those that gave none the last time they were asked.
+        let mut failing = Vec::new();
+        let mut failure = report!("No anisette server gave a machine");
+        while let Some(made) = making.join_next().await {
+            let (trial, made) = made?;
+            let server = trial.maker.server.clone();
+            match made {
+                Ok(generator) => {
+                    account.anisette_generator = generator;
+                    let Some(refusal) = attempt(&mut account, &trial, password, &ask).await? else {
+                        return Ok(account);
+                    };
                     self.refused += 1;
                     if self.refused == MACHINES {
-                        return Err(report
+                        return Err(refusal
                             .context(format!("Apple refused each of the {MACHINES} anisette machines of this sign-in"))
                             .into_dynamic());
                     }
-                    warn!("Apple refused this anisette machine ({MACHINE_REFUSED}): the next server makes another.");
-                    at = (at + 1) % servers.len();
+                    warn!("Apple refused this anisette machine ({MACHINE_REFUSED}): on to others.");
+                    failing.retain(|failed| *failed != server);
+                    free.push_back(server);
                 }
-                Attempt::ServerFailed(report) => {
-                    warn!("An anisette server gave no machine: on to the next.");
-                    servers.remove(at);
-                    if servers.is_empty() {
-                        return Err(report);
+                // The server the player chose is theirs to change: its
+                // failure is told, unless Apple already refused a machine.
+                Err(report) if (self.refused == 0 && server == self.chosen) || apples_answer(&report) => {
+                    return Err(report);
+                }
+                Err(report) => {
+                    warn!("An anisette server gave no machine: on to the others.");
+                    // Once more, should it only have been a hiccup.
+                    if !failing.contains(&server) {
+                        failing.push(server.clone());
+                        free.push_back(server);
                     }
-                    at %= servers.len();
+                    failure = report;
                 }
             }
-            trial = self.trial(&servers[at], None);
-            account.anisette_generator = AnisetteDataGenerator::new(Arc::new(RwLock::new(trial.provider()?)));
-        }
-    }
-
-    /// Signs in with TRIAL's machine. An error is one another machine would
-    /// not change, and ends the sign-in.
-    async fn attempt(
-        &self,
-        account: &mut AppleAccount,
-        trial: &Trial,
-        password: &str,
-        ask: &CodeAsker,
-    ) -> Result<Attempt, Report> {
-        // The machine first, made if need be, with the headers it signs the
-        // first request with, which isideload takes again below.
-        let apple = account.grandslam_client.clone();
-        let ready = tokio::time::timeout(self.server_wait, account.anisette_generator.get_anisette_data(apple))
-            .await
-            .unwrap_or_else(|_| Err(report!("The anisette server took over {} s", self.server_wait.as_secs())));
-        if let Err(report) = ready {
-            // The server the player chose is theirs to change: its failure is
-            // told, unless Apple already refused one of its machines.
-            let told = self.refused == 0 && trial.maker.server == self.chosen;
-            let ends = told || apples_answer(&report);
-            let report = report.context("Failed to get anisette data for login").into_dynamic();
-            return if ends { Err(report) } else { Ok(Attempt::ServerFailed(report)) };
-        }
-
-        let code_asked = Arc::new(AtomicBool::new(false));
-        let ask_code = {
-            let (code_asked, trial, ask) = (code_asked.clone(), trial.clone(), ask.clone());
-            move |params: TwoFactorCallbackParams| {
-                // Apple took the machine, and trusts it once the code is typed.
-                code_asked.store(true, Ordering::Relaxed);
-                match trial.keep() {
-                    Ok(()) => ask(params),
-                    Err(report) => async { Err(report) }.boxed(),
-                }
-            }
-        };
-        match account.login(password, ask_code).await {
-            Ok(()) => trial.keep().map(|()| Attempt::SignedIn),
-            Err(report) if apple_code(&report) == Some(MACHINE_REFUSED) && !code_asked.load(Ordering::Relaxed) => {
-                Ok(Attempt::MachineRefused(report))
-            }
-            // A wrong password, Apple out of reach: the machine is not at
-            // fault, and serves again.
-            Err(report) => {
-                if let Err(e) = trial.keep() {
-                    warn!("The anisette machine is not kept: {e}");
-                }
-                Err(report)
+            // One at a time while Apple refused none, as it did before.
+            while (self.refused > 0 || making.is_empty())
+                && self.refused + (making.len() as u32) < MACHINES
+                && let Some(server) = free.pop_front()
+            {
+                making.spawn(self.trial(&server, None).make(apple.clone(), self.server_wait));
             }
         }
+        Err(failure)
     }
 
     fn trial(&self, server: &str, machine: Option<Vec<u8>>) -> Trial {
@@ -216,13 +251,41 @@ impl Machines {
     }
 }
 
-/// How the sign-in ended with one machine, when another may do better.
-enum Attempt {
-    SignedIn,
-    /// Apple refused the machine, before the password.
-    MachineRefused(Report),
-    /// The server gave no machine, or no headers for the one it made.
-    ServerFailed(Report),
+/// Signs in ACCOUNT with TRIAL's machine, whose headers it has. Apple's
+/// refusal of that machine, before the password, when another may do better;
+/// an error is one another machine would not change, and ends the sign-in.
+async fn attempt(
+    account: &mut AppleAccount,
+    trial: &Trial,
+    password: &str,
+    ask: &CodeAsker,
+) -> Result<Option<Report>, Report> {
+    let code_asked = Arc::new(AtomicBool::new(false));
+    let ask_code = {
+        let (code_asked, trial, ask) = (code_asked.clone(), trial.clone(), ask.clone());
+        move |params: TwoFactorCallbackParams| {
+            // Apple took the machine, and trusts it once the code is typed.
+            code_asked.store(true, Ordering::Relaxed);
+            match trial.keep() {
+                Ok(()) => ask(params),
+                Err(report) => async { Err(report) }.boxed(),
+            }
+        }
+    };
+    match account.login(password, ask_code).await {
+        Ok(()) => trial.keep().map(|()| None),
+        Err(report) if apple_code(&report) == Some(MACHINE_REFUSED) && !code_asked.load(Ordering::Relaxed) => {
+            Ok(Some(report))
+        }
+        // A wrong password, Apple out of reach: the machine is not at fault,
+        // and serves again.
+        Err(report) => {
+            if let Err(e) = trial.keep() {
+                warn!("The anisette machine is not kept: {e}");
+            }
+            Err(report)
+        }
+    }
 }
 
 /// Apple's code, when REPORT is its answer to a sign-in.
@@ -299,6 +362,21 @@ impl Trial {
     fn provider(&self) -> Result<RemoteV3AnisetteProvider, Report> {
         Ok(RemoteV3AnisetteProvider::new(&self.maker.server, Box::new(self.clone()), "0".to_string())?
             .set_client_info_override(Some(client_info())))
+    }
+
+    /// Has its server make the machine, if need be, within WAIT, and give the
+    /// headers it signs the sign-in's first request with.
+    async fn make(self, apple: Arc<GrandSlam>, wait: Duration) -> (Trial, Result<AnisetteDataGenerator, Report>) {
+        let made = async {
+            let mut generator = AnisetteDataGenerator::new(Arc::new(RwLock::new(self.provider()?)));
+            tokio::time::timeout(wait, generator.get_anisette_data(apple))
+                .await
+                .unwrap_or_else(|_| Err(report!("The anisette server took over {} s", wait.as_secs())))?;
+            Ok(generator)
+        }
+        .await
+        .map_err(|report: Report| report.context("Failed to get anisette data for login").into_dynamic());
+        (self, made)
     }
 
     /// From now on, the machine is the one kept.

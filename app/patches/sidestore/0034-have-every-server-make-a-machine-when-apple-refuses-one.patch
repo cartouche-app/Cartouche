@@ -1,0 +1,592 @@
+From 3ec89b7ab3dee395bf1a1dd9296679eac2ae4a2a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 20:14:23 +0000
+Subject: [PATCH] Have every server make a machine when Apple refuses one
+
+Since 25 December 2026, Apple refuses thirteen new anisette machines in
+fourteen at a sign-in's first request (-29004), where it refused one in
+two before. The eight machines a sign-in tried (0031), one after the
+other, got through less than half of the time.
+
+A sign-in now tries 60 at most, as the Cartouche Installer does. The first
+is asked alone. Once Apple refuses it, each of the four servers makes one
+at the same time, then its next once Apple refused that one too, and the
+sign-in tries them one after the other as they come: about two a second. A
+server that gives none twice in a row is left aside, and Apple's own
+answer to the making of a machine still ends the sign-in (0024).
+
+A new machine stays in memory until Apple takes it: when it asks for a
+code, when it answers about the account, or at the end. The one in the
+keychain, with which the session of an earlier sign-in goes on, never
+leaves it before, even should iOS end Cartouche meanwhile. Apple's answer
+that it knows no account by an address (-20970) no longer has the next
+sign-in make a new machine: it speaks of the account, once Apple took the
+machine.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01MzPJousvAckkfBX4MwXucp
+---
+ SideStore/AppConstants.swift                  |   2 +-
+ .../Core/Anisette/AnisetteProvider.swift      |  12 +-
+ .../Core/Anisette/CartoucheAnisette.swift     | 344 ++++++++++++------
+ .../SignInOperation.swift                     |  18 +-
+ 4 files changed, 252 insertions(+), 124 deletions(-)
+
+diff --git a/SideStore/AppConstants.swift b/SideStore/AppConstants.swift
+index 2d63a72..01db07b 100644
+--- a/SideStore/AppConstants.swift
++++ b/SideStore/AppConstants.swift
+@@ -92,7 +92,7 @@ public enum AppConstants {
+             /// How many machines a sign-in asks Apple with, when Apple
+             /// refuses them before the password (CartoucheAnisette): as many
+             /// as the Installer's (MACHINES, in its anisette.rs).
+-            public static let machines     = 8
++            public static let machines     = 60
+         }
+ 
+         public enum URLs {
+diff --git a/SideStore/Core/Anisette/AnisetteProvider.swift b/SideStore/Core/Anisette/AnisetteProvider.swift
+index c5bf3cf..ddf74ef 100644
+--- a/SideStore/Core/Anisette/AnisetteProvider.swift
++++ b/SideStore/Core/Anisette/AnisetteProvider.swift
+@@ -10,13 +10,13 @@ import Foundation
+ import SideSign
+ 
+ enum AnisetteProvider {
+-    static func fetch(handler: AnisetteServerHandler? = nil, signingIn: Bool = false) async throws -> ALTAnisetteData {
+-        // Cartouche: a sign-in, and what follows one made that way, gets
+-        // anisette as the Cartouche Installer does. An account signed in
+-        // before keeps the machine it signed in with, below.
+-        if signingIn || CartoucheAnisette.isBound {
++    static func fetch(handler: AnisetteServerHandler? = nil) async throws -> ALTAnisetteData {
++        // Cartouche: what follows a sign-in gets anisette as the sign-in did
++        // (CartoucheAnisette). An account signed in before that keeps the
++        // machine it signed in with, below.
++        if CartoucheAnisette.isBound {
+             debugLog("[AnisetteProvider] Fetching anisette as the Cartouche Installer does...")
+-            return try await CartoucheAnisette.fetch(signingIn: signingIn)
++            return try await CartoucheAnisette.fetch()
+         }
+ 
+         if UserDefaults.standard.useOnDeviceAnisette {
+diff --git a/SideStore/Core/Anisette/CartoucheAnisette.swift b/SideStore/Core/Anisette/CartoucheAnisette.swift
+index a535350..328452d 100644
+--- a/SideStore/Core/Anisette/CartoucheAnisette.swift
++++ b/SideStore/Core/Anisette/CartoucheAnisette.swift
+@@ -18,7 +18,7 @@
+ //    its order, starting with the one that last worked;
+ //  - writes the identifier as the v3 protocol has it (base64), and never
+ //    takes a server's own v1 headers instead;
+-//  - keeps the machine it made, in the keychain with what it was made with
++//  - keeps the machine Apple took, in the keychain with what it was made with
+ //    (Keychain.cartoucheAnisette), but makes a new one when the one there was
+ //    made another way, when the server refuses it (-45061, "reprovision
+ //    required": reinstalling did not help, since the keychain outlives the
+@@ -29,12 +29,15 @@
+ //    once Apple answered it with an error, or an answer that cannot be read,
+ //    another server would only ask Apple the same again, which the Cartouche
+ //    Installer does not either;
+-//  - goes on by itself with another machine, made with the next server, when
+-//    Apple refuses the one at hand before the password: its error -29004,
+-//    "possible environment mismatch", which about one new machine in two
+-//    gets since 22 December 2026, whichever server made it, and gets again
+-//    each time. Eight machines at most; when Apple takes none, the one there
+-//    was stays, for what goes on with it.
++//  - goes on by itself with other machines when Apple refuses the one at
++//    hand before the password: its error -29004, "possible environment
++//    mismatch", which a new machine often gets since 22 December 2026,
++//    whichever server made it, and gets again each time: one in two at first,
++//    thirteen in fourteen on the 25th. The first is asked alone; then every
++//    server makes one at the same time, and they are tried one after the
++//    other, AppConstants.Anisette.Cartouche.machines at most;
++//  - leaves the machine there was in the keychain, for what goes on with it,
++//    until Apple took another.
+ //
+ //  What follows such a sign-in (the developer services, renewals) keeps its
+ //  machine and identity, since Apple's token works only with them. An account
+@@ -62,7 +65,7 @@ enum CartoucheAnisette
+         var refused: Bool
+     }
+ 
+-    private struct Machine
++    fileprivate struct Machine
+     {
+         var identifier: UUID
+         var adiPb: Data
+@@ -91,7 +94,17 @@ enum CartoucheAnisette
+     /// sign-in keeps using it.
+     static var isBound: Bool { self.binding != nil }
+ 
+-    static func fetch(signingIn: Bool) async throws -> ALTAnisetteData
++    /// Anisette for what follows a sign-in.
++    static func fetch() async throws -> ALTAnisetteData
++    {
++        let trial = try await self.trial(signingIn: false)
++        trial.keep()
++        return trial.anisetteData
++    }
++
++    /// The machine in the keychain, or a new one when there is none to use,
++    /// with anisette from the first server that gives some.
++    private static func trial(signingIn: Bool) async throws -> Trial
+     {
+         let binding = self.binding
+         let clientInfo: String
+@@ -125,7 +138,7 @@ enum CartoucheAnisette
+             let mayReprovision = signingIn || machine == nil || binding?.server == server.absoluteString
+             do
+             {
+-                return try await self.fetch(from: server, machine: machine, clientInfo: clientInfo, userAgent: userAgent, mayReprovision: mayReprovision)
++                return try await self.trial(from: server, machine: machine, clientInfo: clientInfo, userAgent: userAgent, mayReprovision: mayReprovision)
+             }
+             catch let error where self.provisioningAnswer(of: error) != nil
+             {
+@@ -143,90 +156,200 @@ enum CartoucheAnisette
+         throw lastError ?? SideSign.AnisetteError.allServersFailed
+     }
+ 
+-    /// Signs in to Apple with ATTEMPT, which gets the anisette FETCH gives
+-    /// and says when the player typed a code: from the machine in the
+-    /// keychain, then, each time Apple refuses the machine itself, from a new
+-    /// one, as many as AppConstants.Anisette.Cartouche.machines, unless the
+-    /// sign-in IS CANCELLED meanwhile. Any other error ends the sign-in: its
+-    /// machine stays, as Apple took it. When Apple took none, the machine
+-    /// there was before stays, for the session an earlier sign-in made with
+-    /// it, and the next sign-in makes a new one.
++    /// Signs in to Apple with ATTEMPT, from the machine in the keychain, then,
++    /// each time Apple refuses the machine itself, from a new one, as many as
++    /// AppConstants.Anisette.Cartouche.machines in all, unless the sign-in IS
++    /// CANCELLED meanwhile. Any other error ends the sign-in. The machine
++    /// Apple took is the one kept; when it took none, the next sign-in makes
++    /// a new one.
+     static func signIn<SignedIn>(
+-        fetch: () async throws -> ALTAnisetteData,
+         isCancelled: () -> Bool,
+-        attempt: (ALTAnisetteData, CodeTyped) async throws -> SignedIn
++        attempt: (Trial) async throws -> SignedIn
+     ) async throws -> SignedIn
+     {
+-        let kept = self.kept
++        var trial = try await self.trial(signingIn: true)
++        var others = NewMachines(after: trial)
+         var refused = 0
+         while true
+         {
+-            let anisetteData: ALTAnisetteData
+             do
+             {
+-                anisetteData = try await fetch()
++                let signedIn = try await attempt(trial)
++                trial.keep()
++                return signedIn
+             }
+             catch
+             {
+-                if refused > 0
+-                {
+-                    self.kept = kept.markedRefused
+-                }
+-                throw error
+-            }
+-
+-            let codeTyped = CodeTyped()
+-            do
+-            {
+-                return try await attempt(anisetteData, codeTyped)
+-            }
+-            catch
+-            {
+-                self.signInFailed(with: error, afterCode: codeTyped.value)
+-                guard !codeTyped.value, self.refusesTheMachine(error) else { throw error }
++                trial.signInFailed(with: error)
++                guard self.refusesTheMachine(error), !trial.isTrusted else { throw error }
+                 refused += 1
+                 CartoucheOutcome.machineRefused()
+-                guard refused < AppConstants.Anisette.Cartouche.machines, !isCancelled() else
+-                {
+-                    self.kept = kept.markedRefused
+-                    throw error
+-                }
+-                debugLog("[CartoucheAnisette] Apple refused this machine: signing in again with a new one.")
++                guard refused < AppConstants.Anisette.Cartouche.machines, !isCancelled() else { throw error }
++                debugLog("[CartoucheAnisette] Apple refused this machine (\(refused)): signing in again with a new one.")
+             }
++            trial = try await others.next(ofAtMost: AppConstants.Anisette.Cartouche.machines - refused)
+         }
+     }
+ 
+-    /// After a sign-in Apple refused for something else than the account
+-    /// (its password, its code, too many attempts): the next one makes a new
+-    /// machine, with the next server. Not when the player had typed a code
+-    /// for this one: Apple accepted the machine then, and trusts it, which a
+-    /// new one would lose, asking for a code again.
+-    static func signInFailed(with error: Error, afterCode: Bool)
+-    {
+-        guard !afterCode, var binding = self.binding, self.isRefusal(error) else { return }
+-        debugLog("[CartoucheAnisette] Apple refused the sign-in: the next one makes a new machine.")
+-        binding.refused = true
+-        self.binding = binding
+-    }
++    // MARK: - Machines a sign-in tries
+ 
+-    /// Whether the player typed a verification code during a sign-in.
+-    final class CodeTyped: @unchecked Sendable
++    /// A machine a sign-in comes from, with anisette its server gave for it.
++    /// A new one stays in memory until Apple took it.
++    final class Trial: @unchecked Sendable
+     {
++        let anisetteData: ALTAnisetteData
++        private let machine: Machine
++        fileprivate let binding: Binding
++        private let isNew: Bool
++
+         private let lock = NSLock()
+-        private var typed = false
++        private var kept = false
++        private var trusted = false
++
++        fileprivate init(anisetteData: ALTAnisetteData, machine: Machine, binding: Binding, isNew: Bool)
++        {
++            self.anisetteData = anisetteData
++            self.machine = machine
++            self.binding = binding
++            self.isNew = isNew
++        }
+ 
+-        var value: Bool
++        /// Apple took it: from now on, it is the one in the keychain, which
++        /// what follows comes from.
++        func keep()
+         {
+             self.lock.lock()
+             defer { self.lock.unlock() }
+-            return self.typed
++            // Not the one that was there, should another have taken its place
++            // since.
++            guard !self.kept, self.isNew || self.isInKeychain else { return }
++            self.kept = true
++            Keychain.shared.identifier = self.machine.identifier.uuidString
++            Keychain.shared.adiPb = self.machine.adiPb.base64EncodedString()
++            CartoucheAnisette.binding = self.binding
+         }
+ 
+-        func set()
++        /// Fresh anisette from it, for what the sign-in sends for a
++        /// verification code, which Apple asks for once it took the machine.
++        func freshAnisetteData() async throws -> ALTAnisetteData
++        {
++            self.keep()
++            return try await CartoucheAnisette.fetch()
++        }
++
++        private var isInKeychain: Bool
++        {
++            CartoucheAnisette.storedMachine()?.identifier == self.machine.identifier
++        }
++
++        /// The player typed a verification code for it.
++        func codeTyped()
++        {
++            self.lock.lock()
++            defer { self.lock.unlock() }
++            self.trusted = true
++        }
++
++        fileprivate var isTrusted: Bool
+         {
+             self.lock.lock()
+-            self.typed = true
+-            self.lock.unlock()
++            defer { self.lock.unlock() }
++            return self.trusted
++        }
++
++        /// After a sign-in from it that ended on ERROR. Apple's answer about
++        /// the account (its password, too many attempts) comes once it took
++        /// the machine, which serves again. After another refusal of Apple's,
++        /// the next sign-in makes a new machine, with the next server. Not
++        /// when the player had typed a code for this one: Apple trusts it
++        /// then, which a new one would lose, asking for a code again.
++        fileprivate func signInFailed(with error: Error)
++        {
++            if CartoucheAnisette.speaksOfTheAccount(error)
++            {
++                self.keep()
++            }
++            else if CartoucheAnisette.isRefusal(error), !self.isTrusted, self.isInKeychain
++            {
++                debugLog("[CartoucheAnisette] Apple refused the sign-in: the next one makes a new machine.")
++                CartoucheAnisette.binding?.refused = true
++            }
++        }
++    }
++
++    /// The machines a sign-in goes on with once Apple refused its first one:
++    /// every server makes one at the same time, then its next once Apple
++    /// refused that one too, and the sign-in tries them as they come, never
++    /// two at once. What the servers still make when the sign-in ends is left
++    /// aside. Not a task group, which would wait for the slowest of them, and
++    /// in which the sign-in could not bind its task-local values.
++    private struct NewMachines
++    {
++        private typealias Made = (server: URL, trial: Result<Trial, Error>)
++
++        /// The servers that make none, the next to ask first.
++        private var free: [URL]
++        /// Those that gave none the last time they were asked.
++        private var failing: Set<URL> = []
++        private var lastError: Error?
++        /// How many machines are being made, or wait for their turn.
++        private var underWay = 0
++        private var made: AsyncStream<Made>.Iterator
++        private let handOver: AsyncStream<Made>.Continuation
++
++        init(after first: Trial)
++        {
++            let servers = CartoucheAnisette.servers(from: first.binding.server, next: true)
++            let (made, handOver) = AsyncStream.makeStream(of: Made.self)
++            self.free = servers
++            self.made = made.makeAsyncIterator()
++            self.handOver = handOver
++        }
++
++        /// The next one, of LEFT that the sign-in may still try.
++        mutating func next(ofAtMost left: Int) async throws -> Trial
++        {
++            while true
++            {
++                while self.underWay < left, !self.free.isEmpty
++                {
++                    let server = self.free.removeFirst()
++                    self.underWay += 1
++                    Task { [handOver] in
++                        do
++                        {
++                            handOver.yield((server, .success(try await CartoucheAnisette.newTrial(from: server))))
++                        }
++                        catch
++                        {
++                            handOver.yield((server, .failure(error)))
++                        }
++                    }
++                }
++                guard self.underWay > 0, let (server, trial) = await self.made.next() else
++                {
++                    try Task.checkCancellation()
++                    throw self.lastError ?? SideSign.AnisetteError.allServersFailed
++                }
++                self.underWay -= 1
++                switch trial
++                {
++                case .success(let trial):
++                    self.failing.remove(server)
++                    self.free.append(server)
++                    return trial
++                case .failure(let error):
++                    debugLog("[CartoucheAnisette] \(server.absoluteString) made no machine: \(error)")
++                    // Apple's own answer ends the sign-in, as above.
++                    guard CartoucheAnisette.provisioningAnswer(of: error) == nil else { throw error }
++                    self.lastError = error
++                    // Asked once more, should it only have been a hiccup.
++                    if self.failing.insert(server).inserted
++                    {
++                        self.free.append(server)
++                    }
++                }
++            }
+         }
+     }
+ 
+@@ -235,24 +358,29 @@ enum CartoucheAnisette
+     /// The Cartouche Installer's servers, starting with the one that last
+     /// worked, or with the next one when Apple refused that sign-in.
+     private static func servers(after binding: Binding?, signingIn: Bool) -> [URL]
++    {
++        self.servers(from: binding?.server, next: signingIn && binding?.refused == true)
++    }
++
++    /// The Cartouche Installer's servers in its order, starting with SERVER,
++    /// or with the NEXT one.
++    private static func servers(from server: String?, next: Bool) -> [URL]
+     {
+         let servers = AppConstants.Anisette.Cartouche.servers.compactMap { URL(string: $0) }
+-        guard let binding, let index = servers.firstIndex(where: { $0.absoluteString == binding.server }) else {
+-            return servers
+-        }
+-        let start = signingIn && binding.refused ? (index + 1) % servers.count : index
++        guard let index = servers.firstIndex(where: { $0.absoluteString == server }) else { return servers }
++        let start = next ? (index + 1) % servers.count : index
+         return Array(servers[start...] + servers[..<start])
+     }
+ 
+-    private static func fetch(from server: URL, machine: Machine?, clientInfo: String, userAgent: String, mayReprovision: Bool) async throws -> ALTAnisetteData
++    private static func trial(from server: URL, machine: Machine?, clientInfo: String, userAgent: String, mayReprovision: Bool) async throws -> Trial
+     {
+         if let machine
+         {
+             do
+             {
+                 let (data, _) = try await self.anisette(from: server, identifier: machine.identifier, adiPb: machine.adiPb, clientInfo: clientInfo, userAgent: userAgent)
+-                self.binding = Binding(version: self.version, server: server.absoluteString, clientInfo: clientInfo, userAgent: userAgent, refused: self.binding?.refused ?? false)
+-                return data
++                let binding = Binding(version: self.version, server: server.absoluteString, clientInfo: clientInfo, userAgent: userAgent, refused: self.binding?.refused ?? false)
++                return Trial(anisetteData: data, machine: machine, binding: binding, isNew: false)
+             }
+             catch SideSign.AnisetteError.badServerResponse(let status, let message) where status == -1 && mayReprovision
+             {
+@@ -260,17 +388,24 @@ enum CartoucheAnisette
+                 debugLog("[CartoucheAnisette] \(server.absoluteString) refuses this machine (\(message)): making a new one.")
+             }
+         }
++        return try await self.newTrial(from: server, clientInfo: clientInfo, userAgent: userAgent)
++    }
+ 
++    /// A new machine, made with SERVER.
++    private static func newTrial(
++        from server: URL,
++        clientInfo: String = AppConstants.Anisette.Cartouche.clientInfo,
++        userAgent: String = AppConstants.Anisette.Cartouche.userAgent
++    ) async throws -> Trial
++    {
+         let identifier = UUID()
+         let (data, adiPb) = try await self.anisette(from: server, identifier: identifier, adiPb: nil, clientInfo: clientInfo, userAgent: userAgent)
+         guard let adiPb, !adiPb.isEmpty else {
+             throw SideSign.AnisetteError.invalidAnisetteData
+         }
+-        Keychain.shared.identifier = identifier.uuidString
+-        Keychain.shared.adiPb = adiPb.base64EncodedString()
+-        self.binding = Binding(version: self.version, server: server.absoluteString, clientInfo: clientInfo, userAgent: userAgent, refused: false)
+         debugLog("[CartoucheAnisette] Made a new machine with \(server.absoluteString).")
+-        return data
++        let binding = Binding(version: self.version, server: server.absoluteString, clientInfo: clientInfo, userAgent: userAgent, refused: false)
++        return Trial(anisetteData: data, machine: Machine(identifier: identifier, adiPb: adiPb), binding: binding, isNew: true)
+     }
+ 
+     private static func anisette(from server: URL, identifier: UUID, adiPb: Data?, clientInfo: String, userAgent: String) async throws -> (data: ALTAnisetteData, newAdiBlob: Data?)
+@@ -287,32 +422,6 @@ enum CartoucheAnisette
+ 
+     // MARK: - Machine
+ 
+-    /// The machine in the keychain, as it is kept there, with what it was
+-    /// made with.
+-    private struct Kept
+-    {
+-        var identifier: String?
+-        var adiPb: String?
+-        var binding: Binding?
+-
+-        /// The same one, which the next sign-in replaces.
+-        var markedRefused: Kept
+-        {
+-            var kept = self
+-            kept.binding?.refused = true
+-            return kept
+-        }
+-    }
+-
+-    private static var kept: Kept {
+-        get { Kept(identifier: Keychain.shared.identifier, adiPb: Keychain.shared.adiPb, binding: self.binding) }
+-        set {
+-            Keychain.shared.identifier = newValue.identifier
+-            Keychain.shared.adiPb = newValue.adiPb
+-            self.binding = newValue.binding
+-        }
+-    }
+-
+     private static func storedMachine() -> Machine?
+     {
+         guard let text = Keychain.shared.identifier, let identifier = UUID(uuidString: text),
+@@ -401,17 +510,40 @@ enum CartoucheAnisette
+         return code == self.machineRefused
+     }
+ 
++    /// Apple's answer to an address it knows no account by, "Your account
++    /// information was entered incorrectly.", which every sign-in got on 25
++    /// December 2026 until it named the app, whatever its machine and its
++    /// account.
++    private static let unknownAccount = -20970
++
++    /// Whether Apple answered about the account, which it looks at once it
++    /// took the machine: its password, its code, too many attempts, or none
++    /// by that address.
++    private static func speaksOfTheAccount(_ error: Error) -> Bool
++    {
++        switch error
++        {
++        case is DeveloperPortalError:
++            return true
++        case ServerError.underlyingError:
++            return !self.isRefusal(error)
++        default:
++            return false
++        }
++    }
++
+     /// Whether Apple refused the sign-in for something else than the
+-    /// account: a code of its own other than too many attempts, or a page
+-    /// instead of an answer. Not Apple's page for too many requests (429):
+-    /// Apple limits the account or the network for now, whatever the
+-    /// machine, and a new machine would only ask for one more code.
++    /// account: a code of its own other than those, or a page instead of an
++    /// answer. Not Apple's page for too many requests (429): Apple limits
++    /// the account or the network for now, whatever the machine, and a new
++    /// machine would only ask for one more code.
+     private static func isRefusal(_ error: Error) -> Bool
+     {
+         switch error
+         {
+         case ServerError.underlyingError(let code, _):
+             return ![
++                self.unknownAccount,
+                 GrandSlamAuthErrorCodes.tooManyAttempts,
+                 GrandSlamAuthErrorCodes.tooManyCodesRequested,
+                 GrandSlamAuthErrorCodes.rateLimited,
+diff --git a/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift b/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift
+index b961aaa..597286f 100644
+--- a/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift
++++ b/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift
+@@ -62,10 +62,6 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
+         """)
+     }
+ 
+-    private func getAnisetteData() async throws -> ALTAnisetteData {
+-        try await AnisetteProvider.fetch(handler: self.anisetteServerHandler, signingIn: true)
+-    }
+-    
+     // Main Pipeline Execution
+     override func execute(parentProgress: Progress?) async throws -> SignInResult {
+         let startTime = CFAbsoluteTimeGetCurrent()
+@@ -159,23 +155,23 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
+         // before any code is typed is not signed in with again: one it
+         // refuses before the password is replaced at once, and the sign-in
+         // goes on (CartoucheAnisette).
+-        let signedIn: (ALTAccount, ALTAppleAPISession) = try await CartoucheAnisette.signIn(
+-            fetch: { try await self.getAnisetteData() },
+-            isCancelled: { self.isCancelled }
+-        ) { anisetteData, codeTyped in
+-            try await AnisetteRefresh.$fetch.withValue({ try await AnisetteProvider.fetch() }) {
++        let signedIn: (ALTAccount, ALTAppleAPISession) = try await CartoucheAnisette.signIn(isCancelled: { self.isCancelled }) { machine in
++            try await AnisetteRefresh.$fetch.withValue({ try await machine.freshAnisetteData() }) {
+                 try await AuthManager.shared.signIn(
+                     appleID: appleID,
+                     password: password,
+-                    anisetteData: anisetteData,
++                    anisetteData: machine.anisetteData,
+                     xcodeVersion: xcodeVersion,
+                     accountRepairHandler: { url, message in
+                         await handler.accountRepair(url: url, message: message)
+                     },
+                     verificationHandler: { request in
++                        // Apple took the machine, which stays should iOS end
++                        // Cartouche while the player looks for the code.
++                        machine.keep()
+                         let response = try await handler.verificationCode(for: request)
+                         if case .verificationCode = response {
+-                            codeTyped.set()
++                            machine.codeTyped()
+                         }
+                         return response
+                     }
+-- 
+2.43.0
+
