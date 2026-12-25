@@ -13,6 +13,8 @@ Bajo cada error, Cartouche dice por qué y qué hacer, y **Copiar el informe** d
 
 **La pantalla de inicio dice «El certificado ya no funciona».** iOS ya no lo acepta, quizá tras una instalación desde otro ordenador. Vuelve a iniciar sesión con tu cuenta de Apple: Cartouche toma uno nuevo.
 
+**La pantalla de inicio dice «Configura WireGuard».** Cartouche se renueva a través del túnel de WireGuard, que aún no ha visto funcionar en este iPhone. Toca esa línea: la página que abre dice si el túnel está conectado, y cómo añadir el túnel de Cartouche y activarlo en WireGuard. La línea desaparece en cuanto el túnel ha funcionado una vez.
+
 **Apple dice que la sesión caducó.** Cartouche ya no puede renovarse ni actualizarse hasta que vuelvas a iniciar sesión: elige **Volver a iniciar sesión** en la página Sistema, con la misma cuenta de Apple. Tus juegos y tus partidas guardadas se quedan.
 
 **Apple revocó el certificado.** Lo más probable es que otra app u otro ordenador tomara uno nuevo con la misma cuenta de Apple. Cartouche ya no puede renovarse con él: vuelve a instalar Cartouche sobre esta copia con el Instalador de Cartouche, con la misma cuenta de Apple.

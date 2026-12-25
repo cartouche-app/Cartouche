@@ -11,7 +11,9 @@ Sous chaque erreur, Cartouche dit pourquoi et quoi faire, et **Copier le rapport
 
 **Cartouche ne s'ouvre plus.** Sa signature a expiré : un compte Apple gratuit signe les apps pour sept jours, et Cartouche n'a pas été ouvert dans ses 3 derniers jours, ni renouvelé la nuit. Réinstallez-le avec l'[Installeur Cartouche](/fr/installer/), par-dessus cette copie, avec le même compte Apple : vos jeux et vos sauvegardes restent. Créez ensuite l'[automatisation de la nuit](/fr/iphone/system/#se-renouveler-chaque-nuit).
 
-**L'accueil dit « Le certificat ne fonctionne plus. »** iOS ne l'accepte plus, peut-être après une installation depuis un autre ordinateur. Reconnectez-vous avec votre compte Apple : Cartouche en prend un nouveau.
+**L'accueil dit « Le certificat ne marche plus. »** iOS ne l'accepte plus, peut-être après une installation depuis un autre ordinateur. Reconnectez-vous avec votre compte Apple : Cartouche en prend un nouveau.
+
+**L'accueil dit « Configurez WireGuard. »** Cartouche se renouvelle par le tunnel de WireGuard, qu'il n'a encore jamais vu marcher sur cet iPhone. Touchez cette ligne : la page qu'elle ouvre dit si le tunnel est connecté, et comment ajouter le tunnel de Cartouche puis l'allumer dans WireGuard. La ligne disparaît dès que le tunnel a marché une fois.
 
 **Apple dit que la session a expiré.** Cartouche ne peut plus se renouveler ni se mettre à jour tant que vous ne vous êtes pas reconnecté : choisissez **Se reconnecter** sur la page Système, avec le même compte Apple. Vos jeux et vos sauvegardes restent.
 

@@ -13,6 +13,8 @@ Unter jedem Fehler sagt Cartouche, warum und was zu tun ist, und **Bericht kopie
 
 **Der Home-Bildschirm sagt „Das Zertifikat funktioniert nicht mehr“.** iOS akzeptiert es nicht mehr, vielleicht nach einer Installation von einem anderen Computer. Melde dich erneut mit deinem Apple Account an: Cartouche holt sich ein neues.
 
+**Der Home-Bildschirm sagt „WireGuard einrichten“.** Cartouche erneuert sich über den Tunnel von WireGuard, den es auf diesem iPhone noch nie in Betrieb gesehen hat. Tippe auf diese Zeile: Die Seite, die sie öffnet, sagt, ob der Tunnel verbunden ist und wie du den Tunnel von Cartouche hinzufügst und in WireGuard einschaltest. Die Zeile verschwindet, sobald der Tunnel einmal funktioniert hat.
+
 **Apple sagt, die Sitzung sei abgelaufen.** Cartouche kann sich nicht mehr erneuern oder aktualisieren, bis du dich erneut anmeldest: Wähle **Erneut anmelden** auf der Seite „System“, mit demselben Apple Account. Deine Spiele und Spielstände bleiben.
 
 **Apple hat das Zertifikat widerrufen.** Höchstwahrscheinlich hat eine andere App oder ein anderer Computer mit demselben Apple Account ein neues geholt. Cartouche kann sich damit nicht mehr erneuern: Installiere Cartouche mit dem Cartouche-Installer erneut über diese Kopie, mit demselben Apple Account.

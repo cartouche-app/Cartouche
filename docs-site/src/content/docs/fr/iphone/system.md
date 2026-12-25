@@ -29,6 +29,8 @@ La session Apple a expiré ? Cartouche se reconnecte tout seul, ou vous le deman
 
 **Vérifier mon installation**, sous **Mise en route**, passe en revue tout ce dont Cartouche a besoin sur cet iPhone, de sa signature à ses mises à jour : le fichier de jumelage, le compte Apple, le tunnel, la mémoire augmentée, vos dossiers de jeux et la place libre. Ce qui ne va pas vient en premier, avec un bouton qui le règle, comme **Ouvrir la mise en route**, **Configurez WireGuard** ou **Obtenir l'Installeur Cartouche**. Tirez la page vers le bas pour vérifier à nouveau.
 
+![Vérifier mon installation, le tunnel de WireGuard encore à configurer](../../../../assets/screens/fr-iphone-check.webp)
+
 **Copier le rapport**, en bas, dit où en est chaque point, jamais votre compte Apple, une adresse ou un nom : collez-le dans votre message quand vous [demandez de l'aide](/fr/help/support/).
 
 ## Se renouveler chaque nuit

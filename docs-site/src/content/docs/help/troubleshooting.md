@@ -13,6 +13,8 @@ Under each error, Cartouche says why and what to do, and **Copy the report** giv
 
 **The home says "The certificate no longer works."** iOS no longer accepts it, perhaps after an install from another computer. Sign in again with your Apple account: Cartouche takes a new one.
 
+**The home says "Set up WireGuard."** Cartouche renews itself through WireGuard's tunnel, which it has not seen working on this iPhone yet. Tap that line: the page it opens says whether the tunnel is up, and how to add Cartouche's tunnel and turn it on in WireGuard. The line goes away once the tunnel has worked.
+
 **Apple says the session expired.** Cartouche can no longer renew or update itself until you sign in again: choose **Sign in again** on the System page, with the same Apple account. Your games and saves stay.
 
 **Apple revoked the certificate.** Most likely another app or computer took a new one with the same Apple account. Cartouche can no longer renew itself with it: install Cartouche again over this copy with the Cartouche Installer, with the same Apple account.
