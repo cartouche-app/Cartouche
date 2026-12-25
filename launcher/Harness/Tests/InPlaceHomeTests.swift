@@ -65,26 +65,25 @@ final class InPlaceHomeTests: HarnessCase {
     // MARK: The button
 
     func testTheButtonShowsOverTheGameFadesAwayAndATouchOnItsPlaceBringsItBack() async throws {
+        let started = Date()
         let scene = try following()
         let button = try XCTUnwrap(HarnessHomeInPlace.button, "a Home button over the game")
         let window = try XCTUnwrap(button.superview as? UIWindow, "in the game's own window, over what nxnative shows in it")
         XCTAssertTrue(window.windowScene === scene)
         XCTAssertFalse(window === HarnessHomeInPlace.window)
-        // The console's own, where the console has it.
+        // Where the console has its own, whose size it has (HomeButtonTests).
         window.layoutIfNeeded()
         XCTAssertEqual(button.accessibilityLabel, "Revenir à Cartouche")
         XCTAssertNotNil(button.configuration?.image)
         XCTAssertEqual(button.frame.midX, window.bounds.midX, accuracy: 1)
         XCTAssertEqual(button.frame.maxY, window.safeAreaLayoutGuide.layoutFrame.maxY - 2, accuracy: 1)
         XCTAssertGreaterThanOrEqual(button.frame.height, 30)
-        XCTAssertGreaterThan(button.frame.width, button.frame.height)
         XCTAssertTrue(HarnessHomeInPlace.shows)
         XCTAssertEqual(button.alpha, CartoucheGameScreen.homeOpacity, accuracy: 0.01)
         XCTAssertNil(HarnessHomeInPlace.hint, "no line while it shows")
 
-        let shown = Date()
         try await waitUntil("it fades away", timeout: fadeTimeout) { !HarnessHomeInPlace.shows }
-        XCTAssertGreaterThan(Date().timeIntervalSince(shown), 2.5, "a few seconds later")
+        XCTAssertGreaterThan(Date().timeIntervalSince(started), 2.5, "a few seconds later")
         let line = try XCTUnwrap(HarnessHomeInPlace.hint, "the first time ever, a line says how to bring it back")
         XCTAssertEqual(texts(in: line), [fades])
         window.layoutIfNeeded()

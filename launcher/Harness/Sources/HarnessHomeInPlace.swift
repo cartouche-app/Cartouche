@@ -78,6 +78,14 @@ enum HarnessHomeInPlace {
     static var button: UIButton? { CartoucheInPlaceHomeButton() as? UIButton }
     static var shows: Bool { CartoucheInPlaceHomeShows() }
 
+    /// A button like the one over the game, LABEL what VoiceOver says of it,
+    /// over VIEW, where the game's window has it.
+    static func button(label: String, over view: UIView) -> UIButton? {
+        guard let button = CartoucheInPlaceHomeMakeButton(label) as? UIButton else { return nil }
+        CartoucheInPlaceHomeAddButton(button, view)
+        return button
+    }
+
     /// The line over the button while one shows.
     static var hint: UIView? { CartoucheInPlaceHomeHint() as? UIView }
 
