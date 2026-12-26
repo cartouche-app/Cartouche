@@ -1,6 +1,6 @@
 # Research only, never merged (.github/sheet-opening-research/README.md): the
 # first opening of a game's sheet, again and again on an iPhone simulator,
-# with what the Swift runtime looks for as it opens.
+# as main has it and with its lower sections built once it shows.
 name: Sheet opening research
 
 on:
@@ -23,8 +23,9 @@ jobs:
   research:
     name: A game's sheet opened for the first time
     runs-on: xcode-27
-    # Some 25 minutes: 10 to build, the rest for 25 launches.
-    timeout-minutes: 60
+    # Some 55 minutes: 15 to build, 15 for 20 openings, 5 for the looks and
+    # the films, 13 for 102 screens, 6 for the keyboard.
+    timeout-minutes: 90
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"

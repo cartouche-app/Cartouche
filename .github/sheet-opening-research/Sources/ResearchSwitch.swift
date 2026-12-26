@@ -3,37 +3,42 @@
 //  CartoucheGallery
 //
 //  Research only, never merged (.github/sheet-opening-research): what the
-//  launch arguments ask of the research, its log, which goes to the
-//  gallery's standard error (gallery-console.txt), and what one question
-//  the Swift runtime has not answered yet takes here: whether a type
-//  conforms to a protocol.
+//  launch arguments ask of the research, and its log, which goes to the
+//  gallery's standard error (gallery-console.txt).
 //
 
 import Combine
 import Foundation
 import MachO
 import SwiftUI
+import UIKit
 
 enum ResearchSwitch {
     /// The main thread looked at every 4 ms rather than every 100
     /// (-ResearchLooks 1).
     static let looks = UserDefaults.standard.bool(forKey: "ResearchLooks")
-    /// What SwiftUI asks as the sheet first opens, asked before, off the
-    /// main thread (-ResearchAhead 1).
-    static let ahead = UserDefaults.standard.bool(forKey: "ResearchAhead")
-    /// The sheet with each part a view of its own (-ResearchLighter 1).
-    static let lighter = UserDefaults.standard.bool(forKey: "ResearchLighter")
-    /// What a question costs (-ResearchCosts 1).
-    static let costs = UserDefaults.standard.bool(forKey: "ResearchCosts")
+    /// The sheet whose sections under the first screen come once it shows
+    /// (-ResearchLater 1, ResearchLaterSheet.swift).
+    static let later = UserDefaults.standard.bool(forKey: "ResearchLater")
+    /// The Mac's builds and the album said only as they change
+    /// (-ResearchQuiet 1).
+    static let quiet = UserDefaults.standard.bool(forKey: "ResearchQuiet")
+    /// Each time the home and the sheet are read again, and for what
+    /// (-ResearchChanges 1).
+    static let changes = UserDefaults.standard.bool(forKey: "ResearchChanges")
+    /// The sheet's technical details open from the start (-ResearchDetails 1).
+    static let details = UserDefaults.standard.bool(forKey: "ResearchDetails")
 
     static func start() {
         ResearchLog.note("start \(ProcessInfo.processInfo.arguments.dropFirst().joined(separator: " "))")
         ResearchImages.watch()
-        guard ahead || costs else { return }
-        // Once the home is on screen, before the test opens the sheet.
-        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 3) {
-            if costs { ResearchCosts.measure() }
-            if ahead, #available(iOS 17.0, *) { CartoucheGameSheetView.researchAhead() }
+        if let gaps = UserDefaults.standard.string(forKey: "ResearchKeyboard") {
+            Task { @MainActor in await ResearchKeyboard.run(gaps) }
+        }
+        if changes {
+            // What SwiftUI prints goes to the same file as the rest.
+            dup2(STDERR_FILENO, STDOUT_FILENO)
+            setvbuf(stdout, nil, _IONBF, 0)
         }
     }
 }
@@ -49,6 +54,13 @@ enum ResearchLog {
 
     static func note(_ text: String) {
         fputs("RESEARCH \(formatter.string(from: Date())) \(text)\n", stderr)
+    }
+
+    /// NAME's body is read: when, then what SwiftUI says changed.
+    @MainActor
+    static func changes(_ name: String, _ changed: @MainActor () -> Void) {
+        note("body \(name)")
+        changed()
     }
 }
 
@@ -68,67 +80,6 @@ enum ResearchImages {
         ResearchLog.note("images \(_dyld_image_count())")
     }
 }
-
-enum ResearchAsk {
-    /// Runs QUESTION, and writes down what it took, in microseconds.
-    static func timed(_ kind: String, _ name: String, _ question: () -> Bool) {
-        let from = clock_gettime_nsec_np(CLOCK_UPTIME_RAW)
-        let answer = question()
-        let took = Double(clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - from) / 1000
-        ResearchLog.note("ask \(kind) \(String(format: "%.1f", took)) us \(answer ? "yes" : "no") \(name)")
-    }
-
-    /// Whether TYPE is a DynamicProperty, as SwiftUI asks of each field.
-    static func field(_ type: Any.Type) {
-        timed("field", "\(type)") { type is any DynamicProperty.Type }
-    }
-
-    static func object(_ type: Any.Type) {
-        timed("object", "\(type)") { type is any ObservableObject.Type }
-    }
-
-    /// Whether TYPE is a View, then the type of its body, by its witness.
-    static func view<V: View>(_ type: V.Type) {
-        timed("view", "\(V.self)") { (type as Any.Type) is any View.Type }
-        timed("body", "\(V.self)") { _ = V.Body.self; return true }
-        timed("bodyIsView", "\(V.self)") { (V.Body.self as Any.Type) is any View.Type }
-        // What its body is made of, whole: which types SwiftUI meets there.
-        if ResearchSwitch.costs { ResearchLog.note("made of \(V.self): \(String(reflecting: V.Body.self))") }
-    }
-}
-
-struct ResearchBox<T> {}
-enum ResearchMark0 {}
-enum ResearchMark1 {}
-enum ResearchMark2 {}
-enum ResearchMark3 {}
-enum ResearchMark4 {}
-enum ResearchMark5 {}
-enum ResearchMark6 {}
-enum ResearchMark7 {}
-
-enum ResearchCosts {
-    static func measure() {
-        let boxes: [Any.Type] = [ResearchBox<ResearchMark0>.self, ResearchBox<ResearchMark1>.self, ResearchBox<ResearchMark2>.self,
-                                 ResearchBox<ResearchMark3>.self, ResearchBox<ResearchMark4>.self, ResearchBox<ResearchMark5>.self]
-        for _ in 0..<2 {
-            for box in boxes { ResearchAsk.timed("cost.none", "\(box)") { box is any DynamicProperty.Type } }
-        }
-        let states: [Any.Type] = [State<ResearchMark0>.self, State<ResearchMark1>.self, State<ResearchMark2>.self, State<ResearchMark3>.self]
-        for state in states { ResearchAsk.timed("cost.state", "\(state)") { state is any DynamicProperty.Type } }
-        let sections: [Any.Type] = [ModifiedContent<Text, ResearchPlain0>.self, ModifiedContent<Text, ResearchPlain1>.self,
-                                    ModifiedContent<Image, ResearchPlain0>.self]
-        for section in sections { ResearchAsk.timed("cost.modified", "\(section)") { section is any View.Type } }
-        for box in boxes { ResearchAsk.timed("cost.equatable", "\(box)") { box is any Equatable.Type } }
-        // The functions a view holds, and what else a field may be.
-        let fields: [Any.Type] = [((ResearchMark0) -> Void).self, ((ResearchMark1) -> Void).self, Optional<ResearchMark2>.self,
-                                  Array<ResearchMark3>.self]
-        for field in fields { ResearchAsk.timed("cost.other", "\(field)") { field is any DynamicProperty.Type } }
-    }
-}
-
-struct ResearchPlain0: ViewModifier { func body(content: Content) -> some View { content } }
-struct ResearchPlain1: ViewModifier { func body(content: Content) -> some View { content } }
 
 // MARK: The looks, whole
 
@@ -179,5 +130,36 @@ enum ResearchLooks {
             return "\(image) + \(address &- UInt(bitPattern: info.dli_fbase))"
         }
         return "\(image) \(String(cString: symbol)) + \(address &- UInt(bitPattern: start))"
+    }
+}
+
+/// The console's own keyboard (CartoucheConsoleKeyboard) taken, kept GAP
+/// milliseconds with the main thread free, then let go, round after round
+/// in one launch (-ResearchKeyboard 0,0,50,400): how long letting it go
+/// holds the main thread. In the harness, a game resumed as soon as the
+/// console showed held it 16 to 26 s, three times in four weeks.
+@MainActor
+enum ResearchKeyboard {
+    private static var now: Double { Double(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)) / 1_000_000 }
+
+    static func run(_ gaps: String) async {
+        try? await Task.sleep(for: .seconds(4))
+        guard let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first else {
+            ResearchLog.note("keyboard: no window")
+            return
+        }
+        for (round, gap) in gaps.split(separator: ",").compactMap({ Int($0) }).enumerated() {
+            let start = now
+            CartoucheConsoleKeyboard.take(in: window, from: nil)
+            let taken = now
+            if gap > 0 { try? await Task.sleep(for: .milliseconds(gap)) }
+            let leaving = now
+            CartoucheConsoleKeyboard.leave()
+            let left = now
+            ResearchLog.note(String(format: "keyboard round %ld gap %ld ms: taken in %.1f ms, kept %.1f ms, left in %.1f ms",
+                                    round, gap, taken - start, leaving - taken, left - leaving))
+            try? await Task.sleep(for: .milliseconds(700))
+        }
+        ResearchLog.note("keyboard done")
     }
 }

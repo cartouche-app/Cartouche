@@ -1,35 +1,22 @@
-diff --git a/launcher/Gallery/Gallery-Info.plist b/launcher/Gallery/Gallery-Info.plist
-index 7bddc05..d745c3f 100644
---- a/launcher/Gallery/Gallery-Info.plist
-+++ b/launcher/Gallery/Gallery-Info.plist
-@@ -15,5 +15,27 @@
- 	<true/>
- 	<key>UIFileSharingEnabled</key>
- 	<true/>
-+	<key>OSLogPreferences</key>
-+	<dict>
-+		<key>com.apple.swift</key>
-+		<dict>
-+			<key>DEFAULT-OPTIONS</key>
-+			<dict>
-+				<key>Enable-Private-Data</key>
-+				<true/>
-+				<key>Signpost-Enabled</key>
-+				<true/>
-+				<key>Signpost-Persisted</key>
-+				<true/>
-+				<key>Level</key>
-+				<dict>
-+					<key>Enable</key>
-+					<string>Debug</string>
-+					<key>Persist</key>
-+					<string>Debug</string>
-+				</dict>
-+			</dict>
-+		</dict>
-+	</dict>
- </dict>
- </plist>
+diff --git a/launcher/Gallery/Sources/GalleryApp.swift b/launcher/Gallery/Sources/GalleryApp.swift
+index 41580dd..a757db3 100644
+--- a/launcher/Gallery/Sources/GalleryApp.swift
++++ b/launcher/Gallery/Sources/GalleryApp.swift
+@@ -1090,10 +1090,10 @@ struct GallerySheetScreen: View {
+ 
+     var body: some View {
+         NavigationStack {
+-            CartoucheGameSheetView(entry: entry, memory: memory, onPlay: { _ in },
+-                                   onSettings: { _ in }, onImport: {}, onUninstall: { _ in },
+-                                   onGuide: hasNoGame ? {} : nil,
+-                                   opensOnManagement: opensOnManagement)
++            researchSheet(entry: entry, memory: memory, onPlay: { _ in },
++                          onSettings: { _ in }, onImport: {}, onUninstall: { _ in },
++                          onGuide: hasNoGame ? {} : nil,
++                          opensOnManagement: opensOnManagement)
+                 .toolbar {
+                     ToolbarItem(placement: .confirmationAction) {
+                         Button(CartoucheText.done) {}
 diff --git a/launcher/Gallery/Sources/GalleryMainThread.c b/launcher/Gallery/Sources/GalleryMainThread.c
 index a99683c..288be58 100644
 --- a/launcher/Gallery/Sources/GalleryMainThread.c
@@ -68,7 +55,7 @@ index 50d6eae..01570c8 100644
  /// NULL for none. From one thread at a time: it looks in a table of the
  /// images loaded, sorted by address, which it takes again as images load.
 diff --git a/launcher/Gallery/Sources/GalleryTesting.swift b/launcher/Gallery/Sources/GalleryTesting.swift
-index 8b9f742..dc8daaa 100644
+index 8b9f742..8a6936d 100644
 --- a/launcher/Gallery/Sources/GalleryTesting.swift
 +++ b/launcher/Gallery/Sources/GalleryTesting.swift
 @@ -90,6 +90,7 @@ enum GalleryTest {
@@ -118,7 +105,7 @@ index 8b9f742..dc8daaa 100644
                  looks = []
                  DispatchQueue.main.async { [weak self] in self?.answer() }
                  return nil
-@@ -522,8 +525,10 @@ final class GalleryWatch: @unchecked Sendable {
+@@ -522,13 +525,18 @@ final class GalleryWatch: @unchecked Sendable {
      private func answer() {
          let now = Self.now
          let free = GalleryShortOfMemory.free()
@@ -129,7 +116,15 @@ index 8b9f742..dc8daaa 100644
              self.asked = nil
              let looks = self.looks
              self.looks = []
-@@ -557,10 +562,16 @@ final class GalleryWatch: @unchecked Sendable {
+             guard let countsFrom, asked >= countsFrom else { return nil }
+             let wait = now - asked
++            if wait >= 0.08, !ResearchSwitch.looks {
++                ResearchLog.note(String(format: "wait %.0f ms, %.0f ms of processor", wait * 1000, Double(cpu) / 1000))
++            }
+             let part = Self.parts(of: wait, looks)
+             let counted = GalleryShortOfMemory.counts(part.own, free: free)
+             if counted {
+@@ -557,10 +565,16 @@ final class GalleryWatch: @unchecked Sendable {
                record.counted ? "" : ", the rest not counted on a Mac short of memory", memory)
          guard record.wait >= Self.writeFrom, !record.looks.isEmpty else { return }
          // Written down from the watch's queue, not to hold the main thread.
@@ -147,6 +142,20 @@ index 8b9f742..dc8daaa 100644
                                    + "%ld ms for Metal's pipelines; memory free %@; where it was:",
                                GalleryMainStack.clock(), Self.milliseconds(record.wait), record.at, own,
                                Self.milliseconds(part.tests), Self.milliseconds(part.metal), memory)
+diff --git a/launcher/Gallery/capture.sh b/launcher/Gallery/capture.sh
+index e278b9d..18442a8 100755
+--- a/launcher/Gallery/capture.sh
++++ b/launcher/Gallery/capture.sh
+@@ -231,7 +231,8 @@ def arguments(scenario):
+         args += ["-GalleryCategory", scenario["category"]]
+     if scenario.get("signing"):
+         args += ["-GallerySigning", scenario["signing"]]
+-    return args
++    # Research only (.github/sheet-opening-research).
++    return args + scenario.get("research", [])
+ 
+ 
+ def displays(enumerated):
 diff --git a/launcher/Gallery/uitests.sh b/launcher/Gallery/uitests.sh
 index 6b8758e..1c05faa 100755
 --- a/launcher/Gallery/uitests.sh
@@ -162,68 +171,64 @@ index 6b8758e..1c05faa 100755
  status=0
  run_tests || status=$?
  # A test runner that stopped before the first test, as on a Mac too busy
+diff --git a/launcher/Sources/CartoucheAlbumView.swift b/launcher/Sources/CartoucheAlbumView.swift
+index 9bb71f4..0cfbecd 100644
+--- a/launcher/Sources/CartoucheAlbumView.swift
++++ b/launcher/Sources/CartoucheAlbumView.swift
+@@ -39,9 +39,9 @@ final class CartoucheAlbumWatch: ObservableObject {
+     }
+ 
+     func look(_ folder: URL?) async {
+-        self.folder = folder
++        if !ResearchSwitch.quiet || self.folder != folder { self.folder = folder }
+         guard let folder else {
+-            pictures = []
++            if !ResearchSwitch.quiet || !pictures.isEmpty { pictures = [] }
+             return
+         }
+         let found = await Task.detached(priority: .utility) { CartoucheGameAlbum.pictures(in: folder) }.value
 diff --git a/launcher/Sources/CartoucheGameSheetView.swift b/launcher/Sources/CartoucheGameSheetView.swift
-index c11b178..78c33b3 100644
+index c11b178..c1cc0bd 100644
 --- a/launcher/Sources/CartoucheGameSheetView.swift
 +++ b/launcher/Sources/CartoucheGameSheetView.swift
-@@ -868,3 +868,52 @@ private struct CartoucheInPlaceNote: View {
-         }
-     }
- }
-+
-+// Research only (.github/sheet-opening-research): what SwiftUI asks as the
-+// sheet first opens, asked one by one, each timed.
-+@available(iOS 17.0, *)
-+extension CartoucheGameSheetView {
-+    nonisolated static func researchAhead() {
-+        ResearchLog.note("ahead begins")
-+        ResearchAsk.view(CartoucheGameSheetView.self)
-+        // The sheet's own fields, in their order.
-+        let fields: [Any.Type] = [
-+            CartoucheEntry.self, Optional<CartoucheMemoryReading>.self, ((LCAppModel) -> Void).self, (() -> Void).self,
-+            ((CartoucheStoredGame) -> Void).self, ((CartoucheCloudBuilt) -> Void).self, Optional<() -> Void>.self,
-+            Bool.self, CGFloat.self, ObservedObject<CartoucheGameActions>.self, ObservedObject<CartoucheGameKeeping>.self,
-+            ObservedObject<CartoucheStorageReach>.self, StateObject<CartoucheAlbumWatch>.self, Environment<ScenePhase>.self,
-+            StateObject<CartoucheMacBuildsWatch>.self, State<Bool>.self,
-+        ]
-+        for field in fields { ResearchAsk.field(field) }
-+        let objects: [Any.Type] = [CartoucheGameActions.self, CartoucheGameKeeping.self, CartoucheStorageReach.self,
-+                                   CartoucheAlbumWatch.self, CartoucheMacBuildsWatch.self, CartoucheGameStats.self,
-+                                   CartoucheSaveBackups.self, CartoucheStorageSettings.self]
-+        for object in objects { ResearchAsk.object(object) }
-+        ResearchAsk.view(CartoucheStage.self)
-+        ResearchAsk.view(CartoucheGameCartridge.self)
-+        ResearchAsk.view(CartoucheMetaLine.self)
-+        ResearchAsk.view(CartoucheFitBadge.self)
-+        ResearchAsk.view(CartoucheStatusLabel.self)
-+        ResearchAsk.view(CartoucheGameSummaryView.self)
-+        ResearchAsk.view(CartoucheGameStatsSection.self)
-+        ResearchAsk.view(CartoucheMacBuildsSection.self)
-+        ResearchAsk.view(CartoucheSavesSection.self)
-+        ResearchAsk.view(CartoucheModsSection.self)
-+        ResearchAsk.view(CartoucheCheatsSection.self)
-+        ResearchAsk.view(CartoucheAmiiboSection.self)
-+        ResearchAsk.view(CartoucheAlbumSection.self)
-+        ResearchAsk.view(CartoucheGameResultsSection.self)
-+        // What those hold.
-+        let theirs: [Any.Type] = [
-+            String.self, Optional<String>.self, Array<String>.self, Optional<CartoucheFit>.self, CartouchePlayStatus.self,
-+            Optional<URL>.self, Optional<CartoucheSaveTarget>.self, Optional<CartoucheSwitchSaveGame>.self,
-+            CartoucheSwitchSaveGame.self, ObservedObject<CartoucheGameStats>.self, ObservedObject<CartoucheSaveBackups>.self,
-+            ObservedObject<CartoucheStorageSettings>.self, ObservedObject<CartoucheMacBuildsWatch>.self,
-+            ObservedObject<CartoucheAlbumWatch>.self, State<Optional<Int>>.self, State<Optional<String>>.self,
-+            State<Optional<CartoucheCheatsShelf>>.self, Array<CartoucheGameSheet.Result>.self, CartoucheGameSheet.self,
-+            State<CGFloat>.self, Locale.Language.self, Dictionary<String, String>.self, State<Dictionary<String, String>>.self,
-+        ]
-+        for field in theirs { ResearchAsk.field(field) }
-+        ResearchLog.note("ahead ends")
-+    }
-+}
+@@ -83,6 +83,7 @@ struct CartoucheGameSheetView: View {
+     /// Mac, the console is the app that builds, and its window shows them.
+     @StateObject private var macBuilds = CartoucheMacBuildsWatch()
+     #endif
++    @State private var researchDetails = ResearchSwitch.details
+     /// Whether the line that says this iPhone has what the game needs is
+     /// open on each need: as the player opens it, or, in the gallery, as
+     /// its scenario of those needs does (category: requirements).
+@@ -211,6 +212,7 @@ struct CartoucheGameSheetView: View {
+     #endif
+ 
+     var body: some View {
++        let _ = ResearchSwitch.changes ? ResearchLog.changes("sheet") { Self._printChanges() } : ()
+         ScrollViewReader { reader in
+             List {
+                 Section {
+@@ -748,7 +750,7 @@ struct CartoucheGameSheetView: View {
+     /// nxnative's profile says about the game, and the build installed.
+     private var detailsSection: some View {
+         Section {
+-            DisclosureGroup(CartoucheText.sheetDetails) {
++            DisclosureGroup(CartoucheText.sheetDetails, isExpanded: $researchDetails) {
+                 if let recommended {
+                     if let resolution = recommended.resolution {
+                         LabeledContent(CartoucheText.resolution, value: resolution)
 diff --git a/launcher/Sources/CartoucheGamesView.swift b/launcher/Sources/CartoucheGamesView.swift
-index 790c99d..74872d1 100644
+index 790c99d..d9fef33 100644
 --- a/launcher/Sources/CartoucheGamesView.swift
 +++ b/launcher/Sources/CartoucheGamesView.swift
-@@ -568,7 +568,7 @@ struct CartoucheGamesView: View {
+@@ -175,6 +175,7 @@ struct CartoucheGamesView: View {
+     }
+ 
+     var body: some View {
++        let _ = ResearchSwitch.changes ? ResearchLog.changes("home") { Self._printChanges() } : ()
+         let entries = catalog.entries(for: sharedModel.apps, stored: storedGames.games, cloud: cloud.builtGames)
+         CartoucheArrangement(splits: splits) {
+             console(entries)
+@@ -568,7 +569,7 @@ struct CartoucheGamesView: View {
      /// either.
      private func gameSheet(_ entry: CartoucheEntry, beside: Bool) -> some View {
          NavigationStack {
@@ -232,3 +237,16 @@ index 790c99d..74872d1 100644
                  entry: entry,
                  memory: memory,
                  onPlay: { play($0) },
+diff --git a/launcher/Sources/CartoucheMacBuildsView.swift b/launcher/Sources/CartoucheMacBuildsView.swift
+index 67d3733..11aeeb3 100644
+--- a/launcher/Sources/CartoucheMacBuildsView.swift
++++ b/launcher/Sources/CartoucheMacBuildsView.swift
+@@ -110,7 +110,7 @@ final class CartoucheMacBuildsWatch: ObservableObject {
+     func start() {
+         viewers += 1
+         // What the Mac refused before the screens went: no longer news.
+-        if viewers == 1 { refusal = nil }
++        if viewers == 1, !ResearchSwitch.quiet || refusal != nil { refusal = nil }
+         #if CARTOUCHE_GALLERY
+         // The gallery's Mac never answers on the network.
+         if let gallery = Self.gallery {
