@@ -16,6 +16,20 @@
       "bundleIdentifier": "io.github.clabeuhtegrite.cartouche",
       "versions": [
         {
+          "version": "0.25.0",
+          "date": "2026-12-26T01:16:42Z",
+          "localizedDescription": "Cartouche 0.25.0 gives Apple what it has asked of every sign-in since 25 December, checks your whole installation on one page, and starts again by itself an update the tunnel had stopped.\n\n- Signing in to Apple: since 25 December, Apple has refused every new sign-in, with the right password too (-20970, “Your account information was entered incorrectly”). Cartouche now gives Apple the app's name, which it has come to ask for. When Apple refuses a sign-in before it checks the password (-29004), Cartouche tries again by itself, for up to half a minute, and if Apple still refuses, it says that your password is not the problem. If your Cartouche must sign in again before it can update, install this version over it with the newest Cartouche Installer, with the same Apple ID: your games and saves stay. Not tried with a real account yet.\n- Check my installation: on the System page, everything Cartouche needs on your iPhone, from its signature to its updates, with what is wrong first and the button that sets it right. Copy its report when you ask for help.\n- WireGuard: signing in, renewing or updating soon after another of these no longer fails with “This iPhone did not answer through WireGuard”: Cartouche waits for the tunnel to answer, up to 20 seconds.\n- Updates: one that stopped because WireGuard or LocalDevVPN was not connected now leads you to the tunnel, and Cartouche starts it again by itself as soon as it is connected.\n- Collections of games: a game that starts another of its programs, as the menu of a collection starts the game you pick, now starts again by itself. The console used to say that it had closed, and you had to press Play again.\n- Home button: Super Mario Odyssey and Mario Kart 8 Deluxe have theirs back on the iPhone 17 Pro, Air, 18 Pro and Duo, as they start behind Cartouche again. A game that needs so much memory that it starts in Cartouche's place now says so on its sheet, under Play, with how to come back to Cartouche.\n- Game sheets: two more games have a sheet measured on players' iPhones: Pokémon Legends: Arceus, now among the 84 games On iPhone, and Super Smash Bros. Ultimate. On an iPhone, Pokémon Pokopia now starts behind the console where it has room there, as its latest measurements show, and Hades II in Cartouche's place where that has more memory, until enough iPhones measure its peak again. Also in the console on your Mac.\n- Missing game files: installing a game whose IPA was made without its game files now lets you choose its romfs.img in Files, and the install starts again with it, without moving both files into your games folder.\n- Games folder: when a folder of the Files app was moved, renamed or deleted, Cartouche now asks you once whether to choose it again or stop using it, instead of trying to read it over and over.\n- Signing apps: a copy of Cartouche signed by a signing app without its app group now leads you to the Cartouche Installer first, on a Mac or a Windows PC, with an Apple ID, a free one too. Without a computer, the IPA for your own certificate is still offered, step by step.\n- Cartouche Cloud: on an iPhone already linked to an account, the link of another account's page now asks before it changes the account. Keep the current account, and nothing changes.",
+          "downloadURL": "https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.25.0/Cartouche-0.25.0.ipa",
+          "size": 32525189,
+          "sha256": "5465ac69c46006b5b83bbc2739a4bbe11279c896166f8512aab18db182f7aca9",
+          "signature": "I1ONSK31owRn8ydAWVKaHyrCDHcq7K1pmlQ9sY1V/L4EqNfQqqX/N0PPubW1r2iQRETVkrwQSsXAc57lMIaZBg==",
+          "minOSVersion": "15.0",
+          "ownCertificateDownloadURL": "https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.25.0/Cartouche-0.25.0-Own-Certificate.ipa",
+          "ownCertificateSize": 28782796,
+          "ownCertificateSHA256": "4d32fc9c6416b0bb5b62e946e940a1e62bb684e379e2cdf752807488b5d93787",
+          "ownCertificateSignature": "uRZ3jQBv0Erci1wVOsMlJzpDYyBXxWRTwnnQKBHR1p0srIXDhhC1RlZXcudAa/ATAXYyvAMcTC28msnn7a4JAA=="
+        },
+        {
           "version": "0.24.0",
           "date": "2026-12-22T13:12:56Z",
           "localizedDescription": "Cartouche 0.24.0 has iOS make room before a game that may lack it, brings you back to WireGuard until its tunnel has worked, and says how to sign your own Cartouche again with its profile.\n\n- Room for a game: before a game that may run short of room starts, Cartouche now has iOS free what it keeps for later, such as downloads from iCloud Drive and caches, and warns you only if room is still short. Not tried on a real iPhone yet.\n- WireGuard: until Cartouche has seen WireGuard's tunnel work once on your iPhone, the guide keeps its step open, and the home's banner says Set up WireGuard and opens a page of the tunnel's own, so that Cartouche renews itself before its week runs out.\n- Your own certificate: a Cartouche your signing app installed without its profile now says so at its first step, with how to sign it again with its profile, instead of offering an import that could not work. Each certificate Cartouche refuses now also says where to find the right file or password.\n- Game sheets: four more games have a sheet measured on players' iPhones: Animal Crossing: New Horizons, Pokémon Sword, Yoshi and the Mysterious Book and Kirby Air Riders, the last two now among the 83 games On iPhone. On an iPhone, Luigi's Mansion 3 starts behind the console again where it has room there, as its latest measurements show. Also in the console on your Mac.\n- Reports and game logs: a storage place, a shared folder or a user name called Cartouche or nxnative no longer hides those words in what you send. Also in the console on your Mac.\n- Build time: in reports and game logs, the time a game was built is now given by the clock of the computer that built it, no longer with your iPhone's time zone, which put it hours off when that computer was in another zone.\n- Updates: Cartouche now also takes an update signed with the project's backup key, which would replace its key if that one were ever lost or stolen. Also in the console on your Mac.",
@@ -136,18 +150,6 @@
           "ownCertificateDownloadURL": "https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.17.0/Cartouche-0.17.0-Own-Certificate.ipa",
           "ownCertificateSize": 27193668,
           "ownCertificateSHA256": "0abb9a9f3a5f2f1589479074b77f7c9a64a2c19a486edf1d57e38f500d3f2889"
-        },
-        {
-          "version": "0.16.2",
-          "date": "2026-11-26T14:05:57Z",
-          "localizedDescription": "Cartouche 0.16.2 can bring a game of your NAS through your Mac and its cable, when the Mac is on Ethernet.\n\n- NAS through your Mac: with the iPhone plugged into your Mac by a cable, and the Mac on Ethernet, the Mac reads the game on the NAS and passes it on through the cable, instead of the iPhone's Wi-Fi, and the install screen says By cable, through the Mac. On the Mac's Wi-Fi, the iPhone reads the NAS itself, as before. Needs Cartouche 0.8.1 or later on your Mac, which updates itself. Not tried with a real Mac and NAS yet.",
-          "downloadURL": "https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.16.2/Cartouche-0.16.2.ipa",
-          "size": 30638897,
-          "sha256": "263f5c4321255c6f93c35a84fff8526fcb0e01c1794897bd616a62c37fb535b9",
-          "minOSVersion": "15.0",
-          "ownCertificateDownloadURL": "https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.16.2/Cartouche-0.16.2-Own-Certificate.ipa",
-          "ownCertificateSize": 26920192,
-          "ownCertificateSHA256": "e335caa5482aca4dd104e5ef7990e98df60c6019fd64798786fcb51771c69982"
         }
       ]
     }
