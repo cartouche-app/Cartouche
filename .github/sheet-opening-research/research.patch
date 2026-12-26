@@ -1,0 +1,234 @@
+diff --git a/launcher/Gallery/Gallery-Info.plist b/launcher/Gallery/Gallery-Info.plist
+index 7bddc05..d745c3f 100644
+--- a/launcher/Gallery/Gallery-Info.plist
++++ b/launcher/Gallery/Gallery-Info.plist
+@@ -15,5 +15,27 @@
+ 	<true/>
+ 	<key>UIFileSharingEnabled</key>
+ 	<true/>
++	<key>OSLogPreferences</key>
++	<dict>
++		<key>com.apple.swift</key>
++		<dict>
++			<key>DEFAULT-OPTIONS</key>
++			<dict>
++				<key>Enable-Private-Data</key>
++				<true/>
++				<key>Signpost-Enabled</key>
++				<true/>
++				<key>Signpost-Persisted</key>
++				<true/>
++				<key>Level</key>
++				<dict>
++					<key>Enable</key>
++					<string>Debug</string>
++					<key>Persist</key>
++					<string>Debug</string>
++				</dict>
++			</dict>
++		</dict>
++	</dict>
+ </dict>
+ </plist>
+diff --git a/launcher/Gallery/Sources/GalleryMainThread.c b/launcher/Gallery/Sources/GalleryMainThread.c
+index a99683c..288be58 100644
+--- a/launcher/Gallery/Sources/GalleryMainThread.c
++++ b/launcher/Gallery/Sources/GalleryMainThread.c
+@@ -28,6 +28,17 @@ void GalleryMainThreadNote(void) {
+     galleryMainThread = pthread_mach_thread_np(thread);
+ }
+ 
++uint64_t GalleryMainThreadCPU(void) {
++    thread_basic_info_data_t info;
++    mach_msg_type_number_t count = THREAD_BASIC_INFO_COUNT;
++    if (galleryMainThread == MACH_PORT_NULL
++        || thread_info(galleryMainThread, THREAD_BASIC_INFO, (thread_info_t)&info, &count) != KERN_SUCCESS) {
++        return 0;
++    }
++    return ((uint64_t)info.user_time.seconds + (uint64_t)info.system_time.seconds) * 1000000
++        + (uint64_t)info.user_time.microseconds + (uint64_t)info.system_time.microseconds;
++}
++
+ int GalleryMainThreadStack(uintptr_t *frames, int capacity) {
+     thread_act_t thread = galleryMainThread;
+     if (thread == MACH_PORT_NULL || frames == NULL || capacity <= 0) {
+diff --git a/launcher/Gallery/Sources/GalleryMainThread.h b/launcher/Gallery/Sources/GalleryMainThread.h
+index 50d6eae..01570c8 100644
+--- a/launcher/Gallery/Sources/GalleryMainThread.h
++++ b/launcher/Gallery/Sources/GalleryMainThread.h
+@@ -24,6 +24,10 @@ void GalleryMainThreadNote(void);
+ /// GalleryMainThreadNote.
+ int GalleryMainThreadStack(uintptr_t *frames, int capacity);
+ 
++/// Research only: the main thread's own time on the processor so far, in
++/// microseconds.
++uint64_t GalleryMainThreadCPU(void);
++
+ /// The path of the image, the app or a library, whose code ADDRESS is in;
+ /// NULL for none. From one thread at a time: it looks in a table of the
+ /// images loaded, sorted by address, which it takes again as images load.
+diff --git a/launcher/Gallery/Sources/GalleryTesting.swift b/launcher/Gallery/Sources/GalleryTesting.swift
+index 8b9f742..dc8daaa 100644
+--- a/launcher/Gallery/Sources/GalleryTesting.swift
++++ b/launcher/Gallery/Sources/GalleryTesting.swift
+@@ -90,6 +90,7 @@ enum GalleryTest {
+         try? FileManager.default.removeItem(at: support)
+         let hold = defaults.double(forKey: "GalleryHoldMainThread")
+         GalleryWatch.shared.start(holding: hold > 0 ? hold : nil)
++        ResearchSwitch.start()
+     }
+ 
+     /// Once the scenario has put its files in place (GalleryScenario.prepare).
+@@ -326,10 +327,10 @@ final class GalleryWatch: @unchecked Sendable {
+     static let stall: TimeInterval = 0.25
+     /// From how long a wait the watch looks at where the main thread is, as
+     /// it asks.
+-    private static let lookFrom: TimeInterval = 0.2
++    private static let lookFrom: TimeInterval = ResearchSwitch.looks ? 0.003 : 0.2
+     /// From how long a wait where the main thread was is written down.
+-    private static let writeFrom: TimeInterval = 1
+-    private static let interval: DispatchTimeInterval = .milliseconds(100)
++    private static let writeFrom: TimeInterval = 0.25
++    private static let interval: DispatchTimeInterval = .milliseconds(ResearchSwitch.looks ? 4 : 100)
+     private static var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
+ 
+     private let lock = NSLock()
+@@ -338,6 +339,7 @@ final class GalleryWatch: @unchecked Sendable {
+     private let started = GalleryWatch.now
+     /// When the question still unanswered was asked.
+     private var asked: TimeInterval?
++    private var askedCPU: UInt64 = 0
+     /// Where the main thread was seen meanwhile.
+     private var looks: [GalleryLook] = []
+     private var countsFrom: TimeInterval?
+@@ -373,7 +375,7 @@ final class GalleryWatch: @unchecked Sendable {
+         GalleryMainStack.noteMainThread()
+         GalleryMainStack.writeDown("== The gallery started, with " + ProcessInfo.processInfo.arguments.dropFirst().joined(separator: " "))
+         let timer = DispatchSource.makeTimerSource(queue: queue)
+-        timer.schedule(deadline: .now() + Self.interval, repeating: Self.interval, leeway: .milliseconds(10))
++        timer.schedule(deadline: .now() + Self.interval, repeating: Self.interval, leeway: .milliseconds(ResearchSwitch.looks ? 0 : 10))
+         timer.setEventHandler { [weak self] in self?.ask() }
+         let center = NotificationCenter.default
+         let observers = [
+@@ -501,6 +503,7 @@ final class GalleryWatch: @unchecked Sendable {
+             guard !inBackground else { return nil }
+             guard let pending = asked else {
+                 asked = now
++                askedCPU = GalleryMainThreadCPU()
+                 looks = []
+                 DispatchQueue.main.async { [weak self] in self?.answer() }
+                 return nil
+@@ -522,8 +525,10 @@ final class GalleryWatch: @unchecked Sendable {
+     private func answer() {
+         let now = Self.now
+         let free = GalleryShortOfMemory.free()
++        var cpu = GalleryMainThreadCPU()
+         let record: (wait: TimeInterval, at: TimeInterval, looks: [GalleryLook], counted: Bool)? = lock.withLock {
+             guard let asked else { return nil }
++            cpu -= min(cpu, askedCPU)
+             self.asked = nil
+             let looks = self.looks
+             self.looks = []
+@@ -557,10 +562,16 @@ final class GalleryWatch: @unchecked Sendable {
+               record.counted ? "" : ", the rest not counted on a Mac short of memory", memory)
+         guard record.wait >= Self.writeFrom, !record.looks.isEmpty else { return }
+         // Written down from the watch's queue, not to hold the main thread.
++        let spent = cpu
+         queue.async {
++            if ResearchSwitch.looks {
++                ResearchLooks.write(record.looks.map { (at: $0.at, addresses: $0.stack.addresses) }, clock: GalleryMainStack.clock(),
++                                    wait: record.wait, cpu: spent)
++                return
++            }
+             let own = record.counted ? "\(Self.milliseconds(part.own)) ms counted"
+                 : "0 ms counted, \(Self.milliseconds(part.own)) ms not counted on a Mac short of memory"
+-            var text = String(format: "%@ the main thread took %ld ms to answer, from %.1f s: %@, %ld ms for the tests' accessibility, "
++            var text = String(format: "%@ the main thread took %ld ms to answer, \(spent / 1000) ms of processor, from %.1f s: %@, %ld ms for the tests' accessibility, "
+                                   + "%ld ms for Metal's pipelines; memory free %@; where it was:",
+                               GalleryMainStack.clock(), Self.milliseconds(record.wait), record.at, own,
+                               Self.milliseconds(part.tests), Self.milliseconds(part.metal), memory)
+diff --git a/launcher/Gallery/uitests.sh b/launcher/Gallery/uitests.sh
+index 6b8758e..1c05faa 100755
+--- a/launcher/Gallery/uitests.sh
++++ b/launcher/Gallery/uitests.sh
+@@ -292,6 +292,10 @@ run_tests() {
+ # launched once, for the summary of the job and the error should they fail.
+ MAC="$(python3 "$HERE/heartbeat.py" --mac)"
+ echo "== The Mac before the tests: $MAC"
++if [ -n "${RESEARCH_RUN:-}" ]; then
++  . "$RESEARCH_RUN"
++  exit 0
++fi
+ status=0
+ run_tests || status=$?
+ # A test runner that stopped before the first test, as on a Mac too busy
+diff --git a/launcher/Sources/CartoucheGameSheetView.swift b/launcher/Sources/CartoucheGameSheetView.swift
+index c11b178..78c33b3 100644
+--- a/launcher/Sources/CartoucheGameSheetView.swift
++++ b/launcher/Sources/CartoucheGameSheetView.swift
+@@ -868,3 +868,52 @@ private struct CartoucheInPlaceNote: View {
+         }
+     }
+ }
++
++// Research only (.github/sheet-opening-research): what SwiftUI asks as the
++// sheet first opens, asked one by one, each timed.
++@available(iOS 17.0, *)
++extension CartoucheGameSheetView {
++    nonisolated static func researchAhead() {
++        ResearchLog.note("ahead begins")
++        ResearchAsk.view(CartoucheGameSheetView.self)
++        // The sheet's own fields, in their order.
++        let fields: [Any.Type] = [
++            CartoucheEntry.self, Optional<CartoucheMemoryReading>.self, ((LCAppModel) -> Void).self, (() -> Void).self,
++            ((CartoucheStoredGame) -> Void).self, ((CartoucheCloudBuilt) -> Void).self, Optional<() -> Void>.self,
++            Bool.self, CGFloat.self, ObservedObject<CartoucheGameActions>.self, ObservedObject<CartoucheGameKeeping>.self,
++            ObservedObject<CartoucheStorageReach>.self, StateObject<CartoucheAlbumWatch>.self, Environment<ScenePhase>.self,
++            StateObject<CartoucheMacBuildsWatch>.self, State<Bool>.self,
++        ]
++        for field in fields { ResearchAsk.field(field) }
++        let objects: [Any.Type] = [CartoucheGameActions.self, CartoucheGameKeeping.self, CartoucheStorageReach.self,
++                                   CartoucheAlbumWatch.self, CartoucheMacBuildsWatch.self, CartoucheGameStats.self,
++                                   CartoucheSaveBackups.self, CartoucheStorageSettings.self]
++        for object in objects { ResearchAsk.object(object) }
++        ResearchAsk.view(CartoucheStage.self)
++        ResearchAsk.view(CartoucheGameCartridge.self)
++        ResearchAsk.view(CartoucheMetaLine.self)
++        ResearchAsk.view(CartoucheFitBadge.self)
++        ResearchAsk.view(CartoucheStatusLabel.self)
++        ResearchAsk.view(CartoucheGameSummaryView.self)
++        ResearchAsk.view(CartoucheGameStatsSection.self)
++        ResearchAsk.view(CartoucheMacBuildsSection.self)
++        ResearchAsk.view(CartoucheSavesSection.self)
++        ResearchAsk.view(CartoucheModsSection.self)
++        ResearchAsk.view(CartoucheCheatsSection.self)
++        ResearchAsk.view(CartoucheAmiiboSection.self)
++        ResearchAsk.view(CartoucheAlbumSection.self)
++        ResearchAsk.view(CartoucheGameResultsSection.self)
++        // What those hold.
++        let theirs: [Any.Type] = [
++            String.self, Optional<String>.self, Array<String>.self, Optional<CartoucheFit>.self, CartouchePlayStatus.self,
++            Optional<URL>.self, Optional<CartoucheSaveTarget>.self, Optional<CartoucheSwitchSaveGame>.self,
++            CartoucheSwitchSaveGame.self, ObservedObject<CartoucheGameStats>.self, ObservedObject<CartoucheSaveBackups>.self,
++            ObservedObject<CartoucheStorageSettings>.self, ObservedObject<CartoucheMacBuildsWatch>.self,
++            ObservedObject<CartoucheAlbumWatch>.self, State<Optional<Int>>.self, State<Optional<String>>.self,
++            State<Optional<CartoucheCheatsShelf>>.self, Array<CartoucheGameSheet.Result>.self, CartoucheGameSheet.self,
++            State<CGFloat>.self, Locale.Language.self, Dictionary<String, String>.self, State<Dictionary<String, String>>.self,
++        ]
++        for field in theirs { ResearchAsk.field(field) }
++        ResearchLog.note("ahead ends")
++    }
++}
+diff --git a/launcher/Sources/CartoucheGamesView.swift b/launcher/Sources/CartoucheGamesView.swift
+index 790c99d..74872d1 100644
+--- a/launcher/Sources/CartoucheGamesView.swift
++++ b/launcher/Sources/CartoucheGamesView.swift
+@@ -568,7 +568,7 @@ struct CartoucheGamesView: View {
+     /// either.
+     private func gameSheet(_ entry: CartoucheEntry, beside: Bool) -> some View {
+         NavigationStack {
+-            CartoucheGameSheetView(
++            researchSheet(
+                 entry: entry,
+                 memory: memory,
+                 onPlay: { play($0) },

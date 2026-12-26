@@ -1,0 +1,59 @@
+# Research only, never merged (.github/sheet-opening-research/README.md): the
+# first opening of a game's sheet, again and again on an iPhone simulator,
+# with what the Swift runtime looks for as it opens.
+name: Sheet opening research
+
+on:
+  push:
+    branches: [claude/project-thread-f1nv4e]
+    paths:
+      - ".github/sheet-opening-research/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sheet-opening-research
+  cancel-in-progress: true
+
+env:
+  XCODE_VERSION: "27.2"
+
+jobs:
+  research:
+    name: A game's sheet opened for the first time
+    runs-on: xcode-27
+    # Some 25 minutes: 10 to build, the rest for 25 launches.
+    timeout-minutes: 60
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      # uitests.sh runs this in place of its tests (research.patch).
+      RESEARCH_RUN: ${{ github.workspace }}/.github/sheet-opening-research/run.sh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+          xcodebuild -version
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Put the research in place
+        run: |
+          git apply .github/sheet-opening-research/research.patch
+          cp .github/sheet-opening-research/SheetOpeningResearch.swift launcher/Gallery/UITests/
+          cp .github/sheet-opening-research/Sources/*.swift launcher/Gallery/Sources/
+      - name: Build the gallery and run the research
+        run: launcher/Gallery/uitests.sh build/research
+      - name: Keep what it found
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: sheet-opening-research
+          path: |
+            build/research
+            !build/research/*.xcresult
+          retention-days: 14
+          if-no-files-found: warn
