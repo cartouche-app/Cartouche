@@ -677,6 +677,10 @@ extension GalleryScenario {
                 if pending == 0 { break }
                 try? await Task.sleep(for: .milliseconds(500))
             }
+            // iOS's notification service, for as long as it takes: on a
+            // simulator that has just booted, it answers once the rest of
+            // iOS has started.
+            if readyWithIOS { _ = await CartoucheRenewal.alertStatus() }
             guard let scene, let window = scene.windows.first else {
                 NSLog("[Gallery] no window to measure")
                 return

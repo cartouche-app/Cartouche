@@ -176,19 +176,32 @@ enum CartoucheRenewal {
         ]
     }
 
-    /// Where the warnings are scheduled, one call after the other, away from
-    /// the main thread: removePendingNotificationRequests waits there for
-    /// usernotificationsd to answer, which can take minutes right after the
-    /// iPhone starts. On the iPhone Duo simulator of run 42266582948, the
-    /// games page's first frame waited for it for more than five minutes,
-    /// on a white screen.
-    private static let warningQueue = DispatchQueue(label: "io.github.clabeuhtegrite.cartouche.warnings", qos: .utility)
+    /// Where Cartouche asks iOS's notification service, one call after the
+    /// other, never on the main thread: removePendingNotificationRequests
+    /// waits there for usernotificationsd to answer, which can take minutes
+    /// right after the iPhone starts, and any other call waits behind it,
+    /// even one that returns at once by itself. On the iPhone Duo simulator
+    /// of run 42266582948, the games page's first frame waited for it for
+    /// more than five minutes, on a white screen; on the iPhone of run
+    /// 51941820650, clearBadge, then on the main thread, held the console
+    /// still for three minutes behind the warnings.
+    private static let notificationQueue = DispatchQueue(label: "io.github.clabeuhtegrite.cartouche.notifications", qos: .utility)
+
+    /// Clears the count of updates that the built-in SideStore of an older
+    /// Cartouche left on the icon, which nothing else takes away
+    /// (app/patches/sidestore/0013). It returns at once: notificationQueue
+    /// does the work.
+    static func clearBadge() {
+        notificationQueue.async {
+            UNUserNotificationCenter.current().setBadgeCount(0) { _ in }
+        }
+    }
 
     /// Schedules the warnings for the current expiry date. Without the
     /// player's permission iOS drops them, so this is safe to call often. It
-    /// returns at once: warningQueue does the work.
+    /// returns at once: notificationQueue does the work.
     static func scheduleWarnings() {
-        warningQueue.async {
+        notificationQueue.async {
             let center = UNUserNotificationCenter.current()
             let warnings = Self.warnings
             center.removePendingNotificationRequests(withIdentifiers: warnings.map(\.identifier))

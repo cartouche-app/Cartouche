@@ -601,6 +601,10 @@
 //                                        gallery writes
 //                                        tmp/ready-<scenario>.json in its
 //                                        container (Ready below)
+//      -GalleryReadyWithIOS 1            once iOS's notification service
+//                                        has answered the gallery too, which
+//                                        a simulator that has just booted
+//                                        does minutes later (uitests.sh)
 //      -GalleryCategory <category>       where the screen opens, one of these:
 //        <a section of nxnative's>       on a game's settings, that section,
 //                                        such as Controls
@@ -697,6 +701,8 @@ struct GalleryScenario {
     var landscape = false
     /// The name of the file that says the screen has settled.
     var ready: String?
+    /// Whether it waits for iOS's notification service to answer too.
+    var readyWithIOS = false
     var category: String?
     /// "iphone" or "installer": signed with the player's own certificate.
     var signing: String?
@@ -724,6 +730,7 @@ struct GalleryScenario {
         scenario.work = defaults.string(forKey: "GalleryWork")
         scenario.landscape = defaults.string(forKey: "GalleryOrientation") == "landscape"
         scenario.ready = defaults.string(forKey: "GalleryReady")
+        scenario.readyWithIOS = defaults.bool(forKey: "GalleryReadyWithIOS")
         scenario.category = defaults.string(forKey: "GalleryCategory")
         scenario.signing = defaults.string(forKey: "GallerySigning")
         return scenario

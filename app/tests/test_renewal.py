@@ -7,6 +7,8 @@ LiveContainer and SideStore:
   Apps action does;
 - Cartouche's warnings before expiry use SideStore's identifiers, so that each
   replaces the other instead of showing twice;
+- Cartouche never asks iOS's notification service on the main thread, which
+  would wait for it, up to minutes right after the iPhone starts;
 - the built-in SideStore renews Cartouche alone (app/patches/sidestore/0017),
   and Refresh All Apps still takes its apps where the patch changes them;
 - Refresh All Apps waits for LocalDevVPN's tunnel, which the automation of
@@ -146,6 +148,28 @@ class RenewalTest(unittest.TestCase):
         expected = sorted(f"{prefix}.{milestone}" for milestone in milestones)
         found = sorted(re.findall(r'\("(sidestore-expiration-warning\.\w+)",', read(LAUNCHER)))
         self.assertEqual(found, expected)
+
+    def test_the_notification_service_is_never_asked_on_the_main_thread(self):
+        # Each call waits for the one before it, and the first for the
+        # service to answer. The icon's badge, cleared on the main thread as
+        # Cartouche came to the screen, held the console still for three
+        # minutes on a simulator that had just started (run 51941820650).
+        # CartoucheRenewal alone asks it, on its own queue, or awaits its
+        # answer, away from the main thread too.
+        center = "UNUserNotificationCenter"
+        asked = {}
+        for path in sorted((ROOT / "launcher").rglob("*")):
+            if path.suffix not in (".swift", ".m") or not path.is_file():
+                continue
+            lines = [line.split("//")[0].strip() for line in read(path).splitlines()]
+            if found := [line for line in lines if center in line]:
+                asked[path.relative_to(ROOT).as_posix()] = found
+        name = LAUNCHER.relative_to(ROOT).as_posix()
+        self.assertEqual(list(asked), [name])
+        text = read(LAUNCHER)
+        queued = [line.strip() for start in re.finditer(r"notificationQueue\.async \{", text)
+                  for line in braced(text, start.start()).splitlines()]
+        self.assertEqual([line for line in asked[name] if line not in queued and f"await {center}" not in line], [])
 
     def test_the_built_in_sidestore_renews_cartouche_alone(self):
         # SideStore's database is in the app group of every SideStore of the
