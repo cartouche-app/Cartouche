@@ -199,10 +199,16 @@ class BuildsOnTheMac(BatchHome):
         self.assertFalse(work.exists())
 
     def test_the_nas_is_mounted_again_before_the_builds(self):
-        asked = []
-        with mock.patch.object(batch.shares, "reconnect", side_effect=lambda paths, known, log=None: asked.extend(paths)):
-            batch.survey(batch.context(), update=False)
+        asked, said = [], []
+
+        def reconnect(paths, known, log=None):
+            asked.extend(paths)
+            log(known[str(self.nas)])
+
+        with mock.patch.object(batch.shares, "reconnect", side_effect=reconnect):
+            batch.survey(batch.context(), update=False, log=said.append)
         self.assertIn(self.chosen, asked)
+        self.assertEqual(said[0], "Connecting to smb://games@nas.local/Games…")
 
     def test_a_failed_build_sends_its_folder_to_the_nas_all_the_same(self):
         self.run_due(only={ODYSSEY})
