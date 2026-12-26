@@ -21,7 +21,7 @@ pub use cartouche_installer_fakes::{
     github::{BUNDLE_ID, UPDATE_KEY},
     ipa::{CartoucheIpa, other_app_ipa, with_link},
 };
-pub use cartouche_installer_lib::anisette::MACHINES;
+pub use cartouche_installer_lib::anisette::{MACHINES, PAUSES};
 use cartouche_installer_lib::{
     Environment,
     anisette::SERVERS,

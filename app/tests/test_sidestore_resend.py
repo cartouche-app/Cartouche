@@ -1,20 +1,23 @@
-"""Checks that the built-in SideStore sends a sign-in request to Apple again
-when Apple answers 429, Too Many Requests, as the Cartouche Installer does
-(app/patches/sidestore/0020):
+"""Checks that the built-in SideStore sends a request to Apple's sign-in
+server, GrandSlam, again when Apple answers 429, Too Many Requests, or that
+its server cannot answer for now (HTTP 5xx), as the Cartouche Installer does
+(app/patches/sidestore/0020 and 0035, decisions 87 and 249):
 
-- the sign-in's requests to Apple's sign-in server, GrandSlam, go through
-  GrandSlamResend, and those of the verification code and of the developer
-  services do not, as in isideload, which the Installer signs in with;
-- a request goes again as many times as in the Installer's isideload, which
-  the Installer leaves at its default (installer/src-tauri), a short pause
-  apart, and GrandSlamResend names that isideload, so that a new one has
-  this checked again;
+- the sign-in's requests to GrandSlam go through GrandSlamResend. Those of
+  the verification code go again after a 5xx alone, and those of the
+  developer services never do;
+- after a 429, a request goes again as many times as in isideload, which the
+  Installer signs in with and leaves at its default (installer/src-tauri), a
+  short pause apart, and GrandSlamResend names that isideload, so that a new
+  one has this checked again;
+- after a 5xx, it goes again after the same pauses as in the Installer
+  (installer/src-tauri/src/anisette.rs);
 - each request sent again counts in the outcome Cartouche reads, from every
   sign-in SideStore makes;
 - GrandSlamResend itself, built and run with Swift where there is one: a
-  request goes again while Apple answers 429, ten times at most, and only
-  then; the last answer comes back, each request sent again is told, and
-  a sign-in cancelled while it waits stops.
+  request goes again while Apple answers one of the two, as many times as it
+  may, and only then; the last answer comes back, each request sent again is
+  told, and a sign-in cancelled while it waits stops.
 
 SideStore's sources are read as app/scripts/prepare.sh leaves them, every
 patch applied. Needs the SideStore submodule, with SideSign.
@@ -71,16 +74,15 @@ class SideStoreResendTest(unittest.TestCase):
         self.assertLess(resend, request, "the request is sent outside GrandSlamResend")
         # Its two requests, then the app tokens, as in isideload.
         self.assertEqual(self.authentication.count("try await sendAuthenticationRequest("), 3)
-        # Neither the verification code's requests nor the developer
-        # services', which isideload sends once.
-        others = {
-            AUTHENTICATION: (self.authentication, ["func sendTrustedDevice2FACodeRequest(", "func sendPhone2FACodeRequest(",
-                                                   "func validateTrustedDevice2FACode(", "func validatePhone2FACode("]),
-            PORTAL: (self.portal, ["func sendRequest<", "func sendServicesRequest<"]),
-        }
-        for name, (text, functions) in others.items():
-            for function in functions:
-                self.assertNotIn("GrandSlamResend", block(text, function, function), function)
+        # The verification code's, never after a 429, as in isideload.
+        for function in ("func sendTrustedDevice2FACodeRequest(", "func sendPhone2FACodeRequest(",
+                         "func validateTrustedDevice2FACode(", "func validatePhone2FACode("):
+            code = block(self.authentication, function, function)
+            self.assertEqual(code.count("session.data(for:"), 1, function)
+            self.assertRegex(code, r"GrandSlamResend\.sending\(times: 0\) \{ try await session\.data\(for: \w+\) \}", function)
+        # Not the developer services', which isideload sends once.
+        for function in ("func sendRequest<", "func sendServicesRequest<"):
+            self.assertNotIn("GrandSlamResend", block(self.portal, function, function), function)
         # Nowhere else in SideSign, nor in the files the patches add to it.
         sidestore = ROOT / "app" / "SideStore"
         sources = {path.relative_to(sidestore).as_posix() for path in (sidestore / SIDESIGN).rglob("*.swift")}
@@ -104,6 +106,16 @@ class SideStoreResendTest(unittest.TestCase):
         pause = re.search(r"public static let pause: UInt64 = ([\d_]+)\b", self.resend)
         self.assertIsNotNone(pause, "GrandSlamResend.pause not found")
         self.assertTrue(0 < int(pause.group(1).replace("_", "")) <= 2_000_000_000, "a pause of two seconds at most")
+
+    def test_the_installers_pauses_while_apple_cannot_answer(self):
+        pauses = re.search(r"public static let pauses: \[UInt64\] = \[([\d_, ]+)\]", self.resend)
+        self.assertIsNotNone(pauses, "GrandSlamResend.pauses not found")
+        installers = re.search(r"\npub const PAUSES: \[Duration; \d+\] =\s*\[(.*?)\];",
+                               (INSTALLER / "src" / "anisette.rs").read_text(encoding="utf-8"), re.S)
+        self.assertIsNotNone(installers, "the Installer's PAUSES not found")
+        units = {"from_millis": 1_000_000, "from_secs": 1_000_000_000}
+        self.assertEqual([int(pause.replace("_", "")) for pause in pauses.group(1).split(", ")],
+                         [int(count) * units[unit] for unit, count in re.findall(r"Duration::(\w+)\((\d+)\)", installers.group(1))])
 
     def test_each_request_sent_again_counts_in_the_outcome(self):
         operation = patched(SIGN_IN)
@@ -145,29 +157,28 @@ func answer(_ status: Int) -> (Data, URLResponse) {
 }
 
 /// Apple answers with STATUSES in turn, the last one again once they run
-/// out; 0 is a request that fails before any answer.
-func run(_ statuses: [Int], times: Int = GrandSlamResend.limit) async -> (status: Int, sent: Int, told: [Int], resent: Int) {
-    var sent = 0
+/// out; 0 is a request that fails before any answer. ANSWERS are those of
+/// them it gave.
+func run(_ statuses: [Int], times: Int = GrandSlamResend.limit) async -> (status: Int, sent: Int, told: [Int], resent: Int, answers: [Int]) {
+    var answers: [Int] = []
     var told: [Int] = []
     let resent = Count()
     do {
         let last = try await GrandSlamResend.$resent.withValue({ resent.add() }) {
-            try await GrandSlamResend.sending(times: times, pause: 0, noting: { told.append($0) }) {
-                sent += 1
-                let status = statuses[min(sent, statuses.count) - 1]
-                if status == 0 { throw Failed() }
-                return answer(status)
+            try await GrandSlamResend.sending(times: times, pause: 0, pauses: [0, 0, 0, 0], noting: { told.append($0) }) {
+                answers.append(statuses[min(answers.count, statuses.count - 1)])
+                if answers.last == 0 { throw Failed() }
+                return answer(answers.last!)
             }
         }
-        return ((last.1 as! HTTPURLResponse).statusCode, sent, told, resent.total)
+        return ((last.1 as! HTTPURLResponse).statusCode, answers.count, told, resent.total, answers)
     } catch {
-        return (0, sent, told, resent.total)
+        return (0, answers.count, told, resent.total, answers)
     }
 }
 
-func expect(_ found: (status: Int, sent: Int, told: [Int], resent: Int), _ status: Int, sent: Int, _ what: String) {
-    let told = Array(stride(from: 1, to: sent, by: 1))
-    guard found.status == status, found.sent == sent, found.told == told, found.resent == told.count else {
+func expect(_ found: (status: Int, sent: Int, told: [Int], resent: Int, answers: [Int]), _ status: Int, sent: Int, _ what: String) {
+    guard found.status == status, found.sent == sent, found.told == found.answers.dropLast(), found.resent == sent - 1 else {
         print("FAILED: \(what): \(found), expected status \(status) after \(sent) sent")
         exit(1)
     }
@@ -183,10 +194,15 @@ struct Checks {
         expect(await run([429, 429, 429, 200]), 200, sent: 4, "Apple's answer at the third request sent again")
         expect(await run([429]), 429, sent: 11, "Apple's 429 every time: ten times again, then its 429")
         expect(await run([429] + Array(repeating: 429, count: 9) + [200]), 200, sent: 11, "Apple's answer at the tenth")
-        expect(await run([503]), 503, sent: 1, "another error of Apple's goes once")
+        expect(await run([503, 503, 200]), 200, sent: 3, "Apple's server answers the third time")
+        expect(await run([503]), 503, sent: 5, "Apple's server never answers: four times again, then its 503")
+        expect(await run([500, 502, 503, 504, 200]), 200, sent: 5, "whichever way it cannot")
         expect(await run([400]), 400, sent: 1, "an answer of Apple's with an error goes once")
-        expect(await run([429, 503]), 503, sent: 2, "another error after a 429 ends it")
+        expect(await run([429, 503, 429, 503, 200]), 200, sent: 5, "one, then the other")
+        expect(await run([429, 503]), 503, sent: 6, "a 429 is none of the four times")
+        expect(await run([503, 401]), 401, sent: 2, "another error after a 503 ends it")
         expect(await run([429], times: 0), 429, sent: 1, "never again when told so")
+        expect(await run([503, 200], times: 0), 200, sent: 2, "after a 503, even when never after a 429")
         expect(await run([0]), 0, sent: 1, "a request that fails goes once, its error thrown")
         expect(await run([429, 0]), 0, sent: 2, "a request sent again that fails throws its error")
 

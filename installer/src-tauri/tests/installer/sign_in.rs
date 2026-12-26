@@ -347,6 +347,25 @@ fn makes_another_machine_when_the_server_of_the_kept_one_is_down() {
     assert_eq!(h.machines_made(), [0, 1, 1, 0]);
 }
 
+/// Apple's server answers that it cannot for now, as long as the program asks
+/// for one machine: it may answer for the next one (docs/decisions/249.md).
+#[test]
+fn makes_another_machine_when_apple_could_not_answer_for_one() {
+    let h = Harness::new();
+    h.sign_in(false).expect("sign-in");
+    h.apple.refuse_known_machines();
+    // One server alone, so that it gets each of these answers.
+    for down in &h.other_anisettes {
+        down.state().down = true;
+    }
+    for _ in 0..=PAUSES.len() {
+        h.apple.fail_next("startMachineProvisioning", Failure::Http(503));
+    }
+    h.sign_in(false).unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    assert_eq!(h.apple.failures_left(), [""; 0]);
+    assert_eq!(h.machines_made(), [2, 0, 0, 0]);
+}
+
 /// What Apple answers to the making of a machine, whichever server signs it,
 /// it would answer the next one too (docs/decisions/134.md).
 #[test]
@@ -540,12 +559,32 @@ fn contains(haystack: &[u8], needle: &[u8]) -> bool {
     haystack.windows(needle.len()).any(|w| w == needle)
 }
 
+/// Now and then, Apple's sign-in server says that it cannot answer for now
+/// (HTTP 503): each of these answers ended a sign-in, and the player had to
+/// start it again (docs/decisions/249.md).
+#[test]
+fn asks_apple_again_when_its_server_cannot_answer_for_now() {
+    let h = Harness::new();
+    let steps = ["startMachineProvisioning", "finishMachineProvisioning", "init", "complete", "trusteddevice", "validate"];
+    for step in steps {
+        h.apple.fail_next(step, Failure::Http(503));
+    }
+    h.sign_in(false).unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    assert_eq!(h.apple.failures_left(), [""; 0]);
+    // The machine and the code are those of any sign-in.
+    assert_eq!(h.machines_made(), [1, 0, 0, 0]);
+    assert_eq!(h.events("2fa-required").len(), 1);
+}
+
 #[test]
 fn says_when_apple_does_not_answer() {
     let h = Harness::new();
-    h.apple.fail_next("init", Failure::Http(503));
+    for _ in 0..=PAUSES.len() {
+        h.apple.fail_next("init", Failure::Http(503));
+    }
     let error = h.sign_in(false).expect_err("signed in without Apple");
     assert!(!error_type(&error).is_empty(), "{error}");
+    assert_eq!(h.apple.failures_left(), [""; 0]);
     assert_eq!(h.invoke("logged_in_as", json!({})), Ok(Value::Null));
     h.sign_in(false).unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
 }

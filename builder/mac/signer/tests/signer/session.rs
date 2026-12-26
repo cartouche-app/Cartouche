@@ -75,6 +75,47 @@ async fn names_the_app_to_apple_in_a_sign_in_and_what_follows() {
     assert_eq!(h.apple.state().nameless, [""; 0]);
 }
 
+/// Now and then, Apple's sign-in server says that it cannot answer for now
+/// (HTTP 503): each of these answers ended a sign-in, or the renewal that
+/// asked for a new token (docs/decisions/249.md).
+#[tokio::test(flavor = "multi_thread")]
+async fn asks_apple_again_when_its_server_cannot_answer_for_now() {
+    let h = Harness::new().await;
+    let steps = [
+        "startMachineProvisioning",
+        "finishMachineProvisioning",
+        "init",
+        "complete",
+        "trusteddevice",
+        "validate",
+        "apptokens",
+    ];
+    for step in steps {
+        h.apple.fail_next(step, AppleFailure::Http(503));
+    }
+    h.sign_in().await;
+    assert_eq!(h.apple.failures_left(), [""; 0]);
+    // The machine is that of any sign-in.
+    assert_eq!(h.machines_made(), [1, 0, 0, 0]);
+
+    h.apple.end_xcode_tokens(EMAIL);
+    h.apple.fail_next("apptokens", AppleFailure::Http(503));
+    session::resume(&h.env).await.unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    assert_eq!(h.apple.failures_left(), [""; 0]);
+}
+
+/// Its developer services do more than answer: they add a device, or make a
+/// certificate. What they could not answer is not asked again.
+#[tokio::test(flavor = "multi_thread")]
+async fn asks_the_developer_services_once() {
+    let h = Harness::new().await;
+    for _ in 0..2 {
+        h.apple.fail_next("listTeams", AppleFailure::Http(503));
+    }
+    let error = session::sign_in(&h.env, EMAIL, &h.account.password, h.codes()).await.unwrap_err();
+    assert_eq!(h.apple.failures_left(), ["listTeams"], "{error}");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn apple_refusing_every_machine_is_no_wrong_password() {
     let h = Harness::new().await;

@@ -328,6 +328,11 @@ impl FakeApple {
         self.state().failures.push((endpoint.to_string(), failure));
     }
 
+    /// The endpoints asked too few times to give every failure of theirs.
+    pub fn failures_left(&self) -> Vec<String> {
+        self.state().failures.iter().map(|(endpoint, _)| endpoint.clone()).collect()
+    }
+
     /// Apple refuses the next COUNT machines it provisions: a sign-in from
     /// one gets -29004 at its first request, before the password, and gets
     /// it again each time, as many new machines do since 22 December 2026
