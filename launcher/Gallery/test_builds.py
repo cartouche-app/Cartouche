@@ -122,6 +122,16 @@ class Builds(ScriptsCase):
         self.assertNotIn("-project", tests)
         self.assertNotIn("-scheme", tests)
 
+    def test_the_gallery_reads_what_its_first_launch_asks(self):
+        # An option it does not read is no error: misspelt here, or renamed
+        # there, the tests would start without the wait it asks for.
+        script = (HERE / "uitests.sh").read_text()
+        launch = script[script.index("simctl launch --terminate-running-process"):script.index("warm=$SECONDS")]
+        asked = re.findall(r"-(Gallery\w+) ", launch)
+        self.assertIn("GalleryReadyWithIOS", asked)
+        read = (HERE / "Sources/GalleryScenario.swift").read_text()
+        self.assertEqual([option for option in asked if f'forKey: "{option}"' not in read], [])
+
     def test_no_build_no_tests(self):
         # Neither an .xctestrun nor the gallery: the script stops before the boot.
         empty = self.work / "Empty"

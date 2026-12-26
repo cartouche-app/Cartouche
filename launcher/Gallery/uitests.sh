@@ -196,20 +196,27 @@ echo "   booted $((SECONDS - started)) s after the start"
 xcrun simctl launch "$UDID" com.apple.DocumentsApp >/dev/null 2>&1 || true
 
 # The first launch after the install, which can take minutes, before the
-# tests: until the console says it has settled (GalleryApp.swift, Ready).
+# tests: until the console says it has settled (GalleryApp.swift, Ready) and
+# iOS's notification service has answered it, two to nine minutes after the
+# boot on the CI's Macs, for five minutes at most. By then, or right after,
+# iOS has started most of what it starts once booted, its widgets and its
+# lock screens above all, which would hold the first tests: in 29 of the 57
+# jobs of 23 to 26 December that waited so long, the few commands from here
+# to the tests took one to two and a half minutes, the memory free down to
+# 15 %.
 xcrun simctl install "$UDID" "$APP"
 xcrun simctl terminate "$UDID" com.apple.DocumentsApp 2>/dev/null || true
 CONTAINER="$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)"
 READY="$CONTAINER/tmp/ready-warm-up.json"
 rm -f "$READY"
 xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" \
-  -GalleryScreen root -GallerySetup 1 -GalleryReady warm-up >/dev/null
+  -GalleryScreen root -GallerySetup 1 -GalleryReady warm-up -GalleryReadyWithIOS 1 >/dev/null
 warm=$SECONDS
 while [ ! -f "$READY" ] && [ $((SECONDS - warm)) -lt 300 ]; do sleep 1; done
 if [ -f "$READY" ]; then
   echo "   first launch: settled in $((SECONDS - warm)) s"
 else
-  echo "::warning::the gallery's first launch did not settle in 300 s"
+  echo "::warning::the gallery's first launch did not settle in 300 s, or iOS's notification service did not answer it"
 fi
 xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
 

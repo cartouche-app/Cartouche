@@ -11,7 +11,6 @@
 //
 
 import SwiftUI
-import UserNotifications
 
 @available(iOS 17.0, *)
 struct CartoucheRootView: View {
@@ -25,7 +24,7 @@ struct CartoucheRootView: View {
             }
             .onAppear {
                 CartoucheReports.noteStart()
-                Self.clearBadge()
+                CartoucheRenewal.clearBadge()
                 CartoucheTelemetry.shared.start()
                 // A Files picker open when Cartouche last ended.
                 CartoucheImportPicker.noteLeftOpen()
@@ -42,17 +41,11 @@ struct CartoucheRootView: View {
                 Task { await CartoucheGameActions.leaveGamesOutOfBackups(of: model) }
             }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
-                Self.clearBadge()
+                CartoucheRenewal.clearBadge()
                 CartoucheConnectionsExchange.shared.cameForward()
                 // iOS may have closed it while Cartouche was away.
                 CartoucheCableListener.shared.startWithApp()
             }
-    }
-
-    /// The built-in SideStore of an older Cartouche counted its updates on
-    /// the icon, and nothing took the count away (app/patches/sidestore/0013).
-    static func clearBadge() {
-        UNUserNotificationCenter.current().setBadgeCount(0) { _ in }
     }
 
     /// The System page is on screen while it is the selected tab; closing it
