@@ -2,8 +2,9 @@
 //  NotificationServiceUITests.swift
 //  CartoucheGalleryUITests
 //
-//  Cartouche on an iPhone whose notification service does not answer, as
-//  for minutes after it starts: the console opens and answers all the same.
+//  Cartouche on an iPhone whose notification service does not answer, as the
+//  simulator's for minutes after it boots on the CI's Macs: the console opens
+//  and answers all the same.
 //  Cartouche asks that service to clear its icon's badge and to schedule its
 //  warnings each time it comes to the screen, and waited for it on the main
 //  thread, frozen (CartoucheRenewal.notificationQueue).

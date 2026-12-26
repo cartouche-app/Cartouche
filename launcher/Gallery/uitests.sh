@@ -198,10 +198,12 @@ xcrun simctl launch "$UDID" com.apple.DocumentsApp >/dev/null 2>&1 || true
 # The first launch after the install, which can take minutes, before the
 # tests: until the console says it has settled (GalleryApp.swift, Ready) and
 # iOS's notification service has answered it, two to nine minutes after the
-# boot on the CI's Macs, for five minutes at most. iOS goes on starting until
-# then, on all three of the Mac's processors: of 74 jobs of 23 to 26
-# December, the first test failed its first try in 9 of the 17 that began it
-# less than four minutes after the boot, and in 8 of the 57 others.
+# boot on the CI's Macs, for five minutes at most. By then, or right after,
+# iOS has started most of what it starts once booted, its widgets and its
+# lock screens above all, which would hold the first tests: in 29 of the 57
+# jobs of 23 to 26 December that waited so long, the few commands from here
+# to the tests took one to two and a half minutes, the memory free down to
+# 15 %.
 xcrun simctl install "$UDID" "$APP"
 xcrun simctl terminate "$UDID" com.apple.DocumentsApp 2>/dev/null || true
 CONTAINER="$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)"
