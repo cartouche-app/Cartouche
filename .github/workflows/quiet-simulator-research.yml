@@ -1,0 +1,87 @@
+# Research only, never merged (.github/quiet-simulator-research/README.md):
+# the harness's tests and some of the gallery's on a simulator that starts
+# neither iOS's widgets, nor its lock screen's wallpapers, nor its push
+# service, against one as it comes.
+name: Quiet simulator research
+
+on:
+  push:
+    branches: [claude/project-thread-f1nv4e]
+    paths:
+      - ".github/quiet-simulator-research/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quiet-simulator-research
+  cancel-in-progress: true
+
+env:
+  XCODE_VERSION: "27.2"
+
+jobs:
+  research:
+    name: The tests on a quiet simulator
+    runs-on: xcode-27
+    # Some 100 minutes: 15 to build both, 6 for each of five times of the
+    # harness, 8 to 15 for each of five of the gallery.
+    timeout-minutes: 160
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      RESEARCH: .github/quiet-simulator-research
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check out LiveContainer
+        run: git submodule update --init app/LiveContainer
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+          xcodebuild -version
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Build the harness
+        run: |
+          git apply "$RESEARCH/research.patch"
+          launcher/Harness/harness.sh build/harness || true
+          ls launcher/Harness/Build/DerivedData/Build/Products/*.xctestrun
+      - name: Try the harness
+        run: |
+          mkdir -p build/research-harness
+          python3 "$RESEARCH/watch.py" build/research-harness/processes.jsonl &
+          "$RESEARCH/run.sh" harness build/research-harness 2>&1 \
+            | python3 -u "$RESEARCH/stamp.py" build/research-harness/log.txt
+          kill %1
+      - name: Keep what it found of the harness
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: quiet-simulator-harness
+          path: |
+            build/research-harness
+            !build/research-harness/*.xcresult
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Build the gallery
+        run: launcher/Gallery/build.sh
+      - name: Try the gallery
+        run: |
+          mkdir -p build/research-gallery
+          python3 launcher/Gallery/heartbeat.py --mac
+          python3 "$RESEARCH/watch.py" build/research-gallery/processes.jsonl &
+          "$RESEARCH/run.sh" gallery build/research-gallery 2>&1 \
+            | python3 -u "$RESEARCH/stamp.py" build/research-gallery/log.txt
+          kill %1
+      - name: Keep what it found of the gallery
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: quiet-simulator-gallery
+          path: |
+            build/research-gallery
+            !build/research-gallery/*.xcresult
+          retention-days: 14
+          if-no-files-found: warn

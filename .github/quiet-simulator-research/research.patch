@@ -1,0 +1,39 @@
+diff --git a/launcher/Harness/Tests/HarnessCase.swift b/launcher/Harness/Tests/HarnessCase.swift
+index 45416f5..b840aed 100644
+--- a/launcher/Harness/Tests/HarnessCase.swift
++++ b/launcher/Harness/Tests/HarnessCase.swift
+@@ -64,6 +64,9 @@ class HarnessCase: XCTestCase {
+         let body = Date().timeIntervalSince(timings.bodyBegan)
+         if let watchdog {
+             let worst = watchdog.stop()
++            // Research only.
++            print(String(format: "RESEARCH %@ held %.2f running-board %.2f", name, worst.longest.counted,
++                         worst.longestForRunningBoard.forRunningBoard))
+             if worst.longest.counted > mainThreadLimit {
+                 XCTFail(worst.longest.failure)
+             }
+@@ -139,8 +142,11 @@ class HarnessCase: XCTestCase {
+             return
+         }
+         keyboardLoaded = true
++        // Research only: how long.
++        let asked = Date()
+         CartoucheConsoleKeyboard.take(in: window, from: nil)
+         CartoucheConsoleKeyboard.leave()
++        print(String(format: "RESEARCH the keyboard loaded in %.2f s", Date().timeIntervalSince(asked)))
+     }
+ 
+     /// The launcher's own state, as on a new install.
+diff --git a/launcher/Harness/harness.sh b/launcher/Harness/harness.sh
+index c81f4ba..f7b3d90 100755
+--- a/launcher/Harness/harness.sh
++++ b/launcher/Harness/harness.sh
+@@ -211,7 +211,7 @@ set +e
+     -derivedDataPath "$BUILD/DerivedData" \
+     ARCHS="$(uname -m)" \
+     MARKETING_VERSION="$VERSION" &&
+-    xcodebuild test-without-building \
++    true xcodebuild test-without-building \
+       -project "$HERE/CartoucheHarness.xcodeproj" \
+       -scheme CartoucheHarness \
+       -destination "platform=iOS Simulator,id=$UDID" \

@@ -132,6 +132,13 @@ print(f"   {wanted['name']}, iOS {runtime.get('version', '?')} ({runtime.get('bu
 PY
 )"
 
+# On the CI's Macs, the simulator starts without iOS's widgets, wallpapers
+# and push service, behind which its keyboard waited there (quiet.py). Not on
+# yours, whose simulator would start without them until you delete it.
+if [ -n "${CI:-}" ]; then
+  python3 "$HERE/quiet.py" "$UDID" || echo "::warning::the simulator starts with every service of iOS's: quiet.py failed"
+fi
+
 VERSION="$(sed -n 's/^CARTOUCHE_VERSION=//p' "$ROOT/app/config.env")"
 ONLY=()
 for test in "$@"; do
@@ -236,6 +243,9 @@ DATA="$(xcrun simctl get_app_container "$UDID" "$HARNESS_APP" data 2>/dev/null |
 if [ -n "$DATA" ] && [ -f "$DATA/Library/Logs/console.txt" ]; then
   cp "$DATA/Library/Logs/console.txt" "$OUT/console.txt"
 fi
+
+# Whether iOS started any of them all the same.
+if [ -n "${CI:-}" ]; then python3 "$ROOT/launcher/Harness/quiet.py" --check || true; fi
 
 # The simulator off, as uitests.sh and capture.sh leave theirs: the iPad's
 # tests run next on the same Mac, which would otherwise hold this iPhone's
