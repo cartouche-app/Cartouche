@@ -313,9 +313,11 @@ public enum CartoucheGameRoom {
         try! NSRegularExpression(pattern: pattern)
     }
 
-    /// guest_file_init, on iOS: why the memory goes in files.
-    private static let poolLine = expression(
-        #"\[mem\] guest memory: memory pool ([0-9.]+) GB and the host's margin [0-9.]+ GB .*: in files"#)
+    /// guest_file_init, on iOS: why the memory goes in files. What it says
+    /// between the pool and the answer is left alone: the host's margin came
+    /// there on 15 November 2026 (nxnative fb26adf), and players still start
+    /// games built before.
+    private static let poolLine = expression(#"\[mem\] guest memory: memory pool ([0-9.]+) GB.*: in files"#)
     /// guest_file_init, once the files are mapped.
     private static let filesLine = expression(#"\[mem\] guest memory: [0-9]+ files? of [0-9.]+ GB in .*\(unlinked, sparse, shared\)"#)
     /// guest_file_init, when the files may not fit: its minimum.
