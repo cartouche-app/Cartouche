@@ -93,8 +93,7 @@ enum CartoucheGamePlace {
     }
 
     /// Why a game starts in Cartouche's place, for its sheet to say
-    /// (CartoucheGameSheetView): there, no Home button brings the console
-    /// back.
+    /// (CartoucheGameSheetView): there, going back to Cartouche closes it.
     enum InPlace: Equatable {
         /// By its sheet, it needs more than it has behind the console:
         /// trying there again would change nothing.

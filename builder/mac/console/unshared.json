@@ -144,6 +144,10 @@
       "kind": "iphone",
       "why": "Both sticks held in bring back the console over a game behind it in LiveProcess, a process iOS 27 keeps the controller's Home button from: a Mac game is an app of its own, whose Home button goes to the game."
     },
+    "CartoucheHomeInPlace.swift": {
+      "kind": "iphone",
+      "why": "The Home button of a game started in Cartouche's place, Cartouche's own process on the iPhone, which pauses the game and ends it to open Cartouche again, by Cartouche's code inside the game, and the files between the two (decision 247): a Mac game is an app of its own beside the console, and the Mac has no such place."
+    },
     "CartoucheImportPicker.swift": {
       "kind": "mac",
       "why": "The Files picker an IPA, the romfs.img of one built without its game files, or a signing certificate is imported with: on the Mac, Import opens the Builder, which adds games and pairs an IPA with its romfs.img, and nxnative's build signs them.",

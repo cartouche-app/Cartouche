@@ -682,6 +682,8 @@ enum CartoucheText {
     /// button opens Apple’s Games (CartoucheHomeHold, docs/decisions/180.md).
     static var sticksHoldHint: String { s("running.sticksHint", "To come back to Cartouche, press both sticks of the controller in and hold them for a second.") }
     static var homeFadesHint: String { s("running.homeFades", "The Home button hides after a few seconds: touch just below to bring it back.") }
+    static var pausedInPlace: String { s("running.inPlace.paused", "Paused. Going back to Cartouche closes this game: progress since it last saved will be lost.") }
+    static var openingCartouche: String { s("running.inPlace.leaving", "Opening Cartouche…") }
     static var turnIPadSideways: String { s("running.turnIPadSideways", "Turn your iPad sideways to play.") }
     static func quitQuestion(_ name: String) -> String { f("running.quit.question", "Quit %@?", name) }
     static var quitGame: String { s("running.quit.confirm", "Quit the game") }
@@ -720,7 +722,7 @@ enum CartoucheText {
         return f("start.space", "While it plays, the game keeps its memory in files, which can take up to %1$@, and this iPhone has %2$@ free. Free up some space first.", needed, free)
     }
     static var playAnyway: String { s("action.playAnyway", "Play anyway") }
-    static var startsInPlaceBack: String { s("sheet.inPlace.back", "This game starts in Cartouche’s place, without the Home button. To come back, save your game, then close Cartouche in the App Switcher and open it again.") }
+    static var startsInPlaceBack: String { s("sheet.inPlace.back", "This game starts in Cartouche’s place. Its Home button pauses it, and going back to Cartouche closes it: save your game first.") }
     static var startsInPlaceNote: String { s("sheet.inPlace", "Behind Cartouche, this game would run short of memory: it starts in Cartouche’s place, and the console closes while it runs.") }
     static func startsInPlaceWithoutIML(_ limit: String) -> String {
         f("sheet.inPlace.iml", "Behind Cartouche, games have only %@ here, without Increased Memory Limit: this game starts in Cartouche’s place, and the console closes while it runs.", limit)

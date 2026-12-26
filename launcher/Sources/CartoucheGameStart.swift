@@ -7,13 +7,13 @@
 //  calls prepareStart): nxnative's switch for its settings screen, the file
 //  of its session events, the mods, the cheats and the amiibo of its
 //  sheet, its language, other apps' sound, the stretch of its picture, the
-//  pause for its controller in Cartouche's place, nxnative's texts, the
-//  player's console files, its sending of its shader list and the newest
-//  list of nxnative's (CartoucheGamePrewarm.swift); and the data folder it
-//  starts with, and its home as LiveContainer sets it. Before it all, the
-//  room on the disk of a game whose memory nxnative keeps in files
-//  (checkRoom, docs/decisions/232.md). Apart from the game actions, which
-//  grow no longer (decision 198).
+//  pause for its controller and its Home button in Cartouche's place,
+//  nxnative's texts, the player's console files, its sending of its shader
+//  list and the newest list of nxnative's (CartoucheGamePrewarm.swift); and
+//  the data folder it starts with, and its home as LiveContainer sets it.
+//  Before it all, the room on the disk of a game whose memory nxnative
+//  keeps in files (checkRoom, docs/decisions/232.md). Apart from the game
+//  actions, which grow no longer (decision 198).
 //
 
 import Foundation
@@ -24,11 +24,12 @@ extension CartoucheGameActions {
     /// game starts with, the file of its session events, the mods the
     /// player turned on in its sheet, the cheats ticked there and the
     /// amiibo chosen there, the game's language, other apps' sound, the
-    /// stretch of its picture, the pause for its controller in Cartouche's
-    /// place, nxnative's texts in Cartouche's language, its sending of the
-    /// game's shader list, as the measurements switch says, the player's
-    /// console files, and the newest list of the pipelines it prepares
-    /// before its first image, waited for a few seconds at most.
+    /// stretch of its picture, the pause for its controller and its Home
+    /// button in Cartouche's place, nxnative's texts in Cartouche's
+    /// language, its sending of the game's shader list, as the measurements
+    /// switch says, the player's console files, and the newest list of the
+    /// pipelines it prepares before its first image, waited for a few
+    /// seconds at most.
     static func prepareStart(of app: LCAppModel, showingSettings: Bool) async throws {
         let container = dataFolder(of: app)
         // Only an nxnative game reads it.
@@ -69,6 +70,7 @@ extension CartoucheGameActions {
         keepOtherAudio(of: app, container: container)
         stretchPicture(of: app, container: container)
         pauseForController(of: app, container: container)
+        giveHomeButton(of: app, container: container)
         giveTexts(of: app, container: container)
         giveConsoleFiles(of: app, container: container)
         followMeasures(of: app, container: container)
@@ -200,6 +202,27 @@ extension CartoucheGameActions {
         } catch {
             CartoucheReports.note(app.displayName
                 + ": the pause for the controller in Cartouche's place left in English, its file could not be written: "
+                + error.localizedDescription)
+        }
+    }
+
+    /// The words of the game's Home button in Cartouche's place, and of the
+    /// screen it pauses the game under, in Cartouche's language: Cartouche's
+    /// code in the game's process reads them in its data folder
+    /// (CartoucheHomeInPlace, docs/decisions/247.md); how to bring the
+    /// button back once it has faded away is among them until the player
+    /// was told. A file that cannot be written leaves the button with its
+    /// English words: the game starts all the same.
+    private static func giveHomeButton(of app: LCAppModel, container: LCContainer) {
+        let told = UserDefaults.standard.bool(forKey: CartoucheHomeInPlace.fadesToldKey)
+        do {
+            try CartoucheHomeInPlace.write(game: app.displayName, words: .init(
+                back: CartoucheText.backToCartouche, message: CartoucheText.pausedInPlace, resume: CartoucheText.resume,
+                leaving: CartoucheText.openingCartouche, sticks: CartoucheText.sticksHoldHint,
+                fades: told ? nil : CartoucheText.homeFadesHint), home: container.containerURL)
+        } catch {
+            CartoucheReports.note(app.displayName
+                + ": its Home button in Cartouche's place left in English, its file could not be written: "
                 + error.localizedDescription)
         }
     }

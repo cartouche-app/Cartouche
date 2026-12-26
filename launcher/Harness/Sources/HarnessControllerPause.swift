@@ -9,7 +9,7 @@
 //  on the iPhone, it runs in the game's process, which the harness has none
 //  of, so the tests run it in the harness's own scene, with a scene delegate
 //  of their own in place of nxnative's, and tell it the controllers as
-//  GameController would (CartoucheControllerPause.m).
+//  GameController would (CartoucheGameInPlace.m).
 //
 
 import UIKit

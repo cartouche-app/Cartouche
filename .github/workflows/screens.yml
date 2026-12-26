@@ -111,7 +111,7 @@ jobs:
         run: |
           # HEAD^1 is main, HEAD the pull request merged into it.
           FILES=(launcher/Sources launcher/Gallery 'launcher/Guest/CartoucheControllerPauseScreen.*'
-            catalog/devices.json catalog/nxnative.json catalog/covers.json catalog/games
+            'launcher/Guest/CartoucheInPlace*' catalog/devices.json catalog/nxnative.json catalog/covers.json catalog/games
             .github/workflows/screens.yml)
           if git diff --quiet HEAD^1 HEAD -- "${FILES[@]}"; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
@@ -360,7 +360,7 @@ jobs:
     # each part, at
     # the slowest the CI took them, ends with a quarter of its time to
     # spare, or a part more is needed (launcher/Gallery/test_parts.py).
-    timeout-minutes: 75
+    timeout-minutes: 80
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"

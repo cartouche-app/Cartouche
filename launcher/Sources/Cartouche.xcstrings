@@ -22128,6 +22128,64 @@
         }
       }
     },
+    "running.inPlace.leaving" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche wird geöffnet …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opening Cartouche…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abriendo Cartouche…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouverture de Cartouche…"
+          }
+        }
+      }
+    },
+    "running.inPlace.paused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausiert. Die Rückkehr zu Cartouche schließt dieses Spiel: Der Fortschritt seit dem letzten Speichern geht verloren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused. Going back to Cartouche closes this game: progress since it last saved will be lost."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En pausa. Al volver a Cartouche se cierra este juego: se perderá el progreso desde la última vez que guardó."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En pause. Revenir à Cartouche ferme ce jeu : la progression depuis sa dernière sauvegarde sera perdue."
+          }
+        }
+      }
+    },
     "running.paused" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -29181,25 +29239,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dieses Spiel startet anstelle von Cartouche, ohne die Home-Taste. Um zurückzukehren, speichere deinen Spielstand, schließe dann Cartouche im App-Umschalter und öffne es erneut."
+            "value" : "Dieses Spiel startet anstelle von Cartouche. Seine Home-Taste pausiert es, und die Rückkehr zu Cartouche schließt es: Speichere vorher deinen Spielstand."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This game starts in Cartouche’s place, without the Home button. To come back, save your game, then close Cartouche in the App Switcher and open it again."
+            "value" : "This game starts in Cartouche’s place. Its Home button pauses it, and going back to Cartouche closes it: save your game first."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este juego se inicia en lugar de Cartouche, sin el botón de inicio. Para volver, guarda la partida, cierra Cartouche desde el selector de app y vuelve a abrirlo."
+            "value" : "Este juego se inicia en lugar de Cartouche. Su botón de inicio lo pone en pausa, y volver a Cartouche lo cierra: guarda antes la partida."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce jeu démarre à la place de Cartouche, sans le bouton Home. Pour revenir, sauvegardez votre partie, puis fermez Cartouche depuis le sélecteur d’app et rouvrez-le."
+            "value" : "Ce jeu démarre à la place de Cartouche. Son bouton Home le met en pause, et revenir à Cartouche le ferme : sauvegardez d’abord votre partie."
           }
         }
       }

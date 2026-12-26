@@ -46,6 +46,13 @@
 //                                        log, cleaned
 //        games                           the home
 //        guide                           Your first game
+//        home-in-place                   the Home button over a game in
+//                                        Cartouche's place, the sheet's,
+//                                        with the line that says how to
+//                                        bring it back once it has faded
+//                                        away (GalleryHomeInPlace)
+//        home-in-place-paused            the screen the button pauses the
+//                                        game under
 //        library                         every game, open over the home
 //        mac-builds                      all the Mac's builds, as System
 //                                        opens them (work: mac-builds, or
