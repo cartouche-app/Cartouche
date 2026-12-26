@@ -87,50 +87,66 @@ class HarnessQuiet(unittest.TestCase):
     def harness(self, runs, **variables):
         """What harness.sh says of them, from the simulator it found to its
         end, with RUNS the simulator's programs for as long as the tests
-        run, and what xcodebuild found each time where launchd looks."""
+        run; how many of its lines came as a test ran before it said so; and
+        what xcodebuild found each time where launchd looks."""
         script = (HARNESS / "harness.sh").read_text()
         first, last = "# On the CI's Macs, the simulator starts", 'xcrun simctl shutdown "$UDID"'
         self.assertEqual((script.count(first), script.count(last)), (1, 1))
-        found, beats = self.work / "found", self.work / "beats"
+        found, minutes = self.work / "found", self.work / "minutes"
         found.unlink(missing_ok=True)
+        minutes.write_text("")
+        running = self.work / "Devices/UDID/data/Containers/Data/Application/APP/Library/Logs/running.txt"
+        running.parent.mkdir(parents=True, exist_ok=True)
+        running.unlink(missing_ok=True)
+
+        def pass_by(count):
+            return (f'until=$(($(wc -l <"{minutes}") + {count})); for wait in $(seq 200); do '
+                    f'if [ "$(wc -l <"{minutes}")" -ge "$until" ]; then break; fi; sleep 0.1; done')
+
+        # Each of harness.sh's minutes asks what is free of the Mac's memory,
+        # and this Mac takes two of them to say what runs on it.
+        self.tool("memory_pressure", f'echo >>"{minutes}"; echo "System-wide memory free percentage: 55%"')
+        self.tool("ps", f'programs="$(cat "{self.programs}")"; {pass_by(2)}; echo "$programs"')
         (self.work / "booted").write_text(MACS + runs)
         (self.work / "off").write_text(MACS)
-        # The simulator runs as long as the tests do, three of harness.sh's
-        # minutes and more: each asks what is free of the Mac's memory.
-        self.tool("memory_pressure", f'echo >>"{beats}"; echo "System-wide memory free percentage: 55%"')
+        # The simulator boots, a test runs in it, then it is off.
         self.tool("xcodebuild", "\n".join([
             f'if [ -f "{self.left_out}" ]; then echo "$1: quiet"; else echo "$1: as it comes"; fi >>"{found}"',
             '[ "$1" = test-without-building ] || exit 0',
-            f'mv "{self.work}/booted" "{self.programs}"; : >"{beats}"',
-            f'for wait in $(seq 200); do if [ "$(wc -l <"{beats}")" -ge 4 ]; then break; fi; sleep 0.1; done',
+            f'mv "{self.work}/booted" "{self.programs}"', pass_by(2),
+            f'echo "-[SomeTests testSomething]" >"{running}"', pass_by(5),
             f'mv "{self.work}/off" "{self.programs}"']))
         self.tool("xcrun", "")
         printed = self.run_it("bash", "-c", "\n".join([
             "set -euo pipefail", f'ROOT="{ROOT}" HERE="{HARNESS}" OUT="{self.work}" BUILD="{self.work}" UDID=UDID',
             f'SIMULATORS="{self.work}/Devices" HARNESS_APP=app', script[script.index(first):script.index(last)]]),
-            HEARTBEAT_SECONDS="0.1", **variables)
-        return ([line for line in printed.splitlines() if "::warning::" in line or "iOS runs" in line],
-                found.read_text().splitlines())
+            HEARTBEAT_SECONDS="0.1", **variables).splitlines()
+        said = [line for line in printed if "::warning::" in line or "iOS runs" in line]
+        before = printed[:printed.index(said[-1])] if said else printed
+        lines = sum("during -[SomeTests testSomething]" in line for line in before)
+        return said, lines, found.read_text().splitlines()
 
     def test_the_harnesss_simulator_starts_without_them_on_the_cis_macs(self):
         # They say so by the variable CI.
-        said, found = self.harness(QUIET, CI="true")
+        said, lines, found = self.harness(QUIET, CI="true")
         self.assertEqual(found, ["build-for-testing: quiet", "test-without-building: quiet"])
-        # Said once, not every minute.
+        # Said once, of a simulator that has started, and the line of every
+        # minute goes on meanwhile.
         self.assertEqual(said, [WITHOUT])
+        self.assertGreaterEqual(lines, 2)
         # Should iOS start them all the same.
-        said, _ = self.harness(QUIET + LEFT_OUT, CI="true")
+        said, _, _ = self.harness(QUIET + LEFT_OUT, CI="true")
         self.assertEqual(said, [ALL_THE_SAME])
 
     def test_the_simulator_of_anyone_elses_mac_starts_as_it_comes(self):
         # Without them it would start so until it is deleted.
-        said, found = self.harness(QUIET + LEFT_OUT)
+        said, _, found = self.harness(QUIET + LEFT_OUT)
         self.assertEqual(found, ["build-for-testing: as it comes", "test-without-building: as it comes"])
         self.assertEqual(said, [])
 
     def test_the_tests_run_though_the_file_cannot_be_written(self):
         self.launchd.rmdir()
-        said, found = self.harness(QUIET + LEFT_OUT, CI="true")
+        said, _, found = self.harness(QUIET + LEFT_OUT, CI="true")
         self.assertEqual(found, ["build-for-testing: as it comes", "test-without-building: as it comes"])
         self.assertEqual(said, ["::warning::the simulator starts with every service of iOS's: quiet.py failed", ALL_THE_SAME])
 

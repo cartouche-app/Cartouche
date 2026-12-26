@@ -183,7 +183,7 @@ most_memory() {
     END { print held }'
 }
 heartbeat() {
-  local since=$SECONDS free disk said held file running quiet="" now
+  local since=$SECONDS free disk said held file running asked=""
   while sleep "${HEARTBEAT_SECONDS:-60}" >/dev/null 2>&1 && kill -0 $$ 2>/dev/null; do
     free="$(memory_pressure 2>/dev/null | sed -n 's/^System-wide memory free percentage: \([0-9]*%\).*/\1/p')"
     disk="$(df -Pk . 2>/dev/null | awk 'NR == 2 { printf "%.1f GB", $4 * 1024 / 1e9 }')"
@@ -201,14 +201,13 @@ heartbeat() {
     done
     if [ -n "$running" ]; then said="${said:+$said; }during $running"; fi
     echo "   still building the harness and running its tests: $((SECONDS - since)) s${said:+ ($said)}"
-    # As soon as the simulator runs, whether iOS runs there without what
-    # quiet.py leaves out; said again should that change.
-    if [ -n "${CI:-}" ]; then
-      now="$(python3 "$HERE/quiet.py" --check || true)"
-      if [ -n "$now" ] && [ "$now" != "$quiet" ]; then
-        quiet="$now"
-        echo "$quiet"
-      fi
+    # Once a test runs, iOS has started: whether without what quiet.py leaves
+    # out. Beside these lines, as the Mac may take minutes to say what runs
+    # on it: asked between two of them while the simulator booted, it left the
+    # step without a line for 2 min 33 s (run 52016318095).
+    if [ -n "${CI:-}" ] && [ -n "$running" ] && [ -z "$asked" ]; then
+      asked=yes
+      python3 "$HERE/quiet.py" --check &
     fi
   done
 }
