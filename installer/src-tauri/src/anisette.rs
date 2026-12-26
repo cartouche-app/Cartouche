@@ -1,18 +1,21 @@
 //! Signing in to Apple with an anisette machine Apple takes: the Mac and the
 //! app the program says it is, the servers that make its machines, and other
-//! machines when Apple refuses the one at hand (docs/decisions/245.md and
-//! 248.md).
+//! machines when Apple refuses the one at hand (docs/decisions/245.md, 248.md
+//! and 249.md).
 //!
 //! A machine is an identifier and what Apple gave it when it was made
 //! (`adi_pb`), which only the server that made it can use again. Since 22
 //! December 2026, Apple refuses some of them at the sign-in's very first
 //! request, before the password: its error -29004, "This action could not be
 //! completed due to possible environment mismatch.". One new machine in two
-//! until the 24th, thirteen in fourteen on the 25th, whichever server made it
-//! and whichever Mac the program says it is; a machine refused stays refused,
-//! one Apple took stays taken. So a sign-in refused that way goes on by
-//! itself with other machines, which every server then makes at the same
-//! time, and keeps the one Apple takes.
+//! until the 24th, thirteen in fourteen on the 25th, thirty-one in thirty-two
+//! on the 26th, whichever server made it and whichever Mac the program says
+//! it is; a machine refused stays refused, one Apple took stays taken. So a
+//! sign-in refused that way goes on by itself with other machines, which
+//! every server then makes at the same time, and keeps the one Apple takes.
+//!
+//! Apple's sign-in server also answers now and then, to any request, that it
+//! cannot for now (HTTP 503): the program asks it the same again.
 //!
 //! Cartouche for Mac's helper signs in with this file too
 //! (builder/mac/signer), and Cartouche's built-in SideStore does the same on
@@ -53,9 +56,9 @@ use tracing::warn;
 pub const MACHINE_REFUSED: i64 = -29004;
 
 /// How many machines a sign-in asks Apple with before it gives up, the one
-/// it kept included. With thirteen in fourteen refused, as on 25 December
-/// 2026, about one sign-in in a hundred gets that far.
-pub const MACHINES: u32 = 60;
+/// it kept included. With thirty-one in thirty-two refused, as on 26 December
+/// 2026, fewer than one sign-in in a hundred gets that far.
+pub const MACHINES: u32 = 200;
 
 /// The app the program says it is, on every request to Apple's sign-in
 /// server.
@@ -74,6 +77,11 @@ pub const SERVERS: [&str; 4] = [
 /// with, which takes a second or two.
 const SERVER_WAIT: Duration = Duration::from_secs(30);
 
+/// How long the program waits before each time it asks Apple's sign-in server
+/// the same again, when that server answers that it cannot for now.
+pub const PAUSES: [Duration; 4] =
+    [Duration::from_millis(500), Duration::from_secs(1), Duration::from_secs(2), Duration::from_secs(4)];
+
 /// Asks the player for the two-factor code.
 pub type CodeAsker =
     Arc<dyn Fn(TwoFactorCallbackParams) -> BoxFuture<'static, Result<TwoFactorCallbackResponse, Report>> + Send + Sync>;
@@ -88,8 +96,9 @@ fn client_info() -> AnisetteClientInfo {
 }
 
 /// The account EMAIL, to sign in with or to go on with, on PROVIDER's
-/// machine: each of its requests to Apple's sign-in server names the app.
-/// PROXY is where isideload sends Apple's requests, if not straight to Apple.
+/// machine: each of its requests to Apple's sign-in server names the app, and
+/// goes again while that server cannot answer. PROXY is where isideload sends
+/// Apple's requests, if not straight to Apple.
 pub async fn account(
     email: &str,
     proxy: Option<String>,
@@ -97,8 +106,37 @@ pub async fn account(
 ) -> Result<AppleAccount, Report> {
     let mut account = AppleAccount::builder(email).proxy_url(proxy).anisette_provider(provider).build().await?;
     let apple = Arc::get_mut(&mut account.grandslam_client).ok_or_else(|| report!("Apple's client is in use"))?;
-    apple.client = ClientBuilder::from_client(apple.client.clone()).with(name_the_app).build();
+    apple.client = ClientBuilder::from_client(apple.client.clone()).with(ask_apple).build();
     Ok(account)
+}
+
+/// Sends a REQUEST to Apple. One to its sign-in server names the app, and
+/// goes again after each of the PAUSES as long as that server answers that it
+/// cannot for now (HTTP 5xx), which ended 66 sign-ins of Cartouche on the
+/// iPhone from 19 to 21 December 2026 (docs/decisions/249.md).
+fn ask_apple<'a>(
+    mut request: Request,
+    extensions: &'a mut Extensions,
+    next: Next<'a>,
+) -> BoxFuture<'a, reqwest_middleware::Result<Response>> {
+    // In the whole address: a proxy has Apple's in its query.
+    if !request.url().as_str().contains("gsa.apple.com") {
+        return next.run(request, extensions);
+    }
+    name_the_app(&mut request);
+    async move {
+        for pause in PAUSES {
+            let Some(same) = request.try_clone() else { break };
+            let answer = next.clone().run(same, extensions).await?;
+            if !answer.status().is_server_error() {
+                return Ok(answer);
+            }
+            warn!("Apple's sign-in server cannot answer for now ({}): asking it again.", answer.status());
+            tokio::time::sleep(pause).await;
+        }
+        next.run(request, extensions).await
+    }
+    .boxed()
 }
 
 /// Names the app in a REQUEST to Apple's sign-in server, which isideload does
@@ -107,19 +145,11 @@ pub async fn account(
 /// without it, before it looks at the machine, the account or the password:
 /// its error -20970, "Your account information was entered incorrectly."
 /// (docs/decisions/248.md).
-fn name_the_app<'a>(
-    mut request: Request,
-    extensions: &'a mut Extensions,
-    next: Next<'a>,
-) -> BoxFuture<'a, reqwest_middleware::Result<Response>> {
-    // In the whole address: a proxy has Apple's in its query.
-    if request.url().as_str().contains("gsa.apple.com") {
-        request.headers_mut().insert("X-Apple-Client-App-Name", HeaderValue::from_static(APP));
-        if let Some(named) = request.body().and_then(Body::as_bytes).and_then(with_the_app) {
-            *request.body_mut() = Some(named.into());
-        }
+fn name_the_app(request: &mut Request) {
+    request.headers_mut().insert("X-Apple-Client-App-Name", HeaderValue::from_static(APP));
+    if let Some(named) = request.body().and_then(Body::as_bytes).and_then(with_the_app) {
+        *request.body_mut() = Some(named.into());
     }
-    next.run(request, extensions)
 }
 
 /// BODY with the app's name in its `cpd`, if it has one.
@@ -298,10 +328,20 @@ pub fn apple_code(report: &Report) -> Option<i64> {
 
 /// Whether a machine could not be made because of Apple, which the server
 /// has the program ask for it: another server would only have it ask the
-/// same again (docs/decisions/134.md).
+/// same again (docs/decisions/134.md). Not when Apple's own server could not
+/// answer for now: it may answer for the next machine.
 fn apples_answer(report: &Report) -> bool {
     let steps = report.to_string();
-    ["provisioning request", "provisioning response missing"].iter().any(|step| steps.contains(step))
+    let apples = ["provisioning request", "provisioning response missing"].iter().any(|step| steps.contains(step));
+    apples && !cannot_for_now(report)
+}
+
+/// Whether REPORT is Apple's answer that its server cannot for now (HTTP 5xx).
+fn cannot_for_now(report: &Report) -> bool {
+    report.iter_reports().any(|step| {
+        let status = step.downcast_current_context::<reqwest::Error>().and_then(reqwest::Error::status);
+        status.is_some_and(|status| status.is_server_error())
+    })
 }
 
 /// Which server made a machine, for the next sign-in to ask that one.

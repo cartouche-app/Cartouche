@@ -17,7 +17,8 @@ machine, and tells Cartouche what Apple answered
   and Cartouche tells a cause and its own words from it;
 - provisioningAnswer itself, built and run with Swift where there is one,
   with AnisetteKit's words: Apple's HTTP errors and the answers of Apple's
-  it could not read, at each step, and none of the others.
+  it could not read, at each step, and none of the others; its 503 is the
+  one of them that may pass (0035, decision 249).
 
 SideStore's sources are read as app/scripts/prepare.sh leaves them, every
 patch applied. Needs the SideStore submodule, with SideSign.
@@ -37,6 +38,7 @@ from test_sidestore_outcome import LAUNCHER, SIDESTORE, block, patched
 
 ANISETTE = "SideStore/Core/Anisette/CartoucheAnisette.swift"
 OUTCOME = "SideStore/Intents/CartoucheOutcome.swift"
+RESEND = "Dependencies/SideSign/Sources/DeveloperPortal/GrandSlamResend.swift"
 RESOLVED = [
     SIDESTORE / "AltStore.xcodeproj" / "project.xcworkspace" / "xcshareddata" / "swiftpm" / "Package.resolved",
     SIDESTORE / "Dependencies" / "SideSign" / "Package.resolved",
@@ -219,7 +221,7 @@ struct Unrelated: Error {}
 func expect(_ error: Error, kind: String, status: Int?, step: String) {
     let found = CartoucheAnisette.provisioningAnswer(of: error)
     let expected = CartoucheAnisette.ProvisioningAnswer(kind: kind, status: status, step: step)
-    guard found == expected else {
+    guard found == expected, found?.isPassing == (status == 503) else {
         print("FAILED: \\(error): \\(String(describing: found)), expected \\(expected)")
         exit(1)
     }
@@ -247,12 +249,13 @@ struct Checks {
             folder = Path(temporary)
             (folder / "AnisetteError.swift").write_text(ANISETTE_ERROR, encoding="utf-8")
             (folder / "CartoucheAnisette.swift").write_text(anisette, encoding="utf-8")
+            (folder / "GrandSlamResend.swift").write_text(patched(RESEND), encoding="utf-8")
             (folder / "Checks.swift").write_text(checks, encoding="utf-8")
             # One module named as AnisetteKit's, so that the patch's
             # AnisetteKit.AnisetteError is the one above.
             built = subprocess.run([
                 "swiftc", "-parse-as-library", "-module-name", "AnisetteKit",
-                *(str(folder / name) for name in ("AnisetteError.swift", "CartoucheAnisette.swift", "Checks.swift")),
+                *(str(folder / name) for name in ("AnisetteError.swift", "CartoucheAnisette.swift", "GrandSlamResend.swift", "Checks.swift")),
                 "-o", str(folder / "checks"), "-module-cache-path", str(folder / "cache"),
             ], capture_output=True, text=True)
             self.assertEqual(built.returncode, 0, built.stderr)

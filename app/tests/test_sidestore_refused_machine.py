@@ -1,14 +1,15 @@
 """Checks that a sign-in of the built-in SideStore goes on by itself with
 other anisette machines when Apple refuses the one it comes from
-(app/patches/sidestore/0031 and 0034, decisions 245 and 248):
+(app/patches/sidestore/0031, 0034, 0035 and 0036, decisions 245, 248 and
+249):
 
 - since 22 December 2026, Apple refuses many new machines at a sign-in's
   first request, before the password, whichever server made them (-29004,
   "This action could not be completed due to possible environment
   mismatch."), and the same machine each time: one in two at first, thirteen
-  in fourteen since the 25th. The sign-in tries others, which every server
-  makes at the same time, as many as the Cartouche Installer does
-  (installer/src-tauri/src/anisette.rs);
+  in fourteen on the 25th, thirty-one in thirty-two on the 26th. The sign-in
+  tries others, which every server makes at the same time, as many as the
+  Cartouche Installer does (installer/src-tauri/src/anisette.rs);
 - the sign-in itself, built and run with Swift where there is one:
   SignInOperation's request to Apple, CartoucheAnisette, the identity and
   the servers it goes by, the count its outcome leaves, and SideSign's
@@ -16,8 +17,9 @@ other anisette machines when Apple refuses the one it comes from
   servers, the keychain and the player. Machines refused, then one taken;
   all of them refused, which leaves the machine there was; a wrong password,
   another refusal, Apple's limit, a code typed, a cancel and servers that do
-  not answer, none of which makes another machine; and the keychain, where a
-  machine goes only once Apple took it;
+  not answer, none of which makes another machine; Apple's own server when
+  it cannot answer for now, which ends no sign-in unless it lasts; and the
+  keychain, where a machine goes only once Apple took it;
 - Cartouche knows Apple's code for it, which its words go by
   (launcher/Sources/CartoucheSignInMessage.swift).
 
@@ -71,19 +73,28 @@ public final class AnisetteDataManager: @unchecked Sendable {
     /// gives its own.
     public var together = 0
     private var making = 0
+    /// Apple's answer when its server cannot answer for now: to a machine
+    /// that starts in the same instant as another when INSTANT is not 0, in
+    /// seconds, and to as many of a server's next ones as BUSY says.
+    public var cannotForNow: Error?
+    public var instant = 0.0 { didSet { lastStart = .distantPast } }
+    public var busy: [String: Int] = [:]
+    private var lastStart = Date.distantPast
+    /// The servers it was asked with then.
+    public private(set) var unanswered: [String] = []
     /// The machines made for the last sign-in, and the servers it asked.
     public private(set) var made: [AnisetteData] = []
     public private(set) var asked: [String] = []
     private var last = 0
 
     public func startAgain() {
-        locked { (down, appleAnswers, together) = ([], nil, 0) }
+        locked { (down, appleAnswers, together, instant, busy) = ([], nil, 0, 0, [:]) }
     }
 
     /// The next sign-in's number.
     public func next() -> Int {
         locked {
-            (made, asked) = ([], [])
+            (made, asked, unanswered) = ([], [], [])
             last += 1
             return last
         }
@@ -103,9 +114,19 @@ public final class AnisetteDataManager: @unchecked Sendable {
             return (data, nil)
         }
         try locked {
-            if AnisetteDataManager.signIn == last { asked.append(name) }
+            let isOver = AnisetteDataManager.signIn != last
+            if !isOver { asked.append(name) }
             guard !down.contains(name) else { throw AnisetteError.badServerResponse(statusCode: 503, payload: "") }
             if let appleAnswers { throw appleAnswers }
+            if let cannotForNow, !isOver {
+                let sinceLast = Date().timeIntervalSince(lastStart)
+                lastStart = Date()
+                if sinceLast < instant || busy[name, default: 0] > 0 {
+                    busy[name, default: 1] -= 1
+                    unanswered.append(name)
+                    throw cannotForNow
+                }
+            }
             making += 1
             if making >= together { together = 0 }
         }
@@ -249,6 +270,8 @@ func signIn(_ operation: SignInOperation = SignInOperation()) async -> String {
         return String(code)
     } catch DeveloperPortalError.incorrectCredentials {
         return "wrong password"
+    } catch ServerError.httpStatus(let status, _, _) {
+        return "Apple's \(status)"
     } catch SideSign.AnisetteError.badServerResponse {
         return "servers down"
     } catch AnisetteKit.AnisetteError.httpError(let status, _) {
@@ -294,6 +317,7 @@ struct Checks {
     static func main() async {
         let apple = Apple.shared, anisette = AnisetteDataManager.shared
         let machines = AppConstants.Anisette.Cartouche.machines
+        anisette.cannotForNow = AnisetteKit.AnisetteError.httpError(statusCode: 503, message: "Apple SPIM endpoint returned HTTP 503")
 
         // A first sign-in whose machine Apple takes: the only one made.
         startAgain()
@@ -322,15 +346,18 @@ struct Checks {
 
         // Once Apple refuses one, and not before, every server makes a
         // machine at the same time: here, none gives its own before all of
-        // them are making one.
+        // them are making one. Apple's server cannot answer for several that
+        // start in the same instant.
         startAgain()
         apple.refusesNext = 1
         apple.onRefusal = {
             expect(madeWith == [0], "more than one machine made while Apple refused none: \(madeWith)")
             anisette.together = servers.count
+            anisette.instant = 0.02
         }
         end = await signIn()
         expect(end == "signed in" && CartoucheOutcome.count == 1, "every server at once: \(end)")
+        expect(anisette.unanswered.isEmpty, "\(anisette.unanswered.count) machines started in the same instant as another")
 
         // The machine of an earlier sign-in, which Apple refuses since: the
         // first asked for, and in the keychain until Apple takes another.
@@ -468,6 +495,31 @@ struct Checks {
         expect(end == "Apple's 401 to a new machine" && (6...9).contains(apple.asked.count), "\(end), after \(apple.asked.count) machines")
         expect(anisette.asked.count - madeWith.count <= servers.count, "asked again after Apple's answer: \(anisette.asked.count) times for \(madeWith.count) machines")
 
+        // Apple's server cannot answer for now, which it says to any
+        // request: the machine is started again, four times at most. Then
+        // its answer ends the sign-in, while Apple refused no machine.
+        for (times, expected) in [(4, "signed in"), (5, "Apple's 503 to a new machine")] {
+            startAgain()
+            anisette.busy = [servers[0]: times]
+            end = await signIn()
+            expect(end == expected && anisette.asked == Array(repeating: servers[0], count: 5), "no answer \(times) times: \(end), \(anisette.asked)")
+        }
+        // Once Apple refused one, it may answer for another server's.
+        startAgain()
+        apple.refusesNext = 5
+        anisette.busy = [servers[1]: 5]
+        end = await signIn()
+        expect(end == "signed in" && apple.asked.count == 6, "no answer for a server's machine: \(end), \(apple.asked.count) machines asked for")
+
+        // No answer to the sign-in itself: the machine Apple took before is
+        // not at fault, and the next sign-in comes from it.
+        startAgain()
+        _ = await signIn()
+        let answered = kept
+        apple.ending = ServerError.httpStatus(code: 503, retryAfter: nil, service: "grandSlam")
+        end = await signIn()
+        expect(end == "Apple's 503" && kept == answered && !nextIsNew, "no answer to the sign-in: \(end)")
+
         print("refused machine checks passed")
     }
 }
@@ -515,12 +567,18 @@ class SideStoreRefusedMachineTest(unittest.TestCase):
     def test_a_sign_in_goes_on_until_apple_takes_a_machine(self):
         errors = patched(SIDESIGN + "Models/Errors.swift")
         codes = patched(SIDESIGN + "Constants.swift")
+        # A hundred times shorter pauses.
+        resend, pauses = re.subn(r"(static let pauses: \[UInt64\] = )\[.*\]", r"\1[5_000_000, 10_000_000, 20_000_000, 40_000_000]",
+                                 patched(SIDESIGN + "DeveloperPortal/GrandSlamResend.swift"))
+        self.assertEqual(pauses, 1, "GrandSlamResend's pauses not found")
         sidesign = "\n\n".join([
             "import Foundation",
+            "#if canImport(FoundationNetworking)\nimport FoundationNetworking\n#endif",
             declaration(errors, "public enum DeveloperPortalError", "DeveloperPortalError"),
             declaration(errors, "public enum ServerError", "ServerError"),
             declaration(codes, "public enum GrandSlamAuthErrorCodes", "GrandSlamAuthErrorCodes"),
             declaration(codes, "public enum HTTPStatusCodes", "HTTPStatusCodes"),
+            declaration(resend, "public enum GrandSlamResend", "GrandSlamResend"),
             declaration(patched(SIDESIGN + "Anisette/AnisetteDataManager.swift"), "public enum AnisetteError", "AnisetteError"),
             declaration(patched(SIDESIGN + "DeveloperPortal/Authentication.swift"), "public enum AnisetteRefresh", "AnisetteRefresh"),
             SIDESIGN_STAND_INS,

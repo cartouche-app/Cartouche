@@ -1,0 +1,57 @@
+From 7136153faa8e5978a067c8912f7041aa22127880 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 03:05:14 +0000
+Subject: [PATCH] Try two hundred machines when Apple refuses them
+
+On 26 December 2026, Apple refused thirty-one new anisette machines in
+thirty-two at a sign-in's first request (-29004), where it refused
+thirteen in fourteen the day before: about one sign-in in seven would use
+up the 60 machines it may try (0034).
+
+It now tries 200 at most, as the Cartouche Installer does: fewer than one
+sign-in in a hundred would use them all, in less than two minutes. A
+sign-in still stops at the first machine Apple takes, after thirty or so on
+average.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01MzPJousvAckkfBX4MwXucp
+---
+ SideStore/AppConstants.swift                    | 2 +-
+ SideStore/Core/Anisette/CartoucheAnisette.swift | 8 ++++----
+ 2 files changed, 5 insertions(+), 5 deletions(-)
+
+diff --git a/SideStore/AppConstants.swift b/SideStore/AppConstants.swift
+index 01db07b..3fa5c55 100644
+--- a/SideStore/AppConstants.swift
++++ b/SideStore/AppConstants.swift
+@@ -92,7 +92,7 @@ public enum AppConstants {
+             /// How many machines a sign-in asks Apple with, when Apple
+             /// refuses them before the password (CartoucheAnisette): as many
+             /// as the Installer's (MACHINES, in its anisette.rs).
+-            public static let machines     = 60
++            public static let machines     = 200
+         }
+ 
+         public enum URLs {
+diff --git a/SideStore/Core/Anisette/CartoucheAnisette.swift b/SideStore/Core/Anisette/CartoucheAnisette.swift
+index f1e6e00..5a8a61d 100644
+--- a/SideStore/Core/Anisette/CartoucheAnisette.swift
++++ b/SideStore/Core/Anisette/CartoucheAnisette.swift
+@@ -35,10 +35,10 @@
+ //    hand before the password: its error -29004, "possible environment
+ //    mismatch", which a new machine often gets since 22 December 2026,
+ //    whichever server made it, and gets again each time: one in two at first,
+-//    thirteen in fourteen on the 25th. The first is asked alone; then every
+-//    server makes one at the same time, each starting half a second after
+-//    the one before, and they are tried one after the other,
+-//    AppConstants.Anisette.Cartouche.machines at most;
++//    thirteen in fourteen on the 25th, thirty-one in thirty-two on the 26th.
++//    The first is asked alone; then every server makes one at the same time,
++//    each starting half a second after the one before, and they are tried
++//    one after the other, AppConstants.Anisette.Cartouche.machines at most;
+ //  - leaves the machine there was in the keychain, for what goes on with it,
+ //    until Apple took another.
+ //
+-- 
+2.43.0
+

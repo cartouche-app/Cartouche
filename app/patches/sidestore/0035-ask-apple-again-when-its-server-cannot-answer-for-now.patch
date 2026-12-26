@@ -1,0 +1,346 @@
+From fdbdcd06cd3147b24df77ca8663e2cfac589a131 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 26 Dec 2026 03:00:18 +0000
+Subject: [PATCH] Ask Apple again when its server cannot answer for now
+
+Apple's sign-in server (GrandSlam) says now and then, to any request, that
+it cannot answer for now (HTTP 503), which ended the sign-in: 66 of them in
+Cartouche from 19 to 21 December 2026, 18 once Apple had asked for a code.
+Since 0034, it also ended one whose first machine Apple had refused:
+the four servers then make a machine at the same time, each of which
+starts with a request to Apple from the iPhone, and Apple's server did not
+answer one of the four.
+
+Each request to that server now goes again half a second, 1, 2 and 4
+seconds later while it answers so (GrandSlamResend), as the Cartouche
+Installer's do: the sign-in's, those for a verification code, and the
+making of an anisette machine, which starts over. Its fifth such answer is
+told as before, but for a machine made once Apple refused another: the
+servers go on, as when one of them fails (0034). Those four start half a
+second apart.
+
+An anisette machine whose sign-in ended so is no longer replaced at the
+next one: Apple did not refuse it.
+
+"resent", in cartouche.outcome, counts these requests too.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01MzPJousvAckkfBX4MwXucp
+---
+ .../DeveloperPortal/Authentication.swift      | 20 ++++---
+ .../DeveloperPortal/GrandSlamResend.swift     | 41 +++++++++++---
+ .../Core/Anisette/CartoucheAnisette.swift     | 54 +++++++++++++++----
+ .../SignInOperation.swift                     |  2 +-
+ SideStore/Intents/CartoucheOutcome.swift      |  8 +--
+ 5 files changed, 95 insertions(+), 30 deletions(-)
+
+diff --git a/Dependencies/SideSign/Sources/DeveloperPortal/Authentication.swift b/Dependencies/SideSign/Sources/DeveloperPortal/Authentication.swift
+index 1b55931..a60fdc0 100644
+--- a/Dependencies/SideSign/Sources/DeveloperPortal/Authentication.swift
++++ b/Dependencies/SideSign/Sources/DeveloperPortal/Authentication.swift
+@@ -349,12 +349,12 @@ public extension DeveloperPortal {
+             verboseLog("[SideSign] sendAuthenticationRequest HTTP headers: \(prettyJSONString(from: sanitizeHeadersForLogging(allHeaders)))")
+         }
+ 
+-        // Cartouche: sent again while Apple answers 429, as the Cartouche
+-        // Installer does (GrandSlamResend).
++        // Cartouche: sent again while Apple answers 429 or cannot answer for
++        // now, as the Cartouche Installer does (GrandSlamResend).
+         let (data, response): (Data, URLResponse)
+         do {
+-            (data, response) = try await GrandSlamResend.sending(noting: { resend in
+-                debugLog("[SideSign] Auth endpoint answered HTTP 429: sending the request again (\(resend) of \(GrandSlamResend.limit))")
++            (data, response) = try await GrandSlamResend.sending(noting: { status in
++                debugLog("[SideSign] Auth endpoint answered HTTP \(status): sending the request again")
+             }) {
+                 try await session.data(for: request)
+             }
+@@ -707,7 +707,8 @@ public extension DeveloperPortal {
+             verboseLog("[SideSign] sendTrustedDevice2FACodeRequest HTTP headers: \(prettyJSONString(from: sanitizeHeadersForLogging(allHeaders)))")
+         }
+ 
+-        let (data, response) = try await session.data(for: request)
++        // Cartouche: sent again while Apple cannot answer for now (GrandSlamResend).
++        let (data, response) = try await GrandSlamResend.sending(times: 0) { try await session.data(for: request) }
+         let httpResponse = response as? HTTPURLResponse
+         let statusCode = httpResponse?.safeStatusCode ?? 0
+         try throwIfXMLUIErrorAlert(in: data, statusCode: statusCode, actionName: "sendTrustedDevice2FACodeRequest")
+@@ -754,7 +755,8 @@ public extension DeveloperPortal {
+             verboseLog("[SideSign] sendPhone2FACodeRequest HTTP headers: \(prettyJSONString(from: sanitizeHeadersForLogging(allHeaders)))")
+         }
+ 
+-        let (data, response) = try await session.data(for: request)
++        // Cartouche: sent again while Apple cannot answer for now (GrandSlamResend).
++        let (data, response) = try await GrandSlamResend.sending(times: 0) { try await session.data(for: request) }
+         let httpResponse = response as? HTTPURLResponse
+         let statusCode = httpResponse?.safeStatusCode ?? 0
+ 
+@@ -847,7 +849,8 @@ public extension DeveloperPortal {
+         }
+ 
+         debugLog("[SideSign] Verifying trusted device security code...")
+-        let (verifyData, verifyResponse) = try await session.data(for: verifyRequest)
++        // Cartouche: sent again while Apple cannot answer for now (GrandSlamResend).
++        let (verifyData, verifyResponse) = try await GrandSlamResend.sending(times: 0) { try await session.data(for: verifyRequest) }
+         let verifyHttpResponse = verifyResponse as? HTTPURLResponse
+         let verifyStatusCode = verifyHttpResponse?.safeStatusCode ?? 0
+ 
+@@ -871,7 +874,8 @@ public extension DeveloperPortal {
+         }
+ 
+         debugLog("[SideSign] Verifying secondary security code...")
+-        let (verifyData, verifyResponse) = try await session.data(for: verifyRequest)
++        // Cartouche: sent again while Apple cannot answer for now (GrandSlamResend).
++        let (verifyData, verifyResponse) = try await GrandSlamResend.sending(times: 0) { try await session.data(for: verifyRequest) }
+         let verifyHttpResponse = verifyResponse as? HTTPURLResponse
+         let verifyStatusCode = verifyHttpResponse?.safeStatusCode ?? 0
+ 
+diff --git a/Dependencies/SideSign/Sources/DeveloperPortal/GrandSlamResend.swift b/Dependencies/SideSign/Sources/DeveloperPortal/GrandSlamResend.swift
+index 4bb9a50..b9917bc 100644
+--- a/Dependencies/SideSign/Sources/DeveloperPortal/GrandSlamResend.swift
++++ b/Dependencies/SideSign/Sources/DeveloperPortal/GrandSlamResend.swift
+@@ -14,6 +14,13 @@
+ //  The sign-in's requests to GrandSlam (sendAuthenticationRequest) now go
+ //  again as the Installer's do, a second apart. Still refused the eleventh
+ //  time, a request gives Apple's 429 as before (ServerError.httpStatus).
++//
++//  It also answers now and then, to any request, that it cannot for now
++//  (HTTP 503), which ended 66 sign-ins of Cartouche from 19 to 21 December
++//  2026. Every request to it goes again then, those for a verification code
++//  too, as the Installer's do (installer/src-tauri/src/anisette.rs), after
++//  each of the pauses below. The fifth such answer is given as before.
++//
+ //  Needs proper testing against Apple, which no test reaches.
+ //
+ 
+@@ -30,25 +37,43 @@ public enum GrandSlamResend {
+     /// The pause before each one, in nanoseconds: a second.
+     public static let pause: UInt64 = 1_000_000_000
+ 
++    /// The pause before each time a request goes again when Apple's server
++    /// cannot answer for now, in nanoseconds: the Installer's (PAUSES).
++    public static let pauses: [UInt64] = [500_000_000, 1_000_000_000, 2_000_000_000, 4_000_000_000]
++
++    /// Whether STATUS says that Apple's server cannot answer for now.
++    public static func isPassing(_ status: Int) -> Bool { (500...599).contains(status) }
++
+     /// What the sign-in calls each time a request goes again, for Cartouche
+     /// to count them. Unset, nobody is told.
+     @TaskLocal public static var resent: (@Sendable () -> Void)?
+ 
+     /// Sends with SEND, then again while the answer is Apple's 429, TIMES
+-    /// times at most, PAUSE nanoseconds apart, telling NOTING and RESENT of
+-    /// each one. Gives the last answer: Apple's 429 when none got past it,
+-    /// for the caller to read as before.
++    /// times at most, PAUSE nanoseconds apart, and while Apple's server
++    /// cannot answer for now, after each of PAUSES, telling NOTING of the
++    /// status and RESENT each time. Gives the last answer: Apple's error when
++    /// none got past it, for the caller to read as before.
+     public static func sending(times: Int = GrandSlamResend.limit,
+                                pause: UInt64 = GrandSlamResend.pause,
++                               pauses: [UInt64] = GrandSlamResend.pauses,
+                                noting: (Int) -> Void = { _ in },
+                                _ send: () async throws -> (Data, URLResponse)) async throws -> (Data, URLResponse) {
+         var answer = try await send()
+-        var resends = 0
+-        while resends < times, (answer.1 as? HTTPURLResponse)?.statusCode == 429 {
+-            resends += 1
+-            noting(resends)
++        var limited = 0
++        var pauses = pauses[...]
++        while let status = (answer.1 as? HTTPURLResponse)?.statusCode {
++            let wait: UInt64
++            if status == 429, limited < times {
++                limited += 1
++                wait = pause
++            } else if isPassing(status), let next = pauses.popFirst() {
++                wait = next
++            } else {
++                break
++            }
++            noting(status)
+             resent?()
+-            try await Task.sleep(nanoseconds: pause)
++            try await Task.sleep(nanoseconds: wait)
+             answer = try await send()
+         }
+         return answer
+diff --git a/SideStore/Core/Anisette/CartoucheAnisette.swift b/SideStore/Core/Anisette/CartoucheAnisette.swift
+index 328452d..f1e6e00 100644
+--- a/SideStore/Core/Anisette/CartoucheAnisette.swift
++++ b/SideStore/Core/Anisette/CartoucheAnisette.swift
+@@ -28,14 +28,17 @@
+ //    iPhone straight to Apple's servers, whichever server signs it, and
+ //    once Apple answered it with an error, or an answer that cannot be read,
+ //    another server would only ask Apple the same again, which the Cartouche
+-//    Installer does not either;
++//    Installer does not either. When Apple's server says that it cannot
++//    answer for now (HTTP 5xx), the machine is started again a moment later,
++//    four times at most (GrandSlamResend);
+ //  - goes on by itself with other machines when Apple refuses the one at
+ //    hand before the password: its error -29004, "possible environment
+ //    mismatch", which a new machine often gets since 22 December 2026,
+ //    whichever server made it, and gets again each time: one in two at first,
+ //    thirteen in fourteen on the 25th. The first is asked alone; then every
+-//    server makes one at the same time, and they are tried one after the
+-//    other, AppConstants.Anisette.Cartouche.machines at most;
++//    server makes one at the same time, each starting half a second after
++//    the one before, and they are tried one after the other,
++//    AppConstants.Anisette.Cartouche.machines at most;
+ //  - leaves the machine there was in the keychain, for what goes on with it,
+ //    until Apple took another.
+ //
+@@ -287,6 +290,12 @@ enum CartoucheAnisette
+     {
+         private typealias Made = (server: URL, trial: Result<Trial, Error>)
+ 
++        /// How long after one server the next one starts, in nanoseconds.
++        /// Each machine starts with a request to Apple from this iPhone:
++        /// asked for four in the same instant, Apple's server could not
++        /// answer for one of them (HTTP 503).
++        private static let apart: UInt64 = 500_000_000
++
+         /// The servers that make none, the next to ask first.
+         private var free: [URL]
+         /// Those that gave none the last time they were asked.
+@@ -311,13 +320,15 @@ enum CartoucheAnisette
+         {
+             while true
+             {
++                var pause: UInt64 = 0
+                 while self.underWay < left, !self.free.isEmpty
+                 {
+                     let server = self.free.removeFirst()
+                     self.underWay += 1
+-                    Task { [handOver] in
++                    Task { [handOver, pause] in
+                         do
+                         {
++                            try await Task.sleep(nanoseconds: pause)
+                             handOver.yield((server, .success(try await CartoucheAnisette.newTrial(from: server))))
+                         }
+                         catch
+@@ -325,6 +336,7 @@ enum CartoucheAnisette
+                             handOver.yield((server, .failure(error)))
+                         }
+                     }
++                    pause += Self.apart
+                 }
+                 guard self.underWay > 0, let (server, trial) = await self.made.next() else
+                 {
+@@ -340,8 +352,9 @@ enum CartoucheAnisette
+                     return trial
+                 case .failure(let error):
+                     debugLog("[CartoucheAnisette] \(server.absoluteString) made no machine: \(error)")
+-                    // Apple's own answer ends the sign-in, as above.
+-                    guard CartoucheAnisette.provisioningAnswer(of: error) == nil else { throw error }
++                    // Apple's own answer ends the sign-in, as above, unless
++                    // its server may answer for the next machine.
++                    guard CartoucheAnisette.provisioningAnswer(of: error)?.isPassing != false else { throw error }
+                     self.lastError = error
+                     // Asked once more, should it only have been a hiccup.
+                     if self.failing.insert(server).inserted
+@@ -391,12 +404,31 @@ enum CartoucheAnisette
+         return try await self.newTrial(from: server, clientInfo: clientInfo, userAgent: userAgent)
+     }
+ 
+-    /// A new machine, made with SERVER.
++    /// A new machine, made with SERVER: another one after each of
++    /// GrandSlamResend's pauses, as long as Apple's server cannot answer.
+     private static func newTrial(
+         from server: URL,
+         clientInfo: String = AppConstants.Anisette.Cartouche.clientInfo,
+         userAgent: String = AppConstants.Anisette.Cartouche.userAgent
+     ) async throws -> Trial
++    {
++        for pause in GrandSlamResend.pauses
++        {
++            do
++            {
++                return try await self.makeTrial(with: server, clientInfo: clientInfo, userAgent: userAgent)
++            }
++            catch let error where self.provisioningAnswer(of: error)?.isPassing == true
++            {
++                debugLog("[CartoucheAnisette] Apple's server cannot answer for now (\(error)): asking it again.")
++                GrandSlamResend.resent?()
++                try await Task.sleep(nanoseconds: pause)
++            }
++        }
++        return try await self.makeTrial(with: server, clientInfo: clientInfo, userAgent: userAgent)
++    }
++
++    private static func makeTrial(with server: URL, clientInfo: String, userAgent: String) async throws -> Trial
+     {
+         let identifier = UUID()
+         let (data, adiPb) = try await self.anisette(from: server, identifier: identifier, adiPb: nil, clientInfo: clientInfo, userAgent: userAgent)
+@@ -455,6 +487,9 @@ enum CartoucheAnisette
+         /// The step that answered: "lookup", "start" (Apple's SPIM) or
+         /// "finish" (its PTM and TK).
+         var step: String
++
++        /// Whether it only says that Apple's server cannot answer for now.
++        var isPassing: Bool { self.status.map(GrandSlamResend.isPassing) ?? false }
+     }
+ 
+     /// The words AnisetteKit's AnisetteClient names each step of the
+@@ -536,7 +571,8 @@ enum CartoucheAnisette
+     /// account: a code of its own other than those, or a page instead of an
+     /// answer. Not Apple's page for too many requests (429): Apple limits
+     /// the account or the network for now, whatever the machine, and a new
+-    /// machine would only ask for one more code.
++    /// machine would only ask for one more code. Nor its page for a server
++    /// that cannot answer for now (5xx).
+     private static func isRefusal(_ error: Error) -> Bool
+     {
+         switch error
+@@ -549,7 +585,7 @@ enum CartoucheAnisette
+                 GrandSlamAuthErrorCodes.rateLimited,
+             ].contains(code)
+         case ServerError.httpStatus(let code, _, _):
+-            return code != HTTPStatusCodes.tooManyRequests
++            return code != HTTPStatusCodes.tooManyRequests && !GrandSlamResend.isPassing(code)
+         case ServerError.invalidResponseFormat:
+             return true
+         default:
+diff --git a/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift b/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift
+index 597286f..37df595 100644
+--- a/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift
++++ b/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift
+@@ -125,7 +125,7 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
+             
+             do {
+                 // Cartouche: each request to Apple's sign-in server that
+-                // goes again after its 429 counts in the action's outcome
++                // goes again counts in the action's outcome
+                 // (GrandSlamResend, CartoucheOutcome).
+                 let (account, session) = try await GrandSlamResend.$resent.withValue({ CartoucheOutcome.resent() }) {
+                     try await self.signIn(appleID: appleID, password: password)
+diff --git a/SideStore/Intents/CartoucheOutcome.swift b/SideStore/Intents/CartoucheOutcome.swift
+index 58bce61..8d39777 100644
+--- a/SideStore/Intents/CartoucheOutcome.swift
++++ b/SideStore/Intents/CartoucheOutcome.swift
+@@ -22,8 +22,8 @@
+ //   "refusedMachines": 3}
+ //
+ //  "resent" is how many of its requests to Apple's sign-in server went
+-//  again after Apple answered 429, Too Many Requests (GrandSlamResend, in
+-//  SideSign), when any did.
++//  again after Apple answered 429, Too Many Requests, or that its server
++//  could not answer for now (GrandSlamResend, in SideSign), when any did.
+ //
+ //  "refusedMachines" is how many anisette machines Apple refused at the
+ //  sign-in, before its password, each replaced by a new one but the last
+@@ -128,8 +128,8 @@ final class CartoucheOutcome: @unchecked Sendable
+ 
+     private static var resends = 0
+ 
+-    /// Notes that a request to Apple's sign-in server went again after
+-    /// Apple answered 429 (GrandSlamResend, which SignInOperation tells).
++    /// Notes that a request to Apple's sign-in server went again
++    /// (GrandSlamResend, which SignInOperation tells).
+     static func resent()
+     {
+         self.trailLock.lock()
+-- 
+2.43.0
+
