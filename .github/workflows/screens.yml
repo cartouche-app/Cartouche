@@ -34,16 +34,17 @@ on:
   # and shows (launcher/Gallery/project.yml and capture.sh: launcher/Sources,
   # launcher/Gallery, Cartouche's screen over a game in its place whose
   # controller disconnected, the catalog's devices, nxnative's games, covers
-  # and game sheets, and this workflow) runs no UI test and takes no screenshot,
-  # and passes. Not the release notes it shows too (project.sh): a version's
-  # pull request would take a Mac for What's new's screenshots alone, which
-  # the next change to the launcher, or the Full test pass, takes with the
-  # rest. Added to the pull request, the label screenshots runs it again,
-  # for the screenshots alone when the UI tests passed already. A label
-  # added while a run is under way stops that run, as a push does, and the
-  # next one does again what it had not finished: the label goes on as the
-  # pull request opens, or once its run has ended. Any other label runs it
-  # again too, which does nothing done already.
+  # and game sheets, what its simulators start without
+  # (launcher/Harness/quiet.py), and this workflow) runs no UI test and takes
+  # no screenshot, and passes. Not the release notes it shows too
+  # (project.sh): a version's pull request would take a Mac for What's new's
+  # screenshots alone, which the next change to the launcher, or the Full
+  # test pass, takes with the rest. Added to the pull request, the label
+  # screenshots runs it again, for the screenshots alone when the UI tests
+  # passed already. A label added while a run is under way stops that run, as
+  # a push does, and the next one does again what it had not finished: the
+  # label goes on as the pull request opens, or once its run has ended. Any
+  # other label runs it again too, which does nothing done already.
   pull_request:
     types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
@@ -112,7 +113,7 @@ jobs:
           # HEAD^1 is main, HEAD the pull request merged into it.
           FILES=(launcher/Sources launcher/Gallery 'launcher/Guest/CartoucheControllerPauseScreen.*'
             'launcher/Guest/CartoucheInPlace*' catalog/devices.json catalog/nxnative.json catalog/covers.json catalog/games
-            .github/workflows/screens.yml)
+            launcher/Harness/quiet.py .github/workflows/screens.yml)
           if git diff --quiet HEAD^1 HEAD -- "${FILES[@]}"; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "This pull request changes none of the files the gallery is built from and shows: no UI test to run, no screenshot to take." >> "$GITHUB_STEP_SUMMARY"
