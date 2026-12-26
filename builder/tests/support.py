@@ -582,9 +582,16 @@ class Home(unittest.TestCase):
         os.environ["CARTOUCHE_BUILDER_QUIET"] = "1"
         for fake in FAKES:
             os.environ.pop(fake, None)
-        from cartouche_builder import i18n
+        from cartouche_builder import i18n, macapps, shares
 
         i18n.set_language("en")
+        # On a Mac, macOS is asked neither to mount a test's NAS, which is on
+        # no network and holds the test two minutes, nor for Time Machine's
+        # mark, about eleven seconds each time on the CI's. Their own tests
+        # ask for them (test_shares.py, test_macapps.py), and the end-to-end
+        # tests run the engine as a program, with the mark.
+        self.enterContext(mock.patch.object(shares, "reconnect", lambda paths, known, wait=60.0, log=None: None))
+        self.enterContext(mock.patch.object(macapps, "TMUTIL", str(self.tmp / "no tmutil")))
 
     def tearDown(self) -> None:
         for key, value in self._env.items():

@@ -20,6 +20,9 @@ from cartouche_builder import macapps
 
 from support import MKW, ODYSSEY, UNREADABLE_INFO_PLIST, Home
 
+# The Mac's own, which Home keeps from the tests.
+TMUTIL = macapps.TMUTIL
+
 
 def make_app(path: Path, title_id: str | None = MKW, commit: str = "0123456789ab", **info) -> Path:
     """An app of a few bytes, as nxnative's packer lays it out."""
@@ -308,12 +311,13 @@ class MacApps(Home):
             self.assertFalse(macapps.leave_out_of_backups(app))
         self.assertEqual(ran, [])
 
-    @unittest.skipUnless(sys.platform == "darwin" and os.path.exists(macapps.TMUTIL), "tmutil is a Mac's")
+    @unittest.skipUnless(sys.platform == "darwin" and os.path.exists(TMUTIL), "tmutil is a Mac's")
     def test_on_a_mac_the_copy_carries_time_machines_mark(self):
         """On a Mac, the mark Time Machine reads, on the copy installed and
         on none of the games folder's files."""
         packed = self.packed_app()
-        installed = macapps.install(packed, self.folder, MKW, "Mario Kart World.app")
+        with mock.patch.object(macapps, "TMUTIL", TMUTIL):
+            installed = macapps.install(packed, self.folder, MKW, "Mario Kart World.app")
 
         def marked(path):
             return subprocess.run(["/usr/bin/xattr", "-p", "com.apple.metadata:com_apple_backup_excludeItem", str(path)],
