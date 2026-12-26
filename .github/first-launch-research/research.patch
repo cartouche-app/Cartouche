@@ -1,0 +1,44 @@
+diff --git a/launcher/Gallery/UITests/ConsoleTestCase.swift b/launcher/Gallery/UITests/ConsoleTestCase.swift
+index abfffa5..69341f6 100644
+--- a/launcher/Gallery/UITests/ConsoleTestCase.swift
++++ b/launcher/Gallery/UITests/ConsoleTestCase.swift
+@@ -227,6 +227,8 @@ struct Launch {
+         if let siri { arguments += ["-GalleryShortcut", siri] }
+         if let siriOnPost { arguments += ["-GalleryShortcutOnPost", siriOnPost] }
+         if let model { arguments += ["-GalleryModel", model] }
++        // Research only: the badge cleared on the main thread, as main has it.
++        if ProcessInfo.processInfo.environment["RESEARCH_BADGE_ON_MAIN"] == "1" { arguments += ["-ResearchBadgeOnMain", "1"] }
+         return arguments
+     }
+ }
+diff --git a/launcher/Gallery/uitests.sh b/launcher/Gallery/uitests.sh
+index 9d6e9dc..2409ff3 100755
+--- a/launcher/Gallery/uitests.sh
++++ b/launcher/Gallery/uitests.sh
+@@ -297,6 +297,10 @@ run_tests() {
+ # launched once, for the summary of the job and the error should they fail.
+ MAC="$(python3 "$HERE/heartbeat.py" --mac)"
+ echo "== The Mac before the tests: $MAC"
++if [ -n "${RESEARCH_RUN:-}" ]; then
++  . "$RESEARCH_RUN"
++  exit 0
++fi
+ status=0
+ run_tests || status=$?
+ # A test runner that stopped before the first test, as on a Mac too busy
+diff --git a/launcher/Sources/CartoucheRenewal.swift b/launcher/Sources/CartoucheRenewal.swift
+index 8070ab9..07b7916 100644
+--- a/launcher/Sources/CartoucheRenewal.swift
++++ b/launcher/Sources/CartoucheRenewal.swift
+@@ -192,6 +192,11 @@ enum CartoucheRenewal {
+     /// (app/patches/sidestore/0013). It returns at once: notificationQueue
+     /// does the work.
+     static func clearBadge() {
++        // Research only: as main has it.
++        if UserDefaults.standard.bool(forKey: "ResearchBadgeOnMain") {
++            UNUserNotificationCenter.current().setBadgeCount(0) { _ in }
++            return
++        }
+         notificationQueue.async {
+             UNUserNotificationCenter.current().setBadgeCount(0) { _ in }
+         }

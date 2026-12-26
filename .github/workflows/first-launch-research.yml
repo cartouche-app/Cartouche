@@ -1,0 +1,62 @@
+# Research only, never merged (.github/first-launch-research/README.md): the
+# gallery's first launch after a simulator starts, its badge cleared on the
+# main thread and away from it, and what keeps the Mac busy meanwhile.
+name: First launch research
+
+on:
+  push:
+    branches: [claude/project-thread-as47qy]
+    paths:
+      - ".github/first-launch-research/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: first-launch-research
+  cancel-in-progress: true
+
+env:
+  XCODE_VERSION: "27.2"
+
+jobs:
+  research:
+    name: The gallery's first launch
+    runs-on: xcode-27
+    # Some 75 minutes: 10 to build, 10 for each of five starts of the
+    # simulator, 15 for the notification service stopped.
+    timeout-minutes: 110
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      # uitests.sh runs this in place of its tests (research.patch).
+      RESEARCH_RUN: ${{ github.workspace }}/.github/first-launch-research/run.sh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+          xcodebuild -version
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Build the gallery with the research's switch
+        run: |
+          git apply .github/first-launch-research/research.patch
+          launcher/Gallery/build.sh
+      - name: Run the research
+        run: |
+          mkdir -p build/research
+          python3 .github/first-launch-research/watch.py build/research/processes.jsonl &
+          launcher/Gallery/uitests.sh --built build/research 2>&1 \
+            | python3 -u .github/first-launch-research/stamp.py build/research/log.txt
+          kill %1
+      - name: Keep what it found
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: first-launch-research
+          path: build/research
+          retention-days: 14
+          if-no-files-found: warn
