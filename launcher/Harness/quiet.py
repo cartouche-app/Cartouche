@@ -4,11 +4,12 @@ service.
 
     python3 launcher/Harness/quiet.py UDID
 
-before that simulator boots, and once its tests have run
+before that simulator boots, and as its tests run
 
     python3 launcher/Harness/quiet.py --check
 
-which warns of those that run in a simulator of this Mac all the same.
+which says that iOS runs there without them, or warns of those that run all
+the same. Nothing while no simulator of this Mac runs.
 
 iOS starts a simulator's programs one after the other, through
 RunningBoard, and on a busy Mac one that is slow to start holds all those
@@ -62,14 +63,20 @@ def leave_out(udid):
     file.write_bytes(plistlib.dumps({**kept, **dict.fromkeys(SERVICES, True)}))
 
 
-def running():
+def started():
     """Those of SERVICES that run in a simulator of this Mac, not in macOS,
-    which has some of the same names."""
+    which has some of the same names; None while no simulator runs."""
     programs = subprocess.run(["ps", "-Ao", "comm="], check=True, capture_output=True, text=True,
                               errors="replace").stdout.splitlines()
+    of_ios = [program for program in programs if "/RuntimeRoot/" in program]
+    if not of_ios:
+        return None
     return [service for service in SERVICES
-            if any("/RuntimeRoot/" in program and program.endswith("/" + service.rsplit(".", 1)[1])
-                   for program in programs)]
+            if any(program.endswith("/" + service.rsplit(".", 1)[1]) for program in of_ios)]
+
+
+def named(services):
+    return " and ".join("its " + SERVICES[service] for service in services)
 
 
 def main(arguments):
@@ -78,9 +85,12 @@ def main(arguments):
     if arguments != ["--check"]:
         leave_out(arguments[0])
         return
-    for service in running():
-        print(f"::warning::iOS's {SERVICES[service]} ({service}) ran in the simulator, which quiet.py starts "
-              "without: launchd no longer reads what it writes")
+    services = started()
+    if services:
+        print(f"::warning::iOS started {named(services)} in the simulator all the same ({', '.join(services)}): "
+              "its launchd no longer reads what quiet.py writes")
+    elif services is not None:
+        print(f"   iOS runs in the simulator without {named(SERVICES)}")
 
 
 if __name__ == "__main__":

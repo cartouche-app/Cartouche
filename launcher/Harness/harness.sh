@@ -183,7 +183,7 @@ most_memory() {
     END { print held }'
 }
 heartbeat() {
-  local since=$SECONDS free disk said held file running
+  local since=$SECONDS free disk said held file running quiet="" now
   while sleep "${HEARTBEAT_SECONDS:-60}" >/dev/null 2>&1 && kill -0 $$ 2>/dev/null; do
     free="$(memory_pressure 2>/dev/null | sed -n 's/^System-wide memory free percentage: \([0-9]*%\).*/\1/p')"
     disk="$(df -Pk . 2>/dev/null | awk 'NR == 2 { printf "%.1f GB", $4 * 1024 / 1e9 }')"
@@ -201,6 +201,15 @@ heartbeat() {
     done
     if [ -n "$running" ]; then said="${said:+$said; }during $running"; fi
     echo "   still building the harness and running its tests: $((SECONDS - since)) s${said:+ ($said)}"
+    # As soon as the simulator runs, whether iOS runs there without what
+    # quiet.py leaves out; said again should that change.
+    if [ -n "${CI:-}" ]; then
+      now="$(python3 "$HERE/quiet.py" --check || true)"
+      if [ -n "$now" ] && [ "$now" != "$quiet" ]; then
+        quiet="$now"
+        echo "$quiet"
+      fi
+    fi
   done
 }
 heartbeat 2>/dev/null &
@@ -243,9 +252,6 @@ DATA="$(xcrun simctl get_app_container "$UDID" "$HARNESS_APP" data 2>/dev/null |
 if [ -n "$DATA" ] && [ -f "$DATA/Library/Logs/console.txt" ]; then
   cp "$DATA/Library/Logs/console.txt" "$OUT/console.txt"
 fi
-
-# Whether iOS started any of them all the same.
-if [ -n "${CI:-}" ]; then python3 "$ROOT/launcher/Harness/quiet.py" --check || true; fi
 
 # The simulator off, as uitests.sh and capture.sh leave theirs: the iPad's
 # tests run next on the same Mac, which would otherwise hold this iPhone's
