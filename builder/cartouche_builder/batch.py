@@ -41,7 +41,7 @@ from pathlib import Path
 from . import build as builds
 from . import config as configs
 from . import ipa as ipas
-from . import causes, checks, disks, failure, fallback, library, macapps, notify, pipelines, report, schedule, shares, build_for, toolchain
+from . import causes, checks, disks, failure, fallback, glcapture, library, macapps, notify, pipelines, report, schedule, shares, build_for, toolchain
 from . import shelf as shelves
 from . import storage
 from . import queue as queues
@@ -588,16 +588,22 @@ class Runner(Trials):
                     archive[:] = [self._gpus(ctx, title_id, identity, log_path), pipelines.Watch()]
                     args = builds.command(self.python, ctx.engine.build_script, source, work, out, keys, ctx.config.game_language, keep_extracted,
                                           aoc=self._aoc(title_id, aoc), gpus=archive[0].option)
-                    return builds.run(
-                        args,
-                        ctx.engine.root,
-                        toolchain.environment(ctx.paths),
-                        log_path,
-                        on_progress=lambda progress: self.on_event("progress", title_id, progress),
-                        on_message=heard,
-                        stop=stop,
-                        on_game=lambda event: keep_icon(ctx.paths, title_id, event.get("icon")),
-                    )
+
+                    def once(on_message) -> builds.Result:
+                        return builds.run(
+                            args,
+                            ctx.engine.root,
+                            toolchain.environment(ctx.paths),
+                            log_path,
+                            on_progress=lambda progress: self.on_event("progress", title_id, progress),
+                            on_message=on_message,
+                            stop=stop,
+                            on_game=lambda event: keep_icon(ctx.paths, title_id, event.get("icon")),
+                        )
+
+                    # Twice for an OpenGL game without a profile, when nxnative
+                    # left out the shaders it makes as it starts.
+                    return glcapture.build(once, work, ctx.engine.root, keep_extracted, heard, lambda line: _note(log_path, line))
 
                 result = nxnative()
                 if not result.ok and result.cause == "app_build" and not stop.is_set():
@@ -846,17 +852,23 @@ class Runner(Trials):
             args = builds.command(self.python, ctx.engine.build_script, source, work, out, keys, ctx.config.game_language, keep_extracted, platform="mac-app",
                                   aoc=self._aoc(title_id, aoc))
 
-            def nxnative() -> builds.Result:
+            def once(on_message) -> builds.Result:
                 return builds.run(
                     args,
                     ctx.engine.root,
                     toolchain.environment(ctx.paths),
                     log_path,
                     on_progress=lambda progress: self.on_event("progress", title_id, progress),
-                    on_message=lambda message: self.on_event("message", title_id, message),
+                    on_message=on_message,
                     stop=stop,
                     on_game=lambda event: keep_icon(ctx.paths, title_id, event.get("icon")),
                 )
+
+            def nxnative() -> builds.Result:
+                # After its IPA, whose build captured its shaders if it had to,
+                # or could not: a second build is for a Mac app built alone.
+                return glcapture.build(once, work, ctx.engine.root, keep_extracted, lambda message: self.on_event("message", title_id, message),
+                                       lambda line: _note(log_path, line), again=entry.mac_only)
 
             result = nxnative()
             if not result.ok and result.cause == "tables" and entry.mac_only and not stop.is_set():
@@ -971,14 +983,9 @@ class Runner(Trials):
         if choice.added or choice.left_out:
             why = {"ios": "on another major version of iOS than the archive's", "refused": "metal-tt of this Xcode does not know it",
                    "most": f"{pipelines.MOST} GPUs already"}
-            line = f"# pipeline archive for {', '.join(choice.gpus)}: {', '.join(choice.added) or 'no GPU'} for the paired iPhones"
+            line = f"pipeline archive for {', '.join(choice.gpus)}: {', '.join(choice.added) or 'no GPU'} for the paired iPhones"
             line += "".join(f"; {name} left out, {why[reason]}" for name, reason in choice.left_out)
-            try:
-                log_path.parent.mkdir(parents=True, exist_ok=True)
-                with open(log_path, "a", encoding="utf-8") as log:
-                    log.write(line + "\n")
-            except OSError:
-                pass
+            _note(log_path, line)
         return choice
 
     def _record(self, title_id: str, attempt: Attempt, mac: bool = False) -> None:
@@ -1017,6 +1024,16 @@ class Runner(Trials):
                 self.log(t("batch.freed", folder=folder.name, gb=f"{size / 2**30:.1f}"))
                 room = free_gb(workspace.root)
         return room
+
+
+def _note(log_path: Path, line: str) -> None:
+    """LINE, the builder's own, in the game's log among nxnative's."""
+    try:
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(log_path, "a", encoding="utf-8") as log:
+            log.write(f"# {line}\n")
+    except OSError:
+        pass
 
 
 def _existing(path: Path) -> Path:
