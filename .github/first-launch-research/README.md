@@ -16,6 +16,7 @@ on one Mac:
 |---|---|
 | `waited` | the simulator started, the gallery opened until the service answers, then two tests, as the branch has it |
 | `early` | the same without that wait: the tests begin while iOS still starts |
+| `quiet` | as `waited`, with the simulator's push service, `apsd`, stopped once it has booted (`quiet-after`) or as it boots (`quiet-during`): on the CI's Macs it asks Apple again and again, for a fifth of the processors with what it logs |
 | `main` | the same with the badge cleared on the main thread, as main has it |
 | `stopped` | `NotificationServiceUITests`, which stops the service, the badge cleared as the branch does; `stopped-main`, as main does, which it must see |
 

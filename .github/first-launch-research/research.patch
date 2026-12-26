@@ -27,18 +27,28 @@ index 9d6e9dc..2409ff3 100755
  run_tests || status=$?
  # A test runner that stopped before the first test, as on a Mac too busy
 diff --git a/launcher/Sources/CartoucheRenewal.swift b/launcher/Sources/CartoucheRenewal.swift
-index 8070ab9..07b7916 100644
+index 8070ab9..10ee67f 100644
 --- a/launcher/Sources/CartoucheRenewal.swift
 +++ b/launcher/Sources/CartoucheRenewal.swift
-@@ -192,6 +192,11 @@ enum CartoucheRenewal {
+@@ -192,8 +192,20 @@ enum CartoucheRenewal {
      /// (app/patches/sidestore/0013). It returns at once: notificationQueue
      /// does the work.
      static func clearBadge() {
 +        // Research only: as main has it.
++        let asked = Date()
++        let cleared: @Sendable (Error?) -> Void = { error in
++            NSLog("RESEARCH badge cleared %.1f s after it was asked: %@", Date().timeIntervalSince(asked), String(describing: error))
++            UNUserNotificationCenter.current().getPendingNotificationRequests { requests in
++                NSLog("RESEARCH %d warnings scheduled", requests.count)
++            }
++        }
 +        if UserDefaults.standard.bool(forKey: "ResearchBadgeOnMain") {
-+            UNUserNotificationCenter.current().setBadgeCount(0) { _ in }
++            UNUserNotificationCenter.current().setBadgeCount(0, withCompletionHandler: cleared)
 +            return
 +        }
          notificationQueue.async {
-             UNUserNotificationCenter.current().setBadgeCount(0) { _ in }
+-            UNUserNotificationCenter.current().setBadgeCount(0) { _ in }
++            UNUserNotificationCenter.current().setBadgeCount(0, withCompletionHandler: cleared)
          }
+     }
+ 

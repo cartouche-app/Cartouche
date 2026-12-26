@@ -25,8 +25,29 @@ tests() {
   done
 }
 
+# The simulator's push service, which asks Apple again and again as the CI's
+# Mac, a virtual machine, has no identity for it, stopped until the next boot.
+quiet() {
+  local target began=$SECONDS
+  while [ $((SECONDS - began)) -lt 90 ]; do
+    for target in "user/$(id -u)" system; do
+      if xcrun simctl spawn "$UDID" launchctl print "$target/com.apple.apsd" >/dev/null 2>&1; then
+        xcrun simctl spawn "$UDID" launchctl bootout "$target/com.apple.apsd"
+        echo "   RESEARCH apsd: bootout of $target answered $?, $((SECONDS - began)) s after it was asked"
+        sleep 2
+        echo "   RESEARCH apsd: still there: $(pgrep -f 'simruntime.*/apsd' | tr '\n' ' ')"
+        return
+      fi
+    done
+    sleep 2
+  done
+  echo "   RESEARCH apsd: not found"
+}
+
 # The simulator as new, started, and the gallery opened once with the
-# options given, until it says it has settled.
+# options given, until it says it has settled. APSD: stopped as the boot
+# begins (during), once it has ended (after), or never.
+APSD=never
 fresh() {
   local name="$1" began container ready
   shift
@@ -36,9 +57,11 @@ fresh() {
   xcrun simctl erase "$UDID"
   began=$SECONDS
   xcrun simctl boot "$UDID"
+  [ "$APSD" != during ] || quiet
   xcrun simctl bootstatus "$UDID" -b >/dev/null
   echo "   RESEARCH $name: booted in $((SECONDS - began)) s"
   began=$SECONDS
+  [ "$APSD" != after ] || quiet
   xcrun simctl launch "$UDID" com.apple.DocumentsApp >/dev/null 2>&1
   xcrun simctl install "$UDID" "$APP"
   xcrun simctl terminate "$UDID" com.apple.DocumentsApp 2>/dev/null
@@ -58,18 +81,24 @@ FIRST=(ConsoleFilesUITests/testTheConsolesFilesShowPartByPartAndGoAfterAQuestion
   GameUITests/testTheInfoOfAGameChangesAndGoesBack)
 STOPPED=NotificationServiceUITests/testTheConsoleAnswersWhileIOSsNotificationServiceDoesNot
 
+xcrun simctl spawn "$UDID" launchctl list >"$OUT/launchctl-list.txt" 2>&1
 tests waited-1 0 "${FIRST[@]}"
 tests stopped-1 0 "$STOPPED"
 tests stopped-2 0 "$STOPPED"
 tests stopped-main-1 1 "$STOPPED"
 tests stopped-3 0 "$STOPPED" ConsoleUITests/testTheSystemPageOpensAndCloses
-fresh early-1
-tests early-1 0 "${FIRST[@]}" "$STOPPED"
+APSD=after
+fresh quiet-after -GalleryReadyWithIOS 1
+tests quiet-after 0 "${FIRST[@]}" "$STOPPED"
+APSD=never
 fresh main-1 -GalleryReadyWithIOS 1 -ResearchBadgeOnMain 1
 tests main-1 1 "${FIRST[@]}"
+APSD=during
+fresh quiet-during -GalleryReadyWithIOS 1
+tests quiet-during 0 "${FIRST[@]}" "$STOPPED"
+APSD=never
 fresh waited-2 -GalleryReadyWithIOS 1
 tests waited-2 0 "${FIRST[@]}" "$STOPPED"
-fresh early-2
-tests early-2 0 "${FIRST[@]}" "$STOPPED"
-tests stopped-main-2 1 "$STOPPED"
+fresh early-1
+tests early-1 0 "${FIRST[@]}"
 echo "== RESEARCH done: $((SECONDS - started)) s"
