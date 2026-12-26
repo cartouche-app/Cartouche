@@ -49,6 +49,24 @@ final class CartoucheGameRoomTests: XCTestCase {
         XCTAssertEqual(files.neededBytes, 11 * Self.gigabyte)
     }
 
+    /// Up to 15 November 2026 (before its commit fb26adf), nxnative's line
+    /// on the pool had no word of the host's margin, and players still start
+    /// games built with it: their pool counts just the same. Asking for the
+    /// margin, Cartouche found no start of such a game short, and nxnative
+    /// stopped it for lack of room without a warning.
+    func testThePoolWithoutTheHostsMargin() throws {
+        let older = """
+            [dm] [mem] guest memory: memory pool 9.00 GB, room to the memory limit 5.98 GB, DM_GUEST_FILE unset: in files
+            [dm] [mem] guest memory: 22 files of 1.00 GB in <path> (unlinked, sparse, shared), 21.25 GB in all, on the apfs volume, 7.5 GB free on it (48.0 with what the system can purge); holes punched where the game gives memory back: on
+            """
+        let files = try XCTUnwrap(CartoucheGameRoom.files(inLog: older))
+        XCTAssertEqual(files.poolBytes, 9 * Self.gigabyte)
+        XCTAssertEqual(files.neededBytes, 11 * Self.gigabyte)
+        XCTAssertNil(CartoucheGameRoom.files(inLog: """
+            [dm] [mem] guest memory: memory pool 3.21 GB, room to the memory limit 5.98 GB, DM_GUEST_FILE unset: anonymous
+            """))
+    }
+
     /// A game whose memory stayed in its process, or whose files could not
     /// be made, needs no room: no check before it starts.
     func testMemoryOutsideFilesNeedsNoRoom() {
