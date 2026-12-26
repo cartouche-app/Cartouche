@@ -23,11 +23,13 @@ enum {
     CartoucheUIKitAllButUpsideDown = 26,        // UIInterfaceOrientationMaskAllButUpsideDown
     CartoucheUIKitHorizontal = 0,               // UILayoutConstraintAxisHorizontal
     CartoucheUIKitVertical = 1,                 // UILayoutConstraintAxisVertical
-    CartoucheUIKitStackFill = 0,                // UIStackViewAlignmentFill
     CartoucheUIKitStackCentered = 3,            // UIStackViewAlignmentCenter
+    CartoucheUIKitStackFillEqually = 1,         // UIStackViewDistributionFillEqually
+    CartoucheUIKitPriorityHigh = 750,           // UILayoutPriorityDefaultHigh
     CartoucheUIKitTextCentered = 1,             // NSTextAlignmentCenter
     CartoucheUIKitCapsule = 4,                  // UIButtonConfigurationCornerStyleCapsule
     CartoucheUIKitLarge = 3,                    // UIButtonConfigurationSizeLarge
+    CartoucheUIKitTitleCentered = 2,            // UIButtonConfigurationTitleAlignmentCenter
     CartoucheUIKitSymbolBold = 7,               // UIImageSymbolWeightBold
     CartoucheUIKitSpinner = 100,                // UIActivityIndicatorViewStyleMedium
     CartoucheUIKitFontBold = 1 << 1,            // UIFontDescriptorTraitBold
@@ -92,8 +94,10 @@ typedef struct {
 - (id)constraintLessThanOrEqualToAnchor:(id)anchor;
 - (id)constraintGreaterThanOrEqualToAnchor:(id)anchor constant:(double)constant;
 - (id)constraintLessThanOrEqualToAnchor:(id)anchor constant:(double)constant;
+- (id)constraintEqualToConstant:(double)constant;
 - (id)constraintLessThanOrEqualToConstant:(double)constant;
 - (id)constraintGreaterThanOrEqualToConstant:(double)constant;
+- (void)setPriority:(float)priority;                     // NSLayoutConstraint
 - (void)setCornerRadius:(double)radius;                  // CALayer
 - (void)setCornerCurve:(NSString *)curve;
 - (instancetype)initWithImage:(nullable id)image;        // UIImageView
@@ -107,6 +111,7 @@ typedef struct {
 - (void)addArrangedSubview:(id)view;
 - (void)setAxis:(NSInteger)axis;
 - (void)setAlignment:(NSInteger)alignment;
+- (void)setDistribution:(NSInteger)distribution;
 - (void)setSpacing:(double)spacing;
 - (void)setCustomSpacing:(double)spacing afterView:(id)view;
 - (instancetype)initWithActivityIndicatorStyle:(NSInteger)style;   // UIActivityIndicatorView
@@ -118,6 +123,7 @@ typedef struct {
 - (void)setBaseForegroundColor:(id)color;
 - (void)setCornerStyle:(NSInteger)style;
 - (void)setButtonSize:(NSInteger)size;
+- (void)setTitleAlignment:(NSInteger)alignment;
 - (void)setContentInsets:(CartoucheUIKitInsets)insets;
 - (id)background;
 - (void)setBackground:(id)background;

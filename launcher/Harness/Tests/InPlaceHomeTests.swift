@@ -161,9 +161,10 @@ final class InPlaceHomeTests: HarnessCase {
     }
 
     /// The screen turns as the game does: its choices go one above the
-    /// other, as wide, over a game held upright, where they would not fit
-    /// side by side in every language, and side by side over one held
-    /// sideways, where the screen is low.
+    /// other over a game held upright, where they would not fit side by
+    /// side in every language, and side by side over one held sideways,
+    /// where the screen is low; each as large as the other, its words on
+    /// one line.
     func testItsChoicesFitTheScreenAsTheGameTurns() throws {
         _ = try following()
         HarnessHomeInPlace.controllerHome()
@@ -309,16 +310,32 @@ final class InPlaceHomeTests: HarnessCase {
     // MARK: Helpers
 
     /// Both choices of VIEW, a screen, on it, Resume first: one above the
-    /// other when UPRIGHT, side by side otherwise.
+    /// other when UPRIGHT, side by side otherwise, each as large as the
+    /// other, its words on one line.
     private func expectChoices(in view: UIView, upright: Bool, file: StaticString = #filePath, line: UInt = #line) {
-        let frames = buttons(in: view).map { $0.convert($0.bounds, to: view) }
+        let choices = buttons(in: view)
+        let frames = choices.map { $0.convert($0.bounds, to: view) }
         guard frames.count == 2 else { return XCTFail("the choices: \(frames)", file: file, line: line) }
         if upright {
             XCTAssertLessThan(frames[0].maxY, frames[1].minY, "one above the other", file: file, line: line)
-            XCTAssertEqual(frames[0].width, frames[1].width, accuracy: 1, "as wide", file: file, line: line)
+            XCTAssertEqual(frames[0].midX, frames[1].midX, accuracy: 1, "one above the other", file: file, line: line)
         } else {
             XCTAssertLessThan(frames[0].maxX, frames[1].minX, "side by side", file: file, line: line)
             XCTAssertEqual(frames[0].midY, frames[1].midY, accuracy: 1, "side by side", file: file, line: line)
+        }
+        XCTAssertEqual(frames[0].width, frames[1].width, accuracy: 1, "as wide", file: file, line: line)
+        XCTAssertEqual(frames[0].height, frames[1].height, accuracy: 1, "as high", file: file, line: line)
+        // A button's title goes on another line sooner than it asks for
+        // room: Revenir à Cartouche took two, in a button no wider than
+        // Reprendre, and as wide as it.
+        let font = UIFont.preferredFont(forTextStyle: .body)
+        for (choice, frame) in zip(choices, frames) {
+            let title = choice.configuration?.title ?? ""
+            let words = (title as NSString).size(withAttributes: [.font: font])
+            XCTAssertGreaterThan(frame.width, words.width, "\(title) on one line: \(frame)", file: file, line: line)
+            XCTAssertLessThan(frame.height, words.height * 3, "\(title) on one line: \(frame)", file: file, line: line)
+            XCTAssertEqual(choice.configuration?.titleAlignment, .center, "and centred on several, in the largest text",
+                           file: file, line: line)
         }
         let screen = view.bounds.insetBy(dx: 20, dy: 0)
         XCTAssertTrue(frames.allSatisfy { screen.contains($0) }, "on the screen: \(frames)", file: file, line: line)

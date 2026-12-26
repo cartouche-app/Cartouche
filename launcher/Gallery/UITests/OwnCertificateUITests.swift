@@ -66,12 +66,15 @@ extension Words {
     static let signWithProfile = "Sign it in your signing app with your .p12 and its profile" // start.noOwnProfile.sign
 }
 
-/// The words of the setup in French, for the test of how they fit: each is
-/// the French of the key beside it, which the same test checks.
+/// The words of the setup, and of the pause of a game in Cartouche's place
+/// (GameUITests), in French, for the tests of how they fit: each is the
+/// French of the key beside it, which the same test checks.
 enum FrenchWords {
     static let installerStep = "Passez par l’Installeur Cartouche" // signing.elsewhere.installer.title
     static let getInstaller = "Obtenir l’Installeur Cartouche" // start.getInstaller
     static let noP12 = "Je n’ai pas de fichier .p12"       // start.noP12
+    static let resume = "Reprendre"                        // action.resume
+    static let backToCartouche = "Revenir à Cartouche"     // running.back
 }
 
 /// The certificate the tests pick in the Files picker, in the gallery's

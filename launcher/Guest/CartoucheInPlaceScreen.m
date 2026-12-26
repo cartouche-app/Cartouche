@@ -141,14 +141,13 @@ static id CartoucheInPlaceWhite(double alpha) {
 }
 
 /// Side by side over a game held sideways, where the screen is low; one
-/// above the other, as wide, over one held upright, where it is narrow: 440
-/// points at most on an iPhone, where one held sideways has 568 at least.
+/// above the other over one held upright, where it is narrow: 440 points at
+/// most on an iPhone, where one held sideways has 568 at least.
 - (void)fitWidth:(double)width {
     BOOL narrow = width < 480;
     if (self.buttons.count < 2 || narrow == self.narrow) return;
     self.narrow = narrow;
     [(id<CartoucheUIKit>)self.row setAxis:narrow ? CartoucheUIKitVertical : CartoucheUIKitHorizontal];
-    [(id<CartoucheUIKit>)self.row setAlignment:narrow ? CartoucheUIKitStackFill : CartoucheUIKitStackCentered];
 }
 
 @end
@@ -189,6 +188,8 @@ static id CartoucheInPlaceButton(NSString *title, id target) {
     [configuration setBaseForegroundColor:CartoucheInPlaceWhite(1)];
     [configuration setCornerStyle:CartoucheUIKitCapsule];
     [configuration setButtonSize:CartoucheUIKitLarge];
+    // On several lines, in the largest text sizes.
+    [configuration setTitleAlignment:CartoucheUIKitTitleCentered];
     id<CartoucheUIKit> button = [CartoucheUIKitClass(@"UIButton") buttonWithConfiguration:configuration primaryAction:nil];
     [button addTarget:target action:@selector(touched:) forControlEvents:CartoucheUIKitPrimaryAction];
     [button setTranslatesAutoresizingMaskIntoConstraints:NO];
@@ -234,10 +235,11 @@ id CartoucheInPlaceView(NSString *symbol, NSString *game, NSString *message, NSA
     content.buttons = buttons;
     content.message = text;
     if (buttons.count > 1) {
-        // Side by side, until the view has its width (fitWidth:).
+        // Side by side, until the view has its width (fitWidth:), and each
+        // as large as the other.
         id<CartoucheUIKit> row = [[stackClass alloc] initWithArrangedSubviews:buttons];
         [row setAxis:CartoucheUIKitHorizontal];
-        [row setAlignment:CartoucheUIKitStackCentered];
+        [row setDistribution:CartoucheUIKitStackFillEqually];
         [row setSpacing:12];
         [row setTranslatesAutoresizingMaskIntoConstraints:NO];
         content.row = row;
@@ -257,11 +259,12 @@ id CartoucheInPlaceView(NSString *symbol, NSString *game, NSString *message, NSA
     content.stack = stack;
     [root addSubview:stack];
 
+    const double widest = 440;
     id<CartoucheUIKit> safe = [root safeAreaLayoutGuide];
     NSMutableArray *constraints = [NSMutableArray arrayWithArray:@[
         [[stack centerXAnchor] constraintEqualToAnchor:[root centerXAnchor]],
         [[stack centerYAnchor] constraintEqualToAnchor:[safe centerYAnchor]],
-        [[stack widthAnchor] constraintLessThanOrEqualToConstant:440],
+        [[stack widthAnchor] constraintLessThanOrEqualToConstant:widest],
         [[stack leadingAnchor] constraintGreaterThanOrEqualToAnchor:[safe leadingAnchor] constant:24],
         [[stack trailingAnchor] constraintLessThanOrEqualToAnchor:[safe trailingAnchor] constant:-24],
         [[stack topAnchor] constraintGreaterThanOrEqualToAnchor:[safe topAnchor] constant:16],
@@ -269,6 +272,15 @@ id CartoucheInPlaceView(NSString *symbol, NSString *game, NSString *message, NSA
     ]];
     for (id<CartoucheUIKit> view in views) {
         if (view != icon) [constraints addObject:[[view widthAnchor] constraintLessThanOrEqualToAnchor:[stack widthAnchor]]];
+    }
+    if (buttons.count > 1) {
+        // The screen says how wide the buttons are, not their titles: a
+        // title goes on another line sooner than it asks for room, and its
+        // button then stays as narrow as its longest word.
+        id<CartoucheUIKit> wide = [[stack widthAnchor] constraintEqualToConstant:widest];
+        [wide setPriority:CartoucheUIKitPriorityHigh];
+        [constraints addObject:wide];
+        [constraints addObject:[[(id<CartoucheUIKit>)content.row widthAnchor] constraintEqualToAnchor:[stack widthAnchor]]];
     }
     [CartoucheUIKitClass(@"NSLayoutConstraint") activateConstraints:constraints];
     return root;

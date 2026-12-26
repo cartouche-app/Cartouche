@@ -129,6 +129,29 @@ final class GameUITests: ConsoleTestCase {
         expectMainThreadAnswered(app)
     }
 
+    /// The screen that such a game's Home button pauses it under
+    /// (docs/decisions/247.md), over one held upright, in French, whose
+    /// words are longer: Resume and Back to Cartouche, one above the other,
+    /// each as large as the other, its words on one line. Back to Cartouche
+    /// took two here, in a button as narrow as its longest word.
+    @MainActor
+    func testInFrenchThePauseOfAGameInCartouchesPlaceKeepsEachButtonOnOneLine() {
+        var launch = Launch()
+        launch.screen = "home-in-place-paused"
+        launch.language = "fr"
+        let app = launchGallery(launch)
+        let resume = app.buttons[FrenchWords.resume]
+        let back = app.buttons[FrenchWords.backToCartouche]
+        expect(resume.waitForExistence(timeout: Self.firstLaunch), "The pause did not come up in French", in: app)
+        expect(back.exists, "The pause does not offer to go back to Cartouche", in: app)
+        let frames = [resume.frame, back.frame]
+        print("== \(name): \(frames)")
+        expect(frames[0].maxY < frames[1].minY, "Resume is not above Back to Cartouche: \(frames)", in: app)
+        expect(abs(frames[0].width - frames[1].width) < 1, "One button is wider than the other: \(frames)", in: app)
+        // 51 points high with one line, 71 with two.
+        expect(frames.allSatisfy { $0.height < 60 }, "A button's words take two lines: \(frames)", in: app)
+    }
+
     /// A game's log, from its sheet: its page shows the game's last
     /// session, which ended in a crash, offers to send the log as the game
     /// wrote it, once the zip is made, or to Cartouche, and shows what

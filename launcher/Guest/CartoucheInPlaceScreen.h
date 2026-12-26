@@ -42,9 +42,10 @@ typedef NS_ENUM(NSInteger, CartoucheInPlaceMove) {
 /// A controller's MOVE on VIEW, a screen's content.
 void CartoucheInPlaceViewMove(id view, CartoucheInPlaceMove move);
 
-/// VIEW, a screen's content, fits a screen WIDTH points wide: its choices
-/// side by side, or one above the other, as wide, on a narrow one, over a
-/// game held upright. The screen's window calls it as the game turns.
+/// VIEW, a screen's content, fits a screen WIDTH points wide: its choices,
+/// each as large as the other, side by side, or one above the other on a
+/// narrow one, over a game held upright. The screen's window calls it as
+/// the game turns.
 void CartoucheInPlaceViewFit(id view, double width);
 
 /// VIEW, a screen's content, says MESSAGE from now on, with a spinner in
