@@ -14,7 +14,7 @@ the game only when the game's files hold no shader, or none it can translate
 (dm/games/profile_guess.py, shader_sources, and gl_table_only_main of its
 build script, December 2026). A game whose files hold some of its shaders,
 and which makes the others as it starts, is built without the others: it
-runs, with its sound, and draws nothing.
+runs, with its sound, on a black screen.
 
 The builder then gives its profile a list. After a build of an OpenGL game
 that nxnative did not boot, whose profile nxnative guessed, or derived from
