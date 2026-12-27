@@ -147,7 +147,6 @@ class AppContract(Home):
             self.call("mac-install", "mac-install", MKW)
             library = self.call("library-nas", "library")
             self.call("storage-nas", "storage")
-            self.call("config-nas", "config")
         mac = next(game["mac"] for game in library["games"] if game["title_id"] == MKW)
         self.assertEqual((mac["packed"], mac["library"]["name"], mac["app"]["name"], mac["behind"]),
                          (True, f"Mario Kart World [{MKW}].app.zip", "Mario Kart World.app", False))

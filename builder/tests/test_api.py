@@ -8,10 +8,10 @@ import sys
 from pathlib import Path
 from unittest import mock
 
-from cartouche_builder import api, batch, config as configs, macapps
+from cartouche_builder import api, batch, config as configs, macapps, schedule
 from cartouche_builder.paths import Paths
 
-from support import HOLLOW, MKW, ODYSSEY, UNREADABLE_INFO_PLIST, Home, commit, make_dump, make_engine_remote, make_ipa
+from support import HOLLOW, MKW, ODYSSEY, UNREADABLE_INFO_PLIST, Home, commit, make_dump, make_engine_remote, make_ipa, refused_agent
 
 NAMES = {MKW: "Mario Kart World", ODYSSEY: "Super Mario Odyssey", HOLLOW: "Hollow Knight"}
 PYTHON = Path(sys.executable)
@@ -101,6 +101,62 @@ class Api(Home):
         self.assertEqual((code, data["error"]["kind"]), (3, "failed"))
         code, data = self.call("follow", "nope", "on")
         self.assertEqual(code, 2)
+
+    def test_a_nightly_run_macos_refuses_never_costs_the_settings(self):
+        """A Mac whose LaunchAgents folder is another account's: the run
+        turned on is refused, and the app opens with its settings all the
+        same, the run off as it showed it. Until December 2026 the settings
+        said on, the agent was refused again at each opening, and the app
+        opened on its setup assistant without a folder or a setting."""
+        paths = Paths.default()
+        with refused_agent():
+            code, data = self.call("config", "--set", json.dumps({"schedule": True}))
+            self.assertEqual((code, data["error"]["kind"], data["error"]["errno"], data["error"]["where"]), (3, "failed", 13, "schedule.install"))
+            code, data = self.call("config")
+            self.assertEqual((code, data["config"]["schedule"], data["config"]["games"], data["builder"]["scheduled"]), (0, False, str(self.games), False))
+            # Left on by a version that saved the settings first.
+            saved = configs.load(paths)
+            saved.schedule = True
+            configs.save(paths, saved)
+            code, data = self.call("config")
+            self.assertEqual((code, data["config"]["schedule"], data["config"]["games"], data["builder"]["scheduled"]), (0, False, str(self.games), False))
+            self.assertFalse(configs.load(paths).schedule)
+            # Any other setting is changed all the same.
+            self.assertEqual(self.call("config", "--set", json.dumps({"jobs": 2}))[0], 0)
+        self.assertEqual(self.call("config", "--set", json.dumps({"schedule": True, "schedule_hour": 4}))[0], 0)
+        agent = schedule.agent_path().read_bytes()
+        # The app elsewhere since, its agent refused: the one there stays.
+        with refused_agent(), mock.patch.object(sys, "executable", "/moved/python3"):
+            code, data = self.call("config")
+        self.assertEqual((code, data["config"]["schedule"], data["builder"]["scheduled"]), (0, True, True))
+        self.assertEqual(schedule.agent_path().read_bytes(), agent)
+        # Taken again, it follows the app.
+        with mock.patch.object(sys, "executable", "/moved/python3"):
+            self.call("config")
+        self.assertIn("/moved/python3", schedule.installed()["ProgramArguments"])
+
+    def test_the_settings_are_said_without_a_look_at_the_folders(self):
+        """A NAS that no longer answers holds whatever looks at it, longer
+        than the app waits for its settings."""
+        folders = {"sources": self.sources, "games": self.games, "keys": self.tmp / "nas" / "prod.keys", "workspace": self.tmp / "nas" / "Builds",
+                   "mac_apps": self.tmp / "nas" / "Applications"}
+        looked = []
+
+        def noted(real):
+            def look(path=".", *args, **kwargs):
+                if isinstance(path, (str, os.PathLike)) and any(str(path).startswith(str(folder)) for folder in folders.values()):
+                    looked.append((real.__name__, str(path)))
+                return real(path, *args, **kwargs)
+            return look
+
+        with contextlib.ExitStack() as watched:
+            for name in ("stat", "lstat", "statvfs", "access", "scandir", "listdir", "open"):
+                watched.enter_context(mock.patch.object(os, name, noted(getattr(os, name))))
+            code, data = self.call("config", "--set", json.dumps({name: str(folder) for name, folder in folders.items()}))
+            self.assertEqual((code, looked), (0, []), data)
+            code, data = self.call("config")
+        self.assertEqual((code, looked), (0, []))
+        self.assertEqual({name: data["config"][name] for name in folders}, {name: str(folder) for name, folder in folders.items()})
 
     def test_the_iphone_and_this_mac_turned_on_or_off_for_a_game(self):
         code, data = self.call("library")
@@ -217,7 +273,6 @@ class Api(Home):
         self.assertEqual((mac["packed"], mac["folder"], mac["installs"]), (True, str(self.games), str(Path.home() / "Applications")))
         self.assertEqual(mac["library"], {"name": kept.name, "path": str(kept), "size": kept.stat().st_size, "present": True})
         self.assertEqual((mac["app"], mac["behind"], mac["reason"]), (None, False, "up_to_date"))
-        self.assertEqual(self.call("config")[1]["builder"]["mac_packed"], True)
         self.assertEqual(self.call("storage")[1]["storage"]["mac_apps"], [])
         # Installed: what it said on the way, for the app to show.
         said = io.StringIO()
