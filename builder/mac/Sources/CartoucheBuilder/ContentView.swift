@@ -3,8 +3,9 @@
 //  Cartouche Builder
 //
 //  The builder, in the window (ConsoleWindow.swift): its pages in a
-//  sidebar, the page chosen, and a message above it when something went
-//  wrong. The columns' widths are in Columns (Theme.swift).
+//  sidebar, the page chosen, a message above it when something went
+//  wrong, and the app's update under it once it is ready
+//  (UpdateLine.swift). The columns' widths are in Columns (Theme.swift).
 //
 
 import AppKit
@@ -13,6 +14,7 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var updater: Updater
     /// The Builds page with what the batch said open (the gallery).
     var showingDetails = false
 
@@ -29,8 +31,10 @@ struct ContentView: View {
                 }
                 page
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                UpdateLine()
             }
             .animation(.snappy, value: model.banner)
+            .animation(.snappy, value: updater.notice)
         }
         // Each page has its title at its top: none in the toolbar, where the
         // covers scrolled under it.

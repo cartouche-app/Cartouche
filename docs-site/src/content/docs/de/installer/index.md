@@ -30,7 +30,7 @@ Eine erneute Installation über Cartouche behält seine Spiele und ihre Spielst�
 - Apple das Zertifikat widerrufen hat, mit dem Cartouche signiert ist, wie es die Seite „System“ dann sagt;
 - ein Teil der App fehlt, wie Cartouche es sagt, wenn es sich anmeldet, erneuert oder aktualisiert.
 
-Nutze denselben Apple Account wie vorher.
+Nutze denselben Apple Account wie vorher und den neuesten Installer, der die letzten Fehlerbehebungen hat: Ist ein neuerer als deiner erschienen, sagt es das Fenster über seinen Schritten, mit **Laden**.
 
 ## Die Kopplungsdatei
 

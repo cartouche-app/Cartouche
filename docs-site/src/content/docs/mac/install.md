@@ -48,7 +48,7 @@ The Builder reads your games as your console's packages (`.nsp`, `.xci`, `.nsz`,
 
 ## Updates
 
-Cartouche for Mac looks for its new versions when it opens and every six hours. A new version is downloaded, checked, and put in place when the app quits, or at once with **Restart**. **Install updates by itself**, in the settings, can be turned off: the app then offers each update instead.
+Cartouche for Mac looks for its new versions when it opens and every six hours. A new version is downloaded, checked, and put in place when the app quits. Once it is ready, a line at the bottom of the window says so, with **Restart Cartouche** to put it in place at once. **Install updates by itself**, in the settings, can be turned off: the app then offers each update instead.
 
 ## Next
 

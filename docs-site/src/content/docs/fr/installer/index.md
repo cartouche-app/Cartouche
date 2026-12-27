@@ -30,7 +30,7 @@ Réinstaller par-dessus Cartouche garde ses jeux et leurs sauvegardes, et l'amè
 - Apple a révoqué le certificat avec lequel Cartouche est signé, comme le dit alors la page Système ;
 - une partie de l'app manque, comme le dit Cartouche quand il se connecte, se renouvelle ou se met à jour.
 
-Utilisez le même compte Apple qu'avant.
+Utilisez le même compte Apple qu'avant, et l'Installeur le plus récent, qui a les dernières corrections : quand un plus récent que le vôtre est sorti, la fenêtre le dit au-dessus de ses étapes, avec **Télécharger**.
 
 ## Le fichier de jumelage
 
