@@ -30,7 +30,7 @@ Installing again over Cartouche keeps its games and their saves, and brings it t
 - Apple revoked the certificate Cartouche is signed with, as the System page then says;
 - a part of the app is missing, as Cartouche says when it signs in, renews or updates itself.
 
-Use the same Apple account as before.
+Use the same Apple account as before, and the newest Installer, which has the latest fixes: when a newer one than yours is out, the window says so above its steps, with **Download**.
 
 ## The pairing file
 

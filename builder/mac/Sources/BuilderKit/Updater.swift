@@ -271,9 +271,15 @@ public final class Updater: ObservableObject {
     public static let identifier = "io.github.clabeuhtegrite.cartouche-builder"
     public static let checkInterval: TimeInterval = 6 * 3600
     static let automaticKey = "updates.automatic"
+    /// How long the line the player closed stays away: for good, an app that
+    /// is never quit would not say its update again.
+    static let lineStaysClosed: TimeInterval = 24 * 3600
 
     @Published public private(set) var state: State = .idle
     @Published public private(set) var checked: Date?
+    /// The version whose line the player closed in the window, and when
+    /// (`notice`).
+    @Published private var closedLine: (version: String, at: Date)?
     /// Whether updates download and install by themselves (on unless the
     /// player turns it off).
     @Published public var automatic: Bool {
@@ -373,10 +379,32 @@ public final class Updater: ObservableObject {
         isReady && !isBuilding() && !runsFromDiskImage && installsWithoutPassword
     }
 
+    // MARK: In the window
+
+    /// What the window says of the update, on the line at its bottom
+    /// (UpdateLine.swift); nil for nothing.
+    public var notice: UpdateNotice? {
+        UpdateNotice(state, closed: closedLine?.version, building: isBuilding(), asksPassword: !installsWithoutPassword)
+    }
+
+    /// The player closed the line of the update that is ready: it is back in
+    /// a day, or with a newer one. The update goes in place all the same.
+    public func closeLine(at now: Date = Date()) {
+        guard case let .ready(release) = state else { return }
+        closedLine = (release.version, now)
+    }
+
+    /// Brings back the line the player closed a day ago.
+    func bringBackLine(at now: Date = Date()) {
+        guard let closed = closedLine, now.timeIntervalSince(closed.at) >= Self.lineStaysClosed else { return }
+        closedLine = nil
+    }
+
     // MARK: Checking
 
     /// Checks in a moment and then every six hours; meanwhile, an update
-    /// downloaded installs at the first quiet moment.
+    /// downloaded installs at the first quiet moment, and the line of one
+    /// the player put off comes back.
     public func start() {
         guard enabled, loop == nil else { return }
         loop = Task { [weak self] in
@@ -388,6 +416,7 @@ public final class Updater: ObservableObject {
                     try? await Task.sleep(nanoseconds: 900_000_000_000)
                     waited += 900
                     await self?.installIfIdle()
+                    self?.bringBackLine()
                 }
             }
         }

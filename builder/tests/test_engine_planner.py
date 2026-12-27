@@ -3,6 +3,7 @@ import shutil
 import subprocess
 import time
 import unittest
+from dataclasses import replace
 from unittest import mock
 
 from cartouche_builder import config as configs
@@ -335,6 +336,35 @@ class MacPlanning(PlanHome):
         # Built before its IPA: built again from the IPA's commit and files.
         self.mac_built(MKW, days_ago=2)
         self.assertEqual(self.make_plan()[MKW].reasons, ["mac_behind"])
+
+    def test_its_mac_app_built_alone_from_a_newer_commit(self):
+        # Its IPA made two days ago, its Mac app since, alone, from the
+        # commit nxnative had by then: it was built again at every batch,
+        # each time from a commit that was not its IPA's.
+        self.built_now(MKW, days_ago=2)
+        newer = commit(self.remote, "Faster texture uploads", {"dm/gfx/upload.c": "x"})
+        self.engine.update()
+        self.mac_built(MKW, days_ago=1)
+        entry = self.make_plan()[MKW]
+        self.assertEqual((entry.build, entry.mac_reason, entry.mac_detail), (False, "up_to_date", f"On this Mac too (nxnative {newer[:12]})"))
+
+    def test_a_mac_app_built_by_hand_from_another_commit(self):
+        # nxnative's own commands made it (handmade.py), of a commit that
+        # comes after its IPA's: as new as the IPA, made before it or not.
+        old = self.engine.head()
+        commit(self.remote, "Faster texture uploads", {"dm/gfx/upload.c": "x"})
+        self.engine.update()
+        self.built_now(MKW, days_ago=1, commit_sha=old)
+        self.mac_built(MKW, days_ago=2)
+        self.store.mac_built(MKW, replace(self.store.get(MKW).mac, origin="handmade"))
+        self.assertEqual(self.make_plan()[MKW].mac_reason, "up_to_date")
+        # Of an older commit than its IPA's, or of one nxnative's branch does
+        # not have: built again.
+        self.built_now(MKW, days_ago=1)
+        for sha in (old, "0123456789ab"):
+            self.mac_built(MKW, commit_sha=sha)
+            self.store.mac_built(MKW, replace(self.store.get(MKW).mac, origin="handmade"))
+            self.assertEqual(self.make_plan()[MKW].reasons, ["mac_behind"])
 
     def test_kept_in_one_file_on_a_nas(self):
         # The games folder on a NAS keeps the game's app in one file, beside
