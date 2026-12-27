@@ -18,8 +18,14 @@
 //! app/update-signing.env gives the build, so that they pass under either
 //! rule. No build for a player has that key: they take the project's from
 //! app/update-signing.env alone.
+//!
+//! GitHub's API, on api.github.com, lists the releases of the project that a
+//! test gives it, the newest first, a page at a time: the Installer's own,
+//! which its window looks for (publish_installer), and any other. Their
+//! files are on github.com, as Cartouche's IPA is.
 
 use std::{
+    collections::HashMap,
     net::SocketAddr,
     sync::{Arc, Mutex, MutexGuard},
 };
@@ -39,10 +45,18 @@ use crate::{
 };
 
 pub const SOURCE_PATH: &str = "/cartouche-app/Cartouche/main/app/sidestore-source.json";
-/// The project's releases' files, before v<version>/<name>.
+/// The project's releases' files, before <tag>/<name>.
+const DOWNLOAD_PATH: &str = "/cartouche-app/Cartouche/releases/download/";
+/// Cartouche's own, before <version>/<name>.
 const RELEASES_PATH: &str = "/cartouche-app/Cartouche/releases/download/v";
+/// The project's releases, as the API lists them.
+pub const API_PATH: &str = "/repos/cartouche-app/Cartouche/releases";
+/// Where github.com sends whoever downloads a file of a release the API
+/// lists, before <tag>/<name>.
+const ASSETS_PATH: &str = "/github-production-release-asset/2/";
 pub const BUNDLE_ID: &str = "io.github.clabeuhtegrite.cartouche";
-const HOSTS: [&str; 3] = ["raw.githubusercontent.com", "github.com", "release-assets.githubusercontent.com"];
+const HOSTS: [&str; 4] =
+    ["raw.githubusercontent.com", "github.com", "release-assets.githubusercontent.com", "api.github.com"];
 
 /// The private half of the key this fake signs its releases with: RFC
 /// 8032's first test key, whose public half app/update-signing-vectors.json
@@ -77,6 +91,13 @@ pub struct GithubState {
     pub asset_truncate: Option<usize>,
     /// Serves these bytes in place of the IPA (same size, other content).
     pub asset_replace: Option<Vec<u8>>,
+    /// The releases the API lists, the newest first, each as GitHub gives
+    /// it, for a test to change.
+    pub listed: Vec<serde_json::Value>,
+    /// Their files, by <tag>/<name>.
+    pub files: HashMap<String, Vec<u8>>,
+    /// HTTP status of the API, 200 unless a test says otherwise.
+    pub api_status: Option<u16>,
     /// Every request, as "host path".
     pub requests: Vec<String>,
     /// CONNECTs to hosts other than GitHub's, refused.
@@ -143,6 +164,54 @@ impl FakeGithub {
     /// source: none, or one another key made.
     pub fn publish_signed(&self, version: &str, ipa: Vec<u8>, signature: Option<String>) {
         self.state().releases.push(Release { version: version.to_string(), ipa, signature });
+    }
+
+    /// Publishes a release of the Installer as its workflow does: the Mac's
+    /// disk image and Windows' setup, each with its signature by the tests'
+    /// key. It comes first in what the API lists.
+    pub fn publish_installer(&self, version: &str) {
+        let files: Vec<(String, Vec<u8>)> = ["Mac.dmg", "Windows.exe"]
+            .into_iter()
+            .flat_map(|system| {
+                let name = format!("Cartouche-Installer-{version}-{system}");
+                let file = format!("the Installer {version}, {system}").into_bytes();
+                let signature = Self::signature(&name, &file, &UPDATE_SEED) + "\n";
+                [(name.clone(), file), (name + ".sig", signature.into_bytes())]
+            })
+            .collect();
+        self.list(&format!("installer-v{version}"), files);
+    }
+
+    /// Lists a release of the project's under TAG, with FILES, by their
+    /// names, before those the API lists already.
+    pub fn list(&self, tag: &str, files: Vec<(String, Vec<u8>)>) {
+        let mut state = self.state();
+        let assets: Vec<serde_json::Value> = files
+            .into_iter()
+            .map(|(name, file)| {
+                let asset = serde_json::json!({
+                    "name": name,
+                    "state": "uploaded",
+                    "size": file.len(),
+                    "digest": format!("sha256:{}", hex::encode(sha2::Sha256::digest(&file))),
+                    "browser_download_url": format!("https://github.com{DOWNLOAD_PATH}{tag}/{name}"),
+                });
+                state.files.insert(format!("{tag}/{name}"), file);
+                asset
+            })
+            .collect();
+        state.listed.insert(
+            0,
+            serde_json::json!({
+                "tag_name": tag,
+                "name": tag,
+                "draft": false,
+                "prerelease": false,
+                "html_url": format!("https://github.com/cartouche-app/Cartouche/releases/tag/{tag}"),
+                "body": "What changed.",
+                "assets": assets,
+            }),
+        );
     }
 
     /// The signature of DATA published as NAME, by the key whose private
@@ -257,7 +326,15 @@ impl FakeGithub {
                 let status = self.state().source_status.unwrap_or(200);
                 Answer::Full(Response::new(status, "text/plain; charset=utf-8", self.source()))
             }
+            "api.github.com" if request.path() == API_PATH => Answer::Full(self.list_page(request)),
             "github.com" => {
+                // A file of a release the API lists.
+                let listed = request.path().strip_prefix(DOWNLOAD_PATH);
+                if let Some(file) = listed.filter(|file| self.state().files.contains_key(*file)) {
+                    return Answer::Full(Response::redirect(&format!(
+                        "https://release-assets.githubusercontent.com{ASSETS_PATH}{file}?sp=r&sig=fake"
+                    )));
+                }
                 let Some(rest) = request.path().strip_prefix(RELEASES_PATH) else {
                     return Answer::Full(Response::text(404, "Not Found"));
                 };
@@ -270,6 +347,12 @@ impl FakeGithub {
                 )))
             }
             "release-assets.githubusercontent.com" => {
+                if let Some(file) = request.path().strip_prefix(ASSETS_PATH) {
+                    return Answer::Full(match self.state().files.get(file) {
+                        Some(file) => Response::new(200, "application/octet-stream", file.clone()),
+                        None => Response::text(404, "Not Found"),
+                    });
+                }
                 let version = request
                     .path()
                     .strip_prefix("/github-production-release-asset/1/")
@@ -290,6 +373,23 @@ impl FakeGithub {
             }
             _ => Answer::Full(Response::text(404, "Not Found")),
         }
+    }
+
+    /// The page of the releases the API is asked for, `per_page` of them.
+    fn list_page(&self, request: &Request) -> Response {
+        // As GitHub's: a request must say what it comes from.
+        if request.header("user-agent").is_none_or(str::is_empty) {
+            return Response::text(403, "Request forbidden by administrative rules. Please make sure your request has a User-Agent header.");
+        }
+        let state = self.state();
+        if let Some(status) = state.api_status {
+            return Response::text(status, "fake failure");
+        }
+        let number = |key: &str, default: usize| request.query(key).and_then(|v| v.parse().ok()).unwrap_or(default);
+        let (page, per_page) = (number("page", 1).max(1), number("per_page", 30).min(100));
+        let listed: Vec<serde_json::Value> =
+            state.listed.iter().skip((page - 1) * per_page).take(per_page).cloned().collect();
+        Response::json(&listed.into())
     }
 }
 

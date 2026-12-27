@@ -697,6 +697,21 @@ class MacApps(BatchHome):
         self.assertEqual([e.title_id for e, _ in summary.mac_built], [MKW])
         self.assertTrue(self.app("Mario Kart World").is_dir())
 
+    def test_built_alone_once_after_nxnative_moved(self):
+        # Built for the iPhone alone, then for this Mac too, once nxnative has
+        # newer commits, none of them about the game: its app is built once,
+        # not again at each batch for a commit that is not its IPA's.
+        self.settings(mac=False)
+        self.run_due(only={MKW})
+        commit(self.remote, "Faster texture uploads", {"dm/gfx/upload.c": "x"})
+        self.settings(mac=True)
+        plan, summary = self.run_due(only={MKW})
+        self.assertEqual((len(summary.built), [e.mac_reason for e, _ in summary.mac_built]), (0, ["mac_new"]))
+        commit(self.remote, "Smoother sound", {"dm/audio/mix.c": "x"})
+        plan, summary = self.run_due(only={MKW})
+        self.assertEqual((len(summary.built), len(summary.mac_built)), (0, 0))
+        self.assertEqual(next(e for e in plan.entries if e.title_id == MKW).mac_reason, "up_to_date")
+
     def test_an_app_nxnative_did_not_make(self):
         os.environ["FAKE_MAC_NO_APP"] = MKW
         plan, summary = self.run_due(only={MKW})

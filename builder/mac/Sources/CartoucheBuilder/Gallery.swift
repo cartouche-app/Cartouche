@@ -29,6 +29,10 @@ enum Gallery {
         // What stops a build before it starts: too little room on the Mac,
         // an Xcode older than nxnative's, a game no Mac built yet.
         case libraryRoom = "library-room", gameXcode = "game-xcode", gameUnbuilt = "game-unbuilt", setupXcode = "setup-xcode"
+        // The app's own update once it is ready, on the line at the bottom
+        // of the window, under the builder's library (UpdateLine.swift,
+        // decision 252).
+        case libraryUpdate = "library-update"
         // A game's sheet whose newest copy of its saves waits for the
         // game's update, a newer version of the game having written it.
         case gameNewer = "game-newer"
@@ -87,6 +91,8 @@ enum Gallery {
         // of the Switch and 12 Miis in nxnative's own folder of them
         // (decision 182).
         case consoleFiles = "console-files"
+        // The console's home above the app's own update, as the library.
+        case consoleUpdate = "console-update"
         // What the window's height leaves out: the settings' Builds tab, and
         // the storage page down to the games on this Mac, in a window as
         // tall as it. The Builds tab again, an iPhone 15 paired in place of
@@ -180,7 +186,7 @@ enum Gallery {
              .consoleSwitchSave, .consoleGameLog, .consoleMods, .consoleCheats, .consoleCheatsCarry, .consoleAmiibo, .consoleAlbum,
              .consoleSystem, .consoleStorage, .consoleMeasures,
              .consoleReport, .consoleGuide, .consoleFirstGame, .consoleSavesOffer,
-             .consoleFiles].contains(self)
+             .consoleFiles, .consoleUpdate].contains(self)
         }
 
         /// Whether the page is a game's whole sheet, in a window as tall.
@@ -268,8 +274,9 @@ enum Gallery {
         }
 
         var inEnglish: Bool {
-            [.library, .game, .gameQueue, .setup, .menubar, .assistantWelcome, .assistantGames, .console, .consoleStorage,
-             .consoleSavesOffer, .activitySplit, .gameSplit, .gameHandmade, .gameKeys, .activityRefused, .activityKeys].contains(self)
+            [.library, .libraryUpdate, .game, .gameQueue, .setup, .menubar, .assistantWelcome, .assistantGames, .console, .consoleStorage,
+             .consoleSavesOffer, .consoleUpdate, .activitySplit, .gameSplit, .gameHandmade, .gameKeys, .activityRefused,
+             .activityKeys].contains(self)
         }
 
         /// The window as the app opens it: the settings as the Settings
@@ -451,7 +458,7 @@ enum Gallery {
              .consoleSettingsControls, .consoleInfo, .consoleSheet, .consoleSheetNewer, .consoleSaves, .consoleSwitchSave,
              .consoleGameLog, .consoleMods, .consoleCheats, .consoleCheatsCarry, .consoleAmiibo, .consoleAlbum, .consoleSystem,
              .consoleStorage, .consoleMeasures, .consoleReport,
-             .consoleGuide, .consoleFirstGame, .consoleSavesOffer, .consoleFiles:
+             .consoleGuide, .consoleFirstGame, .consoleSavesOffer, .consoleFiles, .consoleUpdate:
             ConsoleGallery.prepare(language: L10n.code, newer: page == .consoleSheetNewer,
                                    firstGame: page == .consoleGuide || page == .consoleFirstGame,
                                    savesOffer: page == .consoleSavesOffer,
@@ -761,8 +768,8 @@ enum Gallery {
             case .iphoneTailscale, .iphoneGames, .iphoneCable, .iphoneSending, .iphoneRenewal, .iphoneRenewalSignIn, .iphoneRenewalInstall,
                  .iphoneRenewalTeam, .iphoneRenewalDevices, .iphoneRenewalRefused:
                 model.section = .iphone
-            case .libraryRoom, .game, .gameNarrow, .gameNewer, .gameQueue, .gameXcode, .gameUnbuilt, .gameAfterConsole, .gameSplit, .gameDamaged,
-                 .gameHandmade, .gameKeys, .gameUpdate:
+            case .libraryRoom, .libraryUpdate, .game, .gameNarrow, .gameNewer, .gameQueue, .gameXcode, .gameUnbuilt, .gameAfterConsole, .gameSplit,
+                 .gameDamaged, .gameHandmade, .gameKeys, .gameUpdate:
                 model.section = .library
             case .setup, .setupXcode: model.section = .setup
             default: break
@@ -912,16 +919,7 @@ enum Gallery {
                                                                     file: ConnectionFile(name: name, size: 7_340_032_000, modified: now.addingTimeInterval(-26 * 3_600)))],
                                           checked: now.addingTimeInterval(-120))
             }
-            if page == .menubar {
-                let release = BuilderRelease(version: "0.3.0", tag: "builder-v0.3.0", notes: "",
-                                             page: URL(string: "https://github.com/cartouche-app/Cartouche/releases/tag/builder-v0.3.0")!,
-                                             image: URL(string: "https://github.com/cartouche-app/Cartouche/releases/download/builder-v0.3.0/Cartouche-Builder-0.3.0.dmg")!,
-                                             checksum: URL(string: "https://github.com/cartouche-app/Cartouche/releases/download/builder-v0.3.0/Cartouche-Builder-0.3.0.dmg.sha256")!,
-                                             size: 31_000_000)
-                model.updater.preview(.ready(release))
-            } else {
-                model.updater.preview(.upToDate)
-            }
+            model.updater.preview([.menubar, .libraryUpdate, .consoleUpdate].contains(page) ? .ready(Gallery.update) : .upToDate)
             return model
         }
     }
@@ -947,6 +945,15 @@ enum Gallery {
     }
 
     static let head = "6c3aeb3d70a1c2b94f5e8d7a6b5c4d3e2f1a0b9c"
+
+    /// The app's own update, ready: a version made up, higher than the
+    /// samples'.
+    static let update = BuilderRelease(
+        version: "0.3.0", tag: "builder-v0.3.0", notes: "",
+        page: URL(string: "https://github.com/cartouche-app/Cartouche/releases/tag/builder-v0.3.0")!,
+        image: URL(string: "https://github.com/cartouche-app/Cartouche/releases/download/builder-v0.3.0/Cartouche-Builder-0.3.0.dmg")!,
+        checksum: URL(string: "https://github.com/cartouche-app/Cartouche/releases/download/builder-v0.3.0/Cartouche-Builder-0.3.0.dmg.sha256")!,
+        size: 31_000_000)
 
     /// The room on the build folders' disk, short of what the settings keep
     /// free, as the engine says it (disks.py, room).

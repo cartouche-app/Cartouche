@@ -83,6 +83,11 @@ fn version_key(version: &str) -> Vec<u64> {
         .collect()
 }
 
+/// Whether VERSION is newer than OTHER: 0.2.10 is newer than 0.2.9.
+pub(crate) fn is_newer(version: &str, other: &str) -> bool {
+    version_key(version) > version_key(other)
+}
+
 /// The highest version the source lists, its signature checked with the key
 /// and the rule of SETTINGS: in the app, those this build was made with
 /// (Environment::system, update_signature.rs).
