@@ -36,7 +36,7 @@ edit("LiveContainer/LCSharedUtils.m", "    int tries = 2;\n",
 edit("LiveProcess/main.m", '''    xpc_object_t properties = launch_copy_extension_properties_for_pid(getpid());
 ''', '''    NSLog(@"[essai] LiveProcess: NSExtensionMain");
     xpc_object_t properties = launch_copy_extension_properties_for_pid(getpid());
-    NSLog(@"[essai] LiveProcess: properties %p", (void *)properties);
+    NSLog(@"[essai] LiveProcess: properties %@", properties);
 ''')
 edit("LiveProcess/main.m", '''    // hook dlopen UIKit
 ''', '''    NSLog(@"[essai] LiveProcess: no plug-in service, goes on");
