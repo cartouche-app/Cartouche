@@ -10,11 +10,12 @@ from unittest import mock
 
 from cartouche_builder import api, batch, build_for, library
 from cartouche_builder import config as configs
+from cartouche_builder.engine import EngineError
 from cartouche_builder.paths import Paths
 from cartouche_builder.planner import fingerprint, plan
 from cartouche_builder.state import Build
 
-from support import MKW, ODYSSEY, Home, commit, git, make_dump, make_engine_remote, make_ipa
+from support import MKW, ODYSSEY, Home, commit, git, make_dump, make_engine_remote, make_ipa, out_of_reach
 from test_engine_planner import NAMES, PlanHome
 
 PYTHON = Path(sys.executable)
@@ -240,6 +241,11 @@ class Batches(Home):
         self.assertNotEqual(record.build.commit, self.fork_head[:12])
 
         pair(self.paths, {"name": "iPhone de Lou", "model": "iPhone15,4", "readsBC": False})
+        # The fork out of reach: nothing is built for that iPhone from
+        # nxnative's own commit, the one this Mac has.
+        with out_of_reach(), self.assertRaises(EngineError):
+            self.run_due()
+        self.assertEqual(batch.context().store.get(MKW).build.engine, build_for.key(str(self.remote), "main"))
         plan, summary = self.run_due()
         self.assertEqual([e.reasons for e in plan.to_build], [["engine"]])
         self.assertEqual(summary.failed, [])

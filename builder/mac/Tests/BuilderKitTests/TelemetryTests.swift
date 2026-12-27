@@ -233,6 +233,31 @@ final class TelemetryTests: XCTestCase {
         }
     }
 
+    /// nxnative out of reach, a batch builds from the commit this Mac has
+    /// (batch.py, update_engine): its event says how it went, and why
+    /// nxnative did not come, never git's words.
+    func testABatchOutOfReachOfNxnative() throws {
+        let json = #"""
+            {"state": "done", "scheduled": true, "head": "6da69001c0ffee00", "started": "2026-12-24T03:00:00+00:00", "ended": "2026-12-24T04:00:00+00:00",
+             "failure": {"exception": "EngineError", "where": "engine.git", "git": "checkout", "git_ended": "failed", "git_exit": 128,
+                         "git_reason": "promisor", "git_seconds": 41.2},
+             "lines": ["git checkout failed: fatal: could not fetch 0a1b from promisor remote"],
+             "games": [{"title_id": "0100152000022000", "name": "Mario Kart World", "state": "built", "reasons": ["source"], "duration": 3500,
+                        "commit": "6da69001c0ff"}]}
+            """#
+        let status = try JSONDecoder().decode(BatchStatus.self, from: Data(json.utf8))
+        let events = BuilderTelemetry.batchEvents(status, library: nil, jobs: 1)
+        XCTAssertEqual(events.map(\.name), ["builder.built", "builder.batch"])
+        XCTAssertEqual(events[0].fields, ["nxnative": .text("6da69001c0ff"), "reasons": .text("source"), "seconds": .number(3500)])
+        XCTAssertEqual(events[1].fields, ["built": .count(1), "exception": .text("EngineError"), "failed": .count(0), "games": .count(1),
+                                          "git": .text("checkout"), "gitEnded": .text("failed"), "gitExit": .count(128), "gitReason": .text("promisor"),
+                                          "gitSeconds": .number(41), "jobs": .count(1), "minutes": .number(60), "nxnative": .text("6da69001c0ff"),
+                                          "scheduled": .flag(true), "skipped": .count(0), "state": .text("done"), "stopped": .count(0),
+                                          "where": .text("engine.git")])
+        XCTAssertNotNil(TelemetryEvent(id: "6a1d9e3c-0000-4000-8000-000000000120", seq: 1, context: context, name: events[1].name, game: nil,
+                                       fields: events[1].fields))
+    }
+
     /// The games' apps for this Mac in a batch's events: one after its IPA,
     /// built; one built for this Mac alone, which failed, with no IPA event
     /// of its own; one skipped for a full disk, its IPA built; one the

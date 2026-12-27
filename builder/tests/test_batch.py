@@ -11,9 +11,10 @@ from unittest import mock
 
 from cartouche_builder import api, batch, config as configs, ipa, macapps, toolchain
 from cartouche_builder import status as statuses
+from cartouche_builder.engine import EngineError
 from cartouche_builder.paths import Paths
 
-from support import FAKE_BUILD, HOLLOW, MKW, ODYSSEY, POKOPIA, ZELDA, Home, commit, listed_otherwise, make_dump, make_engine_remote, make_nup, make_romfs_image, make_xci, make_zip_dump, write_keys
+from support import FAKE_BUILD, HOLLOW, MKW, NO_NETWORK, ODYSSEY, POKOPIA, ZELDA, Home, commit, listed_otherwise, make_dump, make_engine_remote, make_nup, make_romfs_image, make_xci, make_zip_dump, out_of_reach, write_keys
 
 NAMES = {MKW: "Mario Kart World", ODYSSEY: "Super Mario Odyssey", HOLLOW: "Hollow Knight"}
 PYTHON = Path(sys.executable)
@@ -196,6 +197,36 @@ class Batches(BatchHome):
         game = next(g for g in status["games"] if g["title_id"] == MKW)
         self.assertEqual((game["state"], game["cause"]), ("failed", "disk"), game)
         self.assertEqual((game["failure"]["exception"], game["failure"]["errno"]), ("OSError", errno.EIO), game)
+
+    def test_nxnative_out_of_reach_builds_from_the_commit_this_mac_has(self):
+        """No network, or nxnative's repository closed or gone: the batch
+        ended there, a night of builds with it, though the Mac had what it
+        takes to build."""
+        self.settings(mac=False)
+        with out_of_reach(), self.assertRaises(EngineError):
+            self.run_due(only={MKW})  # a Mac that never had nxnative: nothing to build from
+        self.run_due(only={MKW})
+        head = batch.context().engine.head()
+        commit(self.remote, "Mario Kart World's menus (PR #3)", {"dm/host/menu.c": "x"})
+        for said, reason in ((NO_NETWORK, "dns"), ("remote: Repository not found.\nfatal: repository 'https://github.com/seedds/nxnative.git/' not found", "refused")):
+            with out_of_reach(said):
+                plan, summary = self.run_due(only={ODYSSEY}, force={ODYSSEY})
+            self.assertEqual((plan.head, [e.title_id for e, _ in summary.built], summary.failed), (head, [ODYSSEY], []), reason)
+            status = json.loads(Paths.default().status.read_text())
+            self.assertEqual((status["state"], status["error"], status["head"]), ("done", "", head))
+            # Why, in its log and for the app's measurements.
+            self.assertIn(f" failed: {said.splitlines()[-1]}\n", "\n".join(status["lines"]))
+            self.assertEqual({k: status["failure"][k] for k in ("git", "git_ended", "git_exit", "git_reason")},
+                             {"git": "fetch", "git_ended": "failed", "git_exit": 128, "git_reason": reason})
+        # This Mac's own trouble still stops it: its disk, or a lock.
+        with out_of_reach("fatal: write error: No space left on device"), self.assertRaises(EngineError):
+            self.run_due(only={ODYSSEY}, force={ODYSSEY})
+        self.assertEqual(json.loads(Paths.default().status.read_text())["state"], "failed")
+        # Back in reach: the newest again, and nothing left of it in the status.
+        plan, _ = self.run_due(only={MKW})
+        self.assertEqual(plan.head, batch.context().engine.latest())
+        self.assertNotEqual(plan.head, head)
+        self.assertNotIn("failure", json.loads(Paths.default().status.read_text()))
 
     def test_a_nightly_run_leaves_aside_the_games_no_mac_built(self):
         """A game no Mac built (the app's copy of the weekly list) waits for
