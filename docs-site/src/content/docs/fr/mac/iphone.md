@@ -53,7 +53,7 @@ Le Mac ne révoque jamais de certificat. Si votre compte en a déjà autant qu'A
 
 ![Les constructions du Mac, sur l'iPhone](../../../../assets/screens/fr-iphone-mac-builds.webp)
 
-- La fiche de chaque jeu montre **Constructions sur** votre Mac : en construction, avec l'avancement et le temps restant, en attente de son tour, à jour, amélioré par nxnative, ou en échec et pourquoi. Son bouton demande au Mac de le construire, maintenant ou après le lot en cours, ou arrête sa construction.
+- La fiche de chaque jeu montre **Constructions sur** votre Mac : en construction, avec l'avancement et le temps restant, en attente de son tour, à jour, amélioré par nxnative, qui plante au démarrage, ou en échec et pourquoi. Son bouton demande au Mac de le construire, maintenant ou après le lot en cours, ou arrête sa construction.
 - **Système › Constructions sur** votre Mac montre toutes ses constructions, comme sa propre fenêtre : **Construire ce qui est dû**, **Tout arrêter**, la file avec **Retirer**, les constructions échouées, **Suivre** pour chaque jeu, et **Construire ce qui est dû chaque nuit** avec son heure.
 
 ![Un jeu en construction sur le Mac, depuis sa fiche sur l'iPhone](../../../../assets/screens/fr-iphone-sheet-mac-building.webp)

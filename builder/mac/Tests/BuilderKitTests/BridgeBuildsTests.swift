@@ -256,6 +256,33 @@ final class BridgeBuildsTests: XCTestCase {
         XCTAssertFalse(BridgeBuilds.dueForMacAppAlone(game("A", .upToDate, reasons: ["mac_new"])))
     }
 
+    /// A game that crashes as it starts, by the nxnative its last build is
+    /// of (Crashing.swift): the iPhone reads whether a new build runs.
+    func testAGameThatCrashesAsItStartsSaysSoToTheIPhone() {
+        func shared(_ crashing: GameCrashing?, _ state: GameState = .due, reasons: [String] = ["crashing"], ios: Bool = true, mac: Bool = false) -> CartoucheBridgeBuilds.Game {
+            var crashes = game("A", state, reasons: reasons, built: "2026-12-08T20:00:00+00:00")
+            crashes.platforms = GamePlatforms(ios: ios, mac: mac)
+            crashes.crashing = crashing
+            return BridgeBuilds.game(crashes, building: nil, turn: nil, stage: Self.stage)
+        }
+        let due = shared(GameCrashing(ipa: true))
+        XCTAssertEqual(due.crashing, "rebuild")
+        // An iPhone that does not know takes it for one nxnative improved.
+        XCTAssertEqual(due.state, "due")
+        XCTAssertEqual(due.reasons, ["crashing"])
+        XCTAssertEqual(shared(GameCrashing(ipa: true, newest: true, older: "9e41b7c05d2a")).crashing, "rebuild")
+        XCTAssertEqual(shared(GameCrashing(ipa: true, newest: true), .upToDate, reasons: ["up_to_date"]).crashing, "wait")
+        // Its own build runs, or its app for the Mac alone crashes, due then.
+        XCTAssertNil(shared(GameCrashing(newest: true, older: "9e41b7c05d2a"), .upToDate, reasons: ["up_to_date"]).crashing)
+        let macAlone = shared(GameCrashing(mac: true), reasons: ["mac_crashing"], mac: true)
+        XCTAssertNil(macAlone.crashing)
+        XCTAssertEqual(macAlone.state, "up_to_date")
+        XCTAssertEqual(macAlone.mac?.due, true)
+        // Built for the Mac alone: its app is its build.
+        XCTAssertEqual(shared(GameCrashing(mac: true), ios: false, mac: true).crashing, "rebuild")
+        XCTAssertNil(shared(nil, reasons: ["changes"]).crashing)
+    }
+
     /// A NUP found damaged before its build (NupCheck.swift): to an iPhone,
     /// which knows no such state, a failure in the Mac's words, dated from
     /// the check; a build asked from it is forced, as the window's button.

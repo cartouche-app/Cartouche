@@ -28,6 +28,9 @@ public struct GameCrashing: Codable, Equatable, Sendable {
     /// first digits: "" when none is known to run it, or the newest does.
     public var older: String
 
+    /// A build of it runs, now: from the newest commit, or from an older one.
+    public var isMended: Bool { !newest || !older.isEmpty }
+
     private enum CodingKeys: String, CodingKey { case ipa, mac, newest, older }
 
     public init(ipa: Bool = false, mac: Bool = false, newest: Bool = false, older: String = "") {

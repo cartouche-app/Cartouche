@@ -105,6 +105,11 @@ public enum BridgeBuilds {
             let app = Self.last(game.mac?.build, game.mac?.attempt)
             shared.mac = CartoucheBridgeBuilds.MacApp(built: app.built, failed: app.failed, error: app.error, due: game.dueForMacAppAlone)
         }
+        if let crashing = game.crashing, alone ? crashing.mac : crashing.ipa {
+            // It crashes as it starts (Crashing.swift): to an iPhone that
+            // does not know, one of the games nxnative improved.
+            shared.crashing = crashing.isMended ? "rebuild" : "wait"
+        }
         if game.state == .damaged {
             // Its NUP found damaged (NupCheck.swift): to an iPhone, which
             // knows no such state, a failure in the Mac's words, from when

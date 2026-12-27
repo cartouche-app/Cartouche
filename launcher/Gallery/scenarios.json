@@ -336,6 +336,49 @@
       "category": "nightly"
     },
     {
+      "name": "iphone-sheet-mac-crashing",
+      "comment": "The sheet, scrolled to the game's build on the player's Mac: it crashes as it starts, by the nxnative it was built from, and runs once built again, with Rebuild on the Mac.",
+      "screen": "sheet-mac",
+      "sheet": "01004D300C5AE000",
+      "owned": [
+        "01004D300C5AE000",
+        "0400C3F00006E000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ],
+      "work": "mac-crashing"
+    },
+    {
+      "name": "iphone-mac-builds-crashing",
+      "comment": "The Mac's builds, as System opens them, with nothing building: among the Mac's games, two crash as they start, by the nxnative they were built from.",
+      "screen": "mac-builds",
+      "owned": [
+        "01004D300C5AE000",
+        "0400C3F00006E000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ],
+      "work": "mac-crashing"
+    },
+    {
       "name": "iphone-sheet-mac-too-old",
       "comment": "The sheet, scrolled to the game's build on the player's Mac, whose app is 0.5.0 or older: too old to share its builds, and no longer finding its updates by itself.",
       "screen": "sheet-mac",

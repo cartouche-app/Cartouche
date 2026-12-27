@@ -52,6 +52,7 @@ final class CartoucheBridgeBuildsTests: XCTestCase {
         XCTAssertNil(game.mac)
         XCTAssertNil(game.targets)
         XCTAssertNil(game.macFailure)
+        XCTAssertNil(game.crashing)
 
         let empty = try JSONDecoder().decode(CartoucheBridgeBuilds.self, from: Data("{}".utf8))
         XCTAssertEqual(empty, CartoucheBridgeBuilds())
@@ -71,7 +72,8 @@ final class CartoucheBridgeBuildsTests: XCTestCase {
             Game(id: "B", name: "Beta", state: "failed", built: now.addingTimeInterval(-2 * hour), failed: now, error: "No SDK", buildable: false,
                  platforms: ["ios", "mac"],
                  mac: CartoucheBridgeBuilds.MacApp(built: now.addingTimeInterval(-5 * hour), failed: now.addingTimeInterval(-hour),
-                                                   error: "No Metal", due: true)),
+                                                   error: "No Metal", due: true),
+                 crashing: "wait"),
         ], due: 3, nightly: CartoucheBridgeBuilds.Nightly(on: true, hour: 4, minute: 15))
         let back = try JSONDecoder().decode(CartoucheBridgeBuilds.self, from: JSONEncoder().encode(builds))
         XCTAssertEqual(back, builds)
@@ -79,6 +81,7 @@ final class CartoucheBridgeBuildsTests: XCTestCase {
         XCTAssertEqual(back.games[1].builtDate, now.addingTimeInterval(-2 * hour))
         XCTAssertEqual(back.games[0].mac?.builtDate, now.addingTimeInterval(-3 * hour))
         XCTAssertEqual(back.games[1].mac?.due, true)
+        XCTAssertEqual(back.games.map(\.crashing), [nil, "wait"])
 
         // A Mac app with what is wrong at its default: not due.
         let app = try JSONDecoder().decode(CartoucheBridgeBuilds.MacApp.self, from: Data(#"{"built": "today", "due": "yes", "later": 1}"#.utf8))
@@ -291,6 +294,37 @@ final class CartoucheBridgeBuildsTests: XCTestCase {
 
         // A state of a newer Mac: as the library's own, up to date.
         XCTAssertEqual(build(Game(id: "A", name: "Alpha", state: "later", built: built)).status, .upToDate(built: built))
+    }
+
+    /// A game that crashes as it starts, by the nxnative its last build is
+    /// of (decision 255): built again, it runs, or it waits for nxnative to
+    /// fix it.
+    func testAGameThatCrashesAsItStarts() {
+        let built = now.addingTimeInterval(-hour)
+        func game(_ state: String, _ crashing: String?, reasons: [String] = [], failed: Date? = nil, buildable: Bool = true) -> Game {
+            Game(id: "A", name: "Alpha", state: state, reasons: reasons, turn: state == "queued" ? 1 : nil, built: built, failed: failed,
+                 buildable: buildable, crashing: crashing)
+        }
+        let due = build(game("due", "rebuild", reasons: ["crashing"]))
+        XCTAssertEqual(due.status, .crashing(built: built, mended: true))
+        XCTAssertEqual(due.action, .rebuild)
+        XCTAssertEqual(build(game("due", "rebuild", reasons: ["crashing"]), running: true).action, .addToQueue)
+        let waiting = build(game("up_to_date", "wait"))
+        XCTAssertEqual(waiting.status, .crashing(built: built, mended: false))
+        XCTAssertEqual(waiting.action, .buildAgain)
+        XCTAssertEqual(build(game("not_followed", "rebuild")).status, .crashing(built: built, mended: true))
+        XCTAssertEqual(build(game("up_to_date", "rebuild", buildable: false)).action, nil)
+        // What a newer Mac says of it: nothing to count on.
+        XCTAssertEqual(build(game("up_to_date", "later")).status, .crashing(built: built, mended: false))
+
+        // Building or waiting its turn, its last attempt failed, or its IPA
+        // alone on the Mac: that first.
+        XCTAssertEqual(build(game("queued", "rebuild")).status, .waiting(turn: 1))
+        XCTAssertEqual(build(game("up_to_date", "wait", failed: now)).status, .failed(at: now, error: nil))
+        XCTAssertEqual(build(game("not_followed", "wait", failed: now)).status, .failed(at: now, error: nil))
+        XCTAssertEqual(build(game("no_source", "rebuild", buildable: false)).status, .ipaOnly(built: built))
+        // And from a Mac that does not say: improved, as before.
+        XCTAssertEqual(build(game("due", nil, reasons: ["crashing"])).status, .improved(built: built))
     }
 
     func testABatchRunningTakesTheGameAfterIt() {

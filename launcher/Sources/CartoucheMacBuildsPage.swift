@@ -409,6 +409,8 @@ struct CartoucheMacBuildsPage: View {
             return CartoucheText.macGameNew
         case .improved:
             return CartoucheText.macGameImproved
+        case .crashing:
+            return CartoucheText.macGameCrashing
         case let .upToDate(built):
             return built.map { CartoucheText.macGameUpToDateBuilt(CartoucheMacBuildsSection.when($0)) } ?? CartoucheText.macGameUpToDate
         case let .failed(at, _):
@@ -432,6 +434,7 @@ struct CartoucheMacBuildsPage: View {
         case .waiting: return "clock"
         case .new: return "hammer"
         case .improved: return "sparkles"
+        case .crashing: return "exclamationmark.triangle"
         case .upToDate: return "checkmark.circle"
         case .failed: return "exclamationmark.triangle"
         case .notFollowed: return "bell.slash"
