@@ -7,8 +7,10 @@ usage: run_cartouche.py OUT CARTOUCHE.app GUEST.app BUNDLE WAYS TRIES MINUTES [D
 
 WAYS, separated by commas: place2, place4... (Cartouche opens itself that many
 times, and no more), fix2, fix4... (and CartoucheVisionWindow.m runs in the
-game), uikit4, open4, forced4 (four openings, and the game asks for its lost
-window that way first, then the others), console (behind the console).
+process that starts), back2... (as fix2, then the game goes back to Cartouche
+by its Home button), lost2... (the same without the fix), uikit4, open4,
+forced4 (four openings, and the game asks for its lost window that way first,
+then the others), console (behind the console).
 MINUTES: no start is begun later than that after this script began.
 DEVICE: vision (default) or ipad.
 """
@@ -91,6 +93,10 @@ def lines(path=ESSAI):
         return path.read_text(errors="replace").splitlines()
     except OSError:
         return []
+
+
+def game_documents():
+    return sorted((DOCUMENTS / "Data" / "Application").glob("*/Documents"))
 
 
 def game_lines():
@@ -243,7 +249,41 @@ def orders(way):
     if kind in MECHANISMS:
         first = MECHANISMS.index(kind)
         bench = ",".join(MECHANISMS[first:] + MECHANISMS[:first])
-    return ["itself", "opens " + opens, "window " + ("fix" if kind == "fix" else "none"), "bench " + bench, "leave", "play"]
+    return ["itself", "opens " + opens, "window " + ("fix" if kind in ("fix", "back") else "none"), "bench " + bench,
+            "leave", "play"]
+
+
+def window_of(found):
+    """The state of the last window FOUND's lines tell of."""
+    for line in reversed(found):
+        states = re.findall(r"\S+ (active|inactive|background|unattached)\b", line.split("scenes [", 1)[-1]) \
+            if "scenes [" in line else []
+        if states:
+            return "active" if "active" in states else states[0]
+    return "not seen"
+
+
+def go_back(name):
+    """The game's Home button, then Back to Cartouche: what the player sees
+    of Cartouche."""
+    since = len(lines())
+    folders = game_documents()
+    if not folders:
+        say(f"{name}: no folder of the game's")
+        return
+    (folders[-1] / "back.txt").write_text("back\n")
+    time.sleep(3)
+    shot(name + "-home")
+    again = wait_for([" cartouche: starts"], since, 20)
+    time.sleep(8)
+    shot(name + "-cartouche")
+    state = window_of(lines()[since:])
+    say(f"{name}: back, Cartouche {'started' if again else 'did not start'}, its window {state if again else 'none'}")
+    if not again or state != "active":
+        print("  tap on the icon: " + simctl("launch", UDID, BUNDLE))
+        time.sleep(4)
+        shot(name + "-cartouche-tapped")
+        say(f"{name}: once the icon is tapped, its window is {window_of(lines()[since:])}")
 
 
 def attempt(name, way):
@@ -264,10 +304,8 @@ def attempt(name, way):
     else:
         time.sleep(8)
     shot(name + "-game")
-    mine = game_lines()[game_since:]
-    last = ([line for line in mine if "game: second" in line] or ["no second of the game"])[-1]
-    state = re.search(r"scenes \[\S+ (\w+)", last)
-    say(f"{name}: game {'started' if started else 'did not start'}, its window {state.group(1) if state else 'not seen'}")
+    state = window_of([line for line in game_lines()[game_since:] if "game: second" in line])
+    say(f"{name}: game {'started' if started else 'did not start'}, its window {state}")
     there = processes()
     if way == "console":
         for line in there:
@@ -277,11 +315,16 @@ def attempt(name, way):
         shot(name + "-console")
         order("quit")
         time.sleep(4)
-    elif state and state.group(1) == "background":
-        # A tap on Cartouche's icon, while the game has no window.
-        print("  tap on the icon: " + simctl("launch", UDID, BUNDLE))
-        time.sleep(4)
-        shot(name + "-tapped")
+    elif started:
+        if state == "background":
+            # A tap on Cartouche's icon, while the game has no window.
+            print("  tap on the icon: " + simctl("launch", UDID, BUNDLE))
+            time.sleep(4)
+            shot(name + "-tapped")
+            state = window_of([line for line in game_lines()[game_since:] if "game: second" in line])
+            say(f"{name}: once the icon is tapped, its window is {state}")
+        if re.match("back|lost", way):
+            go_back(name)
     show("processes", there)
     show("Cartouche", lines()[since:], 30)
     show("the game", told(game_lines()[game_since:]), 60)

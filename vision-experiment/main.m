@@ -8,6 +8,7 @@
 #import <Metal/Metal.h>
 #import <QuartzCore/QuartzCore.h>
 #import <UIKit/UIKit.h>
+#import <dlfcn.h>
 #import <objc/runtime.h>
 #import <signal.h>
 #import <stdatomic.h>
@@ -21,6 +22,10 @@
 - (void)openApplicationWithBundleIdentifier:(NSString *)identifier
                               configuration:(_LSOpenConfiguration *)configuration
                           completionHandler:(void (^)(BOOL success, NSError *error))handler;
+@end
+
+@interface NSObject (LCSharedUtils)
++ (BOOL)launchToGuestAppWithClassicMode:(NSUInteger)classicMode;
 @end
 
 static NSString *gDocuments;
@@ -310,6 +315,28 @@ static void Bench(NSMutableArray<NSString *> *ways) {
 }
 #endif
 
+#ifdef GUEST
+// The Home button of a game in Cartouche's place, as the player uses it: it
+// pauses the game, and its second choice closes it and opens Cartouche.
+static void GoBack(void) {
+    void (*ask)(NSInteger) = dlsym(RTLD_DEFAULT, "CartoucheInPlaceHomeAsk");
+    void (*move)(NSInteger) = dlsym(RTLD_DEFAULT, "CartoucheInPlaceHomeMove");
+    BOOL (*paused)(void) = dlsym(RTLD_DEFAULT, "CartoucheInPlaceHomeIsPaused");
+    if (ask) ask(0);
+    BOOL works = move && paused && paused();
+    Log(@"back: its Home button is %@, the game %@", ask ? @"there" : @"not there", works ? @"pauses" : @"does not pause");
+    After(4, ^{
+        LogScenes(@"back");
+        if (works) {
+            move(1);
+            move(2);
+        } else {
+            [(id)NSClassFromString(@"LCSharedUtils") launchToGuestAppWithClassicMode:0];
+        }
+    });
+}
+#endif
+
 // MARK: The app
 
 static void AskForWindow(UIScene *scene) {
@@ -374,6 +401,11 @@ static void AskForWindow(UIScene *scene) {
                        atomic_exchange(&gTicks, 0), atomic_exchange(&gFrames, 0), atomic_exchange(&gNil, 0), atomic_exchange(&gLongestWait, 0)]);
         }
 #ifdef GUEST
+        NSString *back = [gDocuments stringByAppendingPathComponent:@"back.txt"];
+        if ([NSFileManager.defaultManager fileExistsAtPath:back]) {
+            [NSFileManager.defaultManager removeItemAtPath:back error:nil];
+            GoBack();
+        }
         if (_seconds == 5) {
             NSUserDefaults *lc = [(id)NSUserDefaults.class performSelector:NSSelectorFromString(@"lcUserDefaults")];
             NSString *ways = [lc stringForKey:@"CartoucheEssaiBench"] ?: @"none";

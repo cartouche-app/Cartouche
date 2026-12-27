@@ -24,21 +24,21 @@ def edit(path, old, new):
 # The way the player would reopen Cartouche themselves: it leaves, and the
 # script opens it again.
 edit("LiveContainer/LCSharedUtils.m", "    int tries = 2;\n",
-     '''    NSString *cartoucheEssai = [NSUserDefaults.standardUserDefaults stringForKey:@"CartoucheEssaiReopen"];
+     '''    NSString *cartoucheEssai = [lcUserDefaults stringForKey:@"CartoucheEssaiReopen"];
     NSLog(@"[essai] reopens: %@", cartoucheEssai);
     if ([cartoucheEssai isEqualToString:@"byhand"]) {
         [NSUserDefaults.standardUserDefaults synchronize];
         exit(0);
     }
-    int tries = [NSUserDefaults.standardUserDefaults stringForKey:@"CartoucheEssaiOpens"].intValue ?: 2;
+    int tries = [lcUserDefaults stringForKey:@"CartoucheEssaiOpens"].intValue ?: 2;
     NSLog(@"[essai] opens itself %d times", tries);
 ''')
 # The window fix, or none.
-edit("LiveContainer/Tweaks/Cartouche/CartoucheVisionWindow.m", "    if (!CartoucheVisionWindowOnHeadset()) return;\n",
-     '''    if (!CartoucheVisionWindowOnHeadset()) return;
+edit("LiveContainer/Tweaks/Cartouche/CartoucheVisionWindow.m", "    if (!CartoucheVisionWindowReopened()) return;\n",
+     '''    BOOL reopened = CartoucheVisionWindowReopened();
     NSString *part = [NSUserDefaults.lcUserDefaults stringForKey:@"CartoucheEssaiWindow"] ?: @"none";
-    NSLog(@"[essai] window fix: %@", part);
-    if ([part isEqualToString:@"none"]) return;
+    NSLog(@"[essai] window fix: %@, Cartouche opened itself: %d", part, reopened);
+    if (!reopened || [part isEqualToString:@"none"]) return;
 ''')
 # Where LiveProcess is, and what Cartouche hears of it, in the system's log.
 process = "LiveProcess/main.m"
