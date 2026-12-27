@@ -72,6 +72,7 @@ extension CartoucheGameActions {
         let model = DataManager.shared.model
         guard model.multiLCStatus != 2 else {
             fail(.install, CartoucheText.installFailed, message: "lc.appList.manageInPrimaryTip".loc, cause: .notPrimary)
+            Self.removeIfInbox(url)
             return
         }
         let accessing = url.startAccessingSecurityScopedResource()
@@ -82,43 +83,34 @@ extension CartoucheGameActions {
         work = CartoucheGameWork(kind: .installing, name: url.deletingPathExtension().lastPathComponent,
                                  step: CartoucheText.installChecking, fraction: nil, stage: "checking")
         Task {
-            guard let size = await Self.readableSize(of: url) else {
-                if accessing { url.stopAccessingSecurityScopedResource() }
-                fail(.install, CartoucheText.installFailed, message: "lc.appList.ipaAccessError".loc, cause: .fileUnreadable)
-                work = nil
-                return
-            }
-            facts.insert(.init("IPA size", CartoucheReport.bytes(size)), at: 1)
-            // An IPA built without its game files takes their image from
-            // beside it, when Cartouche may read its folder.
-            let gameFiles: CartoucheGameFiles
             do {
-                gameFiles = try await planLocalGameFiles(ofIPA: url, chosen: chosen, model: model)
+                let source = try await Self.source(ofIPA: url)
+                facts.insert(.init("IPA size", CartoucheReport.bytes(Int64(clamping: source.size))), at: 1)
+                let entries = try await CartoucheZip.entries(of: source)
+                // An IPA built without its game files takes their image from
+                // beside it, when Cartouche may read its folder.
+                let gameFiles = try await planLocalGameFiles(ofIPA: url, source, entries: entries, chosen: chosen, model: model)
+                let room = CartoucheInstallRoom(for: entries, gameFiles: gameFiles.copiedSize, isImport: true)
+                try await check(room)
+                installChecked(url, source, entries: entries, accessing: accessing, into: model, gameFiles: gameFiles, room: room)
             } catch {
                 if accessing { url.stopAccessingSecurityScopedResource() }
-                fail(.install, CartoucheText.installFailed, error: error)
+                // The copy iOS made of a file from another app goes here
+                // too: each try left one more, as large as the IPA. It stays
+                // when the message offers to try it again, with its game
+                // files (decision 238).
+                if Self.gameFiles(of: error) == nil { Self.removeIfInbox(url) }
+                fail(.install, CartoucheText.installFailed, error: Self.inWords(error))
                 work = nil
-                return
             }
-            // Unpacking writes about as much as the IPA holds, and the image
-            // of its game files as much as it is.
-            let needed = size + Int64(clamping: gameFiles.copiedSize) + 512 * 1_048_576
-            if let free = await Self.freeSpace(), free < needed {
-                if accessing { url.stopAccessingSecurityScopedResource() }
-                facts.append(.init("Needed", CartoucheReport.bytes(needed)))
-                fail(.install, CartoucheText.installFailed,
-                     message: CartoucheText.installNoSpace(needed: CartoucheText.storageAmount(bytes: needed),
-                                                           free: CartoucheText.storageAmount(bytes: free)), cause: .noSpace)
-                work = nil
-                return
-            }
-            installChecked(url, size: size, accessing: accessing, into: model, gameFiles: gameFiles)
         }
     }
 
-    /// Unpacks the IPA at URL, checked, and installs the game it holds, with
-    /// the image of its game files GAMEFILES brings, if it needs one.
-    private func installChecked(_ url: URL, size: Int64, accessing: Bool, into model: SharedModel, gameFiles: CartoucheGameFiles) {
+    /// Unpacks the IPA at URL, read from SOURCE and checked, whose ENTRIES
+    /// take ROOM, and installs the game it holds, with the image of its game
+    /// files GAMEFILES brings, if it needs one.
+    private func installChecked(_ url: URL, _ source: CartoucheByteSource, entries: [CartoucheZipEntry], accessing: Bool,
+                                into model: SharedModel, gameFiles: CartoucheGameFiles, room: CartoucheInstallRoom) {
         if var unpacking = work {
             unpacking.step = CartoucheText.installUnpacking
             unpacking.fraction = 0
@@ -128,23 +120,16 @@ extension CartoucheGameActions {
         beginTransfer()
         transfer = Task {
             do {
-                let builtAt = await Self.builtAt(ofIPA: url)
-                let (app, signing) = try await installUnpacked(into: model, builtAt: builtAt,
+                let builtAt = CartoucheBuildTime(of: CartoucheStoredGames.infoPlistEntry(in: entries))
+                let (app, signing) = try await installUnpacked(into: model, builtAt: builtAt, room: room,
                                                                keeping: gameFiles.kept) { folder, whole in
                     // The IPA's part of the progress, and the image's.
-                    let (progress, copying) = Self.split(whole, ipa: UInt64(clamping: size), gameFiles: gameFiles.copiedSize)
-                    // A stop from outside Cartouche cancels the unpacking,
-                    // which ends between two blocks of a file (LiveContainer
-                    // patch 0009).
-                    let unpacked = await withTaskCancellationHandler {
-                        await Self.unpack(url.path, into: folder.path, progress)
-                    } onCancel: {
-                        progress.cancel()
-                    }
-                    try Task.checkCancellation()
-                    guard unpacked == 0 else {
-                        throw CartoucheInstallError(unpacked == 2 ? .damagedIPA : .notAnIPA)
-                    }
+                    let (progress, copying) = Self.split(whole, ipa: CartoucheZip.unpackedSize(of: entries),
+                                                         gameFiles: gameFiles.copiedSize)
+                    // A stop from outside Cartouche ends it between two
+                    // blocks of a file.
+                    try await CartoucheZip.extract(source, entries: entries, into: folder, progress: progress,
+                                                   patience: CartoucheInstallRoom.patience)
                     if let copied = gameFiles.copied, let copying {
                         try await copyGameFiles(copied, into: folder, progress: copying)
                     }
@@ -155,13 +140,19 @@ extension CartoucheGameActions {
                 if stopped {
                     tellStopped()
                 } else {
-                    fail(.install, CartoucheText.installFailed, error: error)
+                    fail(.install, CartoucheText.installFailed, error: Self.inWords(error))
                 }
             }
             if accessing { url.stopAccessingSecurityScopedResource() }
             Self.removeIfInbox(url)
             endTransfer()
         }
+    }
+
+    /// ERROR, in the player's words when it is CartoucheZip's, of an IPA it
+    /// could not unpack.
+    nonisolated private static func inWords(_ error: Error) -> Error {
+        (error as? CartoucheZipError).map(CartoucheInstallError.init) ?? error
     }
 
     /// The APIs whose BC-compressed textures the build of the IPA at URL, on
@@ -181,22 +172,11 @@ extension CartoucheGameActions {
         return (apis, titleId)
     }
 
-    /// The size of the IPA at URL, if Cartouche can read it, off the main
-    /// thread: the file may be on a USB drive, a server in Files or iCloud
-    /// Drive.
-    nonisolated private static func readableSize(of url: URL) async -> Int64? {
-        guard FileManager.default.isReadableFile(atPath: url.path) else { return nil }
-        return Int64((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
-    }
-
-    /// When the IPA at URL was built: the time of its Info.plist in it.
-    nonisolated private static func builtAt(ofIPA url: URL) async -> CartoucheBuildTime {
-        guard let source = try? CartoucheFileSource(url), let entries = try? await CartoucheZip.entries(of: source) else { return CartoucheBuildTime() }
-        return CartoucheBuildTime(of: CartoucheStoredGames.infoPlistEntry(in: entries))
-    }
-
-    nonisolated private static func unpack(_ path: String, into destination: String, _ progress: Progress) async -> Int32 {
-        extract(path, destination, progress)
+    /// The IPA at URL, open, off the main thread: the file may be on a USB
+    /// drive, a server in Files or iCloud Drive.
+    nonisolated private static func source(ofIPA url: URL) async throws -> CartoucheByteSource {
+        guard FileManager.default.isReadableFile(atPath: url.path) else { throw CartoucheInstallError(.ipaUnreadable) }
+        return try CartoucheFileSource(url)
     }
 
     /// The copy iOS makes in Documents/Inbox of a file opened from another
@@ -283,15 +263,12 @@ extension CartoucheGameActions {
         (error as? CartoucheInstallError)?.gameFiles
     }
 
-    /// What the IPA at URL, picked in Files or opened from another app,
-    /// needs of its game files: their image from beside it, when Cartouche
-    /// may read the folder it is in, as one of its own, or the one the
-    /// player CHOSE in Files. Another file than an IPA needs nothing here:
-    /// unpacking it says what it is.
-    private func planLocalGameFiles(ofIPA url: URL, chosen: URL?, model: SharedModel) async throws -> CartoucheGameFiles {
-        guard let source = try? CartoucheFileSource(url), let entries = try? await CartoucheZip.entries(of: source) else {
-            return .init()
-        }
+    /// What the IPA at URL, picked in Files or opened from another app, open
+    /// in SOURCE with its ENTRIES, needs of its game files: their image from
+    /// beside it, when Cartouche may read the folder it is in, as one of its
+    /// own, or the one the player CHOSE in Files.
+    private func planLocalGameFiles(ofIPA url: URL, _ source: CartoucheByteSource, entries: [CartoucheZipEntry], chosen: URL?,
+                                    model: SharedModel) async throws -> CartoucheGameFiles {
         do {
             return try await planGameFiles(ofIPA: source, entries: entries, model: model, chosen: chosen, for: .file(url)) { needed in
                 guard let beside = CartoucheRomfs.image(beside: url, size: needed.size) else { return nil }
@@ -316,7 +293,8 @@ extension CartoucheGameActions {
         work?.stage = "gameFiles"
         let into = payload.appendingPathComponent(bundle, isDirectory: true).appendingPathComponent(CartoucheRomfs.bundledName)
         // A stop from outside Cartouche ends it between two blocks.
-        try await CartoucheRomfs.copy(copied.source, to: into, needed: copied.needed, progress: progress)
+        try await CartoucheRomfs.copy(copied.source, to: into, needed: copied.needed, progress: progress,
+                                      patience: CartoucheInstallRoom.patience)
     }
 
     /// PROGRESS in two parts, as long as what each writes: the IPA's
@@ -325,7 +303,7 @@ extension CartoucheGameActions {
     nonisolated static func split(_ progress: Progress, ipa: UInt64, gameFiles: UInt64) -> (Progress, Progress?) {
         guard gameFiles > 0 else { return (progress, nil) }
         progress.totalUnitCount = 1000
-        let share = Int64(1000 * (Double(ipa) / Double(ipa + gameFiles)))
+        let share = Int64(1000 * (Double(ipa) / (Double(ipa) + Double(gameFiles))))
         return (Progress(totalUnitCount: 1, parent: progress, pendingUnitCount: share),
                 Progress(totalUnitCount: 1, parent: progress, pendingUnitCount: 1000 - share))
     }

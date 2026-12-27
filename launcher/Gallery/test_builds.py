@@ -10,9 +10,9 @@ Each was built for the simulator it ran on, and built again for the next:
 in the iPad's step, while the iPad booted, until GitHub's Mac was out of
 memory and GitHub cancelled the job (run 43602029480, 14 November), and
 before the screenshots. The harness copied LiveContainer's files again for
-each step, unarchive.h among them, which its bridging header imports: the
-whole harness built again for the iPad, 11 minutes before its first line, 5
-on the iPhone (run 43578975230).
+each step, a header its bridging header imported among them: the whole
+harness built again for the iPad, 11 minutes before its first line, 5 on
+the iPhone (run 43578975230).
 
     python3 -m unittest discover -s launcher/Gallery -p 'test_*.py'
 
@@ -305,8 +305,6 @@ class Builds(ScriptsCase):
         copy = step(HARNESS, 'echo "== LiveContainer\'s files, with Cartouche\'s patches"', 'rm -rf "$BUILD/patched"')
         lc = self.work / "lc"
         files = ["LiveContainerSwiftUI/Models/LCAppModel.swift", "LiveContainerSwiftUI/Models/LCContainer.swift",
-                 "LiveContainerSwiftUI/Utilities/unarchive.h", "LiveContainerSwiftUI/Utilities/unarchive.m",
-                 "LiveContainerSwiftUI/Utilities/archive.h", "LiveContainerSwiftUI/Utilities/archive_entry.h",
                  "Resources/Localizable.xcstrings"]
         for name in files + ["LiveContainerSwiftUI/Utilities/other.m", "README.md"]:
             (lc / name).parent.mkdir(parents=True, exist_ok=True)
@@ -342,7 +340,7 @@ class Builds(ScriptsCase):
         self.assertEqual({name for name in files if second[name] != first[name]}, {files[1]})
         # A file left from before, as of a list that had it: gone, the
         # others as they were.
-        (built / "LiveContainerSwiftUI/Utilities/stale.m").write_text("// stale\n")
+        (built / "LiveContainerSwiftUI/Models/Stale.swift").write_text("// stale\n")
         self.assertEqual(copied(), second)
 
 

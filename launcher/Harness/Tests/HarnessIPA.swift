@@ -376,6 +376,17 @@ enum HarnessIPA {
         return try write(entries, named: name)
     }
 
+    /// GAME's IPA that says the file NAMED in it unpacks to SIZE, whatever
+    /// it holds: a game larger than any iPhone's room.
+    static func claiming(_ size: UInt64, for named: String, of game: HarnessGame, named name: String) throws -> URL {
+        var entries = game.files
+        guard let index = entries.firstIndex(where: { $0.name.hasSuffix("/" + named) }) else {
+            throw HarnessZip.Failure("\(named) is not in the game")
+        }
+        entries[index].claims = size
+        return try write(entries, named: name)
+    }
+
     /// Bytes that are no zip archive at all.
     static func notAZip(named name: String = "Not An Archive.ipa") throws -> URL {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -408,6 +419,8 @@ struct HarnessZip {
         var date = Date(timeIntervalSince1970: 1_762_430_400)
         /// One byte of its data changes once its CRC is computed.
         var damage = false
+        /// The size the archive gives it, in place of its own.
+        var claims: UInt64?
 
         enum Kind { case file, folder, link }
 
@@ -442,7 +455,7 @@ struct HarnessZip {
                 let middle = stored.startIndex + stored.count / 2
                 stored[middle] ^= 0x5A
             }
-            let size = UInt64(entry.data.count)
+            let size = entry.claims ?? UInt64(entry.data.count)
             let packed = UInt64(stored.count)
             let (time, day) = Self.dosTime(entry.date)
             let name = Data(entry.name.utf8)

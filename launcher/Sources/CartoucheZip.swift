@@ -5,7 +5,8 @@
 //  Zip archives, which IPAs and Cartouche's save backups are, read and
 //  written where they sit: on the player's storage, without a copy on the
 //  iPhone first, since a game's IPA can be larger than the room the iPhone
-//  has left.
+//  has left. Every IPA Cartouche installs is read here, one picked in Files
+//  or opened from another app too.
 //
 //  - Reading takes the archive's central directory from its end, then its
 //    entries in the order they lie, in one pass from start to end: the
@@ -16,7 +17,10 @@
 //    pack_ipa.py makes them. Each entry's time comes with it: the MS-DOS
 //    time zip archives keep, in local time, or the exact time of an
 //    extended timestamp field when the archive has one. An MS-DOS time is
-//    kept as its clock showed it too: it has no time zone.
+//    kept as its clock showed it too: it has no time zone. Where the disk
+//    fills up on the way, the reader may wait a moment for the system to
+//    free what it counted as free (CartouchePatientFile). An archive over
+//    4 GB the Finder made reads as any other (uncut).
 //  - Writing goes in order too, without going back: a file's CRC-32 is read
 //    first, so that its local header is right at once, as pack_ipa.py's are.
 //    Small files are deflated when that makes them smaller, large ones are
@@ -44,11 +48,19 @@ public protocol CartoucheByteSink: AnyObject {
 }
 
 struct CartoucheZipError: LocalizedError, Equatable {
+    /// What is wrong with the file: it is no archive, or one Cartouche does
+    /// not read, as an encrypted one, or it is damaged or was cut short.
+    enum Kind {
+        case notAnArchive, notRead, damaged
+    }
+
     let message: String
+    let kind: Kind
     var errorDescription: String? { message }
 
-    init(_ message: String) {
+    init(_ message: String, kind: Kind = .damaged) {
         self.message = message
+        self.kind = kind
     }
 }
 
@@ -59,9 +71,11 @@ public struct CartoucheZipEntry: Hashable {
     /// 0: stored, 8: deflated.
     public let method: UInt16
     public let crc: UInt32
-    public let compressedSize: UInt64
-    public let size: UInt64
-    public let localHeaderOffset: UInt64
+    public fileprivate(set) var compressedSize: UInt64
+    /// What it unpacks to. An archive without Zip64 may keep only the low
+    /// 32 bits of a size, whose least possible value is here then (uncut).
+    public fileprivate(set) var size: UInt64
+    public fileprivate(set) var localHeaderOffset: UInt64
     /// Its Unix mode and type, when the archive was made on a Unix system.
     public let mode: UInt32?
     /// When the file was last changed, as the archive keeps it.
@@ -110,7 +124,7 @@ public enum CartoucheZip {
     /// (CartoucheSaveSync.gameVersion), read in the same two reads.
     public static func archive(of source: CartoucheByteSource) async throws -> CartoucheZipArchive {
         let size = source.size
-        guard size >= 22 else { throw CartoucheZipError("not a zip archive") }
+        guard size >= 22 else { throw CartoucheZipError("not a zip archive", kind: .notAnArchive) }
         // The end record is the last 22 bytes, before a comment of up to
         // 65,535 bytes; a Zip64 locator of 20 bytes comes just before it.
         let tailCount = Int(min(size, 22 + 65_535 + 20))
@@ -126,16 +140,23 @@ public enum CartoucheZip {
             }
             index -= 1
         }
-        guard let endAt else { throw CartoucheZipError("not a zip archive") }
+        guard let endAt else {
+            // One that begins as an archive does, with an entry, was cut
+            // short, as a copy that stopped leaves an IPA.
+            let start = try await source.read(at: 0, count: 4)
+            guard start.count == 4, start.uint32(at: 0) == localSignature else {
+                throw CartoucheZipError("not a zip archive", kind: .notAnArchive)
+            }
+            throw CartoucheZipError("the archive was cut short: it has no end")
+        }
 
         var count = UInt64(tail.uint16(at: endAt + 10))
         var directorySize = UInt64(tail.uint32(at: endAt + 12))
         var directoryOffset = UInt64(tail.uint32(at: endAt + 16))
-        if count == 0xFFFF || directorySize == 0xFFFF_FFFF || directoryOffset == 0xFFFF_FFFF {
-            let locatorAt = endAt - 20
-            guard locatorAt >= 0, tail.uint32(at: locatorAt) == locator64Signature else {
-                throw CartoucheZipError("the Zip64 end record is missing")
-            }
+        let locatorAt = endAt - 20
+        let isZip64 = (count == 0xFFFF || directorySize == 0xFFFF_FFFF || directoryOffset == 0xFFFF_FFFF)
+            && locatorAt >= 0 && tail.uint32(at: locatorAt) == locator64Signature
+        if isZip64 {
             let end64Offset = tail.uint64(at: locatorAt + 8)
             guard end64Offset < size else { throw CartoucheZipError("the Zip64 end record is out of the archive") }
             let end64 = try await source.read(at: end64Offset, count: 56)
@@ -146,6 +167,12 @@ public enum CartoucheZip {
             directorySize = end64.uint64(at: 40)
             directoryOffset = end64.uint64(at: 48)
         }
+        // The directory lies just before the end record, which keeps only
+        // the low 32 bits of its place in an archive cut so (uncut).
+        let directoryEnd = tailStart + UInt64(endAt)
+        let isCut = !isZip64 && directoryEnd >= directorySize + cut
+            && (directoryEnd - directorySize) % cut == directoryOffset
+        if isCut { directoryOffset = directoryEnd - directorySize }
         guard directoryOffset <= size, directorySize <= size - directoryOffset, directorySize < 1 << 30 else {
             throw CartoucheZipError("the central directory is out of the archive")
         }
@@ -153,14 +180,21 @@ public enum CartoucheZip {
         guard directory.count == Int(directorySize) else { throw CartoucheZipError("the archive ended early") }
         let commentAt = tail.startIndex + endAt + 22
         let comment = tail.subdata(in: commentAt ..< commentAt + Int(tail.uint16(at: endAt + 20)))
-        return CartoucheZipArchive(entries: try parseDirectory(directory, count: count, archiveSize: size), comment: comment)
+        var entries = try parseDirectory(directory, count: count, isZip64: isZip64, archiveSize: size)
+        if isCut { entries = try await uncut(entries, in: source, directoryAt: directoryOffset) }
+        return CartoucheZipArchive(entries: entries, comment: comment)
     }
 
-    static func parseDirectory(_ directory: Data, count: UInt64, archiveSize: UInt64) throws -> [CartoucheZipEntry] {
+    /// The entries of DIRECTORY, COUNT of them, and any more it holds in an
+    /// archive without Zip64, which keeps only the low 16 bits of their
+    /// number.
+    private static func parseDirectory(_ directory: Data, count: UInt64, isZip64: Bool, archiveSize: UInt64) throws -> [CartoucheZipEntry] {
         var entries: [CartoucheZipEntry] = []
         entries.reserveCapacity(Int(min(count, 1 << 20)))
         var at = 0
-        while entries.count < count {
+        var read: UInt64 = 0
+        while read < count
+                || (!isZip64 && at + 46 <= directory.count && directory.uint32(at: at) == centralSignature) {
             guard at + 46 <= directory.count, directory.uint32(at: at) == centralSignature else {
                 throw CartoucheZipError("the central directory is damaged")
             }
@@ -182,8 +216,11 @@ public enum CartoucheZip {
             let next = extraAt + extraLength + commentLength
             guard next <= directory.count else { throw CartoucheZipError("the central directory is damaged") }
             let nameBytes = directory.subdata(in: directory.startIndex + nameAt ..< directory.startIndex + extraAt)
-            // UTF-8, as flag 11 says or as most tools write it anyway.
-            let name = String(data: nameBytes, encoding: .utf8) ?? String(data: nameBytes, encoding: .isoLatin1) ?? ""
+            var name = decoded(nameBytes)
+            // As a few tools write them: PowerShell's "Payload\Game.app",
+            // and "./Payload" or "/Payload", in the folder all the same.
+            if madeBy >> 8 == 0, !name.contains("/") { name = name.replacingOccurrences(of: "\\", with: "/") }
+            while name.hasPrefix("/") || name.hasPrefix("./") { name.removeFirst(name.hasPrefix("/") ? 1 : 2) }
 
             // Zip64: the fields that did not fit, in this order.
             var extra = extraAt
@@ -217,20 +254,95 @@ public enum CartoucheZip {
             }
 
             guard method == 0 || method == 8 else {
-                throw CartoucheZipError("\(name) is compressed in a way Cartouche does not read (method \(method))")
+                throw CartoucheZipError("\(name) is compressed in a way Cartouche does not read (method \(method))", kind: .notRead)
             }
-            guard flags & 0x0001 == 0 else { throw CartoucheZipError("\(name) is encrypted") }
+            guard flags & 0x0001 == 0 else { throw CartoucheZipError("\(name) is encrypted", kind: .notRead) }
             guard offset < archiveSize, compressedSize <= archiveSize else {
                 throw CartoucheZipError("\(name) lies out of the archive")
             }
+            at = next
+            read += 1
+            // "./", the folder itself.
+            if name.isEmpty { continue }
             let unix = madeBy >> 8 == 3 && external >> 16 != 0
             entries.append(CartoucheZipEntry(name: name, method: method, crc: crc, compressedSize: compressedSize,
-                                             size: size, localHeaderOffset: offset, mode: unix ? external >> 16 : nil,
+                                             size: whole(size, packed: compressedSize), localHeaderOffset: offset,
+                                             mode: unix ? external >> 16 : nil,
                                              modified: stamp ?? date(dosTime: time, day: day),
                                              clock: stamp == nil ? clock(dosTime: time, day: day) : nil))
-            at = next
         }
         return entries
+    }
+
+    /// An entry's name: UTF-8, as flag 11 says or as most tools write it
+    /// anyway.
+    private static func decoded(_ name: Data) -> String {
+        String(data: name, encoding: .utf8) ?? String(data: name, encoding: .isoLatin1) ?? ""
+    }
+
+    // MARK: Archives over 4 GB without Zip64
+
+    /// The Mac's Archive Utility, which the Finder's Compress and ditto are,
+    /// writes an archive over 4 GB as it writes a small one, still in macOS
+    /// 27: no Zip64, and only the low 32 bits of each place and size, of the
+    /// directory's own place too. So any IPA of that size a player packed in
+    /// the Finder was told to be damaged, by libarchive as by Cartouche.
+    private static let cut: UInt64 = 1 << 32
+
+    /// SIZE, what an entry of PACKED bytes unpacks to, which an archive
+    /// without Zip64 may keep cut: the least it can be, since packing makes
+    /// no large file larger by more than an eighth.
+    private static func whole(_ size: UInt64, packed: UInt64) -> UInt64 {
+        let least = packed - packed / 8
+        guard packed > 1 << 20, size < least else { return size }
+        return size + (least - size + cut - 1) / cut * cut
+    }
+
+    /// ENTRIES, those of an archive whose places are cut, with the whole
+    /// ones, and their sizes: they lie in the archive in their order, each
+    /// after the one before, the directory after the last. An entry of 4 GB
+    /// or more hides that much, which shows where the next one's header is
+    /// not at its place: found in a few reads, none for an archive that has
+    /// no such entry.
+    private static func uncut(_ entries: [CartoucheZipEntry], in source: CartoucheByteSource,
+                              directoryAt end: UInt64) async throws -> [CartoucheZipEntry] {
+        guard let start = entries.first else { return entries }
+        var entries = entries
+        var reached: UInt64 = 0
+        for index in entries.indices {
+            entries[index].localHeaderOffset += reached / cut * cut
+            if entries[index].localHeaderOffset < reached { entries[index].localHeaderOffset += cut }
+            reached = entries[index].localHeaderOffset + 30 + entries[index].compressedSize
+            guard reached <= end else { throw CartoucheZipError("the central directory is damaged") }
+        }
+        for _ in 0 ..< (end - reached) / cut {
+            // The first entry whose header is not at its place.
+            var first = 0
+            var last = entries.count
+            while first < last {
+                let middle = (first + last) / 2
+                if try await lies(entries[middle], in: source) { first = middle + 1 } else { last = middle }
+            }
+            guard first > 0 else { throw CartoucheZipError("\(start.name): its local header is damaged") }
+            // All of them: the last entry is the one.
+            if first == entries.count { break }
+            for index in first ..< entries.count { entries[index].localHeaderOffset += cut }
+        }
+        for index in entries.indices {
+            let next = index + 1 < entries.count ? entries[index + 1].localHeaderOffset : end
+            let packed = entries[index].compressedSize
+            entries[index].compressedSize += (next - entries[index].localHeaderOffset - packed) / cut * cut
+            entries[index].size = whole(entries[index].size, packed: entries[index].compressedSize)
+        }
+        return entries
+    }
+
+    /// Whether ENTRY's local header is where it says.
+    private static func lies(_ entry: CartoucheZipEntry, in source: CartoucheByteSource) async throws -> Bool {
+        let name = entry.name.utf8.count
+        let header = try await source.read(at: entry.localHeaderOffset, count: 30 + name)
+        return header.count == 30 + name && header.uint32(at: 0) == localSignature && Int(header.uint16(at: 26)) == name
+            && decoded(header.dropFirst(30)) == entry.name
     }
 
     /// The date of an MS-DOS time and date, read as local time, or nil when
@@ -273,6 +385,56 @@ public enum CartoucheZip {
         return parts.joined(separator: "/")
     }
 
+    /// Whether the link at PATH, in the folder (safePath), leads inside it.
+    /// Its TARGET goes up first, no further than the folder, and never
+    /// after a name, which could be another link, and lead elsewhere.
+    static func linkStays(_ target: String, at path: String) -> Bool {
+        let depth = path.split(separator: "/").count - 1
+        var up = 0
+        var named = false
+        for name in target.split(separator: "/") where name != "." {
+            if name == ".." {
+                up += 1
+                guard !named, up <= depth else { return false }
+            } else {
+                named = true
+            }
+        }
+        return !target.isEmpty && !target.hasPrefix("/")
+    }
+
+    /// An entry of ENTRIES that one of their links would take elsewhere: it
+    /// lies in the link as in a folder.
+    private static func behindALink(_ entries: [CartoucheZipEntry]) -> CartoucheZipEntry? {
+        let links = Set(entries.filter(\.isSymlink).compactMap { safePath($0.name) })
+        guard !links.isEmpty else { return nil }
+        return entries.first { entry in
+            var folder = safePath(entry.name) ?? ""
+            while let slash = folder.lastIndex(of: "/") {
+                folder = String(folder[..<slash])
+                if links.contains(folder) { return true }
+            }
+            return false
+        }
+    }
+
+    /// The bytes ENTRIES unpack to: more than their archive holds, which
+    /// deflates what it can. Never past what a number holds, whatever sizes
+    /// an archive claims.
+    static func unpackedSize(of entries: [CartoucheZipEntry]) -> UInt64 {
+        entries.reduce(0) { total, entry in
+            let (sum, overflow) = total.addingReportingOverflow(entry.size)
+            return overflow ? .max : sum
+        }
+    }
+
+    /// DATA, deflated, inflated whole.
+    private static func inflated(_ data: Data) throws -> Data {
+        var output = Data()
+        try CartoucheInflater().feed(data, last: true) { output.append($0) }
+        return output
+    }
+
     /// One entry's bytes, for a small one such as an Info.plist.
     static func data(of entry: CartoucheZipEntry, in source: CartoucheByteSource, limit: Int = 16 << 20) async throws -> Data {
         guard entry.size <= UInt64(limit), entry.compressedSize <= UInt64(limit) else {
@@ -285,32 +447,26 @@ public enum CartoucheZip {
         let dataAt = entry.localHeaderOffset + 30 + UInt64(header.uint16(at: 26)) + UInt64(header.uint16(at: 28))
         let stored = try await source.read(at: dataAt, count: Int(entry.compressedSize))
         guard stored.count == Int(entry.compressedSize) else { throw CartoucheZipError("the archive ended early") }
-        var output = Data()
-        var check = CartoucheCRC32()
-        if entry.method == 8 {
-            let inflater = try CartoucheInflater()
-            try inflater.feed(stored, last: true) { chunk in
-                check.update(chunk)
-                output.append(chunk)
-            }
-        } else {
-            check.update(stored)
-            output = stored
-        }
-        guard UInt64(output.count) == entry.size, check.value == entry.crc else {
+        let output = entry.method == 8 ? try inflated(stored) : stored
+        guard UInt64(output.count) == entry.size, CartoucheCRC32.of(output) == entry.crc else {
             throw CartoucheZipError("\(entry.name) is damaged (its size or CRC-32 does not match)")
         }
         return output
     }
 
     /// Unpacks the archive into FOLDER, reading it once from start to end.
-    /// PROGRESS counts the bytes written; cancelling the task stops it.
+    /// PROGRESS counts the bytes written; cancelling the task stops it. A
+    /// disk that fills up on the way ends it with the system's error, once
+    /// it has had none to give for PATIENCE.
     public static func extract(_ source: CartoucheByteSource, entries: [CartoucheZipEntry], into folder: URL,
-                        progress: Progress? = nil) async throws {
+                        progress: Progress? = nil, patience: TimeInterval = 0) async throws {
+        if let entry = behindALink(entries) {
+            throw CartoucheZipError("\(entry.name) lies behind a link of the archive")
+        }
         let fileManager = FileManager.default
         try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
         let ordered = entries.sorted { $0.localHeaderOffset < $1.localHeaderOffset }
-        progress?.totalUnitCount = Int64(clamping: ordered.reduce(UInt64(0)) { $0 + $1.size })
+        progress?.totalUnitCount = Int64(clamping: unpackedSize(of: ordered))
         let reader = CartoucheSequentialReader(source)
         var links: [(path: URL, target: String)] = []
         var modes: [(path: URL, mode: UInt32)] = []
@@ -336,10 +492,13 @@ public enum CartoucheZip {
             try await reader.skip(UInt64(header.uint16(at: 26)) + UInt64(header.uint16(at: 28)))
 
             if entry.isSymlink {
-                let target = try await reader.read(exactly: Int(min(entry.compressedSize, 4096)))
-                guard entry.method == 0, let text = String(data: target, encoding: .utf8),
-                      CartoucheCRC32.of(target) == entry.crc else {
+                let stored = try await reader.read(exactly: Int(min(entry.compressedSize, 4096)))
+                let target = entry.method == 8 ? try inflated(stored) : stored
+                guard let text = String(data: target, encoding: .utf8), CartoucheCRC32.of(target) == entry.crc else {
                     throw CartoucheZipError("\(entry.name): its link is damaged")
+                }
+                guard linkStays(text, at: relative) else {
+                    throw CartoucheZipError("\(entry.name) links outside the folder")
                 }
                 links.append((path, text))
                 // A link's size is its target's, which the total counts.
@@ -347,14 +506,9 @@ public enum CartoucheZip {
                 continue
             }
 
-            try? fileManager.removeItem(at: path)
-            guard fileManager.createFile(atPath: path.path, contents: nil) else {
-                throw CartoucheZipError("cannot write \(relative)")
-            }
-            let handle = try FileHandle(forWritingTo: path)
-            defer { try? handle.close() }
+            let file = try CartouchePatientFile(path, patience: patience)
+            defer { try? file.close() }
             var check = CartoucheCRC32()
-            var written: UInt64 = 0
             var inflater: CartoucheInflater?
             if entry.method == 8 {
                 inflater = try CartoucheInflater()
@@ -365,38 +519,35 @@ public enum CartoucheZip {
                 let chunk = try await reader.read(upTo: Int(min(left, UInt64(CartoucheSequentialReader.chunk))))
                 guard !chunk.isEmpty else { throw CartoucheZipError("the archive ended early, in \(entry.name)") }
                 left -= UInt64(chunk.count)
-                let before = written
+                let before = file.written
                 if let inflater {
                     try inflater.feed(chunk, last: left == 0) { output in
                         check.update(output)
-                        try handle.write(contentsOf: output)
-                        written += UInt64(output.count)
+                        try file.write(output)
                     }
                 } else {
                     check.update(chunk)
-                    try handle.write(contentsOf: chunk)
-                    written += UInt64(chunk.count)
+                    try file.write(chunk)
                 }
-                progress?.completedUnitCount += Int64(clamping: written - before)
+                if let progress {
+                    let done = progress.completedUnitCount + Int64(clamping: file.written - before)
+                    // No further than the whole, which may be larger than
+                    // the archive says (uncut).
+                    progress.completedUnitCount = min(done, progress.totalUnitCount)
+                }
             }
             if let inflater, !inflater.finished {
                 throw CartoucheZipError("\(entry.name) is damaged (its deflated data ends early)")
             }
-            guard written == entry.size, check.value == entry.crc else {
+            // Its low 32 bits alone, when the archive keeps no more (uncut).
+            guard file.written % cut == entry.size % cut, check.value == entry.crc else {
                 throw CartoucheZipError("\(entry.name) is damaged (its size or CRC-32 does not match)")
             }
             if let mode = entry.mode { modes.append((path, mode & 0o777 | 0o600)) }
         }
 
-        // Links last, once their targets are in place; each must stay inside
-        // the folder.
-        let root = folder.standardizedFileURL.path
+        // Links last, once their targets are in place.
         for link in links {
-            let resolved = URL(fileURLWithPath: link.target, relativeTo: link.path.deletingLastPathComponent())
-                .standardizedFileURL.path
-            guard !link.target.hasPrefix("/"), resolved == root || resolved.hasPrefix(root + "/") else {
-                throw CartoucheZipError("\(link.path.lastPathComponent) links outside the folder")
-            }
             try? fileManager.removeItem(at: link.path)
             try fileManager.createSymbolicLink(atPath: link.path.path, withDestinationPath: link.target)
         }
@@ -894,6 +1045,75 @@ extension FileHandle {
             guard let data = try read(upToCount: count), !data.isEmpty else { return nil }
             return data
         }
+    }
+}
+
+/// A file of this device, written from start to end, which waits for room
+/// on a full disk, PATIENCE at most each time, before it gives the system's
+/// error. iOS counts as available what it could purge, and purges it only
+/// once the disk is nearly full, in 2 to 8 seconds on players' iPhones
+/// (CartoucheGameRoom): a game that unpacks fills the disk faster.
+final class CartouchePatientFile {
+    private let handle: FileHandle
+    private let patience: TimeInterval
+    private(set) var written: UInt64 = 0
+
+    /// A new file at URL, in place of any there.
+    init(_ url: URL, patience: TimeInterval) throws {
+        try? FileManager.default.removeItem(at: url)
+        try Self.whenThereIsRoom(patience) { try Data().write(to: url) }
+        handle = try FileHandle(forWritingTo: url)
+        self.patience = patience
+    }
+
+    func write(_ data: Data) throws {
+        try Self.whenThereIsRoom(patience) {
+            #if CARTOUCHE_HARNESS
+            // The disk of a test, which cannot fill its Mac's.
+            try HarnessLC.write(data.count)
+            #endif
+            // From where the last one ended: a full disk may have taken a
+            // part of this one. In a pool of its own, that a large file does
+            // not keep each block in memory until its end (cartoucheRead).
+            try handle.seek(toOffset: written)
+            try autoreleasepool { try handle.write(contentsOf: data) }
+        }
+        written += UInt64(data.count)
+    }
+
+    /// Has the system write it to the disk.
+    func synchronize() throws {
+        try handle.synchronize()
+    }
+
+    func close() throws {
+        try handle.close()
+    }
+
+    /// Does WRITE, and starts it over while the disk is full, for PATIENCE
+    /// at most, or until the task is stopped.
+    static func whenThereIsRoom(_ patience: TimeInterval, _ write: () throws -> Void) throws {
+        let started = DispatchTime.now().uptimeNanoseconds
+        while true {
+            do {
+                return try write()
+            } catch {
+                let waited = TimeInterval(DispatchTime.now().uptimeNanoseconds - started) / 1e9
+                guard isDiskFull(error), waited < patience, !Task.isCancelled else { throw error }
+                Thread.sleep(forTimeInterval: 0.25)
+            }
+        }
+    }
+
+    /// Whether ERROR, or one under it, is the system's for a full disk.
+    static func isDiskFull(_ error: Error) -> Bool {
+        var current: NSError? = error as NSError
+        while let found = current {
+            if found.domain == NSCocoaErrorDomain && found.code == NSFileWriteOutOfSpaceError { return true }
+            if found.domain == NSPOSIXErrorDomain && found.code == Int(ENOSPC) { return true }
+            current = found.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        return false
     }
 }
 

@@ -9,9 +9,9 @@ under the bundle identifier the app runs as, which signing changes.
 - the built-in SideStore moves the entries of that list under the bundle
   identifier it signs Cartouche with (ResignAppOperation), and the
   Cartouche Installer builds with the isideload whose own move was read;
-- LiveContainer's unpacking of an IPA stops once its progress is cancelled
-  (app/patches/livecontainer/0009), and the launcher cancels it when the
-  player stops the install from outside Cartouche.
+- each install unpacks its IPA in the task that a stop from outside
+  Cartouche cancels: the unpacking ends with it (CartoucheZip.extract,
+  launcher/Harness/Tests/UnpackTests.swift).
 
 Needs the SideStore submodule.
 
@@ -25,12 +25,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = ROOT / "launcher" / "Sources"
 CONTINUED = SOURCES / "CartoucheContinuedWork.swift"
-# The install of an IPA picked in Files, out of CartoucheGameActions.swift.
-INSTALL_FILE = SOURCES / "CartoucheGameInstallFile.swift"
+# The installs: from the games folder, from Files or another app, and from
+# Cartouche Cloud.
+ACTIONS = SOURCES / "CartoucheGameActions.swift"
+INSTALLS = (ACTIONS, SOURCES / "CartoucheGameInstallFile.swift", SOURCES / "CartoucheGameInstallCloud.swift")
 PACKAGE = ROOT / "app" / "scripts" / "package.sh"
 RESIGN = ROOT / "app" / "SideStore" / "SideStore" / "Core" / "Operations" / "PipelineOperations" / "ResignAppOperation.swift"
 CARGO = ROOT / "installer" / "src-tauri" / "Cargo.toml"
-PATCHES = ROOT / "app" / "patches" / "livecontainer"
 KEY = "BGTaskSchedulerPermittedIdentifiers"
 # The isideload whose set_bundle_identifier (src/sideload/bundle.rs) was read:
 # it moves the entries of BGTaskSchedulerPermittedIdentifiers under the
@@ -72,17 +73,14 @@ class ContinuedWorkTest(unittest.TestCase):
                          "the Installer builds with another isideload: check that it still moves "
                          f"{KEY} under the bundle identifier it signs with, then name it here")
 
-    def test_unpacking_stops_once_its_install_is_cancelled(self):
-        patches = sorted(PATCHES.glob("*-stop-unpacking-an-ipa-once-its-install-is-cancelled.patch"))
-        self.assertEqual(len(patches), 1, f"expected one unpacking patch in {PATCHES.relative_to(ROOT)}")
-        text = patches[0].read_text(encoding="utf-8")
-        self.assertIn("+++ b/LiveContainerSwiftUI/Utilities/unarchive.m", text)
-        added = [line[1:] for line in text.splitlines() if line.startswith("+") and not line.startswith("+++")]
-        # Between two blocks, between two files, and as it returns.
-        self.assertEqual(sum("progress.cancelled" in line for line in added), 3)
-        install = INSTALL_FILE.read_text(encoding="utf-8")
-        self.assertRegex(install, r"withTaskCancellationHandler \{\s*await Self\.unpack\(url\.path, into: folder\.path, progress\)"
-                                  r"\s*\} onCancel: \{\s*progress\.cancel\(\)\s*\}")
+    def test_each_install_unpacks_in_the_task_a_stop_cancels(self):
+        self.assertIn("transfer?.cancel()", ACTIONS.read_text(encoding="utf-8"))
+        for source in INSTALLS:
+            with self.subTest(source.name):
+                tasks = source.read_text(encoding="utf-8").split("\n        transfer = Task {\n")
+                self.assertEqual(len(tasks), 2, "one install to a file")
+                # To the task's own end, eight spaces in.
+                self.assertIn("try await CartoucheZip.extract(", tasks[1].split("\n        }\n")[0])
 
 
 if __name__ == "__main__":

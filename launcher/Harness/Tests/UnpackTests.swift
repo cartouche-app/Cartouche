@@ -2,14 +2,13 @@
 //  UnpackTests.swift
 //  CartoucheHarnessTests
 //
-//  The two ways Cartouche unpacks an IPA, on the same archives:
-//  LiveContainer's unpacker (unarchive.m, on the iPhone's libarchive), for
-//  an IPA on the iPhone, from the Files picker or another app; Cartouche's
-//  own reader (CartoucheZip), for one in the player's games folder, read
-//  where it sits. Both must give the folder the IPA holds, file for file,
+//  How Cartouche unpacks an IPA (CartoucheZip), one picked in Files or
+//  opened from another app, as one read where it sits, in the player's
+//  games folder. It must give the folder the IPA holds, file for file,
 //  byte for byte, with the files' permissions and links, whether the IPA
 //  is in Zip64, as nxnative's large ones are, or not, its files deflated
-//  or stored; and both must say so when they could not.
+//  or stored; and it must say so when it could not, or when a file of the
+//  IPA would leave the folder.
 //
 
 import XCTest
@@ -67,27 +66,27 @@ final class UnpackTests: HarnessCase {
         return folder
     }
 
-    /// LiveContainer's unpacker on the IPA at IPA, off the main thread, as
-    /// the install runs it: what it returned, and its progress. CANCELLED:
-    /// the install was stopped before.
-    private func unpackWithLiveContainer(_ ipa: URL, into folder: URL,
-                                         cancelled: Bool = false) async -> (status: Int32, progress: Progress) {
-        let progress = Progress.discreteProgress(totalUnitCount: 0)
-        if cancelled { progress.cancel() }
-        let box = HarnessBox(progress)
-        let status = await Task.detached { HarnessUnarchive.unpack(ipa.path, into: folder.path, progress: box.value) }.value
-        return (status, progress)
-    }
-
-    /// Cartouche's reader on the IPA at IPA, as an install from the games
-    /// folder runs it: its progress.
+    /// Unpacks the IPA at IPA into FOLDER, as an install does: its progress.
     @discardableResult
-    private func unpackWithCartouche(_ ipa: URL, into folder: URL) async throws -> Progress {
+    private func unpack(_ ipa: URL, into folder: URL) async throws -> Progress {
         let progress = Progress.discreteProgress(totalUnitCount: 0)
         let source = try CartoucheFileSource(ipa)
         let entries = try await CartoucheZip.entries(of: source)
         try await CartoucheZip.extract(source, entries: entries, into: folder, progress: progress)
         return progress
+    }
+
+    /// What is wrong with the IPA at IPA, which must not unpack: LABEL says
+    /// which it is.
+    private func refusal(of ipa: URL, _ label: String, into folder: URL,
+                         file: StaticString = #filePath, line: UInt = #line) async throws -> CartoucheZipError {
+        do {
+            try await unpack(ipa, into: folder)
+        } catch let error as CartoucheZipError {
+            return error
+        }
+        XCTFail("\(label) unpacks", file: file, line: line)
+        throw CartoucheZipError("it unpacked")
     }
 
     /// What the folder at FOLDER holds, by path, a folder's ending with "/".
@@ -136,15 +135,17 @@ final class UnpackTests: HarnessCase {
         }
     }
 
-    // MARK: LiveContainer's unpacker
+    // MARK: What it unpacks
 
-    func testLiveContainerUnpacksAGameAsItWasPacked() async throws {
+    func testAGameUnpacksAsItWasPacked() async throws {
         let game = HarnessGame.plain()
         for variant in variants(of: game) {
             let ipa = try HarnessIPA.write(variant.entries, named: "\(variant.label).ipa", zip64: variant.zip64)
+            let entries = try await CartoucheZip.entries(of: try CartoucheFileSource(ipa))
+            XCTAssertEqual(entries.map(\.name), variant.entries.map(\.name), "\(variant.label): the central directory, in order")
+
             let folder = try newFolder(variant.label)
-            let (status, progress) = await unpackWithLiveContainer(ipa, into: folder)
-            XCTAssertEqual(status, 0, variant.label)
+            let progress = try await unpack(ipa, into: folder)
             try assertHolds(folder, variant.entries, variant.label)
 
             // The console's progress: every byte of the game, all written.
@@ -154,70 +155,7 @@ final class UnpackTests: HarnessCase {
         }
     }
 
-    func testLiveContainerRefusesBytesThatAreNoArchive() async throws {
-        let folder = try newFolder("not a zip")
-        let (status, _) = await unpackWithLiveContainer(try HarnessIPA.notAZip(), into: folder)
-        XCTAssertEqual(status, 1)
-        XCTAssertTrue(listing(of: folder).isEmpty)
-    }
-
-    func testLiveContainerRefusesAnIPACutShort() async throws {
-        let ipa = try HarnessIPA.game(.plain())
-        // In the executable, in romfs.img, in MoltenVK: a damaged archive,
-        // not a file that is no archive (patch 0011).
-        for fraction in [0.1, 0.5, 0.9] {
-            let cut = try HarnessIPA.cut(ipa, keeping: fraction, named: "Cut at \(fraction).ipa")
-            let (status, _) = await unpackWithLiveContainer(cut, into: try newFolder("cut at \(fraction)"))
-            XCTAssertEqual(status, 2, "an IPA cut at \(Int(fraction * 100)) % of it")
-        }
-    }
-
-    func testLiveContainerRefusesAnIPAWhoseFileChanged() async throws {
-        let game = HarnessGame.plain()
-        // libarchive reads a stored file whose CRC-32 does not match with a
-        // warning only, and a deflated one may inflate to other bytes: both
-        // are damaged (patch 0011).
-        for method in [HarnessZip.Method.store, .deflate] {
-            let label = method == .store ? "stored" : "deflated"
-            let damaged = try HarnessIPA.damaged(game, in: "romfs.img", named: "Damaged \(label).ipa", method: method)
-            let (status, _) = await unpackWithLiveContainer(damaged, into: try newFolder("damaged \(label)"))
-            XCTAssertEqual(status, 2, "an IPA whose \(label) romfs.img changed")
-        }
-    }
-
-    func testLiveContainerStopsOnceTheInstallIsCancelled() async throws {
-        let folder = try newFolder("cancelled")
-        let (status, progress) = await unpackWithLiveContainer(try HarnessIPA.game(.plain()), into: folder, cancelled: true)
-        XCTAssertEqual(status, 1, "a stopped install is no install (patch 0009)")
-        XCTAssertEqual(progress.completedUnitCount, 0)
-        XCTAssertTrue(listing(of: folder).isEmpty, "nothing unpacked")
-    }
-
-    // MARK: Cartouche's reader, as LiveContainer's
-
-    func testCartouchesReaderGivesTheFolderLiveContainersDoes() async throws {
-        let game = HarnessGame.plain(1)
-        for variant in variants(of: game) {
-            let ipa = try HarnessIPA.write(variant.entries, named: "\(variant.label).ipa", zip64: variant.zip64)
-            let source = try CartoucheFileSource(ipa)
-            let entries = try await CartoucheZip.entries(of: source)
-            XCTAssertEqual(entries.map(\.name), variant.entries.map(\.name), "\(variant.label): the central directory, in order")
-
-            let byCartouche = try newFolder(variant.label + ", Cartouche")
-            let progress = try await unpackWithCartouche(ipa, into: byCartouche)
-            try assertHolds(byCartouche, variant.entries, variant.label)
-            XCTAssertEqual(progress.totalUnitCount, Int64(variant.entries.reduce(0) { $0 + $1.data.count }))
-            XCTAssertEqual(progress.completedUnitCount, progress.totalUnitCount)
-
-            let byLiveContainer = try newFolder(variant.label + ", LiveContainer")
-            let (status, _) = await unpackWithLiveContainer(ipa, into: byLiveContainer)
-            XCTAssertEqual(status, 0)
-            XCTAssertEqual(try contents(of: byCartouche), try contents(of: byLiveContainer),
-                           "\(variant.label): both give the same folder")
-        }
-    }
-
-    func testLinksInAnIPAStayLinksWithBothReaders() async throws {
+    func testLinksInAnIPAStayLinks() async throws {
         // A framework as Xcode lays one out for the Mac, which an app's
         // IPA may carry: links to the version it holds.
         let app = "Payload/Engine.app/"
@@ -236,37 +174,99 @@ final class UnpackTests: HarnessCase {
         for zip64 in [true, false] {
             let label = zip64 ? "Zip64" : "zip"
             let ipa = try HarnessIPA.write(entries, named: "Engine \(label).ipa", zip64: zip64)
-            let byLiveContainer = try newFolder("links, LiveContainer, " + label)
-            let (status, _) = await unpackWithLiveContainer(ipa, into: byLiveContainer)
-            XCTAssertEqual(status, 0)
-            try assertHolds(byLiveContainer, entries, "LiveContainer, " + label)
-            let byCartouche = try newFolder("links, Cartouche, " + label)
-            try await unpackWithCartouche(ipa, into: byCartouche)
-            try assertHolds(byCartouche, entries, "Cartouche, " + label)
-            XCTAssertEqual(try Data(contentsOf: byCartouche.appendingPathComponent(framework + "Engine")),
+            let folder = try newFolder("links, " + label)
+            try await unpack(ipa, into: folder)
+            try assertHolds(folder, entries, label)
+            XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent(framework + "Engine")),
                            HarnessMachOFile.library(), "the link leads to the library")
         }
     }
 
-    func testCartouchesReaderRefusesAnIPACutShort() async throws {
-        let cut = try HarnessIPA.cut(try HarnessIPA.game(.plain()), keeping: 0.5, named: "Cut.ipa")
-        do {
-            try await unpackWithCartouche(cut, into: try newFolder("cut"))
-            XCTFail("an IPA cut short unpacks")
-        } catch {
-            XCTAssertTrue(error is CartoucheZipError, "\(error)")
+    // MARK: What it refuses
+
+    func testBytesThatAreNoArchiveAreRefused() async throws {
+        let folder = try newFolder("not a zip")
+        let refused = try await refusal(of: try HarnessIPA.notAZip(), "a file that is no archive", into: folder)
+        XCTAssertEqual(refused.kind, .notAnArchive, refused.message)
+        XCTAssertTrue(listing(of: folder).isEmpty)
+    }
+
+    func testAnIPACutShortIsDamaged() async throws {
+        let ipa = try HarnessIPA.game(.plain())
+        // In the executable, in romfs.img, in MoltenVK: a damaged archive,
+        // not a file that is no archive.
+        for fraction in [0.1, 0.5, 0.9] {
+            let cut = try HarnessIPA.cut(ipa, keeping: fraction, named: "Cut at \(fraction).ipa")
+            let label = "an IPA cut at \(Int(fraction * 100)) % of it"
+            let refused = try await refusal(of: cut, label, into: try newFolder("cut at \(fraction)"))
+            XCTAssertEqual(refused.kind, .damaged, "\(label): \(refused.message)")
         }
     }
 
-    func testCartouchesReaderRefusesAFileWhoseBytesChanged() async throws {
+    func testAnIPAWhoseFileChangedIsDamaged() async throws {
         let game = HarnessGame.plain()
-        let damaged = try HarnessIPA.damaged(game, in: "romfs.img", named: "Damaged.ipa")
-        do {
-            try await unpackWithCartouche(damaged, into: try newFolder("damaged"))
-            XCTFail("an IPA whose romfs.img changed unpacks")
-        } catch {
-            let message = (error as? CartoucheZipError)?.message ?? "\(error)"
-            XCTAssertTrue(message.contains("romfs.img is damaged"), message)
+        // A deflated file that changed may inflate to other bytes.
+        for method in [HarnessZip.Method.store, .deflate] {
+            let label = method == .store ? "stored" : "deflated"
+            let damaged = try HarnessIPA.damaged(game, in: "romfs.img", named: "Damaged \(label).ipa", method: method)
+            let refused = try await refusal(of: damaged, "an IPA whose \(label) romfs.img changed", into: try newFolder("damaged \(label)"))
+            XCTAssertEqual(refused.kind, .damaged, refused.message)
+            XCTAssertTrue(refused.message.contains("romfs.img is damaged"), refused.message)
         }
+    }
+
+    func testNoFileLandsOutsideTheFolder() async throws {
+        // IPAs come from anywhere: a path that goes up, or a link of the
+        // archive among its folders, would write over any file of
+        // Cartouche's, another game's saves among them.
+        let app = "Payload/Engine.app/"
+        let evil = Data("evil".utf8)
+        let archives: [(label: String, entries: [HarnessZip.Entry])] = [
+            ("up", [.file("../evil.txt", evil)]),
+            ("up from inside", [.file(app + "../../../evil.txt", evil)]),
+            ("behind a link that leads out", [.link("Payload/out", to: "../.."), .file("Payload/out/evil.txt", evil)]),
+            // The first is the folder itself: up from it is outside, though
+            // each of the two seems to stay.
+            ("behind two links", [.link("a", to: "."), .link("b", to: "a/.."), .file("b/evil.txt", evil)]),
+            ("behind a link that stays", [.link("Payload/in", to: "Engine.app"), .file("Payload/in/evil.txt", evil)]),
+            ("a link that leads out", [.link(app + "out", to: "../../../evil.txt")]),
+            ("a link from the root", [.link(app + "out", to: "/evil.txt")]),
+        ]
+        let good: [HarnessZip.Entry] = [
+            .folder("Payload/"), .folder(app),
+            .file(app + "Info.plist", HarnessIPA.plist(["CFBundleIdentifier": "com.example.harness.engine",
+                                                        "CFBundleExecutable": "Engine"])),
+        ]
+        for (label, entries) in archives {
+            let ipa = try HarnessIPA.write(good + entries, named: "Leaves, \(label).ipa", zip64: false)
+            // In a folder with nothing but the one it unpacks in.
+            let folder = try newFolder("leaves, \(label)/unpacked")
+            let refused = try await refusal(of: ipa, label, into: folder)
+            XCTAssertEqual(refused.kind, .damaged, "\(label): \(refused.message)")
+            XCTAssertEqual(try contents(of: folder.deletingLastPathComponent()).keys.filter { !$0.hasPrefix("unpacked/") }, [],
+                           "\(label): nothing outside")
+        }
+    }
+
+    // MARK: An install that stops
+
+    func testAnUnpackingStopsWithItsInstall() async throws {
+        let ipa = try HarnessIPA.game(.plain())
+        let folder = try newFolder("cancelled")
+        let source = try CartoucheFileSource(ipa)
+        let entries = try await CartoucheZip.entries(of: source)
+        let unpacking = Task {
+            // Stopped before it starts, as an install the player stops at
+            // its start.
+            withUnsafeCurrentTask { $0?.cancel() }
+            try await CartoucheZip.extract(source, entries: entries, into: folder)
+        }
+        do {
+            try await unpacking.value
+            XCTFail("a stopped install unpacks")
+        } catch {
+            XCTAssertTrue(error is CancellationError, "\(error)")
+        }
+        XCTAssertTrue(listing(of: folder).isEmpty, "nothing unpacked")
     }
 }

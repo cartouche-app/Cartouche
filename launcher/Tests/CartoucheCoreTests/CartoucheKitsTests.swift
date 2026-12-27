@@ -192,6 +192,35 @@ final class CartoucheKitsTests: XCTestCase {
         XCTAssertTrue(exists("mods/A.zip", in: there))
     }
 
+    /// A list there that names a path, not a file or a folder of the kit's,
+    /// writes nothing outside it: the game's saves are beside its mods.
+    func testAListThatNamesAPathBringsNothingOutsideTheFolder() async throws {
+        try file("save/game.dat", in: iPhone, "the save")
+        try file("cheats/good.txt", in: there, "good")
+        for names in [["../save/game.dat", "../new.txt"], ["..", ".", "", "in/a/folder.txt", ".kit-base.json"]] {
+            let lines = (names + ["good.txt"]).map {
+                "\"\($0)\": {\"hash\": \"\($0)\", \"size\": 4, \"isFolder\": false, \"changed\": \"2027-01-01T00:00:00Z\", \"file\": \"good.txt\"}"
+            }
+            try file("cheats/kit.json", in: there, "{\"schema\": 1, \"entries\": {" + lines.joined(separator: ", ") + "}}")
+            try await sync(iPhone, .cheats)
+            XCTAssertEqual(text("save/game.dat", in: iPhone), "the save")
+            XCTAssertEqual(text("cheats/good.txt", in: iPhone), "good")
+            XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: iPhone.path).sorted(), ["cheats", "save"])
+            XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: iPhone.appendingPathComponent("cheats").path).sorted(),
+                           [".kit-base.json", "good.txt"])
+        }
+
+        // A mod, which takes the place of the folder of its name.
+        try addMod("A", files: ["a": "a"], in: mac)
+        try await sync(mac)
+        let list = try XCTUnwrap(text("mods/kit.json", in: there))
+        XCTAssertTrue(list.contains("\"A\" :"))
+        try file("mods/kit.json", in: there, list.replacingOccurrences(of: "\"A\" :", with: "\"../save\" :"))
+        try await sync(iPhone)
+        XCTAssertEqual(text("save/game.dat", in: iPhone), "the save")
+        XCTAssertFalse(exists("save/romfs", in: iPhone))
+    }
+
     func testNothingComesWhileTheGameRunsOrWhenTheSyncMayNotBringIt() async throws {
         try addMod("A", files: ["a": "a"], in: mac)
         try await sync(mac)

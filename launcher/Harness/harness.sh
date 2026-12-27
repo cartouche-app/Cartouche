@@ -54,10 +54,6 @@ echo "== LiveContainer's files, with Cartouche's patches"
 FILES=(
   LiveContainerSwiftUI/Models/LCAppModel.swift
   LiveContainerSwiftUI/Models/LCContainer.swift
-  LiveContainerSwiftUI/Utilities/unarchive.h
-  LiveContainerSwiftUI/Utilities/unarchive.m
-  LiveContainerSwiftUI/Utilities/archive.h
-  LiveContainerSwiftUI/Utilities/archive_entry.h
   Resources/Localizable.xcstrings
 )
 rm -rf "$BUILD/CartoucheCatalog" "$BUILD/patched"
@@ -67,11 +63,11 @@ for patch in "$ROOT"/app/patches/livecontainer/*.patch; do
   [ -e "$patch" ] || continue
   patch -s -N -t -p1 -d "$BUILD/patched" -i "$patch"
 done
-# Each written again only when it changed, and nothing left beside them: the
-# harness's bridging header imports unarchive.h, so that these files copied
-# again, the same or not, had Xcode build the whole harness again in the
-# iPad's step, which the iPhone's had just built, while the iPad booted: 11
-# minutes before its first line, 5 on the iPhone (run 43578975230).
+# Each written again only when it changed, and nothing left beside them: a
+# header among them, which the harness's bridging header imported, had Xcode
+# build the whole harness again in the iPad's step, which the iPhone's had
+# just built, while the iPad booted: 11 minutes before its first line, 5 on
+# the iPhone (run 43578975230).
 for file in "${FILES[@]}"; do
   if ! cmp -s "$BUILD/patched/$file" "$BUILD/LiveContainer/$file"; then
     mkdir -p "$BUILD/LiveContainer/$(dirname "$file")"
