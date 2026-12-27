@@ -132,13 +132,15 @@ static void goBy(double seconds) {
 @implementation CartoucheProbeScene
 @end
 
-@interface _LSOpenConfiguration : NSObject
+// Launch Services' classes, under names of their own: macOS has them too, and
+// gives its own to whoever asks for them by name. The file's calls come here.
+@interface CartoucheProbeConfiguration : NSObject
 @end
-@implementation _LSOpenConfiguration
+@implementation CartoucheProbeConfiguration
 @end
-@interface LSApplicationWorkspace : NSObject
+@interface CartoucheProbeWorkspace : NSObject
 @end
-@implementation LSApplicationWorkspace
+@implementation CartoucheProbeWorkspace
 + (id)defaultWorkspace { return [self new]; }
 - (void)openApplicationWithBundleIdentifier:(NSString *)identifier configuration:(id)configuration
                           completionHandler:(void (^)(BOOL, NSError *))handler {
@@ -146,6 +148,10 @@ static void goBy(double seconds) {
     handler(YES, nil);
 }
 @end
+Class NSClassFromString(NSString *name) {
+    if ([name isEqualToString:@"LSApplicationWorkspace"]) return CartoucheProbeWorkspace.class;
+    return [name isEqualToString:@"_LSOpenConfiguration"] ? CartoucheProbeConfiguration.class : Nil;
+}
 
 static BOOL onHeadset(id self, SEL _cmd) { return !is("ipad"); }
 static NSTimeInterval now(id self, SEL _cmd) { return uptime; }
