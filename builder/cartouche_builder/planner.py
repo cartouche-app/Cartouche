@@ -251,7 +251,7 @@ def plan(
                     )
         _finish(entry, reasons, details, head, prints, attempt, build)
     for entry in entries:
-        _mac(entry, config, mac, kept, head, prints)
+        _mac(entry, config, mac, kept, head, prints, engine)
     return Plan(head=head, entries=entries, notes=list(notes), profiles=profiles)
 
 
@@ -277,7 +277,7 @@ def _finish(entry: Entry, reasons: list[str], details: list[str], head: str, pri
         entry.detail = t("plan.up_to_date", commit=(build.commit[:12] if build else head[:12]))
 
 
-def _mac(entry: Entry, config: Config, mac: macapps.Place | None, kept: dict[str, Path], head: str, prints: dict[str, str]) -> None:
+def _mac(entry: Entry, config: Config, mac: macapps.Place | None, kept: dict[str, Path], head: str, prints: dict[str, str], engine: Engine) -> None:
     """The game's Mac app: where the games folder keeps it, and whether this
     batch builds it, after the IPA or alone (macapps.py). KEPT: the apps the
     games folder keeps (mac.index())."""
@@ -312,11 +312,7 @@ def _mac(entry: Entry, config: Config, mac: macapps.Place | None, kept: dict[str
         reason, detail = "mac_new", t("plan.mac_new")
     elif entry.mac_app is None:
         reason, detail = "mac_missing", t("plan.mac_missing", name=built.app, folder=folder)
-    elif built.commit[:12] != ipa.commit[:12] or built.origin != "handmade" and (
-        ipa.fingerprint and built.fingerprint and built.fingerprint != ipa.fingerprint or built.time < ipa.time
-    ):
-        # Not made of the same commit and files as the IPA, or before it (an
-        # app nxnative's own commands made of the IPA's commit is as new).
+    elif _older(built, ipa, engine):
         reason, detail = "mac_behind", t("plan.mac_behind")
     else:
         entry.mac_reason, entry.mac_detail = "up_to_date", t("plan.mac_up_to_date", commit=built.commit[:12])
@@ -330,6 +326,21 @@ def _mac(entry: Entry, config: Config, mac: macapps.Place | None, kept: dict[str
     entry.build = entry.mac = entry.mac_only = True
     entry.reasons, entry.detail = [reason], detail
     entry.mac_reason, entry.mac_detail = reason, detail
+
+
+def _older(app: MacBuild, ipa: Build, engine: Engine) -> bool:
+    """Whether the game's Mac APP is older than its IPA: made before it, of
+    other files, or of a commit that is not the IPA's nor comes after it. An
+    app built alone after its IPA, from the newer commit the batch had, is
+    not: it would be built again at each batch, never of its IPA's commit.
+    One nxnative's own commands made (handmade.py) is judged by its commit
+    alone."""
+    if app.origin != "handmade" and (app.time < ipa.time or ipa.fingerprint and app.fingerprint and app.fingerprint != ipa.fingerprint):
+        return True
+    if app.commit[:12] == ipa.commit[:12]:
+        return False
+    made, of = engine.resolve(app.commit), engine.resolve(ipa.commit)
+    return made is None or of is None or not engine.is_ancestor(of, made)
 
 
 def _shared_due(config: Config, build: Build, now: float | None):
