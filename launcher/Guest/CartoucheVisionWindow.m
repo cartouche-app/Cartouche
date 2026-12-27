@@ -92,6 +92,14 @@ static BOOL CartoucheVisionWindowReopened(void) {
     return since >= 0 && since < CartoucheVisionWindowReopening;
 }
 
+/// Where visionOS has SCENE, for the log, by its UISceneActivationState.
+static NSString *CartoucheVisionWindowState(id scene) {
+    if (!scene) return @"gone";
+    NSInteger state = [(id<CartoucheVisionWindowUIKit>)scene activationState];
+    if (state == CartoucheVisionWindowBackground) return @"in the background";
+    return state == 0 ? @"on show" : state == 1 ? @"on show, inactive" : @"not on show yet";
+}
+
 /// How long after the system gave the window TIME came, in seconds.
 static NSTimeInterval CartoucheVisionWindowAge(NSTimeInterval time) {
     return time - given;
@@ -144,11 +152,7 @@ static void CartoucheVisionWindowAsk(void) {
     // The player closed it: later on, or once it was back and stayed.
     BOOL closed = CartoucheVisionWindowAge(now) > CartoucheVisionWindowWatch
         || (asks && shown > asked && now - shown > CartoucheVisionWindowPatience);
-    if (closed || asks == CartoucheVisionWindowAsks) {
-        NSLog(@"[Cartouche] the app's window: in the background after %.1f s, asked for %lu times, it stays there",
-              CartoucheVisionWindowAge(now), (unsigned long)asks);
-        return;
-    }
+    if (closed || asks == CartoucheVisionWindowAsks) return;
     asks += 1;
     asked = now;
     NSLog(@"[Cartouche] the app's window: visionOS has it in the background after %.1f s, the app asks for it",
@@ -172,6 +176,12 @@ static void CartoucheVisionWindowTake(id scene) {
     // A window that never shows goes to no background either.
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(CartoucheVisionWindowPatience * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{ CartoucheVisionWindowAsk(); });
+    // Where it stands in the end, for whoever reads the game's log.
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(CartoucheVisionWindowWatch * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+        NSLog(@"[Cartouche] the app's window: %@ after %.0f s, asked for %lu times",
+              CartoucheVisionWindowState(window), CartoucheVisionWindowWatch, (unsigned long)asks);
+    });
 }
 
 static void CartoucheVisionWindowStart(void) {
@@ -182,6 +192,7 @@ static void CartoucheVisionWindowStart(void) {
     NSString *shows = CartoucheVisionWindowName("UISceneDidActivateNotification");
     NSString *goes = CartoucheVisionWindowName("UISceneDidEnterBackgroundNotification");
     if (!connects || !shows || !goes) return;
+    NSLog(@"[Cartouche] the app's window: Cartouche opened itself to start this app, and keeps its window on show");
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
     [center addObserverForName:connects object:nil queue:nil usingBlock:^(NSNotification *note) {
         CartoucheVisionWindowTake(note.object);

@@ -337,9 +337,11 @@ class VisionWindowOnMacTest(unittest.TestCase):
             raise AssertionError(f"{WINDOW.name} does not build:\n{result.stderr}")
 
     def lives(self, part: str, *events: str) -> list:
-        """What the process asks for as it lives through EVENTS."""
+        """What the process asks for as it lives through EVENTS, with what it
+        says in its log in SAYS."""
         result = subprocess.run([str(self.probe), part, *events], capture_output=True, text=True, timeout=60)
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.says = re.findall(r"\[Cartouche\] the app's window: (.*)", result.stderr)
         return result.stdout.splitlines()
 
     def test_a_window_that_shows_asks_for_nothing(self):
@@ -380,12 +382,23 @@ class VisionWindowOnMacTest(unittest.TestCase):
     def test_the_first_window_alone(self):
         self.assertEqual(self.lives("game", "given", "+0.1", "shows", "another", "+60"), [])
 
+    def test_the_games_log_says_where_its_window_ends_up(self):
+        starts = "Cartouche opened itself to start this app, and keeps its window on show"
+        self.lives("game", "given", "+0.1", "shows", "+60")
+        self.assertEqual(self.says, [starts, "it shows after 0.1 s, asked for 0 times", "on show after 10 s, asked for 0 times"])
+        self.lives("game", "given", "+0.1", "shows", "+0.4", "goes", "+60")
+        self.assertEqual((self.says[0], self.says[-1]), (starts, "in the background after 10 s, asked for 4 times"))
+        # visionOS gave the process no window at all.
+        self.lives("game", "+60")
+        self.assertEqual(self.says, [starts])
+
     def test_nothing_changes_elsewhere(self):
         # An iPad; a game behind the console; Cartouche opened by the player
         # or by visionOS, long after it last opened itself or without.
         for part in ("ipad", "console", "opened", "later"):
             with self.subTest(part):
                 self.assertEqual(self.lives(part, "given", "+0.1", "shows", "+0.4", "goes", "+60"), [])
+                self.assertEqual(self.says, [])
 
     def test_its_calls_are_the_iphones_sdks(self):
         background = re.search(r"CartoucheVisionWindowBackground = (\d+);", read(WINDOW))
