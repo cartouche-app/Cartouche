@@ -16,7 +16,7 @@ Thanks for helping. Cartouche is written in English: code, comments, docs and co
 | [`installer/`](installer/README.md) | The Cartouche Installer | A Mac and Windows |
 | [`telemetry/`](telemetry/README.md) | The server game measurements go to, and its dashboard | Linux |
 | [`guard/`](guard/README.md), [`catalog/`](catalog/README.md) | The publish guard, the last check before anything is published, and what Cartouche knows about games and devices | Linux |
-| [`site/`](site/README.md), [`docs-site/`](docs-site/README.md), [`source/`](source/README.md) | cartouche.cloud, the documentation for players, and the source a player adds to their own SideStore to install Cartouche without a computer | Linux |
+| [`site/`](site/README.md), [`docs-site/`](docs-site/README.md), [`source/`](source/README.md) | cartouche.cloud, the documentation for players, and the source a player adds to their own SideStore to install Cartouche without a computer, which is also the second address of Cartouche's updates | Linux |
 | [`domain/`](domain/README.md) | cartouche.cloud's DNS records | Linux |
 
 ## Ground rules
