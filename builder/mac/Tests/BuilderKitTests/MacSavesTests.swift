@@ -909,6 +909,47 @@ final class MacSavesTests: XCTestCase {
         XCTAssertEqual(try read(mac), ["save/slot0.bin": "iPhone 2"])
     }
 
+    func testACopyNeverComesOverWhatAShortGameSavedMeanwhile() async throws {
+        let folder = try makeFolder()
+        let store = MacSaveStore(url: root.appendingPathComponent("saves.json"))
+        let keeper = MacSaveKeeper(store: store)
+        try write(["slot0.bin": "mac 1"], in: mac, at: t0)
+        _ = await keeper.sync(game, in: folder, when: .after, now: t0)
+        let base = store.record(game.titleID).base
+        try write(["slot0.bin": "iPhone 2"], in: iPhone, at: t0.addingTimeInterval(3600))
+        let name = CartoucheSaveSync.sendName(written: t0.addingTimeInterval(3600), after: t0)
+        try await iPhoneCopy(of: iPhone, named: name)
+        // A share slow to give the copy: the game was started from the Dock,
+        // played and quit in that time. It no longer runs, and what it saved
+        // stays, at a sync as when the player puts a copy back.
+        let slot = mac.appendingPathComponent("save/slot0.bin")
+        let ended = t0.addingTimeInterval(7200)
+        let played: @Sendable (String) -> Bool = { text in
+            try? Data(text.utf8).write(to: slot)
+            try? FileManager.default.setAttributes([.modificationDate: ended], ofItemAtPath: slot.path)
+            return true
+        }
+        do {
+            _ = try await folder.sync(game, base: base, fetching: true, quiet: { played("mac 3") })
+            XCTFail("a copy never comes over a game played meanwhile")
+        } catch {
+            XCTAssertEqual(error as? MacSavesError, .busy)
+        }
+        XCTAssertEqual(try read(mac), ["save/slot0.bin": "mac 3"])
+        do {
+            _ = try await folder.putBack(name, of: game, base: base, quiet: { played("mac 4, longer") })
+            XCTFail("a copy is never put back over a game played meanwhile")
+        } catch {
+            XCTAssertEqual(error as? MacSavesError, .busy)
+        }
+        XCTAssertEqual(try read(mac), ["save/slot0.bin": "mac 4, longer"])
+        XCTAssertEqual(names(in: root.appendingPathComponent("scratch", isDirectory: true)), [])
+        // The next round sends them, the newest.
+        let sent = await keeper.sync(game, in: folder, when: .round, now: t0.addingTimeInterval(7400))
+        XCTAssertEqual(sent?.step, "send")
+        XCTAssertEqual(try read(mac), ["save/slot0.bin": "mac 4, longer"])
+    }
+
     // MARK: A saves folder on iCloud Drive
 
     // Two Macs, an iPhone and an iPad on one folder of iCloud Drive (a player

@@ -1149,6 +1149,25 @@ class StorageServerTests: XCTestCase {
         let comes = try await round().sync(mac, base: macBase, fetching: true)
         XCTAssertEqual(comes.step, .fetch)
         XCTAssertEqual(try party(in: mac.documents), "partie 2")
+
+        // A game started, played and quit while a copy came: it no longer
+        // runs, and what it saved stays, to go as the newest copy.
+        let comesBase = try XCTUnwrap(comes.base)
+        _ = try play("partie 3", written: morning + 1200, in: phone.documents)
+        _ = try await round().sync(phone, base: second.base, fetching: false)
+        do {
+            _ = try await round().sync(mac, base: comesBase, fetching: true, quiet: {
+                _ = try? self.play("partie 4", written: morning + 1800, in: mac.documents)
+                return true
+            })
+            XCTFail("a copy came over what a game played meanwhile saved")
+        } catch let busy as CartoucheSavesBusy {
+            XCTAssertEqual(busy.localizedDescription, CartoucheText.savesRunning)
+        }
+        XCTAssertEqual(try party(in: mac.documents), "partie 4")
+        let goes = try await round().sync(mac, base: comesBase, fetching: true)
+        XCTAssertEqual(goes.step, .send)
+        XCTAssertEqual(try party(in: mac.documents), "partie 4")
     }
 
     // MARK: Where the account can write
