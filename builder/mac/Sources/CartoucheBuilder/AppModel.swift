@@ -256,7 +256,8 @@ final class AppModel: ObservableObject {
 
     /// What the app says of this Mac and its setup as it opens: counts and
     /// yes or no, never a name or a path.
-    /// At most 24 fields, as the server keeps (TelemetryEvent).
+    /// At most TelemetryEvent.maximumFields of them, as the server keeps
+    /// (test_app_contract.py counts them).
     private func openedFields() -> [String: TelemetryValue] {
         let games = library?.games ?? []
         var fields: [String: TelemetryValue] = [

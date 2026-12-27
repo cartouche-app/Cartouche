@@ -398,14 +398,14 @@ test("a report without what every report has is refused", async () => {
   assert.equal(db.reports.size, 0);
 });
 
-test("an event keeps up to 24 fields of short text, numbers and yes or no", () => {
+test("an event keeps up to 32 fields of short text, numbers and yes or no", () => {
   const fields = {};
-  for (let index = 0; index < 30; index += 1) fields[`field${String(index).padStart(2, "0")}`] = index;
+  for (let index = 0; index < 40; index += 1) fields[`field${String(index).padStart(2, "0")}`] = index;
   fields.long = "x".repeat(161);
   fields.list = [1, 2];
   fields["not a word"] = "x";
   const kept = clean(eventReport({ fields }));
-  assert.equal(Object.keys(kept.fields).length, 24);
+  assert.equal(Object.keys(kept.fields).length, 32);
   assert.equal(kept.fields.long, undefined);
   assert.equal(kept.fields.list, undefined);
   assert.equal(kept.fields["not a word"], undefined);
