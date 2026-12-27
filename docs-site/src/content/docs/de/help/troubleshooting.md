@@ -65,7 +65,7 @@ Unter jedem Fehler sagt Cartouche, warum und was zu tun ist, und **Bericht kopie
 
 **macOS kann die App nicht prüfen.** Nur beim ersten Mal: **Systemeinstellungen › Datenschutz & Sicherheit**, dann **Dennoch öffnen** neben Cartouche.
 
-**Ein Build schlägt fehl.** Der Fehler unter dem Spiel in **Builds** sagt, was zu tun ist: Platz auf einer vollen Festplatte freigeben, beschädigte Spieldateien erneut von deiner Konsole kopieren oder Xcode über **Werkzeuge dieses Mac** aktualisieren. Ein Spiel, dessen Build fehlgeschlagen ist, wird erneut versucht, wenn sich nxnative oder seine Dateien ändern; **Erneut erstellen** versucht es jetzt.
+**Ein Build schlägt fehl.** Der Fehler unter dem Spiel in **Builds** sagt, was zu tun ist: Platz auf einer vollen Festplatte freigeben, beschädigte Spieldateien erneut von deiner Konsole kopieren, neuere `prod.keys` wählen, ein Update hinzufügen, das in deinen Dumps fehlt, oder Xcode über **Werkzeuge dieses Mac** aktualisieren. Ein Spiel, dessen Build fehlgeschlagen ist, wird erneut versucht, wenn sich nxnative, seine Dateien oder deine `prod.keys` ändern; **Erneut erstellen** versucht es jetzt.
 
 ## Immer noch nicht weiter?
 

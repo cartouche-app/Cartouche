@@ -65,7 +65,7 @@ Bajo cada error, Cartouche dice por qué y qué hacer, y **Copiar el informe** d
 
 **macOS no puede comprobar la app.** Solo la primera vez: **Ajustes del Sistema › Privacidad y seguridad**, y luego **Abrir igualmente** junto a Cartouche.
 
-**Una compilación falla.** El error bajo el juego en **Compilaciones** dice qué hacer: liberar espacio en un disco lleno, volver a copiar desde tu consola archivos del juego dañados, o actualizar Xcode desde **Herramientas de este Mac**. Un juego cuya compilación falló se vuelve a probar cuando cambian nxnative o sus archivos; **Compilar de nuevo** lo prueba ahora.
+**Una compilación falla.** El error bajo el juego en **Compilaciones** dice qué hacer: liberar espacio en un disco lleno, volver a copiar desde tu consola archivos del juego dañados, elegir unas `prod.keys` más recientes, añadir una actualización que falta en tus dumps o actualizar Xcode desde **Herramientas de este Mac**. Un juego cuya compilación falló se vuelve a probar cuando cambian nxnative, sus archivos o tus `prod.keys`; **Compilar de nuevo** lo prueba ahora.
 
 ## ¿Sigues atascado?
 

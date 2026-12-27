@@ -360,12 +360,8 @@ struct SetupAssistant: View {
                             .foregroundStyle(chosen && !present ? Color.orange : Color.secondary)
                     }
                     Spacer(minLength: 8)
-                    Button(chosen ? tr("common.change", "Change…") : tr("setupAssistant.chooseTheFile", "Choose the file…")) {
-                        if let url = FolderPicker.chooseFile(title: "prod.keys") {
-                            model.update { $0.keys = url.path }
-                        }
-                    }
-                    .controlSize(.large)
+                    Button(chosen ? tr("common.change", "Change…") : tr("setupAssistant.chooseTheFile", "Choose the file…")) { model.chooseKeys() }
+                        .controlSize(.large)
                 }
             }
             Label(tr("setupAssistant.theyStayOnThisMac", "They stay on this Mac: Cartouche hands them to nxnative for your builds and sends them nowhere."),
