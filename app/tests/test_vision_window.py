@@ -1,7 +1,7 @@
 """Checks that a process Cartouche starts by opening itself again keeps its
 window on an Apple Vision Pro: an app in Cartouche's place, or Cartouche as the
 player comes back from one (launcher/Guest/CartoucheVisionWindow.m,
-app/patches/livecontainer/0027, Cartouche#555).
+app/patches/livecontainer/0026, Cartouche#555).
 
 To go from one to the other, LiveContainer opens Cartouche again and ends the
 process it runs in. visionOS takes that opening while the old process is still
