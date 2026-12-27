@@ -127,6 +127,9 @@ ZELDA = "01007EF00011E000"
 # A Switch 2 game nxnative builds from a NUP, with a DLC it took from an
 # image of its own (--aoc-dir, nxnative PR #2905).
 POKOPIA = "0400A3A01EE4C000"
+# A Switch game, and the program of its Nintendo Switch 2 Edition.
+WONDER = "010015100B514000"
+WONDER_2 = "040015100B514001"
 
 
 def write_keys(path: Path) -> Path:
@@ -255,7 +258,12 @@ def full():
 
 source = Path(a.nsp_dir)
 npdm = source / "base/exefs/main.npdm"
-if npdm.is_file():
+program = json.loads(os.environ.get("FAKE_PROGRAMS") or "{}").get(source.name)
+if program:
+    # A NUP, by its name in FAKE_PROGRAMS (JSON): the title ID of the code it
+    # holds, whatever its name and its table say.
+    title_id = program
+elif npdm.is_file():
     data = npdm.read_bytes()
     offset = struct.unpack_from("<I", data, 0x70)[0]
     title_id = "%016X" % struct.unpack_from("<Q", data, offset + 0x10)[0]
@@ -585,10 +593,11 @@ def out_of_reach(said: str = NO_NETWORK):
 
 
 # What makes the fake nxnative fail, sleep, wait for the test (FAKE_HOLD) or
-# end without an IPA (or a Mac app), for a game, or build an OpenGL one.
+# end without an IPA (or a Mac app), for a game, or build an OpenGL one, or
+# another program than the one a NUP is named after.
 FAKES = ("FAKE_FAIL", "FAKE_SLEEP", "FAKE_SLEEP_ONLY", "FAKE_HOLD", "FAKE_NO_IPA", "FAKE_NO_SPACE", "FAKE_NO_SPACE_WHILE", "FAKE_NO_SPACE_SAYS",
          "FAKE_DAMAGED", "FAKE_METAL", "FAKE_XCODE", "FAKE_CRASH", "FAKE_APP_BUILD", "FAKE_BROKEN_ONLY", "FAKE_MAC_FAIL", "FAKE_MAC_NO_SPACE",
-         "FAKE_MAC_SLEEP", "FAKE_MAC_NO_APP", "FAKE_METAL_TT", "FAKE_GL")
+         "FAKE_MAC_SLEEP", "FAKE_MAC_NO_APP", "FAKE_METAL_TT", "FAKE_GL", "FAKE_PROGRAMS")
 
 
 class _ListedOtherwise:
