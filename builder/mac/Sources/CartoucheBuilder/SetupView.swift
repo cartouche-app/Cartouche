@@ -138,9 +138,13 @@ struct SetupRow: View {
             if case .missing = state, !setup.running {
                 Button(buttonText) { setup.fixOne(item) }
                     .controlSize(.small)
-            } else if case .failed = state, !setup.running, item != .mac {
-                Button(tr("setup.tryAgain", "Try again")) { setup.fixOne(item) }
-                    .controlSize(.small)
+            } else if case .failed = state {
+                ReportButton(symbolAlone: true) { setup.problem(item) }
+                    .buttonStyle(.borderless)
+                if !setup.running, item != .mac {
+                    Button(tr("setup.tryAgain", "Try again")) { setup.fixOne(item) }
+                        .controlSize(.small)
+                }
             }
         }
         .padding(.horizontal, 12)

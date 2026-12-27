@@ -183,6 +183,9 @@ enum Gallery {
         // and the end of one that left every game aside, no prod.keys chosen.
         case gameKeys = "game-keys", gameUpdate = "game-update"
         case activityRefused = "activity-refused", activityKeys = "activity-keys"
+        // The nightly run turned on where macOS refuses it: an error above
+        // the page, with its report.
+        case activityNight = "activity-night"
 
         /// Whether the page is the console's, which is always dark.
         var isConsole: Bool {
@@ -773,7 +776,7 @@ enum Gallery {
             switch page {
             case .library, .activity, .storage, .iphone: model.section = AppSection(rawValue: page.rawValue) ?? .library
             case .storageMac, .storageNAS: model.section = .storage
-            case .activitySplit, .activityGone, .activityRefused, .activityKeys: model.section = .activity
+            case .activitySplit, .activityGone, .activityRefused, .activityKeys, .activityNight: model.section = .activity
             case .iphoneTailscale, .iphoneGames, .iphoneCable, .iphoneSending, .iphoneRenewal, .iphoneRenewalSignIn, .iphoneRenewalInstall,
                  .iphoneRenewalTeam, .iphoneRenewalDevices, .iphoneRenewalRefused:
                 model.section = .iphone
@@ -790,6 +793,7 @@ enum Gallery {
             if page == .gameDamaged { model.selection = Gallery.damagedTitleID }
             if page == .gameHandmade { model.selection = Gallery.handmadeTitleID }
             if page == .gameKeys || page == .gameUpdate { model.selection = Gallery.refusals(on: page).first?.titleID }
+            if page == .activityNight { model.banner = Gallery.nightRefused }
             // A game up to date, while a batch runs: added to its queue.
             if page == .gameQueue { model.selection = "01006F8002326000" }
             if page == .setup || page == .assistantTools || page == .assistantToolsSource {
@@ -899,7 +903,7 @@ enum Gallery {
                 model.renewals.preview(session: nil, iphones: [pro, duo],
                                        signIn: .code(SignerCodeRequest(bySms: false, numbers: [SignerCodeRequest.Number(id: 1, number: "+33 •• •• •• •• 42", lastTwoDigits: "42")])))
             case .iphoneRenewalRefused:
-                model.renewals.preview(session: nil, iphones: [pro], signIn: .form, failure: SignerWords.failure(kind: "machine-refused"))
+                model.renewals.preview(session: nil, iphones: [pro], signIn: .form, failure: SignerFailure(kind: "machine-refused", stage: "session", message: ""))
             default:
                 model.renewals.preview(session: nil, iphones: [pro])
             }

@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 from cartouche_builder import api, batch, config as configs, macapps, schedule
+from cartouche_builder.i18n import t
 from cartouche_builder.paths import Paths
 
 from support import (HOLLOW, MKW, ODYSSEY, UNREADABLE_INFO_PLIST, Home, commit, make_dump, make_engine_remote, make_ipa, refused_agent, silent_disk,
@@ -114,6 +115,8 @@ class Api(Home):
         with refused_agent():
             code, data = self.call("config", "--set", json.dumps({"schedule": True}))
             self.assertEqual((code, data["error"]["kind"], data["error"]["errno"], data["error"]["where"]), (3, "failed", 13, "schedule.install"))
+            # In the player's words, with what to do, not Python's.
+            self.assertEqual(data["error"]["message"], t("schedule.refused"))
             code, data = self.call("config")
             self.assertEqual((code, data["config"]["schedule"], data["config"]["games"], data["builder"]["scheduled"]), (0, False, str(self.games), False))
             # Left on by a version that saved the settings first.

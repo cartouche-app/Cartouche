@@ -87,6 +87,9 @@ struct Banner: Identifiable, Equatable {
     let id = UUID()
     var kind: Kind
     var text: String
+    /// What the report of an error says of it (Copy the report); nil for
+    /// what is no error, such as a game to quit first.
+    var problem: BuilderProblem?
 }
 
 @MainActor
@@ -225,6 +228,7 @@ final class AppModel: ObservableObject {
         setup.makeEngine = { [weak self] python in self?.makeEngine(python) }
         setup.onStep = { [weak self] item, outcome, seconds in
             self?.telemetry.event("builder.setup", fields: ["item": .text(item.rawValue), "result": .text(outcome), "seconds": .number(seconds.rounded())])
+            if let problem = self?.setup.problem(item) { ConsoleLink.note(problem) }
         }
         startUpdates()
         poll()
@@ -281,10 +285,7 @@ final class AppModel: ObservableObject {
             "automaticUpdates": .flag(updater.automatic),
             "fromDiskImage": .flag(updater.runsFromDiskImage),
         ]
-        if let xcode = setup.xcode, let info = NSDictionary(contentsOfFile: xcode + "/Contents/Info.plist"),
-           let version = info["CFBundleShortVersionString"] as? String {
-            fields["xcode"] = .text(version)
-        }
+        if let version = setup.foundVersion { fields["xcode"] = .text(version) }
         if let config {
             fields["schedule"] = .flag(config.schedule)
             fields["jobs"] = .count(config.jobs)
@@ -309,7 +310,10 @@ final class AppModel: ObservableObject {
         updater.isBuilding = { [weak self] in (self?.isBuilding ?? false) || (self?.bundling ?? false) }
         updater.isIdle = { [weak self] in self?.isIdle ?? false }
         updater.quit = { NSApp.terminate(nil) }
-        updater.failed = { [weak self] error in self?.telemetry.error(error, origin: "update", background: true) }
+        updater.failed = { [weak self] error in
+            self?.telemetry.error(error, origin: "update", background: true)
+            if let problem = self?.updater.problem { ConsoleLink.note(problem) }
+        }
         if updater.runsFromDiskImage {
             banner = Banner(kind: .info, text: Updater.moveFirst)
         }
@@ -347,7 +351,8 @@ final class AppModel: ObservableObject {
     func makeEngine(_ python: URL) -> Engine? {
         if let engine, engine.python == python { return engine }
         guard let package = Engine.bundledPackage() else {
-            banner = Banner(kind: .error, text: tr("appModel.appIsIncompleteItsEngine", "The app is incomplete: its engine is missing. Download it again."))
+            let said = tr("appModel.appIsIncompleteItsEngine", "The app is incomplete: its engine is missing. Download it again.")
+            tell(BuilderProblem(said, step: "engine"))
             return nil
         }
         let made = Engine(package: package, python: python, home: home, language: L10n.code)
@@ -767,9 +772,9 @@ final class AppModel: ObservableObject {
                     fields["running"] = .flag(startingProcess != nil)
                 }
                 if let exception = FailureDetails.exception(in: lastLogLines(80)) { fields["exception"] = .text(exception) }
-                let said = lastLogLines()
+                let said = tr("appModel.buildDidNotStart", "The build did not start: ") + lastLogLines()
                 startingDone()
-                banner = Banner(kind: .error, text: tr("appModel.buildDidNotStart", "The build did not start: ") + said)
+                tell(BuilderProblem(said, step: "build", fields: fields))
                 telemetry.event("builder.error", fields: fields)
             }
         }
@@ -814,6 +819,7 @@ final class AppModel: ObservableObject {
         for event in BuilderTelemetry.batchEvents(status, library: library, jobs: config?.jobs ?? 1) {
             telemetry.event(event.name, game: event.game, fields: event.fields)
         }
+        ConsoleLink.note(status.problems(library: library))
     }
 
     // MARK: nxnative's improvements
@@ -1155,9 +1161,9 @@ final class AppModel: ObservableObject {
         case .started:
             break
         case let .ended(run, ending: ending, exit: code, seconds: seconds):
-            telemetry.event("builder.played", game: run.app.titleID,
-                            fields: BuilderTelemetry.playedFields(ended: ending.rawValue, exit: code, seconds: seconds,
-                                                                  fromBuilder: run.fromBuilder, settings: run.settings))
+            let fields = BuilderTelemetry.playedFields(ended: ending.rawValue, exit: code, seconds: seconds,
+                                                       fromBuilder: run.fromBuilder, settings: run.settings)
+            telemetry.event("builder.played", game: run.app.titleID, fields: fields)
             // Its session, as nxnative's log measured it.
             ConsoleLink.readSessions(playing: Set(macGames.playing.keys).subtracting([run.app.titleID.uppercased()]))
             // Started from here, the game filled the screen, Cartouche
@@ -1168,10 +1174,11 @@ final class AppModel: ObservableObject {
                 // files: what was left, as nxnative said it, else now.
                 let free = CartoucheGameRoom.stop(ofLog: macGames.logs.appendingPathComponent(run.app.titleID + ".log"))?.freeBytes
                     ?? DiskSpace.free(at: URL(fileURLWithPath: NSHomeDirectory()))
-                banner = Banner(kind: .error, text: MacGameEnding.roomWords(game: run.app.name, exit: code, free: free) ?? "")
+                tell(BuilderProblem(MacGameEnding.roomWords(game: run.app.name, exit: code, free: free) ?? "", step: "play", fields: fields))
             } else if ending == .crashed {
                 let log = "~/Library/Logs/nxnative/\(run.app.titleID).log"
-                banner = Banner(kind: .error, text: trf("appModel.stoppedUnexpectedlyItsLog", "%@ stopped unexpectedly. Its log: %@", "\(run.app.name)", "\(log)"))
+                tell(BuilderProblem(trf("appModel.stoppedUnexpectedlyItsLog", "%@ stopped unexpectedly. Its log: %@", "\(run.app.name)", "\(log)"),
+                                    step: "play", fields: fields))
             }
         case let .saves(titleID: titleID, event: event, onShare: onShare):
             telemetry.event("builder.saves", game: titleID,
@@ -1201,11 +1208,23 @@ final class AppModel: ObservableObject {
     /// Shows ERROR above the page, and counts it by ORIGIN, what the app
     /// was doing, with its codes but never its words.
     func show(_ error: Error, origin: String, background: Bool = false) {
+        // A full disk says which, and what is left on it, not Cocoa's words.
+        show(error, said: DiskSpace.words(for: error), origin: origin, background: background)
+    }
+
+    /// The same, in the words SAID.
+    func show(_ error: Error, said: String, origin: String, background: Bool = false) {
         // A command stopped because what asked for it was cancelled: no error.
         if error is CancellationError { return }
-        // A full disk says which, and what is left on it, not Cocoa's words.
-        banner = Banner(kind: .error, text: DiskSpace.words(for: error))
+        tell(BuilderProblem(error, message: said, step: origin))
         telemetry.error(error, origin: origin, background: background)
+    }
+
+    /// Shows PROBLEM above the page, its report under it, and notes it
+    /// among the last steps.
+    private func tell(_ problem: BuilderProblem) {
+        banner = Banner(kind: .error, text: problem.message, problem: problem)
+        ConsoleLink.note(problem)
     }
 
     func game(_ titleID: String?) -> Game? {

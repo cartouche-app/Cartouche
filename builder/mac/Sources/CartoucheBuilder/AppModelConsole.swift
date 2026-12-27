@@ -125,8 +125,8 @@ extension AppModel {
                         try await installMac(game)
                     } catch {
                         guard mac.hasApp else { throw error }
-                        show(error, origin: "install")
-                        banner = Banner(kind: .error, text: trf("appModel.couldNotBeUpdatedOn", "%@ could not be updated on this Mac (%@): the version already here starts.", "\(game.name)", "\(DiskSpace.words(for: error))"))
+                        show(error, said: trf("appModel.couldNotBeUpdatedOn", "%@ could not be updated on this Mac (%@): the version already here starts.", "\(game.name)", "\(DiskSpace.words(for: error))"),
+                             origin: "install")
                     }
                 }
                 try await macGames.play(game.titleID, settings: settings)

@@ -276,6 +276,10 @@ public final class Updater: ObservableObject {
     static let lineStaysClosed: TimeInterval = 24 * 3600
 
     @Published public private(set) var state: State = .idle
+    /// What went wrong, behind a state that failed, for its report. Nil for
+    /// what the player does first: the app moved out of its disk image, a
+    /// build ended.
+    public private(set) var problem: BuilderProblem?
     @Published public private(set) var checked: Date?
     /// The version whose line the player closed in the window, and when
     /// (`notice`).
@@ -400,6 +404,13 @@ public final class Updater: ObservableObject {
         closedLine = nil
     }
 
+    /// Says SAID, why the update did not go on, with the report of ERROR
+    /// when something went wrong.
+    private func fail(_ said: String, of error: Error? = nil) {
+        problem = error.map { BuilderProblem($0, message: said, step: "update") }
+        state = .failed(said)
+    }
+
     // MARK: Checking
 
     /// Checks in a moment and then every six hours; meanwhile, an update
@@ -447,7 +458,7 @@ public final class Updater: ObservableObject {
             if automatic || force { await download(newest) }
         } catch {
             if force {
-                state = .failed(tr("updater.githubDidNotAnswer", "GitHub did not answer: ") + error.localizedDescription)
+                fail(tr("updater.githubDidNotAnswer", "GitHub did not answer: ") + error.localizedDescription, of: error)
             } else {
                 // A check the app makes by itself fails whenever the Mac is
                 // offline: nothing to say.
@@ -475,7 +486,7 @@ public final class Updater: ObservableObject {
         default: break
         }
         guard !runsFromDiskImage else {
-            state = .failed(Self.moveFirst)
+            fail(Self.moveFirst)
             return
         }
         state = .downloading(release)
@@ -485,7 +496,7 @@ public final class Updater: ObservableObject {
             clean(keeping: release)
             await installIfIdle()
         } catch {
-            state = .failed(error.localizedDescription)
+            fail(error.localizedDescription, of: error)
             failed?(error)
         }
     }
@@ -590,11 +601,11 @@ public final class Updater: ObservableObject {
     public func install(relaunch: Bool, quietly: Bool = false) async -> Bool {
         guard case let .ready(release) = state else { return false }
         guard !isBuilding() else {
-            state = .failed(tr("updater.buildIsRunningTheUpdate", "A build is running: the update installs once it has ended."))
+            fail(tr("updater.buildIsRunningTheUpdate", "A build is running: the update installs once it has ended."))
             return false
         }
         guard !runsFromDiskImage else {
-            state = .failed(Self.moveFirst)
+            fail(Self.moveFirst)
             return false
         }
         state = .installing
@@ -606,7 +617,7 @@ public final class Updater: ObservableObject {
             }
             try await Self.put(image, over: app, version: release.version, identifier: identifier)
         } catch {
-            state = .failed(error.localizedDescription)
+            fail(error.localizedDescription, of: error)
             failed?(error)
             return false
         }

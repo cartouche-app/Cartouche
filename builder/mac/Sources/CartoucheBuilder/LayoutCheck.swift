@@ -174,14 +174,14 @@ enum LayoutCheck {
         await step("nxnative checked") { model.preview(checking: true) }
         await step("nxnative checked, done") { model.preview(checking: false) }
         await step("a message above the page") {
-            model.banner = Banner(kind: .error, text: "La vérification de nxnative a échoué : fatal: unable to access 'https://github.com/seedds/nxnative/': Could not resolve host: github.com. Cartouche réessaiera dans six heures.")
+            model.banner = trouble("La vérification de nxnative a échoué : fatal: unable to access 'https://github.com/seedds/nxnative/': Could not resolve host: github.com. Cartouche réessaiera dans six heures.")
         }
         await step("the message closed") { model.banner = nil }
         // A build that did not start, as the app says it: the last lines of
         // its log, one under the other.
         await step("a message of several lines above the page") {
-            model.banner = Banner(kind: .error, text: "La construction n’a pas démarré : Un lot tourne déjà sur ce Mac (la fenêtre ou le lancement de la nuit).\n"
-                                  + "Un lot tourne déjà sur ce Mac (la fenêtre ou le lancement de la nuit).\nUn lot tourne déjà sur ce Mac (la fenêtre ou le lancement de la nuit).")
+            model.banner = trouble("La construction n’a pas démarré : Un lot tourne déjà sur ce Mac (la fenêtre ou le lancement de la nuit).\n"
+                                 + "Un lot tourne déjà sur ce Mac (la fenêtre ou le lancement de la nuit).\nUn lot tourne déjà sur ce Mac (la fenêtre ou le lancement de la nuit).")
         }
         await step("that message closed") { model.banner = nil }
         for width in widths {
@@ -236,6 +236,11 @@ enum LayoutCheck {
     }
 
     // MARK: The console and back
+
+    /// An error above the page, which says SAID, its report under it.
+    private static func trouble(_ said: String) -> Banner {
+        Banner(kind: .error, text: said, problem: BuilderProblem(said, step: "library"))
+    }
 
     /// The builder after the console, the Mac in light mode, then in dark:
     /// what the window server shows of the builder once the player went to

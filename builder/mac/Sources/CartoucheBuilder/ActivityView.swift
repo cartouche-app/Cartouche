@@ -91,7 +91,7 @@ struct ActivityView: View {
                     }
                     if !status.finished.isEmpty {
                         GameList(title: status.running == true ? tr("activity.doneInThisBatch", "Done in this batch") : tr("activity.lastBatch", "Last batch"),
-                                 games: status.finished)
+                                 games: status.finished, status: status)
                     }
                     if !status.lines.isEmpty {
                         DisclosureGroup(isExpanded: $showLines) {
@@ -263,6 +263,8 @@ struct LastBatchCard: View {
                             .font(.callout)
                             .foregroundStyle(.secondary)
                             .textSelection(.enabled)
+                        ReportButton { status.problem }
+                            .controlSize(.small)
                     } else if let ended = status.endedDate {
                         Text(Format.date(ended))
                             .font(.callout)
@@ -293,6 +295,8 @@ struct GameList: View {
     @EnvironmentObject private var model: AppModel
     let title: String
     let games: [GameProgress]
+    /// Their batch, for the report of one it did not build.
+    var status: BatchStatus?
     var remove: (@MainActor (String) -> Void)?
 
     var body: some View {
@@ -361,6 +365,11 @@ struct GameList: View {
             Text(stateText(game))
                 .font(.callout)
                 .foregroundStyle(stateColor(game))
+            // Not built, or not for this Mac: its report.
+            if let status, game.shownError != nil || game.shownMacError != nil {
+                ReportButton(symbolAlone: true) { status.problem(of: game, mac: game.shownError == nil, library: model.library) }
+                    .buttonStyle(.borderless)
+            }
             // Not built: what nxnative said, when it ran.
             if let log = game.log, !log.isEmpty, game.state == "failed" || game.state == "skipped" {
                 Button {

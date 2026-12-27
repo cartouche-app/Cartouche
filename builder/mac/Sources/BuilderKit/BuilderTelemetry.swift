@@ -457,15 +457,21 @@ public final class BuilderTelemetry: ObservableObject {
     /// An error the app met, by what it was doing (ORIGIN, a word) and its
     /// codes, never its words.
     public func error(_ error: Error, origin: String, background: Bool = false) {
-        var fields: [String: TelemetryValue] = ["origin": .text(origin), "background": .flag(background)]
-        if let failure = error as? EngineFailure {
-            fields["kind"] = .text(FailureDetails.name(failure.kind) ?? "other")
-            fields.merge(Self.fields(of: failure.details)) { _, new in new }
-            if let exit = failure.exit, (-1_000...1_000).contains(exit) { fields["exit"] = .count(exit) }
-        } else {
-            fields["error"] = .text(Self.codes(of: error))
-        }
+        var fields = Self.fields(of: error)
+        fields["origin"] = .text(origin)
+        fields["background"] = .flag(background)
         event("builder.error", fields: fields)
+    }
+
+    /// What the telemetry may say of ERROR, as its report does
+    /// (BuilderProblem): the engine's kind of failure and what fields(of:)
+    /// takes of it, or another error's codes, never its words.
+    public nonisolated static func fields(of error: Error) -> [String: TelemetryValue] {
+        guard let failure = error as? EngineFailure else { return ["error": .text(Self.codes(of: error))] }
+        var fields = Self.fields(of: failure.details)
+        fields["kind"] = .text(FailureDetails.name(failure.kind) ?? "other")
+        if let exit = failure.exit, (-1_000...1_000).contains(exit) { fields["exit"] = .count(exit) }
+        return fields
     }
 
     /// What the telemetry may say of why the engine failed: the exception's

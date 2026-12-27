@@ -409,6 +409,7 @@ struct CartoucheMacIPhoneGamesSection: View {
                     symbol: "externaldrive.badge.exclamationmark")
         case let .failed(reason):
             problem(CartoucheText.macIPhoneGamesFailed(reason), symbol: "exclamationmark.triangle")
+            CartoucheMacReportButton { CartoucheMacProblem(title: "Builder", message: reason, step: "send", facts: []) }
         }
     }
 

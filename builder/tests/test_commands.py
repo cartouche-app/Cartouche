@@ -11,7 +11,7 @@ from unittest import mock
 
 from cartouche_builder import cli, config as configs, schedule
 from cartouche_builder.paths import Paths
-from cartouche_builder.i18n import TEXTS
+from cartouche_builder.i18n import TEXTS, t
 
 from support import MKW, UNREADABLE_INFO_PLIST, Home, make_dump, make_engine_remote, refused_agent
 
@@ -95,6 +95,20 @@ class Schedule(Home):
         with self.assertRaises(ValueError):
             schedule.save(paths, config)
         self.assertEqual((configs.load(paths).schedule_hour, schedule.installed()["StartCalendarInterval"]["Hour"]), (4, 4))
+
+    def test_what_the_player_reads_of_a_run_refused(self):
+        """macOS's refusal of the agent alone: the folder that is not there
+        yet, the file beside it, the one it takes the place of."""
+        folder = schedule.agent_path().parent
+        fresh = str(folder / ".agent.tmp")
+        for refused in (PermissionError(errno.EACCES, "Permission denied", str(folder)), PermissionError(errno.EPERM, "Operation not permitted", fresh),
+                        PermissionError(errno.EACCES, "Permission denied", fresh, None, str(schedule.agent_path()))):
+            with self.subTest(error=refused):
+                self.assertEqual(schedule.refused(refused), t("schedule.refused"))
+        for other in (PermissionError(errno.EACCES, "Permission denied", str(self.tmp / "games" / "Odyssey.ipa")), PermissionError(errno.EACCES, "Permission denied"),
+                      OSError(errno.ENOSPC, "No space left on device", fresh), ValueError("Permission denied")):
+            with self.subTest(error=other):
+                self.assertEqual(schedule.refused(other), "")
 
     def test_settings_a_full_disk_keeps_from_being_saved(self):
         """The run goes back to what the settings still say."""
@@ -180,8 +194,8 @@ class Commands(Home):
         self.assertEqual(self.run_cli("config", "schedule_hour", "25")[0], 2)
         self.assertEqual(self.run_cli("config", "schedule_hour", "5")[0], 0)
         self.assertEqual(schedule.installed()["StartCalendarInterval"], {"Hour": 5, "Minute": 30})
-        with refused_agent(), self.assertRaises(PermissionError):
-            self.run_cli("schedule", "on", "--at", "02:15")
+        with refused_agent():
+            self.assertEqual(self.run_cli("schedule", "on", "--at", "02:15"), (3, "", t("schedule.refused") + "\n"))
         self.assertEqual(configs.load(Paths.default()).schedule_hour, 5)
 
 

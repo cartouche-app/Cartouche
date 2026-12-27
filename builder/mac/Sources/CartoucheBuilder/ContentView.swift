@@ -175,11 +175,17 @@ struct BannerView: View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: banner.kind == .error ? "exclamationmark.triangle.fill" : "info.circle.fill")
                 .foregroundStyle(banner.kind == .error ? Color.orange : Theme.indigo)
-            Text(banner.text)
-                .font(.callout)
-                .textSelection(.enabled)
-                .lineLimit(6)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(banner.text)
+                    .font(.callout)
+                    .textSelection(.enabled)
+                    .lineLimit(6)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if let problem = banner.problem {
+                    ReportButton { problem }
+                        .controlSize(.small)
+                }
+            }
             Button(action: close) {
                 Image(systemName: "xmark")
             }

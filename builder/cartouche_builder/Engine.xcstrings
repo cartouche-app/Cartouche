@@ -9211,6 +9211,36 @@
         }
       }
     },
+    "schedule.refused" : {
+      "comment" : "The nightly run (schedule.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der nächtliche Lauf wurde nicht geändert: macOS lässt Cartouche nicht in ~/Library/LaunchAgents schreiben, einen Ordner, der einem anderen Account gehört oder geschützt ist. Gib deinem Account das Recht, dort zu schreiben, und versuche es dann erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The nightly run did not change: macOS does not let Cartouche write in ~/Library/LaunchAgents, a folder that belongs to another account or is locked. Give your account the right to write there, then try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ejecución nocturna no ha cambiado: macOS no deja que Cartouche escriba en ~/Library/LaunchAgents, una carpeta que pertenece a otra cuenta o está bloqueada. Da a tu cuenta permiso para escribir en ella e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le lancement de la nuit n'a pas changé : macOS ne laisse pas Cartouche écrire dans ~/Library/LaunchAgents, un dossier qui appartient à un autre compte ou qui est verrouillé. Donnez à votre compte le droit d'y écrire, puis réessayez."
+          }
+        }
+      }
+    },
     "shelf.fetch_failed" : {
       "comment" : "The build folders kept on a NAS (shelf.py)",
       "extractionState" : "manual",

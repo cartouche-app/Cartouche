@@ -276,6 +276,8 @@ struct GameDetailView: View {
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
+                    ReportButton { [game] in game.problem(after: attempt, mac: mac, in: model.status, library: model.library) }
+                        .controlSize(.small)
                     if let log = attempt.log, !log.isEmpty {
                         Button(tr("common.openItsLog", "Open its log")) { model.open(log) }
                             .controlSize(.small)

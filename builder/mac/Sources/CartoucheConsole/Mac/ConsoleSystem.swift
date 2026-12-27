@@ -48,6 +48,9 @@ public final class CartoucheMacUpdates: ObservableObject {
     }
 
     @Published public var phase: Phase = .idle
+    /// What went wrong, behind a phase that failed, for its report; nil for
+    /// what the player does first.
+    @Published public var problem: CartoucheMacProblem?
     /// The last time the updater looked.
     @Published public var checked: Date?
     /// Whether updates download and install by themselves.
@@ -121,6 +124,9 @@ struct CartoucheMacUpdatesSection: View {
             Label(message, systemImage: "exclamationmark.triangle.fill")
                 .font(.footnote)
                 .foregroundStyle(.orange)
+            if let problem = updates.problem {
+                CartoucheMacReportButton { problem }
+            }
         }
     }
 

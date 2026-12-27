@@ -151,10 +151,12 @@ struct RenewalSection: View {
                 .controlSize(.small)
             }
             if let failure = renewals.signInFailure {
-                Label(failure, systemImage: "exclamationmark.triangle.fill")
+                Label(failure.message, systemImage: "exclamationmark.triangle.fill")
                     .font(.caption)
                     .foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
+                ReportButton { failure }
+                    .controlSize(.small)
             }
         }
         .padding(.leading, 50)
@@ -227,6 +229,10 @@ struct RenewalSection: View {
                 }
             }
             Spacer(minLength: 12)
+            if !renewals.isWorking(iphone, row.copy), renewals.problem(iphone, row.copy) != nil {
+                ReportButton(symbolAlone: true) { renewals.problem(iphone, row.copy) }
+                    .buttonStyle(.borderless)
+            }
             if renewable, let copy = row.copy {
                 Button(tr("renewal.renew", "Renew")) {
                     Task { await renewals.renew(iphone, copy, asked: true) }
