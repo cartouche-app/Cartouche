@@ -48,7 +48,13 @@ struct CartoucheSigningView: View {
                 .disabled(certificate == nil || (!onIPhone && profile == nil) || setup.isImportingSigning)
                 if setup.isImportingSigning { ProgressView(CartoucheText.setupCertificateChecking) }
                 if let problem = fileProblem ?? setup.signingProblem {
-                    Text(problem).foregroundStyle(.red)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(problem).foregroundStyle(.red)
+                        // Where the right file is (decision 236).
+                        if fileProblem == nil, let hint = setup.signingHint {
+                            Text(hint).font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
                 } else if setup.usesImportedSigning && setup.certificateWorks == true {
                     Label(CartoucheText.setupCertificateDone, systemImage: "checkmark.shield")
                 }

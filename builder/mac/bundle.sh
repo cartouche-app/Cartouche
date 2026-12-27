@@ -24,12 +24,16 @@ app="$destination/Cartouche.app"
 version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$builder/pyproject.toml")
 [ -n "$version" ] || { echo "bundle.sh: no version in builder/pyproject.toml" >&2; exit 1; }
 telemetry=$(sed -n 's/^CARTOUCHE_TELEMETRY_URL=//p' "$root/app/config.env")
-# The public half of the key that signs the project's releases, and what to do
-# with a release without a signature (app/update-signing.env,
-# docs/update-signing.md): the updater checks its disk image's (Updater.swift).
+# The public half of the key that signs the project's releases, the backup
+# key's, whose signature the updater takes too, and what to do with a release
+# without a signature (app/update-signing.env, docs/update-signing.md): the
+# updater checks its disk image's (Updater.swift).
 update_key=$(sed -n 's/^CARTOUCHE_UPDATE_KEY=//p' "$root/app/update-signing.env")
+update_backup_key=$(sed -n 's/^CARTOUCHE_UPDATE_BACKUP_KEY=//p' "$root/app/update-signing.env")
 update_signatures=$(sed -n 's/^CARTOUCHE_UPDATE_SIGNATURES=//p' "$root/app/update-signing.env")
 [[ "$update_key" =~ ^[A-Za-z0-9+/]{43}=$ ]] || { echo "bundle.sh: no public key in app/update-signing.env" >&2; exit 1; }
+[[ "$update_backup_key" =~ ^[A-Za-z0-9+/]{43}=$ && "$update_backup_key" != "$update_key" ]] ||
+  { echo "bundle.sh: no backup key of its own in app/update-signing.env" >&2; exit 1; }
 case "$update_signatures" in
   accept|require) ;;
   *) echo "bundle.sh: CARTOUCHE_UPDATE_SIGNATURES is neither accept nor require in app/update-signing.env" >&2; exit 1 ;;
@@ -139,6 +143,8 @@ cat >"$app/Contents/Info.plist" <<PLIST
   <string>$telemetry</string>
   <key>CartoucheUpdateKey</key>
   <string>$update_key</string>
+  <key>CartoucheUpdateBackupKey</key>
+  <string>$update_backup_key</string>
   <key>CartoucheUpdateSignatures</key>
   <string>$update_signatures</string>
 </dict>

@@ -389,6 +389,10 @@ enum CartoucheText {
     static var updateInstalledMessage: String { s("updates.installed.message", "Close Cartouche and open it again to use the new version.") }
     static var updateFailedTitle: String { s("updates.failed.title", "The update did not go through") }
     static func updateFailed(_ reason: String) -> String { f("updates.failed.message", "Check that %1$@ is connected, then try again from the System page. SideStore says: %2$@", vpnName, reason) }
+    /// The update failed with the tunnel down, and starts again by itself
+    /// once it is up (CartoucheUpdateWait, decision 240).
+    static var updateWaitsForTunnel: String { f("updates.waits.tunnel", "Cartouche updates itself through %@, which was not connected. Connect it: Cartouche then starts the update again by itself.", vpnName) }
+    static var updateConnectTunnel: String { f("updates.tunnel.connect", "Connect %@", vpnName) }
     static var updateUnfinishedTitle: String { s("updates.unfinished.title", "The update did not finish") }
     static func updateUnfinished(_ version: String) -> String { f("updates.unfinished.message", "Cartouche closed before version %@ was installed. Try again from the System page.", version) }
     static var updatedMessage: String { s("updates.done.message", "Your games, their saves and Cartouche’s settings are all still here.") }
@@ -513,13 +517,22 @@ enum CartoucheText {
     }
     static var installGameFiles: String { s("work.install.gameFiles", "Copying its game files, romfs.img.") }
     static func installGameFilesMissing(_ name: String) -> String {
-        f("work.install.gameFiles.missing", "%@ was built without its game files, and its romfs.img is not beside its IPA in your games folder. Put it there, as nxnative wrote it, then install the game again.", name)
+        f("work.install.gameFiles.missing", "%@ was built without its game files, and its romfs.img is not beside its IPA in your games folder. Put it there, as nxnative wrote it, then install the game again, or choose it in Files.", name)
     }
     static func installGameFilesMismatch(_ name: String) -> String {
-        f("work.install.gameFiles.mismatch", "The romfs.img beside %@ is not the one it was built with. Put the one nxnative wrote with this IPA beside it, then install the game again.", name)
+        f("work.install.gameFiles.mismatch", "The romfs.img beside %@ is not the one it was built with. Put the one nxnative wrote with this IPA beside it, then install the game again, or choose that one in Files.", name)
     }
     static func installGameFilesApart(_ name: String) -> String {
-        f("work.install.gameFiles.apart", "%@ was built without its game files. Put this IPA and its romfs.img together in your games folder, then install the game from there.", name)
+        f("work.install.gameFiles.apart", "%@ was built without its game files. Choose its romfs.img in Files, as nxnative wrote it, or put this IPA and its romfs.img together in your games folder and install the game from there.", name)
+    }
+    /// The button of those messages that opens Files, for the romfs.img
+    /// (decision 238), and what is said of the file chosen there.
+    static var installGameFilesChoose: String { s("work.install.gameFiles.choose", "Choose the romfs.img") }
+    static func installGameFilesChosenWrong(_ name: String) -> String {
+        f("work.install.gameFiles.chosen.wrong", "The file you chose is not the romfs.img %@ was built with. Choose the one nxnative wrote with this IPA.", name)
+    }
+    static func installGameFilesChosenUnreadable(_ name: String) -> String {
+        f("work.install.gameFiles.chosen.unreadable", "Cartouche cannot read the file you chose for the game files of %@. Choose its romfs.img again.", name)
     }
     static func exportTitle(_ name: String) -> String { f("work.export.title", "Copying %@", name) }
     static func exportStep(_ server: String) -> String { f("work.export.step", "Copying it to %@.", server) }
@@ -669,6 +682,8 @@ enum CartoucheText {
     /// button opens Apple’s Games (CartoucheHomeHold, docs/decisions/180.md).
     static var sticksHoldHint: String { s("running.sticksHint", "To come back to Cartouche, press both sticks of the controller in and hold them for a second.") }
     static var homeFadesHint: String { s("running.homeFades", "The Home button hides after a few seconds: touch just below to bring it back.") }
+    static var pausedInPlace: String { s("running.inPlace.paused", "Paused. Going back to Cartouche closes this game: progress since it last saved will be lost.") }
+    static var openingCartouche: String { s("running.inPlace.leaving", "Opening Cartouche…") }
     static var turnIPadSideways: String { s("running.turnIPadSideways", "Turn your iPad sideways to play.") }
     static func quitQuestion(_ name: String) -> String { f("running.quit.question", "Quit %@?", name) }
     static var quitGame: String { s("running.quit.confirm", "Quit the game") }
@@ -707,6 +722,7 @@ enum CartoucheText {
         return f("start.space", "While it plays, the game keeps its memory in files, which can take up to %1$@, and this iPhone has %2$@ free. Free up some space first.", needed, free)
     }
     static var playAnyway: String { s("action.playAnyway", "Play anyway") }
+    static var startsInPlaceBack: String { s("sheet.inPlace.back", "This game starts in Cartouche’s place. Its Home button pauses it, and going back to Cartouche closes it: save your game first.") }
     static var startsInPlaceNote: String { s("sheet.inPlace", "Behind Cartouche, this game would run short of memory: it starts in Cartouche’s place, and the console closes while it runs.") }
     static func startsInPlaceWithoutIML(_ limit: String) -> String {
         f("sheet.inPlace.iml", "Behind Cartouche, games have only %@ here, without Increased Memory Limit: this game starts in Cartouche’s place, and the console closes while it runs.", limit)

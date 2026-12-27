@@ -23,12 +23,56 @@
 // plan's CPU time. Only the first 8 digits of a copy of Cartouche's random
 // number go, enough to count iPhones.
 //
-// No dependency: the Worker is this file and its page, deployed as they are
-// by telemetry/deploy.sh, with the catalog's names and covers in the page.
+// No dependency: the Worker is this file, its page and the page's scripts,
+// deployed as they are by telemetry/deploy.sh, with the catalog's names and
+// covers in the page.
 
-import PAGE from "./index.html";
+import SHELL from "./index.html";
+import MODEL from "./model.page.js";
+import ARRIVALS from "./arrivals.page.js";
+import SUMMARY from "./summary.page.js";
+import SAMPLE from "./sample.page.js";
+import BLOCKS from "./blocks.page.js";
+import VIEW from "./view.page.js";
 
 export const SCHEMA = 1;
+
+// The page's scripts, files of their own beside index.html (no file over
+// 1,400 lines, decision 198), which the Worker imports as text, as it does
+// the page.
+export const SCRIPTS = {
+  "model.page.js": MODEL,
+  "arrivals.page.js": ARRIVALS,
+  "summary.page.js": SUMMARY,
+  "sample.page.js": SAMPLE,
+  "blocks.page.js": BLOCKS,
+  "view.page.js": VIEW,
+};
+
+const NAMED = /<script nonce="\{\{nonce\}\}" id="([a-z]+)" src="([a-z]+\.page\.js)"><\/script>/g;
+
+// SHELL with each script of SCRIPTS written into the element that names it,
+// so that the page comes whole, its scripts under its nonce. A script the
+// page does not name, or names twice, one it names that SCRIPTS does not
+// have, or one that holds what would change where its element ends, stops
+// the Worker before it serves anything.
+export function inlined(shell, scripts) {
+  const written = new Set();
+  const page = shell.replace(NAMED, (element, id, file) => {
+    const source = scripts[file];
+    if (typeof source !== "string") throw new Error(`index.html names ${file}, which the dashboard does not have`);
+    if (written.has(file)) throw new Error(`index.html names ${file} twice`);
+    if (/<\/script|<!--/i.test(source)) throw new Error(`${file} holds </script or <!--, which would change where its element ends`);
+    written.add(file);
+    return `<script nonce="{{nonce}}" id="${id}">\n${source}</script>`;
+  });
+  const unnamed = Object.keys(scripts).filter((file) => !written.has(file));
+  if (unnamed.length) throw new Error(`index.html does not name ${unnamed.join(", ")}`);
+  if (/<script\b[^>]*\ssrc=/i.test(page)) throw new Error("index.html names a script that is not one of the dashboard's");
+  return page;
+}
+
+export const PAGE = inlined(SHELL, SCRIPTS);
 
 export const LIMITS = {
   // Days a request may ask for, and those it gets without asking.

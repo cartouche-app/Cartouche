@@ -1,6 +1,7 @@
 {
-  "about": "Signatures every checker of the project's releases must agree on (docs/update-signing.md): app/scripts/update_signing.py, Cartouche, Cartouche for Mac, its signer and the Cartouche Installer test themselves against these. The key is RFC 8032's first test key, never the project's.",
+  "about": "Signatures every checker of the project's releases must agree on (docs/update-signing.md): app/scripts/update_signing.py, Cartouche, Cartouche for Mac, its signer and the Cartouche Installer test themselves against these. Each case checks with the key; each backup case with the key and the backup key, as the copies check. The key is RFC 8032's first test key and the backup key its third, never the project's.",
   "key": "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=",
+  "backupKey": "/FHNjmIYoaONpH7QAjDwWAgW7RO6MwOsXeuRFUiQgCU=",
   "message": {
     "name": "Cartouche-0.19.0.ipa",
     "sha256": "dd1b96200baad48520d1420e81500d7acc51f04791a2b8ec1922ed54f13c5061",
@@ -82,6 +83,36 @@
       "name": "Cartouche-0.19.0.ipa",
       "sha256": "DD1B96200BAAD48520D1420E81500D7ACC51F04791A2B8EC1922ED54F13C5061",
       "signature": "gXMah0qBGhVtnUjDtfvhbSEqviVMT0ZxjjKGT6+OLCY0tMd27p7/wYXDyooWKWl0lgkLTYNVtSJNEbDx6ZgzAA==",
+      "valid": false
+    }
+  ],
+  "backupCases": [
+    {
+      "why": "a release of Cartouche, signed with the backup key",
+      "name": "Cartouche-0.24.0.ipa",
+      "sha256": "5956171b5f8efc865bec1f9285bc2f475c2282398d37cb53ebddb0ffb8fdb719",
+      "signature": "n3UDMG3sHCBnf/MSD5e0Ss5c1Wsw81NAeTfal+70T2RKeSvGYTOw4MrGzT39A0zZ5IVX5142IWyUwHKKc5E/DQ==",
+      "valid": true
+    },
+    {
+      "why": "a release of Cartouche for Mac, signed with the backup key",
+      "name": "Cartouche-Builder-0.15.0.dmg",
+      "sha256": "70e1373b151a90c9576e6a80a5e635694f7b3835595c0a463c1c67bea2776c03",
+      "signature": "xP8xKcsX/61cVEXBuJ/PpsKV8EgqIfyfMRs4Wz+4asPSNURPP7f6hktwHcWEMBWGxLd4oIE8Iu3qdeIVvR5RAA==",
+      "valid": true
+    },
+    {
+      "why": "a release of the Installer, signed with the backup key",
+      "name": "Cartouche-Installer-0.10.0-Mac.dmg",
+      "sha256": "c76b151087a6231ae6a4eeeccab3494b620ef8f0a3ec6ec8dd36f0d5d7c364e5",
+      "signature": "yyJSnDmGoqFaSbOnBZNhoQ49+AtrB8p02UCUB69mLUAsuSKY/q6CE1zJFl9PKUzHb0noteAKpt1U5LXohGi5AA==",
+      "valid": true
+    },
+    {
+      "why": "the backup key's signature of 0.24.0 passed off as 0.25.0",
+      "name": "Cartouche-0.25.0.ipa",
+      "sha256": "5956171b5f8efc865bec1f9285bc2f475c2282398d37cb53ebddb0ffb8fdb719",
+      "signature": "n3UDMG3sHCBnf/MSD5e0Ss5c1Wsw81NAeTfal+70T2RKeSvGYTOw4MrGzT39A0zZ5IVX5142IWyUwHKKc5E/DQ==",
       "valid": false
     }
   ]

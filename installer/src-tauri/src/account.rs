@@ -1,10 +1,9 @@
+use std::sync::Arc;
+
 use futures::FutureExt;
 use isideload::{
-    anisette::{
-        AnisetteClientInfo,
-        remote_v3::{ANISETTE_STATE_KEY, RemoteV3AnisetteProvider},
-    },
-    auth::apple_account::{AppleAccount, TwoFactorCallbackParams, TwoFactorCallbackResponse},
+    anisette::remote_v3::ANISETTE_STATE_KEY,
+    auth::apple_account::{TwoFactorCallbackParams, TwoFactorCallbackResponse},
     dev::{
         app_ids::{AppIdsApi, ListAppIdsResponse},
         certificates::{CertificatesApi, DevelopmentCertificate},
@@ -29,6 +28,7 @@ use tauri_plugin_store::StoreExt;
 use tracing::{debug, warn};
 
 use crate::{
+    anisette::{CodeAsker, Machines},
     environment::Environment,
     error::AppError,
     questions::{MAX_CERTS_TIMEOUT, Questions, TWO_FACTOR_TIMEOUT},
@@ -222,49 +222,33 @@ async fn login<R: Runtime>(
     password: &str,
     anisette_server: String,
 ) -> Result<Sideloader<MaxCertsCallbackBox, ExtensionsBehaviorCallbackBox>, AppError> {
-    let tfa_closure = {
-        let window_clone = window.clone();
-        move |params: TwoFactorCallbackParams| {
-            let window_clone = window_clone.clone();
+    let ask_code: CodeAsker = {
+        let window = window.clone();
+        Arc::new(move |params: TwoFactorCallbackParams| {
+            let window = window.clone();
 
             async move {
                 // The code comes back by a command, answer_two_factor_code,
                 // never as an event (questions.rs). Waiting before asking:
                 // an answer can't come first.
-                let questions = window_clone.state::<Questions>();
+                let questions = window.state::<Questions>();
                 let waiting = questions.two_factor.ask();
-                window_clone
+                window
                     .emit("2fa-required", params)
                     .context("Failed to emit 2fa-required event")?;
                 let code = waiting.answer(TWO_FACTOR_TIMEOUT).await?;
                 Ok(TwoFactorCallbackResponse::SubmitCode(code.trim().to_string()))
             }
             .boxed()
-        }
+        })
     };
 
-    let anisette_url = if !anisette_server.starts_with("http") {
-        format!("https://{}", anisette_server)
-    } else {
-        anisette_server
-    };
     let storage = create_sideloading_storage(app)?;
     carry_anisette_state(storage.as_ref());
 
-    let mut account = AppleAccount::builder(&email.to_lowercase())
-        .proxy_url(app.state::<Environment>().apple_proxy.clone())
-        .anisette_provider(
-            RemoteV3AnisetteProvider::new(&anisette_url, storage, "0".to_string())?
-                // just temporary while waiting for the anisette servers to start reporting this
-                // GrandSlam expects the "Mac OS X" OS label, even for current versions.
-                .set_client_info_override(Some(AnisetteClientInfo {
-                    client_info:
-                        "<Mac15,7> <Mac OS X;27.0;26A5378j> <com.apple.AuthKit/1 (com.apple.akd/1.0)>"
-                            .to_string(),
-                    user_agent: "akd/1.0 CFNetwork/811.5.4".to_string(),
-                })),
-        )
-        .login(password, Box::new(tfa_closure))
+    let environment = app.state::<Environment>();
+    let mut account = Machines::new(&anisette_server, &environment.anisette_servers, storage)
+        .sign_in(&email.to_lowercase(), password, environment.apple_proxy.clone(), ask_code)
         .await?;
 
     debug!("Logged in");

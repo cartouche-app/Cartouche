@@ -56,7 +56,7 @@ Langes Drücken auf eines deiner Spiele bietet **Spielen**, **Details**, **Deins
 
 ## Meine Kopie importieren
 
-**Importieren** öffnet „Dateien“: Wähle die IPA eines Spiels, das du aus deiner eigenen Kopie erstellt hast, auf deinem iPhone, in iCloud Drive, auf einem USB-C-Laufwerk oder einer Netzwerkfreigabe. Cartouche liest sie dort, wo sie liegt, installiert sie mit einem Fortschrittsbalken und öffnet dann ihre Infoseite. Eine IPA, die nxnative ohne die Spieldateien erstellt hat, wird mit der `romfs.img` daneben installiert.
+**Importieren** öffnet „Dateien“: Wähle die IPA eines Spiels, das du aus deiner eigenen Kopie erstellt hast, auf deinem iPhone, in iCloud Drive, auf einem USB-C-Laufwerk oder einer Netzwerkfreigabe. Cartouche liest sie dort, wo sie liegt, installiert sie mit einem Fortschrittsbalken und öffnet dann ihre Infoseite. Eine IPA, die nxnative ohne die Spieldateien erstellt hat, wird mit der `romfs.img` daneben installiert; kann Cartouche sie dort nicht lesen, bietet die Meldung **romfs.img auswählen** an: Wähle sie in „Dateien“ aus, und die Installation geht mit ihr weiter.
 
 Eine IPA, die kein Spiel von nxnative ist, landet unter **System › Andere installierte Apps**: Die Konsole zeigt nur Spiele.
 

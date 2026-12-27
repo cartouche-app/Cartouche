@@ -668,8 +668,10 @@
       "device": "Mac16,12",
       "deviceLanguage": "fr",
       "fields": {
-        "result": "wrong-code",
-        "seconds": 42
+        "code": -29004,
+        "refusedMachines": 8,
+        "result": "machine-refused",
+        "seconds": 21
       },
       "id": "6a1d9e3c-0000-4000-8000-000000000031",
       "install": "8c1f6c2e-7a2f-4e19-8c3d-2f6a9b0e1d7c",

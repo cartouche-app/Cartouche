@@ -149,6 +149,15 @@ int main(void) { @autoreleasepool {
                 result = subprocess.run([str(binary)], capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, f"signed with {signed_by}: {result.stderr}")
 
+    def test_every_screen_names_the_step_of_a_copy_signed_elsewhere_alike(self):
+        # The guide, its card, the setup and the home's banner ask
+        # CartoucheWithoutInstaller, which knows whether the Cartouche
+        # Installer leads the step (decision 241): the banner, with the
+        # title of its own, still said to sign the other IPA.
+        readers = sorted(source.name for source in (ROOT / "launcher" / "Sources").glob("*.swift")
+                         if "CartoucheText.signedElsewhereTitle" in source.read_text(encoding="utf-8"))
+        self.assertEqual(readers, ["CartoucheWithoutInstallerView.swift"])
+
     def test_imported_secrets_are_not_copied_into_preferences(self):
         adapter = (ROOT / "launcher/Sources/CartoucheImportedSigning.swift").read_text()
         self.assertNotRegex(adapter, r'\.set\(material\.(certificate|password)\b')

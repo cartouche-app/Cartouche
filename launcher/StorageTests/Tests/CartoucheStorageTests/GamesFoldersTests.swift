@@ -7,7 +7,8 @@
 //  games folder, never the same twice; stop using the games folder and the
 //  next takes its place; a server removed takes its folders with it, here
 //  or on the paired Mac, and one the Mac replaced moves them to the new
-//  one; choosing another games folder takes it from the others; the paired
+//  one; choosing another games folder takes it from the others; a folder
+//  of Files iOS no longer finds, chosen again, takes its place; the paired
 //  Mac is told them all, the games folder first, those it can reach. The
 //  folders the Mac gives back, chosen later on its console or on another
 //  iPhone, are taken here as if chosen here then, the games folders and
@@ -109,6 +110,86 @@ final class GamesFoldersTests: XCTestCase {
         settings.remove(nas)
         XCTAssertEqual(settings.gamesFolders.all, [place(drive), place(s3)])
         XCTAssertNil(settings.places[.saves])
+    }
+
+    /// A folder of Files iOS no longer found, chosen again in the Files
+    /// picker (CartoucheGoneFolderQuestion): the folder picked takes its
+    /// place among the games folders, as the games folder when it was, and
+    /// the gone one goes; once the player stopped using it, nothing.
+    func testAGoneFolderChosenAgainTakesItsPlaceAndTheGoneOneGoes() throws {
+        let settings = settings()
+        servers(in: settings)
+        let gone = CartoucheStorageServer(kind: .folder, name: "Jeux", bookmark: Data("gone".utf8))
+        settings.save(gone, secret: nil)
+        settings.addGamesFolder(place(nas))
+        settings.addGamesFolder(place(gone, "Switch"))
+        settings.addGamesFolder(place(drive))
+
+        let chosen = try XCTUnwrap(settings.chooseAgain(place(gone, "Switch"), bookmark: Data("picked".utf8), name: "Jeux Switch"))
+        XCTAssertEqual(settings.gamesFolders.all, [place(nas), chosen, place(drive)], "in the gone one's place")
+        XCTAssertEqual(chosen.path, "", "the folder picked holds the games")
+        let picked = try XCTUnwrap(settings.server(chosen.server))
+        XCTAssertEqual(picked.kind, .folder)
+        XCTAssertEqual(picked.name, "Jeux Switch")
+        XCTAssertEqual(picked.bookmark, Data("picked".utf8))
+        XCTAssertNil(settings.server(gone.id), "the gone folder goes")
+
+        // The games folder itself: the one picked is the games folder now.
+        settings.removeGamesFolder(place(nas))
+        XCTAssertEqual(try XCTUnwrap(settings.chooseAgain(chosen, bookmark: Data("again".utf8), name: "Jeux")),
+                       settings.places[.games])
+        XCTAssertNil(settings.server(chosen.server))
+
+        // A folder no longer read: nothing is added.
+        let before = settings.servers
+        XCTAssertNil(settings.chooseAgain(place(gone, "Switch"), bookmark: Data("late".utf8), name: "Jeux"))
+        XCTAssertEqual(settings.servers, before)
+    }
+
+    /// The gone folder of Files holds the saves folder, or another games
+    /// folder, too: it stays for them.
+    func testAGoneFolderChosenAgainStaysForTheOtherPlacesThere() throws {
+        let settings = settings()
+        servers(in: settings)
+        let gone = CartoucheStorageServer(kind: .folder, name: "Cartouche", bookmark: Data("gone".utf8))
+        settings.save(gone, secret: nil)
+        settings.addGamesFolder(place(gone, "Jeux"))
+        settings.addGamesFolder(place(gone, "Autres"))
+        settings.setPlace(place(gone, "Sauvegardes"), for: .saves)
+
+        let chosen = try XCTUnwrap(settings.chooseAgain(place(gone, "Jeux"), bookmark: Data("picked".utf8), name: "Jeux"))
+        XCTAssertEqual(settings.gamesFolders.all, [chosen, place(gone, "Autres")])
+        XCTAssertNotNil(settings.server(gone.id), "still read for its other games folder")
+        settings.removeGamesFolder(place(gone, "Autres"))
+        _ = try XCTUnwrap(settings.chooseAgain(chosen, bookmark: Data("again".utf8), name: "Jeux"))
+        XCTAssertNotNil(settings.server(gone.id), "still the saves folder's")
+        XCTAssertEqual(settings.place(.saves), place(gone, "Sauvegardes"))
+    }
+
+    /// The player stops using the gone folder instead: the next one is
+    /// the games folder, and the folder gone goes, unless the saves folder
+    /// is there too; a server of another kind always stays.
+    func testAGoneFolderNoLongerUsedGoesUnlessAnotherPlaceIsThere() {
+        let settings = settings()
+        servers(in: settings)
+        let gone = CartoucheStorageServer(kind: .folder, name: "Jeux", bookmark: Data("gone".utf8))
+        let savesThere = CartoucheStorageServer(kind: .folder, name: "Cartouche", bookmark: Data("saves".utf8))
+        settings.save(gone, secret: nil)
+        settings.save(savesThere, secret: nil)
+        settings.addGamesFolder(place(gone, ""))
+        settings.addGamesFolder(place(savesThere, "Jeux"))
+        settings.addGamesFolder(place(nas))
+        settings.setPlace(place(savesThere, "Sauvegardes"), for: .saves)
+
+        settings.stopUsingGone(place(gone, ""))
+        XCTAssertEqual(settings.gamesFolders.all, [place(savesThere, "Jeux"), place(nas)])
+        XCTAssertNil(settings.server(gone.id))
+        settings.stopUsingGone(place(savesThere, "Jeux"))
+        XCTAssertEqual(settings.gamesFolders.all, [place(nas)])
+        XCTAssertNotNil(settings.server(savesThere.id), "the saves folder is there")
+        settings.stopUsingGone(place(nas))
+        XCTAssertTrue(settings.gamesFolders.all.isEmpty)
+        XCTAssertNotNil(settings.server(nas.id), "not a folder of Files: it stays")
     }
 
     /// The paired Mac replaced the NAS by another of the same place, and

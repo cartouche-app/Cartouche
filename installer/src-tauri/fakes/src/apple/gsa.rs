@@ -26,6 +26,10 @@ pub(super) struct PendingLogin {
 }
 
 pub(super) fn handle(apple: &FakeApple, request: &Request, path: &str) -> Response {
+    // The addresses come first, before the programs name themselves.
+    if app_name(request).is_none() && !path.ends_with("/lookup") {
+        apple.state().nameless.push(format!("{} {path}", request.method));
+    }
     match (request.method.as_str(), path) {
         ("GET", "/grandslam/GsService2/lookup") => url_bag(),
         ("POST", "/grandslam/GsService2") => gs_service(apple, request),
@@ -71,6 +75,11 @@ fn failure_response(failure: Failure) -> Response {
     }
 }
 
+/// The app a request says it comes from, in its header.
+fn app_name(request: &Request) -> Option<&str> {
+    request.header("x-apple-client-app-name").filter(|name| !name.is_empty())
+}
+
 const WRONG_PASSWORD: (i64, &str) = (-22406, "Your Apple Account or password was entered incorrectly.");
 
 fn gs_service(apple: &FakeApple, request: &Request) -> Response {
@@ -93,6 +102,18 @@ fn gs_service(apple: &FakeApple, request: &Request) -> Response {
         return Response::text(400, "no Request");
     };
     let op = get_str(&req, "o").unwrap_or("").to_string();
+    let cpd = req.get("cpd").and_then(|v| v.as_dictionary());
+
+    // Before anything else, since 25 December 2026 (docs/decisions/248.md).
+    // Apple is content with either name; the programs give both.
+    let named = cpd.and_then(|cpd| get_str(cpd, "capp")).is_some_and(|name| !name.is_empty());
+    if !named || app_name(request).is_none() {
+        apple.note(format!("GrandSlam {op}: names no app (-20970)"));
+        let mut refusal = status(-20970, "Your account information was entered incorrectly.");
+        refusal.insert("hsc".into(), 200u64.into());
+        return wrap(dict! { "Status" => refusal });
+    }
+
     // Out of the lock first: note() takes it again.
 
     let failure = apple.state().failure(&op);
@@ -101,15 +122,16 @@ fn gs_service(apple: &FakeApple, request: &Request) -> Response {
         apple.note(format!("GrandSlam {op}: injected {failure:?}"));
         return failure_response(failure);
     }
-    let machine = req
-        .get("cpd")
-        .and_then(|v| v.as_dictionary())
-        .and_then(|cpd| get_str(cpd, "X-Apple-I-MD-M"))
-        .unwrap_or("")
-        .to_string();
+    let machine = cpd.and_then(|cpd| get_str(cpd, "X-Apple-I-MD-M")).unwrap_or("").to_string();
     if !apple.state().machines.contains(&machine) {
         apple.note(format!("GrandSlam {op}: anisette of an unknown machine"));
         return error(-22421, "This action could not be completed. Try again.");
+    }
+    if op == "init" && apple.state().refused_machines.contains(&machine) {
+        apple.note("sign-in init: machine refused (-29004)");
+        let mut refusal = status(-29004, "This action could not be completed due to possible environment mismatch.");
+        refusal.insert("hsc".into(), 433u64.into());
+        return wrap(dict! { "Status" => refusal });
     }
     match op.as_str() {
         "init" => init(apple, &req),
@@ -406,6 +428,12 @@ fn verify_sms(apple: &FakeApple, request: &Request) -> Response {
 }
 
 fn start_provisioning(apple: &FakeApple, request: &Request) -> Response {
+    // Out of the lock first: note() takes it again.
+    let failure = apple.state().failure("startMachineProvisioning");
+    if let Some(failure) = failure {
+        apple.note(format!("anisette: provisioning refused, injected {failure:?}"));
+        return failure_response(failure);
+    }
     if request.header("x-mme-device-id").is_none() || request.header("x-apple-i-md-lu").is_none() {
         return error(-45001, "Missing device headers");
     }
@@ -416,6 +444,12 @@ fn start_provisioning(apple: &FakeApple, request: &Request) -> Response {
 }
 
 fn finish_provisioning(apple: &FakeApple, request: &Request) -> Response {
+    // Out of the lock first: note() takes it again.
+    let failure = apple.state().failure("finishMachineProvisioning");
+    if let Some(failure) = failure {
+        apple.note(format!("anisette: provisioning refused, injected {failure:?}"));
+        return failure_response(failure);
+    }
     let cpim = plist::from_bytes::<plist::Dictionary>(&request.body)
         .ok()
         .and_then(|b| b.get("Request").and_then(|v| v.as_dictionary()).cloned())
@@ -428,6 +462,10 @@ fn finish_provisioning(apple: &FakeApple, request: &Request) -> Response {
     state.spims.remove(&spim);
     let tk = BASE64_STANDARD.encode(random_bytes(32));
     state.machines.insert(machine_id(&tk));
+    if state.refuse_next > 0 {
+        state.refuse_next -= 1;
+        state.refused_machines.insert(machine_id(&tk));
+    }
     drop(state);
     apple.note("anisette: machine provisioned");
     wrap(dict! {

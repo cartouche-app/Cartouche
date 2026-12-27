@@ -19141,6 +19141,35 @@
         }
       }
     },
+    "signer.appleRefusedThisSignIn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple hat diese Anmeldung abgelehnt, bevor das Passwort geprüft wurde: Am Passwort liegt es nicht. Warte ein paar Minuten und melde dich dann erneut an."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple refused this sign-in before it checked the password, which is not the problem. Wait a few minutes, then sign in again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple rechazó este inicio de sesión antes de comprobar la contraseña, que no es el problema. Espera unos minutos y vuelve a iniciar sesión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple a refusé cette connexion avant de vérifier le mot de passe, qui n’est pas en cause. Attendez quelques minutes, puis connectez-vous de nouveau."
+          }
+        }
+      }
+    },
     "signer.appleRefusesThisAccountFor" : {
       "extractionState" : "manual",
       "localizations" : {

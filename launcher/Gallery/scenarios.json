@@ -441,6 +441,48 @@
       "work": "cloud-refused"
     },
     {
+      "name": "iphone-cloud-replace-linking",
+      "comment": "This iPhone linked, the link of another account's page said yes to: the page links it to that account, at its top (decision 237).",
+      "screen": "cloud",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ],
+      "work": "cloud-replace-linking"
+    },
+    {
+      "name": "iphone-cloud-replace-refused",
+      "comment": "The same link, whose code the service refused, and why: the iPhone stays linked to its account.",
+      "screen": "cloud",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ],
+      "work": "cloud-replace-refused"
+    },
+    {
       "name": "iphone-cloud-games",
       "comment": "This iPhone linked: the account's credits, those held for the game being built, and its games, each with its cover, in the site's words: being built, at its fifth step of six, with the phases of the build of the game itself, its shaders under way with how much of them is done and the time left; waiting for it; built, with Install and when it is deleted; built and installed on this iPhone since, On this iPhone in place of Install; and not built, with why and until when the site builds it again.",
       "screen": "cloud",
@@ -970,6 +1012,50 @@
         34,
         0
       ]
+    },
+    {
+      "name": "iphone-sheet-in-place",
+      "comment": "Mario Kart World's sheet once a game ran behind the console, which iOS gave 6,144 MiB there (work: in-place): under Play, that the game starts in Cartouche's place, where its Home button pauses it and going back to Cartouche closes it.",
+      "screen": "sheet",
+      "sheet": "0400C3F00006E000",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ],
+      "work": "in-place"
+    },
+    {
+      "name": "iphone-sheet-behind-by-memory",
+      "comment": "Super Mario Odyssey's sheet on the same iPhone with 12 GB (work: in-place): it peaked higher on iPhones with 8 GB, but by its peak on those with 12, which the sheet gives, it starts behind the console, and the sheet says nothing of Cartouche's place (docs/decisions/246.md).",
+      "screen": "sheet",
+      "sheet": "0100000000010000",
+      "owned": [
+        "0100000000010000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ],
+      "work": "in-place"
     },
     {
       "name": "iphone-sheet-gpu-no-bc-vulkan-nvn-build",
@@ -2097,6 +2183,27 @@
       ]
     },
     {
+      "name": "iphone-update-tunnel",
+      "comment": "The update of Cartouche to 0.4.0, failed as WireGuard's tunnel was down: the card says that Cartouche starts it again by itself as soon as WireGuard is connected, with Connect WireGuard, which opens the tunnel's page, and Later, where up to 0.23.0 it said to connect WireGuard, then Done (work: update-tunnel, decision 240).",
+      "screen": "games",
+      "work": "update-tunnel",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": true,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-whats-new",
       "comment": "What's new over the console, as after an update to the newest version the gallery carries notes for (app/releases), in the gallery's French: notes written in English only show in English.",
       "screen": "games",
@@ -2372,6 +2479,29 @@
       "category": "manage"
     },
     {
+      "name": "iphone-sheet-manage-in-place",
+      "comment": "The same sheet opened on its management: why the game starts in Cartouche's place, above Uninstall, without Try behind Cartouche again, which would change nothing.",
+      "screen": "sheet",
+      "sheet": "0400C3F00006E000",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ],
+      "work": "in-place",
+      "category": "manage"
+    },
+    {
       "name": "iphone-gamelog",
       "comment": "The page that shares those logs (screen: gamelog): the last session and the one before, Send the log… as the game wrote them, and Send to Cartouche, cleaned.",
       "screen": "gamelog",
@@ -2623,6 +2753,24 @@
       ]
     },
     {
+      "name": "iphone-setup-no-own-profile",
+      "comment": "The setup of a Cartouche a signing app on the iPhone installed without its profile (signing: iphone, work: no-own-profile): its one step says to sign Cartouche again with its profile, and no import of a certificate, which could not work (decision 236).",
+      "screen": "setup",
+      "work": "no-own-profile",
+      "signing": "iphone",
+      "owned": [],
+      "setup": false,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-signing-own-certificate",
       "comment": "The import of the certificate a signing app on the iPhone signed Cartouche with (screen: signing, signing: iphone).",
       "screen": "signing",
@@ -2658,6 +2806,24 @@
       ]
     },
     {
+      "name": "iphone-signing-password-needed",
+      "comment": "The same, after an import of a .p12 that has a password, none typed (work: signing-password-needed): why, and, under it, where its password is (decision 236).",
+      "screen": "signing",
+      "work": "signing-password-needed",
+      "signing": "iphone",
+      "owned": [],
+      "setup": false,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-signing-profile-file",
       "comment": "The same, after an import of the profile (.mobileprovision) the player chose in the certificate's place (work: signing-profile-file).",
       "screen": "signing",
@@ -2677,7 +2843,7 @@
     },
     {
       "name": "iphone-signing-no-own-profile",
-      "comment": "The same, in a Cartouche its signing app put no profile in (embedded.mobileprovision), after an import of the certificate (work: signing-no-own-profile).",
+      "comment": "The same, in a Cartouche whose profile (embedded.mobileprovision) the import does not find, after an import of the certificate (work: signing-no-own-profile): why, and where the right file is (decision 236). A Cartouche that reads no profile as it opens is no longer offered the import: iphone-guide-no-own-profile.",
       "screen": "signing",
       "work": "signing-no-own-profile",
       "signing": "iphone",
@@ -2782,7 +2948,7 @@
     },
     {
       "name": "iphone-setup-signed-elsewhere",
-      "comment": "The IPA for an Apple ID, signed by a signing app without its app group, which cannot sign in (work: signed-elsewhere): the setup offers the IPA for the player's own certificate.",
+      "comment": "The IPA for an Apple ID, signed by a signing app without its app group, which cannot sign in (work: signed-elsewhere): the setup leads with the Cartouche Installer, on a computer, then offers the IPA for the player's own certificate without one (decision 241).",
       "screen": "setup",
       "work": "signed-elsewhere",
       "owned": [],
@@ -2799,7 +2965,7 @@
     },
     {
       "name": "iphone-setup-sidestore-signed-elsewhere",
-      "comment": "The IPA for the player's own SideStore, installed without its app group (signing: sidestore, work: signed-elsewhere), as both copies of 0.16.0 installed from it were: the setup offers the IPA for the player's own certificate rather than a sign-in that cannot work.",
+      "comment": "The IPA for the player's own SideStore, installed by a signing app without its app group (signing: sidestore, work: signed-elsewhere), as both copies of 0.16.0 installed from it were: the setup leads with the Cartouche Installer, then offers the IPA for the player's own certificate, rather than a sign-in that cannot work (decision 241).",
       "screen": "setup",
       "signing": "sidestore",
       "work": "signed-elsewhere",
@@ -3047,6 +3213,23 @@
       ]
     },
     {
+      "name": "iphone-sign-in-machine-refused",
+      "comment": "A sign-in for which Apple refused every anisette machine the built-in SideStore made, before the password, LocalDevVPN connected: the password is not the problem, and what to do, in Cartouche's words, where Apple's English words showed up to 0.24.0.",
+      "screen": "signin",
+      "work": "machine-refused",
+      "owned": [],
+      "setup": false,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-guide-first-launch",
       "screen": "guide",
       "owned": [],
@@ -3066,6 +3249,124 @@
       "comment": "Your first game for a player who has LocalDevVPN (work: localdevvpn), which left the App Store on 9 December 2026: its first step connects LocalDevVPN, as before; every other new player's first step is WireGuard's, with Cartouche's tunnel (iphone-guide-first-launch).",
       "screen": "guide",
       "work": "localdevvpn",
+      "owned": [],
+      "setup": false,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-guide-tunnel-never",
+      "comment": "Your first game for a player signed in through WireGuard, no game yet, its tunnel never up on this copy (work: tunnel-never), as the Cartouche Installer registered the iPhone: the first step stays open until the tunnel has worked, as new copies of 10 to 19 December 2026 signed in and played without it, then could not renew themselves (decision 239).",
+      "screen": "guide",
+      "work": "tunnel-never",
+      "owned": [],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-home-tunnel-never",
+      "comment": "The home of the same player once a game is installed: its banner brings the player back to the tunnel, before Renew every night (decision 239).",
+      "screen": "games",
+      "work": "tunnel-never",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": true,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-tunnel-never",
+      "comment": "The tunnel's page the banner opens: WireGuard, Cartouche's tunnel to add, and what to do in WireGuard (decision 239).",
+      "screen": "tunnel",
+      "work": "tunnel-never",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-check",
+      "comment": "Check my installation, from System, for a player set up with an Apple ID through WireGuard, whose tunnel has worked, and whose games folder is on their Mac (work: mac): each link of the chain in place, and Copy the report (decision 243).",
+      "screen": "check",
+      "work": "mac",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-check-tunnel-never",
+      "comment": "The same page for a player signed in through WireGuard whose tunnel has never worked on this copy (work: tunnel-never): WireGuard's link breaks the chain, with Set up WireGuard under it (decisions 239 and 243).",
+      "screen": "check",
+      "work": "tunnel-never",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-check-signed-elsewhere",
+      "comment": "The same page for the IPA for an Apple ID signed by a signing app without its app group (work: signed-elsewhere): the app group breaks the chain, and the Cartouche Installer comes first (decisions 241 and 243).",
+      "screen": "check",
+      "work": "signed-elsewhere",
       "owned": [],
       "setup": false,
       "controller": false,
@@ -3162,7 +3463,7 @@
     },
     {
       "name": "iphone-guide-signed-elsewhere",
-      "comment": "The same IPA (work: signed-elsewhere): Your first game offers the IPA for the player's own certificate as its first step.",
+      "comment": "The same IPA (work: signed-elsewhere): Your first game's first step leads with the Cartouche Installer, on a computer, then offers the IPA for the player's own certificate without one (decision 241).",
       "screen": "guide",
       "work": "signed-elsewhere",
       "owned": [],
@@ -3202,6 +3503,63 @@
       "signing": "iphone",
       "work": "no-p12",
       "owned": [],
+      "setup": false,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-guide-no-own-profile",
+      "comment": "Your first game in a Cartouche a signing app on the iPhone installed without its profile (signing: iphone, work: no-own-profile), as 20 copies were from 11 November to 20 December 2026: its first step says to sign it again with its profile, in the place of an import that refused every certificate (decision 236).",
+      "screen": "guide",
+      "work": "no-own-profile",
+      "signing": "iphone",
+      "owned": [],
+      "setup": false,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-home-no-own-profile",
+      "comment": "The home of the same Cartouche (signing: iphone, work: no-own-profile): the setup's banner says to sign it again with its profile (decision 236).",
+      "screen": "games",
+      "work": "no-own-profile",
+      "signing": "iphone",
+      "owned": [],
+      "setup": false,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-home-signed-elsewhere",
+      "comment": "The home of a player whose games are installed, their Cartouche signed again by a signing app without its app group (work: signed-elsewhere): the setup's banner leads with the Cartouche Installer, as the setup's step does (decision 241).",
+      "screen": "games",
+      "work": "signed-elsewhere",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
       "setup": false,
       "controller": false,
       "width": 402,
@@ -3282,6 +3640,87 @@
       "device": "iPad Pro 13-inch (M5)",
       "orientation": "landscape",
       "screen": "controller-pause",
+      "sheet": "0400C3F00006E000",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "iphone-home-in-place",
+      "comment": "The Home button of Mario Kart World started in Cartouche's place, held sideways, the first time it fades away: at the bottom, in the middle, as over a game behind the console, with the line that says how to bring it back, over a stand-in of the game's picture (decision 247).",
+      "screen": "home-in-place",
+      "sheet": "0400C3F00006E000",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 874,
+      "height": 402,
+      "widthClass": "compact",
+      "insets": [
+        0,
+        62,
+        21,
+        62
+      ]
+    },
+    {
+      "name": "iphone-home-in-place-paused",
+      "comment": "Cartouche's screen over the same game, paused by its Home button: its name, that going back to Cartouche closes it, Resume, filled, and Back to Cartouche beside it, centred in the safe area (decision 247).",
+      "screen": "home-in-place-paused",
+      "sheet": "0400C3F00006E000",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 874,
+      "height": 402,
+      "widthClass": "compact",
+      "insets": [
+        0,
+        62,
+        21,
+        62
+      ]
+    },
+    {
+      "name": "iphone-home-in-place-paused-upright",
+      "comment": "The same screen over the game held upright, where its two buttons go one above the other (decision 247).",
+      "screen": "home-in-place-paused",
+      "sheet": "0400C3F00006E000",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "ipad-home-in-place-paused-landscape",
+      "comment": "The same screen on an iPad on its side, its text no wider than on the iPhone (decision 247).",
+      "model": "iPad15,3",
+      "device": "iPad Pro 13-inch (M5)",
+      "orientation": "landscape",
+      "screen": "home-in-place-paused",
       "sheet": "0400C3F00006E000",
       "owned": [
         "0400C3F00006E000",
@@ -4338,6 +4777,20 @@
       "work": "confirm"
     },
     {
+      "name": "iphone-sim-cloud-replace",
+      "comment": "The link of another account's page, opened while this iPhone is linked: Cartouche Cloud asks before it links the iPhone to that account, which the link alone no longer does (decision 237); on the iPhone 17 Pro's own screen: drawn at a size on the iPad, the alert would show in the middle of the iPad's screen, outside the frame.",
+      "device": "iPhone 17 Pro",
+      "screen": "cloud",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "work": "cloud-replacing"
+    },
+    {
       "name": "iphone-reset-erasing",
       "comment": "Reset Cartouche under way.",
       "screen": "reset",
@@ -4754,11 +5207,26 @@
     },
     {
       "name": "duo-sim-game-stopped-closed",
-      "comment": "What the console said, up to 0.16.2, of a game nxnative stopped for lack of room on the iPhone for its memory kept in files (exit 87): only that it closed on its own (work: stopped-closed). The before of decision 169. An alert, so on the iPhone Duo's own simulator.",
+      "comment": "What the console said, up to 0.16.2, of a game nxnative stopped for lack of room on the iPhone for its memory kept in files (exit 87): only that it closed on its own (work: stopped-closed). The before of decision 169, and of decision 244: what it said too of a game that ended to start the program it asked for (duo-sim-game-starts-again). An alert, so on the iPhone Duo's own simulator.",
       "device": "iPhone Duo",
       "screen": "games",
       "sheet": "01007EF00011E000",
       "work": "stopped-closed",
+      "owned": [
+        "01007EF00011E000",
+        "0400C3F00006E000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "duo-sim-game-starts-again",
+      "comment": "A game behind the console that ended to start the program it asked for, as a collection's menu starts the game the player picked: it starts again at once, as Play starts it, where the console said it had closed on its own (duo-sim-game-stopped-closed). The after of decision 244 (work: starts-again). On the iPhone Duo's own simulator, as the alert it takes the place of.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "sheet": "01007EF00011E000",
+      "work": "starts-again",
       "owned": [
         "01007EF00011E000",
         "0400C3F00006E000",
@@ -4798,6 +5266,20 @@
       "controller": false
     },
     {
+      "name": "duo-sim-games-folder-gone",
+      "comment": "A folder of Files, the games folder, which iOS no longer finds (work: folder-gone, decision 234): Cartouche asks once, over the console, whether to choose it again in Files or stop using it, with its report to copy. An alert, so on the iPhone Duo's own simulator.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "work": "folder-gone",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
       "name": "duo-sim-installed-not-a-game",
       "comment": "What Cartouche says once it has installed an IPA that is not an nxnative game (work: installed-not-a-game), to a player who plays by touch: where it is, on the System page under Other installed apps (decision 154), where up to 0.15.1 it said Apps. An alert, so on the iPhone Duo's own simulator.",
       "device": "iPhone Duo",
@@ -4805,6 +5287,48 @@
       "work": "installed-not-a-game",
       "owned": [
         "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "duo-sim-install-game-files-apart",
+      "comment": "The install of an IPA nxnative built without its game files, picked in Files with no romfs.img beside it that Cartouche can read, as a picked file comes without its folder (work: game-files-apart, decision 238): the message offers Choose the romfs.img, which opens Files, above Copy the report. An alert, so on the iPhone Duo's own simulator.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "sheet": "0400C3F00006E000",
+      "work": "game-files-apart",
+      "owned": [
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "duo-sim-install-game-files-missing",
+      "comment": "The same from the games folder, the romfs.img not beside the game's IPA (work: game-files-missing): put it there, or choose it in Files.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "sheet": "0400C3F00006E000",
+      "work": "game-files-missing",
+      "owned": [
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "duo-sim-install-game-files-wrong",
+      "comment": "The same once the player chose a file in Files that is not the romfs.img the IPA was built with (work: game-files-wrong): choose it again.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "sheet": "0400C3F00006E000",
+      "work": "game-files-wrong",
+      "owned": [
         "040074A01BF12000",
         "01006BB00C6F0000"
       ],

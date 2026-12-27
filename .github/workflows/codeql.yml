@@ -1,0 +1,54 @@
+name: CodeQL
+
+# CodeQL reads the code that is not Swift or C for what lets an input reach
+# what it should not: the workflows, the Python of the Builder, the publish
+# guard and the scripts, the JavaScript of the telemetry's Worker, its
+# dashboard, the site and the documentation, and the Rust of the Installer
+# and of the signer. Swift and C are left out: CodeQL would have to build
+# them, on the CI's Macs, the project's bottleneck (AGENTS.md).
+#
+# Its findings go to the repository's Security tab, which only its
+# maintainers see; on a pull request, it reports those the pull request
+# adds. Each week it reads main again, for the queries GitHub adds. It tests
+# nothing of the project, so the Full test pass does not call it
+# (.github/full-pass/wiring.py), and main requires none of its checks.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "23 5 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.event.pull_request.number || github.ref }}
+  # A newer commit of a pull request replaces its analysis; main's run to the end.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  analyze:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read # to read the code
+      security-events: write # to file its findings, and nothing of the repository's content
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, javascript-typescript, python, rust]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Read as they are, without building anything.
+      - uses: github/codeql-action/init@24c54180a607b1449ed407dd24f251e4e9147c8d # v4.38.3
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@24c54180a607b1449ed407dd24f251e4e9147c8d # v4.38.3
+        with:
+          category: /language:${{ matrix.language }}

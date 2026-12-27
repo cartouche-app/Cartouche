@@ -13,8 +13,10 @@
 //! cartouche-signer, Cartouche for Mac's, which takes this file by its path
 //! (builder/mac/signer/src/release.rs): with the public half of the key and
 //! the rule for a release without a signature that app/update-signing.env
-//! gives the build. app/update-signing-vectors.json gives the signatures
-//! every checker of the project agrees on; the tests below read it.
+//! gives the build. A signature of the backup key, whose private half is kept
+//! away from GitHub until it replaces the key, is taken too (decision 230).
+//! app/update-signing-vectors.json gives the signatures every checker of the
+//! project agrees on; the tests below read it.
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use ed25519_dalek::{Signature, VerifyingKey};
@@ -69,27 +71,29 @@ pub enum Outcome {
     Refused(Refusal),
 }
 
-/// The public half of the key, in base64, and the rule.
+/// The public halves of the keys whose signature is taken, in base64, the
+/// key then the backup key, and the rule.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Settings {
-    pub key: Option<String>,
+    pub keys: Vec<String>,
     pub rule: Rule,
 }
 
 /// The settings TEXT gives, in app/update-signing.env's shape: a rule other
 /// than accept requires a signature.
 pub fn settings_in(text: &str) -> Settings {
-    let mut key = None;
+    let (mut key, mut backup) = (None, None);
     let mut rule = Rule::Require;
     for line in text.lines().map(str::trim).filter(|line| !line.is_empty() && !line.starts_with('#')) {
         let (name, value) = line.split_once('=').unwrap_or((line, ""));
         match name.trim() {
             "CARTOUCHE_UPDATE_KEY" if !value.trim().is_empty() => key = Some(value.trim().to_string()),
+            "CARTOUCHE_UPDATE_BACKUP_KEY" if !value.trim().is_empty() => backup = Some(value.trim().to_string()),
             "CARTOUCHE_UPDATE_SIGNATURES" => rule = if value.trim() == "accept" { Rule::Accept } else { Rule::Require },
             _ => {}
         }
     }
-    Settings { key, rule }
+    Settings { keys: key.into_iter().chain(backup).collect(), rule }
 }
 
 /// The settings this build was made with.
@@ -116,28 +120,32 @@ pub fn message(name: &str, sha256: &str) -> Option<Vec<u8>> {
 }
 
 /// Whether the file published as NAME, of SHA256, may be taken with
-/// SIGNATURE, in base64, under RULE, KEY being the public half of the
-/// project's key in base64.
-pub fn check(name: &str, sha256: &str, signature: Option<&str>, key: Option<&str>, rule: Rule) -> Outcome {
+/// SIGNATURE, in base64, under RULE, KEYS being the public halves of the
+/// project's keys in base64: a signature of any of them is the project's.
+pub fn check(name: &str, sha256: &str, signature: Option<&str>, keys: &[String], rule: Rule) -> Outcome {
     let Some(signature) = signature.filter(|s| !s.is_empty()) else {
         return if rule == Rule::Require { Outcome::Refused(Refusal::Missing) } else { Outcome::Unsigned };
     };
-    let Some(key) = key
-        .and_then(|key| STANDARD.decode(key).ok())
-        .and_then(|bytes| <[u8; 32]>::try_from(bytes.as_slice()).ok())
-        .and_then(|bytes| VerifyingKey::from_bytes(&bytes).ok())
-    else {
+    let keys: Vec<VerifyingKey> = keys
+        .iter()
+        .filter_map(|key| STANDARD.decode(key).ok())
+        .filter_map(|bytes| <[u8; 32]>::try_from(bytes.as_slice()).ok())
+        .filter_map(|bytes| VerifyingKey::from_bytes(&bytes).ok())
+        .collect();
+    if keys.is_empty() {
         return Outcome::Refused(Refusal::NoKey);
-    };
+    }
     let (Some(message), Some(signed)) = (
         message(name, sha256),
         STANDARD.decode(signature).ok().and_then(|bytes| <[u8; 64]>::try_from(bytes.as_slice()).ok()),
     ) else {
         return Outcome::Refused(Refusal::Malformed);
     };
-    match key.verify_strict(&message, &Signature::from_bytes(&signed)) {
-        Ok(()) => Outcome::Signed,
-        Err(_) => Outcome::Refused(Refusal::Wrong),
+    let signed = Signature::from_bytes(&signed);
+    if keys.iter().any(|key| key.verify_strict(&message, &signed).is_ok()) {
+        Outcome::Signed
+    } else {
+        Outcome::Refused(Refusal::Wrong)
     }
 }
 
@@ -153,7 +161,7 @@ pub fn check_ipa(
     settings: &Settings,
 ) -> Outcome {
     let name = format!("Cartouche-{version}.ipa");
-    let outcome = check(&name, sha256, signature, settings.key.as_deref(), settings.rule);
+    let outcome = check(&name, sha256, signature, &settings.keys, settings.rule);
     if outcome == Outcome::Signed && !download_url.ends_with(&format!("/{name}")) {
         return Outcome::Refused(Refusal::Wrong);
     }
@@ -180,19 +188,43 @@ mod tests {
         );
     }
 
+    fn key(vectors: &serde_json::Value, name: &str) -> String {
+        vectors[name].as_str().expect("the vectors give the key").to_string()
+    }
+
+    /// The vectors' key alone, then with their backup key, in either order.
+    fn keys(vectors: &serde_json::Value) -> ([String; 1], [String; 2], [String; 2]) {
+        let (key, backup) = (key(vectors, "key"), key(vectors, "backupKey"));
+        ([key.clone()], [key.clone(), backup.clone()], [backup, key])
+    }
+
+    fn signed(case: &serde_json::Value, keys: &[String]) -> bool {
+        let (name, sha256) = (case["name"].as_str().unwrap(), case["sha256"].as_str().unwrap());
+        check(name, sha256, case["signature"].as_str(), keys, Rule::Require) == Outcome::Signed
+    }
+
     #[test]
     fn every_signature_checks_as_the_vectors_say() {
         let vectors = vectors();
-        let key = vectors["key"].as_str();
+        let (alone, both, _) = keys(&vectors);
         for case in vectors["cases"].as_array().unwrap() {
-            let outcome = check(
-                case["name"].as_str().unwrap(),
-                case["sha256"].as_str().unwrap(),
-                case["signature"].as_str(),
-                key,
-                Rule::Require,
-            );
-            assert_eq!(outcome == Outcome::Signed, case["valid"].as_bool().unwrap(), "{}", case["why"]);
+            assert_eq!(signed(case, &alone), case["valid"].as_bool().unwrap(), "{}", case["why"]);
+            // The backup key takes nothing more.
+            assert_eq!(signed(case, &both), case["valid"].as_bool().unwrap(), "{}", case["why"]);
+        }
+    }
+
+    #[test]
+    fn a_signature_of_the_backup_key_is_taken_beside_the_key() {
+        let vectors = vectors();
+        let (alone, both, reversed) = keys(&vectors);
+        let cases = vectors["backupCases"].as_array().unwrap();
+        assert!(cases.iter().any(|case| case["valid"].as_bool().unwrap()));
+        for case in cases {
+            let valid = case["valid"].as_bool().unwrap();
+            assert_eq!(signed(case, &both), valid, "{}", case["why"]);
+            assert_eq!(signed(case, &reversed), valid, "{}", case["why"]);
+            assert!(!signed(case, &alone), "a build without the backup key takes none: {}", case["why"]);
         }
     }
 
@@ -218,20 +250,24 @@ mod tests {
     #[test]
     fn a_rule_says_what_to_do_without_a_signature() {
         let vectors = vectors();
-        let key = vectors["key"].as_str();
+        let key = [key(&vectors, "key")];
         let case = vectors["cases"].as_array().unwrap().iter().find(|c| c["valid"].as_bool().unwrap()).unwrap();
         let (name, sha) = (case["name"].as_str().unwrap(), case["sha256"].as_str().unwrap());
         for rule in [Rule::Accept, Rule::Require] {
-            assert_eq!(check(name, sha, case["signature"].as_str(), key, rule), Outcome::Signed);
-            assert_eq!(check(name, sha, case["signature"].as_str(), None, rule), Outcome::Refused(Refusal::NoKey));
+            assert_eq!(check(name, sha, case["signature"].as_str(), &key, rule), Outcome::Signed);
+            assert_eq!(check(name, sha, case["signature"].as_str(), &[], rule), Outcome::Refused(Refusal::NoKey));
             assert_eq!(
-                check(name, &sha.to_uppercase(), case["signature"].as_str(), key, rule),
+                check(name, sha, case["signature"].as_str(), &["not a key".to_string()], rule),
+                Outcome::Refused(Refusal::NoKey)
+            );
+            assert_eq!(
+                check(name, &sha.to_uppercase(), case["signature"].as_str(), &key, rule),
                 Outcome::Refused(Refusal::Malformed)
             );
         }
-        assert_eq!(check(name, sha, None, key, Rule::Accept), Outcome::Unsigned);
-        assert_eq!(check(name, sha, Some(""), key, Rule::Accept), Outcome::Unsigned);
-        assert_eq!(check(name, sha, None, key, Rule::Require), Outcome::Refused(Refusal::Missing));
+        assert_eq!(check(name, sha, None, &key, Rule::Accept), Outcome::Unsigned);
+        assert_eq!(check(name, sha, Some(""), &key, Rule::Accept), Outcome::Unsigned);
+        assert_eq!(check(name, sha, None, &key, Rule::Require), Outcome::Refused(Refusal::Missing));
     }
 
     #[test]
@@ -243,7 +279,7 @@ mod tests {
             .iter()
             .find(|c| c["name"] == "Cartouche-0.19.0.ipa" && c["valid"].as_bool().unwrap())
             .unwrap();
-        let settings = Settings { key: vectors["key"].as_str().map(String::from), rule: Rule::Require };
+        let settings = Settings { keys: vec![key(&vectors, "key")], rule: Rule::Require };
         let (sha, signature) = (case["sha256"].as_str().unwrap(), case["signature"].as_str());
         let url = "https://github.com/clabeuhtegrite/Cartouche/releases/download/v0.19.0/Cartouche-0.19.0.ipa";
         assert_eq!(check_ipa("0.19.0", url, sha, signature, &settings), Outcome::Signed);
@@ -256,23 +292,35 @@ mod tests {
 
     #[test]
     fn the_settings_come_from_update_signing_env() {
-        let key = format!("{}=", "A".repeat(43));
+        let (key, backup) = (format!("{}=", "A".repeat(43)), format!("{}=", "B".repeat(43)));
         assert_eq!(
             settings_in(&format!("# a comment\nCARTOUCHE_UPDATE_KEY={key}\nCARTOUCHE_UPDATE_SIGNATURES=accept\n")),
-            Settings { key: Some(key.clone()), rule: Rule::Accept }
+            Settings { keys: vec![key.clone()], rule: Rule::Accept }
+        );
+        // The key first, then the backup key, whatever their order.
+        assert_eq!(
+            settings_in(&format!("CARTOUCHE_UPDATE_BACKUP_KEY={backup}\nCARTOUCHE_UPDATE_KEY={key}\n")).keys,
+            vec![key.clone(), backup.clone()]
         );
         assert_eq!(settings_in("CARTOUCHE_UPDATE_SIGNATURES=require").rule, Rule::Require);
         // Anything else requires one.
         assert_eq!(settings_in("CARTOUCHE_UPDATE_SIGNATURES=Accept").rule, Rule::Require);
-        assert_eq!(settings_in(""), Settings { key: None, rule: Rule::Require });
-        assert_eq!(settings_in("CARTOUCHE_UPDATE_KEY=\n").key, None);
+        assert_eq!(settings_in(""), Settings { keys: Vec::new(), rule: Rule::Require });
+        assert_eq!(settings_in("CARTOUCHE_UPDATE_KEY=\nCARTOUCHE_UPDATE_BACKUP_KEY=\n").keys, Vec::<String>::new());
     }
 
     #[test]
-    fn the_build_has_the_repositorys_key_and_rule() {
+    fn the_build_has_the_repositorys_keys_and_rule() {
         let settings = settings();
-        let key = settings.key.expect("app/update-signing.env gives the public key");
-        assert_eq!(STANDARD.decode(key).expect("the key is base64").len(), 32);
+        let vectors = vectors();
+        assert_eq!(settings.keys.len(), 2, "app/update-signing.env gives the key and the backup key");
+        for key in &settings.keys {
+            assert_eq!(STANDARD.decode(key).expect("the key is base64").len(), 32);
+            // The vectors' keys are public: never the project's.
+            assert_ne!(key.as_str(), vectors["key"].as_str().unwrap());
+            assert_ne!(key.as_str(), vectors["backupKey"].as_str().unwrap());
+        }
+        assert_ne!(settings.keys[0], settings.keys[1], "a backup that is the key backs nothing up");
         assert!(
             SETTINGS.contains("CARTOUCHE_UPDATE_SIGNATURES=accept")
                 || SETTINGS.contains("CARTOUCHE_UPDATE_SIGNATURES=require")

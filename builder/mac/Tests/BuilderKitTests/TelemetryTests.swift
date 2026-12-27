@@ -95,7 +95,9 @@ final class TelemetryTests: XCTestCase {
         let renewFailed = SignerMeasures.failed(SignerFailure(kind: "session-ended", stage: "session", code: -22406, message: "Your session has expired."),
                                                 copy: SignerCartouche(bundleId: bundleId, expires: now.addingTimeInterval(-3_600), due: "expired"),
                                                 asked: true, now: now)
-        let signedIn = SignerMeasures.signIn(result: "wrong-code", seconds: 41.6)
+        let signIn = SignerMeasures.signIn(SignerFailure(kind: "machine-refused", stage: "session", code: -29004, message: "Auth error -29004",
+                                                         refusedMachines: 8),
+                                           seconds: 21.3)
         // Cartouche installed again over itself, its certificate gone, and
         // an install the account's certificates stopped.
         let reinstalled = SignerMeasures.reinstalled(SignerReinstall(reinstalled: true, bundleId: bundleId, version: "0.16.3", previousVersion: "0.16.2",
@@ -140,7 +142,7 @@ final class TelemetryTests: XCTestCase {
             ("builder.macInstalled", "0100000000010000", installedFromThere),
             ("builder.renewed", nil, renewed),
             ("builder.renewFailed", nil, renewFailed),
-            ("builder.appleSignIn", nil, signedIn),
+            ("builder.appleSignIn", nil, signIn),
             ("builder.reinstalled", nil, reinstalled),
             ("builder.renewFailed", nil, reinstallFailed),
             ("builder.skipped", "0100A3D008C5C000", damagedNup),
@@ -229,6 +231,31 @@ final class TelemetryTests: XCTestCase {
             XCTAssertNotNil(TelemetryEvent(id: "6a1d9e3c-0000-4000-8000-00000000010\(index)", seq: index + 1, context: context,
                                            name: event.name, game: event.game, fields: event.fields), event.name)
         }
+    }
+
+    /// nxnative out of reach, a batch builds from the commit this Mac has
+    /// (batch.py, update_engine): its event says how it went, and why
+    /// nxnative did not come, never git's words.
+    func testABatchOutOfReachOfNxnative() throws {
+        let json = #"""
+            {"state": "done", "scheduled": true, "head": "6da69001c0ffee00", "started": "2026-12-24T03:00:00+00:00", "ended": "2026-12-24T04:00:00+00:00",
+             "failure": {"exception": "EngineError", "where": "engine.git", "git": "checkout", "git_ended": "failed", "git_exit": 128,
+                         "git_reason": "promisor", "git_seconds": 41.2},
+             "lines": ["git checkout failed: fatal: could not fetch 0a1b from promisor remote"],
+             "games": [{"title_id": "0100152000022000", "name": "Mario Kart World", "state": "built", "reasons": ["source"], "duration": 3500,
+                        "commit": "6da69001c0ff"}]}
+            """#
+        let status = try JSONDecoder().decode(BatchStatus.self, from: Data(json.utf8))
+        let events = BuilderTelemetry.batchEvents(status, library: nil, jobs: 1)
+        XCTAssertEqual(events.map(\.name), ["builder.built", "builder.batch"])
+        XCTAssertEqual(events[0].fields, ["nxnative": .text("6da69001c0ff"), "reasons": .text("source"), "seconds": .number(3500)])
+        XCTAssertEqual(events[1].fields, ["built": .count(1), "exception": .text("EngineError"), "failed": .count(0), "games": .count(1),
+                                          "git": .text("checkout"), "gitEnded": .text("failed"), "gitExit": .count(128), "gitReason": .text("promisor"),
+                                          "gitSeconds": .number(41), "jobs": .count(1), "minutes": .number(60), "nxnative": .text("6da69001c0ff"),
+                                          "scheduled": .flag(true), "skipped": .count(0), "state": .text("done"), "stopped": .count(0),
+                                          "where": .text("engine.git")])
+        XCTAssertNotNil(TelemetryEvent(id: "6a1d9e3c-0000-4000-8000-000000000120", seq: 1, context: context, name: events[1].name, game: nil,
+                                       fields: events[1].fields))
     }
 
     /// The games' apps for this Mac in a batch's events: one after its IPA,

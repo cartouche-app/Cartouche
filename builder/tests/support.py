@@ -5,12 +5,14 @@ layout nxnative reads, and the fake build script writes an IPA of a few bytes.""
 from __future__ import annotations
 
 import contextlib
+import errno
 import os
 import plistlib
 import struct
 import subprocess
 import tempfile
 import time
+import unicodedata
 import unittest
 import zipfile
 from pathlib import Path
@@ -288,6 +290,83 @@ print("not json: a tool's own line", flush=True)
 print("a warning on stderr", file=sys.stderr, flush=True)
 commit = subprocess.run(["git", "-C", str(repo), "rev-parse", "--short=12", "HEAD"], capture_output=True, text=True).stdout.strip()
 ev(ev="game", title_id=title_id, name=name, version="1.0.0", bundle_id="org.nxnative." + title_id.lower(), out=a.out, icon=str(work / "extract" / "icon_AmericanEnglish.jpg"))
+# An OpenGL game, by its title ID in FAKE_GL (JSON): "holds", the shaders its
+# files hold, and "makes", those it puts together as it starts. As nxnative
+# does it: a game without a profile, or built from one of another version
+# ("derived"), has its own in the build folder; the library has the shaders of
+# its files, and those of a capture, the game booted on the Mac, for a profile
+# that lists some (gl_capture.tsv) or a game whose files hold none. A capture
+# ends once it has those of the list, or without one half a second after the
+# last; it fails after "limit" seconds, or when the game "stops" once it made
+# its own, for want of one of the list, and when the Mac host does not build
+# ("no_host"). Metal takes the shaders of the library but those "refused".
+# "fixed": the game draws with fixed-function calls; "programs": it has
+# another program.
+library = []
+gl = json.loads(os.environ.get("FAKE_GL") or "{}").get(title_id)
+if gl:
+    import hashlib, shutil
+    say = lambda message: ev(ev="say", msg=time.strftime("[%H:%M:%S] ") + message)
+    key = lambda text: hashlib.sha256(text.encode()).hexdigest()[:16] + ".vert"
+    keys = lambda folder: {p.name for p in folder.glob("*") if re.fullmatch(r"[0-9a-f]{16}\.(vert|frag)", p.name)}
+    profile, own = tsv.parent, work / "profile" / title_id
+    if not tsv.is_file():
+        say("[RED] provisional game profile: values guessed from the survey, the game may not boot; bring it up per docs/agents after packing")
+        say(f"game profile: {title_id} (provisional: {own})")
+        profile = own
+    else:
+        say(f"game profile: {title_id}")
+        if gl.get("derived"):
+            say(f"derived game profile for v0 (1.0.0): {own}")
+            profile = own
+    profile.mkdir(parents=True, exist_ok=True)
+    lines = (profile / "gl_capture.tsv").read_text().splitlines() if (profile / "gl_capture.tsv").is_file() else []
+    want = {line.strip() for line in lines if line.strip() and not line.startswith("#")}
+    if gl.get("programs"):
+        say("==== program 1")
+    why = "main imports EGL and names OpenGL fixed-function calls, with no GLSL found" if gl.get("fixed") else "EGL and GLSL evidence select the host's OpenGL shader path (dm/gfx/gl/hle_gl.m)"
+    say(f"OpenGL game ({why}): gl_shaders.py translates the shaders instead of the NVN shader chain")
+    texts, captured = list(gl.get("holds", [])), work / "extract/v0/gl_capture"
+    if not gl.get("fixed") and (want or not texts):
+        ev(ev="stage", k=2, n=3, name="GL shader capture", step="building the Mac host")
+        if want and keys(captured) >= want:
+            say(f"reusing the captured run-time shaders: {captured}")
+        elif gl.get("no_host"):
+            ev(ev="say", msg=f"[RED] build_mac.sh exit code 1 (full output: {work / 'logs' / 'build_mac.log'})")
+            sys.exit(1)
+        else:
+            partial = Path(f"{captured}.partial")
+            shutil.rmtree(partial, ignore_errors=True)
+            partial.mkdir(parents=True)
+            ev(ev="step", k=2, n=3, name="GL shader capture", step="booting the game")
+            say(f"booting the game in the Mac host to capture the GLSL shaders it puts together at run time \u2192 {captured}")
+            # Each under its name once it is compiled.
+            made = [(partial / f"{key(text)}.1.tmp", partial / key(text)) for text in gl.get("makes", [])]
+            for (part, _), text in zip(made, gl.get("makes", [])):
+                part.write_text(text)
+            for part, shader in made:
+                part.rename(shader)
+            began = time.time()
+            got = keys(partial)
+            while not gl.get("stops") and time.time() - began < gl.get("limit", 60):
+                got = keys(partial)
+                if got >= want if want else got and time.time() - began > 0.5:
+                    break
+                time.sleep(0.02)
+            if not got or not got >= want:
+                ev(ev="say", msg=f"[RED] captured only {len(got)} run-time shaders" + (f", the profile needs {len(want)}" if want else "") + f" (host output: {work / 'logs' / 'gl_capture.log'})")
+                sys.exit(1)
+            shutil.rmtree(captured, ignore_errors=True)
+            partial.rename(captured)
+        texts += [(captured / name).read_text() for name in keys(captured)]
+        ev(ev="stage_end", k=2, n=3, name="GL shader capture", ok=True, summary=f"{len(keys(captured))} shaders", elapsed=0.1)
+    ev(ev="stage", k=2, n=2, name="GL shaders", step="checking the inputs")
+    if set(texts) & set(gl.get("refused", [])):
+        ev(ev="say", msg=f"[RED] gl_shaders.py exit code 1 (full output: {work / 'logs' / 'gl_shaders.log'})")
+        sys.exit(1)
+    library = sorted({key(text) for text in texts})
+    ev(ev="stage_end", k=2, n=2, name="GL shaders", ok=True, summary=f"{len(library)} shaders for the Mac and iOS", elapsed=0.1)
+    ev(ev="stage", k=2, n=2, name="prepare Xcode", step="")
 # As nxnative's shader split (split_shaders), for an IPA and a Mac app alike:
 # the tables it makes of the game's shaders are checked against those of its
 # profile. The fake splitter says how it reads them ("reads: last" in
@@ -341,6 +420,8 @@ if mac:
     (partial / "Contents" / "MacOS" / "nxnative").write_bytes(b"launcher " + commit.encode())
     (partial / "Contents" / "MacOS" / "dmhost").write_bytes(b"host " + commit.encode())
     (partial / "Contents" / "Resources" / "romfs.img").write_bytes((work / "extract" / "game.bin").read_bytes())
+    if library:
+        (partial / "Contents" / "Resources" / "gl_shaders.tsv").write_text("\n".join(library))
     if app.exists():
         os.rename(app, old)
     os.rename(partial, app)
@@ -432,6 +513,8 @@ with zipfile.ZipFile(out, "w") as archive:
     archive.writestr("Payload/Game.app/Game", b"binary " + commit.encode())
     for g in archives:
         archive.writestr(f"Payload/Game.app/pso/{g}.mtl4a", b"archive of " + g.encode())
+    if library:
+        archive.writestr("Payload/Game.app/msl/gl/gl_shaders.tsv", "\n".join(library))
 ev(ev="stage_end", k=2, n=2, name="pack", ok=True, summary="", elapsed=0.1)
 if a.keep_extracted is False:
     # Minutes after the game event in a real build: time for the builder to
@@ -479,10 +562,59 @@ def make_engine_remote(folder: Path, games: dict[str, str]) -> Path:
     return folder
 
 
+# What git says of nxnative out of reach (LC_ALL=C).
+NO_NETWORK = "fatal: unable to access 'https://github.com/seedds/nxnative.git/': Could not resolve host: github.com\n"
+
+
+def out_of_reach(said: str = NO_NETWORK):
+    """nxnative's repository out of reach: git fetch fails, saying SAID, and
+    everything else is as it was."""
+    run = subprocess.run
+
+    def cut(args, *rest, **options):
+        if list(args[:2]) == ["git", "fetch"]:
+            return subprocess.CompletedProcess(args, 128, "", said)
+        return run(args, *rest, **options)
+
+    return mock.patch.object(subprocess, "run", cut)
+
+
 # What makes the fake nxnative fail, sleep, wait for the test (FAKE_HOLD) or
-# end without an IPA (or a Mac app), for a game.
+# end without an IPA (or a Mac app), for a game, or build an OpenGL one.
 FAKES = ("FAKE_FAIL", "FAKE_SLEEP", "FAKE_SLEEP_ONLY", "FAKE_HOLD", "FAKE_NO_IPA", "FAKE_NO_SPACE", "FAKE_DAMAGED", "FAKE_METAL", "FAKE_XCODE", "FAKE_CRASH",
-         "FAKE_APP_BUILD", "FAKE_BROKEN_ONLY", "FAKE_MAC_FAIL", "FAKE_MAC_NO_SPACE", "FAKE_MAC_SLEEP", "FAKE_MAC_NO_APP", "FAKE_METAL_TT")
+         "FAKE_APP_BUILD", "FAKE_BROKEN_ONLY", "FAKE_MAC_FAIL", "FAKE_MAC_NO_SPACE", "FAKE_MAC_SLEEP", "FAKE_MAC_NO_APP", "FAKE_METAL_TT", "FAKE_GL")
+
+
+class _ListedOtherwise:
+    """An entry of listed_otherwise's disk."""
+
+    def __init__(self, entry: os.DirEntry) -> None:
+        self.entry = entry
+        self.name = unicodedata.normalize("NFD", entry.name)
+
+    def is_dir(self, *, follow_symlinks: bool = True) -> bool:
+        return self.entry.is_dir(follow_symlinks=follow_symlinks)
+
+    def stat(self, *, follow_symlinks: bool = True) -> os.stat_result:
+        if self.name != self.entry.name:
+            raise FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT), self.name)
+        return self.entry.stat(follow_symlinks=follow_symlinks)
+
+
+@contextlib.contextmanager
+def listed_otherwise():
+    """A disk that lists a name with an accent in another form (decomposed)
+    than the one it opens, as shutil.rmtree reads a folder: what it holds by
+    that name is not there when it goes to remove it."""
+    scandir = os.scandir
+
+    @contextlib.contextmanager
+    def listed(folder: int):
+        with scandir(folder) as entries:
+            yield [_ListedOtherwise(entry) for entry in entries]
+
+    with mock.patch.object(os, "scandir", lambda folder=".": listed(folder) if isinstance(folder, int) else scandir(folder)):
+        yield
 
 
 class Home(unittest.TestCase):
@@ -501,9 +633,16 @@ class Home(unittest.TestCase):
         os.environ["CARTOUCHE_BUILDER_QUIET"] = "1"
         for fake in FAKES:
             os.environ.pop(fake, None)
-        from cartouche_builder import i18n
+        from cartouche_builder import i18n, macapps, shares
 
         i18n.set_language("en")
+        # On a Mac, macOS is asked neither to mount a test's NAS, which is on
+        # no network and holds the test two minutes, nor for Time Machine's
+        # mark, about eleven seconds each time on the CI's. Their own tests
+        # ask for them (test_shares.py, test_macapps.py), and the end-to-end
+        # tests run the engine as a program, with the mark.
+        self.enterContext(mock.patch.object(shares, "reconnect", lambda paths, known, wait=60.0, log=None: None))
+        self.enterContext(mock.patch.object(macapps, "TMUTIL", str(self.tmp / "no tmutil")))
 
     def tearDown(self) -> None:
         for key, value in self._env.items():

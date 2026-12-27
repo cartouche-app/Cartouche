@@ -102,6 +102,56 @@ enum CartoucheTunnelApp: String, CaseIterable {
     }
 }
 
+/// What Cartouche asks of the player for the tunnel the built-in SideStore
+/// reaches this iPhone through (decision 239). A sign-in can go through
+/// without it, as the Cartouche Installer has registered this iPhone with
+/// the Apple ID already: from December 10 to 19, 2026, new copies that went
+/// through WireGuard signed in and played without its tunnel ever up, then
+/// could not renew themselves. LocalDevVPN, which Cartouche connects by
+/// itself when something needs it, asks nothing more than before; WireGuard,
+/// which only the player turns on, is asked for until its tunnel has worked
+/// once on this copy of Cartouche: seen up, or a renewal through it.
+enum CartoucheTunnelRule {
+    /// Whether the guide's first step, the tunnel's, is done: connected now;
+    /// otherwise once signed in, the tunnel having been on when it counted,
+    /// unless this iPhone is left to register or the sign-in stopped before
+    /// the certificate, which need it again; through WireGuard, besides,
+    /// once its tunnel has WORKED.
+    static func stepIsDone(app: CartoucheTunnelApp, connected: Bool, worked: Bool, signedIn: Bool,
+                           deviceLeft: Bool, signInUnfinished: Bool) -> Bool {
+        if connected { return true }
+        guard signedIn, !deviceLeft, !signInUnfinished else { return false }
+        return app == .localDevVPN || worked
+    }
+
+    /// Whether the home brings the player back to the tunnel, once set up:
+    /// signing with an Apple ID, which Cartouche renews itself with
+    /// (APPLEID), through WireGuard, whose tunnel has never WORKED on this
+    /// copy, unless Cartouche for Mac renews it (BYMAC).
+    static func isLeft(app: CartoucheTunnelApp, worked: Bool, appleID: Bool, byMac: Bool) -> Bool {
+        app == .wireGuard && !worked && appleID && !byMac
+    }
+}
+
+/// Where the share sheet of Add Cartouche's tunnel sent it, as the `kind` of
+/// wireGuardAdd's `offer.taken` (decision 239).
+enum CartoucheTunnelShare {
+    static let kinds = ["app", "files", "other"]
+
+    /// From the activity iOS says the player chose (TYPE): `app`, opened in
+    /// an app, as WireGuard is among those the sheet lists, an app that takes
+    /// a file being told by a copy of it; `files`, saved in Files or iCloud
+    /// Drive; `other`, anything else, AirDrop, Mail or an app's own
+    /// extension. Never the app's name, nor the extension's identifier. Nil
+    /// when the sheet sent nothing.
+    static func kind(_ type: String?) -> String? {
+        guard let type, !type.isEmpty else { return nil }
+        if type.hasPrefix("com.apple.UIKit.activity.RemoteOpenInApplication") { return "app" }
+        if type.hasSuffix(".SaveToFiles") || type.hasSuffix(".AddToiCloudDrive") { return "files" }
+        return "other"
+    }
+}
+
 /// When Cartouche has LocalDevVPN connect by itself, for what reaches this
 /// iPhone through it: the sign-in, the registration of this iPhone, Renew
 /// now, an update, and what Cartouche does by itself, the renewal in the

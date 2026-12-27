@@ -17,6 +17,17 @@ own, each on a simulator of that device, in the last. In the pass
 43733690016 the sized scenarios took 2099 s, the iPad's boot included, and
 the devices' 1375 s, their three boots included.
 
+A pull request's screenshots, once it asks for them with the label
+screenshots (screens.yml), are those of the screens that the line
+Screenshots: of its description names, each a scenario's name or a pattern
+of names, as iphone-sheet-* (asked()); without that line, every screen.
+Up to ONE_MAC of them are taken on one Mac, whose job's timeout holds the
+slowest of them, every device's included (test_parts.py), and
+capture.sh --only takes them alone (only()); more, and every screen is
+taken, in parts. parts.py asked SCENARIOS OUTPUT SUMMARY reads the
+description on its input and says which screens to the first job of
+screens.yml, in OUTPUT, and to the run's summary, in SUMMARY (plan()).
+
 uitests.sh --part I/N runs the UI tests of part I of N (options()): the
 classes of UITests but the iPad's, which run on an iPad alone, shared by
 how long each takes, the longest first, each to the part with the least so
@@ -38,10 +49,13 @@ counted too.
 
 usage: parts.py tests I/N UITESTS_DIRECTORY
        parts.py measure LOG...
+       parts.py asked SCENARIOS OUTPUT SUMMARY
 """
 
 from __future__ import annotations
 
+import fnmatch
+import hashlib
 import json
 import re
 import sys
@@ -82,6 +96,60 @@ def parse(text: str) -> tuple[int, int]:
     if not found or not 1 <= int(found.group(1)) <= int(found.group(2)):
         raise ValueError(f"not a part: {text!r}, as 1/3 for the first of three")
     return int(found.group(1)), int(found.group(2))
+
+
+# The line of a pull request's description that names the screens its label
+# screenshots takes, each a scenario's name or a pattern of names, between
+# backticks or not: Screenshots: iphone-home `iphone-sheet-*`
+SCREENSHOTS = re.compile(r"^[ \t]*Screenshots:[ \t]*(.*)$", re.M)
+# The most screens taken on one Mac: its job's timeout holds the slowest of
+# them, every device's among them (test_parts.py). More, and every screen is
+# taken, in parts.
+ONE_MAC = 30
+
+
+def asked(text: str, every: list[dict]) -> tuple[list[str], list[str]]:
+    """The names of the scenarios of EVERY that the line Screenshots: of
+    TEXT, a pull request's description, names, in their order in EVERY,
+    and the names or patterns on that line that name none. Without that
+    line, or a name on it that names a scenario, every scenario's."""
+    names = [s["name"] for s in every]
+    found = SCREENSHOTS.search(text or "")
+    words = [word for word in re.split(r"[\s,`]+", found.group(1)) if word] if found else []
+    chosen = {name for word in words for name in names if fnmatch.fnmatchcase(name, word)}
+    unknown = [word for word in words if not any(fnmatch.fnmatchcase(name, word) for name in names)]
+    return [name for name in names if name in chosen] if chosen else names, unknown
+
+
+def only(every: list[dict], names: list[str]) -> list[dict]:
+    """The scenarios of EVERY that NAMES names, in their order in EVERY."""
+    unknown = sorted(set(names) - {s["name"] for s in every})
+    if unknown:
+        raise ValueError("no scenario is named " + ", ".join(unknown))
+    return [s for s in every if s["name"] in set(names)]
+
+
+def plan(text: str, every: list[dict]) -> tuple[dict[str, str], list[str], str]:
+    """What the first job of screens.yml says of the screens a pull request
+    asks for, whose description is TEXT: its outputs, scenarios (the names
+    of those it takes, comma-separated, none for every one), parts (the
+    parts of their job, [1] for those named, none for the workflow's own)
+    and key (what their names add to the key of the Actions cache's note
+    that they were taken, none for every one); its warnings, a name or a
+    pattern that names no scenario; and what the run's summary says."""
+    names, unknown = asked(text, every)
+    warnings = [f"No scenario of launcher/Gallery/scenarios.json is named {word}, as the line Screenshots: of "
+                "this pull request's description has it" for word in unknown]
+    every_one = {"scenarios": "", "parts": "", "key": ""}
+    if len(names) == len(every):
+        return every_one, warnings, "Screenshots of every screen, in parts."
+    if len(names) > ONE_MAC:
+        return every_one, warnings, (f"The description names {len(names)} screens, more than the {ONE_MAC} one Mac "
+                                     "takes: screenshots of every screen, in parts.")
+    joined = ",".join(names)
+    return ({"scenarios": joined, "parts": "[1]", "key": "-" + hashlib.sha256(joined.encode()).hexdigest()[:16]},
+            warnings, f"Screenshots of the {len(names)} screen{'s' if len(names) != 1 else ''} the description "
+            "names, on one Mac: " + ", ".join(f"`{name}`" for name in names) + ".")
 
 
 def scenarios(every: list[dict], part: int, parts: int) -> list[dict]:
@@ -189,6 +257,22 @@ def options(weights: dict[str, float], part: int, parts: int) -> list[str]:
 
 def main(argv: list[str]) -> int:
     usage = __doc__[__doc__.index("usage:"):].rstrip()
+    if len(argv) == 5 and argv[1] == "asked":
+        try:
+            every = json.loads(Path(argv[2]).read_text())["scenarios"]
+            outputs, warnings, said = plan(sys.stdin.read(), every)
+            with open(argv[3], "a") as output:
+                output.writelines(f"{key}={value}\n" for key, value in outputs.items())
+            with open(argv[4], "a") as summary:
+                summary.write(said + "\n")
+        except (OSError, ValueError, KeyError) as error:
+            print(f"parts.py: {error}", file=sys.stderr)
+            return 1
+        for warning in warnings:
+            # A workflow command's message, its percent signs escaped.
+            print("::warning::" + warning.replace("%", "%25"))
+        print(said)
+        return 0
     if len(argv) >= 3 and argv[1] == "measure":
         try:
             logs = [Path(name).read_text(errors="replace") for name in argv[2:]]

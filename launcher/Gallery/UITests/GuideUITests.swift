@@ -14,7 +14,9 @@
 //  Cloud; linked to it, the guide passes over the games folder and installs
 //  the game Cartouche Cloud built. The card at the top of the home says the
 //  step left and opens the guide again; its × leaves the guide to the
-//  System page.
+//  System page. Signed in through WireGuard, whose tunnel has never worked,
+//  the first step stays open, and once a game is installed, the home's
+//  banner brings the player back to the tunnel's page.
 //
 
 import XCTest
@@ -26,6 +28,7 @@ extension Words {
     static let altStoreHow = "AltStore installed Cartouche, and gives it neither" // altStore.how
     static let askSideStore = "Ask SideStore"                // sideStore.pairing.ask
     static let sideStoreAppleIDHow = "Sign in once, with the Apple ID your SideStore uses" // sideStore.appleID.how
+    static let tunnelNever = "Cartouche renews itself through WireGuard’s tunnel" // tunnel.never
 }
 
 final class GuideUITests: ConsoleTestCase {
@@ -277,6 +280,55 @@ final class GuideUITests: ConsoleTestCase {
         expect(guideBar(in: app).waitForExistence(timeout: 15), "The System page did not open the guide", in: app)
         closeGuide(in: app)
         expect(!guideCard(in: app).exists, "The guide's card came back on the home", in: app)
+        expectMainThreadAnswered(app)
+    }
+
+    // MARK: WireGuard's tunnel, until it has worked
+
+    /// Signed in through WireGuard, its tunnel never up on this copy, as the
+    /// Cartouche Installer registered the iPhone: Cartouche could not renew
+    /// itself, as the new copies of December 10 to 19, 2026 found out a week
+    /// later. The guide's first step stays open, and says why (decision
+    /// 239).
+    @MainActor
+    func testATunnelThatNeverWorkedKeepsTheFirstStepOpen() {
+        var launch = signedIn
+        launch.work = "tunnel-never"
+        let app = openConsole(launch)
+        let card = guideCard(in: app)
+        expect(card.waitForExistence(timeout: 15), "No guide's card on the home", in: app)
+        let step = String(format: Words.guideCard, 1, 5, Words.vpnStep)
+        expect(card.label.contains(step), "The guide's card does not say \(step): \(card.label)", in: app)
+        tap(card, "the guide's card", in: app)
+        expect(guideBar(in: app).waitForExistence(timeout: 15), "The guide's card did not open the guide", in: app)
+        expect(element(beginningWith: Words.tunnelNever, in: app).waitForExistence(timeout: 10),
+               "WireGuard's step does not say that its tunnel has never worked", in: app)
+        expect(app.buttons[Words.addTunnel].exists, "WireGuard's step does not hand Cartouche's tunnel to WireGuard", in: app)
+        let account = String(format: Words.stepDone, Words.accountStep)
+        expect(element(labelled: account, in: app).exists, "The guide does not say \(account)", in: app)
+        closeGuide(in: app)
+        expectMainThreadAnswered(app)
+    }
+
+    /// The same player once a game is installed: the home's banner brings
+    /// them back to the tunnel, before Renew every night, and opens the
+    /// tunnel's page, rather than the setup (decision 239).
+    @MainActor
+    func testATunnelThatNeverWorkedBringsThePlayerBackToIt() {
+        var launch = Launch()
+        launch.work = "tunnel-never"
+        let app = openConsole(launch)
+        let banner = element(in: app.buttons, beginningWith: Words.vpnStep)
+        expect(banner.waitForExistence(timeout: 15), "The home does not bring the player back to WireGuard's tunnel", in: app)
+        expect(!element(in: app.buttons, beginningWith: Words.renewEveryNight).exists,
+               "The home says Renew every night before the tunnel", in: app)
+        tap(banner, "Set up WireGuard, on the home", in: app)
+        expect(app.buttons[Words.addTunnel].waitForExistence(timeout: 15),
+               "The banner did not open the tunnel's page, with Cartouche's tunnel to add", in: app)
+        expect(app.buttons[Words.getVPN].exists, "The tunnel's page does not offer WireGuard", in: app)
+        expect(!app.navigationBars[Words.setup].exists, "The banner opened the setup, not the tunnel's page", in: app)
+        tap(app.buttons[Words.done], "Done of the tunnel's page", in: app)
+        expect(waitUntil(10) { isOnConsole(app) }, "Done did not bring the console back", in: app)
         expectMainThreadAnswered(app)
     }
 

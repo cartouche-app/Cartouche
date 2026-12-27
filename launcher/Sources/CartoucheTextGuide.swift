@@ -56,6 +56,12 @@ extension CartoucheText {
     static var guideWireGuardAdd: String { s("guide.wireGuard.add", "Add Cartouche’s tunnel") }
     static var guideWireGuardSteps: String { s("guide.wireGuard.steps", "Once WireGuard is installed, add Cartouche’s tunnel: choose WireGuard among the apps, then allow its VPN configuration. In WireGuard, turn the Cartouche tunnel on. To keep it on, tap it, then Edit, and turn on Wi-Fi under On-Demand Activation.") }
     static var guideWireGuardDone: String { s("guide.wireGuard.done", "WireGuard is connected.") }
+    /// The home's banner, the guide's first step once signed in and the
+    /// tunnel's page, while WireGuard's tunnel has never worked on this
+    /// copy (decision 239).
+    static var tunnelNeverWorked: String { s("tunnel.never", "Cartouche renews itself through WireGuard’s tunnel, which it has not yet seen working on this iPhone.") }
+    /// The tunnel's page, the tunnel down after it has worked.
+    static var tunnelOff: String { f("tunnel.off", "%@ is not connected: Cartouche renews and updates itself through it.", vpnName) }
     /// The setup, for a player who has LocalDevVPN: WireGuard, should it
     /// stop working, as it can no longer be installed again.
     static var setupVPNWireGuardInstead: String { s("setup.vpn.wireGuardInstead", "LocalDevVPN is no longer on the App Store. Should it stop working, WireGuard takes its place: get it, then add Cartouche’s tunnel and turn it on in WireGuard.") }

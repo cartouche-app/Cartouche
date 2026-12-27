@@ -4741,6 +4741,36 @@
         }
       }
     },
+    "fix.metal_untested" : {
+      "comment" : "Tools (toolchain.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative erstellt die Shader mit diesem Metal-Compiler, hat sie aber mit {locked} getestet, dem von Xcode {wanted}. Um mit diesem zu bauen, behalte Xcode {wanted} neben deinem, als {app}, mit seiner iOS-Plattform und Metal-Toolchain: Cartouche nutzt es von selbst, und das Xcode, das dein Mac verwendet, bleibt, wie es ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative builds the shaders with this Metal compiler, but tested them with {locked}, Xcode {wanted}'s. To build with that one, keep Xcode {wanted} beside yours, as {app}, with its iOS platform and Metal toolchain: Cartouche builds with it by itself, and the Xcode your Mac uses stays as it is."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative compila los shaders con este compilador Metal, pero los probó con {locked}, el de Xcode {wanted}. Para compilar con ese, guarda Xcode {wanted} junto al tuyo, como {app}, con su plataforma iOS y su Metal toolchain: Cartouche lo usa por sí solo, y el Xcode que usa tu Mac se queda como está."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative construit les shaders avec ce compilateur Metal, mais les a testés avec {locked}, celui de Xcode {wanted}. Pour construire avec celui-là, gardez Xcode {wanted} à côté du vôtre, sous le nom {app}, avec sa plateforme iOS et sa Metal toolchain : Cartouche s'en sert de lui-même, et le Xcode de votre Mac reste tel quel."
+          }
+        }
+      }
+    },
     "fix.python" : {
       "comment" : "Tools (toolchain.py)",
       "extractionState" : "manual",

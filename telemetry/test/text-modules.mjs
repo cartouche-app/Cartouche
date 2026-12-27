@@ -1,6 +1,7 @@
 // Lets Node import a file as the Workers runtime imports a text module: the
-// dashboard's page (dashboard/index.html), which dashboard/worker.js imports,
-// as a string, its default export. For the tests only:
+// dashboard's page (dashboard/index.html) and its scripts (dashboard/
+// *.page.js), which dashboard/worker.js imports, as a string, its default
+// export, as telemetry/deploy.sh uploads them. For the tests only:
 //
 //     node --import ./telemetry/test/text-modules.mjs --test telemetry/test/dashboard.test.js
 
@@ -13,7 +14,7 @@ import { readFile } from "node:fs/promises";
 if (isMainThread) register(import.meta.url);
 
 export async function load(url, context, nextLoad) {
-  if (url.startsWith("file:") && url.endsWith(".html")) {
+  if (url.startsWith("file:") && (url.endsWith(".html") || url.endsWith(".page.js"))) {
     const text = await readFile(new URL(url), "utf8");
     return { format: "module", shortCircuit: true, source: `export default ${JSON.stringify(text)};` };
   }

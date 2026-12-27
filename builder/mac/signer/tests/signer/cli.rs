@@ -49,12 +49,11 @@ async fn run_command(mut command: Command) -> (Vec<Value>, i32) {
     (lines, output.status.code().unwrap_or(-1))
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn signs_in_with_the_password_and_the_code_it_asks_for() {
-    let h = Harness::new().await;
+/// Signs in, with the password and the code the signer asks for.
+async fn sign_in(h: &Harness) -> (Vec<Value>, i32) {
     let code = h.account.code.clone();
-    let mut command = signer(&h, &["sign-in", "--email", EMAIL]);
-    let (lines, status) = tokio::task::spawn_blocking(move || {
+    let mut command = signer(h, &["sign-in", "--email", EMAIL]);
+    tokio::task::spawn_blocking(move || {
         let mut child = command.stdin(Stdio::piped()).spawn().expect("the signer");
         let mut input = child.stdin.take().unwrap();
         let mut lines = Vec::new();
@@ -67,16 +66,22 @@ async fn signs_in_with_the_password_and_the_code_it_asks_for() {
             }
             lines.push(line);
         }
-        (lines, child.wait().unwrap().code())
+        (lines, child.wait().unwrap().code().unwrap_or(-1))
     })
     .await
-    .unwrap();
+    .unwrap()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn signs_in_with_the_password_and_the_code_it_asks_for() {
+    let h = Harness::new().await;
+    let (lines, status) = sign_in(&h).await;
     let events: Vec<&str> = lines.iter().filter_map(|l| l["event"].as_str()).collect();
     assert_eq!(events, ["password", "code"], "{lines:#?}\n{}", h.report());
     let result = &lines.last().unwrap()["result"];
     assert_eq!(result["signedIn"], true, "{lines:#?}");
     assert_eq!(result["teamId"], h.team_id.as_str());
-    assert_eq!(status, Some(0));
+    assert_eq!(status, 0);
     // Nothing it wrote or keeps holds the password.
     for line in &lines {
         assert!(!line.to_string().contains(PASSWORD));
@@ -84,6 +89,31 @@ async fn signs_in_with_the_password_and_the_code_it_asks_for() {
     for (path, data) in h.signer_files() {
         assert!(!String::from_utf8_lossy(&data).contains(PASSWORD), "{}", path.display());
     }
+}
+
+/// The machines Apple refused reach the app, for its measurements, and the
+/// kind of error no other has, for its words.
+#[tokio::test(flavor = "multi_thread")]
+async fn says_how_many_machines_apple_refused() {
+    let h = Harness::new().await;
+    h.apple.refuse_next_machines(1);
+    // The test's anisette server is none of the signer's own, and makes
+    // every machine.
+    let (lines, status) = sign_in(&h).await;
+    assert_eq!(status, 0, "{lines:#?}\n{}", h.report());
+    assert_eq!(lines.last().unwrap()["result"]["refusedMachines"], 1, "{lines:#?}");
+    let (lines, _) = run(&h, &["session"]).await;
+    assert!(lines.last().unwrap()["result"].get("refusedMachines").is_none(), "{lines:#?}");
+
+    h.apple.refuse_known_machines();
+    h.apple.refuse_next_machines(u32::MAX);
+    let (lines, status) = sign_in(&h).await;
+    assert_eq!(status, 1, "{lines:#?}");
+    let error = &lines.last().unwrap()["error"];
+    assert_eq!(error["kind"], "machine-refused", "{lines:#?}");
+    assert_eq!(error["stage"], "session");
+    assert_eq!(error["code"], -29004);
+    assert_eq!(error["refusedMachines"], MACHINES);
 }
 
 #[tokio::test(flavor = "multi_thread")]

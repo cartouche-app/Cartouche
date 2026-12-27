@@ -673,7 +673,7 @@ dependencies = [
 
 [[package]]
 name = "cartouche-installer"
-version = "0.2.8"
+version = "0.2.10"
 dependencies = [
  "aes-gcm",
  "apple-codesign-quick",
@@ -683,6 +683,7 @@ dependencies = [
  "ed25519-dalek 3.0.0",
  "futures",
  "hex",
+ "http",
  "idevice",
  "isideload",
  "isideload-p12-keystore",
@@ -691,6 +692,7 @@ dependencies = [
  "plist",
  "plist-macro",
  "reqwest",
+ "reqwest-middleware",
  "rootcause",
  "rsa",
  "rustls",

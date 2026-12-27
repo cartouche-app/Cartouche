@@ -6,7 +6,8 @@
 //  Cartouche's place (Sources/CartoucheGamePlace.swift), with the limits
 //  measured on an iPhone with 12 GB and Increased Memory Limit: 8,192 MiB for
 //  Cartouche with Game Mode, 6,144 for a game's process behind the console,
-//  and 3,376 for a process without the capability. What follows a game's
+//  and 3,376 for a process without the capability. Why a game starts in
+//  Cartouche's place, for its sheet. What follows a game's
 //  first measurement there, and its end, and what Cartouche keeps of the
 //  capability, and of its own highest limit, from one launch to the next.
 //
@@ -123,6 +124,94 @@ final class CartoucheGamePlaceTests: XCTestCase {
         XCTAssertTrue(CartoucheGamePlace.startsBehind(needsIML: false, peakMiB: 5_000, behindMiB: 6_144, ownMiB: nil))
         XCTAssertTrue(CartoucheGamePlace.staysInPlace(behindMiB: 6_144, ownMiB: nil))
         XCTAssertEqual(CartoucheGamePlace.gameLimitMiB(behindMiB: 6_144, ownMiB: nil), 6_144)
+    }
+}
+
+/// Why a game starts in Cartouche's place, as its sheet says it, with
+/// whether the player can try it behind the console again.
+final class CartoucheGameInPlaceTests: XCTestCase {
+    private func inPlace(marked: Bool = false, needsIML: Bool = false, peak: Int? = nil, behind: Int? = 6_144,
+                         lacksIML: Bool = false, own: Int? = 8_192) -> CartoucheGamePlace.InPlace? {
+        CartoucheGamePlace.inPlace(marked: marked, needsIML: needsIML, peakMiB: peak, behindMiB: behind,
+                                   behindLacksIML: lacksIML, ownMiB: own)
+    }
+
+    func testAGameThatNeedsMoreByItsSheetSaysSo() {
+        // Mario Kart World, up to 8,187 MiB, on an iPhone with 12 GB: its
+        // sheet said nothing, though the game started in Cartouche's place.
+        XCTAssertEqual(inPlace(needsIML: true, peak: 8_187), .needsMore)
+        // Pokopia's peak comes within the room Cartouche counts as near the
+        // limit there.
+        XCTAssertEqual(inPlace(peak: 5_566), .needsMore)
+        // The capability, without a peak.
+        XCTAssertEqual(inPlace(needsIML: true), .needsMore)
+        // Started there after its first measurement too: trying again would
+        // change nothing, by its sheet.
+        XCTAssertEqual(inPlace(marked: true, needsIML: true, peak: 8_187), .needsMore)
+    }
+
+    func testAGameIOSStoppedBehindTheConsoleCanTryThereAgain() {
+        XCTAssertEqual(inPlace(marked: true), .stoppedBehind)
+        XCTAssertEqual(inPlace(marked: true, needsIML: true, peak: 5_000), .stoppedBehind)
+        // Once Cartouche's place has no more, it goes behind the console.
+        XCTAssertNil(inPlace(marked: true, own: 6_143))
+    }
+
+    func testWithoutTheCapabilityThereAGameThatMayFitCanTryAgain() {
+        // Donkey Kong Bananza, as when it had no sheet.
+        XCTAssertEqual(inPlace(behind: 3_376, lacksIML: true), .withoutIML(limitMiB: 3_376, canTry: true))
+        // Its sheet says it needs more than that limit: trying again would
+        // change nothing.
+        XCTAssertEqual(inPlace(needsIML: true, peak: 8_187, behind: 3_376, lacksIML: true),
+                       .withoutIML(limitMiB: 3_376, canTry: false))
+        XCTAssertEqual(inPlace(needsIML: true, behind: 3_376, lacksIML: true), .withoutIML(limitMiB: 3_376, canTry: false))
+    }
+
+    func testAGameBehindTheConsoleSaysNothing() {
+        // Donkey Kong Bananza and Link's Awakening, by their sheets.
+        XCTAssertNil(inPlace(needsIML: true, peak: 4_600))
+        XCTAssertNil(inPlace(peak: 2_613))
+        XCTAssertNil(inPlace())
+        XCTAssertNil(inPlace(peak: 2_613, behind: 3_376, lacksIML: true))
+        // Before any game ran there, and where Cartouche has no more.
+        XCTAssertNil(inPlace(needsIML: true, peak: 8_187, behind: nil))
+        XCTAssertNil(inPlace(needsIML: true, peak: 8_187, own: 6_143))
+    }
+
+    /// Whatever the limits: a reason for each game that Cartouche's place
+    /// takes, none for the others, and the player offered to try again only
+    /// where that puts the game behind the console.
+    func testAGameHasAReasonWhenItStartsInCartouchesPlaceOnly() {
+        for marked in [false, true] {
+            for needsIML in [false, true] {
+                for peak in [nil, 2_500, 5_000, 5_376, 5_377, 8_187] {
+                    for behind in [nil, 3_376, 6_144, 8_192] {
+                        for lacksIML in [false, true] {
+                            for own in [nil, 3_376, 6_143, 8_192] {
+                                let fits = { (lacks: Bool) in
+                                    CartoucheGamePlace.startsBehind(needsIML: needsIML, peakMiB: peak, behindMiB: behind,
+                                                                    behindLacksIML: lacks, ownMiB: own)
+                                }
+                                let stays = marked && CartoucheGamePlace.staysInPlace(behindMiB: behind, ownMiB: own)
+                                let why = inPlace(marked: marked, needsIML: needsIML, peak: peak, behind: behind,
+                                                  lacksIML: lacksIML, own: own)
+                                let game = "marked \(marked), IML \(needsIML), peak \(peak ?? 0), "
+                                    + "behind \(behind ?? 0), lacks IML \(lacksIML), own \(own ?? 0)"
+                                XCTAssertEqual(why == nil, fits(lacksIML) && !stays, game)
+                                switch why {
+                                case .needsMore: XCTAssertFalse(fits(false), game)
+                                case .stoppedBehind: XCTAssertTrue(fits(lacksIML), game)
+                                case .withoutIML(let limitMiB, let canTry):
+                                    XCTAssertEqual(limitMiB, behind, game)
+                                    XCTAssertEqual(canTry, fits(false), game)
+                                case nil: break
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

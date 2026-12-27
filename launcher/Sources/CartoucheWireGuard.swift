@@ -20,8 +20,14 @@
 //  comes from CartoucheTunnelApp (CartoucheVPN.swift), and the texts that
 //  name it say its name (CartoucheText.vpnName).
 //
+//  Add Cartouche's tunnel shows UIKit's share sheet (CartoucheShareSheet),
+//  rather than SwiftUI's ShareLink up to decision 239: UIKit's says where
+//  it sent the tunnel, an app, Files or anything else, which the game
+//  measurements hear, never which app (CartoucheTunnelShare).
+//
 
 import Foundation
+import SwiftUI
 import UIKit
 
 @available(iOS 17.0, *)
@@ -54,6 +60,17 @@ enum CartoucheWireGuard {
         #endif
     }
 
+    /// Whether WireGuard's tunnel is up now, whatever else is on this
+    /// iPhone: in the gallery, as its scenario says. Its step's
+    /// `offer.taken` (CartoucheGuide.noteWireGuardShown).
+    static var tunnelIsUp: Bool {
+        #if CARTOUCHE_GALLERY
+        return GalleryState.tunnelApp == .wireGuard && GalleryState.vpnConnected
+        #else
+        return CartoucheTunnelApp.hasWireGuardTunnel(CartoucheVPN.interfaces())
+        #endif
+    }
+
     /// SideStore's configuration, as the built-in SideStore carries it
     /// (app/scripts/package.sh).
     static var bundledConfiguration: URL? {
@@ -79,4 +96,22 @@ enum CartoucheWireGuard {
         }
         return copy
     }()
+}
+
+// MARK: Add Cartouche's tunnel
+
+/// Add Cartouche's tunnel, wherever WireGuard's step is: the guide, the
+/// setup, the sign-in and the tunnel's page. Each tap is measured at PLACE,
+/// and where the share sheet sent the tunnel, an app, Files or anything
+/// else, the first time for each (decision 239, CartoucheShareSheet.swift).
+@available(iOS 17.0, *)
+struct CartoucheTunnelShareButton<Content: View>: View {
+    let place: CartoucheOffer.Place
+    @ViewBuilder let label: () -> Content
+
+    var body: some View {
+        CartoucheShareButton(offer: .wireGuardAdd, place: place,
+                             items: { CartoucheWireGuard.tunnelFile.map { [$0] } ?? [] },
+                             kind: CartoucheTunnelShare.kind, label: label)
+    }
 }

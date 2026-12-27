@@ -6,7 +6,9 @@
 //  Play for the player's own copy, with Game settings and, when the games
 //  folder holds a newer build, Update beside it, or Resume, with Quit, for
 //  the game paused behind the console; Install from the player's
-//  games folder for a copy there; or Import my copy. Under them, its
+//  games folder for a copy there; or Import my copy. Under Play, for a game
+//  that starts in Cartouche's place for its memory, that it has no Home
+//  button there, and how to come back from it. Under them, its
 //  description, the player's or IGDB's (CartoucheGameSummaryView), the time
 //  the player played it and the space it takes (CartoucheGameStats), what
 //  stops the game on this iPhone, if anything (what it needs folds into
@@ -23,8 +25,9 @@
 //  the game's info for the player's own game (CartoucheGameInfoView), with
 //  what IGDB has of a game Cartouche does not know, after which the sheet
 //  goes back to its top, where the name and cover show; for a game installed
-//  on the iPhone, Siri and Home Screen (CartoucheGameShortcutsView); the
-//  game's copy in the games folder, its log to share (CartoucheGameLogView)
+//  on the iPhone, Siri and Home Screen (CartoucheGameShortcutsView); why it
+//  starts in Cartouche's place, the game's copy in the games folder, its log
+//  to share (CartoucheGameLogView)
 //  and Uninstall, the testers' results, in Cartouche's language
 //  (CartoucheGameResultsView), and last, folded, the technical details: the
 //  recommended settings, what nxnative's profile says and which build is
@@ -79,7 +82,11 @@ struct CartoucheGameSheetView: View {
     /// The player's Mac, asked its builds while the sheet shows: on the
     /// Mac, the console is the app that builds, and its window shows them.
     @StateObject private var macBuilds = CartoucheMacBuildsWatch()
+    @Environment(\.horizontalSizeClass) private var widthClass
     #endif
+    /// Whether the sections under the first screen may be on the sheet
+    /// (below): from the moment it shows.
+    @State private var showsBelow = false
     /// Whether the line that says this iPhone has what the game needs is
     /// open on each need: as the player opens it, or, in the gallery, as
     /// its scenario of those needs does (category: requirements).
@@ -130,6 +137,16 @@ struct CartoucheGameSheetView: View {
 
     private var fit: CartoucheFit? {
         entry.sheet.map { CartoucheFit.of($0, limitMiB: gameLimitMiB, convertsBCTextures: entry.convertsBCTextures) }
+    }
+
+    /// Why Play starts the player's game in Cartouche's place, for its
+    /// memory, while the others start behind the console: by the rule Play
+    /// goes by (CartoucheGameKeeping.whyInPlace).
+    private var inPlace: CartoucheGamePlace.InPlace? {
+        guard let app = entry.app, keeping.keepsConsoleOpen, CartoucheGameKeeping.isAvailable else { return nil }
+        return keeping.whyInPlace(bundleId: app.appInfo.bundleIdentifier(),
+                                  needsIML: entry.sheet?.requirements.increasedMemoryLimit ?? false,
+                                  peakMiB: entry.sheet?.peakMemoryMiB, ownLimitMiB: memory?.limitMiB)
     }
 
     /// The game's copy in the games folders, the one offered, of the
@@ -246,53 +263,8 @@ struct CartoucheGameSheetView: View {
                     }
                 }
 
-                #if os(iOS)
-                CartoucheMacBuildsSection(titleIds: macTitleIds, isOwned: entry.isOwned, watch: macBuilds)
-                #endif
-
-                // The game's saves, with its saves between the player's
-                // Switch and this iPhone; on the Mac, those the Builder keeps
-                // in step there (Mac/ConsoleSaves.swift).
-                if let app = entry.app, let game = switchGame(of: app) {
-                    CartoucheSavesSection(target: game.target, isRunning: actions.isRunning(app), switchGame: game)
-                    // Its mods, kept with its saves (CartoucheModsView).
-                    CartoucheModsSection(game: game, isRunning: actions.isRunning(app))
-                    // Its cheats, kept with them, for the build installed
-                    // (CartoucheCheatsView).
-                    CartoucheCheatsSection(game: game, isRunning: actions.isRunning(app))
-                    // The amiibo it finds as it starts, one of the player's
-                    // (CartoucheAmiiboView).
-                    CartoucheAmiiboSection(game: game, isRunning: actions.isRunning(app))
-                }
-
-                // The pictures the game saved to its album, once it saved
-                // one (CartoucheAlbumView).
-                if entry.app != nil, !album.pictures.isEmpty {
-                    CartoucheAlbumSection(game: entry.name, album: album)
-                }
-
-                if entry.isOwned {
-                    infoSection
-                }
-
-                // Siri and Home Screen start a game in the iPhone's console;
-                // on the Mac, each game is an app of its own.
-                #if os(iOS)
-                if let app = entry.app {
-                    shortcutsSection(app)
-                }
-                #endif
-
-                if let app = entry.app {
-                    manageSection(app)
-                }
-
-                if let sheet = entry.sheet, !sheet.results.isEmpty {
-                    CartoucheGameResultsSection(results: sheet.results)
-                }
-
-                if hasDetails {
-                    detailsSection
+                if showsBelow || !belowWaits {
+                    Below(sheet: self)
                 }
             }
             .scrollContentBackground(.hidden)
@@ -304,8 +276,15 @@ struct CartoucheGameSheetView: View {
                 guard phase == .active else { return }
                 Task { await album.lookAgain() }
             }
+            .onAppear {
+                #if os(iOS)
+                macBuilds.start()
+                #endif
+                // Once the sheet is on the screen: the next turn of the main
+                // thread.
+                DispatchQueue.main.async { showsBelow = true }
+            }
             #if os(iOS)
-            .onAppear { macBuilds.start() }
             .onDisappear { macBuilds.stop() }
             #endif
             #if CARTOUCHE_GALLERY
@@ -376,6 +355,83 @@ struct CartoucheGameSheetView: View {
         #endif
     }
 
+    // MARK: Under the first screen
+
+    /// Whether the sections under the first screen wait for the sheet to
+    /// show, a turn of the main thread later: over the console of an iPhone,
+    /// where the header of a game installed, its description and the time
+    /// played fill the screen as the sheet grows out of its cartridge. Made
+    /// with them, they kept the sheet, and the main thread, waiting. Beside
+    /// the console, on an iPad or a Duo unfolded, there is room for them on
+    /// the first screen, and they come with it, as on the Mac.
+    private var belowWaits: Bool {
+        #if os(iOS)
+        return widthClass == .compact && entry.app != nil && entry.summary != nil
+        #else
+        return false
+        #endif
+    }
+
+    /// The sections under the first screen, in a view of their own: SwiftUI
+    /// reads what they are made of once they are on the sheet, not before.
+    private struct Below: View {
+        let sheet: CartoucheGameSheetView
+
+        var body: some View { sheet.below }
+    }
+
+    @ViewBuilder
+    private var below: some View {
+        #if os(iOS)
+        CartoucheMacBuildsSection(titleIds: macTitleIds, isOwned: entry.isOwned, watch: macBuilds)
+        #endif
+
+        // The game's saves, with its saves between the player's
+        // Switch and this iPhone; on the Mac, those the Builder keeps
+        // in step there (Mac/ConsoleSaves.swift).
+        if let app = entry.app, let game = switchGame(of: app) {
+            CartoucheSavesSection(target: game.target, isRunning: actions.isRunning(app), switchGame: game)
+            // Its mods, kept with its saves (CartoucheModsView).
+            CartoucheModsSection(game: game, isRunning: actions.isRunning(app))
+            // Its cheats, kept with them, for the build installed
+            // (CartoucheCheatsView).
+            CartoucheCheatsSection(game: game, isRunning: actions.isRunning(app))
+            // The amiibo it finds as it starts, one of the player's
+            // (CartoucheAmiiboView).
+            CartoucheAmiiboSection(game: game, isRunning: actions.isRunning(app))
+        }
+
+        // The pictures the game saved to its album, once it saved
+        // one (CartoucheAlbumView).
+        if entry.app != nil, !album.pictures.isEmpty {
+            CartoucheAlbumSection(game: entry.name, album: album)
+        }
+
+        if entry.isOwned {
+            infoSection
+        }
+
+        // Siri and Home Screen start a game in the iPhone's console;
+        // on the Mac, each game is an app of its own.
+        #if os(iOS)
+        if let app = entry.app {
+            shortcutsSection(app)
+        }
+        #endif
+
+        if let app = entry.app {
+            manageSection(app)
+        }
+
+        if let sheet = entry.sheet, !sheet.results.isEmpty {
+            CartoucheGameResultsSection(results: sheet.results)
+        }
+
+        if hasDetails {
+            detailsSection
+        }
+    }
+
     /// The game's saves, and the game, for its saves between the player's
     /// Switch and this iPhone; nil for an app that is not an nxnative game.
     private func switchGame(of app: LCAppModel) -> CartoucheSwitchSaveGame? {
@@ -441,6 +497,11 @@ struct CartoucheGameSheetView: View {
                     if let update = entry.update {
                         secondaryButton(CartoucheText.updateGame, systemImage: "arrow.down.circle.fill") { onInstallStored(update) }
                     }
+                }
+                // There, nothing over the game brings the console back: the
+                // player reads how to before the game starts.
+                if inPlace != nil {
+                    CartoucheInPlaceLine()
                 }
                 if entry.update != nil, isGamesFolderOffline {
                     if isGamesFolderSignedOut {
@@ -660,25 +721,14 @@ struct CartoucheGameSheetView: View {
     }
     #endif
 
-    /// Whether the game starts in Cartouche's place, for its own needs or
+    /// Why the game starts in Cartouche's place, for its own needs or
     /// because games behind the console run without Increased Memory Limit
     /// here, the game's copy in the games folder, or the button that copies
     /// it there, its log, once it wrote one, and Uninstall, last, in red.
     private func manageSection(_ app: LCAppModel) -> some View {
         Section {
-            if keeping.keepsConsoleOpen, CartoucheGameKeeping.isAvailable,
-               let bundleId = app.appInfo.bundleIdentifier() {
-                if keeping.startsInPlace(bundleId: bundleId, ownLimitMiB: memory?.limitMiB) {
-                    inPlaceNote(CartoucheText.startsInPlaceNote) {
-                        keeping.startBehind(bundleId: bundleId)
-                    }
-                } else if keeping.sendsGamesInPlace(ownLimitMiB: memory?.limitMiB), let limit = keeping.limitMiB,
-                          !keeping.fitsBehind(needsIML: entry.sheet?.requirements.increasedMemoryLimit ?? false,
-                                              peakMiB: entry.sheet?.peakMemoryMiB, ownLimitMiB: memory?.limitMiB) {
-                    inPlaceNote(CartoucheText.startsInPlaceWithoutIML(CartoucheText.memoryAmount(mebibytes: limit))) {
-                        keeping.tryBehindAgain()
-                    }
-                }
+            if let inPlace {
+                CartoucheInPlaceNote(why: inPlace, bundleId: app.appInfo.bundleIdentifier())
             }
             if let stored = entry.stored {
                 if entry.update == nil {
@@ -723,19 +773,6 @@ struct CartoucheGameSheetView: View {
                 .id(Self.management)
             }
         }
-    }
-
-    /// Why the game starts in Cartouche's place, and the button that tries
-    /// behind the console again.
-    private func inPlaceNote(_ text: String, tryAgain: @escaping () -> Void) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label(text, systemImage: "rectangle.on.rectangle.slash")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            Button(CartoucheText.tryBehindAgain, action: tryAgain)
-                .font(.subheadline.weight(.semibold))
-        }
-        .padding(.vertical, 2)
     }
 
     // MARK: Technical details
@@ -808,6 +845,69 @@ struct CartoucheGameSheetView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+        }
+    }
+}
+
+// What the sheet says of a game that starts in Cartouche's place is in views
+// of their own: most of the time the first sheet takes to open, 1 to 2.4 s in
+// the gallery on GitHub's Macs (run 51549721438), goes to SwiftUI reading the
+// sheet's type, which all that is written out in the sheet makes longer.
+
+/// Under Play: what the game's Home button does there, and that going back
+/// to Cartouche closes it. Whole, whatever the size of the text and the
+/// height the list offers.
+@available(iOS 17.0, *)
+private struct CartoucheInPlaceLine: View {
+    /// The console closed behind the game, which runs in its place.
+    static let symbol = "rectangle.on.rectangle.slash"
+
+    var body: some View {
+        Label(CartoucheText.startsInPlaceBack, systemImage: Self.symbol)
+            .font(.footnote)
+            .foregroundStyle(CartoucheTheme.secondaryText)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// In the game's management: WHY the game with BUNDLEID starts there, and,
+/// when that may change it, the button that tries behind the console again.
+@available(iOS 17.0, *)
+private struct CartoucheInPlaceNote: View {
+    let why: CartoucheGamePlace.InPlace
+    let bundleId: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(text, systemImage: CartoucheInPlaceLine.symbol)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            if let tryAgain {
+                Button(CartoucheText.tryBehindAgain, action: tryAgain)
+                    .font(.subheadline.weight(.semibold))
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    private var text: String {
+        switch why {
+        case .needsMore, .stoppedBehind:
+            return CartoucheText.startsInPlaceNote
+        case .withoutIML(let limitMiB, _):
+            return CartoucheText.startsInPlaceWithoutIML(CartoucheText.memoryAmount(mebibytes: limitMiB))
+        }
+    }
+
+    private var tryAgain: (() -> Void)? {
+        switch why {
+        case .stoppedBehind:
+            guard let bundleId else { return nil }
+            return { CartoucheGameKeeping.shared.startBehind(bundleId: bundleId) }
+        case .withoutIML(limitMiB: _, canTry: true):
+            return { CartoucheGameKeeping.shared.tryBehindAgain() }
+        case .needsMore, .withoutIML:
+            return nil
         }
     }
 }

@@ -11,6 +11,7 @@ readable.
 
 from __future__ import annotations
 
+import contextlib
 import os
 import re
 import subprocess
@@ -61,6 +62,15 @@ GIT_REASONS = (
 )
 
 
+# Those that say nxnative is out of reach, and nothing of the checkout this Mac
+# has: its network, or nxnative's repository, which does not answer, limits
+# this Mac, or is closed or gone.
+OUT_OF_REACH = frozenset({"limited", "server", "refused", "dns", "connect", "transfer", "promisor"})
+# In the checkout's own git settings, the repository and the branch its commit
+# came from, once a move there went through (Engine.update).
+FOLLOWED = "cartouche.followed"
+
+
 def git_reason(said: str) -> str:
     """Why git failed, by what it said: a word of GIT_REASONS, else "other"."""
     for reason, pattern in GIT_REASONS:
@@ -84,6 +94,12 @@ class EngineError(Exception):
         self.exit = exit
         self.reason = reason
         self.seconds = seconds
+
+    @property
+    def out_of_reach(self) -> bool:
+        """Whether nxnative did not come through no fault of the checkout
+        this Mac has: its files are as good as they were."""
+        return self.reason in OUT_OF_REACH or (self.ended == "timeout" and self.git in ("clone", "fetch", "checkout"))
 
 
 @dataclass
@@ -179,14 +195,37 @@ class Engine:
         newest = self.latest()
         target = (hold(newest) if hold and newest else None) or f"origin/{self.branch}"
         self.move(target)
+        self.git("config", FOLLOWED, self._follows, check=False)
         return before, self.head()
+
+    @property
+    def _follows(self) -> str:
+        return f"{self.url}#{self.branch}"
+
+    @property
+    def on_its_branch(self) -> bool:
+        """Whether the checkout holds a commit of the branch it follows now,
+        whole: not one of the repository it followed before the player, or an
+        iPhone they paired, chose another (build_for.py)."""
+        return self.present and self.git("config", "--get", FOLLOWED, check=False).strip() == self._follows
 
     def move(self, commit: str) -> str | None:
         """Moves the checkout to COMMIT, the branch with it. --force: what an
         earlier build left changed in tracked files (the chain header it may
         write) does not hold the checkout back. A commit whose files this
-        partial clone lacks gets them from the remote."""
-        self.git("checkout", "--force", "-B", self.branch, commit, timeout=3600)
+        partial clone lacks gets them from the remote: git takes out those
+        COMMIT no longer has before it asks for them, so a move that does not
+        go through puts them back, which needs no network."""
+        try:
+            self.git("checkout", "--force", "-B", self.branch, commit, timeout=3600)
+        except EngineError:
+            try:
+                self.git("checkout", "--force", "-B", self.branch, "HEAD")
+            except EngineError:
+                # Neither commit's files: nothing builds from it until it moves.
+                with contextlib.suppress(EngineError):
+                    self.git("config", "--unset", FOLLOWED, check=False)
+            raise
         return self.head()
 
     def head(self) -> str | None:

@@ -5,13 +5,15 @@ sidebar:
   order: 1
 ---
 
-Unter jedem Fehler sagt Cartouche, warum und was zu tun ist, und **Bericht kopieren** gibt der Person, die dir hilft, was sie braucht. Hier die häufigsten Fälle.
+Unter jedem Fehler sagt Cartouche, warum und was zu tun ist, und **Bericht kopieren** gibt der Person, die dir hilft, was sie braucht. Auf iPhone und iPad geht [**System › Installation prüfen**](/de/iphone/system/#installation-prüfen) alles durch, was Cartouche braucht, und zeigt eine Taste unter dem, was nicht stimmt. Hier die häufigsten Fälle.
 
 ## Signatur und Erneuerung
 
 **Cartouche öffnet sich nicht mehr.** Seine Signatur ist abgelaufen: Ein kostenloser Apple Account signiert Apps für sieben Tage, und Cartouche wurde in seinen letzten 3 Tagen weder geöffnet noch nachts erneuert. Installiere es mit dem [Cartouche-Installer](/de/installer/) erneut, über diese Kopie, mit demselben Apple Account: Deine Spiele und Spielstände bleiben. Erstelle dann die [nächtliche Automation](/de/iphone/system/#jede-nacht-erneuern).
 
 **Der Home-Bildschirm sagt „Das Zertifikat funktioniert nicht mehr“.** iOS akzeptiert es nicht mehr, vielleicht nach einer Installation von einem anderen Computer. Melde dich erneut mit deinem Apple Account an: Cartouche holt sich ein neues.
+
+**Der Home-Bildschirm sagt „WireGuard einrichten“.** Cartouche erneuert sich über den Tunnel von WireGuard, den es auf diesem iPhone noch nie in Betrieb gesehen hat. Tippe auf diese Zeile: Die Seite, die sie öffnet, sagt, ob der Tunnel verbunden ist und wie du den Tunnel von Cartouche hinzufügst und in WireGuard einschaltest. Die Zeile verschwindet, sobald der Tunnel einmal funktioniert hat.
 
 **Apple sagt, die Sitzung sei abgelaufen.** Cartouche kann sich nicht mehr erneuern oder aktualisieren, bis du dich erneut anmeldest: Wähle **Erneut anmelden** auf der Seite „System“, mit demselben Apple Account. Deine Spiele und Spielstände bleiben.
 
@@ -37,11 +39,13 @@ Unter jedem Fehler sagt Cartouche, warum und was zu tun ist, und **Bericht kopie
 
 **Die IPA ist beschädigt.** Sie endet zu früh, oder eine Datei hat sich geändert, seit sie erstellt wurde, etwa wenn eine Kopie vor dem Ende abbricht. Kopiere sie erneut von dort, wo sie erstellt wurde.
 
-**Das Spiel wurde ohne seine Spieldateien erstellt.** Lege seine `romfs.img`, wie nxnative sie geschrieben hat, neben seine IPA in deinen Spieleordner und installiere das Spiel dann von dort.
+**Das Spiel wurde ohne seine Spieldateien erstellt.** Tippe in der Meldung auf **romfs.img auswählen** und wähle in „Dateien“ die `romfs.img` aus, die nxnative mit dieser IPA geschrieben hat: Die Installation geht mit ihr weiter. Oder lege sie neben seine IPA in deinen Spieleordner und installiere das Spiel dann von dort.
 
 **Das Spiel schließt sich beim Start, auf einem iPhone 15 oder älter.** nxnative braucht einen Grafikchip, der BC-Texturen liest. Cartouche für Mac erstellt deine Spiele für ein solches iPhone mit nxnative-nobc, sobald sie gekoppelt sind: siehe [Für jedes deiner iPhones erstellen](/de/mac/builder/#für-jedes-deiner-iphones-erstellen). Bei Cartouche Cloud sende das Spiel erneut für ein iPhone 11 bis 15 ([Ein Spiel erstellen](/de/cloud/#ein-spiel-erstellen)).
 
 **iOS hat das Spiel geschlossen.** Nahe an seiner Speichergrenze hinter der Konsole startet das Spiel dann anstelle von Cartouche, mit dem ganzen Arbeitsspeicher von Cartouche. Die Infoseite des Spiels sagt, ob es zu deinem iPhone passt. Sonst bleibt dein Fortschritt bis zum letzten Speichern erhalten.
+
+**Ein Spiel hat keine Home-Taste.** Auf dem Bildschirm verschwindet die Taste nach ein paar Sekunden: Tippe knapp unter die Stelle, an der sie war. Kommt sie nicht zurück, speichere deinen Spielstand, schließe dann Cartouche im App-Umschalter und öffne es erneut. Ein Spiel, das anstelle von Cartouche startet, hat die Taste auch, aber **Zurück zu Cartouche** schließt dann das Spiel: siehe [Ein Spiel, das mehr Arbeitsspeicher braucht](/de/iphone/playing/#ein-spiel-das-mehr-arbeitsspeicher-braucht).
 
 **Das Spiel ist nicht signiert.** Signiere es erneut, indem du es noch einmal startest; schlägt es weiter fehl, installiere es erneut aus seiner IPA.
 

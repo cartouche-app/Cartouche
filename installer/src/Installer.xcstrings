@@ -2901,6 +2901,35 @@
         }
       }
     },
+    "error.explanations.machine_refused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple hat diese Anmeldung abgelehnt, bevor dein Passwort geprüft wurde: Am Passwort liegt es nicht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple refused this sign-in before it checked your password: the password is not the problem."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple rechazó este inicio de sesión antes de comprobar tu contraseña: la contraseña no es el problema."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple a refusé cette connexion avant de vérifier votre mot de passe : il n’est pas en cause."
+          }
+        }
+      }
+    },
     "error.explanations.max_devices" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3419,6 +3448,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Activez Ne pas utiliser le trousseau dans les réglages pour passer outre. C’est moins sûr."
+          }
+        }
+      }
+    },
+    "error.suggestions.machine_refused.0" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Installer hat es schon mehrmals von selbst versucht. Warte ein paar Minuten und melde dich dann erneut an."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The installer already tried several times by itself. Wait a few minutes, then sign in again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El instalador ya lo ha intentado varias veces por su cuenta. Espera unos minutos y vuelve a iniciar sesión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’installeur a déjà réessayé plusieurs fois, tout seul. Attendez quelques minutes, puis connectez-vous de nouveau."
           }
         }
       }

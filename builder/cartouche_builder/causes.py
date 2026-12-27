@@ -7,8 +7,9 @@ the builder words for the causes the player can act on (words):
   no_space    a disk filled up (disks.py): skipped, tried again next time
   metal       nxnative refused this Mac's Metal compiler, the selected Xcode's:
               not the one its shaders were tested with (an older Xcode than
-              the one it names, most often). The Mac's doing, not the
-              game's: skipped, tried again next time
+              the one it names, most often), or from 15 December 2026 one
+              older than its minimum. The Mac's doing, not the game's:
+              skipped, tried again next time
   damaged     the game's files are damaged: nxnative's check of a NUP's or a
               dump's files, a NUP's SHA-256, an NSP's hashes
   app_build   nxnative's iOS app did not build (its "app build" stage, Xcode):
@@ -63,8 +64,13 @@ DAMAGED_VERSION = re.compile(r"^(v\d+): \d+ file\(s\) whose bytes", re.MULTILINE
 # (macOS 26.6 or later) from ...". Its file check came first, so the stage it
 # ends at is the game's ("check v131072 files", "unpack v131072"): the
 # builder said "nxnative" there before, and the player read nxnative's
-# English and its Terminal commands.
-METAL = re.compile(r"Metal compiler is not the one the shaders were tested with", re.IGNORECASE)
+# English and its Terminal commands. From nxnative's 15 December 2026, it
+# refuses only a compiler older than its minimum, Xcode 27.0's, and builds
+# with another with a note: "this Mac's Metal compiler is below the minimum
+# 32023.920 (Xcode 27.0): ... (selected: Xcode 26.4 in ...): install Xcode
+# 27.2 (macOS 26.6 or later) (recommended; minimum Xcode 27.0) from ...".
+# An older commit of nxnative, which a batch may fall back to, says the first.
+METAL = re.compile(r"Metal compiler is (?:not the one the shaders were tested with|below the minimum)", re.IGNORECASE)
 SELECTED_XCODE = re.compile(r"\(selected: Xcode (\d+(?:\.\d+)*)")
 WANTED_XCODE = re.compile(r"install Xcode (\d+(?:\.\d+)*)")
 # What nxnative's shader split says when the tables it made of the game's

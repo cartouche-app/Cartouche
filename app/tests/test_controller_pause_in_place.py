@@ -15,9 +15,10 @@ controller disconnects, with Cartouche's screen over it, and only there
 - the game pauses as nxnative pauses it, through its scene delegate's four
   calls, and links neither UIKit nor GameController, which LiveContainerShared
   would load in every process of Cartouche's;
-- the part that pauses and shows the screen needs no LiveContainer, so that
-  the launcher's harness runs it in a scene of its own and the gallery shows
-  its screen, and both run as it changes;
+- the part that pauses and shows the screen, shared with the game's Home
+  button there (docs/decisions/247.md, test_home_in_place.py), needs no
+  LiveContainer, so that the launcher's harness runs it in a scene of its
+  own and the gallery shows its screen, and both run as it changes;
 - the player's switch, System › While a game runs, shows whatever runs
   behind the console, and the pauses reach the journal and the
   measurements as game.controllerPause; the Mac, which has no such place,
@@ -33,9 +34,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 GUEST = ROOT / "launcher" / "Guest"
-START = GUEST / "CartoucheControllerPause.m"
-SCREEN = GUEST / "CartoucheControllerPauseScreen.m"
+# What follows the game and starts the pause, the part that pauses it for
+# its controller, and the one that pauses it whatever for and shows
+# Cartouche's screen over it.
+START = GUEST / "CartoucheGameInPlace.m"
+RULE = GUEST / "CartoucheControllerPauseScreen.m"
 HEADER = GUEST / "CartoucheControllerPauseScreen.h"
+SCREEN = GUEST / "CartoucheInPlaceScreen.m"
+SCREEN_HEADER = GUEST / "CartoucheInPlaceScreen.h"
+UIKIT = GUEST / "CartoucheInPlaceUIKit.h"
 SOURCES = ROOT / "launcher" / "Sources"
 LAUNCHER = SOURCES / "CartoucheControllerPauseInPlace.swift"
 LOSS = SOURCES / "CartoucheControllerLoss.swift"
@@ -63,26 +70,26 @@ def c_function(source: str, name: str) -> str:
 
 class ControllerPauseInPlaceTest(unittest.TestCase):
     def test_the_game_reads_the_file_play_writes_and_writes_the_record_cartouche_reads(self):
-        screen, launcher = read(SCREEN), read(LAUNCHER)
+        rule, screen, launcher = read(RULE), read(SCREEN), read(LAUNCHER)
         written = re.search(r'static let file = "([^"]+)"', launcher).group(1)
         self.assertEqual(written, "Library/Cartouche/ControllerPause.plist")
-        self.assertEqual(re.search(r'CartoucheControllerPauseFile = @"([^"]+)"', screen).group(1), written)
+        self.assertEqual(re.search(r'CartoucheControllerPauseFile = @"([^"]+)"', rule).group(1), written)
         record = re.search(r'static let recordFile = "([^"]+)"', launcher).group(1)
         self.assertEqual(record, "Library/Cartouche/ControllerPauses.plist")
-        self.assertEqual(re.search(r'CartoucheControllerPauseRecordFile = @"([^"]+)"', screen).group(1), record)
+        self.assertEqual(re.search(r'CartoucheControllerPauseRecordFile = @"([^"]+)"', rule).group(1), record)
         # The keys of each.
         for key in ("pauses", "game", "message", "resume"):
             self.assertIn(f'"{key}": {key}', launcher)
         for key in ("pauses", "game", "message", "resume"):
-            self.assertIn(f'@"{key}"', screen)
+            self.assertIn(f'@"{key}"', rule)
         for key in ("paused", "seconds", "ending"):
             self.assertIn(f'entry["{key}"]', launcher)
             self.assertIn(f'@"{key}"', screen)
         for ending in ("controller", "resume"):
             self.assertIn(f'case "{ending}"', launcher)
-            self.assertIn(f'@"{ending}"', screen)
+            self.assertIn(f'@"{ending}"', rule)
         # The same 3 seconds as behind the console.
-        self.assertIn("const NSTimeInterval CartoucheControllerPauseDelay = 3;", screen)
+        self.assertIn("const NSTimeInterval CartoucheControllerPauseDelay = 3;", rule)
         self.assertIn("static let delay: TimeInterval = 3", read(LOSS))
         # Play writes it for nxnative's games, behind the console and in
         # Cartouche's place alike, from the player's switch.
@@ -93,11 +100,11 @@ class ControllerPauseInPlaceTest(unittest.TestCase):
 
     def test_it_acts_in_nxnatives_games_in_cartouches_place_alone_once_they_have_launched(self):
         start = read(START)
-        begins = c_function(start, "CartouchePauseStart")
+        begins = c_function(start, "CartoucheGameInPlaceStart")
         self.assertIn("if (!NSUserDefaults.lcGuestAppId || NSUserDefaults.isLiveProcess || NSUserDefaults.isSideStore) return;",
                       begins)
         self.assertIn('getenv("HOME")', begins)
-        is_game = c_function(start, "CartouchePauseStartIsGame")
+        is_game = c_function(start, "CartoucheGameInPlaceIsGame")
         self.assertIn('stringByAppendingPathComponent:@"dm"]', is_game)
         self.assertIn('infoDictionary[@"DMLanguage"]', is_game)
         # As UIKit says the game has finished launching, before the game's
@@ -105,36 +112,40 @@ class ControllerPauseInPlaceTest(unittest.TestCase):
         self.assertIn('addObserverForName:@"UIApplicationDidFinishLaunchingNotification"', start)
         self.assertRegex(start, r"queue:nil\n")
         # The game's own scene, the first of the application's role.
-        self.assertIn('CartouchePauseStartName("UIWindowSceneSessionRoleApplication")', begins)
+        self.assertIn('CartoucheUIKitName("UIWindowSceneSessionRoleApplication")', begins)
         # Its controllers, as GameController says they connect and go, the
         # one that goes left out.
         for name in ("GCControllerDidConnectNotification", "GCControllerDidDisconnectNotification",
                      "UISceneDidActivateNotification", "UISceneWillDeactivateNotification",
                      "UISceneWillConnectNotification"):
-            self.assertIn(f'CartouchePauseStartName("{name}")', begins)
-        self.assertIn("CartoucheControllerPauseControllersChanged(CartouchePauseStartControllers(note.object))", begins)
+            self.assertIn(f'CartoucheUIKitName("{name}")', begins)
+        self.assertIn("CartoucheControllerPauseControllersChanged(CartoucheGameInPlaceControllers(note.object).count)", begins)
+        follows = c_function(start, "CartoucheGameInPlaceFollow")
+        self.assertIn("CartoucheControllerPauseFollow(scene, delegate, dataFolder, controllers.count)", follows)
 
     def test_the_game_pauses_as_nxnative_pauses_it_through_its_scene_delegate(self):
-        screen = read(SCREEN)
-        hook = c_function(screen, "CartouchePauseHook")
+        rule, screen = read(RULE), read(SCREEN)
+        hook = c_function(screen, "CartoucheInPlaceHook")
         for selector in ("sceneWillResignActive:", "sceneDidEnterBackground:", "sceneWillEnterForeground:",
                          "sceneDidBecomeActive:"):
             self.assertIn(f"@selector({selector})", hook)
-        self.assertEqual(len(re.findall(r"method_setImplementation\(", screen)), 1)
+        self.assertEqual(len(re.findall(r"method_setImplementation\(", rule + screen)), 1)
         # Paused, the game's scene goes to the background, and what iOS says
         # of it waits until the game comes back.
-        self.assertIn("CartouchePauseTell(1);", c_function(screen, "CartouchePausePause"))
-        self.assertIn("held = YES;", c_function(screen, "CartouchePausePause"))
-        for name in ("CartouchePauseResignActive", "CartouchePauseEnterBackground", "CartouchePauseEnterForeground",
-                     "CartouchePauseBecomeActive"):
+        self.assertIn("CartoucheInPlaceTell(1);", c_function(screen, "CartoucheInPlacePause"))
+        self.assertIn("held = YES;", c_function(screen, "CartoucheInPlacePause"))
+        for name in ("CartoucheInPlaceResignActive", "CartoucheInPlaceEnterBackground", "CartoucheInPlaceEnterForeground",
+                     "CartoucheInPlaceBecomeActive"):
             self.assertIn("if (held) return;", c_function(screen, name))
-        self.assertIn("CartouchePauseTell(CartouchePauseSceneLevel());", c_function(screen, "CartouchePauseEndPause"))
+        self.assertIn("CartoucheInPlaceTell(CartoucheInPlaceSceneLevel());", c_function(screen, "CartoucheInPlaceComeBack"))
+        self.assertIn("CartoucheInPlacePause(view, recordPath, nil)", c_function(rule, "CartouchePausePause"))
+        self.assertIn("CartoucheInPlaceComeBack(ending)", c_function(rule, "CartouchePauseEndPause"))
         # Off, nothing is followed; on unless the player turned it off.
-        follow = c_function(screen, "CartoucheControllerPauseFollow")
+        follow = c_function(rule, "CartoucheControllerPauseFollow")
         self.assertIn("if ([pauses isKindOfClass:NSNumber.class] && ![pauses boolValue]) return NO;", follow)
 
     def test_it_links_neither_uikit_nor_gamecontroller(self):
-        for path in (START, SCREEN, HEADER):
+        for path in (START, RULE, HEADER, SCREEN, SCREEN_HEADER, UIKIT):
             with self.subTest(file=path.name):
                 source = read(path)
                 self.assertIsNone(re.search(r"@import (?:UIKit|GameController)|#(?:import|include) <(?:UIKit|GameController)",
@@ -145,24 +156,27 @@ class ControllerPauseInPlaceTest(unittest.TestCase):
                                             code))
                 self.assertIsNone(re.search(r"\b(?:UIWindowLevelAlert|UIAccessibilityPostNotification)\b(?!\")", code))
         # The part that pauses and shows the screen needs no LiveContainer.
-        self.assertNotIn("utils.h", read(SCREEN) + read(HEADER))
-        self.assertNotIn("NSUserDefaults", read(SCREEN))
+        shared = "".join(map(read, (RULE, HEADER, SCREEN, SCREEN_HEADER, UIKIT)))
+        self.assertNotIn("utils.h", shared)
+        self.assertNotIn("NSUserDefaults", shared)
 
     def test_the_harness_runs_the_part_that_pauses(self):
         project = read(HARNESS / "project.yml")
-        self.assertIn("- path: ../Guest/CartoucheControllerPauseScreen.m", project)
-        self.assertNotIn("../Guest/CartoucheControllerPause.m", project)
+        for path in (RULE, SCREEN):
+            self.assertIn(f"- path: ../Guest/{path.name}", project)
+        self.assertNotIn(START.name, project, "what starts it needs LiveContainer")
         self.assertIn('#import "../../Guest/CartoucheControllerPauseScreen.h"',
                       read(HARNESS / "Sources" / "Harness-Bridging-Header.h"))
         self.assertTrue((HARNESS / "Tests" / "InPlacePauseTests.swift").exists())
         workflow = read(WORKFLOWS / "harness.yml")
-        self.assertEqual(workflow.count('"launcher/Guest/CartoucheControllerPauseScreen.*"'), 1, "on main")
-        self.assertIn("'launcher/Guest/CartoucheControllerPauseScreen.*'", workflow,
-                      "on pull requests, and in what a run is remembered by")
+        for files in ("CartoucheControllerPauseScreen.*", "CartoucheInPlace*"):
+            self.assertEqual(workflow.count(f'"launcher/Guest/{files}"'), 1, "on main")
+            self.assertIn(f"'launcher/Guest/{files}'", workflow, "on pull requests, and in what a run is remembered by")
 
     def test_the_gallery_shows_the_screen(self):
         project = read(GALLERY / "project.yml")
-        self.assertIn("- path: ../Guest/CartoucheControllerPauseScreen.m", project)
+        for path in (RULE, SCREEN):
+            self.assertIn(f"- path: ../Guest/{path.name}", project)
         self.assertIn('#import "../../Guest/CartoucheControllerPauseScreen.h"',
                       read(GALLERY / "Sources" / "Gallery-Bridging-Header.h"))
         scenarios = json.loads(read(GALLERY / "scenarios.json"))["scenarios"]
@@ -170,7 +184,8 @@ class ControllerPauseInPlaceTest(unittest.TestCase):
         self.assertTrue([name for name in shown if name.startswith("iphone-")], "on an iPhone")
         self.assertTrue([name for name in shown if name.startswith("ipad-")], "on an iPad")
         self.assertIn('case "controller-pause":', read(GALLERY / "Sources" / "GalleryApp.swift"))
-        self.assertIn("'launcher/Guest/CartoucheControllerPauseScreen.*'", read(WORKFLOWS / "screens.yml"))
+        for files in ("CartoucheControllerPauseScreen.*", "CartoucheInPlace*"):
+            self.assertIn(f"'launcher/Guest/{files}'", read(WORKFLOWS / "screens.yml"))
 
     def test_the_switch_shows_whatever_runs_behind_the_console(self):
         system = read(SYSTEM)

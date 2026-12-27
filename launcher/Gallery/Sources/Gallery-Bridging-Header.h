@@ -11,13 +11,15 @@
 //
 //  And Cartouche's screen over a game in its place whose controller
 //  disconnected, which the game's process shows
-//  (launcher/Guest/CartoucheControllerPauseScreen.h).
+//  (launcher/Guest/CartoucheControllerPauseScreen.h), and that game's Home
+//  button and its screen (launcher/Guest/CartoucheInPlaceHome.h).
 //
 
 #include <CoreFoundation/CoreFoundation.h>
 
 #include "GalleryMainThread.h"
 #import "../../Guest/CartoucheControllerPauseScreen.h"
+#import "../../Guest/CartoucheInPlaceHome.h"
 
 static inline void *SecTaskCreateFromSelf(CFAllocatorRef allocator) {
     return NULL;

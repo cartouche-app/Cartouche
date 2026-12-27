@@ -7,13 +7,14 @@ stdout for the progress it shows, keeps stderr, and writes both to the game's
 log. The exit code says how it ended: 0 built, 1 an error (the last "[RED] "
 message says which), 2 options nxnative refused, 130 stopped. A build that
 did not build says why as a name (causes.py), and where: the stage it was
-at.
+at, or before nxnative's first stage, the step it was at (STEPS).
 """
 
 from __future__ import annotations
 
 import json
 import os
+import re
 import signal
 import subprocess
 import threading
@@ -28,6 +29,31 @@ from .i18n import t
 # What nxnative says before the error of a step that failed (its run()): the
 # last lines of the step's log, where a tool's own words are (a full disk).
 TAIL = "---- last lines of "
+
+# nxnative's steps before its first stage, which have no name of their own
+# (build_ipa_from_nsp.py, its _main, December 2026): it reads the game's
+# files, its packages and their keys, a NUP or a dump folder, and finds its
+# profile ("read game files"); says its work folder and checks this Mac's
+# tools, Python's modules, Xcode, the iOS SDK, the Metal compiler and the
+# shader translator ("check tools", check_prereqs); says the base game and
+# the updates it takes ("pick versions", pick_nsps), then the room the build
+# needs ("check room": "less than 32 GB free on the volume of ..."). A build
+# that ended there ended at the step its last words name, as one that ends
+# at a stage ends at the stage's name; with options nxnative refused (exit
+# code 2, before any event), at "options"; without starting, at "start".
+# From 10 to 19 December 2026, more than a hundred builds failed so on more
+# than twenty Macs, at a step the measurements could not say. The app has
+# no words for these steps: a new one joins BUILDER_STEPS in
+# telemetry/nxnative.py, which keeps them out of unbuilt.json.
+FIRST_STEP = "read game files"
+STEPS = (
+    (re.compile(r"work folder \("), "check tools"),
+    (re.compile(r"(?:base|update v\d+|extracted v\d+): "), "pick versions"),
+)
+ROOM_STEP, ROOM = "check room", re.compile(r"less than \d+ GB free on the volume of ")
+OPTIONS_STEP, START_STEP = "options", "start"
+# The time nxnative's say() puts before its messages: "[21:04:09] ".
+CLOCK = re.compile(r"\[\d\d:\d\d:\d\d\] ")
 
 
 @dataclass
@@ -143,9 +169,11 @@ def run(
                 start_new_session=True,
             )
         except OSError as error:
-            result.started, result.cause = False, "no_start"
+            result.started, result.cause, result.stage = False, "no_start", START_STEP
             result.error = t("build.no_start", error=error)
             write(f"! {result.error}")
+            if on_progress:
+                on_progress(Progress(stage=START_STEP))
             return result
 
         def read_stderr() -> None:
@@ -160,6 +188,7 @@ def run(
         if stopper:
             stopper.start()
         last_progress_log = 0.0
+        step = FIRST_STEP  # before its first stage (STEPS)
         assert process.stdout is not None
         for line in process.stdout:
             event = _event(line)
@@ -202,6 +231,8 @@ def run(
                     red.append(message[len("[RED] ") :])
                 elif message.startswith(TAIL):
                     tail = message
+                elif not progress.stage:
+                    step = _step(message, step)
                 if on_message:
                     on_message(message)
             if on_progress and kind in ("stage", "step", "progress", "stage_end"):
@@ -215,6 +246,12 @@ def run(
         result.duration = time.monotonic() - started
         result.stopped = code == 130 or bool(stop and stop.is_set())
         result.ok = code == 0 and not result.stopped
+        if not result.ok and not progress.stage:
+            # Ended before its first stage: at the step it was at, which
+            # the app keeps as a stage and the measurements send.
+            progress = Progress(stage=OPTIONS_STEP if code == 2 else ROOM_STEP if any(ROOM.search(said) for said in red) else step)
+            if on_progress:
+                on_progress(progress)
         result.stage, result.said, result.tail, result.stderr = progress.stage, red[-10:], tail, list(errors)
         if not result.ok:
             if result.stopped:
@@ -224,8 +261,20 @@ def run(
             else:
                 result.error = red[-1] if red else (list(errors)[-1] if errors else t("build.exit_code", code=code))
             result.cause = causes.of_build(result)
-        write(f"# exit {code} after {result.duration:.0f} s" + (f": {result.error}" if result.error else ""))
+        write(f"# exit {code} after {result.duration:.0f} s" + (f" at the step '{result.stage}'" if not result.ok and result.stage else "")
+              + (f": {result.error}" if result.error else ""))
     return result
+
+
+def _step(message: str, step: str) -> str:
+    """The step nxnative is at before its first stage, once it said
+    MESSAGE at STEP: the step its words begin (STEPS), else STEP."""
+    clock = CLOCK.match(message)
+    said = message[clock.end() :] if clock else message
+    for words, name in STEPS:
+        if words.match(said):
+            return name
+    return step
 
 
 def _watch_stop(process: subprocess.Popen, stop: threading.Event) -> None:

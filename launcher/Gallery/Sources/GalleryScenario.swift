@@ -16,6 +16,8 @@
 //                                        when none:
 //        cheats                          the cheats of the sheet's game,
 //                                        from its sheet, with work: cheats
+//        check                           Check my installation, as System
+//                                        opens it (decision 243)
 //        album                           the album of the sheet's game, from
 //                                        its sheet (work: album)
 //        album-picture                   its newest picture, open
@@ -44,6 +46,13 @@
 //                                        log, cleaned
 //        games                           the home
 //        guide                           Your first game
+//        home-in-place                   the Home button over a game in
+//                                        Cartouche's place, the sheet's,
+//                                        with the line that says how to
+//                                        bring it back once it has faded
+//                                        away (GalleryHomeInPlace)
+//        home-in-place-paused            the screen the button pauses the
+//                                        game under
 //        library                         every game, open over the home
 //        mac-builds                      all the Mac's builds, as System
 //                                        opens them (work: mac-builds, or
@@ -96,6 +105,10 @@
 //        system                          the System page, down to
 //                                        -GalleryCategory
 //        telemetry                       Game measurements
+//        tunnel                          the tunnel's page, as the home's
+//                                        banner opens it while WireGuard's
+//                                        tunnel has never worked (work:
+//                                        tunnel-never)
 //        tv                              the TV while the sheet's game, or
 //                                        the first of the player's, runs
 //                                        behind the console, its card where
@@ -186,6 +199,17 @@
 //                                        link opened Cartouche with it
 //        cloud-refused                   the same code, which the service
 //                                        refused
+//        cloud-replacing                 this iPhone linked, as cloud-games,
+//                                        and the link of another account's
+//                                        page opening Cartouche: System, on
+//                                        Cartouche Cloud, asks before it
+//                                        links the iPhone to that account
+//                                        (decision 237)
+//        cloud-replace-linking           the same, said yes to: the iPhone
+//                                        being linked to the other account
+//        cloud-replace-refused           the same, its code refused by the
+//                                        service: the iPhone stays linked
+//                                        to its account
 //        cloud-failed                    on Cartouche Cloud (screen cloud),
 //                                        the account's games not built, each
 //                                        with what its player reads of it:
@@ -215,9 +239,27 @@
 //                                        with two games' saves waiting for it
 //        erasing                         on Reset Cartouche's page, the reset
 //                                        under way
+//        folder-gone                     a folder of Files, the games folder,
+//                                        which iOS no longer finds, and a
+//                                        NAS's after it, the player's games
+//                                        there: Cartouche asks about it once,
+//                                        over the console
+//                                        (GalleryGamesFolders)
 //        frame-generation                the game's settings with 30 fps
 //                                        chosen, and Frame generation with
 //                                        it (GallerySettings)
+//        game-files-apart                the install of an IPA built without
+//                                        its game files, picked in Files
+//                                        with no romfs.img Cartouche can
+//                                        read beside it: Choose the
+//                                        romfs.img (decision 238,
+//                                        GalleryGameFiles)
+//        game-files-missing              the same of the sheet's game, from
+//                                        the games folder, its romfs.img
+//                                        not beside its IPA
+//        game-files-wrong                the same, the file the player chose
+//                                        not the romfs.img the IPA was built
+//                                        with
 //        games-folders                   two games folders, a NAS's, out of
 //                                        reach away from home, and a Google
 //                                        Drive's, the player's games in
@@ -268,6 +310,13 @@
 //        iml-not-in-profile              the same, with a profile that allows
 //                                        neither Increased Memory Limit nor
 //                                        the games' keychain groups
+//        in-place                        a game that ran behind the console,
+//                                        which iOS gave 6,144 MiB there, as
+//                                        on an iPhone with 12 GB: a game
+//                                        that needs more by its sheet, as
+//                                        Mario Kart World, starts in
+//                                        Cartouche's place, and its sheet
+//                                        says so (CartoucheGameKeeping)
 //        install-failed                  the install of the sheet's game,
 //                                        which the network dropped halfway,
 //                                        with its report to copy
@@ -338,6 +387,10 @@
 //                                        app is 0.5.0 or older: too old to
 //                                        share its builds, and no longer
 //                                        finding its updates by itself
+//        machine-refused                 a sign-in for which Apple refused
+//                                        every anisette machine, before the
+//                                        password, LocalDevVPN connected
+//                                        (GalleryAppleAnswer)
 //        mods                            the saves of the sheet's game, as
 //                                        for saves, and its mods: two on, one
 //                                        off made for version 1.0.0, and one
@@ -357,6 +410,12 @@
 //                                        found no app group, as when a
 //                                        signing app signed the IPA for an
 //                                        Apple ID, LocalDevVPN connected
+//        no-own-profile                  signed on the iPhone (-GallerySigning
+//                                        iphone) by a signing app that left
+//                                        Cartouche's profile out: its first
+//                                        step says to sign it again with its
+//                                        profile, in the place of an import
+//                                        that cannot work (decision 236)
 //        no-p12                          the first step of a copy a signing
 //                                        app signed, I have no .p12 file
 //                                        open (CartoucheNoP12, decision 183)
@@ -455,10 +514,14 @@
 //                                        iphone) by a signing app that put no
 //                                        profile in Cartouche: the import of
 //                                        a certificate, which the setup
-//                                        refused
-//        signing-profile-file            the same, Cartouche's profile in
-//                                        it, for a profile (.mobileprovision)
-//                                        chosen in the certificate's place
+//                                        refused, with where the right file
+//                                        is (decision 236)
+//        signing-password-needed         the same, Cartouche's profile in
+//                                        it, for a .p12 that has a password,
+//                                        none typed
+//        signing-profile-file            the same, for a profile
+//                                        (.mobileprovision) chosen in the
+//                                        certificate's place
 //        signing-wrong-password          the same, for a .p12 whose password
 //                                        is not the one typed
 //        smb-no-guests                   on Add a shared folder (screen
@@ -486,6 +549,13 @@
 //        too-many                        Apple refused the sign-in for too
 //                                        many requests, with the wait under
 //                                        way
+//        tunnel-never                    signed in through WireGuard, whose
+//                                        tunnel has never worked on this
+//                                        copy, as the Cartouche Installer
+//                                        registered the iPhone: the guide's
+//                                        first step stays open, and the
+//                                        home's banner brings the player
+//                                        back to the tunnel (decision 239)
 //        update                          a new version of Cartouche on offer,
 //                                        over the console, or on the System
 //                                        page (screen system); the update-*
@@ -504,6 +574,13 @@
 //                                        stopped before SideStore as the
 //                                        version in the source does not
 //                                        carry the project's signature
+//        update-tunnel                   the update of Cartouche to 0.4.0,
+//                                        failed with the tunnel down: the
+//                                        card leads to the tunnel's page,
+//                                        and the update starts again by
+//                                        itself once it is up, which its
+//                                        UI test has happen in the
+//                                        background (decision 240)
 //        updated                         Cartouche opening after an update
 //                                        started from it, from 0.2.0 to the
 //                                        gallery's own version (project.yml),
@@ -524,6 +601,10 @@
 //                                        gallery writes
 //                                        tmp/ready-<scenario>.json in its
 //                                        container (Ready below)
+//      -GalleryReadyWithIOS 1            once iOS's notification service
+//                                        has answered the gallery too, which
+//                                        a simulator that has just booted
+//                                        does minutes later (uitests.sh)
 //      -GalleryCategory <category>       where the screen opens, one of these:
 //        <a section of nxnative's>       on a game's settings, that section,
 //                                        such as Controls
@@ -620,6 +701,8 @@ struct GalleryScenario {
     var landscape = false
     /// The name of the file that says the screen has settled.
     var ready: String?
+    /// Whether it waits for iOS's notification service to answer too.
+    var readyWithIOS = false
     var category: String?
     /// "iphone" or "installer": signed with the player's own certificate.
     var signing: String?
@@ -647,6 +730,7 @@ struct GalleryScenario {
         scenario.work = defaults.string(forKey: "GalleryWork")
         scenario.landscape = defaults.string(forKey: "GalleryOrientation") == "landscape"
         scenario.ready = defaults.string(forKey: "GalleryReady")
+        scenario.readyWithIOS = defaults.bool(forKey: "GalleryReadyWithIOS")
         scenario.category = defaults.string(forKey: "GalleryCategory")
         scenario.signing = defaults.string(forKey: "GallerySigning")
         return scenario
@@ -662,6 +746,7 @@ struct GalleryScenario {
     var signingTrial: (certificate: Data, password: String)? {
         switch work {
         case "signing-wrong-password", "signing-no-own-profile": return (Self.standInPKCS12, "cartouche")
+        case "signing-password-needed": return (Self.standInPKCS12, "")
         case "signing-profile-file": return (Self.standInProfile, "cartouche")
         default: return nil
         }
@@ -718,13 +803,18 @@ struct GalleryScenario {
     /// profile, its keychain pattern as it is, which gives the games no
     /// keychain group; work iml-left-out: without Increased Memory Limit,
     /// which the profile allows; iml-not-in-profile: a profile that allows
-    /// neither. The Cartouche Installer signs every group in.
+    /// neither; no-own-profile: none, the profile left out. The Cartouche
+    /// Installer signs every group in.
     var ownSignature: CartoucheOwnSignature? {
         let team = "GALLERY123"
         let memory = CartoucheOwnSignature.memoryEntitlement
         let keychain = CartoucheOwnSignature.keychainEntitlement
         let profile: [String: Any] = [memory: true, keychain: [team + ".*"]]
         switch (signing, work) {
+        // A Cartouche whose profile was left out has no signature to read
+        // (CartoucheOwnSignature.current), as app.opened's ownProfile tells.
+        case ("iphone"?, "no-own-profile"?):
+            return nil
         case ("iphone"?, "iml-left-out"?):
             return CartoucheOwnSignature(signed: [keychain: [team + ".*"]], profile: profile, team: team)
         case ("iphone"?, "iml-not-in-profile"?):

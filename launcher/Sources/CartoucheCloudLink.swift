@@ -9,8 +9,11 @@
 //  the platform gives a token for it (CartoucheCloud.swift). Cartouche keeps
 //  the token in the iPhone's keychain, as the storage's passwords, for this
 //  iPhone alone, and never puts it in a report, the journal or a
-//  measurement; a code given while linked links the iPhone to its account
-//  in place of the other one, which the platform forgets.
+//  measurement. The link of an account's page opened while the iPhone is
+//  linked asks the player first (decision 237): said yes to, it links the
+//  iPhone to the code's account in place of the other one, which the
+//  platform forgets once the link went through; otherwise, or refused, the
+//  iPhone stays linked as it was.
 //
 //  With the token, Cartouche reads the account's games: every few seconds
 //  while the page shows, so that a build moves on its track, and once a
@@ -38,6 +41,11 @@ final class CartoucheCloudLink: ObservableObject {
         case linking, unlinking
     }
 
+    /// What System opens by itself.
+    enum SystemPage {
+        case cloud
+    }
+
     /// Whether this iPhone is linked to an account: it has a token.
     @Published private(set) var isLinked = false
     /// What the service says to anyone: how one gets an account, why no
@@ -57,11 +65,19 @@ final class CartoucheCloudLink: ObservableObject {
     @Published private(set) var busy: Busy?
     /// Why the last code did not link, or Unlink did not go through.
     @Published private(set) var refusal: CartoucheCloudError?
+    /// What that refusal was of: a link, or Unlink.
+    @Published private(set) var refusalOf: Busy?
     /// The code of the link the account's page opened Cartouche with, which
     /// the page's field shows while it links.
     @Published var pendingCode: String?
-    /// Whether System opens the page of Cartouche Cloud: that link came.
-    @Published var opensPage = false
+    /// The code of the link of an account's page opened while this iPhone
+    /// is linked: the page asks the player whether it links the iPhone to
+    /// the code's account, in place of the one it is linked to, until they
+    /// answer (decision 237).
+    @Published var replacing: String?
+    /// The page System opens by itself, Cartouche Cloud's, once that link
+    /// came: an item, as the guide's pages (CartoucheGuideView.Page).
+    @Published var opensPage: SystemPage?
 
     let client: CartoucheCloudClient
     /// The device's token, as the keychain keeps it.
@@ -162,6 +178,7 @@ final class CartoucheCloudLink: ObservableObject {
             readAt = Date()
             problem = nil
             Self.writeCache(read)
+            Self.noteProgress(read)
             return true
         } catch let error as CartoucheCloudError where error.kind == .unlinked {
             guard self.token == token else { return true }
@@ -182,26 +199,55 @@ final class CartoucheCloudLink: ObservableObject {
     /// Takes the link the account's page opened Cartouche with
     /// (cartouche://cloud/link?code=…): System opens the page of Cartouche
     /// Cloud, unless it shows already, and the iPhone links with its code
-    /// at once. False for any other link, which Cartouche leaves.
+    /// at once; linked already, the page asks the player first
+    /// (CartoucheCloudOpening). False for any other link, which Cartouche
+    /// leaves.
     static func opened(_ url: URL) -> Bool {
-        guard let code = CartoucheCloudCode.linked(url) else { return false }
-        CartoucheReports.note("Cartouche Cloud: opened by the link of an account's page")
-        shared.pendingCode = code
-        if shared.viewers == 0 { shared.opensPage = true }
-        shared.link(code: code)
+        guard let opening = CartoucheCloudOpening(url, linked: shared.isLinked) else { return false }
+        if shared.viewers == 0 { shared.opensPage = .cloud }
+        switch opening {
+        case let .link(code):
+            CartoucheReports.note("Cartouche Cloud: opened by the link of an account's page")
+            shared.pendingCode = code
+            shared.link(code: code, byLink: true)
+        case let .ask(code):
+            CartoucheReports.note("Cartouche Cloud: opened by the link of an account's page while linked, the player asked first")
+            shared.replacing = code
+        }
         return true
     }
 
-    /// Links this iPhone with the code TEXT, as typed: in place of the
-    /// account it is linked to, if it is, which the platform then forgets.
-    func link(code text: String) {
+    /// The player said yes to the link of an account's page, with its code
+    /// CODE, opened while this iPhone is linked: it links to the code's
+    /// account in place of the one it is linked to, which the platform
+    /// forgets once the link went through. Refused, it stays linked as it
+    /// was, and the page says why.
+    func replace(code: String) {
+        replacing = nil
+        CartoucheReports.note("Cartouche Cloud: the player links this iPhone to the account of the link opened, in place of its own")
+        link(code: code, byLink: true)
+    }
+
+    /// The player kept the account this iPhone is linked to: the link of
+    /// the other page is left.
+    func keep() {
+        replacing = nil
+        CartoucheReports.note("Cartouche Cloud: the player kept the account this iPhone is linked to")
+    }
+
+    /// Links this iPhone with the code TEXT, as typed, or as the link of
+    /// the account's page gave it (BYLINK): in place of the account it is
+    /// linked to, if it is, which the platform then forgets.
+    func link(code text: String, byLink: Bool = false) {
         guard busy == nil else { return }
         guard let code = CartoucheCloudCode.typed(text) else {
             refusal = CartoucheCloudError(.code)
+            refusalOf = .linking
             return
         }
         busy = .linking
         refusal = nil
+        refusalOf = nil
         #if CARTOUCHE_GALLERY
         if shownForGallery { return }
         #endif
@@ -218,13 +264,40 @@ final class CartoucheCloudLink: ObservableObject {
                 account = nil
                 readAt = nil
                 CartoucheReports.note("Cartouche Cloud: this iPhone is linked to an account")
+                Self.noteFirstLink(byLink: byLink)
                 if let previous, previous != linked.token {
                     try? await client.unlink(token: previous)
                 }
                 await refresh()
             } catch let error as CartoucheCloudError {
                 refusal = error
+                refusalOf = .linking
             } catch {}
+        }
+    }
+
+    /// The first link of this copy of Cartouche, by the code typed or by
+    /// the link of the account's page: the game measurements hear it once
+    /// (`offer.taken`, decision 231), the page of Cartouche Cloud shown
+    /// first or not. Never the code, the account nor its token.
+    private static func noteFirstLink(byLink: Bool, defaults: UserDefaults = .standard) {
+        let offer = CartoucheOffer.cloudSignUp
+        guard !defaults.bool(forKey: offer.takenKey) else { return }
+        defaults.set(true, forKey: offer.takenKey)
+        if #available(iOS 17.0, *) {
+            CartoucheTelemetry.shared.event(CartoucheOffer.takenEvent,
+                                            fields: offer.takenFields(kind: byLink ? "link" : "code"))
+        }
+    }
+
+    /// How far the account went towards a game, as Cartouche reads it: the
+    /// game measurements hear the first game sent, built and failed, once
+    /// each on this copy (buildCloud's `offer.taken`, decision 242). Never
+    /// which game, the account nor its token.
+    private static func noteProgress(_ account: CartoucheCloudAccount) {
+        guard #available(iOS 17.0, *) else { return }
+        for kind in account.progress {
+            CartoucheOffer.buildCloud.noteTaken(kind: kind)
         }
     }
 
@@ -235,12 +308,14 @@ final class CartoucheCloudLink: ObservableObject {
         guard busy == nil, let token else { return }
         busy = .unlinking
         refusal = nil
+        refusalOf = nil
         Task {
             defer { busy = nil }
             do {
                 try await client.unlink(token: token)
             } catch let error as CartoucheCloudError where error.kind != .unlinked {
                 refusal = error
+                refusalOf = .unlinking
                 return
             } catch is CartoucheCloudError {
                 // Unlinked already, on the site.
@@ -254,12 +329,15 @@ final class CartoucheCloudLink: ObservableObject {
     }
 
     /// Forgets the token and what it read: the platform no longer knows it.
+    /// A link of another account's page that waited for the player's answer
+    /// goes with it: opened again, it links this iPhone at once.
     func forgetToken() {
         Self.eraseToken()
         token = nil
         isLinked = false
         account = nil
         readAt = nil
+        replacing = nil
         try? FileManager.default.removeItem(at: Self.cacheFile)
     }
 
@@ -354,8 +432,10 @@ final class CartoucheCloudLink: ObservableObject {
         self.account = account
         readAt = account == nil ? nil : Date()
         self.pendingCode = pendingCode
+        replacing = nil
         self.busy = busy
         self.refusal = refusal
+        refusalOf = refusal == nil ? nil : .linking
     }
     #endif
 }

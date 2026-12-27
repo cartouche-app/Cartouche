@@ -23,10 +23,12 @@ class SigningFilesPickerTest(unittest.TestCase):
 
     def test_the_picker_takes_any_file_and_copies_a_signing_file(self):
         picker = (SOURCES / "CartoucheImportPicker.swift").read_text()
-        cases = re.search(r"enum Place: String \{\s*case ([a-z, ]+)\n", picker)
+        cases = re.search(r"enum Place: String \{\s*case ([A-Za-z, ]+)\n", picker)
         self.assertIsNotNone(cases)
+        # And the romfs.img of an IPA built without its game files (decision
+        # 238), which it opens where it is, as an IPA.
         self.assertEqual({case.strip() for case in cases.group(1).split(",")},
-                         {"home", "sheet", "guide", "certificate", "profile"})
+                         {"home", "sheet", "guide", "gameFiles", "certificate", "profile"})
         self.assertIn("forOpeningContentTypes: place.types, asCopy: place.copies", picker)
         # Any file, as the import took before: one of the wrong kind says why
         # (CartoucheSigningCheck) rather than showing greyed out.

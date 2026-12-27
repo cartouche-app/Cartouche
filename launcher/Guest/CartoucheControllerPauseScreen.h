@@ -46,10 +46,16 @@ void CartoucheControllerPauseInFront(BOOL inFront);
 /// on, until a controller connects.
 void CartoucheControllerPauseResume(void);
 
+/// The player brought the game back from another pause, its Home button's
+/// (CartoucheInPlaceHome.m): it is played as it is now, on the screen
+/// without a controller, until one connects.
+void CartoucheControllerPausePlayedOn(void);
+
 /// Whether the game is paused for its controller.
 BOOL CartoucheControllerPauseIsPaused(void);
 
-/// The window of the screen over the game while it shows, nil otherwise.
+/// The window of the screen over the game while it is paused for its
+/// controller, nil otherwise.
 id _Nullable CartoucheControllerPauseWindow(void);
 
 /// The screen's content, a UIView: the game's name, when there is one, the

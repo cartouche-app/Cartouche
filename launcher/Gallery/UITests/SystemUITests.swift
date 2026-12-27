@@ -6,8 +6,10 @@
 //  with the console answering throughout; the builds of the player's Mac,
 //  driven from there; the other apps installed, near its end, opened and
 //  uninstalled from there; Reset Cartouche, at its end, which asks twice
-//  before it erases; and Cartouche's own update, on offer over the console,
-//  which Later puts off.
+//  before it erases; Cartouche's own update, on offer over the console,
+//  which Later puts off, and failed with the tunnel down, which starts
+//  again by itself once the tunnel is up; and Check my installation, which
+//  says what is wrong and opens what sets it right (decision 243).
 //
 
 import XCTest
@@ -48,12 +50,51 @@ extension Words {
     static let uninstall = "Uninstall"                      // action.uninstall
 }
 
+/// The words of an update that failed with the tunnel down, and starts
+/// again by itself once it is up (decision 240).
+extension Words {
+    static let updateWaitsForTunnel = "Cartouche updates itself through %@, which was not connected." // updates.waits.tunnel
+    static let connectTunnel = "Connect %@"                 // updates.tunnel.connect
+    static let updateUnavailable = "The built-in SideStore did not load." // updates.unavailable
+}
+
 /// Reset Cartouche's words (CartoucheTextReset.swift).
 extension Words {
     static let resetCartouche = "Reset Cartouche"           // reset.title
     static let eraseAndRestart = "Erase everything and restart" // reset.erase
     static let eraseEverything = "Erase everything"         // reset.confirm.erase
     static let erasing = "Erasing…"                         // reset.erasing
+}
+
+/// Check my installation's words (CartoucheTextCheck.swift, decision 243).
+extension Words {
+    static let checkInstallation = "Check my installation"  // check.title
+    static let checkProblems = "Cartouche cannot do all it should" // check.problems
+    static let foldersUnread = "Games folders Cartouche could not read" // check.folders.unread
+}
+
+extension ConsoleTestCase {
+    /// System, then Check my installation, from the console.
+    @MainActor
+    func openInstallCheck(in app: XCUIApplication) {
+        tap(app.buttons[Words.system], "System in the dock", in: app)
+        expect(app.navigationBars[Words.system].waitForExistence(timeout: 15), "The System page did not open", in: app)
+        let row = element(in: app.collectionViews.buttons, beginningWith: Words.checkInstallation)
+        scrollTo(row, "Check my installation on the System page", in: app)
+        tap(row, "Check my installation on the System page", in: app)
+        expect(app.navigationBars[Words.checkInstallation].waitForExistence(timeout: 15),
+               "Check my installation did not open", in: app)
+    }
+
+    /// Back to the System page, then Done: the console.
+    @MainActor
+    func closeInstallCheck(in app: XCUIApplication) {
+        back(from: Words.checkInstallation, in: app)
+        expect(app.navigationBars[Words.system].waitForExistence(timeout: 10),
+               "Back from Check my installation did not come back to the System page", in: app)
+        tap(app.buttons[Words.done], "Done of the System page", in: app)
+        expect(waitUntil(10) { isOnConsole(app) }, "Done did not bring the console back", in: app)
+    }
 }
 
 final class SystemUITests: ConsoleTestCase {
@@ -94,6 +135,37 @@ final class SystemUITests: ConsoleTestCase {
         }
         tap(app.buttons[Words.done], "Done of the System page", in: app)
         expect(waitUntil(10) { isOnConsole(app) }, "Done did not bring the console back", in: app)
+        expectMainThreadAnswered(app)
+    }
+
+    /// Check my installation, from the System page, for a player signed in
+    /// through WireGuard whose tunnel has never worked on this copy
+    /// (decision 243): the page says the chain is broken, WireGuard's link
+    /// first, whose button opens the tunnel's page, and Copy the report
+    /// copies the report.
+    @MainActor
+    func testCheckMyInstallationSaysWhatIsWrongAndSetsItRight() {
+        var launch = Launch()
+        launch.work = "tunnel-never"
+        let app = openConsole(launch)
+        openInstallCheck(in: app)
+        expect(element(beginningWith: Words.checkProblems, in: app).waitForExistence(timeout: 15),
+               "The page does not say that the chain is broken", in: app)
+        // Without a scroll: what is wrong comes first.
+        let tunnel = app.buttons["check.fix.tunnel"]
+        expect(tunnel.waitForExistence(timeout: 5) && tunnel.isHittable,
+               "Set up WireGuard, under WireGuard's link, is not in sight as the page opens", in: app)
+        expect(tunnel.label == Words.vpnStep, "The button under WireGuard's link says \(tunnel.label)", in: app)
+        tap(tunnel, "Set up WireGuard, under WireGuard's link", in: app)
+        expect(app.buttons[Words.addTunnel].waitForExistence(timeout: 15), "The button did not open the tunnel's page", in: app)
+        tap(app.navigationBars["WireGuard"].buttons[Words.done], "Done of the tunnel's page", in: app)
+        expect(waitForGone(app.buttons[Words.addTunnel]), "Done did not close the tunnel's page", in: app)
+        let copy = app.buttons["check.copy"]
+        scrollTo(copy, "Copy the report, at the page's end", in: app)
+        expect(copy.label == Words.copyReport, "The page's last button says \(copy.label)", in: app)
+        tap(copy, "Copy the report, at the page's end", in: app)
+        expect(waitUntil(5) { copy.label == Words.reportCopied }, "Copy the report did not say it copied it", in: app)
+        closeInstallCheck(in: app)
         expectMainThreadAnswered(app)
     }
 
@@ -339,6 +411,37 @@ final class SystemUITests: ConsoleTestCase {
         tap(app.buttons[Words.later], "Later, on the update on offer", in: app)
         expect(waitForGone(offer), "Later did not put the update off", in: app)
         expect(waitUntil(10) { isOnConsole(app) }, "The console did not come back once the update was put off", in: app)
+        expectMainThreadAnswered(app)
+    }
+
+    /// An update that failed with WireGuard's tunnel down says that it starts
+    /// again by itself, and its card leads to the tunnel's page. The player
+    /// turns the tunnel on while Cartouche is in the background (the
+    /// gallery's stand-in, GalleryUpdates): as Cartouche comes back, the
+    /// page goes and the update starts again, once. The gallery has no
+    /// built-in SideStore: it stops at once on its bridge, and its card
+    /// waits no more (decision 240).
+    @MainActor
+    func testAnUpdateThatFailedWithTheTunnelDownStartsAgainOnceItIsUp() {
+        let app = launchGallery(Launch(work: "update-tunnel"))
+        let waits = element(beginningWith: String(format: Words.updateWaitsForTunnel, "WireGuard"), in: app)
+        expect(waits.waitForExistence(timeout: Self.firstLaunch),
+               "The card of the update that failed with the tunnel down does not say that it starts again by itself", in: app)
+        expect(app.buttons[Words.later].exists, "The card of the update that waits cannot put it off", in: app)
+        expect(app.buttons[Words.copyReport].exists, "The card of the update that waits has no report", in: app)
+        let connect = app.buttons[String(format: Words.connectTunnel, "WireGuard")]
+        tap(connect, "Connect WireGuard, on the update's card", in: app)
+        let page = app.navigationBars["WireGuard"]
+        expect(page.waitForExistence(timeout: 10), "Connect WireGuard did not open the tunnel's page", in: app)
+        // The player turns the tunnel on in WireGuard, and comes back.
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        expect(waitForGone(page, timeout: 15), "The tunnel's page stayed once the tunnel was up", in: app)
+        expect(element(containing: Words.updateUnavailable, in: app).waitForExistence(timeout: 15),
+               "The update did not start again by itself once the tunnel was up", in: app)
+        expect(!connect.exists, "The update that started again by itself waits for the tunnel again", in: app)
+        tap(app.buttons[Words.done], "Done, on the update's card", in: app)
+        expect(waitUntil(10) { isOnConsole(app) }, "The console did not come back after the update's card", in: app)
         expectMainThreadAnswered(app)
     }
 }

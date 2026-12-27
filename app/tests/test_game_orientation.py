@@ -1,5 +1,6 @@
 """Checks that the screen of a game behind the console turns as the game
-allows (launcher/Sources/CartoucheGameHost.swift), and that no launcher
+allows (launcher/Sources/CartoucheGameHost.swift, CartoucheGameScreen.swift),
+and that no launcher
 source reads a game's Info.plist through LiveContainer's info().
 
 info() is LiveContainer's own settings for the game, LCAppInfo.plist, not
@@ -37,6 +38,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = ROOT / "launcher" / "Sources"
 HOST = SOURCES / "CartoucheGameHost.swift"
+SCREEN = SOURCES / "CartoucheGameScreen.swift"
 ORIENTATION = SOURCES / "CartoucheGameOrientation.swift"
 GUEST = ROOT / "launcher" / "Guest" / "CartoucheUprightGame.m"
 LC_GUEST_HOOKS = ROOT / "app" / "LiveContainer" / "TweakLoader" / "UIKit+GuestHooks.m"
@@ -96,7 +98,7 @@ class GameOrientationTest(unittest.TestCase):
 
     def test_the_games_screen_turns_upright_too_while_its_picture_is_on_the_iphone(self):
         source = read(HOST)
-        screen = source[source.index("final class CartoucheGameScreen"):]
+        screen = read(SCREEN)
         for line, why in (
             ("override var supportedInterfaceOrientations: UIInterfaceOrientationMask { Self.mask(of: turns) }",
              "the screen turns as it may turn now"),
@@ -107,7 +109,7 @@ class GameOrientationTest(unittest.TestCase):
              "the screen is turned as it may turn now"),
         ):
             with self.subTest(why):
-                self.assertTrue(line in screen, f"CartoucheGameScreen: {why}: no {line!r}")
+                self.assertTrue(line in screen, f"{SCREEN.name}: {why}: no {line!r}")
         self.assertTrue("laysOutUpright: Self.laysOutUpright(app)" in source,
                         f"{HOST.name} does not tell the game's screen whether the game lays itself out upright")
         laid_out = re.search(r"\n    private static func laysOutUpright\(_ app: LCAppModel\).*?\n    \}\n", source, re.S)

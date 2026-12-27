@@ -271,6 +271,64 @@ final class BehindConsoleTests: HarnessCase {
         XCTAssertEqual(actions.notice?.message, CartoucheText.gameStoppedPaused)
     }
 
+    // A game of several programs, as a collection's menu starting the game
+    // the player picked (oe::ExecuteProgram), records the program in its
+    // Documents and ends, as an iPhone needs to start it: the console said
+    // it had closed on its own, and the player pressed Play again
+    // (docs/decisions/244.md). The harness's game ends as iOS ends it,
+    // which Cartouche sees as nxnative's own end.
+
+    /// What nxnative records (hle_oe.c, DM_EXEC_OUT): the program's index,
+    /// then its parameter.
+    private func recordNextProgram(of app: LCAppModel) throws -> URL {
+        let record = try dataFolder(of: app).appendingPathComponent("Documents/program.bin")
+        try Data([1, 0, 0, 0] + Array("/launcher:off".utf8)).write(to: record)
+        return record
+    }
+
+    func testAGameThatAsksForItsNextProgramStartsAgainAtOnce() async throws {
+        let (app, scene) = try await started(.plain())
+        let record = try recordNextProgram(of: app)
+        let ended = try await notifications(.cartoucheGameDidEnd) {
+            scene.kill()
+            try await waitUntil("it starts again") { HarnessScenes.all.count == 2 && actions.running != nil && actions.work == nil }
+        }
+        XCTAssertNil(actions.notice, "nothing to say: the game starts again")
+        XCTAssertEqual(ended.count, 1)
+        XCTAssertEqual(ended.first?.userInfo?["quit"] as? Bool, false)
+        XCTAssertTrue(HarnessLC.launches.isEmpty, "behind the console, where it was")
+        XCTAssertTrue(actions.running?.app === app)
+        XCTAssertEqual(actions.running?.dataFolder, app.appInfo.dataUUID)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: record.path), "the game's next start reads the record")
+    }
+
+    func testAGameThatAskedThreeTimesWithinAMinuteEndsAndTheConsoleSaysSo() async throws {
+        let (app, scene) = try await started(.plain())
+        // As the console notes them: on a busy Mac of the CI, three starts
+        // one after the other could take more than the minute they count in.
+        let folder = try XCTUnwrap(actions.running?.dataFolder)
+        for _ in 1...CartoucheGameHandoff.startsInWindow {
+            XCTAssertTrue(actions.handoffStarts.allow(folder))
+        }
+        _ = try recordNextProgram(of: app)
+        scene.kill()
+        try await waitUntil("the game has ended") { actions.running == nil && actions.notice != nil }
+        XCTAssertEqual(actions.notice?.title, CartoucheText.gameStoppedTitle(app.displayName))
+        XCTAssertEqual(actions.notice?.message, CartoucheText.gameStopped)
+        XCTAssertEqual(HarnessScenes.all.count, 1, "no fourth start within the minute")
+    }
+
+    func testAGameThePlayerQuitsDoesNotStartAgainForItsRecord() async throws {
+        let (app, _) = try await started(.plain())
+        _ = try recordNextProgram(of: app)
+        actions.quitRunningGame()
+        try await waitUntil("the game has ended") { actions.running == nil }
+        try await pause(1)
+        XCTAssertNil(actions.running, "the player quit it: the record waits for the next Play")
+        XCTAssertEqual(HarnessScenes.all.count, 1)
+        XCTAssertNil(actions.notice)
+    }
+
     func testAnInstallKeepsTheIPhoneAwakeAsThePausedGameEnds() async throws {
         let (_, scene) = try await started(.plain(0))
         try await pause(0.7)

@@ -1,6 +1,6 @@
 ---
 title: La page Système
-description: La signature de Cartouche et son renouvellement, l'automatisation de la nuit, les mises à jour, la mémoire, les fichiers de votre console, les mesures de jeu, signaler un problème, les autres apps et réinitialiser Cartouche.
+description: La signature de Cartouche et son renouvellement, la vérification de votre installation, l'automatisation de la nuit, les mises à jour, la mémoire, les fichiers de votre console, les mesures de jeu, signaler un problème, les autres apps et réinitialiser Cartouche.
 sidebar:
   order: 7
 ---
@@ -25,6 +25,14 @@ Avec **Alertes avant expiration** activé, Cartouche vous prévient 24 heures et
 
 La session Apple a expiré ? Cartouche se reconnecte tout seul, ou vous le demande, avec **Se reconnecter**.
 
+## Vérifier mon installation
+
+**Vérifier mon installation**, sous **Mise en route**, passe en revue tout ce dont Cartouche a besoin sur cet iPhone, de sa signature à ses mises à jour : le fichier de jumelage, le compte Apple, le tunnel, la mémoire augmentée, vos dossiers de jeux et la place libre. Ce qui ne va pas vient en premier, avec un bouton qui le règle, comme **Ouvrir la mise en route**, **Configurez WireGuard** ou **Obtenir l'Installeur Cartouche**. Tirez la page vers le bas pour vérifier à nouveau.
+
+![Vérifier mon installation, le tunnel de WireGuard encore à configurer](../../../../assets/screens/fr-iphone-check.webp)
+
+**Copier le rapport**, en bas, dit où en est chaque point, jamais votre compte Apple, une adresse ou un nom : collez-le dans votre message quand vous [demandez de l'aide](/fr/help/support/).
+
 ## Se renouveler chaque nuit
 
 Une automatisation de Raccourcis renouvelle Cartouche chaque nuit, même s'il reste fermé. iOS ne laisse aucune app la créer à votre place, alors vous la créez une fois :
@@ -46,6 +54,8 @@ iOS ne garde qu'un VPN à la fois : tant que Tailscale est allumé, WireGuard es
 ## Mises à jour
 
 Cartouche propose ses nouvelles versions par-dessus la console, et les installe lui-même par WireGuard ou LocalDevVPN, sans ordinateur. Il se ferme ensuite : rouvrez-le. Vos jeux, leurs sauvegardes et les réglages de Cartouche restent.
+
+Si une mise à jour s'arrête parce que WireGuard ou LocalDevVPN n'était pas connecté, sa carte le dit et mène au tunnel : connectez-le, et Cartouche relance la mise à jour de lui-même.
 
 Après une mise à jour, Cartouche s'ouvre sur **Nouveautés**, dans votre langue. **Système › Mises à jour** a aussi **Chercher une mise à jour**, et les **Nouveautés** des dernières versions.
 

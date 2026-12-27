@@ -178,6 +178,7 @@ COMMIT="$(git -C "$ROOT" rev-parse --short=7 HEAD 2>/dev/null || echo unknown)"
   --covers-url "$CARTOUCHE_COVERS_URL" \
   --telemetry-url "${CARTOUCHE_TELEMETRY_URL:-}" \
   --update-key "$CARTOUCHE_UPDATE_KEY" \
+  --update-backup-key "$CARTOUCHE_UPDATE_BACKUP_KEY" \
   --update-signatures "$CARTOUCHE_UPDATE_SIGNATURES" \
   --commit "$COMMIT" \
   --out "$OUT/Cartouche.ipa"

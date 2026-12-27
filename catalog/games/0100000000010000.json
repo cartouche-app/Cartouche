@@ -60,28 +60,73 @@
       "device": "iPhone16,1",
       "iOS": "27.2.1",
       "date": "2026-12-07",
-      "engine": "nxnative b64a7bfd4f52 and 8 other builds",
-      "status": "playable-with-issues",
+      "engine": "nxnative 0f9591fdad7b and 5 other builds",
+      "status": "playable",
       "peakMemoryMiB": 6135,
       "notes": [
-        "Measured by Cartouche on 3 iPhones, 50 sessions from 2026-11-21 to 2026-12-07: 60 fps for 60 (median), 55 fps in the slowest 5% of the time, 11.1 stutters a minute. 18 sessions ended badly: 15 crashes, 3 out of memory."
+        "Measured by Cartouche on 3 iPhones, 21 sessions from 2026-11-26 to 2026-12-07: 60 fps for 60 (median), 54.6 fps in the slowest 5% of the time, 8.9 stutters a minute. 2 sessions ended badly: 2 out of memory."
       ],
       "measured": {
         "iPhones": 3,
-        "sessions": 50,
-        "from": "2026-11-21",
+        "sessions": 21,
+        "from": "2026-11-26",
         "to": "2026-12-07",
         "fps": 60,
-        "slowestFps": 55,
+        "slowestFps": 54.6,
         "targetFps": 60,
-        "stuttersPerMinute": 11.1,
-        "endedBadlyPercent": 36,
+        "stuttersPerMinute": 8.9,
+        "endedBadlyPercent": 9.5,
         "endedBadly": {
-          "crashes": 15,
-          "outOfMemory": 3
+          "outOfMemory": 2
         },
-        "nxnative": "b64a7bfd4f52",
-        "otherBuilds": 8
+        "nxnative": "0f9591fdad7b",
+        "otherBuilds": 5
+      }
+    },
+    {
+      "device": "iPhone16,2",
+      "iOS": "27.2.1",
+      "date": "2026-12-23",
+      "engine": "nxnative 77d83058b3b1",
+      "status": "playable",
+      "peakMemoryMiB": 5332,
+      "notes": [
+        "Measured by Cartouche on 3 iPhones, 17 sessions from 2026-12-04 to 2026-12-23: 59.6 fps for 60 (median), 50.5 fps in the slowest 5% of the time, 46.2 stutters a minute. None ended badly."
+      ],
+      "measured": {
+        "iPhones": 3,
+        "sessions": 17,
+        "from": "2026-12-04",
+        "to": "2026-12-23",
+        "fps": 59.6,
+        "slowestFps": 50.5,
+        "targetFps": 60,
+        "stuttersPerMinute": 46.2,
+        "endedBadlyPercent": 0,
+        "nxnative": "77d83058b3b1"
+      }
+    },
+    {
+      "device": "iPhone18,2",
+      "iOS": "27.2.1",
+      "date": "2026-12-20",
+      "engine": "nxnative ddb81c38e7a4 and 1 other build",
+      "status": "playable",
+      "notes": [
+        "Measured by Cartouche on 3 iPhones, 16 sessions from 2026-11-26 to 2026-12-20: 60 fps for 60 (median), 59.3 fps in the slowest 5% of the time, 6.3 stutters a minute. None ended badly."
+      ],
+      "measured": {
+        "iPhones": 3,
+        "sessions": 16,
+        "from": "2026-11-26",
+        "to": "2026-12-20",
+        "fps": 60,
+        "slowestFps": 59.3,
+        "targetFps": 60,
+        "stuttersPerMinute": 6.3,
+        "endedBadlyPercent": 0,
+        "nxnative": "ddb81c38e7a4",
+        "otherBuilds": 1
       }
     },
     {
@@ -110,24 +155,24 @@
     {
       "device": "iPhone19,4",
       "iOS": "27.3",
-      "date": "2026-12-15",
-      "engine": "nxnative 24e007bed7c2 and 1 other build",
+      "date": "2026-12-18",
+      "engine": "nxnative 87100a3e3b52 and 1 other build",
       "status": "playable",
       "peakMemoryMiB": 4278,
       "notes": [
-        "Measured by Cartouche on 5 iPhones, 6 sessions from 2026-11-19 to 2026-12-15: 60 fps for 60 (median), 60 fps in the slowest 5% of the time, 3.1 stutters a minute. None ended badly."
+        "Measured by Cartouche on 5 iPhones, 11 sessions from 2026-12-04 to 2026-12-18: 60 fps for 60 (median), 58.9 fps in the slowest 5% of the time, 4.3 stutters a minute. None ended badly."
       ],
       "measured": {
         "iPhones": 5,
-        "sessions": 6,
-        "from": "2026-11-19",
-        "to": "2026-12-15",
+        "sessions": 11,
+        "from": "2026-12-04",
+        "to": "2026-12-18",
         "fps": 60,
-        "slowestFps": 60,
+        "slowestFps": 58.9,
         "targetFps": 60,
-        "stuttersPerMinute": 3.1,
+        "stuttersPerMinute": 4.3,
         "endedBadlyPercent": 0,
-        "nxnative": "24e007bed7c2",
+        "nxnative": "87100a3e3b52",
         "otherBuilds": 1
       }
     }

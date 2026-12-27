@@ -5,13 +5,15 @@ sidebar:
   order: 1
 ---
 
-Under each error, Cartouche says why and what to do, and **Copy the report** gives whoever helps you what they need. Here are the most common cases.
+Under each error, Cartouche says why and what to do, and **Copy the report** gives whoever helps you what they need. On the iPhone and the iPad, [**System › Check my installation**](/iphone/system/#check-my-installation) goes through everything Cartouche needs, and puts a button under what is wrong. Here are the most common cases.
 
 ## Signature and renewal
 
 **Cartouche no longer opens.** Its signature expired: a free Apple account signs apps for seven days, and Cartouche was not opened in its last 3 days, nor renewed at night. Install it again with the [Cartouche Installer](/installer/), over this copy, with the same Apple account: your games and saves stay. Then make the [nightly automation](/iphone/system/#renewing-every-night).
 
 **The home says "The certificate no longer works."** iOS no longer accepts it, perhaps after an install from another computer. Sign in again with your Apple account: Cartouche takes a new one.
+
+**The home says "Set up WireGuard."** Cartouche renews itself through WireGuard's tunnel, which it has not seen working on this iPhone yet. Tap that line: the page it opens says whether the tunnel is up, and how to add Cartouche's tunnel and turn it on in WireGuard. The line goes away once the tunnel has worked.
 
 **Apple says the session expired.** Cartouche can no longer renew or update itself until you sign in again: choose **Sign in again** on the System page, with the same Apple account. Your games and saves stay.
 
@@ -37,11 +39,13 @@ Under each error, Cartouche says why and what to do, and **Copy the report** giv
 
 **The IPA is damaged.** It ends early, or a file changed since it was made, as when a copy stops before the end. Copy it again from where it was built.
 
-**The game was built without its game files.** Put its `romfs.img`, as nxnative wrote it, beside its IPA in your games folder, then install the game from there.
+**The game was built without its game files.** Tap **Choose the romfs.img** in the message and pick, in Files, the `romfs.img` nxnative wrote with this IPA: the install goes on with it. Or put it beside its IPA in your games folder, then install the game from there.
 
 **The game closes as it starts, on an iPhone 15 or earlier.** nxnative needs a graphics chip that reads BC textures. Cartouche for Mac builds your games from nxnative-nobc for such an iPhone once they are paired: see [Build for each of your iPhones](/mac/builder/#build-for-each-of-your-iphones). On Cartouche Cloud, send the game again for an iPhone 11 to 15 ([Build a game](/cloud/#build-a-game)).
 
 **iOS closed the game.** Near its memory limit behind the console, the game then starts in Cartouche's place, with all of Cartouche's memory. The game's sheet says whether it fits your iPhone. Otherwise, your progress is kept up to its last save.
+
+**A game has no Home button.** On the screen, the button hides after a few seconds: touch just below where it was. If it does not come back, save your game, then close Cartouche in the App Switcher and open it again. A game that starts in Cartouche's place has the button too, but **Back to Cartouche** then closes the game: see [A game that needs more memory](/iphone/playing/#a-game-that-needs-more-memory).
 
 **The game is not signed.** Sign it again by starting it once more; if it still fails, install it again from its IPA.
 

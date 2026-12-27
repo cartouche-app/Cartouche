@@ -4,9 +4,13 @@
 # Mac with Xcode and XcodeGen (brew install xcodegen). One build serves every
 # simulator (build.sh): the iPad's tests and the screenshots after these, on
 # the same Mac, find it done. The CI runs each on a Mac of its own, at the
-# same time (.github/workflows/screens.yml).
+# same time, each with the one build of the run (.github/workflows/screens.yml).
 #
-#     launcher/Gallery/uitests.sh [--ipad | --part I/N] OUT
+#     launcher/Gallery/uitests.sh [--built] [--ipad | --part I/N] OUT
+#
+# --built runs the tests of the gallery built already, as build.sh --unpack
+# put it in place from the build of another Mac: no build here, and no
+# XcodeGen needed.
 #
 # --ipad runs the iPad's tests alone (UITests/IPadUITests.swift), which the
 # iPhone leaves out, on a 13-inch iPad Pro (M5), else the newest iPad, of
@@ -53,21 +57,30 @@ set -euo pipefail
 
 DEVICE=iPhone
 PART=1/1
-if [ "${1:-}" = "--ipad" ]; then
-  DEVICE=iPad
-  shift
-elif [ "${1:-}" = "--part" ] && [ $# -ge 2 ]; then
-  PART="$2"
-  shift 2
-fi
-[ $# -eq 1 ] || { echo "usage: $0 [--ipad | --part I/N] OUT" >&2; exit 2; }
+BUILT=0
+usage() {
+  echo "usage: $0 [--built] [--ipad | --part I/N] OUT" >&2
+  exit 2
+}
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --built) BUILT=1; shift ;;
+    --ipad) DEVICE=iPad; shift ;;
+    --part) [ $# -ge 2 ] || usage; PART="$2"; shift 2 ;;
+    -*) usage ;;
+    *) break ;;
+  esac
+done
+[ $# -eq 1 ] || usage
+# The iPad runs its own tests, in no part.
+[ "$DEVICE" = iPhone ] || [ "$PART" = 1/1 ] || usage
 HERE="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$1"
 OUT="$(cd "$1" && pwd)"
 BUILD="$HERE/Build"
-PROJECT="$HERE/CartoucheGallery.xcodeproj"
+PRODUCTS="$BUILD/DerivedData/Build/Products"
 BUNDLE="io.github.clabeuhtegrite.cartouche.gallery"
-APP="$BUILD/DerivedData/Build/Products/Debug-iphonesimulator/CartoucheGallery.app"
+APP="$PRODUCTS/Debug-iphonesimulator/CartoucheGallery.app"
 started=$SECONDS
 echo "== The Mac: $(python3 "$HERE/heartbeat.py" --mac)"
 # Where the CI keeps the results of the tests that failed (screens.yml).
@@ -147,15 +160,40 @@ if [ "$DEVICE" = iPhone ]; then
 fi
 echo "   tests: ${TESTS[*]}"
 
+# On the CI's Macs, the simulator starts without iOS's widgets, wallpapers
+# and push service, which no test looks at and which the Mac spent minutes on
+# before the first one (launcher/Harness/quiet.py). Not on yours, whose
+# simulator would start without them until you delete it.
+if [ -n "${CI:-}" ]; then
+  python3 "$HERE/../Harness/quiet.py" "$UDID" || echo "::warning::the simulator starts with every service of iOS's: quiet.py failed"
+fi
+
 # The iPhone boots while the gallery builds, the iPad once it is built: the
 # iPad's simulator takes more of the Mac, and a build beside its boot, on
 # GitHub's Mac, took it out of memory until GitHub cancelled the job (run
 # 43602029480). The build says every minute that it goes on (build.sh).
+# Built already (--built), both boot at once, nothing beside them.
 if [ "$DEVICE" = iPhone ]; then
   xcrun simctl boot "$UDID" 2>/dev/null || true
 fi
-"$HERE/build.sh"
-echo "   built in $((SECONDS - started)) s"
+if [ "$BUILT" = 1 ]; then
+  echo "   built already, on another Mac"
+else
+  "$HERE/build.sh"
+  echo "   built in $((SECONDS - started)) s"
+fi
+# How to run the build's UI tests, as build-for-testing wrote it beside
+# them: the newest, should an older Xcode have left its own there.
+XCTESTRUN=""
+for found in "$PRODUCTS"/*.xctestrun; do
+  if [ -f "$found" ] && { [ -z "$XCTESTRUN" ] || [ "$found" -nt "$XCTESTRUN" ]; }; then
+    XCTESTRUN="$found"
+  fi
+done
+if [ -z "$XCTESTRUN" ] || [ ! -d "$APP" ]; then
+  echo "::error::the gallery is not built: no .xctestrun or no CartoucheGallery.app in $PRODUCTS"
+  exit 1
+fi
 xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 echo "   booted $((SECONDS - started)) s after the start"
@@ -166,20 +204,27 @@ echo "   booted $((SECONDS - started)) s after the start"
 xcrun simctl launch "$UDID" com.apple.DocumentsApp >/dev/null 2>&1 || true
 
 # The first launch after the install, which can take minutes, before the
-# tests: until the console says it has settled (GalleryApp.swift, Ready).
+# tests: until the console says it has settled (GalleryApp.swift, Ready) and
+# iOS's notification service has answered it, two to nine minutes after the
+# boot on the CI's Macs, for five minutes at most. By then, or right after,
+# iOS has started most of what it starts once booted, its widgets and its
+# lock screens above all, which would hold the first tests: in 29 of the 57
+# jobs of 23 to 26 December that waited so long, the few commands from here
+# to the tests took one to two and a half minutes, the memory free down to
+# 15 %.
 xcrun simctl install "$UDID" "$APP"
 xcrun simctl terminate "$UDID" com.apple.DocumentsApp 2>/dev/null || true
 CONTAINER="$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)"
 READY="$CONTAINER/tmp/ready-warm-up.json"
 rm -f "$READY"
 xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" \
-  -GalleryScreen root -GallerySetup 1 -GalleryReady warm-up >/dev/null
+  -GalleryScreen root -GallerySetup 1 -GalleryReady warm-up -GalleryReadyWithIOS 1 >/dev/null
 warm=$SECONDS
 while [ ! -f "$READY" ] && [ $((SECONDS - warm)) -lt 300 ]; do sleep 1; done
 if [ -f "$READY" ]; then
   echo "   first launch: settled in $((SECONDS - warm)) s"
 else
-  echo "::warning::the gallery's first launch did not settle in 300 s"
+  echo "::warning::the gallery's first launch did not settle in 300 s, or iOS's notification service did not answer it"
 fi
 xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
 
@@ -205,6 +250,10 @@ if [ -n "$LOCAL" ]; then
   # gallery writes it in its own folder too (GalleryScenario.standInPKCS12).
   { printf '\060\202\001\000\002\001\003'; head -c 253 /dev/zero; } >"$LOCAL/Test Certificate.p12"
   echo "   Test Certificate.p12 in On My iPhone"
+  # And the head of an image of a game's files, romfs.img, which the tests
+  # choose from the message of an IPA built without them (GalleryTest.romfsName).
+  { printf 'DMROMFS1'; head -c 24 /dev/zero; } >"$LOCAL/romfs.img"
+  echo "   romfs.img in On My iPhone"
   # The save JKSV exported on the Switch, for the saves' test to pick, where
   # a player keeps one too, named as the test has it (GalleryWords.switchExport
   # in UITests/SavesUITests.swift), of the first of the player's games (Games.owned):
@@ -247,8 +296,8 @@ rm -f "$CONTAINER/tmp/gallery-main-thread.txt" "$CONTAINER/tmp/gallery-console.t
 # (13 November).
 run_tests() {
   rm -rf "$OUT/UITests.xcresult"
-  xcodebuild test-without-building -project "$PROJECT" -scheme CartoucheGallery \
-    -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$BUILD/DerivedData" \
+  xcodebuild test-without-building -xctestrun "$XCTESTRUN" \
+    -destination "platform=iOS Simulator,id=$UDID" \
     -resultBundlePath "$OUT/UITests.xcresult" "${TESTS[@]}" \
     -retry-tests-on-failure -test-iterations 2 \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 900 \
@@ -269,6 +318,11 @@ if [ "$status" -ne 0 ] && grep -q "crashed while preparing to run tests\|never b
 fi
 
 echo "== UI tests: $((SECONDS - started)) s in all"
+# Whether iOS ran without what quiet.py leaves out: asked now, as the Mac may
+# take minutes to say what runs on it while a simulator boots.
+if [ -n "${CI:-}" ]; then
+  python3 "$HERE/../Harness/quiet.py" --check || true
+fi
 # The tests installed the gallery again, in a container of its own.
 CONTAINER="$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data 2>/dev/null || true)"
 WAITS="$CONTAINER/tmp/gallery-main-thread.txt"

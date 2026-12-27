@@ -1,6 +1,6 @@
 ---
 title: La página Sistema
-description: La firma de Cartouche y cómo se renueva, la automatización nocturna, las actualizaciones, la memoria, los archivos de tu consola, las mediciones de juego, informar de un problema, otras apps y restablecer Cartouche.
+description: La firma de Cartouche y cómo se renueva, la comprobación de tu instalación, la automatización nocturna, las actualizaciones, la memoria, los archivos de tu consola, las mediciones de juego, informar de un problema, otras apps y restablecer Cartouche.
 sidebar:
   order: 7
 ---
@@ -25,6 +25,14 @@ Con **Avisos de caducidad** activado, Cartouche te avisa 24 horas y 6 horas ante
 
 ¿Sesión de Apple caducada? Cartouche vuelve a iniciar sesión solo, o te lo pide, con **Volver a iniciar sesión**.
 
+## Comprobar mi instalación
+
+**Comprobar mi instalación**, bajo **Puesta a punto**, repasa todo lo que Cartouche necesita en este iPhone, de su firma a sus actualizaciones: el archivo de emparejamiento, la cuenta de Apple, el túnel, la memoria ampliada, tus carpetas de juegos y el espacio libre. Lo que va mal aparece primero, con un botón que lo arregla, como **Abrir la puesta a punto**, **Configura WireGuard** u **Obtener el Instalador de Cartouche**. Desliza la página hacia abajo para volver a comprobar.
+
+![Comprobar mi instalación, con el túnel de WireGuard por configurar](../../../../assets/screens/es-iphone-check.webp)
+
+**Copiar el informe**, al final, dice cómo está cada cosa, nunca tu cuenta de Apple, una dirección ni un nombre: pégalo en tu mensaje cuando [pidas ayuda](/es/help/support/).
+
 ## Renovarse cada noche
 
 Una automatización en Atajos renueva Cartouche cada noche, aunque siga cerrado. iOS no deja que ninguna app la cree por ti, así que la creas una vez:
@@ -46,6 +54,8 @@ iOS mantiene una sola VPN a la vez: mientras Tailscale está activado, WireGuard
 ## Actualizaciones
 
 Cartouche ofrece sus nuevas versiones sobre la consola, y las instala solo a través de WireGuard o LocalDevVPN, sin ordenador. Luego se cierra: vuelve a abrirlo. Tus juegos, sus partidas guardadas y los ajustes de Cartouche se quedan.
+
+Si una actualización se detiene porque WireGuard o LocalDevVPN no estaba conectado, su tarjeta lo dice y lleva al túnel: conéctalo y Cartouche vuelve a empezar la actualización por sí solo.
 
 Tras una actualización, Cartouche se abre en **Novedades**, en tu idioma. **Sistema › Actualizaciones** también tiene **Buscar una actualización**, y las **Novedades** de las últimas versiones.
 

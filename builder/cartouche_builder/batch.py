@@ -11,7 +11,7 @@ the branch's newest commit, which makes the batch go to the last commit that
 built on this Mac once no other game builds, and a game whose shaders the
 newest commit splits otherwise than its profile says, built alone from the
 commit before nxnative's splitter changed, the batch going back to the
-newest after it (fallback.py).
+newest after it (fallback.py, batch_trials.py).
 
 The lock is also held a moment by what moves nxnative's checkout or the
 workspace outside a batch: the app's look at nxnative (api library
@@ -41,11 +41,12 @@ from pathlib import Path
 from . import build as builds
 from . import config as configs
 from . import ipa as ipas
-from . import causes, checks, disks, failure, fallback, library, macapps, notify, pipelines, report, schedule, shares, build_for, toolchain
+from . import causes, checks, disks, failure, fallback, glcapture, library, macapps, notify, pipelines, report, schedule, shares, build_for, toolchain
 from . import shelf as shelves
 from . import storage
 from . import queue as queues
 from . import status as statuses
+from .batch_trials import Trials, _Trial
 from .engine import Engine, EngineError
 from .i18n import set_language, t
 from .paths import Paths
@@ -208,9 +209,10 @@ def known_names(ctx: Context) -> dict[str, str]:
     return names
 
 
-def survey(ctx: Context, update: bool = True, force: set[str] | None = None, log=None, only: set[str] | None = None, trust: bool = False) -> Plan:
-    """Moves nxnative forward (UPDATE), finds the games and plans them (ONLY those, when it
-    names some); TRUST: a dump whose folders did not change, as its last walk found it (library.DumpWalks)."""
+def survey(ctx: Context, update: bool = True, force: set[str] | None = None, log=None, only: set[str] | None = None, trust: bool = False, stay=None) -> Plan:
+    """Moves nxnative forward (UPDATE), or leaves it where it is when it is out of reach (STAY,
+    update_engine), finds the games and plans them (ONLY those, when it names some); TRUST: a
+    dump whose folders did not change, as its last walk found it (library.DumpWalks)."""
     log = log or (lambda message: None)
     folders = [p for p in (ctx.config.path("sources"), ctx.config.path("games"), ctx.config.path("workspace")) if p]
     shares.reconnect(folders, ctx.config.shares, log=lambda address: log(t("batch.mounting", share=address)))
@@ -223,7 +225,7 @@ def survey(ctx: Context, update: bool = True, force: set[str] | None = None, log
         raise Blocked("\n".join(problems))
     if update or not ctx.engine.present:
         log(t("batch.updating_engine") if ctx.engine.present else t("batch.cloning_engine"))
-        before, after = update_engine(ctx, log)
+        before, after = update_engine(ctx, log, stay)
         if before and before != after:
             log(t("batch.engine_moved", old=before[:12], new=after[:12]))
     head = ctx.engine.head()
@@ -239,30 +241,26 @@ def survey(ctx: Context, update: bool = True, force: set[str] | None = None, log
     return result
 
 
-def update_engine(ctx: Context, log=None) -> tuple[str | None, str | None]:
+def update_engine(ctx: Context, log=None, stay=None) -> tuple[str | None, str | None]:
     """Moves nxnative's checkout to its branch's newest commit, or keeps it
     on the last commit that built on this Mac while the newest is marked
-    broken (fallback.py): (before, after)."""
-    before, after = ctx.engine.update(hold=lambda newest: fallback.held(ctx.engine, ctx.paths, newest))
+    broken (fallback.py): (before, after).
+
+    With STAY, a batch's: nxnative out of reach (no network, or a repository
+    that does not answer or is gone) stops nothing while this Mac has a
+    commit of the branch it follows: the checkout stays there, and
+    STAY(error) hears why."""
+    try:
+        before, after = ctx.engine.update(hold=lambda newest: fallback.held(ctx.engine, ctx.paths, newest))
+    except EngineError as error:
+        if stay is None or not error.out_of_reach or not ctx.engine.on_its_branch:
+            raise
+        stay(error)
+        return ctx.engine.head(), ctx.engine.head()
     latest = ctx.engine.latest()
     if log and latest and after and latest != after and latest in fallback.broken(ctx.paths):
         log(t("fallback.held", new=latest[:12], old=after[:12]))
     return before, after
-
-
-@dataclass
-class _Trial:
-    """A game built again from an older commit (GOOD), alone, while the others
-    wait (Runner._next): the last commit that built, after its app build
-    failed at the branch's newest (BROKEN); or ("split") the commit before
-    nxnative's splitter changed, after its split at BROKEN made other tables
-    than its profile's, the others building from BROKEN again after it."""
-
-    broken: str
-    good: str
-    title_id: str
-    state: str = "waiting"  # waiting (for the others to end), building, ended
-    kind: str = "app_build"  # or "split"
 
 
 @dataclass
@@ -277,7 +275,7 @@ class Summary:
     report: Path | None = None
 
 
-class Runner:
+class Runner(Trials):
     """Builds ENTRIES of PLAN, then the games asked for while it runs (the
     queue, queue.py, unless QUEUE is False). ON_EVENT(kind, title_id, value)
     follows it: "start" (entry), "progress" (build.Progress), "message"
@@ -287,7 +285,9 @@ class Runner:
     (an entry taken out of the batch before its turn), "log" (text); and for
     a game's Mac app (macapps.py), after its IPA or alone, "mac_start"
     (entry), then its "progress" and "message", and "mac_built" (MacBuild),
-    or "mac_cause", "mac_failed" (error) and "mac_attempt" (Attempt)."""
+    or "mac_cause", "mac_failed" (error) and "mac_attempt" (Attempt). A
+    game built alone from an older commit of nxnative's is one of its trials
+    (Trials, batch_trials.py)."""
 
     def __init__(self, ctx: Context, plan: Plan, entries: list[Entry], python: Path | None = None, on_event=None, stop: threading.Event | None = None, check_tools: bool = True, queue: bool = True):
         self.ctx = ctx
@@ -600,16 +600,22 @@ class Runner:
                     archive[:] = [self._gpus(ctx, title_id, identity, log_path), pipelines.Watch()]
                     args = builds.command(self.python, ctx.engine.build_script, source, work, out, keys, ctx.config.game_language, keep_extracted,
                                           aoc=self._aoc(title_id, aoc), gpus=archive[0].option)
-                    return builds.run(
-                        args,
-                        ctx.engine.root,
-                        toolchain.environment(ctx.paths),
-                        log_path,
-                        on_progress=lambda progress: self.on_event("progress", title_id, progress),
-                        on_message=heard,
-                        stop=stop,
-                        on_game=lambda event: keep_icon(ctx.paths, title_id, event.get("icon")),
-                    )
+
+                    def once(on_message) -> builds.Result:
+                        return builds.run(
+                            args,
+                            ctx.engine.root,
+                            toolchain.environment(ctx.paths),
+                            log_path,
+                            on_progress=lambda progress: self.on_event("progress", title_id, progress),
+                            on_message=on_message,
+                            stop=stop,
+                            on_game=lambda event: keep_icon(ctx.paths, title_id, event.get("icon")),
+                        )
+
+                    # Twice for an OpenGL game without a profile, when nxnative
+                    # left out the shaders it makes as it starts.
+                    return glcapture.build(once, work, ctx.engine.root, keep_extracted, heard, lambda line: _note(log_path, line))
 
                 result = nxnative()
                 if not result.ok and result.cause == "app_build" and not stop.is_set():
@@ -841,6 +847,8 @@ class Runner:
         writing: Path | None = work
         self.on_event("mac_start", title_id, entry)
         out = ctx.workspace.root / NOTES / "out" / f"{title_id}.app"
+        # The app under the game's name, to be kept in one file.
+        app: Path | None = None
         try:
             if not place.packed and same_volume(_existing(folder), ctx.workspace.root):
                 # On the build folders' disk the app's game files are clones
@@ -858,17 +866,23 @@ class Runner:
             args = builds.command(self.python, ctx.engine.build_script, source, work, out, keys, ctx.config.game_language, keep_extracted, platform="mac-app",
                                   aoc=self._aoc(title_id, aoc))
 
-            def nxnative() -> builds.Result:
+            def once(on_message) -> builds.Result:
                 return builds.run(
                     args,
                     ctx.engine.root,
                     toolchain.environment(ctx.paths),
                     log_path,
                     on_progress=lambda progress: self.on_event("progress", title_id, progress),
-                    on_message=lambda message: self.on_event("message", title_id, message),
+                    on_message=on_message,
                     stop=stop,
                     on_game=lambda event: keep_icon(ctx.paths, title_id, event.get("icon")),
                 )
+
+            def nxnative() -> builds.Result:
+                # After its IPA, whose build captured its shaders if it had to,
+                # or could not: a second build is for a Mac app built alone.
+                return glcapture.build(once, work, ctx.engine.root, keep_extracted, lambda message: self.on_event("message", title_id, message),
+                                       lambda line: _note(log_path, line), again=entry.mac_only)
 
             result = nxnative()
             if not result.ok and result.cause == "tables" and entry.mac_only and not stop.is_set():
@@ -946,7 +960,9 @@ class Runner:
         finally:
             if split is not None and split.state != "ended":
                 self._split_over(split, entry.game.display_name, built=True, stopped=stop.is_set())
-            macapps.forget_built(out)
+            left = macapps.forget_built(out, app)
+            if left is not None:
+                _note(log_path, f"what is left of its Mac app stays until its next build: {left}")
 
     def _mac_copy(self, entry: Entry, place: macapps.Place, app: Path, built_at: str, commit: str, stop: "_Stop") -> MacCopy | None:
         """This Mac's copy of the game's app, made of APP, the build just kept
@@ -966,133 +982,7 @@ class Runner:
         macapps.leave_out_of_backups(target)
         return MacCopy(app=target.name, folder=str(place.installs), built_at=built_at, installed_at=now_iso(), size=macapps.size(target), commit=commit)
 
-    # ---- nxnative's newest commit, when it does not build (fallback.py) ----
-
-    def _engine(self) -> dict:
-        return {"head": self.commit, "latest": self.latest, "fallback": self.fallback}
-
-    def _fall_back(self, title_id: str, stop: "_Stop") -> _Trial | None:
-        """After TITLE_ID's app build failed at the branch's newest commit:
-        the trial of the last commit that built on this Mac, once no other
-        game builds and the checkout went to it. None when the batch builds
-        from an older commit already, tried one, or knows none."""
-        ctx = self.ctx
-        with self._turns:
-            if self._trial is not None or self._split is not None or self.commit != self.latest:
-                return None
-            try:
-                good = fallback.good(ctx.engine, ctx.store, ctx.paths, self.commit)
-            except (EngineError, OSError) as error:
-                self.log(str(error))
-                return None
-            if not good:
-                return None
-            trial = self._trial = _Trial(self.commit, good, title_id)
-            try:
-                self.on_event("message", title_id, t("fallback.retry", new=trial.broken[:12], old=good[:12]))
-                # The games building end first, at the commit they started from.
-                while self._building - {title_id} and not stop.is_set():
-                    self._turns.wait(timeout=1.0)
-                if stop.is_set() or not self._move(good, t("fallback.moving", old=good[:12])):
-                    trial.state = "ended"
-                    return None
-                trial.state = "building"
-                return trial
-            finally:
-                if trial.state != "building":
-                    trial.state = "ended"
-                    self._turns.notify_all()
-
-    def _end_trial(self, trial: _Trial, built: bool, name: str, stopped: bool) -> None:
-        """The trial's end: its game BUILT from the good commit, which the
-        batch builds from, and the next batches while the branch's newest is
-        the broken one; or not, and the batch goes back to the newest."""
-        with self._turns:
-            try:
-                if built:
-                    self.fallback = {"from": trial.broken, "to": trial.good}
-                    self.log(t("fallback.confirmed", name=name, old=trial.good[:12], new=trial.broken[:12]), trial.title_id)
-                    try:
-                        fallback.mark_broken(self.ctx.paths, trial.broken, trial.good)
-                    except OSError as error:
-                        self.log(f"{self.ctx.paths.engine_state.name}: {disks.describe(error, self.ctx.paths.root)}")
-                    self.on_event("engine", "", self._engine())
-                else:
-                    if not stopped:
-                        self.log(t("fallback.not_the_cause", name=name, old=trial.good[:12], new=trial.broken[:12]), trial.title_id)
-                    self._move(trial.broken, t("fallback.back", new=trial.broken[:12]))
-            finally:
-                trial.state = "ended"
-                self._turns.notify_all()
-
-    def _alone(self) -> _Trial | None:
-        """The trial of the game that builds alone now, if one does."""
-        for trial in (self._trial, self._split):
-            if trial is not None and trial.state != "ended":
-                return trial
-        return None
-
-    # ---- One game's shaders, split otherwise than its profile says ----------
-
-    def _split_back(self, entry: Entry, at: str, older: str, print_: str, identity: str, stop: "_Stop", mac: bool = False) -> _Trial | None:
-        """After ENTRY's shader split at AT made other tables than its
-        profile's: the trial of OLDER, a commit before a change of
-        nxnative's splitter (fallback.split_order), once no other game
-        builds and the checkout went there; None while another game builds
-        alone. _Skipped when the game's IPA (its Mac app, for this Mac
-        alone: MAC) is from there or newer."""
-        ctx, title_id, name = self.ctx, entry.title_id, entry.game.display_name
-        built = self._built_from(entry, older, print_, identity, mac)
-        if built:
-            # The newest that builds it is what the player has: nothing to
-            # build again, and nothing failed of the game's own.
-            self._mark_split(title_id, at, built, True, print_)
-            words = t("split.kept_mac" if mac else "split.kept", new=at[:12], old=built[:12])
-            self.log(f"{name}: {words}", title_id)
-            raise _Skipped(words, "tables")
-        with self._turns:
-            if self._alone() is not None:
-                return None
-            trial = self._split = _Trial(at, older, title_id, kind="split")
-            try:
-                self.on_event("message", title_id, t("split.retry", new=at[:12], old=older[:12]))
-                # The games building end first, at the commit they started from.
-                while self._building - {title_id} and not stop.is_set():
-                    self._turns.wait(timeout=1.0)
-                if stop.is_set() or not self._move(older, t("split.moving", name=name, old=older[:12])):
-                    return None
-                trial.state = "building"
-                return trial
-            finally:
-                if trial.state != "building":
-                    trial.state = "ended"
-                    self._split = None
-                    self._turns.notify_all()
-
-    def _split_built_here(self, entry: Entry, print_: str) -> list[str]:
-        """The commits the game's IPA and Mac app were built from on this Mac,
-        with the files of PRINT_ and an nxnative of its own: their splits
-        made the profile's tables of these files."""
-        record = self.ctx.store.get(entry.title_id)
-        return [build.commit for build in (record.build, record.mac)
-                if build is not None and not build.dirty and (not build.fingerprint or build.fingerprint == print_)]
-
-    def _built_from(self, entry: Entry, older: str, print_: str, identity: str, mac: bool) -> str | None:
-        """The commit the game's IPA (its Mac app: MAC) was built from, its
-        full SHA, when that is OLDER or a newer one, from the same files and
-        tools, and the games folder still has it."""
-        ctx = self.ctx
-        record = ctx.store.get(entry.title_id)
-        build = record.mac if mac else record.build
-        there = entry.mac_app if mac else entry.ipa
-        if build is None or there is None or not there.exists():
-            return None
-        if (build.fingerprint and build.fingerprint != print_) or (build.toolchain and identity and build.toolchain != identity):
-            return None
-        base = ctx.engine.resolve(build.commit)
-        if base and (base == older or ctx.engine.is_ancestor(older, base)):
-            return base
-        return None
+    # ---- The GPUs of a game's pipeline archive (pipelines.py) --------------
 
     def _gpus(self, ctx: Context, title_id: str, identity: str, log_path: Path) -> pipelines.Choice:
         """The GPUs of TITLE_ID's pipeline archive, as the checkout asks for
@@ -1109,109 +999,10 @@ class Runner:
         if choice.added or choice.left_out:
             why = {"ios": "on another major version of iOS than the archive's", "refused": "metal-tt of this Xcode does not know it",
                    "most": f"{pipelines.MOST} GPUs already"}
-            line = f"# pipeline archive for {', '.join(choice.gpus)}: {', '.join(choice.added) or 'no GPU'} for the paired iPhones"
+            line = f"pipeline archive for {', '.join(choice.gpus)}: {', '.join(choice.added) or 'no GPU'} for the paired iPhones"
             line += "".join(f"; {name} left out, {why[reason]}" for name, reason in choice.left_out)
-            try:
-                log_path.parent.mkdir(parents=True, exist_ok=True)
-                with open(log_path, "a", encoding="utf-8") as log:
-                    log.write(line + "\n")
-            except OSError:
-                pass
+            _note(log_path, line)
         return choice
-
-    def _split_walk(self, entry: Entry, at: str, nxnative, failed: builds.Result, print_: str, identity: str, stop: "_Stop",
-                    mac: bool = False) -> tuple[builds.Result, str, _Trial | None]:
-        """ENTRY built again by NXNATIVE from commits before changes of
-        nxnative's splitter, in the order fallback.split_order gives, after
-        its split at AT made other tables than its profile's (FAILED), until
-        one builds it: the result that counts, the commit it is recorded at,
-        and the trial that built it, which goes on for its Mac app
-        (_split_over). One that fails otherwise than by its split ends the
-        walk, but for the commit this Mac built these files from, whose IPA
-        stays. FAILED, the newer commit's result, counts when none builds
-        it, unless it was stopped, or failed for the Mac's sake (a full
-        disk): that is said, and the commit tried again at the next batch.
-        A commit that did not build these files is not tried again for
-        them."""
-        ctx, title_id, name = self.ctx, entry.title_id, entry.game.display_name
-        mark = fallback.splits(ctx.paths).get(title_id)
-        try:
-            candidates = fallback.split_back(ctx.engine, title_id, at)
-            order, built = fallback.split_order(ctx.engine, title_id, at, candidates, mark, print_, self._split_built_here(entry, print_))
-        except (EngineError, OSError) as error:
-            self.log(str(error), title_id)
-            return failed, at, None
-        if candidates and not order:
-            tried = set(fallback.tried(mark, print_))
-            said = [older for older in candidates if older in tried][: fallback.DEPTH] or candidates[: fallback.DEPTH]
-            self.log(t("split.tried", name=name, old=", ".join(older[:12] for older in said)), title_id)
-        # Each commit once, even if nxnative.json could not keep it.
-        while order and not stop.is_set():
-            trial = self._split_back(entry, at, order.pop(0), print_, identity, stop, mac=mac)
-            if trial is None:
-                break
-            self.on_event("commit", title_id, {"commit": trial.good[:12], "fallback": True, "split": True})
-            again: builds.Result | None = None
-            try:
-                again = nxnative()
-            finally:
-                if again is None or not again.ok:
-                    stopped = stop.is_set() or (again is not None and again.stopped)
-                    # A full disk: not these files' failure.
-                    full = again is not None and again.cause == "no_space"
-                    if again is not None and not stopped and not full:
-                        self._mark_split(title_id, at, trial.good, False, print_, split=again.cause == "tables")
-                    self._split_over(trial, name, built=False, stopped=stopped or full)
-                    self.on_event("commit", title_id, {"commit": at[:12], "fallback": self.fallback is not None})
-            if again.ok:
-                return again, trial.good, trial
-            if again.stopped or again.cause == "no_space":
-                # Stopped, or the Mac's disk, not its files': said as it is,
-                # and tried again at the next batch.
-                return again, at, None
-            if again.cause != "tables":
-                # It failed otherwise than by its split (its app build, an
-                # Xcode it was not tested with): older commits are likelier
-                # to fail too. None is tried, but the one this Mac built
-                # these files from, whose IPA stays as it is.
-                order = [built] if built and built in order else []
-        return failed, at, None
-
-    def _split_built(self, trial: _Trial, name: str, print_: str) -> None:
-        """The game built from the trial's older commit: held there until
-        nxnative has a newer commit than the trial's (planner.py)."""
-        self._mark_split(trial.title_id, trial.broken, trial.good, True, print_)
-        self.log(t("split.built", name=name, old=trial.good[:12], new=trial.broken[:12]), trial.title_id)
-
-    def _split_over(self, trial: _Trial, name: str, built: bool, stopped: bool) -> None:
-        """The split trial's end: the checkout goes back to the commit the
-        others build from, and they go on."""
-        with self._turns:
-            try:
-                if not built and not stopped:
-                    self.log(t("split.not_built", name=name, old=trial.good[:12], new=trial.broken[:12]), trial.title_id)
-                self._move(trial.broken, t("fallback.back", new=trial.broken[:12]))
-            finally:
-                trial.state = "ended"
-                self._split = None
-                self._turns.notify_all()
-
-    def _mark_split(self, title_id: str, newest: str, older: str, built: bool, print_: str, split: bool = True) -> None:
-        try:
-            fallback.mark_split(self.ctx.paths, title_id, newest, older, built, print_, split=split)
-        except OSError as error:
-            self.log(f"{self.ctx.paths.engine_state.name}: {disks.describe(error, self.ctx.paths.root)}")
-
-    def _move(self, commit: str, saying: str) -> bool:
-        """Moves nxnative's checkout to COMMIT, while no game builds from it."""
-        self.log(saying)
-        try:
-            self.commit = self.ctx.engine.move(commit) or commit
-        except EngineError as error:
-            self.log(t("fallback.move_failed", commit=commit[:12], error=error))
-            return False
-        self.on_event("engine", "", self._engine())
-        return True
 
     def _record(self, title_id: str, attempt: Attempt, mac: bool = False) -> None:
         if mac:
@@ -1249,6 +1040,16 @@ class Runner:
                 self.log(t("batch.freed", folder=folder.name, gb=f"{size / 2**30:.1f}"))
                 room = free_gb(workspace.root)
         return room
+
+
+def _note(log_path: Path, line: str) -> None:
+    """LINE, the builder's own, in the game's log among nxnative's."""
+    try:
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(log_path, "a", encoding="utf-8") as log:
+            log.write(f"# {line}\n")
+    except OSError:
+        pass
 
 
 def _existing(path: Path) -> Path:
@@ -1390,10 +1191,16 @@ def run_due(ctx: Context, update: bool = True, force: set[str] | None = None, on
             status.finished(summary)
             held.release()
 
+        def stay(error: EngineError) -> None:
+            # The batch's log says why nxnative did not come, in the words
+            # the batch ended on before, and so do the app's measurements.
+            say(str(error))
+            status.stayed(failure.describe(error))
+
         try:
             queues.begin(ctx.paths, os.getpid())
             say(t("batch.preparing"))
-            result = survey(ctx, update=update, force=force, log=say)
+            result = survey(ctx, update=update, force=force, log=say, stay=stay)
             entries = [e for e in result.entries if e.build and (not only or e.title_id in only)]
             if scheduled:
                 aside = left_aside(entries, ctx.paths)

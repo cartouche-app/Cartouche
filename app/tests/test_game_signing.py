@@ -37,7 +37,8 @@ FAILURE = SOURCES / "CartoucheFailure.swift"
 HARNESS = ROOT / "launcher" / "Harness" / "Sources"
 PATCHES = ROOT / "app" / "patches" / "livecontainer"
 LIVECONTAINER = ROOT / "app" / "LiveContainer"
-DASHBOARD = ROOT / "telemetry" / "dashboard" / "index.html"
+# The telemetry dashboard, whose page's scripts name what it shows.
+DASHBOARD = ROOT / "telemetry" / "dashboard"
 # What LiveContainer, LiveProcess and zsign say, which the launcher's tests
 # give CartoucheGameSigning too.
 WORDS = ROOT / "launcher" / "Tests" / "livecontainer-words.json"
@@ -192,7 +193,8 @@ class GameSigningTest(unittest.TestCase):
         causes = re.findall(r"^\s*case (\w+)", body.group(1), re.M)
         self.assertIn("notSigned", causes)
         self.assertIn("gameEndedOnError", causes)
-        labels = re.search(r"const FAILURE_CAUSES = \{(.*?)\};", DASHBOARD.read_text(encoding="utf-8"), re.S)
+        scripts = "\n".join(path.read_text(encoding="utf-8") for path in sorted(DASHBOARD.glob("*.page.js")))
+        labels = re.search(r"const FAILURE_CAUSES = \{(.*?)\};", scripts, re.S)
         self.assertIsNotNone(labels, "the dashboard no longer names the causes")
         named = set(re.findall(r"(\w+):\s*\"", labels.group(1)))
         self.assertEqual([cause for cause in causes if cause not in named], [],

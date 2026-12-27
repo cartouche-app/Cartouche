@@ -56,7 +56,7 @@ A long press on one of your games offers **Play**, **Details**, **Uninstall**, a
 
 ## Import my copy
 
-**Import** opens Files: choose the IPA of a game you built from your own copy, on your iPhone, iCloud Drive, a USB-C drive or a network share. Cartouche reads it where it is, installs it with a progress bar, then opens its sheet. An IPA nxnative built without its game files installs with the `romfs.img` beside it.
+**Import** opens Files: choose the IPA of a game you built from your own copy, on your iPhone, iCloud Drive, a USB-C drive or a network share. Cartouche reads it where it is, installs it with a progress bar, then opens its sheet. An IPA nxnative built without its game files installs with the `romfs.img` beside it; when Cartouche cannot read it there, the message offers **Choose the romfs.img**: pick it in Files, and the install goes on with it.
 
 An IPA that is not an nxnative game goes to **System › Other installed apps**: the console shows games only.
 

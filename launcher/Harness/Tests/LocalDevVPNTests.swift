@@ -255,4 +255,42 @@ final class LocalDevVPNTests: HarnessCase {
         XCTAssertEqual(CartoucheText.vpnName, "LocalDevVPN")
         XCTAssertTrue(CartoucheText.signInVPNTitle.contains("LocalDevVPN"), CartoucheText.signInVPNTitle)
     }
+
+    // MARK: WireGuard's tunnel, until it has worked
+
+    /// From December 10 to 19, 2026, new copies that went through WireGuard
+    /// signed in and played without its tunnel ever up, as the Cartouche
+    /// Installer had registered the iPhone, then could not renew
+    /// themselves. Until the tunnel has worked once on the copy, the home
+    /// brings the player back to it; a renewal through it says it works,
+    /// for good, as a later launch reads (decision 239).
+    func testARenewalThroughWireGuardsTunnelSaysItWorks() async throws {
+        let guide = CartoucheGuide.shared
+        let setup = CartoucheSetup.shared
+        HarnessLC.localDevVPNInstalled = false
+        HarnessLC.vpnConnected = false
+        guide.refreshVPN()
+        guide.forgetTunnelForHarness()
+        try await setUpCartouche()
+        XCTAssertEqual(guide.tunnelApp, .wireGuard)
+        XCTAssertFalse(guide.tunnelWorked)
+        XCTAssertTrue(setup.tunnelLeft, "signed in, the tunnel never up: the home does not bring the player back to it")
+
+        // The player turns the tunnel on in WireGuard, and renews Cartouche
+        // before it comes back to the front.
+        HarnessLC.vpnConnected = true
+        HarnessSideStore.record(expiringIn: 5.5)
+        renewals.renewNow()
+        try await renewalEnds()
+        XCTAssertEqual(HarnessLC.renewals.count, 1)
+        XCTAssertTrue(guide.tunnelWorked, "a renewal through the tunnel did not say it works")
+        XCTAssertTrue(UserDefaults.standard.bool(forKey: CartoucheGuide.tunnelWorkedKey), "not kept for the next launch")
+        XCTAssertFalse(setup.tunnelLeft, "the home still brings the player back to the tunnel")
+
+        // Off again, as on a cellular network: nothing more is asked.
+        HarnessLC.vpnConnected = false
+        guide.refreshVPN()
+        XCTAssertTrue(guide.tunnelWorked)
+        XCTAssertFalse(setup.tunnelLeft)
+    }
 }

@@ -4,8 +4,9 @@
 //
 //  The signature of the app's updates (Updater.swift,
 //  docs/update-signing.md): the disk image's signature, <image>.sig, read
-//  beside it in GitHub's release, and checked with the project's key before
-//  the disk image downloads, under the rule the app was built with.
+//  beside it in GitHub's release, and checked with the project's key and
+//  backup key before the disk image downloads, under the rule the app was
+//  built with.
 //
 
 import CartoucheCore
@@ -20,6 +21,12 @@ final class UpdaterSignatureTests: XCTestCase {
         0x9d, 0x61, 0xb1, 0x9d, 0xef, 0xfd, 0x5a, 0x60, 0xba, 0x84, 0x4a, 0xf4, 0x92, 0xec, 0x2c, 0xc4,
         0x44, 0x49, 0xc5, 0x69, 0x7b, 0x32, 0x69, 0x19, 0x70, 0x3b, 0xac, 0x03, 0x1c, 0xae, 0x7f, 0x60,
     ])
+    /// RFC 8032's third test key, the vectors' backup key: never the
+    /// project's.
+    private static let backupSeed = Data([
+        0xc5, 0xaa, 0x8d, 0xf4, 0x3f, 0x9f, 0x83, 0x7b, 0xed, 0xb7, 0x44, 0x2f, 0x31, 0xdc, 0xb7, 0xb1,
+        0x66, 0xd3, 0x85, 0x35, 0x07, 0x6f, 0x09, 0x4b, 0x85, 0xce, 0x3a, 0x2e, 0x0b, 0x44, 0x58, 0xf7,
+    ])
     private static let repository = "https://github.com/\(BuilderReleases.repository)"
     private static let sha = String(repeating: "a", count: 64)
 
@@ -28,8 +35,12 @@ final class UpdaterSignatureTests: XCTestCase {
         (try! Curve25519.Signing.PrivateKey(rawRepresentation: Self.testSeed)).publicKey.rawRepresentation.base64EncodedString()
     }
 
-    private func signature(_ name: String, _ sha256: String) throws -> String {
-        let key = try Curve25519.Signing.PrivateKey(rawRepresentation: Self.testSeed)
+    private var backupKey: String {
+        (try! Curve25519.Signing.PrivateKey(rawRepresentation: Self.backupSeed)).publicKey.rawRepresentation.base64EncodedString()
+    }
+
+    private func signature(_ name: String, _ sha256: String, seed: Data = UpdaterSignatureTests.testSeed) throws -> String {
+        let key = try Curve25519.Signing.PrivateKey(rawRepresentation: seed)
         return try key.signature(for: XCTUnwrap(CartoucheReleaseSignature.message(name: name, sha256: sha256))).base64EncodedString()
     }
 
@@ -64,8 +75,18 @@ final class UpdaterSignatureTests: XCTestCase {
         let release = release("0.12.0", signed: true)
         FakeGitHub.serve([release.signature!.absoluteString: .init(body: Data((try signature(BuilderReleases.imageName("0.12.0"), Self.sha) + "\n").utf8))])
         for rule in [CartoucheReleaseSignature.Rule.accept, .require] {
-            try await Updater.checkSignature(of: release, sha256: Self.sha, key: key, rule: rule, session: FakeGitHub.session())
+            try await Updater.checkSignature(of: release, sha256: Self.sha, keys: [key], rule: rule, session: FakeGitHub.session())
         }
+    }
+
+    func testASignatureByTheBackupKeyIsTakenBesideTheKey() async throws {
+        let release = release("0.12.0", signed: true)
+        let signed = try signature(BuilderReleases.imageName("0.12.0"), Self.sha, seed: Self.backupSeed)
+        FakeGitHub.serve([release.signature!.absoluteString: .init(body: Data((signed + "\n").utf8))])
+        try await Updater.checkSignature(of: release, sha256: Self.sha, keys: [key, backupKey], rule: .require,
+                                         session: FakeGitHub.session())
+        // A copy built without the backup key refuses it.
+        await assertRefused(release, rule: .require, as: .wrong)
     }
 
     func testASignatureThatIsNotTheProjectsKeysForThisFileIsRefused() async throws {
@@ -82,7 +103,7 @@ final class UpdaterSignatureTests: XCTestCase {
 
     func testTheRuleSaysWhatToDoWithoutASignature() async throws {
         let release = release("0.12.0", signed: false)
-        try await Updater.checkSignature(of: release, sha256: Self.sha, key: key, rule: .accept, session: FakeGitHub.session())
+        try await Updater.checkSignature(of: release, sha256: Self.sha, keys: [key], rule: .accept, session: FakeGitHub.session())
         await assertRefused(release, rule: .require, as: .missing)
     }
 
@@ -98,7 +119,7 @@ final class UpdaterSignatureTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: folder) }
         let updater = Updater(app: folder.appendingPathComponent("Applications/Cartouche.app"), version: "0.11.0",
                               identifier: Updater.identifier, folder: folder.appendingPathComponent("Updates"), enabled: true,
-                              session: FakeGitHub.session(), signing: (key, .require))
+                              session: FakeGitHub.session(), signing: ([key, backupKey], .require))
         var reported: Error?
         updater.failed = { reported = $0 }
         await updater.download(release)
@@ -113,6 +134,7 @@ final class UpdaterSignatureTests: XCTestCase {
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("bundle.sh"), encoding: .utf8)
         XCTAssertTrue(bundle.contains("<key>\(CartoucheReleaseSignature.keyInfoKey)</key>"))
+        XCTAssertTrue(bundle.contains("<key>\(CartoucheReleaseSignature.backupKeyInfoKey)</key>"))
         XCTAssertTrue(bundle.contains("<key>\(CartoucheReleaseSignature.ruleInfoKey)</key>"))
         XCTAssertTrue(bundle.contains("app/update-signing.env"))
     }
@@ -120,7 +142,7 @@ final class UpdaterSignatureTests: XCTestCase {
     private func assertRefused(_ release: BuilderRelease, rule: CartoucheReleaseSignature.Rule,
                                as refusal: CartoucheReleaseSignature.Refusal, line: UInt = #line) async {
         do {
-            try await Updater.checkSignature(of: release, sha256: Self.sha, key: key, rule: rule, session: FakeGitHub.session())
+            try await Updater.checkSignature(of: release, sha256: Self.sha, keys: [key], rule: rule, session: FakeGitHub.session())
             XCTFail("taken", line: line)
         } catch let error as UpdateSignatureError {
             XCTAssertEqual(error.refusal, refusal, line: line)

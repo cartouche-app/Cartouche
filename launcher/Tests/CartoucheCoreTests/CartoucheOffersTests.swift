@@ -7,7 +7,13 @@
 //  `alerts.asked` events, which the server takes, and which the telemetry's
 //  README tells, each offer and each place. The home's offer of a saves
 //  folder once the first game ended (decision 178): when it shows, and its
-//  `offer.shown` and `offer.taken` events.
+//  `offer.shown` and `offer.taken` events. The steps where new players
+//  stop (decision 231): WireGuard's step taken once its tunnel is up, and
+//  the first link to Cartouche Cloud. Add Cartouche's tunnel, where the
+//  share sheet sent it, and the home's banner on a tunnel that never worked
+//  (decision 239). Each way to a first game to its end (decision 242):
+//  where Send the steps to my Mac sent the page, the games folder chosen
+//  after the guide's step, and how far the account of Cartouche Cloud went.
 //
 
 import Foundation
@@ -41,6 +47,10 @@ final class CartoucheOffersTests: XCTestCase {
                        ["offer": .text("importCertificate"), "place": .text("setup")])
         XCTAssertEqual(CartoucheOffer.ownCertificateIPA.fields(at: .guide),
                        ["offer": .text("ownCertificateIPA"), "place": .text("guide")])
+        // The IPA for the player's own certificate, installed without its
+        // profile: the same IPA, to sign again with it (decision 236).
+        XCTAssertEqual(CartoucheOffer.signWithProfile.fields(at: .setup),
+                       ["offer": .text("signWithProfile"), "place": .text("setup")])
         XCTAssertEqual(CartoucheOffer.noP12.fields(at: .guide), ["offer": .text("noP12"), "place": .text("guide")])
         XCTAssertEqual(CartoucheOffer.getInstaller.fields(at: .setup), ["offer": .text("getInstaller"), "place": .text("setup")])
         // Installed by the player's own SideStore without LiveProcess: that
@@ -50,6 +60,23 @@ final class CartoucheOffersTests: XCTestCase {
                        ["offer": .text("sideStoreReinstall"), "place": .text("signIn")])
         XCTAssertEqual(CartoucheOffer.sideStoreReinstall.fields(at: .system),
                        ["offer": .text("sideStoreReinstall"), "place": .text("system")])
+        // The steps where new players stop (decision 231): WireGuard's,
+        // the page of Cartouche Cloud, and the pairing file asked of the
+        // player's own SideStore.
+        XCTAssertEqual(CartoucheOffer.wireGuardGet.fields(at: .signIn), ["offer": .text("wireGuardGet"), "place": .text("signIn")])
+        XCTAssertEqual(CartoucheOffer.cloudSignUp.fields(at: .cloud), ["offer": .text("cloudSignUp"), "place": .text("cloud")])
+        XCTAssertEqual(CartoucheOffer.cloudGetCode.fields(at: .cloud), ["offer": .text("cloudGetCode"), "place": .text("cloud")])
+        XCTAssertEqual(CartoucheOffer.cloudLink.fields(at: .cloud), ["offer": .text("cloudLink"), "place": .text("cloud")])
+        XCTAssertEqual(CartoucheOffer.sideStorePairing.fields(at: .guide),
+                       ["offer": .text("sideStorePairing"), "place": .text("guide")])
+        // Add Cartouche's tunnel, and the home's banner on a tunnel that
+        // never worked, whose page offers WireGuard too (decision 239).
+        XCTAssertEqual(CartoucheOffer.wireGuardAdd.fields(at: .guide), ["offer": .text("wireGuardAdd"), "place": .text("guide")])
+        XCTAssertEqual(CartoucheOffer.tunnelBanner.fields(at: .home), ["offer": .text("tunnelBanner"), "place": .text("home")])
+        XCTAssertEqual(CartoucheOffer.wireGuardGet.fields(at: .tunnel), ["offer": .text("wireGuardGet"), "place": .text("tunnel")])
+        // Each way to a first game to its end (decision 242).
+        XCTAssertEqual(CartoucheOffer.buildSend.fields(at: .guide), ["offer": .text("buildSend"), "place": .text("guide")])
+        XCTAssertEqual(CartoucheOffer.folderChoose.fields(at: .guide), ["offer": .text("folderChoose"), "place": .text("guide")])
         for offer in CartoucheOffer.allCases {
             for place in CartoucheOffer.Place.allCases {
                 let fields = offer.fields(at: place)
@@ -121,6 +148,157 @@ final class CartoucheOffersTests: XCTestCase {
         XCTAssertEqual(report(CartoucheOffer.takenEvent, shown)?.name, "offer.taken")
     }
 
+    /// WireGuard's step is taken once its tunnel is first seen up after
+    /// it showed, with the whole minutes in between (decision 231): never
+    /// before it showed, nor twice, nor while the tunnel is down. Of the
+    /// new copies of December 10 to 19 that went through WireGuard, 32
+    /// never had its tunnel up as Cartouche started, and nothing told how
+    /// far they had got.
+    func testWireGuardsStepIsTakenOnceItsTunnelIsUp() throws {
+        let shown = Date(timeIntervalSince1970: 1_797_000_000)
+        let offer = CartoucheOffer.wireGuardGet
+        let fields = try XCTUnwrap(offer.takenFields(shown: shown, taken: false, done: true, at: shown.addingTimeInterval(754)))
+        XCTAssertEqual(fields, ["offer": .text("wireGuardGet"), "minutes": .number(12)])
+        assertWords(fields)
+        XCTAssertEqual(report(CartoucheOffer.takenEvent, fields)?.fields, fields)
+        // The tunnel up as the step shows: no minute.
+        XCTAssertEqual(offer.takenFields(shown: shown, taken: false, done: true, at: shown)?["minutes"], .number(0))
+        // A day and a half later.
+        XCTAssertEqual(offer.takenFields(shown: shown, taken: false, done: true, at: shown.addingTimeInterval(129_600))?["minutes"],
+                       .number(2_160))
+        // The iPhone's clock went back meanwhile.
+        XCTAssertEqual(offer.takenFields(shown: shown, taken: false, done: true, at: shown.addingTimeInterval(-3_600))?["minutes"],
+                       .number(0))
+        // Never shown: a player who set WireGuard up without the step.
+        XCTAssertNil(offer.takenFields(shown: nil, taken: false, done: true, at: shown))
+        // Taken already, or the tunnel still down.
+        XCTAssertNil(offer.takenFields(shown: shown, taken: true, done: true, at: shown.addingTimeInterval(60)))
+        XCTAssertNil(offer.takenFields(shown: shown, taken: false, done: false, at: shown.addingTimeInterval(60)))
+    }
+
+    /// Add Cartouche's tunnel says where the share sheet sent it, an app,
+    /// Files or anything else, once for each, never which (decision 239).
+    func testAddCartouchesTunnelSaysWhereItWentOnceForEach() {
+        let offer = CartoucheOffer.wireGuardAdd
+        for kind in CartoucheTunnelShare.kinds {
+            let fields = offer.takenFields(kind: kind)
+            XCTAssertEqual(fields, ["offer": .text("wireGuardAdd"), "kind": .text(kind)])
+            assertWords(fields)
+            XCTAssertEqual(report(CartoucheOffer.takenEvent, fields)?.fields, fields)
+        }
+        let keys = CartoucheTunnelShare.kinds.map(offer.takenKey(kind:))
+        XCTAssertEqual(keys, ["Cartouche.offer.taken.wireGuardAdd.app", "Cartouche.offer.taken.wireGuardAdd.files",
+                              "Cartouche.offer.taken.wireGuardAdd.other"])
+        XCTAssertFalse(keys.contains(offer.takenKey))
+    }
+
+    /// The home's banner on a tunnel that never worked is taken once the
+    /// tunnel first works after it showed, with the minutes in between.
+    func testTheTunnelsBannerIsTakenOnceTheTunnelWorks() throws {
+        let shown = Date(timeIntervalSince1970: 1_797_800_000)
+        let offer = CartoucheOffer.tunnelBanner
+        let fields = try XCTUnwrap(offer.takenFields(shown: shown, taken: false, done: true, at: shown.addingTimeInterval(1_500)))
+        XCTAssertEqual(fields, ["offer": .text("tunnelBanner"), "minutes": .number(25)])
+        XCTAssertEqual(report(CartoucheOffer.takenEvent, fields)?.fields, fields)
+        // A tunnel that worked before the banner ever showed.
+        XCTAssertNil(offer.takenFields(shown: nil, taken: false, done: true, at: shown))
+    }
+
+    /// Send the steps to my Mac says where the share sheet sent the page of
+    /// Cartouche for Mac, AirDrop, a message, copied or anything else, once
+    /// for each, never which app (decision 242). Up to it, SwiftUI's
+    /// ShareLink sent it, and nothing told whether a player ever had.
+    func testSendTheStepsToMyMacSaysWhereThePageWent() {
+        XCTAssertEqual(CartoucheLinkShare.kind("com.apple.UIKit.activity.AirDrop"), "airDrop")
+        XCTAssertEqual(CartoucheLinkShare.kind("com.apple.UIKit.activity.Message"), "message")
+        XCTAssertEqual(CartoucheLinkShare.kind("com.apple.UIKit.activity.Mail"), "message")
+        XCTAssertEqual(CartoucheLinkShare.kind("com.apple.UIKit.activity.CopyToPasteboard"), "copy")
+        // An app's own extension, a note, a reminder: never which.
+        XCTAssertEqual(CartoucheLinkShare.kind("net.whatsapp.WhatsApp.ShareExtension"), "other")
+        XCTAssertEqual(CartoucheLinkShare.kind("com.apple.mobilenotes.SharingExtension"), "other")
+        XCTAssertEqual(CartoucheLinkShare.kind("com.apple.UIKit.activity.AddToReadingList"), "other")
+        // The sheet sent nothing.
+        XCTAssertNil(CartoucheLinkShare.kind(nil))
+        XCTAssertNil(CartoucheLinkShare.kind(""))
+        // The message goes beside the page, as ShareLink's did, except by
+        // AirDrop, which opens the page on the Mac, and copied.
+        XCTAssertFalse(CartoucheLinkShare.sendsMessage(to: "com.apple.UIKit.activity.AirDrop"))
+        XCTAssertFalse(CartoucheLinkShare.sendsMessage(to: "com.apple.UIKit.activity.CopyToPasteboard"))
+        XCTAssertTrue(CartoucheLinkShare.sendsMessage(to: "com.apple.UIKit.activity.Message"))
+        XCTAssertTrue(CartoucheLinkShare.sendsMessage(to: "com.apple.UIKit.activity.Mail"))
+        XCTAssertTrue(CartoucheLinkShare.sendsMessage(to: "net.whatsapp.WhatsApp.ShareExtension"))
+        XCTAssertTrue(CartoucheLinkShare.sendsMessage(to: nil))
+        let offer = CartoucheOffer.buildSend
+        for kind in CartoucheLinkShare.kinds {
+            XCTAssertEqual(CartoucheLinkShare.kinds.filter { $0 == kind }.count, 1)
+            let fields = offer.takenFields(kind: kind)
+            XCTAssertEqual(fields, ["offer": .text("buildSend"), "kind": .text(kind)])
+            assertWords(fields)
+            XCTAssertEqual(report(CartoucheOffer.takenEvent, fields)?.fields, fields)
+        }
+        XCTAssertEqual(CartoucheLinkShare.kinds.map(offer.takenKey(kind:)),
+                       ["Cartouche.offer.taken.buildSend.airDrop", "Cartouche.offer.taken.buildSend.message",
+                        "Cartouche.offer.taken.buildSend.copy", "Cartouche.offer.taken.buildSend.other"])
+    }
+
+    /// The first games folder chosen after the guide's step on it showed
+    /// says the kind of its storage, never which, and the whole minutes
+    /// in between (decision 242).
+    func testTheGamesFolderStepSaysWhatWasChosenAndWhen() {
+        let shown = Date(timeIntervalSince1970: 1_797_900_000)
+        let offer = CartoucheOffer.folderChoose
+        let fields = offer.takenFields(kind: "mac", shown: shown, at: shown.addingTimeInterval(3_725))
+        XCTAssertEqual(fields, ["offer": .text("folderChoose"), "kind": .text("mac"), "minutes": .number(62)])
+        assertWords(fields)
+        XCTAssertEqual(report(CartoucheOffer.takenEvent, fields)?.fields, fields)
+        for kind in ["smb", "folder", "s3", "ftp", "sftp", "mac", "drive"] {
+            XCTAssertEqual(offer.takenFields(kind: kind, shown: shown, at: shown)["kind"], .text(kind))
+        }
+        // At once: no minute.
+        XCTAssertEqual(offer.takenFields(kind: "smb", shown: shown, at: shown.addingTimeInterval(59))["minutes"], .number(0))
+        // The iPhone's clock went back meanwhile, or the step's showing is
+        // not known: the kind alone.
+        XCTAssertEqual(offer.takenFields(kind: "drive", shown: shown, at: shown.addingTimeInterval(-60)),
+                       ["offer": .text("folderChoose"), "kind": .text("drive")])
+        XCTAssertEqual(offer.takenFields(kind: "drive", shown: nil, at: shown),
+                       ["offer": .text("folderChoose"), "kind": .text("drive")])
+    }
+
+    /// How far the account of Cartouche Cloud went, once linked: buildCloud's
+    /// `offer.taken`, once for each kind (decision 242).
+    func testCartoucheCloudsWaySaysHowFarTheAccountWent() {
+        for kind in ["sent", "built", "failed"] {
+            let fields = CartoucheOffer.buildCloud.takenFields(kind: kind)
+            XCTAssertEqual(fields, ["offer": .text("buildCloud"), "kind": .text(kind)])
+            assertWords(fields)
+            XCTAssertEqual(report(CartoucheOffer.takenEvent, fields)?.fields, fields)
+        }
+    }
+
+    /// The first link to Cartouche Cloud says how it came, never the code.
+    func testTheFirstLinkToCartoucheCloudSaysHowItCame() {
+        for kind in ["code", "link"] {
+            let fields = CartoucheOffer.cloudSignUp.takenFields(kind: kind)
+            XCTAssertEqual(fields, ["offer": .text("cloudSignUp"), "kind": .text(kind)])
+            assertWords(fields)
+            XCTAssertEqual(report(CartoucheOffer.takenEvent, fields)?.fields, fields)
+        }
+    }
+
+    /// Each offer keeps that it showed, and that it was taken, under keys
+    /// of its own: those of the first step without the Cartouche
+    /// Installer (decision 183) among them, as they were.
+    func testEachOfferKeepsItsOwnKeys() {
+        let shown = CartoucheOffer.allCases.map(\.shownKey)
+        let taken = CartoucheOffer.allCases.map(\.takenKey)
+        XCTAssertEqual(Set(shown + taken).count, 2 * CartoucheOffer.allCases.count)
+        XCTAssertEqual(CartoucheOffer.importCertificate.shownKey, "Cartouche.offer.shown.importCertificate")
+        XCTAssertEqual(CartoucheOffer.wireGuardGet.takenKey, "Cartouche.offer.taken.wireGuardGet")
+        for situation in CartoucheWithoutInstaller.allCases {
+            XCTAssertEqual(CartoucheWithoutInstaller.shownKey(situation.offer), situation.offer.shownKey)
+        }
+    }
+
     func testTheQuestionToWarnSaysWhereAndWhatThePlayerAnswered() {
         XCTAssertEqual(CartoucheAlertsAsk.firstGame.fields(granted: true), ["place": .text("firstGame"), "granted": .flag(true)])
         XCTAssertEqual(CartoucheAlertsAsk.system.fields(granted: false), ["place": .text("system"), "granted": .flag(false)])
@@ -147,8 +325,15 @@ final class CartoucheOffersTests: XCTestCase {
         }
         let shown = try row(CartoucheOffer.shownEvent)
         XCTAssertTrue(shown.contains("`savesBanner`") && shown.contains("`home`"), "offer.shown's row should tell savesBanner at home")
+        for name in ["wireGuardGet", "guide", "setup", "signIn", "buildCloud", "cloudSignUp", "cloud", "tunnelBanner", "tunnel",
+                     "folderChoose"] {
+            XCTAssertTrue(shown.contains("`\(name)`"), "offer.shown's row should tell \(name)")
+        }
         let taken = try row(CartoucheOffer.takenEvent)
-        for name in ["savesBanner", "kind", "smb", "folder", "s3", "ftp", "sftp", "mac", "drive"] {
+        for name in ["savesBanner", "kind", "smb", "folder", "s3", "ftp", "sftp", "mac", "drive",
+                     "wireGuardGet", "minutes", "cloudSignUp", "code", "link", "wireGuardAdd", "app", "files", "other",
+                     "tunnelBanner", "buildSend", "airDrop", "message", "copy", "folderChoose", "buildCloud", "sent", "built",
+                     "failed"] {
             XCTAssertTrue(taken.contains("`\(name)`"), "offer.taken's row should tell \(name)")
         }
         let alerts = try row(CartoucheAlertsAsk.event)

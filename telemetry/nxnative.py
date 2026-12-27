@@ -547,7 +547,13 @@ def page(catalog: Catalog, sessions: list[dict], events: list[dict], first: dt.d
         "out, and so are the builds the player stopped and the errors of Cartouche Builder's own code. A game of a "
         "Mac counts once for a commit, as its last try with it ended, however often its player tried it again. A "
         "regression is such a game that failed and had built on that Mac on an earlier try, from any commit of the "
-        "28 days. Where they failed is nxnative's stage of each failed game's last try. Minutes: the median of "
+        "28 days. Where they failed is nxnative's stage of each failed game's last try; before its first stage, "
+        "from the Cartouche Builder after 0.14.0 on, the step it was at, as Cartouche Builder reads it from what "
+        "nxnative said last: read game files (its packages and their keys, a NUP or a dump folder, then the game's "
+        "profile), check tools (the Mac's tools), pick versions (the base game and the updates it takes), check "
+        "room (the room the build needs), options (it refused Cartouche Builder's options); before nxnative ran, "
+        "Cartouche Builder's own: room, keys, unpack (a zipped dump), prepare. A step not said: a build that ended "
+        "before nxnative's first stage, from a Cartouche Builder before these. Minutes: the median of "
         "each Mac's own median build, from its builds that built.",
         "",
     ]
@@ -843,6 +849,13 @@ def builds(events: list[dict], forks: set[str], kind: Builds) -> list[str]:
 # every game's app build (app_build) or splits a game's shaders otherwise than
 # its profile says (tables), nor a stop or the builder's own code.
 GAMES_OWN = (None, "", "nxnative", "crashed", "signal", "no_ipa")
+# The steps Cartouche Builder names where a build ended before nxnative's
+# first stage, from its version after 0.14.0 (builder/cartouche_builder/
+# build.py, STEPS; status.py, OWN_STEPS), which Cartouche for Mac has no
+# words of its own for: the step a game's sheet names is shown as it is, and
+# these are no step of nxnative's that a player waits hours at. unbuilt.json
+# names none for a game most Macs failed at one of them.
+BUILDER_STEPS = frozenset({"read game files", "check tools", "pick versions", "check room", "options", "start", "room", "keys", "prepare"})
 
 
 def unbuilt(events: list[dict], first: dt.date, last: dt.date) -> dict:
@@ -873,7 +886,7 @@ def unbuilt(events: list[dict], first: dt.date, last: dt.date) -> dict:
         if len(longest) >= MIN_INSTALLS:
             entry["hours"] = round(statistics.median(longest) / 3600, 1)
         stages, _ = shared(game["stages"])
-        if stages:
+        if stages and stages[0][0] not in BUILDER_STEPS:
             entry["stage"] = stages[0][0]
         games.append(entry)
     return {"schema": 1, "from": first.isoformat(), "to": last.isoformat(), "games": games}

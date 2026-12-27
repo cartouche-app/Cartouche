@@ -35,6 +35,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SOURCES = ROOT / "launcher" / "Sources"
 TV = SOURCES / "CartoucheTV.swift"
 HOST = SOURCES / "CartoucheGameHost.swift"
+SCREEN = SOURCES / "CartoucheGameScreen.swift"
 READING = SOURCES / "CartoucheRunningGame.swift"
 GUEST = ROOT / "launcher" / "LiveProcessSupport" / "CartoucheGuest.m"
 HARNESS_SCENES = ROOT / "launcher" / "Harness" / "Sources" / "HarnessScenes.swift"
@@ -69,6 +70,7 @@ class TVModeTest(unittest.TestCase):
         cls.patch = patches[0].read_text(encoding="utf-8")
         cls.tv = TV.read_text(encoding="utf-8")
         cls.host = HOST.read_text(encoding="utf-8")
+        cls.screen = SCREEN.read_text(encoding="utf-8")
         cls.harness = HARNESS_SCENES.read_text(encoding="utf-8")
 
     def test_the_app_delegate_gives_the_tv_cartouches_scene_delegate(self):
@@ -163,11 +165,11 @@ class TVModeTest(unittest.TestCase):
         note = re.search(r"static func note\(_ step: String\) \{.*?\n    \}\n", self.tv, re.S)
         self.assertIsNotNone(note, "CartoucheTV.note is gone")
         self.assertIn("CartoucheReports.note(step)", note.group(0))
-        for name, source in (("CartoucheTV.swift", self.tv), ("CartoucheGameHost.swift", self.host)):
+        for name, source in (("CartoucheTV.swift", self.tv), (HOST.name, self.host), (SCREEN.name, self.screen)):
             with self.subTest(source=name):
                 self.assertNotRegex(source, r'NSLog\("\[Cartouche\] TV',
                                     "a step of the TV logged, never in a report: CartoucheTV.note does both")
-        anyway = re.search(r"anyway\.addAction\(UIAction \{.*?\}, for: \.primaryActionTriggered\)", self.host, re.S)
+        anyway = re.search(r"anyway\.addAction\(UIAction \{.*?\}, for: \.primaryActionTriggered\)", self.screen, re.S)
         self.assertIsNotNone(anyway)
         self.assertIn("CartoucheTV.note(", anyway.group(0), "the player showing the game anyway is noted")
 

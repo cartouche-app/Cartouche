@@ -18,7 +18,10 @@
 //  was built with (CartoucheUpdateKey in its Info.plist, from
 //  app/update-signing.env), and its rule for a release without a signature
 //  (CartoucheUpdateSignatures): accept, then require once every copy checks
-//  them.
+//  them. A signature of the backup key (CartoucheUpdateBackupKey), whose
+//  private half is kept away from GitHub until it replaces the key, is taken
+//  too, so that a key lost or stolen is replaced by an update rather than by
+//  installing every copy again (decision 230).
 //
 //  app/update-signing-vectors.json gives the signatures every checker of the
 //  project agrees on: app/scripts/update_signing.py, this file, Cartouche for
@@ -77,6 +80,7 @@ public enum CartoucheReleaseSignature {
     /// The Info.plist keys the builds write (app/scripts/package.sh,
     /// builder/mac/bundle.sh).
     public static let keyInfoKey = "CartoucheUpdateKey"
+    public static let backupKeyInfoKey = "CartoucheUpdateBackupKey"
     public static let ruleInfoKey = "CartoucheUpdateSignatures"
 
     /// What the signature of the file published as NAME, of SHA256, signs;
@@ -94,29 +98,40 @@ public enum CartoucheReleaseSignature {
     }
 
     /// Whether the file published as NAME, of SHA256, may be taken with
-    /// SIGNATURE, in base64, under RULE, KEY being the public half of the
-    /// project's key in base64.
-    public static func check(name: String, sha256: String?, signature: String?, key: String?, rule: Rule) -> Outcome {
+    /// SIGNATURE, in base64, under RULE, KEYS being the public halves of the
+    /// project's keys in base64: a signature of any of them is the
+    /// project's.
+    public static func check(name: String, sha256: String?, signature: String?, keys: [String], rule: Rule) -> Outcome {
         guard let signature, !signature.isEmpty else {
             return rule == .require ? .refused(.missing) : .unsigned
         }
-        guard let key, let keyData = Data(base64Encoded: key), keyData.count == 32,
-              let publicKey = try? Curve25519.Signing.PublicKey(rawRepresentation: keyData) else {
-            return .refused(.noKey)
+        let publicKeys = keys.compactMap { key -> Curve25519.Signing.PublicKey? in
+            guard let keyData = Data(base64Encoded: key), keyData.count == 32 else { return nil }
+            return try? Curve25519.Signing.PublicKey(rawRepresentation: keyData)
         }
+        guard !publicKeys.isEmpty else { return .refused(.noKey) }
         guard let sha256, let message = message(name: name, sha256: sha256),
               let signed = Data(base64Encoded: signature), signed.count == 64 else {
             return .refused(.malformed)
         }
-        return publicKey.isValidSignature(signed, for: message) ? .signed : .refused(.wrong)
+        return publicKeys.contains { $0.isValidSignature(signed, for: message) } ? .signed : .refused(.wrong)
     }
 
-    /// The key and the rule of the app whose Info.plist is INFO: a rule
-    /// other than accept requires a signature.
-    public static func settings(_ info: [String: Any]?) -> (key: String?, rule: Rule) {
-        let key = (info?[keyInfoKey] as? String).flatMap { $0.isEmpty ? nil : $0 }
+    /// The same with the one key KEY, or none.
+    public static func check(name: String, sha256: String?, signature: String?, key: String?, rule: Rule) -> Outcome {
+        check(name: name, sha256: sha256, signature: signature, keys: key.map { [$0] } ?? [], rule: rule)
+    }
+
+    /// The keys and the rule of the app whose Info.plist is INFO: the key,
+    /// then the backup key, those it has; a rule other than accept requires
+    /// a signature.
+    public static func settings(_ info: [String: Any]?) -> (keys: [String], rule: Rule) {
+        let keys = [keyInfoKey, backupKeyInfoKey].compactMap { name -> String? in
+            guard let key = info?[name] as? String, !key.isEmpty else { return nil }
+            return key
+        }
         let rule: Rule = (info?[ruleInfoKey] as? String) == Rule.accept.rawValue ? .accept : .require
-        return (key, rule)
+        return (keys, rule)
     }
 
     /// A file's name as a release publishes it: letters, digits, dots,

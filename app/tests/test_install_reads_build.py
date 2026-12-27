@@ -11,7 +11,9 @@ cannot run nxnative's games": the question looked at the GPU alone. The
 game's sheet said the textures were converted once it was installed.
 
 Each of the three installs CartoucheGameActions.swift asks the question of
-passes what it knows of the build: a file's executable read on this iPhone,
+(the install of a file, in CartoucheGameInstallFile.swift, and of a game
+Cartouche Cloud built, in CartoucheGameInstallCloud.swift) passes what it
+knows of the build: a file's executable read on this iPhone,
 a game in the games folder as its scan read it, and a game Cartouche Cloud
 built by the nxnative the platform says it built it from.
 
@@ -23,13 +25,15 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-ACTIONS = ROOT / "launcher" / "Sources" / "CartoucheGameActions.swift"
+SOURCES = ROOT / "launcher" / "Sources"
+ACTIONS = [SOURCES / "CartoucheGameActions.swift", SOURCES / "CartoucheGameInstallFile.swift",
+           SOURCES / "CartoucheGameInstallCloud.swift"]
 
 
 class InstallReadsBuildTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.source = ACTIONS.read_text(encoding="utf-8")
+        cls.source = "\n".join(path.read_text(encoding="utf-8") for path in ACTIONS)
 
     def function(self, signature: str) -> str:
         """The body of the function whose declaration starts with SIGNATURE."""
@@ -39,7 +43,7 @@ class InstallReadsBuildTest(unittest.TestCase):
         return self.source[start:end]
 
     def test_the_question_hears_of_the_conversion(self):
-        body = self.function("    private func startsNow(")
+        body = self.function("    func startsNow(")
         self.assertIn("convertsBCTextures: converts", body)
         self.assertIn("CartoucheBCConversion.covers(", self.function("    private static func covers("))
 
@@ -53,10 +57,10 @@ class InstallReadsBuildTest(unittest.TestCase):
         })
 
     def test_a_file_is_read_before_the_question(self):
-        body = self.function("    func install(_ url: URL, asked: Bool = false) {")
+        body = self.function("    func install(_ url: URL, gameFiles chosen: URL? = nil, asked: Bool = false) {")
         self.assertIn("guard asked || CartoucheDevice.supportsBCTextureCompression else {", body)
         self.assertIn("await Self.bcConversion(ofIPA: url)", body)
-        self.assertIn("install(url, converted: read.apis, titleId: read.titleId, asked: false)", body)
+        self.assertIn("install(url, converted: read.apis, titleId: read.titleId, chosen: chosen, asked: false)", body)
         reader = self.function("    nonisolated private static func bcConversion(ofIPA url: URL)")
         self.assertIn("CartoucheBCConversion.conversion(", reader)
         self.assertIn('plist.info["CFBundleExecutable"]', reader)

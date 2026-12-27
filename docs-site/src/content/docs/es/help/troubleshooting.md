@@ -5,13 +5,15 @@ sidebar:
   order: 1
 ---
 
-Bajo cada error, Cartouche dice por qué y qué hacer, y **Copiar el informe** da a quien te ayuda lo que necesita. Estos son los casos más comunes.
+Bajo cada error, Cartouche dice por qué y qué hacer, y **Copiar el informe** da a quien te ayuda lo que necesita. En el iPhone y el iPad, [**Sistema › Comprobar mi instalación**](/es/iphone/system/#comprobar-mi-instalación) repasa todo lo que Cartouche necesita y pone un botón bajo lo que va mal. Estos son los casos más comunes.
 
 ## Firma y renovación
 
 **Cartouche ya no se abre.** Su firma caducó: una cuenta de Apple gratuita firma apps por siete días, y Cartouche no se abrió en sus 3 últimos días ni se renovó por la noche. Vuelve a instalarlo con el [Instalador de Cartouche](/es/installer/), sobre esta copia, con la misma cuenta de Apple: tus juegos y tus partidas guardadas se quedan. Luego crea la [automatización nocturna](/es/iphone/system/#renovarse-cada-noche).
 
 **La pantalla de inicio dice «El certificado ya no funciona».** iOS ya no lo acepta, quizá tras una instalación desde otro ordenador. Vuelve a iniciar sesión con tu cuenta de Apple: Cartouche toma uno nuevo.
+
+**La pantalla de inicio dice «Configura WireGuard».** Cartouche se renueva a través del túnel de WireGuard, que aún no ha visto funcionar en este iPhone. Toca esa línea: la página que abre dice si el túnel está conectado, y cómo añadir el túnel de Cartouche y activarlo en WireGuard. La línea desaparece en cuanto el túnel ha funcionado una vez.
 
 **Apple dice que la sesión caducó.** Cartouche ya no puede renovarse ni actualizarse hasta que vuelvas a iniciar sesión: elige **Volver a iniciar sesión** en la página Sistema, con la misma cuenta de Apple. Tus juegos y tus partidas guardadas se quedan.
 
@@ -37,11 +39,13 @@ Bajo cada error, Cartouche dice por qué y qué hacer, y **Copiar el informe** d
 
 **La IPA está dañada.** Termina antes de tiempo, o un archivo cambió desde que se creó, como cuando una copia se detiene antes del final. Vuelve a copiarla desde donde se compiló.
 
-**El juego se compiló sin los archivos del juego.** Pon su `romfs.img`, tal como lo escribió nxnative, junto a su IPA en tu carpeta de juegos, y luego instala el juego desde allí.
+**El juego se compiló sin los archivos del juego.** Toca **Elegir el romfs.img** en el mensaje y elige en Archivos el `romfs.img` que nxnative escribió con esta IPA: la instalación sigue con él. O ponlo junto a su IPA en tu carpeta de juegos y luego instala el juego desde allí.
 
 **El juego se cierra al abrirse, en un iPhone 15 o anterior.** nxnative necesita un chip gráfico que lea texturas BC. Cartouche para Mac compila tus juegos con nxnative-nobc para un iPhone así una vez emparejados: mira [Compilar para cada uno de tus iPhone](/es/mac/builder/#compilar-para-cada-uno-de-tus-iphone). En Cartouche Cloud, vuelve a enviar el juego para un iPhone 11 a 15 ([Compilar un juego](/es/cloud/#compilar-un-juego)).
 
 **iOS cerró el juego.** Cerca de su límite de memoria detrás de la consola, el juego se abre entonces en lugar de Cartouche, con toda la memoria de Cartouche. La ficha del juego dice si cabe en tu iPhone. Si no, tu progreso se conserva hasta su último guardado.
+
+**Un juego no tiene botón de inicio.** En la pantalla, el botón se oculta tras unos segundos: toca justo debajo de donde estaba. Si no vuelve, guarda la partida, cierra Cartouche desde el selector de app y vuelve a abrirlo. Un juego que se abre en lugar de Cartouche también tiene ese botón, pero **Volver a Cartouche** cierra entonces el juego: mira [Un juego que necesita más memoria](/es/iphone/playing/#un-juego-que-necesita-más-memoria).
 
 **El juego no está firmado.** Vuelve a firmarlo abriéndolo una vez más; si sigue fallando, vuelve a instalarlo desde su IPA.
 

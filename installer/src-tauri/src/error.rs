@@ -6,6 +6,8 @@ use rootcause::{Report, hooks::builtin_hooks::location::Location};
 use serde::Serialize;
 use serde::ser::{SerializeStruct, Serializer};
 
+use crate::anisette::MACHINE_REFUSED;
+
 #[derive(Debug, thiserror::Error, Clone, strum::AsRefStr, strum::VariantNames)]
 #[strum(serialize_all = "snake_case")]
 pub enum AppError {
@@ -25,6 +27,10 @@ pub enum AppError {
     Underage(String),
     #[error("{0}")]
     AccountLocked(String),
+    /// Apple refused the anisette machine the sign-in came from, before the
+    /// password, and each of those the installer made after it (anisette.rs).
+    #[error("{0}")]
+    MachineRefused(String),
     #[error("{0}")]
     Developer(String),
     #[error("{0}")]
@@ -145,6 +151,7 @@ impl From<Report> for AppError {
                 match err {
                     &SideloadError::AuthWithMessage(code, _) => match code {
                         -20209 => return AppError::AccountLocked(report_str),
+                        MACHINE_REFUSED => return AppError::MachineRefused(report_str),
                         _ => {
                             return AppError::Auth(report_str);
                         }

@@ -1,6 +1,6 @@
 ---
 title: Die Seite „System“
-description: Die Signatur von Cartouche und wie sie sich erneuert, die nächtliche Automation, Updates, Arbeitsspeicher, die Dateien deiner Konsole, Spielmessungen, ein Problem melden, andere Apps und Cartouche zurücksetzen.
+description: Die Signatur von Cartouche und wie sie sich erneuert, die Prüfung deiner Installation, die nächtliche Automation, Updates, Arbeitsspeicher, die Dateien deiner Konsole, Spielmessungen, ein Problem melden, andere Apps und Cartouche zurücksetzen.
 sidebar:
   order: 7
 ---
@@ -25,6 +25,14 @@ Mit eingeschalteten **Ablaufhinweisen** warnt dich Cartouche 24 Stunden und 6 St
 
 Apple-Sitzung abgelaufen? Cartouche meldet sich selbst erneut an oder bittet dich darum, mit **Erneut anmelden**.
 
+## Installation prüfen
+
+**Installation prüfen**, unter **Einrichtung**, geht alles durch, was Cartouche auf diesem iPhone braucht, von seiner Signatur bis zu seinen Updates: die Kopplungsdatei, den Apple Account, den Tunnel, das erhöhte Speicherlimit, deine Spieleordner und den freien Speicher. Was nicht stimmt, steht zuerst, mit einer Taste, die es in Ordnung bringt, etwa **Einrichtung öffnen**, **WireGuard einrichten** oder **Cartouche-Installer holen**. Ziehe die Seite nach unten, um erneut zu prüfen.
+
+![Installation prüfen, der Tunnel von WireGuard noch einzurichten](../../../../assets/screens/de-iphone-check.webp)
+
+**Bericht kopieren**, ganz unten, sagt, wie es um jeden Punkt steht, nie deinen Apple Account, eine Adresse oder einen Namen: Füge ihn in deine Nachricht ein, wenn du [um Hilfe bittest](/de/help/support/).
+
 ## Jede Nacht erneuern
 
 Eine Automation in Kurzbefehle erneuert Cartouche jede Nacht, auch wenn es geschlossen bleibt. iOS lässt keine App sie für dich erstellen, also erstellst du sie einmal:
@@ -46,6 +54,8 @@ iOS hält nur ein VPN gleichzeitig: Solange Tailscale eingeschaltet ist, ist Wir
 ## Updates
 
 Cartouche bietet seine neuen Versionen über der Konsole an und installiert sie selbst über WireGuard oder LocalDevVPN, ohne Computer. Danach schließt es sich: Öffne es wieder. Deine Spiele, ihre Spielstände und die Einstellungen von Cartouche bleiben.
+
+Bricht ein Update ab, weil WireGuard oder LocalDevVPN nicht verbunden war, sagt es seine Karte und führt zum Tunnel: Verbinde ihn, und Cartouche startet das Update von selbst neu.
 
 Nach einem Update öffnet sich Cartouche mit **Neuigkeiten**, in deiner Sprache. **System › Updates** hat auch **Nach Update suchen** und die **Neuigkeiten** der letzten Versionen.
 

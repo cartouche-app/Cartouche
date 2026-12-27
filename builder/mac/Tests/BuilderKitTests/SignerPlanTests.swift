@@ -335,8 +335,8 @@ final class SignerPlanTests: XCTestCase {
     /// in the player's words in every language (builder/tests/test_signer.py
     /// checks the list against the helper's).
     func testEveryKindOfFailureHasItsWordsInEachLanguage() {
-        let kinds = ["no-session", "session-ended", "wrong-password", "wrong-code", "cancelled", "account-refused", "too-many-requests",
-                     "anisette", "apple", "network", "no-iphone", "iphone-refused", "no-cartouche", "other-team", "team-unknown", "certificate-gone",
+        let kinds = ["no-session", "session-ended", "wrong-password", "wrong-code", "cancelled", "account-refused", "machine-refused",
+                     "too-many-requests", "anisette", "apple", "network", "no-iphone", "iphone-refused", "no-cartouche", "other-team", "team-unknown", "certificate-gone",
                      "no-app-ids", "no-certificate-left", "max-devices", "download", "profile-refused", "iphone"]
         defer { L10n.use("") }
         for language in L10n.languages {
@@ -350,6 +350,20 @@ final class SignerPlanTests: XCTestCase {
     }
 
     func testASignInMeasuresItsResult() {
-        XCTAssertEqual(SignerMeasures.signIn(result: "wrong-code", seconds: 41.6), ["result": .text("wrong-code"), "seconds": .number(42)])
+        let session = SignerSession(signedIn: true, email: "camille@example.com", teamId: "ABCDE12345", teamName: "Camille Testeur")
+        XCTAssertEqual(SignerMeasures.signIn(session, seconds: 41.6), ["result": .text("signed-in"), "seconds": .number(42)])
+        XCTAssertEqual(SignerMeasures.signIn(SignerFailure(kind: "cancelled", stage: "session", message: "No 2FA code provided"), seconds: 12.2),
+                       ["result": .text("cancelled"), "seconds": .number(12)])
+    }
+
+    /// Apple refuses some anisette machines before the password (decision
+    /// 245): how many, with Apple's code when it took none, never its words.
+    func testASignInMeasuresTheMachinesAppleRefused() {
+        XCTAssertEqual(SignerMeasures.signIn(SignerSession(signedIn: true, refusedMachines: 2), seconds: 30),
+                       ["refusedMachines": .count(2), "result": .text("signed-in"), "seconds": .number(30)])
+        let refused = SignerFailure(kind: "machine-refused", stage: "session", code: -29004, message: "possible environment mismatch",
+                                    refusedMachines: 8)
+        XCTAssertEqual(SignerMeasures.signIn(refused, seconds: 21.3),
+                       ["code": .count(-29004), "refusedMachines": .count(8), "result": .text("machine-refused"), "seconds": .number(21)])
     }
 }

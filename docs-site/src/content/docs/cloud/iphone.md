@@ -16,6 +16,8 @@ sidebar:
 
 Linked, your iPhone reads your account's games and fetches those built, nothing more: sending a game, your credits and your account stay on the site.
 
+Already linked to an account, your iPhone asks before **Open in Cartouche** links it to another: **Link to the other account** only for a link from your own account's page, otherwise **Keep the current account**.
+
 ## Follow a build
 
 Cartouche shows each game of your account with its cover, where it is, each step of its build and the time left, and your credits.

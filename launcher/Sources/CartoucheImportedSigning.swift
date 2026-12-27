@@ -87,8 +87,7 @@ enum CartoucheImportedSigning {
     @MainActor
     private static func importMaterial(_ material: CartoucheSigningMaterial, reading: inout CartoucheP12Reading) async throws {
         let onIPhone = isSignedOnIPhone
-        let reinstall = onIPhone ? CartoucheText.signingOtherCertificate : CartoucheText.signingReinstall
-        guard isImportedInstall else { throw ImportError(message: reinstall, kind: "reinstall") }
+        guard isImportedInstall else { throw ImportError(.reinstall, onIPhone: onIPhone) }
         if #available(iOS 17.0, *) {
             guard CartoucheAccount.shared.phase == nil, CartoucheUpdates.shared.phase == nil else {
                 throw ImportError(message: CartoucheText.signingWait, kind: "busy")
@@ -135,11 +134,11 @@ enum CartoucheImportedSigning {
         do {
             try material.validate(certificateDER: certificateDER, team: team, hostTeam: hostTeam, hostProfile: hostProfile)
         } catch CartoucheSigningMaterial.Problem.reinstall {
-            throw ImportError(message: reinstall, kind: "reinstall")
+            throw ImportError(.reinstall, onIPhone: onIPhone)
         } catch CartoucheSigningMaterial.Problem.mismatch where onIPhone {
             // Cartouche's own profile does not list this certificate: it is
             // not the one the signing app signed Cartouche with.
-            throw ImportError(message: reinstall, kind: "reinstall")
+            throw ImportError(.reinstall, onIPhone: onIPhone)
         } catch CartoucheSigningMaterial.Problem.mismatch {
             throw ImportError(.mismatch, onIPhone: onIPhone)
         } catch CartoucheSigningMaterial.Problem.expired {
@@ -147,10 +146,7 @@ enum CartoucheImportedSigning {
         } catch {
             throw ImportError(onIPhone ? .ownProfileUnreadable : .invalidProfile, onIPhone: onIPhone)
         }
-        guard await CartoucheCertificate.works(candidate: material) else {
-            throw ImportError(message: onIPhone ? CartoucheText.signingRefusedOnIPhone : CartoucheText.signingRefused,
-                              kind: "refused")
-        }
+        guard await CartoucheCertificate.works(candidate: material) else { throw ImportError(.refused, onIPhone: onIPhone) }
         guard save(try PropertyListEncoder().encode(material)) else {
             throw ImportError(message: CartoucheText.signInKeychainFailed, kind: "keychain")
         }
@@ -200,6 +196,9 @@ enum CartoucheImportedSigning {
         var status: OSStatus?
         /// How the .p12 was read, for the telemetry: names and numbers.
         var reading: CartoucheP12Reading?
+        /// Where the right file is, or how to get it, said under the
+        /// message (decision 236).
+        var hint: String?
         var errorDescription: String? { message }
     }
 
@@ -224,9 +223,10 @@ extension CartoucheImportedSigning.ImportError {
     /// on the iPhone (ON IPHONE), the player chose no profile, and signs
     /// Cartouche again in their signing app; installed from a computer, they
     /// chose the profile with the certificate. STATUS, what iOS answered
-    /// the .p12, for the key's.
+    /// the .p12, for the key's. Under it, where the right file is.
     init(_ trouble: CartoucheSigningTrouble, onIPhone: Bool, status: OSStatus? = nil) {
-        self.init(message: Self.words(for: trouble, onIPhone: onIPhone), kind: trouble.rawValue, status: status)
+        self.init(message: Self.words(for: trouble, onIPhone: onIPhone), kind: trouble.rawValue, status: status,
+                  hint: Self.words(for: trouble.hint(onIPhone: onIPhone)))
     }
 
     static func words(for trouble: CartoucheSigningTrouble, onIPhone: Bool) -> String {
@@ -243,6 +243,27 @@ extension CartoucheImportedSigning.ImportError {
             return onIPhone ? CartoucheText.signingOwnProfileUnreadable : CartoucheText.signingInvalidProfile
         case .expired: return onIPhone ? CartoucheText.signingOwnProfileExpired : CartoucheText.signingInvalidProfile
         case .invalidProfile, .mismatch: return CartoucheText.signingInvalidProfile
+        case .reinstall: return onIPhone ? CartoucheText.signingOtherCertificate : CartoucheText.signingReinstall
+        case .refused: return onIPhone ? CartoucheText.signingRefusedOnIPhone : CartoucheText.signingRefused
+        }
+    }
+
+    /// HINT, in the setup's words: where the right file is, or how to get
+    /// it.
+    static func words(for hint: CartoucheSigningHint) -> String {
+        switch hint {
+        case .besideTheProfile: return CartoucheText.signingHintBesideTheProfile
+        case .passwordInTheZip: return CartoucheText.signingHintPasswordInTheZip
+        case .whereTheP12Is: return CartoucheText.signingHintWhereTheP12Is
+        case .whereThePassword: return CartoucheText.signingHintWhereThePassword
+        case .exportAgain: return CartoucheText.signingHintExportAgain
+        case .downloadAgain: return CartoucheText.signingHintDownloadAgain
+        case .signAgainWithProfile: return CartoucheText.signingHintSignAgainWithProfile
+        case .validProfile: return CartoucheText.signingHintValidProfile
+        case .profileBesideTheP12: return CartoucheText.signingHintProfileBesideTheP12
+        case .certificateInstalledWith: return CartoucheText.signingHintCertificateInstalledWith
+        case .certificateSignedWith: return CartoucheText.signingHintCertificateSignedWith
+        case .newCertificate: return CartoucheText.signingHintNewCertificate
         }
     }
 }

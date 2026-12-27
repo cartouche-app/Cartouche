@@ -60,6 +60,20 @@ final class CartoucheCloudTests: XCTestCase {
         }
     }
 
+    func testTheLinkOfAnAccountsPageAsksBeforeItReplacesTheAccountLinked() throws {
+        let link = try XCTUnwrap(URL(string: "cartouche://cloud/link?code=abcd-efgh"))
+        // Not linked yet: at once, as the player's own page opened it.
+        XCTAssertEqual(CartoucheCloudOpening(link, linked: false), .link("ABCDEFGH"))
+        // Linked: anyone's link would take the iPhone from its account.
+        XCTAssertEqual(CartoucheCloudOpening(link, linked: true), .ask("ABCDEFGH"))
+        for text in ["cartouche://cloud/link?code=ABCDEFG0", "cartouche://cloud/unlink?code=ABCDEFGH",
+                     "file:///cloud/link?code=ABCDEFGH"] {
+            let url = try XCTUnwrap(URL(string: text))
+            XCTAssertNil(CartoucheCloudOpening(url, linked: false), text)
+            XCTAssertNil(CartoucheCloudOpening(url, linked: true), text)
+        }
+    }
+
     // MARK: Anyone's question
 
     func testAsksTheServiceWithoutAToken() async throws {
@@ -186,6 +200,30 @@ final class CartoucheCloudTests: XCTestCase {
         let sent = try XCTUnwrap(standIn.requests.last)
         XCTAssertEqual([sent.method, sent.path], ["GET", "/api/app/games"])
         XCTAssertEqual(sent.authorization, "Bearer " + token)
+    }
+
+    /// How far the account went towards a game, which the game measurements
+    /// hear once for each (decision 242): a game sent, one built, one whose
+    /// build failed; never which.
+    func testSaysHowFarTheAccountWentTowardsAGame() async throws {
+        var account = try await client.account(token: try await linked())
+        let (queued, built, failed, open) = (account.games[0], account.games[2], account.games[3], account.games[4])
+        XCTAssertEqual(account.progress, ["sent", "built", "failed"])
+        account.games = []
+        XCTAssertEqual(account.progress, [])
+        account.games = [open]
+        XCTAssertEqual(account.progress, ["sent"])
+        account.games = [queued, failed]
+        XCTAssertEqual(account.progress, ["sent", "failed"])
+        account.games = [built]
+        XCTAssertEqual(account.progress, ["sent", "built"])
+        // Built once, in a state this Cartouche does not know since: built.
+        var words = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(built)) as? [String: Any])
+        words["state"] = "gone"
+        let since = try JSONDecoder().decode(CartoucheCloudGame.self, from: JSONSerialization.data(withJSONObject: words))
+        XCTAssertEqual(since.state, .other)
+        account.games = [since]
+        XCTAssertEqual(account.progress, ["sent", "built"])
     }
 
     /// A game built whose title is on this iPhone is installed already: the

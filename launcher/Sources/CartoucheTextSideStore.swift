@@ -35,9 +35,9 @@ extension CartoucheText {
     /// refuses a new machine, or LiveProcess is missing from the app, those
     /// of a SIGN-IN when it is one, also when SideStore closed before it
     /// finished, found no app group or met a certificate it does not hold,
-    /// and when Apple says the sign-in's session has expired or refuses it
-    /// without a reason; SideStore's otherwise, without the App Intents
-    /// error's name.
+    /// and when Apple says the sign-in's session has expired, refuses it
+    /// without a reason, or refuses every machine it came from before the
+    /// password; SideStore's otherwise, without the App Intents error's name.
     static func sideStoreMessage(_ message: String, failure: CartoucheFailure, signIn: Bool = false) -> String {
         let readable = CartoucheSignInMessage.readable(message)
         switch CartoucheSignInMessage.trouble(in: readable, failure: failure) {
@@ -59,6 +59,7 @@ extension CartoucheText {
         case .provisioningRefused(let status)?: return signIn ? signInProvisioningRefused(status) : appleProvisioningRefused(status)
         case .sessionExpired?: return signIn ? signInSessionExpired : readable
         case .cannotComplete?: return signIn ? signInCannotComplete : readable
+        case .machineRefused?: return signIn ? signInMachineRefused : readable
         case nil:
             guard signIn, let trouble = CartoucheSignInMessage.deviceTrouble(in: failure) else { return readable }
             // Before Apple, or once it accepted the account.
@@ -79,6 +80,9 @@ extension CartoucheText {
     static func signInProvisioningRefused(_ status: Int) -> String { f("signIn.provisioningRefused", "Apple is refusing, for now, to set up a new sign-in on this iPhone (%lld), before your Apple ID is even sent. There is nothing to reset or reinstall. Wait for the countdown to end, then sign in again.", status) }
     static var signInSessionExpired: String { s("signIn.sessionExpired", "Apple says this iPhone’s sign-in has expired (1100). There is nothing to reset or reinstall: sign in again, and type the code Apple sends if it asks for one.") }
     static var signInCannotComplete: String { s("signIn.cannotComplete", "Apple refused this sign-in without saying why (-22405). There is nothing to reset or reinstall. Wait a few hours, then sign in again, once. If Apple still refuses the next day, sign in at account.apple.com in Safari: Apple says there whether your Apple ID needs anything from you.") }
+    /// Apple refused each machine SideStore made for the sign-in, eight of
+    /// them, before it checked the password (app/patches/sidestore/0031).
+    static var signInMachineRefused: String { s("signIn.machineRefused", "Apple refused this sign-in before it checked your password, which is not the problem (-29004). There is nothing to reset or reinstall. Cartouche already tried several times by itself: wait a few minutes, then sign in again.") }
 
     // MARK: The built-in SideStore, closed before it finished
 

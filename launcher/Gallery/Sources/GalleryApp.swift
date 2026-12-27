@@ -26,8 +26,8 @@ extension GalleryScenario {
         GalleryState.ownSignature = ownSignature
         GalleryState.ownProfile = signingTrial != nil && work != "signing-no-own-profile" ? Self.standInProfile : nil
         // errSecAuthFailed, as iOS answers a password that does not open a
-        // .p12.
-        GalleryState.pkcs12Status = work == "signing-wrong-password" ? -25293 : nil
+        // .p12, or none typed for one that has one.
+        GalleryState.pkcs12Status = ["signing-wrong-password", "signing-password-needed"].contains(work ?? "") ? -25293 : nil
         GalleryState.certificateRefused = work == "certificate"
         GalleryState.appGroupMissing = work == "signed-elsewhere"
         GalleryState.liveProcessMissing = work?.hasSuffix("-no-liveprocess") == true
@@ -54,6 +54,7 @@ extension GalleryScenario {
             Self.deviceChecks[$0] != nil || ["sidestore-quit", "no-app-group", "sign-in-no-liveprocess", "altstore"].contains($0)
                 || GalleryAppleAnswer(rawValue: $0) != nil
         } ?? false
+        GalleryState.tunnelWorked = GalleryState.vpnConnected || (setupDone && work != "tunnel-never")
         let pairing = GalleryState.documents.appendingPathComponent("SideStore/Documents", isDirectory: true)
         try? FileManager.default.removeItem(at: pairing)
         if setupDone || GalleryState.signInUnfinished {
@@ -140,12 +141,26 @@ extension GalleryScenario {
             if work == "own-cover", let titleId = sheet ?? ownedTitles.first {
                 showOwnCover(of: titleId)
             }
+            if work == "in-place" {
+                // As the last game behind the console measured it, on an
+                // iPhone with 12 GB, where Cartouche's place has 8,192 MiB.
+                CartoucheGameKeeping.shared.showForGallery(behindMiB: 6_144)
+            }
             if work == "installing" {
                 let name = sheet.flatMap { CartoucheCatalog.shared.game(titleId: $0)?.name } ?? "Game"
                 // As from iOS 26, which goes on with it outside Cartouche.
                 CartoucheGameActions.shared.work = CartoucheGameWork(kind: .installing, name: name,
                                                                      step: CartoucheText.installUnpacking, fraction: 0.42,
                                                                      outside: true)
+            }
+            if work == "starts-again" {
+                // A game behind the console that ended to start the program
+                // it asked for, as a collection's menu starts the game the
+                // player picked, starts again at once, as Play starts it
+                // (CartoucheGameActions.gameDidEnd, decision 244).
+                let name = sheet.flatMap { CartoucheCatalog.shared.game(titleId: $0)?.name } ?? "Game"
+                CartoucheGameActions.shared.work = CartoucheGameWork(kind: .starting, name: name, step: CartoucheText.startSoon,
+                                                                     fraction: nil, stage: "starting")
             }
             if work == "installing-cable" || work == "installing-mac" {
                 // From the player's Mac, how it comes and how fast
@@ -195,7 +210,7 @@ extension GalleryScenario {
             }
             // Cartouche Cloud's answers, never asked of the platform.
             GalleryCloud.show(screen: screen, work: work)
-            if let notice = signingNotice() ?? roomNotice() {
+            if let notice = signingNotice() ?? roomNotice() ?? GalleryGameFiles.notice(work: work, sheet: sheet) {
                 CartoucheGameActions.shared.notice = notice
             }
             // Cartouche's own updates, on offer, installed or stopped.
@@ -395,6 +410,9 @@ extension GalleryScenario {
                 let catalog = CartoucheCatalog.shared
                 GalleryGamesFolders.prepare(owned: ownedTitles.compactMap { catalog.game(titleId: $0) },
                                             sheet: sheet.flatMap { ownedTitles.contains($0) ? nil : catalog.game(titleId: $0) })
+            }
+            if work == "folder-gone" {
+                GalleryGamesFolders.prepareGone(owned: ownedTitles.compactMap { CartoucheCatalog.shared.game(titleId: $0) })
             }
             if work == "drive-signed-out" {
                 // The player's Google Drive, seven days after the sign-in:
@@ -659,6 +677,9 @@ extension GalleryScenario {
                 if pending == 0 { break }
                 try? await Task.sleep(for: .milliseconds(500))
             }
+            // iOS's notification service, for as long as it takes: minutes,
+            // on a simulator that has just booted.
+            if readyWithIOS { _ = await CartoucheRenewal.alertStatus() }
             guard let scene, let window = scene.windows.first else {
                 NSLog("[Gallery] no window to measure")
                 return
@@ -852,9 +873,28 @@ struct CartoucheGalleryApp: App {
             }
         case "system", "mac-builds":
             CartoucheSystemView()
+        case "tunnel":
+            // As the home's banner opens it.
+            NavigationStack {
+                CartoucheTunnelView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button(CartoucheText.done) {}
+                        }
+                    }
+            }
+        case "check":
+            // As System opens it (decision 243).
+            NavigationStack {
+                CartoucheInstallCheckView()
+            }
         case "controller-pause":
             if let entry = entries.owned.first(where: { $0.titleId == (scenario.sheet ?? scenario.ownedTitles.first) }) {
                 GalleryControllerPause(name: entry.name, tileKey: entry.tileKey)
+            }
+        case "home-in-place", "home-in-place-paused":
+            if let entry = entries.owned.first(where: { $0.titleId == (scenario.sheet ?? scenario.ownedTitles.first) }) {
+                GalleryHomeInPlace(name: entry.name, tileKey: entry.tileKey, paused: scenario.screen == "home-in-place-paused")
             }
         case "console-files":
             // As System opens it.

@@ -233,4 +233,16 @@ extension CartoucheText {
     static var cloudUnlinkMessage: String { s("cloud.unlink.message", "Cartouche no longer follows your account’s games here, and your account’s page no longer lists this iPhone. The games installed stay.") }
     static var cloudUnlinkConfirm: String { s("cloud.unlink.confirm", "Unlink") }
     static var cloudUnlinkFooter: String { s("cloud.unlink.footer", "Linked, this iPhone reads your account’s games and fetches those built, nothing more: sending a game, your credits and your account stay on the site.") }
+
+    // MARK: The link of another account's page
+
+    /// Asked as the link of an account's page opens Cartouche while this
+    /// iPhone is linked (decision 237).
+    static var cloudReplaceQuestion: String { s("cloud.replace.question", "Link this iPhone to another account?") }
+    static var cloudReplaceMessage: String { s("cloud.replace.message", "This iPhone is already linked to a Cartouche Cloud account. The link opened would link it to the account of the page it comes from instead, and the account linked now would no longer list this iPhone. Say yes only to a link from your own account’s page. The games installed stay.") }
+    static var cloudReplaceConfirm: String { s("cloud.replace.confirm", "Link to the other account") }
+    static var cloudReplaceKeep: String { s("cloud.replace.keep", "Keep the current account") }
+    static var cloudReplaceLinking: String { s("cloud.replace.linking", "Linking this iPhone to the other account…") }
+    /// Under why the platform refused the code of that link.
+    static var cloudReplaceKept: String { s("cloud.replace.kept", "This iPhone stays linked to its account.") }
 }

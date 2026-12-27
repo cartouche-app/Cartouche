@@ -1,6 +1,6 @@
 ---
 title: The System page
-description: Cartouche's signature and how it renews itself, the nightly automation, updates, memory, your console's files, game measurements, reporting a problem, other apps and resetting Cartouche.
+description: Cartouche's signature and how it renews itself, checking your installation, the nightly automation, updates, memory, your console's files, game measurements, reporting a problem, other apps and resetting Cartouche.
 sidebar:
   order: 7
 ---
@@ -25,6 +25,14 @@ With **Expiry alerts** on, Cartouche warns you 24 hours and 6 hours before it ex
 
 Apple session expired? Cartouche signs in again by itself, or asks you to, with **Sign in again**.
 
+## Check my installation
+
+**Check my installation**, under **Setup**, goes through everything Cartouche needs on this iPhone, from its signature to its updates: the pairing file, the Apple account, the tunnel, Increased Memory Limit, your games folders and the free space. What is wrong comes first, with a button that sets it right, such as **Open Setup**, **Set up WireGuard** or **Get the Cartouche Installer**. Pull the page down to check again.
+
+![Check my installation, with WireGuard's tunnel to set up](../../../assets/screens/iphone-check.webp)
+
+**Copy the report**, at the bottom, says where each of them stands, never your Apple account, an address or a name: paste it in your message when you [ask for help](/help/support/).
+
 ## Renewing every night
 
 An automation in Shortcuts renews Cartouche every night, even while it stays closed. iOS lets no app make it for you, so you make it once:
@@ -46,6 +54,8 @@ iOS keeps one VPN at a time: while Tailscale is on, WireGuard is off, and the au
 ## Updates
 
 Cartouche offers its new versions over the console, and installs them itself through WireGuard or LocalDevVPN, without a computer. It then closes: open it again. Your games, their saves and Cartouche's settings stay.
+
+If an update stops because WireGuard or LocalDevVPN was not connected, its card says so and leads to the tunnel: connect it, and Cartouche starts the update again by itself.
 
 After an update, Cartouche opens on **What's new**, in your language. **System › Updates** also has **Check for an update**, and **What's new** of the last versions.
 

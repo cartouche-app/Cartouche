@@ -15,7 +15,8 @@
 //    Unix modes; Zip64 for archives and files past 4 GiB, as nxnative's
 //    pack_ipa.py makes them. Each entry's time comes with it: the MS-DOS
 //    time zip archives keep, in local time, or the exact time of an
-//    extended timestamp field when the archive has one.
+//    extended timestamp field when the archive has one. An MS-DOS time is
+//    kept as its clock showed it too: it has no time zone.
 //  - Writing goes in order too, without going back: a file's CRC-32 is read
 //    first, so that its local header is right at once, as pack_ipa.py's are.
 //    Small files are deflated when that makes them smaller, large ones are
@@ -65,6 +66,13 @@ public struct CartoucheZipEntry: Hashable {
     public let mode: UInt32?
     /// When the file was last changed, as the archive keeps it.
     public var modified: Date? = nil
+    /// That time as the clock of the computer that made the archive showed
+    /// it, "2026-12-18 21:40:12", when the archive keeps only an MS-DOS
+    /// time: it has no time zone, and modified reads it as this device's
+    /// own, which is right only in the same zone as that computer. Python's
+    /// zipfile writes no other, nor does nxnative's pack_ipa.py. Nil when an
+    /// extended timestamp gives the exact time, or the archive kept none.
+    public var clock: String? = nil
 
     public var isDirectory: Bool {
         if let mode, mode & 0o170000 != 0 { return mode & 0o170000 == 0o040000 }
@@ -218,7 +226,8 @@ public enum CartoucheZip {
             let unix = madeBy >> 8 == 3 && external >> 16 != 0
             entries.append(CartoucheZipEntry(name: name, method: method, crc: crc, compressedSize: compressedSize,
                                              size: size, localHeaderOffset: offset, mode: unix ? external >> 16 : nil,
-                                             modified: stamp ?? date(dosTime: time, day: day)))
+                                             modified: stamp ?? date(dosTime: time, day: day),
+                                             clock: stamp == nil ? clock(dosTime: time, day: day) : nil))
             at = next
         }
         return entries
@@ -227,6 +236,22 @@ public enum CartoucheZip {
     /// The date of an MS-DOS time and date, read as local time, or nil when
     /// they hold none, as an archive that kept no time has 0 there.
     static func date(dosTime time: UInt16, day: UInt16) -> Date? {
+        guard let parts = parts(dosTime: time, day: day) else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        return calendar.date(from: parts)
+    }
+
+    /// An MS-DOS time and date as the clock that wrote them showed them,
+    /// "2026-12-18 21:40:12", in no time zone, or nil when they hold none.
+    static func clock(dosTime time: UInt16, day: UInt16) -> String? {
+        guard let parts = parts(dosTime: time, day: day) else { return nil }
+        let two = { (value: Int?) -> String in (value ?? 0) < 10 ? "0\(value ?? 0)" : "\(value ?? 0)" }
+        return "\(parts.year ?? 1980)-\(two(parts.month))-\(two(parts.day)) \(two(parts.hour)):\(two(parts.minute)):\(two(parts.second))"
+    }
+
+    /// The fields of an MS-DOS time and date, or nil when they hold none.
+    private static func parts(dosTime time: UInt16, day: UInt16) -> DateComponents? {
         var parts = DateComponents()
         parts.year = 1980 + Int(day >> 9)
         parts.month = Int(day >> 5 & 0x0F)
@@ -236,9 +261,7 @@ public enum CartoucheZip {
         parts.second = Int(time & 0x1F) * 2
         guard (1 ... 12).contains(parts.month!), (1 ... 31).contains(parts.day!), parts.hour! < 24,
               parts.minute! < 60, parts.second! < 60 else { return nil }
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .current
-        return calendar.date(from: parts)
+        return parts
     }
 
     /// The path an entry takes in FOLDER, or nil for one that would leave

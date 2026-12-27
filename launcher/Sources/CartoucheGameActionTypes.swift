@@ -22,14 +22,27 @@ struct CartoucheInstallError: LocalizedError, CartoucheDescribedError {
         /// An IPA built without its game files, whose image Cartouche did not
         /// find, or found another than the one it was built with.
         case gameFilesMissing, gameFilesMismatch
+        /// The file the player chose in Files for its game files, from the
+        /// message of one of those: not their image, or another than the
+        /// one it was built with; or one Cartouche could not open (decision
+        /// 238).
+        case chosenGameFilesMismatch, chosenGameFilesUnreadable
     }
 
     let kind: Kind
     var message: String?
+    /// The install whose romfs.img the player may choose in Files, from the
+    /// message: one of an IPA built without its game files (decision 238).
+    var gameFiles: CartoucheInstallQuestion.Source?
+    /// What kept a file from being read, for the report and the
+    /// measurements: the error of the one the player chose.
+    var underlying: Error?
 
-    init(_ kind: Kind, message: String? = nil) {
+    init(_ kind: Kind, message: String? = nil, gameFiles: CartoucheInstallQuestion.Source? = nil, underlying: Error? = nil) {
         self.kind = kind
         self.message = message
+        self.gameFiles = gameFiles
+        self.underlying = underlying
     }
 
     var errorDescription: String? {
@@ -40,7 +53,7 @@ struct CartoucheInstallError: LocalizedError, CartoucheDescribedError {
         case .noAppBundle: return "lc.appList.bundleNotFondError".loc
         case .infoPlistUnreadable: return "lc.appList.infoPlistCannotReadError".loc
         case .appUnreadable: return "lc.appList.appInfoInitError".loc
-        case .gameRunning, .gameFilesMissing, .gameFilesMismatch: return nil
+        case .gameRunning, .gameFilesMissing, .gameFilesMismatch, .chosenGameFilesMismatch, .chosenGameFilesUnreadable: return nil
         }
     }
 
@@ -48,12 +61,12 @@ struct CartoucheInstallError: LocalizedError, CartoucheDescribedError {
     var failureCause: CartoucheFailure.Cause {
         switch kind {
         case .gameRunning: return .gameRunning
-        case .gameFilesMissing, .gameFilesMismatch: return .fileMissing
-        case .damagedIPA: return .fileUnreadable
+        case .gameFilesMissing, .gameFilesMismatch, .chosenGameFilesMismatch: return .fileMissing
+        case .damagedIPA, .chosenGameFilesUnreadable: return .fileUnreadable
         default: return .notAnApp
         }
     }
-    var underlyingError: Error? { nil }
+    var underlyingError: Error? { underlying }
 }
 
 /// LiveContainer did not sign a game whole: its words, as it said them in

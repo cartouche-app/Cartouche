@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "titleId": "01006A800016E000",
+  "name": "Super Smash Bros. Ultimate",
+  "platform": "switch",
+  "requirements": {
+    "minimumIOS": "26.0",
+    "bcTextureCompression": true,
+    "increasedMemoryLimit": true
+  },
+  "results": [
+    {
+      "device": "iPhone18,2",
+      "iOS": "27.2.1",
+      "date": "2026-12-23",
+      "engine": "nxnative 2b6a7e70e775 and 1 other build",
+      "status": "playable",
+      "peakMemoryMiB": 3252,
+      "notes": [
+        "Measured by Cartouche on 4 iPhones, 15 sessions from 2026-12-07 to 2026-12-23: 59 fps for 60 (median), 53 fps in the slowest 5% of the time, 75.3 stutters a minute. None ended badly."
+      ],
+      "measured": {
+        "iPhones": 4,
+        "sessions": 15,
+        "from": "2026-12-07",
+        "to": "2026-12-23",
+        "fps": 59,
+        "slowestFps": 53,
+        "targetFps": 60,
+        "stuttersPerMinute": 75.3,
+        "endedBadlyPercent": 0,
+        "nxnative": "2b6a7e70e775",
+        "otherBuilds": 1
+      }
+    },
+    {
+      "device": "iPhone19,4",
+      "iOS": "27.3",
+      "date": "2026-12-18",
+      "engine": "nxnative 6304ee3c50f9",
+      "status": "playable",
+      "peakMemoryMiB": 4422,
+      "notes": [
+        "Measured by Cartouche on 3 iPhones, 14 sessions from 2026-12-14 to 2026-12-18: 60 fps for 60 (median), 58.4 fps in the slowest 5% of the time, 21.2 stutters a minute. None ended badly."
+      ],
+      "measured": {
+        "iPhones": 3,
+        "sessions": 14,
+        "from": "2026-12-14",
+        "to": "2026-12-18",
+        "fps": 60,
+        "slowestFps": 58.4,
+        "targetFps": 60,
+        "stuttersPerMinute": 21.2,
+        "endedBadlyPercent": 0,
+        "nxnative": "6304ee3c50f9"
+      }
+    }
+  ]
+}

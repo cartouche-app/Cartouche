@@ -3,17 +3,19 @@
 //  Cartouche
 //
 //  The Files picker a game's IPA is imported with, from the home, a game's
-//  sheet or the guide, and the certificate (.p12) and the profile
-//  (.mobileprovision) on Import signing certificate: one picker, which UIKit
-//  shows over whatever is on screen, as LiveContainer's own app shows its
-//  pickers (betterFileImporter in ViewExtensions.swift), rather than a
-//  SwiftUI file importer on each screen, each shown from a state of its
-//  own. It opens the IPA where it is, as the importers did: a game's IPA is
-//  too large to copy first. A signing file, a few kilobytes, it copies into
-//  Cartouche, so that one in iCloud Drive or another app's place comes
-//  down first. The certificate's import showed SwiftUI's file importer up
-//  to 0.16.2, in which a .p12 tapped on an iPhone of iOS 27.3 never came
-//  back (issue #353).
+//  sheet or the guide, the romfs.img of an IPA built without its game
+//  files, from the message of its install (decision 238), and the
+//  certificate (.p12) and the profile (.mobileprovision) on Import signing
+//  certificate: one picker, which UIKit shows over whatever is on screen,
+//  as LiveContainer's own app shows its pickers (betterFileImporter in
+//  ViewExtensions.swift), rather than a SwiftUI file importer on each
+//  screen, each shown from a state of its own. It opens an IPA and a
+//  romfs.img where they are, as the importers did: a game's are too large
+//  to copy first. A signing file, a few kilobytes, it copies into
+//  Cartouche, so that one in iCloud Drive or another app's place comes down
+//  first. The certificate's import showed SwiftUI's file importer up to
+//  0.16.2, in which a .p12 tapped on an iPhone of iOS 27.3 never came back
+//  (issue #353).
 //
 //  The picker runs in a process of iOS's, inside Cartouche's window. When it
 //  leaves the screen without a word to Cartouche, or never comes, as when
@@ -39,19 +41,22 @@ import UniformTypeIdentifiers
 @MainActor
 final class CartoucheImportPicker: ObservableObject {
     /// Where the player asked for the picker, and for what: an IPA from
-    /// the home, a game's sheet or the guide; on Import signing
-    /// certificate, its certificate, or its profile, which Cartouche
-    /// installed from a computer asks for too.
+    /// the home, a game's sheet or the guide; the romfs.img of an IPA built
+    /// without its game files, from the message of its install; on Import
+    /// signing certificate, its certificate, or its profile, which
+    /// Cartouche installed from a computer asks for too.
     enum Place: String {
-        case home, sheet, guide, certificate, profile
+        case home, sheet, guide, gameFiles, certificate, profile
 
-        /// The files the picker takes. Any file for a signing file, as the
-        /// import took before: one of the wrong kind says why
-        /// (CartoucheSigningCheck), where a file greyed out in the picker
+        /// The files the picker takes. Any file for a romfs.img, whatever
+        /// iOS takes its type for, and for a signing file, as the import
+        /// took before: one of the wrong kind says why (CartoucheRomfs,
+        /// CartoucheSigningCheck), where a file greyed out in the picker
         /// would say nothing.
         var types: [UTType] {
             switch self {
             case .home, .sheet, .guide: return [.ipa]
+            case .gameFiles: return [.data]
             case .certificate: return [UTType(filenameExtension: "p12") ?? .data, .data]
             case .profile: return [UTType(filenameExtension: "mobileprovision") ?? .data, .data]
             }
@@ -59,7 +64,7 @@ final class CartoucheImportPicker: ObservableObject {
 
         /// Whether the picker hands over a copy of the file, in Cartouche's
         /// temporary folder, which the import removes once read: a signing
-        /// file, never an IPA.
+        /// file, never an IPA nor its romfs.img.
         var copies: Bool { self == .certificate || self == .profile }
     }
 

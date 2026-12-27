@@ -36,6 +36,11 @@ enum CartoucheDeviceWords {
          "$1$2iPad"),
         // The game's language: iPhone language.
         (expression(#"\biPhone(?= language\b)"#), "iPad"),
+        // The page of Settings that frees some room: iPhone Storage, Stockage
+        // iPhone, iPhone-Speicher (Almacenamiento del iPhone, below).
+        (expression(#"\biPhone(?=[  ]Storage\b)"#), "iPad"),
+        (expression(#"\b(Stockage[  ])iPhone\b"#), "$1iPad"),
+        (expression(#"\biPhone(?=-Speicher\b)"#), "iPad"),
         // French: cet, votre or l’iPhone, but in the name of Cartouche
         // Builder's setting; ce modèle d’iPhone.
         (expression(#"\b(cet|Cet|votre|Votre)([  ])iPhone\b"# + notAModel), "$1$2iPad"),

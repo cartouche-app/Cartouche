@@ -23,6 +23,10 @@ enum GalleryCloud {
     /// The code of the account's page, as its Open in Cartouche gives it.
     static let code = "K7QM4XPA"
 
+    /// The link of the account's page that gives CODE, which opens
+    /// Cartouche on it.
+    static var pageLink: URL { URL(string: "cartouche://cloud/link?code=" + CartoucheCloudCode.grouped(code))! }
+
     /// The account, $12.50 of credits, $2.50 of them held for the game
     /// being built: 13 Sentinels built, its IPA there for 45 hours more;
     /// Mario Kart World built yesterday, and installed on this iPhone since,
@@ -106,7 +110,10 @@ enum GalleryCloud {
     /// BC-compressed texture (cloud-gpu-no-bc), 13 Sentinels built from
     /// nxnative-nobc there (cloud-gpu-no-bc-converted), one of them being
     /// installed from it (cloud-installing), the code of the account's page linking this
-    /// iPhone (cloud-linking) or refused (cloud-refused); what the service
+    /// iPhone (cloud-linking) or refused (cloud-refused); the link of
+    /// another account's page, opened while this iPhone is linked, which
+    /// asks first (cloud-replacing), said yes to (cloud-replace-linking),
+    /// or whose code was refused (cloud-replace-refused); what the service
     /// tells an iPhone not linked yet, on the page, or wherever the page
     /// opens from (cloud-service), as from the guide.
     @MainActor
@@ -124,6 +131,17 @@ enum GalleryCloud {
         case "cloud-refused":
             link.showForGallery(linked: false, service: service, account: nil, pendingCode: code,
                                 refusal: CartoucheCloudError(.code))
+        case "cloud-replacing":
+            link.showForGallery(linked: true, service: service, account: account())
+            // As LiveContainer hands Cartouche the link (patch 0017): System
+            // shows, on Cartouche Cloud, which asks.
+            if CartoucheCloudLink.opened(pageLink) {
+                DataManager.shared.model.selectedTab = .system
+            }
+        case "cloud-replace-linking":
+            link.showForGallery(linked: true, service: service, account: account(), busy: .linking)
+        case "cloud-replace-refused":
+            link.showForGallery(linked: true, service: service, account: account(), refusal: CartoucheCloudError(.code))
         case "cloud-service":
             link.showForGallery(linked: false, service: service, account: nil)
         default:

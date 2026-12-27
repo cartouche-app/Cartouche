@@ -120,16 +120,58 @@ final class CartoucheSigningCheckTests: XCTestCase {
         }
     }
 
-    func testTheOutcomesAreTheTelemetrysNames() {
+    func testTheOutcomesAreTheTelemetrysNames() throws {
         // signing.imported's outcome (telemetry/README.md): a name a
-        // programmer gave, as the server takes one.
-        let all: [CartoucheSigningTrouble] = [.profileFile, .zipFile, .notCertificate, .passwordNeeded, .wrongPassword,
-                                             .noPrivateKey, .unreadableKey, .signerRefused, .noOwnProfile,
-                                             .ownProfileUnreadable, .expired, .invalidProfile, .mismatch]
+        // programmer gave, as the server takes one, which the README tells.
+        let all = CartoucheSigningTrouble.allCases
+        XCTAssertEqual(all.count, 15)
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../../telemetry/README.md").standardizedFileURL
+        let readme = try String(contentsOf: url, encoding: .utf8)
+        let row = try XCTUnwrap(readme.components(separatedBy: "\n").first { $0.hasPrefix("| `\(CartoucheSigningMeasure.event)` |") })
         for trouble in all {
             XCTAssertNotNil(trouble.rawValue.range(of: "^[a-zA-Z][a-zA-Z0-9]{0,31}$", options: .regularExpression), trouble.rawValue)
+            XCTAssertTrue(row.contains("`\(trouble.rawValue)`"), "signing.imported's row should tell \(trouble.rawValue)")
         }
         XCTAssertEqual(Set(all.map(\.rawValue)).count, all.count)
+        // Up to 0.23.0, the import threw these two by their names alone.
+        XCTAssertEqual(CartoucheSigningTrouble.reinstall.rawValue, "reinstall")
+        XCTAssertEqual(CartoucheSigningTrouble.refused.rawValue, "refused")
+    }
+
+    /// Under each refusal, where the right file is, or how to get it
+    /// (decision 236): from 11 November to 20 December 2026, 9 of the 28
+    /// copies refused for want of the password never got through, nor 5 of
+    /// the 7 that chose the profile in the .p12's place, each told what was
+    /// wrong and not where the right file was.
+    func testEachRefusalSaysWhereTheRightFileIs() {
+        let expected: [CartoucheSigningTrouble: (onIPhone: CartoucheSigningHint, fromComputer: CartoucheSigningHint)] = [
+            .profileFile: (.besideTheProfile, .besideTheProfile),
+            .zipFile: (.passwordInTheZip, .passwordInTheZip),
+            .notCertificate: (.whereTheP12Is, .whereTheP12Is),
+            .passwordNeeded: (.whereThePassword, .whereThePassword),
+            .wrongPassword: (.whereThePassword, .whereThePassword),
+            .noPrivateKey: (.exportAgain, .exportAgain),
+            .unreadableKey: (.downloadAgain, .downloadAgain),
+            .signerRefused: (.exportAgain, .exportAgain),
+            // Signed on the iPhone, the profile is the signing app's to put
+            // in Cartouche; installed from a computer, the player chooses it.
+            .noOwnProfile: (.signAgainWithProfile, .profileBesideTheP12),
+            .ownProfileUnreadable: (.signAgainWithProfile, .profileBesideTheP12),
+            .expired: (.validProfile, .validProfile),
+            .invalidProfile: (.profileBesideTheP12, .profileBesideTheP12),
+            .mismatch: (.profileBesideTheP12, .profileBesideTheP12),
+            .reinstall: (.certificateSignedWith, .certificateInstalledWith),
+            .refused: (.newCertificate, .newCertificate),
+        ]
+        XCTAssertEqual(Set(expected.keys), Set(CartoucheSigningTrouble.allCases))
+        for (trouble, hints) in expected {
+            XCTAssertEqual(trouble.hint(onIPhone: true), hints.onIPhone, "\(trouble) signed on the iPhone")
+            XCTAssertEqual(trouble.hint(onIPhone: false), hints.fromComputer, "\(trouble) installed from a computer")
+        }
+        // Each hint says something one refusal or another needs.
+        let said = Set(CartoucheSigningTrouble.allCases.flatMap { [$0.hint(onIPhone: true), $0.hint(onIPhone: false)] })
+        XCTAssertEqual(said, Set(CartoucheSigningHint.allCases))
     }
 
     func testSigningImportedSaysTheNumberIOSAnswered() throws {

@@ -188,6 +188,15 @@ final class CartoucheSignInMessageTests: XCTestCase {
         let unexplained = CartoucheSignInMessage.trouble(in: "This Action Cannot Be Completed (-22405)", failure: refused)
         XCTAssertEqual(unexplained, .cannotComplete)
         XCTAssertFalse(CartoucheSignInMessage.pausesSignIns(unexplained))
+        // Every machine the sign-in came from refused, before the password:
+        // the player is told that it is not the problem, and no countdown.
+        let mismatch = "This action could not be completed due to possible environment mismatch. (-29004)"
+        let machines = sideStoreFailure(["stage": "account", "family": "server", "kind": "underlyingError",
+                                         "codes": "SideSign.ServerError 3", "apple": -29004, "refusedMachines": 8],
+                                        message: mismatch)
+        let machine = CartoucheSignInMessage.trouble(in: mismatch, failure: machines)
+        XCTAssertEqual(machine, .machineRefused)
+        XCTAssertFalse(CartoucheSignInMessage.pausesSignIns(machine))
         // Apple's limit still waits.
         let limit = sideStoreFailure(["stage": "account", "family": "server", "kind": "underlyingError",
                                       "codes": "SideSign.ServerError 3", "apple": -22411],

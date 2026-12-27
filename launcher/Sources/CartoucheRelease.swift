@@ -62,13 +62,13 @@ struct CartoucheRelease: Equatable {
     }
 
     /// Whether this version's IPA for INSTALL may be offered and installed,
-    /// its signature checked with KEY, the public half of the project's key,
-    /// under RULE.
-    func signatureCheck(for install: Install, key: String?, rule: CartoucheReleaseSignature.Rule) -> CartoucheReleaseSignature.Outcome {
+    /// its signature checked with KEYS, the public halves of the project's
+    /// key and backup key, under RULE.
+    func signatureCheck(for install: Install, keys: [String], rule: CartoucheReleaseSignature.Rule) -> CartoucheReleaseSignature.Outcome {
         let name = Self.ipaName(version: version, for: install)
         let outcome = CartoucheReleaseSignature.check(name: name, sha256: sha256(for: install),
                                                       signature: install == .ownCertificate ? ownCertificateSignature : signature,
-                                                      key: key, rule: rule)
+                                                      keys: keys, rule: rule)
         // The player's browser downloads the IPA for their own certificate,
         // which checks no SHA-256: a signed entry gives it under the name
         // its signature signs, never another release's file.

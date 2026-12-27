@@ -5,13 +5,15 @@ sidebar:
   order: 1
 ---
 
-Sous chaque erreur, Cartouche dit pourquoi et quoi faire, et **Copier le rapport** donne à qui vous aide ce dont il a besoin. Voici les cas les plus courants.
+Sous chaque erreur, Cartouche dit pourquoi et quoi faire, et **Copier le rapport** donne à qui vous aide ce dont il a besoin. Sur l'iPhone et l'iPad, [**Système › Vérifier mon installation**](/fr/iphone/system/#vérifier-mon-installation) passe en revue tout ce dont Cartouche a besoin, et met un bouton sous ce qui ne va pas. Voici les cas les plus courants.
 
 ## Signature et renouvellement
 
 **Cartouche ne s'ouvre plus.** Sa signature a expiré : un compte Apple gratuit signe les apps pour sept jours, et Cartouche n'a pas été ouvert dans ses 3 derniers jours, ni renouvelé la nuit. Réinstallez-le avec l'[Installeur Cartouche](/fr/installer/), par-dessus cette copie, avec le même compte Apple : vos jeux et vos sauvegardes restent. Créez ensuite l'[automatisation de la nuit](/fr/iphone/system/#se-renouveler-chaque-nuit).
 
-**L'accueil dit « Le certificat ne fonctionne plus. »** iOS ne l'accepte plus, peut-être après une installation depuis un autre ordinateur. Reconnectez-vous avec votre compte Apple : Cartouche en prend un nouveau.
+**L'accueil dit « Le certificat ne marche plus. »** iOS ne l'accepte plus, peut-être après une installation depuis un autre ordinateur. Reconnectez-vous avec votre compte Apple : Cartouche en prend un nouveau.
+
+**L'accueil dit « Configurez WireGuard. »** Cartouche se renouvelle par le tunnel de WireGuard, qu'il n'a encore jamais vu marcher sur cet iPhone. Touchez cette ligne : la page qu'elle ouvre dit si le tunnel est connecté, et comment ajouter le tunnel de Cartouche puis l'allumer dans WireGuard. La ligne disparaît dès que le tunnel a marché une fois.
 
 **Apple dit que la session a expiré.** Cartouche ne peut plus se renouveler ni se mettre à jour tant que vous ne vous êtes pas reconnecté : choisissez **Se reconnecter** sur la page Système, avec le même compte Apple. Vos jeux et vos sauvegardes restent.
 
@@ -37,11 +39,13 @@ Sous chaque erreur, Cartouche dit pourquoi et quoi faire, et **Copier le rapport
 
 **L'IPA est abîmée.** Elle s'arrête trop tôt, ou un fichier a changé depuis sa création, comme quand une copie s'arrête avant la fin. Recopiez-la depuis là où elle a été construite.
 
-**Le jeu a été construit sans les fichiers du jeu.** Mettez son `romfs.img`, tel que nxnative l'a écrit, à côté de son IPA dans votre dossier de jeux, puis installez le jeu depuis là.
+**Le jeu a été construit sans les fichiers du jeu.** Touchez **Choisir le romfs.img** dans le message et choisissez dans Fichiers le `romfs.img` que nxnative a écrit avec cette IPA : l'installation continue avec lui. Ou mettez-le à côté de son IPA dans votre dossier de jeux, puis installez le jeu depuis là.
 
 **Le jeu se ferme au lancement, sur un iPhone 15 ou plus ancien.** nxnative demande une puce graphique qui lit les textures BC. Cartouche pour Mac construit vos jeux avec nxnative-nobc pour un tel iPhone une fois associé : voir [Construire pour chacun de vos iPhone](/fr/mac/builder/#construire-pour-chacun-de-vos-iphone). Sur Cartouche Cloud, renvoyez le jeu pour un iPhone 11 à 15 ([Construire un jeu](/fr/cloud/#construire-un-jeu)).
 
 **iOS a fermé le jeu.** Près de sa limite de mémoire derrière la console, le jeu démarre ensuite à la place de Cartouche, avec toute la mémoire de Cartouche. La fiche du jeu dit s'il convient à votre iPhone. Sinon, votre progression est gardée jusqu'à sa dernière sauvegarde.
+
+**Un jeu n'a pas de bouton Home.** À l'écran, le bouton se cache après quelques secondes : touchez juste en dessous de là où il était. S'il ne revient pas, sauvegardez votre partie, puis fermez Cartouche depuis le sélecteur d'app et rouvrez-le. Un jeu qui démarre à la place de Cartouche a aussi ce bouton, mais **Revenir à Cartouche** ferme alors le jeu : voir [Un jeu qui demande plus de mémoire](/fr/iphone/playing/#un-jeu-qui-demande-plus-de-mémoire).
 
 **Le jeu n'est pas signé.** Signez-le de nouveau en le relançant ; si cela échoue encore, réinstallez-le depuis son IPA.
 

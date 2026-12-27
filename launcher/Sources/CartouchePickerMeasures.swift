@@ -120,13 +120,16 @@ struct CartouchePickerMeasures: Codable, Equatable {
         return line
     }
 
-    /// "the home", "a game's sheet", "the guide"; on Import signing
-    /// certificate, "the certificate's import", "the profile's import".
+    /// "the home", "a game's sheet", "the guide"; for the romfs.img of an
+    /// IPA built without its game files, "an install's message, for its
+    /// romfs.img"; on Import signing certificate, "the certificate's
+    /// import", "the profile's import".
     static func placeName(_ place: String) -> String {
         switch place {
         case "home": return "the home"
         case "sheet": return "a game's sheet"
         case "guide": return "the guide"
+        case "gameFiles": return "an install's message, for its romfs.img"
         case "certificate": return "the certificate's import"
         case "profile": return "the profile's import"
         default: return place

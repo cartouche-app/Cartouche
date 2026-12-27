@@ -41,6 +41,13 @@ from .state import now_iso
 RUNNING = ("preparing", "building")
 ENDED = ("done", "stopped", "failed")
 INTERVAL = 0.4  # seconds between two writes of a running batch's file
+# The builder's own steps, where a game not built ended before nxnative
+# said a stage or a step of its own (build.py, STEPS), by its cause: the
+# room the settings keep, the keys, a zipped dump's unpacking, and the rest
+# of its preparation (its folders, the links to the game's files, the
+# shelf's caches). A new one joins BUILDER_STEPS in telemetry/nxnative.py.
+OWN_STEPS = {"no_room": "room", "keys": "keys", "zip": "unpack"}
+PREPARE = "prepare"
 
 
 @dataclass
@@ -222,6 +229,7 @@ class Status:
                 self.write()
             elif kind == "cause":
                 game.cause = str(value.get("cause") or "")
+                game.stage = game.stage or OWN_STEPS.get(game.cause, PREPARE)
                 game.exit = value.get("exit")
                 game.duration = float(value.get("seconds") or 0.0)
                 game.failure = {k: value[k] for k in ("exception", "where", "errno") if value.get(k) is not None}
@@ -271,6 +279,7 @@ class Status:
                 self.write(force=True)
             elif kind == "mac_cause":
                 game.mac_cause = str(value.get("cause") or "")
+                game.stage = game.stage or OWN_STEPS.get(game.mac_cause, PREPARE)
                 game.mac_exit = value.get("exit")
                 game.mac_duration = float(value.get("seconds") or 0.0)
                 game.mac_failure = {k: value[k] for k in ("exception", "where", "errno") if value.get(k) is not None}
@@ -293,6 +302,14 @@ class Status:
                     game.state = {"stopped": "stopped", "skipped": "skipped"}.get(value.result, game.state)
                     game.log = value.log
                 self.write(force=True)
+
+    def stayed(self, details: dict) -> None:
+        """nxnative was out of reach, and the batch builds from the commit
+        this Mac has: DETAILS are what the app's measurements may send of
+        why (failure.py), as for a batch that failed."""
+        with self.lock:
+            self.data["failure"] = details
+            self.write()
 
     def finished(self, summary) -> None:
         with self.lock:

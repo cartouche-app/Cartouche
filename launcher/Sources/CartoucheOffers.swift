@@ -24,9 +24,33 @@
 //  A copy that a signing app signed, without the Cartouche Installer, says
 //  in its first step what to do with what the player has, the certificate
 //  the signing app signed with or none (decision 183,
-//  CartoucheWithoutInstaller.swift): when the step first shows, and each
-//  of its buttons, are measured, never a file, a certificate nor a
-//  password.
+//  CartoucheWithoutInstaller.swift), or, installed without its profile, to
+//  sign it again with that profile (decision 236): when the step first
+//  shows, and each of its buttons, are measured, never a file, a
+//  certificate nor a password.
+//
+//  The steps where the audit of December 19 could not tell where new
+//  players stop are measured too (decision 231): WireGuard's step, when it
+//  first shows with its tunnel down, Get WireGuard, and when the tunnel is
+//  first seen up after it, with the minutes in between; the guide's Mac
+//  step as it first shows; the page of Cartouche Cloud, as it first shows
+//  unlinked, its buttons, and the first link of this iPhone, by its code
+//  or by the link of the account's page; and the pairing file asked of the
+//  player's own SideStore. Never an address, an account nor a code.
+//
+//  Add Cartouche's tunnel is measured too (decision 239): each tap, and
+//  where the share sheet sent the tunnel, an app, Files or anything else,
+//  never which; and the home's banner that brings the player back to
+//  WireGuard's tunnel while it has never worked on this copy: when it
+//  first shows, each tap, and the tunnel first working after it.
+//
+//  Each way to a first game is measured to its end too (decision 242):
+//  Send the steps to my Mac, with where the share sheet sent the page of
+//  Cartouche for Mac, AirDrop, a message, copied or anything else, never
+//  which; the guide's games folder step, as it first shows, its button, and
+//  the first games folder chosen after it, with the kind of its storage,
+//  never which; and, linked to Cartouche Cloud, the account's first game
+//  sent, built or failed, as Cartouche reads the account, never which.
 //
 
 import Foundation
@@ -42,12 +66,28 @@ enum CartoucheOffer: String, CaseIterable, Sendable {
     case nightlyBanner
     /// The banner's ×, which takes it off the home for good.
     case nightlyHidden
-    /// The guide's Mac step: No Mac: Cartouche Cloud, its page.
+    /// The guide's Mac step: No Mac: Cartouche Cloud, its page. The step
+    /// showing, with this button, I have my own IPAs already and No
+    /// thanks, is its `offer.shown` (decision 231). Linked to Cartouche
+    /// Cloud, the account's first game sent, built or failed, as Cartouche
+    /// reads the account, is its `offer.taken`, once for each
+    /// (CartoucheCloudAccount.progress, decision 242).
     case buildCloud
     /// The guide's Mac step: I have my own IPAs already, the Files picker.
     case buildHaveIPA
     /// The guide's Mac step: No thanks.
     case buildSkip
+    /// The guide's Mac step, Send the steps to my Mac: the share sheet with
+    /// the page of Cartouche for Mac. Where the sheet sent it, AirDrop, a
+    /// message, copied or anything else, is its `offer.taken`, once for each
+    /// (CartoucheLinkShare, decision 242). The iPhone's alone.
+    case buildSend
+    /// The guide's games folder step, Choose the games folder: the storage
+    /// page. The step showing is its `offer.shown`, and the first games
+    /// folder chosen after it its `offer.taken`, with the kind of its
+    /// storage and the minutes since the step showed (decision 242). The
+    /// iPhone's alone.
+    case folderChoose
     /// The home's banner on a saves folder, once the first game ended with
     /// the saves on this device alone (decision 178): the Storage page.
     case savesBanner
@@ -61,6 +101,10 @@ enum CartoucheOffer: String, CaseIterable, Sendable {
     /// Download Cartouche <version>: the IPA for the player's own
     /// certificate, to sign with the same certificate.
     case ownCertificateIPA
+    /// The IPA for the player's own certificate, installed without its
+    /// profile, the first step's Download Cartouche <version>: the same
+    /// IPA, to sign again with its profile (decision 236).
+    case signWithProfile
     /// Either one's I have no .p12 file: what to do without one.
     case noP12
     /// Then Get the Cartouche Installer: the Install section of
@@ -68,11 +112,43 @@ enum CartoucheOffer: String, CaseIterable, Sendable {
     /// own SideStore that AltStore installed, which gives Cartouche neither
     /// the pairing file nor the certificate (decision 219).
     case getInstaller
+    /// The IPA for an Apple ID, or for SideStore, that a signing app or
+    /// AltStore signed without its app group, the first step's Get the
+    /// Cartouche Installer, which now leads it, before the IPA for the
+    /// player's own certificate (decision 241). The iPhone's alone.
+    case installerFirst
     /// Installed by the player's own SideStore without LiveProcess, or with
     /// a certificate the built-in SideStore does not find in the app,
     /// Install again from SideStore: that SideStore installs Cartouche
     /// again (decision 219). The iPhone's alone.
     case sideStoreReinstall
+    /// WireGuard's step, since LocalDevVPN left the App Store (decision
+    /// 224), Get WireGuard: its page of the App Store. Its step showing
+    /// with the tunnel down is its `offer.shown`, and the tunnel first seen
+    /// up after it its `offer.taken` (decision 231). The iPhone's alone.
+    case wireGuardGet
+    /// The page of Cartouche Cloud, unlinked, Make an account on the site,
+    /// or Sign in on the site while the service takes invitations only.
+    /// The page showing unlinked is its `offer.shown`, and the first link
+    /// of this iPhone its `offer.taken` (decision 231). The iPhone's alone.
+    case cloudSignUp
+    /// The same page's Get a code on the site: the account's page.
+    case cloudGetCode
+    /// The same page's Link, or the keyboard's Go, with a code typed.
+    case cloudLink
+    /// Installed by the player's own SideStore, without its pairing file,
+    /// Ask SideStore: that SideStore hands it over. The iPhone's alone.
+    case sideStorePairing
+    /// WireGuard's step, Add Cartouche's tunnel: the share sheet with the
+    /// tunnel, from which the player chooses WireGuard. Where the sheet
+    /// sent it, an app, Files or anything else, is its `offer.taken`, once
+    /// for each (decision 239). The iPhone's alone.
+    case wireGuardAdd
+    /// The home's banner on WireGuard's tunnel, which has never worked on
+    /// this copy: the page of the tunnel. The banner showing is its
+    /// `offer.shown`, and the tunnel first working after it its
+    /// `offer.taken` (decision 239). The iPhone's alone.
+    case tunnelBanner
 
     /// Where the player tapped it.
     enum Place: String, CaseIterable, Sendable {
@@ -83,6 +159,11 @@ enum CartoucheOffer: String, CaseIterable, Sendable {
         case signIn
         /// The System page, under the signature.
         case system
+        /// System › Cartouche Cloud, its page.
+        case cloud
+        /// The page of the tunnel this iPhone reaches itself through, which
+        /// the home's banner opens (decision 239).
+        case tunnel
     }
 
     static let event = "offer.tapped"
@@ -101,10 +182,46 @@ enum CartoucheOffer: String, CaseIterable, Sendable {
 
     /// The fields of its `offer.taken` event: the player chose a folder on
     /// a storage of KIND (CartoucheStorageKind: smb, folder, s3, ftp, sftp,
-    /// mac, drive), never which.
+    /// mac, drive), never which; linked this iPhone to Cartouche Cloud by
+    /// its code or its link (`code`, `link`); sent what the offer shares to
+    /// a kind of place (CartoucheTunnelShare, CartoucheLinkShare); or the
+    /// account linked to Cartouche Cloud first had a game `sent`, `built`
+    /// or `failed`.
     func takenFields(kind: String) -> [String: CartoucheTelemetryValue] {
         ["offer": .text(rawValue), "kind": .text(kind)]
     }
+
+    /// The fields of its `offer.taken` event for a choice of KIND made
+    /// after the offer showed (SHOWN, when it first did), at NOW: with the
+    /// whole minutes in between, none when it is not known or the clock
+    /// went back meanwhile; the games folder's step (decision 242).
+    func takenFields(kind: String, shown: Date?, at now: Date) -> [String: CartoucheTelemetryValue] {
+        var fields = takenFields(kind: kind)
+        if let shown, now >= shown {
+            fields["minutes"] = .number((now.timeIntervalSince(shown) / 60).rounded(.down))
+        }
+        return fields
+    }
+
+    /// The fields of its `offer.taken` event for an offer whose end
+    /// Cartouche sees by itself, as WireGuard's tunnel up: nil unless it
+    /// showed (SHOWN, when it first did), was never taken (TAKEN) and is
+    /// DONE now, at NOW. With the whole minutes since it showed, none when
+    /// the clock went back meanwhile.
+    func takenFields(shown: Date?, taken: Bool, done: Bool, at now: Date) -> [String: CartoucheTelemetryValue]? {
+        guard let shown, !taken, done else { return nil }
+        let minutes = max(0, now.timeIntervalSince(shown) / 60).rounded(.down)
+        return ["offer": .text(rawValue), "minutes": .number(minutes)]
+    }
+
+    /// Where a copy keeps when it first came on screen, as `offer.shown`
+    /// tells it once, and that it was taken, as `offer.taken` does.
+    var shownKey: String { "Cartouche.offer.shown." + rawValue }
+    var takenKey: String { "Cartouche.offer.taken." + rawValue }
+
+    /// Where a copy keeps that it was taken as KIND, once for each: where
+    /// the share sheet sent Cartouche's tunnel (CartoucheTunnelShare).
+    func takenKey(kind: String) -> String { takenKey + "." + kind }
 }
 
 /// When the home offers a saves folder (decision 178): once the player's

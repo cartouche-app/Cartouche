@@ -23,8 +23,14 @@ writes each language's page from them (tools/languages.py):
 - the page's script finds the texts it draws, the keys under "screens.", in
   <script type="application/json" id="words">, each as its four languages.
 
-A key the catalog does not have, or a page that names none, stops it: nothing
-is written.
+First, <style data-file="site.css"></style> and <script
+data-file="site.js"></script> are written with that file of the page's
+folder inside them: the showcase page's styles and its script, kept in
+files of their own, are inline in each page the publication writes, as the
+pages' Content Security Policy wants them.
+
+A key the catalog does not have, a page that names none, or a file a page
+names that its folder lacks, stops it: nothing is written.
 """
 
 from __future__ import annotations
@@ -63,6 +69,24 @@ ELEMENT = re.compile(r'<(\w+)\b([^>]*?)\sdata-text="([^"]+)"( data-lines)?([^>]*
 LABEL = re.compile(r'\sdata-label="([^"]+)"')
 TEXTS = re.compile(r'<(title|meta)\b([^>]*?)\sdata-texts="([^"]+)"([^>]*)>(?:</title>)?')
 WORDS = re.compile(r'(<script type="application/json" id="words">)(</script>)')
+FILE = re.compile(r'<(style|script) data-file="([\w-]+\.(?:css|js))"></\1>')
+
+
+def inline(text: str, folder: Path) -> str:
+    """TEXT, a page of FOLDER, with each <style data-file="name.css"> and
+    <script data-file="name.js"> holding that file of FOLDER, as it is."""
+
+    def file(match: re.Match[str]) -> str:
+        tag, name = match.groups()
+        path = folder / name
+        if not path.is_file():
+            raise Problem(f"the page's {name} is not in {folder}")
+        content = path.read_text(encoding="utf-8")
+        if f"</{tag}" in content.lower():
+            raise Problem(f"{name} closes its <{tag}> itself")
+        return f"<{tag}>\n{content}</{tag}>"
+
+    return FILE.sub(file, text)
 
 
 def fill(text: str, words: dict[str, dict[str, str]]) -> str:
@@ -129,7 +153,7 @@ def write(source: Path, destination: Path, catalog: Path = CATALOG) -> list[Path
     """Each page of SOURCE, with its words, in DESTINATION: the pages
     written."""
     words = read_catalog(catalog)
-    pages = {page: fill((source / page).read_text(encoding="utf-8"), words) for page in PAGES}
+    pages = {page: fill(inline((source / page).read_text(encoding="utf-8"), (source / page).parent), words) for page in PAGES}
     written = []
     for page, text in pages.items():
         path = destination / page

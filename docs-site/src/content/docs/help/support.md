@@ -12,6 +12,7 @@ sidebar:
 ## Give them what they need
 
 - **Copy the report**, under each error, copies what it takes to understand it, without your passwords or addresses. Paste it in your message.
+- **System › Check my installation**, on the iPhone and the iPad, goes through everything Cartouche needs: **Copy the report**, at its bottom, says where each of them stands.
 - **System › Report a problem** shows a full report: what you did, and Cartouche's last steps and errors. **Send to Cartouche** sends it to the project, privately; or send it by Messages, Mail or AirDrop to whoever helps you.
 - **Share the log**, on a game's sheet, shares what the game wrote as it ran. **Send to Cartouche** removes your paths, addresses and names first, and shows you what goes.
 

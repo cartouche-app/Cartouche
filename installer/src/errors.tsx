@@ -6,6 +6,7 @@ export const ISSUES_URL = "https://github.com/cartouche-app/Cartouche/issues";
 export const errorSuggestionKeys = {
   underage: ["error.suggestions.underage"],
   account_locked: ["error.suggestions.account_locked"],
+  machine_refused: ["error.suggestions.machine_refused"],
   developer: [],
   auth: ["error.suggestions.auth"],
   download: ["error.suggestions.download"],
@@ -90,6 +91,7 @@ export const asAppError = (error: unknown): AppError => {
 /// under More details, in the words Apple or the iPhone gave.
 export const errorExplanationKeys: Partial<Record<ErrorVariant, string>> = {
   max_devices: "error.explanations.max_devices",
+  machine_refused: "error.explanations.machine_refused",
 };
 
 /// Errors only Apple decides on, which no issue of Cartouche's changes:

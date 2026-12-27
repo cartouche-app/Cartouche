@@ -30,9 +30,10 @@
 //  - an IPA to pick, Test Game.ipa in the gallery's Documents, which the
 //    Files picker shows under On My iPhone › Gallery, as uitests.sh puts
 //    one in On My iPhone: the stand-in install says over the console which
-//    file it was given (GalleryStubs.swift); and a certificate to pick
-//    beside it, Test Certificate.p12, for the import of the player's own
-//    certificate;
+//    file it was given (GalleryStubs.swift); a certificate to pick beside
+//    it, Test Certificate.p12, for the import of the player's own
+//    certificate; and an image of a game's files, romfs.img, for the
+//    message of an IPA built without them (GalleryGameFiles.swift);
 //  - a game started, which the stand-in start says over the console, with
 //    how many starts so far, as an install says its IPA; and an app
 //    uninstalled, which goes from the player's apps;
@@ -67,6 +68,11 @@ enum GalleryTest {
     /// The certificate they pick there, for Cartouche signed with the
     /// player's own certificate.
     static let certificateName = "Test Certificate.p12"
+    /// The image of a game's files they pick there, from the message of an
+    /// IPA built without them: the head of one, which the stand-in install
+    /// does not read.
+    static let romfsName = "romfs.img"
+    static let standInRomfs = Data("DMROMFS1".utf8) + Data(count: 24)
 
     /// First thing as the gallery starts, before any part of the launcher
     /// reads its defaults.
@@ -104,8 +110,8 @@ enum GalleryTest {
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let empty = Data([0x50, 0x4B, 0x05, 0x06] + [UInt8](repeating: 0, count: 18))
         // And a .p12, which iOS reads without its key or its certificate,
-        // for the import of the player's own certificate.
-        for (name, data) in [(ipaName, empty), (certificateName, GalleryScenario.standInPKCS12)] {
+        // for the import of the player's own certificate, and a romfs.img.
+        for (name, data) in [(ipaName, empty), (certificateName, GalleryScenario.standInPKCS12), (romfsName, standInRomfs)] {
             do {
                 try data.write(to: documents.appendingPathComponent(name), options: .atomic)
             } catch {
@@ -125,9 +131,28 @@ enum GalleryTest {
     /// over have gone. The tests read it as an alert.
     @MainActor
     static func install(_ url: URL, with actions: CartoucheGameActions) {
+        say(install: url.lastPathComponent, with: actions)
+    }
+
+    /// And with the romfs.img the player chose in Files, from the message
+    /// of an IPA built without its game files: "Install 1: Test Game.ipa
+    /// with romfs.img".
+    @MainActor
+    static func install(_ source: CartoucheInstallQuestion.Source, gameFiles image: URL, with actions: CartoucheGameActions) {
+        let ipa: String
+        switch source {
+        case .file(let url): ipa = url.lastPathComponent
+        case .stored(let game): ipa = game.fileName
+        case .cloud(let game): ipa = game.name
+        }
+        say(install: ipa + " with " + image.lastPathComponent, with: actions)
+    }
+
+    @MainActor
+    private static func say(install what: String, with actions: CartoucheGameActions) {
         guard isOn else { return }
         installs += 1
-        let message = "Install \(installs): \(url.lastPathComponent)"
+        let message = "Install \(installs): \(what)"
         NSLog("[Gallery] %@", message)
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(1))
@@ -854,8 +879,8 @@ struct GalleryWatchReadout: UIViewRepresentable {
 
 /// Apple's answers that end a sign-in before any code, which the built-in
 /// SideStore passes on in English: the outcome it leaves Cartouche
-/// (app/patches/sidestore/0014, 0024) and its words, by the gallery's work
-/// that shows each one, which the stand-in's Apple ID holds too.
+/// (app/patches/sidestore/0014, 0024, 0031) and its words, by the gallery's
+/// work that shows each one, which the stand-in's Apple ID holds too.
 enum GalleryAppleAnswer: String, CaseIterable {
     /// Apple refused, for now, a new machine for the sign-in
     /// (app/patches/sidestore/0024).
@@ -864,6 +889,9 @@ enum GalleryAppleAnswer: String, CaseIterable {
     case sessionExpired = "session-expired"
     /// Apple refused the sign-in without saying why.
     case cannotComplete = "cannot-complete"
+    /// Apple refused every anisette machine the sign-in came from, before
+    /// the password (app/patches/sidestore/0031).
+    case machineRefused = "machine-refused"
 
     /// What SideStore leaves Cartouche of the sign-in, LocalDevVPN
     /// connected and the pairing file in place.
@@ -883,6 +911,9 @@ enum GalleryAppleAnswer: String, CaseIterable {
         case .cannotComplete:
             left.merge(["seconds": 4, "family": "server", "kind": "underlyingError", "codes": "SideSign.ServerError 3",
                         "apple": -22405]) { _, new in new }
+        case .machineRefused:
+            left.merge(["seconds": 21, "family": "server", "kind": "underlyingError", "codes": "SideSign.ServerError 3",
+                        "apple": -29004, "refusedMachines": 8]) { _, new in new }
         }
         return left
     }
@@ -894,6 +925,7 @@ enum GalleryAppleAnswer: String, CaseIterable {
         case .provisioningRefused: return "HTTP error (401): Apple PTM/TK endpoint returned HTTP 401"
         case .sessionExpired: return "Your session has expired. Please log in. (1100)"
         case .cannotComplete: return "This Action Cannot Be Completed (-22405)"
+        case .machineRefused: return "This action could not be completed due to possible environment mismatch. (-29004)"
         }
     }
 }
@@ -923,7 +955,7 @@ enum GalleryAppleAnswer: String, CaseIterable {
 /// - with the name of one of GalleryAppleAnswer's cases in it, Apple ends
 ///   the sign-in with that answer, which SideStore passes on in English,
 ///   and SideStore leaves Cartouche how its sign-in ended, as
-///   app/patches/sidestore/0014 and 0024 do;
+///   app/patches/sidestore/0014, 0024 and 0031 do;
 /// - any other signs the player in.
 ///
 /// Once signed in, the gallery has the Apple ID and the certificate, as the

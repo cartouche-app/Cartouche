@@ -8,12 +8,26 @@
 //  A player with no game, who may have no IPA to import, finds How to get
 //  a game beside Import my copy, on the home and on a game's sheet: the
 //  guide, over the console.
+//  An IPA built without its game files, whose romfs.img Cartouche did not
+//  find, takes the one the player chooses in Files from its message.
 //  The gallery's install says which IPA it was given (GalleryTesting.swift);
 //  the real one, which unpacks and signs the game with LiveContainer, is not
 //  in the gallery.
 //
 
 import XCTest
+
+/// The words of the message of an IPA built without its game files
+/// (decision 238).
+extension Words {
+    static let chooseRomfs = "Choose the romfs.img"         // work.install.gameFiles.choose
+}
+
+/// The image of a game's files the gallery writes beside its IPA, and
+/// uitests.sh in On My iPhone (GalleryTest.romfsName).
+extension GalleryWords {
+    static let romfs = "romfs.img"
+}
 
 final class ImportUITests: ConsoleTestCase {
     /// Import shows the Files picker; Cancel closes it, and the console
@@ -110,6 +124,28 @@ final class ImportUITests: ConsoleTestCase {
         expect(guide.waitForExistence(timeout: 15), "\(Words.howToGetGame) did not open the guide", in: app)
         tap(guide.buttons[Words.done], "Done of the guide", in: app)
         expect(waitUntil(10) { !guide.exists }, "The guide did not close", in: app)
+        expectMainThreadAnswered(app)
+    }
+
+    /// An IPA built without its game files, picked in Files with no
+    /// romfs.img Cartouche can read beside it: its message offers Choose the
+    /// romfs.img beside its report, which shows the Files picker; the image
+    /// picked goes to the install, with the IPA, once the picker has gone
+    /// (decision 238).
+    @MainActor
+    func testAnIPAWithoutItsGameFilesTakesTheRomfsChosenFromItsMessage() {
+        let app = launchGallery(Launch(work: "game-files-apart"))
+        let alert = app.alerts[Words.installFailed]
+        expect(alert.waitForExistence(timeout: Self.firstLaunch), "No message of the IPA without its game files", in: app)
+        expect(alert.buttons[Words.copyReport].exists, "The message offers no report to copy", in: app)
+        tap(alert.buttons[Words.chooseRomfs], "\(Words.chooseRomfs), on the message", in: app)
+        expect(waitForGone(alert), "The message stayed once \(Words.chooseRomfs) was tapped", in: app)
+        let picker = FilesPicker(app: app, test: self)
+        expect(picker.waitForIt(), "The Files picker did not show within a minute of \(Words.chooseRomfs)", in: app)
+        picker.pick(GalleryWords.romfs)
+        expect(picker.waitForItToGo(), "The Files picker stayed once the romfs.img was picked", in: app)
+        expectInstall(of: GalleryWords.ipa + " with " + GalleryWords.romfs, in: app)
+        expect(waitUntil(10) { isOnConsole(app) }, "The console did not come back after the install", in: app)
         expectMainThreadAnswered(app)
     }
 }

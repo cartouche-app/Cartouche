@@ -10,7 +10,8 @@
 //  game comes back from the console, and stays over the cover that hides
 //  the game from a copy of the iPhone's screen, and for VoiceOver. With a
 //  controller, a line says to hold both its sticks in to come back, as its
-//  Home button opens Apple's Games from iOS 27.
+//  Home button opens Apple's Games from iOS 27. A game in Cartouche's place
+//  has the same button (InPlaceHomeTests).
 //
 
 import UIKit
@@ -149,6 +150,30 @@ final class HomeButtonTests: HarnessCase {
         try await waitUntil("the game shows again") { !screen.hidesGameForTV }
         XCTAssertTrue(screen.showsHome, "a while yet")
         try await waitUntil("then it fades away", timeout: fadeTimeout) { !screen.showsHome }
+    }
+
+    /// A game started in Cartouche's place has the same button, which
+    /// Cartouche's code in the game's process makes (CartoucheInPlaceHome.m,
+    /// docs/decisions/247.md): over the same view, one covers the other.
+    func testAGameInCartouchesPlaceHasTheSameButton() async throws {
+        let (_, scene) = try await started(.plain())
+        let screen = try gameScreen(of: scene)
+        let home = try homeButton(of: screen)
+        let inPlace = try XCTUnwrap(HarnessHomeInPlace.button(label: CartoucheText.backToCartouche, over: screen.view))
+        defer { inPlace.removeFromSuperview() }
+        screen.view.layoutIfNeeded()
+        XCTAssertGreaterThanOrEqual(home.frame.height, 30)
+        for measure in [\CGRect.minX, \CGRect.minY, \CGRect.width, \CGRect.height] {
+            XCTAssertEqual(inPlace.frame[keyPath: measure], home.frame[keyPath: measure], accuracy: 0.5,
+                           "\(inPlace.frame), the console's \(home.frame)")
+        }
+        XCTAssertEqual(inPlace.alpha, CartoucheGameScreen.homeOpacity, accuracy: 0.01)
+        XCTAssertEqual(inPlace.accessibilityLabel, home.accessibilityLabel)
+        let configuration = try XCTUnwrap(inPlace.configuration)
+        let consoles = try XCTUnwrap(home.configuration)
+        XCTAssertEqual(configuration.image?.size, consoles.image?.size)
+        XCTAssertEqual(configuration.contentInsets, consoles.contentInsets)
+        XCTAssertEqual(configuration.background.strokeWidth, consoles.background.strokeWidth)
     }
 
     // MARK: Helpers

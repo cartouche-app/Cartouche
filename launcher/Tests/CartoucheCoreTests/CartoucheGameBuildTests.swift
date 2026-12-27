@@ -144,6 +144,57 @@ final class CartoucheGameBuildTests: XCTestCase {
         XCTAssertNil(CartoucheGameBuild.builtAt(cloud: nil, ipa: nil))
     }
 
+    /// The time an IPA gives its Info.plist is the clock of the computer
+    /// that built it, without a time zone (CartoucheZipEntry.clock): a game
+    /// taken from a games folder, built by a Mac in another zone, was
+    /// reported built at that Mac's time with the iPhone's offset, hours
+    /// off, after the sessions it ended (cartouche-reports #55 and #56). The
+    /// build keeps that clock through the record of its install, and a
+    /// report says it as such; the platform's moment stays exact.
+    func testAnIPAsTimeIsTheClockOfTheComputerThatBuiltIt() async throws {
+        let clock = try XCTUnwrap(Calendar(identifier: .gregorian).date(from: DateComponents(
+            year: 2026, month: 12, day: 18, hour: 21, minute: 40, second: 12)))
+        let info: [String: Any] = ["CFBundleShortVersionString": "1.1.0", "DMCommit": "7bddb8c1e2f3", "DMChain": "adec7d81d970"]
+        let sink = MemorySink()
+        let writer = CartoucheZipWriter(sink: sink)
+        try await writer.addData("Payload/DmIOS.app/Info.plist",
+                                 try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0), date: clock)
+        try await writer.finish()
+        let entries = try await CartoucheZip.entries(of: MemorySource(sink.data))
+        let entry = try XCTUnwrap(entries.first)
+
+        let build = CartoucheGameBuild(info: info, built: CartoucheBuildTime(of: entry))
+        XCTAssertEqual(build.builtAt, clock)
+        XCTAssertEqual(build.builtClock, "2026-12-18 21:40:12")
+        XCTAssertEqual(build.reportBuilt, "2026-12-18 21:40:12 by the clock of the computer that built it")
+        // Installed from a games folder or opened in Files: the IPA's time.
+        XCTAssertEqual(CartoucheGameBuild.built(cloud: nil, ipa: CartoucheBuildTime(of: entry)),
+                       CartoucheBuildTime(at: clock, clock: "2026-12-18 21:40:12"))
+        // From Cartouche Cloud: the platform's moment, exact, in this iPhone's zone.
+        let cloud = CartoucheGameBuild.built(cloud: night, ipa: CartoucheBuildTime(of: entry))
+        XCTAssertEqual(cloud, CartoucheBuildTime(at: night))
+        var installed = CartoucheGameBuild(version: "1.1.0", commit: "7bddb8c1e2f3")
+        installed.built = cloud
+        XCTAssertEqual(installed.reportBuilt, CartoucheReport.timestamp(night))
+        XCTAssertNil(CartoucheGameBuild(version: "1.1.0").reportBuilt)
+
+        // The record of the install keeps the clock, as Cartouche writes it
+        // (CartoucheInstalledBuilds); one an older Cartouche wrote has none.
+        installed.built = CartoucheBuildTime(of: entry)
+        let kept = try JSONDecoder().decode(CartoucheGameBuild.self, from: JSONEncoder().encode(installed))
+        XCTAssertEqual(kept, installed)
+        XCTAssertEqual(CartoucheGameBuild.record(kept, of: CartoucheGameBuild(info: info, builtAt: nil))?.reportBuilt,
+                       "2026-12-18 21:40:12 by the clock of the computer that built it")
+        // A record of the time alone, as for an app whose Info.plist names no build.
+        let timeAlone = CartoucheGameBuild(builtAt: clock, builtClock: "2026-12-18 21:40:12")
+        XCTAssertEqual(CartoucheGameBuild.record(timeAlone, of: CartoucheGameBuild(info: info, builtAt: nil))?.reportBuilt,
+                       "2026-12-18 21:40:12 by the clock of the computer that built it")
+        let older = try JSONDecoder().decode(CartoucheGameBuild.self,
+                                             from: Data(#"{"version":"1.1.0","commit":"7bddb8c1e2f3","builtAt":819432390}"#.utf8))
+        XCTAssertNil(older.builtClock)
+        XCTAssertEqual(older.reportBuilt, CartoucheReport.timestamp(Date(timeIntervalSinceReferenceDate: 819_432_390)))
+    }
+
     func testCommitsOfTwoLengths() {
         XCTAssertTrue(CartoucheGameBuild.sameCommit("52124866a1b2", "52124866A1B2C3D4E5F60718293A4B5C6D7E8F90"))
         XCTAssertFalse(CartoucheGameBuild.sameCommit("52124866a1b2", "52124866a1b3"))

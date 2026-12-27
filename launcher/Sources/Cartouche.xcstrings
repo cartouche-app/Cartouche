@@ -4177,6 +4177,1717 @@
         }
       }
     },
+    "check.allGood" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles ist bereit"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything is in place"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todo está en su sitio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout est en place"
+          }
+        }
+      }
+    },
+    "check.allGood.detail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jedes Glied, das Cartouche braucht, funktioniert auf diesem iPhone."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each link Cartouche needs works on this iPhone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada eslabón que Cartouche necesita funciona en este iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque maillon dont Cartouche a besoin marche sur cet iPhone."
+          }
+        }
+      }
+    },
+    "check.appGroup" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App-Gruppe"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App group"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grupo de apps"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groupe d’apps"
+          }
+        }
+      }
+    },
+    "check.appGroup.missing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Signier-App hat diese Kopie ohne die App-Gruppe signiert, die die Anmeldung mit der Apple-ID braucht: Sie kann sich nicht anmelden. Der Cartouche-Installer auf einem Computer installiert Cartouche mit allem, was es braucht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A signing app signed this copy without the app group its Apple ID sign-in needs: it cannot sign in. The Cartouche Installer, on a computer, installs Cartouche with all it needs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una app de firma firmó esta copia sin el grupo de apps que necesita el inicio de sesión con el ID de Apple: no puede iniciar sesión. El Instalador de Cartouche, en un ordenador, instala Cartouche con todo lo que necesita."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une app de signature a signé cette copie sans le groupe d’apps dont la connexion à l’identifiant Apple a besoin : elle ne peut pas se connecter. L’Installeur Cartouche, sur un ordinateur, installe Cartouche avec tout ce qu’il lui faut."
+          }
+        }
+      }
+    },
+    "check.appGroup.works" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der integrierte SideStore speichert seine Daten in der App-Gruppe von Cartouche."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The built-in SideStore keeps its data in Cartouche’s app group."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El SideStore integrado guarda sus datos en el grupo de apps de Cartouche."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le SideStore intégré garde ses données dans le groupe d’apps de Cartouche."
+          }
+        }
+      }
+    },
+    "check.appleID" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple-ID"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple ID"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ID de Apple"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identifiant Apple"
+          }
+        }
+      }
+    },
+    "check.appleID.deviceLeft" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses iPhone muss noch mit deiner Apple-ID registriert werden: Die Einrichtung erledigt das."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This iPhone is left to register with your Apple ID: the setup does it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta registrar este iPhone con tu ID de Apple: la puesta a punto se encarga."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet iPhone reste à inscrire avec votre identifiant Apple : la mise en route s’en charge."
+          }
+        }
+      }
+    },
+    "check.appleID.notSignedIn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Apple-ID ist angemeldet: Cartouche kann sich nicht erneuern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Apple ID is signed in: Cartouche cannot renew itself."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay ningún ID de Apple conectado: Cartouche no puede renovarse."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun identifiant Apple n’est connecté : Cartouche ne peut pas se renouveler."
+          }
+        }
+      }
+    },
+    "check.appleID.sessionExpired" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple sagt, dass die Sitzung deiner Apple-ID abgelaufen ist: Melde dich mit derselben Apple-ID erneut an, damit sich Cartouche erneuert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple says your Apple ID’s session has expired: sign in again, with the same Apple ID, for Cartouche to renew itself."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple dice que la sesión de tu ID de Apple ha caducado: vuelve a iniciar sesión, con el mismo ID de Apple, para que Cartouche se renueve."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple dit que la session de votre identifiant Apple a expiré : reconnectez-vous, avec le même identifiant Apple, pour que Cartouche se renouvelle."
+          }
+        }
+      }
+    },
+    "check.appleID.signedIn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der integrierte SideStore ist mit deiner Apple-ID angemeldet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The built-in SideStore is signed in with your Apple ID."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El SideStore integrado ha iniciado sesión con tu ID de Apple."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le SideStore intégré est connecté avec votre identifiant Apple."
+          }
+        }
+      }
+    },
+    "check.appleID.unfinished" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die letzte Anmeldung endete vor dem Zertifikat: Melde dich in der Einrichtung erneut an."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The last sign-in stopped before the certificate: sign in again in the setup."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El último inicio de sesión se detuvo antes del certificado: vuelve a iniciar sesión en la puesta a punto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La dernière connexion s’est arrêtée avant le certificat : reconnectez-vous dans la mise en route."
+          }
+        }
+      }
+    },
+    "check.certificate.checking" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche prüft sein Zertifikat."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche is checking its certificate."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche está comprobando su certificado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche vérifie son certificat."
+          }
+        }
+      }
+    },
+    "check.certificate.days" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS akzeptiert das Zertifikat, mit dem Cartouche signiert ist. Verbleibende Tage: %d."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS accepts the certificate Cartouche is signed with. Days left: %d."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS acepta el certificado con el que está firmado Cartouche. Días restantes: %d."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS accepte le certificat avec lequel Cartouche est signé. Jours restants : %d."
+          }
+        }
+      }
+    },
+    "check.certificate.expired" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Signatur ist abgelaufen: Cartouche muss neu signiert werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The signature has expired: Cartouche is to be signed again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La firma ha caducado: hay que volver a firmar Cartouche."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La signature a expiré : Cartouche est à signer à nouveau."
+          }
+        }
+      }
+    },
+    "check.certificate.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche hat noch kein Zertifikat: Die Einrichtung gibt ihm eines."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche has no certificate yet: the setup gives it one."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche aún no tiene certificado: la puesta a punto le da uno."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche n’a pas encore de certificat : la mise en route lui en donne un."
+          }
+        }
+      }
+    },
+    "check.certificate.refused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS lehnt das Zertifikat von Cartouche ab: Die Spiele starten nicht, bis die Einrichtung ihm ein anderes gibt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS refuses the certificate Cartouche has: games do not start until the setup gives it another."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS rechaza el certificado de Cartouche: los juegos no se inician hasta que la puesta a punto le dé otro."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS refuse le certificat de Cartouche : les jeux ne démarrent pas tant que la mise en route ne lui en donne pas un autre."
+          }
+        }
+      }
+    },
+    "check.certificate.soon" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbleibende Tage: %d. Danach öffnet iOS Cartouche nicht mehr, bis es neu signiert ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Days left: %d. Once they are over, iOS no longer opens Cartouche until it is signed again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Días restantes: %d. Cuando pasen, iOS ya no abrirá Cartouche hasta que se vuelva a firmar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jours restants : %d. Une fois passés, iOS n’ouvre plus Cartouche tant qu’il n’est pas signé à nouveau."
+          }
+        }
+      }
+    },
+    "check.certificate.works" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS akzeptiert das Zertifikat, mit dem Cartouche signiert ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS accepts the certificate Cartouche is signed with."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS acepta el certificado con el que está firmado Cartouche."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS accepte le certificat avec lequel Cartouche est signé."
+          }
+        }
+      }
+    },
+    "check.checking" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird geprüft …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprobando…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification…"
+          }
+        }
+      }
+    },
+    "check.fix.again" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut prüfen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a comprobar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifier à nouveau"
+          }
+        }
+      }
+    },
+    "check.fix.nightly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jede Nacht erneuern öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Renew every night"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Renovar cada noche"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir Renouveler chaque nuit"
+          }
+        }
+      }
+    },
+    "check.fix.setup" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einrichtung öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Setup"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir la puesta a punto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir la mise en route"
+          }
+        }
+      }
+    },
+    "check.fix.storage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speicher öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Storage"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Almacenamiento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir Stockage"
+          }
+        }
+      }
+    },
+    "check.folders.checking" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche versucht deine Spieleordner zu erreichen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche is trying your games folders."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche está probando tus carpetas de juegos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche essaie vos dossiers des jeux."
+          }
+        }
+      }
+    },
+    "check.folders.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Spieleordner: Wähle einen, damit Cartouche deine Spiele auflistet und ihre IPAs aufbewahrt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No games folder: choose one for Cartouche to list your games and keep their IPAs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguna carpeta de juegos: elige una para que Cartouche liste tus juegos y guarde sus IPA."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun dossier des jeux : choisissez-en un pour que Cartouche liste vos jeux et garde leurs IPA."
+          }
+        }
+      }
+    },
+    "check.folders.offline" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spieleordner, die von hier nicht antworten: %1$d von %2$d. Fern von zu Hause antwortet ein Ordner von zu Hause nur über Tailscale oder dein eigenes VPN."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Games folders that do not answer from here: %1$d of %2$d. Away from home, a folder at home answers only through Tailscale or your own VPN."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpetas de juegos que no responden desde aquí: %1$d de %2$d. Lejos de casa, una carpeta de casa solo responde a través de Tailscale o de tu propia VPN."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossiers des jeux qui ne répondent pas d’ici : %1$d sur %2$d. Loin de chez vous, un dossier de la maison ne répond que par Tailscale ou votre propre VPN."
+          }
+        }
+      }
+    },
+    "check.folders.reached" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Spieleordner antworten von hier."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your games folders answer from here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus carpetas de juegos responden desde aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos dossiers des jeux répondent d’ici."
+          }
+        }
+      }
+    },
+    "check.folders.unread" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spieleordner, die Cartouche nicht lesen konnte: %1$d von %2$d. Unter Speicher steht, warum."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Games folders Cartouche could not read: %1$d of %2$d. Storage says why."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpetas de juegos que Cartouche no pudo leer: %1$d de %2$d. Almacenamiento dice por qué."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossiers des jeux que Cartouche n’a pas pu lire : %1$d sur %2$d. Stockage dit pourquoi."
+          }
+        }
+      }
+    },
+    "check.footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiere den Bericht, um Hilfe zu bekommen: Er sagt, wo jedes Glied steht, nie deine Apple-ID, eine Adresse oder einen Namen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy the report to ask for help: it says where each link stands, never your Apple ID, an address or a name."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia el informe para pedir ayuda: dice cómo está cada eslabón, nunca tu ID de Apple, una dirección ni un nombre."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiez le rapport pour demander de l’aide : il dit où en est chaque maillon, jamais votre identifiant Apple, une adresse ou un nom."
+          }
+        }
+      }
+    },
+    "check.freeSpace" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Freier Speicher"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free space"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espacio libre"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espace libre"
+          }
+        }
+      }
+    },
+    "check.gamesFolders" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spieleordner"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Games folders"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpetas de juegos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossiers des jeux"
+          }
+        }
+      }
+    },
+    "check.liveProcess" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LiveProcess"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LiveProcess"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LiveProcess"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LiveProcess"
+          }
+        }
+      }
+    },
+    "check.liveProcess.there" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LiveProcess, in dem der integrierte SideStore läuft, ist in Cartouche."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LiveProcess, which the built-in SideStore runs in, is in Cartouche."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LiveProcess, donde funciona el SideStore integrado, está en Cartouche."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LiveProcess, où tourne le SideStore intégré, est dans Cartouche."
+          }
+        }
+      }
+    },
+    "check.memory.afterSetup" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche bekommt das erhöhte Speicherlimit, sobald die Einrichtung abgeschlossen ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche gets Increased Memory Limit once the setup is done."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche obtiene la memoria ampliada una vez hecha la puesta a punto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche obtient la mémoire augmentée une fois la mise en route faite."
+          }
+        }
+      }
+    },
+    "check.memory.granted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS gibt Cartouche und seinen Spielen das erhöhte Speicherlimit."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS gives Cartouche and its games Increased Memory Limit."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS da a Cartouche y a sus juegos la memoria ampliada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS donne la mémoire augmentée à Cartouche et à ses jeux."
+          }
+        }
+      }
+    },
+    "check.memory.missing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS gibt Cartouche das erhöhte Speicherlimit nicht, das die meisten Spiele brauchen. Kopiere den Bericht, um Hilfe zu bekommen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS does not give Cartouche Increased Memory Limit, which most games need. Copy the report to ask for help."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS no da a Cartouche la memoria ampliada, que la mayoría de los juegos necesitan. Copia el informe para pedir ayuda."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS ne donne pas à Cartouche la mémoire augmentée, dont la plupart des jeux ont besoin. Copiez le rapport pour demander de l’aide."
+          }
+        }
+      }
+    },
+    "check.nightly" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jede Nacht erneuern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renew every night"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renovar cada noche"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renouveler chaque nuit"
+          }
+        }
+      }
+    },
+    "check.nightly.toMake" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Kurzbefehle-Automation, die Cartouche jede Nacht erneuert, ist noch nicht eingerichtet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The automation of Shortcuts that renews Cartouche every night is not made yet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La automatización de Atajos que renueva Cartouche cada noche aún no está hecha."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’automatisation de Raccourcis qui renouvelle Cartouche chaque nuit n’est pas encore faite."
+          }
+        }
+      }
+    },
+    "check.nightly.trouble" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Kurzbefehle-Automation, die Cartouche jede Nacht erneuert, lief nicht wie vorgesehen: Ihre Seite sagt, warum."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The automation of Shortcuts that renews Cartouche every night did not run as it should: its page says why."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La automatización de Atajos que renueva Cartouche cada noche no se ejecutó como debía: su página dice por qué."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’automatisation de Raccourcis qui renouvelle Cartouche chaque nuit n’a pas tourné comme il faut : sa page dit pourquoi."
+          }
+        }
+      }
+    },
+    "check.nightly.works" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Kurzbefehle-Automation erneuert Cartouche jede Nacht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The automation of Shortcuts renews Cartouche every night."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La automatización de Atajos renueva Cartouche cada noche."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’automatisation de Raccourcis renouvelle Cartouche chaque nuit."
+          }
+        }
+      }
+    },
+    "check.pairing.missing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Kopplungsdatei dieses iPhones fehlt: Ohne sie erreicht der integrierte SideStore das iPhone nicht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This iPhone’s pairing file is missing: the built-in SideStore cannot reach the iPhone without it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta el archivo de emparejamiento de este iPhone: sin él, el SideStore integrado no llega al iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier de jumelage de cet iPhone manque : sans lui, le SideStore intégré ne joint pas l’iPhone."
+          }
+        }
+      }
+    },
+    "check.pairing.there" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Kopplungsdatei dieses iPhones ist vorhanden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This iPhone’s pairing file is in place."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El archivo de emparejamiento de este iPhone está en su sitio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier de jumelage de cet iPhone est en place."
+          }
+        }
+      }
+    },
+    "check.problems" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche kann nicht alles tun, was es sollte"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche cannot do all it should"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche no puede hacer todo lo que debería"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche ne peut pas faire tout ce qu’il devrait"
+          }
+        }
+      }
+    },
+    "check.problems.detail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behebe, was rot ist, von oben nach unten: Jedes Glied braucht die darüber."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set right what is in red, from the top: each link needs those above it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arregla lo que está en rojo, empezando por arriba: cada eslabón necesita los de encima."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglez ce qui est en rouge, en partant du haut : chaque maillon a besoin de ceux du dessus."
+          }
+        }
+      }
+    },
+    "check.room.enough" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frei auf diesem iPhone: %@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free on this iPhone: %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Libre en este iPhone: %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Libre sur cet iPhone : %@."
+          }
+        }
+      }
+    },
+    "check.room.short" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frei auf diesem iPhone: %@. Unter 2 GB hält ein Spiel an, das seinen Speicher in Dateien hält, und eine Installation passt vielleicht nicht: Gib Speicher frei unter Einstellungen › Allgemein › iPhone-Speicher."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free on this iPhone: %@. Under 2 GB, a game that keeps its memory in files stops, and an install may not fit: free some space in Settings › General › iPhone Storage."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Libre en este iPhone: %@. Por debajo de 2 GB, un juego que guarda su memoria en archivos se detiene, y una instalación puede no caber: libera espacio en Ajustes › General › Almacenamiento del iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Libre sur cet iPhone : %@. Sous 2 Go, un jeu qui garde sa mémoire dans des fichiers s’arrête, et une installation peut ne pas tenir : libérez de la place dans Réglages › Général › Stockage iPhone."
+          }
+        }
+      }
+    },
+    "check.room.unknown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS sagt nicht, wie viel Speicher frei ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS does not say how much room is free."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS no dice cuánto espacio queda libre."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS ne dit pas quelle place est libre."
+          }
+        }
+      }
+    },
+    "check.signature" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signatur"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signature"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firma"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signature"
+          }
+        }
+      }
+    },
+    "check.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installation prüfen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check my installation"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprobar mi instalación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifier mon installation"
+          }
+        }
+      }
+    },
+    "check.tunnel.localDevVPN" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche verbindet LocalDevVPN selbst, wenn es ihn braucht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche connects LocalDevVPN by itself when it needs it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche conecta LocalDevVPN por sí mismo cuando lo necesita."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche connecte LocalDevVPN de lui-même quand il en a besoin."
+          }
+        }
+      }
+    },
+    "check.tunnel.up" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist verbunden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is connected."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está conectado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est connecté."
+          }
+        }
+      }
+    },
+    "check.tunnel.worked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Tunnel von WireGuard hat auf diesem iPhone funktioniert: Lass ihn an, damit sich Cartouche erneuert und aktualisiert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WireGuard’s tunnel has worked on this iPhone: keep it on, for Cartouche to renew and update itself."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El túnel de WireGuard ha funcionado en este iPhone: mantenlo encendido para que Cartouche se renueve y se actualice."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le tunnel de WireGuard a marché sur cet iPhone : gardez-le allumé, pour que Cartouche se renouvelle et se mette à jour."
+          }
+        }
+      }
+    },
+    "check.updates" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updates"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updates"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizaciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mises à jour"
+          }
+        }
+      }
+    },
+    "check.updates.available" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche %@ ist erschienen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche %@ is out."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha salido Cartouche %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche %@ est sorti."
+          }
+        }
+      }
+    },
+    "check.updates.checking" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche liest seine Update-Quelle."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche is reading its source of updates."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche está leyendo su fuente de actualizaciones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche lit sa source des mises à jour."
+          }
+        }
+      }
+    },
+    "check.updates.unread" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche konnte seine Update-Quelle nicht lesen: Prüfe das Netzwerk und prüfe dann erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche could not read its source of updates: check the network, then check again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche no pudo leer su fuente de actualizaciones: comprueba la red y vuelve a comprobar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche n’a pas pu lire sa source des mises à jour : vérifiez le réseau, puis vérifiez à nouveau."
+          }
+        }
+      }
+    },
+    "check.updates.upToDate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche ist aktuell: %@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche is up to date: %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche está al día: %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche est à jour : %@."
+          }
+        }
+      }
+    },
+    "check.warnings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche funktioniert, mit Punkten zum Ansehen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche works, with things to look at"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche funciona, con cosas que revisar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche marche, avec des points à regarder"
+          }
+        }
+      }
+    },
+    "check.warnings.detail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was orange ist, kann aufhören zu funktionieren oder funktioniert schlechter, als es könnte."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What is in orange may stop working, or works less well than it could."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que está en naranja puede dejar de funcionar, o funciona peor de lo que podría."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qui est en orange peut cesser de marcher, ou marche moins bien qu’il ne pourrait."
+          }
+        }
+      }
+    },
     "cloud.account.header" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6551,6 +8262,180 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cet iPhone n’est plus lié à votre compte Cartouche Cloud : liez-le à nouveau dans Système › Cartouche Cloud."
+          }
+        }
+      }
+    },
+    "cloud.replace.confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit dem anderen Account verknüpfen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link to the other account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vincular a la otra cuenta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lier à l’autre compte"
+          }
+        }
+      }
+    },
+    "cloud.replace.keep" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktuellen Account behalten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the current account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantener la cuenta actual"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garder le compte actuel"
+          }
+        }
+      }
+    },
+    "cloud.replace.kept" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses iPhone bleibt mit seinem Account verknüpft."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This iPhone stays linked to its account."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este iPhone sigue vinculado a su cuenta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet iPhone reste lié à son compte."
+          }
+        }
+      }
+    },
+    "cloud.replace.linking" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses iPhone wird mit dem anderen Account verknüpft …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linking this iPhone to the other account…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vinculando este iPhone a la otra cuenta…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liaison de cet iPhone à l’autre compte…"
+          }
+        }
+      }
+    },
+    "cloud.replace.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses iPhone ist bereits mit einem Cartouche Cloud-Account verknüpft. Der geöffnete Link würde es stattdessen mit dem Account der Seite verknüpfen, von der er stammt, und der jetzt verknüpfte Account würde dieses iPhone nicht mehr listen. Sag nur bei einem Link von der Seite deines eigenen Accounts Ja. Die installierten Spiele bleiben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This iPhone is already linked to a Cartouche Cloud account. The link opened would link it to the account of the page it comes from instead, and the account linked now would no longer list this iPhone. Say yes only to a link from your own account’s page. The games installed stay."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este iPhone ya está vinculado a una cuenta de Cartouche Cloud. El enlace abierto lo vincularía en su lugar a la cuenta de la página de la que viene, y la cuenta vinculada ahora dejaría de mostrar este iPhone. Di que sí solo a un enlace de la página de tu propia cuenta. Los juegos instalados se quedan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet iPhone est déjà lié à un compte Cartouche Cloud. Le lien ouvert le lierait plutôt au compte de la page d’où il vient, et le compte lié maintenant ne listerait plus cet iPhone. Ne dites oui qu’à un lien de la page de votre propre compte. Les jeux installés restent."
+          }
+        }
+      }
+    },
+    "cloud.replace.question" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses iPhone mit einem anderen Account verknüpfen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link this iPhone to another account?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Vincular este iPhone a otra cuenta?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lier cet iPhone à un autre compte ?"
           }
         }
       }
@@ -15777,6 +17662,35 @@
         }
       }
     },
+    "memoryReinstall.waits.tunnel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche installiert sich über %@ neu, das nicht verbunden war. Verbinde es: Cartouche startet die Neuinstallation dann von selbst neu."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche installs itself again through %@, which was not connected. Connect it: Cartouche then starts the reinstall again by itself."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche se reinstala a través de %@, que no estaba conectado. Conéctalo: Cartouche volverá a empezar la reinstalación por sí solo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche se réinstalle par %@, qui n’était pas connecté. Connectez-le : Cartouche relance alors la réinstallation de lui-même."
+          }
+        }
+      }
+    },
     "memoryReinstall.without" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20210,6 +22124,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le bouton Home s’efface après quelques secondes : touchez juste en dessous pour le faire revenir."
+          }
+        }
+      }
+    },
+    "running.inPlace.leaving" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche wird geöffnet …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opening Cartouche…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abriendo Cartouche…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouverture de Cartouche…"
+          }
+        }
+      }
+    },
+    "running.inPlace.paused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausiert. Die Rückkehr zu Cartouche schließt dieses Spiel: Der Fortschritt seit dem letzten Speichern geht verloren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused. Going back to Cartouche closes this game: progress since it last saved will be lost."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En pausa. Al volver a Cartouche se cierra este juego: se perderá el progreso desde la última vez que guardó."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En pause. Revenir à Cartouche ferme ce jeu : la progression depuis sa dernière sauvegarde sera perdue."
           }
         }
       }
@@ -25811,6 +27783,35 @@
         }
       }
     },
+    "setup.banner.noOwnProfile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche wurde ohne das Profil installiert, das ein Zertifikat braucht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche was installed without the profile a certificate needs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche se instaló sin el perfil que necesita un certificado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche a été installé sans le profil dont un certificat a besoin."
+          }
+        }
+      }
+    },
     "setup.banner.renewal" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -26329,6 +28330,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trois étapes, une seule fois sur cet iPhone, puis une automatisation qui renouvelle Cartouche chaque nuit."
+          }
+        }
+      }
+    },
+    "setup.intro.installerFirst" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Schritt: der Cartouche-Installer, auf einem Computer."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One step: the Cartouche Installer, on a computer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un paso: el Instalador de Cartouche, en un ordenador."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une étape : l’Installeur Cartouche, sur un ordinateur."
           }
         }
       }
@@ -27199,6 +29229,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Derrière Cartouche, ce jeu manquerait de mémoire : il démarre à la place de Cartouche, et la console se ferme pendant qu’il tourne."
+          }
+        }
+      }
+    },
+    "sheet.inPlace.back" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Spiel startet anstelle von Cartouche. Seine Home-Taste pausiert es, und die Rückkehr zu Cartouche schließt es: Speichere vorher deinen Spielstand."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This game starts in Cartouche’s place. Its Home button pauses it, and going back to Cartouche closes it: save your game first."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este juego se inicia en lugar de Cartouche. Su botón de inicio lo pone en pausa, y volver a Cartouche lo cierra: guarda antes la partida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce jeu démarre à la place de Cartouche. Son bouton Home le met en pause, et revenir à Cartouche le ferme : sauvegardez d’abord votre partie."
           }
         }
       }
@@ -30190,6 +32249,35 @@
         }
       }
     },
+    "signIn.machineRefused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple hat diese Anmeldung abgelehnt, bevor dein Passwort geprüft wurde: Am Passwort liegt es nicht (-29004). Es gibt nichts zurückzusetzen oder neu zu installieren. Cartouche hat es schon mehrmals von selbst versucht: Warte ein paar Minuten und melde dich dann erneut an."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple refused this sign-in before it checked your password, which is not the problem (-29004). There is nothing to reset or reinstall. Cartouche already tried several times by itself: wait a few minutes, then sign in again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple rechazó este inicio de sesión antes de comprobar tu contraseña, que no es el problema (-29004). No hay nada que restablecer ni reinstalar. Cartouche ya lo ha intentado varias veces por su cuenta: espera unos minutos y vuelve a iniciar sesión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple a refusé cette connexion avant de vérifier votre mot de passe, qui n’est pas en cause (-29004). Il n’y a rien à réinitialiser ni à réinstaller. Cartouche a déjà réessayé plusieurs fois, tout seul : attendez quelques minutes, puis reconnectez-vous."
+          }
+        }
+      }
+    },
     "signIn.openPage" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -30944,6 +33032,35 @@
         }
       }
     },
+    "signing.elsewhere.installer.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwende den Cartouche-Installer"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use the Cartouche Installer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa el Instalador de Cartouche"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passez par l’Installeur Cartouche"
+          }
+        }
+      }
+    },
     "signing.elsewhere.sideStore" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -31027,6 +33144,354 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cartouche n’a pas pu ouvrir le certificat donné par l’Installeur Cartouche. Réinstallez Cartouche avec votre certificat et son profil."
+          }
+        }
+      }
+    },
+    "signing.hint.besideTheProfile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die .p12 kam meist mit diesem Profil, im selben Ordner oder in derselben .zip: Sieh in der App „Dateien“ unter „Downloads“ nach oder dort, wo du das Profil gespeichert hast."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The .p12 usually came with this profile, in the same folder or the same .zip: in the Files app, look in Downloads, or where you saved the profile."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El .p12 suele venir con este perfil, en la misma carpeta o el mismo .zip: en la app Archivos, busca en Descargas o donde guardaste el perfil."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le .p12 accompagnait d’ordinaire ce profil, dans le même dossier ou le même .zip : dans l’app Fichiers, regardez dans Téléchargements, ou là où vous avez enregistré le profil."
+          }
+        }
+      }
+    },
+    "signing.hint.certificateInstalledWith" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es ist das Zertifikat, das du im Cartouche-Installer gewählt hast, als er Cartouche installiert hat."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is the certificate you chose in the Cartouche Installer when it installed Cartouche."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es el certificado que elegiste en el Instalador de Cartouche cuando instaló Cartouche."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est le certificat que vous avez choisi dans l’Installeur Cartouche quand il a installé Cartouche."
+          }
+        }
+      }
+    },
+    "signing.hint.certificateSignedWith" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es ist die .p12, die du deiner Signier-App für das Zertifikat hinzugefügt hast, mit dem sie Cartouche signiert hat."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is the .p12 you added to your signing app for the certificate it signed Cartouche with."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es el .p12 que añadiste a tu app de firma para el certificado con el que firmó Cartouche."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est le .p12 que vous avez ajouté à votre app de signature pour le certificat avec lequel elle a signé Cartouche."
+          }
+        }
+      }
+    },
+    "signing.hint.downloadAgain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hol sie noch einmal von dort, woher sie kam, über den Link oder die Nachricht, und warte, bis sie ganz geladen ist, bevor du sie wählst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take it again from where it came, the link or the message, and wait until it has downloaded before choosing it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve a tomarlo de donde vino, el enlace o el mensaje, y espera a que termine de descargarse antes de elegirlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprenez-le là d’où il vient, le lien ou le message, et attendez qu’il soit téléchargé avant de le choisir."
+          }
+        }
+      }
+    },
+    "signing.hint.exportAgain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitte die Person, die dir das Zertifikat gegeben hat, um eine mit privatem Schlüssel exportierte .p12. Wurde das Zertifikat auf deinem Mac erstellt, exportiere es in der Schlüsselbundverwaltung unter „Meine Zertifikate“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask whoever gave you the certificate for a .p12 exported with its private key. If the certificate was made on your Mac, export it from Keychain Access, under My Certificates."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pide a quien te dio el certificado un .p12 exportado con su clave privada. Si el certificado se creó en tu Mac, expórtalo desde Acceso a Llaveros, en Mis certificados."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demandez à la personne qui vous a donné le certificat un .p12 exporté avec sa clé privée. Si le certificat a été créé sur votre Mac, exportez-le depuis Trousseaux d’accès, dans Mes certificats."
+          }
+        }
+      }
+    },
+    "signing.hint.newCertificate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein widerrufenes Zertifikat kommt nicht zurück: Bitte die Person, die es dir gegeben hat, um ein neues mit seinem Profil, oder erstelle eines in deinem Apple-Developer-Konto."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A revoked certificate does not come back: ask whoever gave it to you for a new one, with its profile, or make one in your Apple Developer account."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un certificado revocado no vuelve: pide uno nuevo, con su perfil, a quien te lo dio, o crea uno en tu cuenta de Apple Developer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un certificat révoqué ne revient pas : demandez-en un nouveau, avec son profil, à la personne qui vous l’a donné, ou créez-en un dans votre compte Apple Developer."
+          }
+        }
+      }
+    },
+    "signing.hint.passwordInTheZip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Ordner enthält oft auch das Passwort des Zertifikats, in einer Textdatei."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That folder often holds the certificate’s password too, in a text file."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esa carpeta suele contener también la contraseña del certificado, en un archivo de texto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce dossier contient souvent aussi le mot de passe du certificat, dans un fichier texte."
+          }
+        }
+      }
+    },
+    "signing.hint.profileBesideTheP12" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Profil (.mobileprovision) dieses Zertifikats kam mit seiner .p12, im selben Ordner oder in derselben .zip. Wurde es in deinem Apple-Developer-Konto erstellt, lade es dort unter „Profile“ herunter."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The profile (.mobileprovision) for this certificate came with its .p12, in the same folder or the same .zip. If it was made in your Apple Developer account, download it from there, under Profiles."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El perfil (.mobileprovision) de este certificado venía con su .p12, en la misma carpeta o el mismo .zip. Si se creó en tu cuenta de Apple Developer, descárgalo desde allí, en Perfiles."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le profil (.mobileprovision) de ce certificat accompagnait son .p12, dans le même dossier ou le même .zip. S’il a été créé dans votre compte Apple Developer, téléchargez-le depuis celui-ci, dans Profils."
+          }
+        }
+      }
+    },
+    "signing.hint.signAgainWithProfile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hat deine Signier-App eine Einstellung, die das Profil aus der App entfernt, schalte sie vor dem Signieren aus."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If your signing app has a setting that removes the profile from the app, turn it off before signing."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si tu app de firma tiene un ajuste que quita el perfil de la app, desactívalo antes de firmar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si votre app de signature a un réglage qui retire le profil de l’app, désactivez-le avant de signer."
+          }
+        }
+      }
+    },
+    "signing.hint.validProfile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitte die Person, die dir das Zertifikat gegeben hat, um ein gültiges Profil, oder erstelle eines in deinem Apple-Developer-Konto unter „Profile“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask whoever gave you the certificate for a valid profile, or make one in your Apple Developer account, under Profiles."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pide un perfil válido a quien te dio el certificado, o crea uno en tu cuenta de Apple Developer, en Perfiles."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demandez un profil valide à la personne qui vous a donné le certificat, ou créez-en un dans votre compte Apple Developer, dans Profils."
+          }
+        }
+      }
+    },
+    "signing.hint.whereTheP12Is" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie kommt oft mit ihrem Profil (.mobileprovision) und ihrem Passwort in einer .zip oder einem Ordner: Sieh in der App „Dateien“ unter „Downloads“ nach oder dort, wo du sie gespeichert hast."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It often comes with its profile (.mobileprovision) and its password, in a .zip or a folder: in the Files app, look in Downloads, or where you saved it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suele venir con su perfil (.mobileprovision) y su contraseña, en un .zip o una carpeta: en la app Archivos, busca en Descargas o donde lo guardaste."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il vient souvent avec son profil (.mobileprovision) et son mot de passe, dans un .zip ou un dossier : dans l’app Fichiers, regardez dans Téléchargements, ou là où vous l’avez enregistré."
+          }
+        }
+      }
+    },
+    "signing.hint.whereThePassword" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Passwort kam mit der .p12: in einer Textdatei daneben oder in ihrer .zip, oder in der Nachricht, mit der sie kam. Hast du die .p12 selbst exportiert, ist es das, das du dabei gewählt hast."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The password came with the .p12: in a text file beside it or in its .zip, or in the message it came with. If you exported the .p12 yourself, it is the one you chose then."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La contraseña venía con el .p12: en un archivo de texto junto a él o en su .zip, o en el mensaje con el que te llegó. Si exportaste tú el .p12, es la que elegiste entonces."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mot de passe accompagnait le .p12 : dans un fichier texte à côté de lui ou dans son .zip, ou dans le message qui vous l’a apporté. Si vous avez exporté le .p12 vous-même, c’est celui que vous aviez choisi."
           }
         }
       }
@@ -31143,6 +33608,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce profil n’est pas valide, a expiré ou ne correspond pas à ce certificat."
+          }
+        }
+      }
+    },
+    "signing.noOwnProfile.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signiere Cartouche erneut mit seinem Profil"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign Cartouche again with its profile"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve a firmar Cartouche con su perfil"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signez Cartouche à nouveau avec son profil"
           }
         }
       }
@@ -31843,6 +34337,64 @@
         }
       }
     },
+    "start.noOwnProfile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Signier-App hat Cartouche ohne sein Profil (.mobileprovision) installiert, oder mit einem, das Cartouche nicht lesen kann, und ohne Profil kann Cartouche kein Zertifikat importieren. Mit demselben Zertifikat:"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your signing app installed Cartouche without its profile (.mobileprovision), or with one Cartouche cannot read, and Cartouche cannot import a certificate without it. With the same certificate:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu app de firma instaló Cartouche sin su perfil (.mobileprovision), o con uno que Cartouche no puede leer, y Cartouche no puede importar ningún certificado sin él. Con el mismo certificado:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre app de signature a installé Cartouche sans son profil (.mobileprovision), ou avec un profil que Cartouche ne lit pas, et Cartouche ne peut importer aucun certificat sans lui. Avec le même certificat :"
+          }
+        }
+      }
+    },
+    "start.noOwnProfile.sign" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signiere sie in deiner Signier-App mit deiner .p12 und ihrem Profil und installiere sie dann über diese. Hat deine Signier-App eine Einstellung, die das Profil entfernt, schalte sie aus."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign it in your signing app with your .p12 and its profile, then install it over this one. If your signing app has a setting that removes the profile, turn it off."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fírmala en tu app de firma con tu .p12 y su perfil y luego instálala encima de esta. Si tu app de firma tiene un ajuste que quita el perfil, desactívalo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signez-la dans votre app de signature avec votre .p12 et son profil, puis installez-la par-dessus celle-ci. Si votre app de signature a un réglage qui retire le profil, désactivez-le."
+          }
+        }
+      }
+    },
     "start.noP12" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -31988,6 +34540,64 @@
         }
       }
     },
+    "start.otherIPA.installer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Signier-App hat die für eine Apple-ID gemachte IPA von Cartouche signiert, die sich hier nicht anmelden kann. Installiere Cartouche stattdessen mit dem Cartouche-Installer, auf einem Mac oder Windows-PC, mit einer Apple-ID, auch einer kostenlosen: Das ist der sicherste Weg zu deinem ersten Spiel."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your signing app signed the IPA of Cartouche made for an Apple ID, which cannot sign in here. Install Cartouche with the Cartouche Installer instead, on a Mac or a Windows PC, with an Apple ID, a free one too: it is the surest way to your first game."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu app de firma firmó la IPA de Cartouche hecha para un ID de Apple, que no puede iniciar sesión aquí. Instala Cartouche con el Instalador de Cartouche, en un Mac o un PC con Windows, con un ID de Apple, aunque sea gratuito: es el camino más seguro hacia tu primer juego."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre app de signature a signé l’IPA de Cartouche faite pour un identifiant Apple, qui ne peut pas se connecter ici. Installez plutôt Cartouche avec l’Installeur Cartouche, sur un Mac ou un PC Windows, avec un identifiant Apple, même gratuit : c’est le chemin le plus sûr vers votre premier jeu."
+          }
+        }
+      }
+    },
+    "start.otherIPA.noComputer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Computer, mit deiner Signier-App und deinem Zertifikat:"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Without a computer, with your signing app and your certificate:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin ordenador, con tu app de firma y tu certificado:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans ordinateur, avec votre app de signature et votre certificat :"
+          }
+        }
+      }
+    },
     "start.otherIPA.sideStore" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -32013,6 +34623,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’IPA de Cartouche faite pour SideStore a été installée sans le groupe d’apps dont sa connexion a besoin. Avec une app de signature et votre certificat :"
+          }
+        }
+      }
+    },
+    "start.otherIPA.sideStore.installer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die für SideStore gemachte IPA von Cartouche wurde ohne die App-Gruppe installiert, die ihre Anmeldung braucht. Installiere Cartouche stattdessen mit dem Cartouche-Installer, auf einem Mac oder Windows-PC, mit einer Apple-ID, auch einer kostenlosen: Das ist der sicherste Weg zu deinem ersten Spiel."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The IPA of Cartouche made for SideStore was installed without the app group its sign-in needs. Install Cartouche with the Cartouche Installer instead, on a Mac or a Windows PC, with an Apple ID, a free one too: it is the surest way to your first game."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La IPA de Cartouche hecha para SideStore se instaló sin el grupo de apps que necesita su inicio de sesión. Instala Cartouche con el Instalador de Cartouche, en un Mac o un PC con Windows, con un ID de Apple, aunque sea gratuito: es el camino más seguro hacia tu primer juego."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’IPA de Cartouche faite pour SideStore a été installée sans le groupe d’apps dont sa connexion a besoin. Installez plutôt Cartouche avec l’Installeur Cartouche, sur un Mac ou un PC Windows, avec un identifiant Apple, même gratuit : c’est le chemin le plus sûr vers votre premier jeu."
           }
         }
       }
@@ -35464,6 +38103,122 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Votre bibliothèque montre les IPA de ces dossiers, prêtes à installer : un jeu présent dans plusieurs n’y est qu’une fois, et s’installe depuis un dossier qui répond. Copiez un jeu dans le premier avant de le désinstaller."
+          }
+        }
+      }
+    },
+    "storage.gone.choose" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut auswählen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose it again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a elegirla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le choisir à nouveau"
+          }
+        }
+      }
+    },
+    "storage.gone.later" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Später"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Later"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más tarde"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus tard"
+          }
+        }
+      }
+    },
+    "storage.gone.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche kann „%@“, einen deiner Spieleordner, nicht mehr öffnen: Er wurde verschoben, umbenannt oder gelöscht, oder die App, die ihn enthielt, wurde entfernt. Wähle ihn in „Dateien“ erneut aus oder verwende ihn nicht mehr."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche can no longer open “%@”, one of your games folders: it was moved, renamed or deleted, or the app that kept it was removed. Choose it again in Files, or stop using it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche ya no puede abrir “%@”, una de tus carpetas de juegos: se movió, se renombró o se eliminó, o se eliminó la app que la guardaba. Vuelve a elegirla en Archivos o deja de usarla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche ne peut plus ouvrir « %@ », l’un de vos dossiers de jeux : il a été déplacé, renommé ou supprimé, ou l’app qui le gardait a été supprimée. Choisissez-le à nouveau dans Fichiers, ou ne l’utilisez plus."
+          }
+        }
+      }
+    },
+    "storage.gone.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spieleordner nicht gefunden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Games folder not found"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encuentra la carpeta de juegos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossier de jeux introuvable"
           }
         }
       }
@@ -42921,6 +45676,64 @@
         }
       }
     },
+    "tunnel.never" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche erneuert sich über den Tunnel von WireGuard, den es auf diesem iPhone noch nie in Betrieb gesehen hat."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche renews itself through WireGuard’s tunnel, which it has not yet seen working on this iPhone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche se renueva a través del túnel de WireGuard, que aún no ha visto funcionar en este iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche se renouvelle par le tunnel de WireGuard, qu’il n’a encore jamais vu marcher sur cet iPhone."
+          }
+        }
+      }
+    },
+    "tunnel.off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist nicht verbunden: Cartouche erneuert und aktualisiert sich darüber."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is not connected: Cartouche renews and updates itself through it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no está conectado: Cartouche se renueva y se actualiza a través de él."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est pas connecté : Cartouche se renouvelle et se met à jour par lui."
+          }
+        }
+      }
+    },
     "tv.captured" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -44197,6 +47010,35 @@
         }
       }
     },
+    "updates.tunnel.connect" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ verbinden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecter %@"
+          }
+        }
+      }
+    },
     "updates.unavailable" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -44280,6 +47122,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La mise à jour n’est pas allée au bout"
+          }
+        }
+      }
+    },
+    "updates.waits.tunnel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche aktualisiert sich über %@, das nicht verbunden war. Verbinde es: Cartouche startet das Update dann von selbst neu."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche updates itself through %@, which was not connected. Connect it: Cartouche then starts the update again by itself."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche se actualiza a través de %@, que no estaba conectado. Conéctalo: Cartouche volverá a empezar la actualización por sí solo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche se met à jour par %@, qui n’était pas connecté. Connectez-le : Cartouche relance alors la mise à jour de lui-même."
           }
         }
       }
@@ -44870,25 +47741,112 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ wurde ohne seine Spieldateien erstellt. Lege diese IPA und ihre romfs.img zusammen in deinen Spieleordner und installiere das Spiel dann von dort."
+            "value" : "%@ wurde ohne seine Spieldateien erstellt. Wähle seine romfs.img in „Dateien“ aus, so wie nxnative sie geschrieben hat, oder lege diese IPA und ihre romfs.img zusammen in deinen Spieleordner und installiere das Spiel von dort."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ was built without its game files. Put this IPA and its romfs.img together in your games folder, then install the game from there."
+            "value" : "%@ was built without its game files. Choose its romfs.img in Files, as nxnative wrote it, or put this IPA and its romfs.img together in your games folder and install the game from there."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ se compiló sin sus archivos de juego. Pon esta IPA y su romfs.img juntos en tu carpeta de juegos e instala el juego desde allí."
+            "value" : "%@ se compiló sin sus archivos de juego. Elige su romfs.img en Archivos, tal como lo escribió nxnative, o pon esta IPA y su romfs.img juntos en tu carpeta de juegos e instala el juego desde allí."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ a été construit sans les fichiers du jeu. Mettez cette IPA et son romfs.img ensemble dans votre dossier des jeux, puis installez le jeu depuis celui-ci."
+            "value" : "%@ a été construit sans les fichiers du jeu. Choisissez son romfs.img dans Fichiers, tel que nxnative l’a écrit, ou mettez cette IPA et son romfs.img ensemble dans votre dossier des jeux et installez le jeu depuis celui-ci."
+          }
+        }
+      }
+    },
+    "work.install.gameFiles.choose" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "romfs.img auswählen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the romfs.img"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir el romfs.img"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir le romfs.img"
+          }
+        }
+      }
+    },
+    "work.install.gameFiles.chosen.unreadable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche kann die Datei nicht lesen, die du für die Spieldateien von %@ gewählt hast. Wähle seine romfs.img erneut aus."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche cannot read the file you chose for the game files of %@. Choose its romfs.img again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche no puede leer el archivo que elegiste para los archivos de juego de %@. Vuelve a elegir su romfs.img."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche ne peut pas lire le fichier choisi pour les fichiers du jeu de %@. Choisissez à nouveau son romfs.img."
+          }
+        }
+      }
+    },
+    "work.install.gameFiles.chosen.wrong" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die gewählte Datei ist nicht die romfs.img, mit der %@ erstellt wurde. Wähle die aus, die nxnative mit dieser IPA geschrieben hat."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file you chose is not the romfs.img %@ was built with. Choose the one nxnative wrote with this IPA."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El archivo que elegiste no es el romfs.img con el que se compiló %@. Elige el que nxnative escribió con esta IPA."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier choisi n’est pas le romfs.img avec lequel %@ a été construit. Choisissez celui que nxnative a écrit avec cette IPA."
           }
         }
       }
@@ -44899,25 +47857,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die romfs.img neben %@ ist nicht die, mit der es erstellt wurde. Lege die daneben, die nxnative mit dieser IPA geschrieben hat, und installiere das Spiel dann erneut."
+            "value" : "Die romfs.img neben %@ ist nicht die, mit der es erstellt wurde. Lege die daneben, die nxnative mit dieser IPA geschrieben hat, und installiere das Spiel dann erneut, oder wähle diese in „Dateien“ aus."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The romfs.img beside %@ is not the one it was built with. Put the one nxnative wrote with this IPA beside it, then install the game again."
+            "value" : "The romfs.img beside %@ is not the one it was built with. Put the one nxnative wrote with this IPA beside it, then install the game again, or choose that one in Files."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El romfs.img junto a %@ no es aquel con el que se compiló. Pon a su lado el que nxnative escribió con esta IPA y vuelve a instalar el juego."
+            "value" : "El romfs.img junto a %@ no es aquel con el que se compiló. Pon a su lado el que nxnative escribió con esta IPA y vuelve a instalar el juego, o elige ese en Archivos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le romfs.img à côté de %@ n’est pas celui avec lequel il a été construit. Mettez à côté celui que nxnative a écrit avec cette IPA, puis installez le jeu à nouveau."
+            "value" : "Le romfs.img à côté de %@ n’est pas celui avec lequel il a été construit. Mettez à côté celui que nxnative a écrit avec cette IPA, puis installez le jeu à nouveau, ou choisissez celui-ci dans Fichiers."
           }
         }
       }
@@ -44928,25 +47886,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ wurde ohne seine Spieldateien erstellt, und seine romfs.img liegt nicht neben seiner IPA in deinem Spieleordner. Lege sie dorthin, so wie nxnative sie geschrieben hat, und installiere das Spiel dann erneut."
+            "value" : "%@ wurde ohne seine Spieldateien erstellt, und seine romfs.img liegt nicht neben seiner IPA in deinem Spieleordner. Lege sie dorthin, so wie nxnative sie geschrieben hat, und installiere das Spiel dann erneut, oder wähle sie in „Dateien“ aus."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ was built without its game files, and its romfs.img is not beside its IPA in your games folder. Put it there, as nxnative wrote it, then install the game again."
+            "value" : "%@ was built without its game files, and its romfs.img is not beside its IPA in your games folder. Put it there, as nxnative wrote it, then install the game again, or choose it in Files."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ se compiló sin sus archivos de juego, y su romfs.img no está junto a su IPA en tu carpeta de juegos. Ponlo allí, tal como lo escribió nxnative, y vuelve a instalar el juego."
+            "value" : "%@ se compiló sin sus archivos de juego, y su romfs.img no está junto a su IPA en tu carpeta de juegos. Ponlo allí, tal como lo escribió nxnative, y vuelve a instalar el juego, o elígelo en Archivos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ a été construit sans les fichiers du jeu, et son romfs.img n’est pas à côté de son IPA dans votre dossier des jeux. Copiez-le à côté d’elle, tel que nxnative l’a écrit, puis installez le jeu à nouveau."
+            "value" : "%@ a été construit sans les fichiers du jeu, et son romfs.img n’est pas à côté de son IPA dans votre dossier des jeux. Copiez-le à côté d’elle, tel que nxnative l’a écrit, puis installez le jeu à nouveau, ou choisissez-le dans Fichiers."
           }
         }
       }

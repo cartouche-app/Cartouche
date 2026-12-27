@@ -8,7 +8,9 @@
 //  whose first step is the IPA for the player's own certificate, each
 //  ticked from what Cartouche sees. Signed by a signing app, the first
 //  step also says what to do without a .p12 (decision 183,
-//  CartoucheWithoutInstallerView.swift). The step left first
+//  CartoucheWithoutInstallerView.swift); installed without its profile, it
+//  says to sign Cartouche again with it, in the place of an import that
+//  cannot work (decision 236). The step left first
 //  is open, with its action; a later one opens with a tap, for a player
 //  who takes them in another order.
 //  Each action is one Cartouche already has: LocalDevVPN connects and
@@ -26,6 +28,11 @@
 //
 //  The card at the top of the home (CartoucheGuideCard.swift) opens the
 //  guide, and its × takes it off the home; the System page opens it then.
+//
+//  Each way to a first game is measured to its end (decision 242): the
+//  Mac's page goes through UIKit's share sheet (CartoucheShareSheet.swift),
+//  which says where it went, and the games folder's step, its button and
+//  the first games folder chosen after it, with the kind of its storage.
 //
 
 import SwiftUI
@@ -66,10 +73,15 @@ struct CartoucheGuideView: View {
     /// A later step the player opened; nil: the step left first.
     @State private var opened: Step?
     @State private var signingIn = false
-    @State private var showingSetup = false
-    @State private var showingSigning = false
-    @State private var showingStorage = false
-    @State private var showingCloud = false
+    /// The page the guide opened over itself, nil on the guide.
+    @State private var page: Page?
+
+    /// The pages the guide opens. One item for the four, not a flag each:
+    /// with flags, iOS could loop as the page opened, the main thread held
+    /// for up to minutes (app/tests/test_pages_opened.py).
+    private enum Page {
+        case setup, storage, signing, cloud
+    }
 
     var body: some View {
         let progress = guide.progress(entries)
@@ -96,17 +108,13 @@ struct CartoucheGuideView: View {
         .background(CartoucheStage(key: nil))
         .navigationTitle(CartoucheText.guideTitle)
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(isPresented: $showingSetup) {
-            CartoucheSetupView()
-        }
-        .navigationDestination(isPresented: $showingStorage) {
-            CartoucheStorageView()
-        }
-        .navigationDestination(isPresented: $showingSigning) {
-            CartoucheSigningView()
-        }
-        .navigationDestination(isPresented: $showingCloud) {
-            CartoucheCloudPage()
+        .navigationDestination(item: $page) { page in
+            switch page {
+            case .setup: CartoucheSetupView()
+            case .storage: CartoucheStorageView()
+            case .signing: CartoucheSigningView()
+            case .cloud: CartoucheCloudPage()
+            }
         }
         .sheet(isPresented: $signingIn) {
             CartoucheSignInView()
@@ -219,7 +227,8 @@ struct CartoucheGuideView: View {
                 ? CartoucheText.guideWireGuardTitle : CartoucheText.guideVPNTitle
         case .account: return CartoucheText.guideAccountTitle
         case .certificate:
-            return CartoucheImportedSigning.isSignedElsewhere ? CartoucheText.signedElsewhereTitle : CartoucheText.guideCertificateTitle
+            if CartoucheImportedSigning.isSignedElsewhere { return CartoucheWithoutInstaller.signedElsewhereTitle }
+            return CartoucheWithoutInstaller.current == .noOwnProfile ? CartoucheText.noOwnProfileTitle : CartoucheText.guideCertificateTitle
         case .build: return CartoucheText.guideBuildTitle
         case .folder: return CartoucheText.guideFolderTitle
         case .play: return CartoucheText.guidePlayTitle
@@ -328,12 +337,18 @@ struct CartoucheGuideView: View {
         case .vpn where guide.tunnelApp == .wireGuard:
             // LocalDevVPN left the App Store: WireGuard, with Cartouche's
             // tunnel, which the player turns on in WireGuard.
-            detail(CartoucheText.guideWireGuardHow)
+            // Signed in already, through an iPhone the Cartouche Installer
+            // registered, without the tunnel: it has never worked, and
+            // Cartouche could not renew itself (decision 239).
+            detail(progress.signedIn && !progress.tunnelWorked
+                   ? CartoucheText.tunnelNeverWorked : CartoucheText.guideWireGuardHow)
+                .onAppear { guide.noteWireGuardShown(at: .guide) }
             action(CartoucheText.guideWireGuardGet, systemImage: "arrow.down.app", primary: true) {
+                CartoucheOffer.wireGuardGet.tapped(at: .guide)
                 openURL(CartoucheWireGuard.appStore)
             }
-            if let tunnel = CartoucheWireGuard.tunnelFile {
-                ShareLink(item: tunnel) {
+            if CartoucheWireGuard.tunnelFile != nil {
+                CartoucheTunnelShareButton(place: .guide) {
                     Label(CartoucheText.guideWireGuardAdd, systemImage: "plus.app")
                         .font(.headline)
                         .padding(.horizontal, 6)
@@ -357,7 +372,7 @@ struct CartoucheGuideView: View {
             // site, and the game shows once built.
             detail(CartoucheText.guideBuildCloudLinked)
             action(CartoucheText.guideBuildCloudOpen, systemImage: "cloud", primary: true) {
-                showingCloud = true
+                page = .cloud
             }
         case .build:
             detail(CartoucheText.guideBuildHow)
@@ -370,6 +385,9 @@ struct CartoucheGuideView: View {
                 HStack(spacing: 10) { buildActions }
                 VStack(alignment: .leading, spacing: 10) { buildActions }
             }
+            // Cartouche Cloud, the IPAs the player has and No thanks came
+            // on screen: the measurements hear it once (decision 231).
+            .onAppear { CartoucheOffer.buildCloud.noteShown(at: .guide) }
             note(CartoucheText.guideBuildSendNote)
             VStack(alignment: .leading, spacing: 8) {
                 requirement(CartoucheText.guideBuildMac, systemImage: "laptopcomputer")
@@ -377,9 +395,13 @@ struct CartoucheGuideView: View {
                 requirement(CartoucheText.guideBuildGame, systemImage: "gamecontroller.fill")
             }
         case .folder:
+            // The step came on screen: the measurements hear it once, and the
+            // first games folder chosen after it (decision 242).
             detail(progress.buildSkipped ? CartoucheText.guideFolderHowNoMac : CartoucheText.guideFolderHow)
+                .onAppear { guide.noteFolderShown() }
             action(CartoucheText.guideFolderChoose, systemImage: "folder.badge.plus", primary: true) {
-                showingStorage = true
+                CartoucheOffer.folderChoose.tapped(at: .guide)
+                page = .storage
             }
             action(CartoucheText.guideFolderImport, systemImage: "square.and.arrow.down", primary: false) {
                 chooseIPA()
@@ -416,8 +438,15 @@ struct CartoucheGuideView: View {
     /// it again once skipped.
     @ViewBuilder
     private var buildActions: some View {
-        ShareLink(item: CartoucheGuide.builderPage, subject: Text(CartoucheText.guideBuildShareSubject),
-                  message: Text(CartoucheText.guideBuildShareMessage)) {
+        // UIKit's share sheet, which says where it sent the page: AirDrop,
+        // a message, copied or anything else (decision 242).
+        CartoucheShareButton(offer: .buildSend, place: .guide,
+                             items: {
+                                 CartoucheLinkShareItems.items(CartoucheGuide.builderPage,
+                                                               subject: CartoucheText.guideBuildShareSubject,
+                                                               message: CartoucheText.guideBuildShareMessage)
+                             },
+                             kind: CartoucheLinkShare.kind) {
             Label(CartoucheText.guideBuildSend, systemImage: "laptopcomputer.and.arrow.down")
                 .font(.headline)
                 .padding(.horizontal, 6)
@@ -427,7 +456,7 @@ struct CartoucheGuideView: View {
         .cartouchePrimaryButton()
         action(CartoucheText.guideBuildCloud, systemImage: "cloud", primary: false) {
             CartoucheOffer.buildCloud.tapped(at: .guide)
-            showingCloud = true
+            page = .cloud
         }
         action(CartoucheText.guideBuildHaveIPA, systemImage: "folder", primary: false) {
             CartoucheOffer.buildHaveIPA.tapped(at: .guide)
@@ -449,10 +478,11 @@ struct CartoucheGuideView: View {
             // iPhone's pairing file and hands it over.
             detail(CartoucheText.sideStorePairingHow)
             action(CartoucheText.sideStorePairingAsk, systemImage: "arrow.up.forward.app", primary: true) {
+                CartoucheOffer.sideStorePairing.tapped(at: .guide)
                 CartoucheSideStoreInstall.askForPairingFile()
             }
             action(CartoucheText.guideOpenSetup, systemImage: "checklist", primary: false) {
-                showingSetup = true
+                page = .setup
             }
         } else if !progress.signedIn && !progress.hasPairingFile && CartoucheSideStoreInstall.isAltStoreInstall {
             // The same IPA, installed by AltStore, which has no pairing file
@@ -464,14 +494,14 @@ struct CartoucheGuideView: View {
                 openURL(CartoucheWithoutInstaller.installerPage)
             }
             action(CartoucheText.guideOpenSetup, systemImage: "checklist", primary: false) {
-                showingSetup = true
+                page = .setup
             }
         } else if !progress.signedIn && !progress.hasPairingFile {
             // Only a computer makes the pairing file, and the installer puts it
             // in place: without it, SideStore cannot register this iPhone.
             detail(CartoucheText.guideAccountNoPairing)
             action(CartoucheText.guideOpenSetup, systemImage: "checklist", primary: true) {
-                showingSetup = true
+                page = .setup
             }
         } else if !progress.signedIn {
             detail(CartoucheText.guideAccountHow)
@@ -516,7 +546,7 @@ struct CartoucheGuideView: View {
                 detail(account.phase != nil ? CartoucheText.signInWorking : CartoucheText.guideAccountCertificate)
             }
             action(CartoucheText.guideOpenSetup, systemImage: "checklist", primary: false) {
-                showingSetup = true
+                page = .setup
             }
         }
     }
@@ -524,25 +554,43 @@ struct CartoucheGuideView: View {
     /// The player's own certificate: the import screen, which, signed on
     /// the iPhone, asks for the certificate and its password alone. The IPA
     /// for an Apple ID that a signing app signed has no certificate to
-    /// import: the IPA for the player's own certificate, to download and
-    /// sign with the same certificate, takes its place, step by step. Both,
-    /// signed by a signing app, say what to do without a .p12, and the
-    /// game measurements hear where the player stops (decision 183).
+    /// import: the Cartouche Installer, on a computer, comes first, then
+    /// the IPA for the player's own certificate, to download and sign with
+    /// the same certificate, step by step (decision 241). Both, signed by a
+    /// signing app, say what to do without a .p12, and the game
+    /// measurements hear where the player stops (decision 183). The IPA for
+    /// the player's own certificate, installed without its profile, takes
+    /// no certificate either: the same IPA, to sign again with its profile,
+    /// takes the import's place (decision 236). A certificate refused says
+    /// why, and where the right file is.
     @ViewBuilder
     private var certificateContent: some View {
         let onIPhone = CartoucheImportedSigning.isSignedOnIPhone
         let withoutInstaller = CartoucheWithoutInstaller.current
-        if CartoucheImportedSigning.isSignedElsewhere {
+        if CartoucheImportedSigning.isSignedElsewhere || withoutInstaller == .noOwnProfile {
             let version = CartoucheImportedSigning.cartoucheVersion
-            detail(CartoucheText.withoutInstallerOtherIPA)
-            CartoucheOwnCertificateSteps(version: version, onStage: true)
+            let withProfile = withoutInstaller == .noOwnProfile
+            let installerFirst = CartoucheWithoutInstaller.currentLeadsWithInstaller
+            if installerFirst {
+                // The Cartouche Installer, on a computer, first; the IPA for
+                // the player's own certificate without one (decision 241).
+                detail(CartoucheText.withoutInstallerInstallerFirst)
+                action(CartoucheText.withoutInstallerGetInstaller, systemImage: "laptopcomputer.and.arrow.down", primary: true) {
+                    CartoucheOffer.installerFirst.tapped(at: .guide)
+                    openURL(CartoucheWithoutInstaller.installerPage)
+                }
+                detail(CartoucheText.withoutInstallerNoComputer)
+            } else {
+                detail(withProfile ? CartoucheText.withoutInstallerNoOwnProfile : CartoucheText.withoutInstallerOtherIPA)
+            }
+            CartoucheOwnCertificateSteps(version: version, onStage: true, withProfile: withProfile)
             if let ipa = CartoucheImportedSigning.ownCertificateIPA {
-                action(CartoucheText.updateDownloadVersion(version), systemImage: "arrow.down.circle", primary: true) {
-                    CartoucheOffer.ownCertificateIPA.tapped(at: .guide)
+                action(CartoucheText.updateDownloadVersion(version), systemImage: "arrow.down.circle", primary: !installerFirst) {
+                    withoutInstaller?.offer.tapped(at: .guide)
                     openURL(ipa)
                 }
             }
-            CartoucheNoP12(place: .guide, onStage: true)
+            CartoucheNoP12(place: .guide, onStage: true, offersInstaller: !installerFirst)
                 .onAppear { withoutInstaller?.noteShown(at: .guide) }
         } else if setup.isImportingSigning || (setup.hasCertificate && setup.certificateWorks == nil) {
             HStack(spacing: 10) {
@@ -558,10 +606,17 @@ struct CartoucheGuideView: View {
                     .font(.footnote)
                     .foregroundStyle(CartoucheTheme.danger)
                     .fixedSize(horizontal: false, vertical: true)
+                // Where the right file is (decision 236).
+                if let hint = setup.signingHint {
+                    Text(hint)
+                        .font(.footnote)
+                        .foregroundStyle(CartoucheTheme.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             action(CartoucheText.signingTitle, systemImage: "signature", primary: true) {
                 if withoutInstaller == .ownCertificate { CartoucheOffer.importCertificate.tapped(at: .guide) }
-                showingSigning = true
+                page = .signing
             }
             if withoutInstaller == .ownCertificate {
                 CartoucheNoP12(place: .guide, onStage: true)

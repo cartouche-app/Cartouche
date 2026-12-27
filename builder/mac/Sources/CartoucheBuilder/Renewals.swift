@@ -255,11 +255,12 @@ final class RenewalController: ObservableObject {
         let started = Date()
         Task {
             do {
-                session = try await signer.signIn(email: email, password: password) { [weak self] request in
+                let signedIn = try await signer.signIn(email: email, password: password) { [weak self] request in
                     await self?.askCode(request) ?? .cancel
                 }
+                session = signedIn
                 step = nil
-                model?.telemetry.event("builder.appleSignIn", fields: SignerMeasures.signIn(result: "signed-in", seconds: Date().timeIntervalSince(started)))
+                model?.telemetry.event("builder.appleSignIn", fields: SignerMeasures.signIn(signedIn, seconds: Date().timeIntervalSince(started)))
                 // A renewal due goes at once.
                 await look(renewing: true)
             } catch {
@@ -267,7 +268,7 @@ final class RenewalController: ObservableObject {
                 code = nil
                 step = failure.kind == "cancelled" ? nil : .form
                 signInFailure = failure.kind == "cancelled" ? nil : SignerWords.failure(kind: failure.kind)
-                model?.telemetry.event("builder.appleSignIn", fields: SignerMeasures.signIn(result: failure.kind, seconds: Date().timeIntervalSince(started)))
+                model?.telemetry.event("builder.appleSignIn", fields: SignerMeasures.signIn(failure, seconds: Date().timeIntervalSince(started)))
                 note(failure)
             }
         }

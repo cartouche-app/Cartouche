@@ -37,6 +37,7 @@ PASS = "full-pass.yml"
 
 # Workflows that run on pull requests but test nothing of the project.
 NOT_TESTS = {
+    "codeql.yml": "reads the code for flaws, whose findings go to the Security tab",
     "covers.yml": "asks IGDB for the catalog's covers, for a pull request to commit",
 }
 

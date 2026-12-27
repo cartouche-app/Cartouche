@@ -69,6 +69,19 @@ final class CartoucheDeviceWordsTests: XCTestCase {
         }
     }
 
+    /// The page of Settings that frees some room has the iPad's name on an
+    /// iPad (Check my installation, decision 243).
+    func testTheStoragePageOfSettingsIsTheIPads() {
+        for (text, shown) in [
+            ("free some space in Settings › General › iPhone Storage.", "free some space in Settings › General › iPad Storage."),
+            ("libérez de la place dans Réglages › Général › Stockage iPhone.", "libérez de la place dans Réglages › Général › Stockage iPad."),
+            ("libera espacio en Ajustes › General › Almacenamiento del iPhone.", "libera espacio en Ajustes › General › Almacenamiento del iPad."),
+            ("Gib Speicher frei unter Einstellungen › Allgemein › iPhone-Speicher.", "Gib Speicher frei unter Einstellungen › Allgemein › iPad-Speicher."),
+        ] {
+            XCTAssertEqual(onIPad(text), shown)
+        }
+    }
+
     /// The setting of Cartouche Builder keeps the name the Mac shows.
     func testCartoucheBuildersSettingKeepsItsName() {
         XCTAssertEqual(

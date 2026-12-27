@@ -59,8 +59,11 @@ targets:
       # How a game in Cartouche's place pauses as its last controller
       # disconnects, with Cartouche's screen over it: the tests run it in
       # the harness's own scene, with a scene delegate of their own
-      # (Tests/InPlacePauseTests.swift).
+      # (Tests/InPlacePauseTests.swift); and its Home button, which pauses
+      # it too and goes back to Cartouche (Tests/InPlaceHomeTests.swift).
       - path: ../Guest/CartoucheControllerPauseScreen.m
+      - path: ../Guest/CartoucheInPlaceHome.m
+      - path: ../Guest/CartoucheInPlaceScreen.m
       # How the game's process stretches its picture to fill the screen in
       # landscape, when the player turns it on: the tests run it with views
       # that stand in for nxnative's (Tests/StretchedPictureTests.swift).
