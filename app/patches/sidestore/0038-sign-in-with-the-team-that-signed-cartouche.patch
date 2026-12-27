@@ -1,0 +1,157 @@
+From 28d90f8054b820e8cc03010b7a21481bae372ff1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 27 Dec 2026 20:07:23 +0000
+Subject: [PATCH] Sign in with the team that signed Cartouche, when there are
+ several
+
+An Apple ID with a paid team often has its free one too. Sign In to
+Cartouche took the free one, on the ground that it signs Cartouche. The
+Cartouche Installer signs with the first team Apple lists, though, and a
+player's own SideStore with the one they picked in it. When that is the paid
+team, the certificate left in the app is the paid team's, the free team's
+portal lists other ones, and the sign-in ended on "This Apple account
+already has a certificate" at each try, however often Cartouche was
+installed again. From November 12 to December 27, 2026, three in five of the
+copies signed for a year with such an Apple ID never got past the
+certificate, against one in sixty of the others.
+
+The sign-in now takes the team of Cartouche's own signature first, which its
+executable's entitlements name, and the free one when the account does not
+have it or the signature cannot be read, as before.
+
+When none of the account's certificates can be used, what the sign-in leaves
+Cartouche also says whose they are, never their team: "otherCertificate",
+the team that signed Cartouche, whose certificate is another one;
+"otherTeam", another one, so another Apple ID.
+
+Needs proper testing with an Apple ID that has both teams.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01MzPJouY3asMi8mFYdGhwwt
+---
+ .../Flows/CertificateProvisioningFlow.swift   |  5 ++++
+ SideStore/DeepLinks/ImportFromSideStore.swift |  5 ++--
+ SideStore/Intents/CartoucheOutcome.swift      |  8 ++++++
+ SideStore/Intents/CartoucheSignInIntent.swift | 28 +++++++++++++++----
+ 4 files changed, 39 insertions(+), 7 deletions(-)
+
+diff --git a/SideStore/Core/Auth/Flows/CertificateProvisioningFlow.swift b/SideStore/Core/Auth/Flows/CertificateProvisioningFlow.swift
+--- a/SideStore/Core/Auth/Flows/CertificateProvisioningFlow.swift
++++ b/SideStore/Core/Auth/Flows/CertificateProvisioningFlow.swift
+@@ -196,6 +196,10 @@ final class CertificateProvisioningFlow: @unchecked Sendable {
+         }
+     }
+     
++    /// Cartouche: the team none of whose certificates could be used here, for
++    /// its measurements (CartoucheSignInHandler).
++    private(set) var refusedTeamIdentifier: String?
++
+     // A certificate the account already has signs the apps installed with it,
+     // and revoking it stops them all from opening. This flow therefore never
+     // revokes one, and creates one only for an account that has none at all
+@@ -205,6 +209,7 @@ final class CertificateProvisioningFlow: @unchecked Sendable {
+     // signs with inside the built-in SideStore (see app/scripts/brand.py).
+     private func replaceCertificate(portalCertificates: [ALTX509Certificate], for team: ALTTeam) async throws -> ALTCertificate {
+         debugLog("[CertificateProvisioningFlow] replaceCertificate: \(portalCertificates.count) certificate(s) on the portal and none usable here: asking for an import instead of revoking or creating one.")
++        self.refusedTeamIdentifier = team.identifier
+         throw OperationError.forbidden(failureReason: NSLocalizedString("This Apple account already has a certificate, which signs the apps installed with it. This SideStore never revokes it and does not create another one.\n\nInstall Cartouche again with the Cartouche Installer, over this copy: it gives Cartouche the certificate it signs with. Then sign in again.", comment: "") + "\n\n" + Self.certificateSummary(portalCertificates))
+     }
+ }
+diff --git a/SideStore/DeepLinks/ImportFromSideStore.swift b/SideStore/DeepLinks/ImportFromSideStore.swift
+index 9719707..a6d7a74 100644
+--- a/SideStore/DeepLinks/ImportFromSideStore.swift
++++ b/SideStore/DeepLinks/ImportFromSideStore.swift
+@@ -140,8 +140,9 @@ enum ImportFromSideStore {
+ 
+     // MARK: - Helpers
+ 
+-    /// The team identifier in this app's own signature.
+-    private static var ownTeamIdentifier: String? {
++    /// The team identifier in this app's own signature, which Sign In to
++    /// Cartouche also picks the Apple ID's team by (CartoucheSignInIntent).
++    static var ownTeamIdentifier: String? {
+         guard let executableURL = Bundle.Info.activeBundle.executableURL,
+               let rawEntitlements = try? MachOParser.entitlements(at: executableURL),
+               let data = rawEntitlements.data(using: .utf8),
+diff --git a/SideStore/Intents/CartoucheOutcome.swift b/SideStore/Intents/CartoucheOutcome.swift
+index da4fcf2..06341b1 100644
+--- a/SideStore/Intents/CartoucheOutcome.swift
++++ b/SideStore/Intents/CartoucheOutcome.swift
+@@ -70,6 +70,14 @@
+ //  {"family": "provisioning", "kind": "httpError", "http": 401,
+ //   "service": "provisioning", "reason": "finish"}
+ //
++//  When the account has certificates and none could be used here
++//  (CertificateProvisioningFlow), "reason" is whose they are:
++//  "otherCertificate", those of the team that signed Cartouche, "otherTeam",
++//  those of another one:
++//
++//  {"stage": "certificate", "family": "operation", "kind": "forbidden",
++//   "certificates": 2, "reason": "otherTeam"}
++//
+ //  Never the error's words, an Apple ID, a team, a device, a certificate's
+ //  serial, a path or an address: only the names below, chosen here, those
+ //  of SideStore's error cases and operations, and numbers. Cartouche checks
+diff --git a/SideStore/Intents/CartoucheSignInIntent.swift b/SideStore/Intents/CartoucheSignInIntent.swift
+index 9894132..d36d6f1 100644
+--- a/SideStore/Intents/CartoucheSignInIntent.swift
++++ b/SideStore/Intents/CartoucheSignInIntent.swift
+@@ -22,9 +22,9 @@
+ //  - cartoucheSignIn.response, Cartouche's answer to that request:
+ //    {"id", "code"} or {"id", "action": "sms" | "trustedDevice" | "cancel"}.
+ //
+-//  What SideStore's own screens would ask the player is decided here as the
+-//  onboarding would have it: the team is the free one when there are several,
+-//  certificates are never revoked (they never are, see
++//  What SideStore's own screens would ask the player is decided here: the
++//  team is the one that signed Cartouche when there are several, or else the
++//  free one, certificates are never revoked (they never are, see
+ //  CertificateProvisioningFlow), and Cartouche is not re-signed. An error
+ //  that SideStore's screens would offer to retry or skip ends the sign-in
+ //  with that error, for Cartouche to show.
+@@ -109,6 +109,7 @@ struct CartoucheSignInIntent: AppIntent, ProgressReportingIntent
+             {
+                 handler.reach(progress: operation.progress.completedUnitCount)
+                 handler.noteCertificates(operation.certificateFlow.portalCertificates?.count)
++                await handler.noteRefusedTeam(operation.certificateFlow.refusedTeamIdentifier)
+                 // A decision this handler made ends the operation with
+                 // "cancelled": the error behind it says more.
+                 throw handler.reason ?? error
+@@ -237,6 +238,15 @@ final class CartoucheSignInHandler: SignInHandler, AnisetteServerHandler, @unche
+         self.outcome.note("activeCertificate", CertificateManager.shared.activeCertificate != nil)
+     }
+ 
++    /// When none of the certificates of TEAM, the account's, could be used
++    /// here, whether that team signed Cartouche, with another certificate, or
++    /// another one did: the Apple ID is then not the one that installed it.
++    func noteRefusedTeam(_ team: String?) async
++    {
++        guard let team, let own = await ImportFromSideStore.ownTeamIdentifier else { return }
++        self.outcome.note("reason", team == own ? "otherCertificate" : "otherTeam")
++    }
++
+     /// Why the sign-in ended, when this handler ended it.
+     var reason: Error? {
+         self.lock.lock()
+@@ -431,8 +441,16 @@ final class CartoucheSignInHandler: SignInHandler, AnisetteServerHandler, @unche
+     func resolveTeam(_ teams: [ALTTeam]) async throws -> ALTTeam
+     {
+         self.outcome.note("teams", teams.count)
+-        // The free team, which signs Cartouche, as SideStore's list shows it.
+-        if let team = teams.first(where: { $0.type == .free }) ?? teams.first(where: { $0.type == .individual }) ?? teams.first
++        // The team that signed Cartouche: only a certificate of its own signs
++        // Cartouche and its games again, and the one left in the app is. The
++        // Cartouche Installer signs with the first team Apple lists, another
++        // SideStore with the one its player picked: a paid team at times,
++        // beside the account's free one.
++        let own = await ImportFromSideStore.ownTeamIdentifier
++        let signer = teams.first(where: { $0.identifier == own })
++        // Otherwise the free team, as SideStore's list shows it.
++        let likely = teams.first(where: { $0.type == .free }) ?? teams.first(where: { $0.type == .individual }) ?? teams.first
++        if let team = signer ?? likely
+         {
+             self.outcome.note("teamType", Self.name(of: team.type))
+             return team
+-- 
+2.43.0
+
