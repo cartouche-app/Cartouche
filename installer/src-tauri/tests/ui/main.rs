@@ -71,6 +71,7 @@ const SCENARIOS: &[Scenario] = &[
     Scenario { name: "newer_installer_fr", language: "fr", prepare: newer_out, run: newer_installer, file_dialogs: false },
     Scenario { name: "newer_installer_es", language: "es", prepare: newer_out, run: newer_installer, file_dialogs: false },
     Scenario { name: "newer_installer_de", language: "de", prepare: newer_out, run: newer_installer, file_dialogs: false },
+    Scenario { name: "no_code_fr", language: "fr", prepare: code_never_typed, run: no_code, file_dialogs: false },
 ];
 
 /// The version every scenario installs.
@@ -99,6 +100,12 @@ fn github_down(f: &Fakes) {
     // The window's first list of the iPhones is still on its way when the
     // iPhone is plugged in and Refresh clicked.
     f.usbmuxd.hold_lists();
+}
+
+fn code_never_typed(f: &Fakes) {
+    publish(f);
+    // Not the five minutes a person has.
+    f.code_wait.set(Some(Duration::from_secs(5)));
 }
 
 fn no_keychain(f: &Fakes) {
@@ -171,6 +178,8 @@ struct Fakes {
     keyring_service: String,
     code: String,
     team_id: String,
+    /// How long a sign-in waits for its code, when not as long as the app's.
+    code_wait: std::cell::Cell<Option<Duration>>,
 }
 
 impl Fakes {
@@ -349,8 +358,29 @@ impl Ui {
         self.step(&format!("return await __ui.click({});", js(label)));
     }
 
+    /// What the button named `label` copies: the page's clipboard gives it
+    /// to the test, and the computer's own keeps what it held.
+    fn copied(&self, label: &str) -> String {
+        let copied = self.step(&format!(
+            "let copied = null;
+            const clipboard = {{ writeText: async (text) => {{ copied = text; }} }};
+            Object.defineProperty(navigator, 'clipboard', {{ configurable: true, value: clipboard }});
+            try {{ await __ui.click({}); }} finally {{ delete navigator.clipboard; }}
+            return copied;",
+            js(label)
+        ));
+        copied.as_str().unwrap_or_else(|| panic!("{label} copied nothing")).to_string()
+    }
+
     fn type_into(&self, placeholder: &str, value: &str) {
         self.step(&format!("return await __ui.type({}, {});", js(placeholder), js(value)));
+    }
+
+    /// Waits until `count` dialogs are open, no more and no fewer.
+    fn wait_dialogs(&self, count: usize) {
+        self.step(&format!(
+            "await __ui.waitFor(() => document.querySelectorAll('.modal').length === {count}, '{count} open dialogs');"
+        ));
     }
 
     fn close_dialog(&self) {
@@ -770,7 +800,7 @@ fn run_in_window(scenario: &Scenario) -> ! {
     let http = http_client(http, SILENCE).expect("HTTP client");
     // The key the fake GitHub signs Cartouche's releases with, under the
     // rule this build was made with.
-    let environment = Environment::new(
+    let mut environment = Environment::new(
         UsbmuxdAddr::TcpSocket(usbmuxd.addr()),
         http,
         Some(apple.proxy_url()),
@@ -779,8 +809,21 @@ fn run_in_window(scenario: &Scenario) -> ! {
         Settings { keys: vec![UPDATE_KEY.to_string()], rule: update_signature::settings().rule },
     );
 
-    let fakes = Fakes { iphone, usbmuxd, apple, github, keychain, keyring_service: keyring_service.clone(), code, team_id };
+    let fakes = Fakes {
+        iphone,
+        usbmuxd,
+        apple,
+        github,
+        keychain,
+        keyring_service: keyring_service.clone(),
+        code,
+        team_id,
+        code_wait: Default::default(),
+    };
     (scenario.prepare)(&fakes);
+    if let Some(wait) = fakes.code_wait.get() {
+        environment.code_wait = wait;
+    }
 
     let mut context = cartouche_installer_lib::context();
     // A data folder of its own, never the installer's.
@@ -860,6 +903,7 @@ fn first_install(ui: &Ui, f: &Fakes) {
     ui.type_into("password", PASSWORD);
     ui.click(&ui.t("apple_id.login"));
     ui.wait_text(&ui.t("apple_id.two_factor_title"));
+    ui.capture("code", ".modal");
     ui.type_into(&ui.t("apple_id.verification_placeholder"), &f.code);
     ui.click(&ui.t("apple_id.submit"));
     ui.wait_text(&ui.t("apple_id.logged_in_as"));
@@ -1189,6 +1233,52 @@ fn machine_refused(ui: &Ui, f: &Fakes) {
     f.apple.refuse_next_machines(1);
     sign_in();
     ui.wait_text(&ui.t("apple_id.two_factor_title"));
+    ui.type_into(&ui.t("apple_id.verification_placeholder"), &f.code);
+    ui.click(&ui.t("apple_id.submit"));
+    ui.wait_text(&ui.t("apple_id.logged_in_as"));
+}
+
+/// The code Apple sent is not typed. Cancel, in the dialog that asks for it,
+/// ends the sign-in without a word, for the player to sign in again. Left
+/// open, the dialog goes with the sign-in once that has waited long enough,
+/// and the window says in the player's language why it stopped and where to
+/// get a code, the installer's own words under More details. What it copies
+/// starts with the installer's version and the system.
+fn no_code(ui: &Ui, f: &Fakes) {
+    let sign_in = || {
+        ui.type_into(&ui.t("apple_id.email_placeholder"), EMAIL);
+        ui.type_into("password", PASSWORD);
+        // Waits for the button, off as long as another sign-in is under way.
+        ui.click(&ui.t("apple_id.login"));
+        ui.wait_text(&ui.t("apple_id.two_factor_title"));
+    };
+    let failed = ui.t_with("error.title", &[("msg", &ui.t("apple_id.login_failed"))]);
+    sign_in();
+    ui.click(&ui.t("common.cancel"));
+    ui.wait_dialogs(0);
+
+    sign_in();
+    assert!(!ui.has_text(&failed), "a cancelled sign-in told as a failure");
+    ui.wait_text(&failed);
+    // Its own dialog, and the code's no longer behind it.
+    ui.wait_dialogs(1);
+    ui.capture("no-code", ".modal");
+    ui.wait_text(&ui.t("error.explanations.no_code"));
+    for suggestion in ui.texts["error"]["suggestions"]["no_code"].as_array().expect("no_code's suggestions") {
+        ui.wait_text(suggestion.as_str().expect("a suggestion"));
+    }
+    let report = "No answer about the two-factor code came from the window within 5 seconds";
+    ui.click(&ui.t("common.more_details"));
+    ui.wait_text(report);
+    ui.capture("no-code-details", ".modal");
+    ui.no_raw_keys();
+
+    let about = ui.step("return await window.__TAURI_INTERNALS__.invoke('about');");
+    assert_eq!(ui.copied(&ui.t("common.copy_to_clipboard")), format!("```\n{}\n{report}\n```", about.as_str().expect("about")));
+    ui.close_dialog();
+    ui.wait_dialogs(0);
+
+    sign_in();
     ui.type_into(&ui.t("apple_id.verification_placeholder"), &f.code);
     ui.click(&ui.t("apple_id.submit"));
     ui.wait_text(&ui.t("apple_id.logged_in_as"));

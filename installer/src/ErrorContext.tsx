@@ -20,6 +20,7 @@ import {
   ISSUES_URL,
 } from "./errors";
 import { usePlatform } from "./PlatformContext";
+import { copyForReport } from "./clipboard";
 
 export const ErrorContext = createContext<{
   err: (msg: string, err: AppError) => string;
@@ -92,11 +93,8 @@ export const ErrorProvider: React.FC<{ children: React.ReactNode }> = ({
             <h2>{t("error.title", { msg: msg ?? t("error.unknown") })}</h2>
             <button
               onClick={() => {
-                navigator.clipboard.writeText(
-                  "```\n" +
-                    (error?.message.replace(/^\n+/, "") ??
-                      t("common.no_error")) +
-                    "\n```",
+                copyForReport(
+                  error?.message.replace(/^\n+/, "") ?? t("common.no_error"),
                 );
                 toast.success(t("common.copied_success"));
               }}

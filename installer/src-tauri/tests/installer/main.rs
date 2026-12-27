@@ -5,6 +5,7 @@
 
 mod harness;
 
+mod about;
 mod download;
 mod install;
 mod keychain;

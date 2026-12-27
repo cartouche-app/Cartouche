@@ -31,7 +31,7 @@ use crate::{
     anisette::{CodeAsker, Machines},
     environment::Environment,
     error::AppError,
-    questions::{MAX_CERTS_TIMEOUT, Questions, TWO_FACTOR_TIMEOUT},
+    questions::{MAX_CERTS_TIMEOUT, NoAnswer, Questions},
     secure_storage::{create_sideloading_storage, keyring_available},
     sideload::{SideloaderGuard, SideloaderMutex},
 };
@@ -236,8 +236,16 @@ async fn login<R: Runtime>(
                 window
                     .emit("2fa-required", params)
                     .context("Failed to emit 2fa-required event")?;
-                let code = waiting.answer(TWO_FACTOR_TIMEOUT).await?;
-                Ok(TwoFactorCallbackResponse::SubmitCode(code.trim().to_string()))
+                let wait = window.state::<Environment>().code_wait;
+                match waiting.answer(wait).await {
+                    Ok(Some(code)) => Ok(TwoFactorCallbackResponse::SubmitCode(code.trim().to_string())),
+                    // As errors of the installer's own, which come out of
+                    // isideload as they are (error.rs): its own Abort says
+                    // neither.
+                    Ok(None) => Err(AppError::Canceled("Sign-in".into()).into()),
+                    Err(e @ NoAnswer::Timeout(..)) => Err(AppError::NoCode(e.to_string()).into()),
+                    Err(e) => Err(e.into()),
+                }
             }
             .boxed()
         })

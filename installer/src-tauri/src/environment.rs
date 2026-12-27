@@ -7,7 +7,12 @@ use std::time::Duration;
 
 use idevice::usbmuxd::UsbmuxdAddr;
 
-use crate::{anisette, error::AppError, update_signature::{self, Settings}};
+use crate::{
+    anisette,
+    error::AppError,
+    questions::TWO_FACTOR_TIMEOUT,
+    update_signature::{self, Settings},
+};
 
 /// How long GitHub may take to be reached, then to send its next bytes.
 /// Cartouche for Mac's signer waits as long for its own download
@@ -35,6 +40,9 @@ pub struct Environment {
     /// The anisette servers Settings offers, which a sign-in goes through
     /// when Apple refuses their machines (anisette.rs).
     pub anisette_servers: Vec<String>,
+    /// How long a sign-in waits for the two-factor code: TWO_FACTOR_TIMEOUT
+    /// (questions.rs), unless a test waits for that.
+    pub code_wait: Duration,
     /// The keychain service the installer's entries are under.
     pub keyring_service: String,
     /// The public halves of the key that signs Cartouche's releases and of
@@ -53,6 +61,7 @@ impl Environment {
             http: http_client(reqwest::Client::builder(), SILENCE).expect("HTTP client"),
             apple_proxy: None,
             anisette_servers: anisette::SERVERS.map(str::to_string).to_vec(),
+            code_wait: TWO_FACTOR_TIMEOUT,
             keyring_service: crate::KEYRING_SERVICE.to_string(),
             update_signing: update_signature::settings(),
         }
@@ -73,6 +82,7 @@ impl Environment {
             http,
             apple_proxy,
             anisette_servers,
+            code_wait: TWO_FACTOR_TIMEOUT,
             keyring_service,
             update_signing,
         }

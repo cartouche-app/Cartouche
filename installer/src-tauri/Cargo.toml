@@ -71,6 +71,10 @@ x509-cert = "0.3.0"
 tempfile = "3"
 aes-gcm = "=0.11.1"
 
+# Windows' version, for a report (about.rs), with the version tao uses.
+[target.'cfg(windows)'.dependencies]
+windows-version = "0.1.7"
+
 [dev-dependencies]
 tauri = { version = "2", features = ["test"] }
 cartouche-installer-fakes = { path = "fakes" }

@@ -7,6 +7,7 @@ export const errorSuggestionKeys = {
   underage: ["error.suggestions.underage"],
   account_locked: ["error.suggestions.account_locked"],
   machine_refused: ["error.suggestions.machine_refused"],
+  no_code: ["error.suggestions.no_code"],
   developer: [],
   auth: ["error.suggestions.auth"],
   download: ["error.suggestions.download"],
@@ -92,6 +93,7 @@ export const asAppError = (error: unknown): AppError => {
 export const errorExplanationKeys: Partial<Record<ErrorVariant, string>> = {
   max_devices: "error.explanations.max_devices",
   machine_refused: "error.explanations.machine_refused",
+  no_code: "error.explanations.no_code",
 };
 
 /// Errors only Apple decides on, which no issue of Cartouche's changes:

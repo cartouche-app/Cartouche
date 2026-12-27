@@ -25,14 +25,18 @@ use tauri::State;
 use tokio::sync::oneshot;
 use tracing::warn;
 
-/// How long the installer waits for the code before the sign-in fails.
-pub const TWO_FACTOR_TIMEOUT: Duration = Duration::from_secs(120);
+/// How long the installer waits for the code before the sign-in fails: the
+/// player finds the device that shows it, unlocks it and allows the sign-in
+/// there. Cartouche for Mac's signer waits as long
+/// (builder/mac/signer/src/main.rs).
+pub const TWO_FACTOR_TIMEOUT: Duration = Duration::from_secs(300);
 /// How long it waits for the certificates to revoke before the install fails.
 pub const MAX_CERTS_TIMEOUT: Duration = Duration::from_secs(300);
 
 /// The questions the window answers, one of each at a time.
 pub struct Questions {
-    pub two_factor: Question<String>,
+    /// The code, or none to give up the sign-in.
+    pub two_factor: Question<Option<String>>,
     pub max_certs: Question<Option<Vec<String>>>,
 }
 
@@ -114,10 +118,10 @@ impl<T> Drop for Waiting<'_, T> {
     }
 }
 
-/// The window's answer to "2fa-required": the code the person typed.
-/// Whether the installer was asking for one.
+/// The window's answer to "2fa-required": the code the person typed, or
+/// none to cancel the sign-in. Whether the installer was asking for one.
 #[tauri::command]
-pub fn answer_two_factor_code(questions: State<'_, Questions>, code: String) -> bool {
+pub fn answer_two_factor_code(questions: State<'_, Questions>, code: Option<String>) -> bool {
     questions.two_factor.answer(code)
 }
 
@@ -166,7 +170,7 @@ mod tests {
         assert!(!question.answer("123456".into()), "taken after the installer stopped waiting");
         assert_eq!(
             NoAnswer::Timeout("the two-factor code", TWO_FACTOR_TIMEOUT.as_secs()).to_string(),
-            "No answer about the two-factor code came from the window within 120 seconds"
+            "No answer about the two-factor code came from the window within 300 seconds"
         );
     }
 
