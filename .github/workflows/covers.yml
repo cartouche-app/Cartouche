@@ -1,19 +1,28 @@
 name: Covers
 
 # Temporary, on this branch only: what the Apple Vision Pro simulator shows of
-# an iPad app that reopens itself as LiveContainer does (#555). Reverted with
-# the folder vision-experiment before anything else is done here.
+# an iPad app that reopens itself as LiveContainer does, and of Cartouche with
+# a test game (#555). Reverted with the folder vision-experiment before
+# anything else is done here.
 
 on:
   workflow_dispatch:
     inputs:
       branch:
-        description: "The ways of reopening to try, separated by commas"
+        description: "The ways to try, separated by commas"
         required: true
         type: string
       tries:
         description: "How many times each"
         required: true
+        type: string
+      what:
+        description: "reopen (the small app) or cartouche"
+        required: true
+        type: string
+      device:
+        description: "vision or ipad, for cartouche"
+        default: vision
         type: string
 
 permissions:
@@ -25,6 +34,7 @@ env:
 jobs:
   reopen:
     name: An app that reopens itself on visionOS
+    if: ${{ inputs.what == 'reopen' }}
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
@@ -46,14 +56,50 @@ jobs:
           codesign -s - --force build/Reopen.app
       - name: Run it
         env:
-          VARIANTS: ${{ inputs.branch }}
+          WAYS: ${{ inputs.branch }}
           TRIES: ${{ inputs.tries }}
-        run: python3 vision-experiment/run.py build/out build/Reopen.app "$VARIANTS" "$TRIES"
+        run: python3 vision-experiment/run.py build/out build/Reopen.app "$WAYS" "$TRIES"
       - name: Keep what it saw
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: vision-experiment
+          path: build/out
+          retention-days: 3
+          if-no-files-found: warn
+
+  cartouche:
+    name: Cartouche and a test game on visionOS
+    if: ${{ inputs.what == 'cartouche' }}
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+          xcodebuild -version
+      - name: Build Cartouche for the simulator
+        run: |
+          mkdir -p build/out
+          vision-experiment/build.sh
+      - name: Run it
+        env:
+          WAYS: ${{ inputs.branch }}
+          TRIES: ${{ inputs.tries }}
+          DEVICE: ${{ inputs.device }}
+        run: |
+          source app/config.env
+          python3 vision-experiment/run_cartouche.py build/out build/sim/LiveContainer.app build/sim/Guest.app \
+            "$CARTOUCHE_BUNDLE_ID" "$WAYS" "$TRIES" "$DEVICE"
+      - name: Keep what it saw
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: vision-experiment-cartouche
           path: build/out
           retention-days: 3
           if-no-files-found: warn

@@ -292,7 +292,9 @@ static void Go(NSString *variant) {
 - (UISceneConfiguration *)application:(UIApplication *)application configurationForConnectingSceneSession:(UISceneSession *)session options:(UISceneConnectionOptions *)options {
     Log(@"a session asks for its configuration: %@", Short(session.persistentIdentifier));
     UISceneConfiguration *configuration = [[UISceneConfiguration alloc] initWithName:@"Default" sessionRole:session.role];
+#ifndef GUEST  // the guest's comes from its own Info.plist, as nxnative's
     configuration.delegateClass = SceneDelegate.class;
+#endif
     return configuration;
 }
 - (void)second {
@@ -331,6 +333,11 @@ int main(int argc, char *argv[]) {
     @autoreleasepool {
         gDocuments = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
         gFile = fopen([gDocuments stringByAppendingPathComponent:@"log.txt"].fileSystemRepresentation, "a");
+#ifdef GUEST
+        gRole = @"game";
+        Log(@"starts, main bundle %@", NSBundle.mainBundle.bundleIdentifier);
+        return UIApplicationMain(argc, argv, nil, NSStringFromClass(AppDelegate.class));
+#endif
         NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
         if ([defaults stringForKey:@"selected"]) {
             [defaults removeObjectForKey:@"selected"];

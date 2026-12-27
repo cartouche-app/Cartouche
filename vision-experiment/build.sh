@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# For the experiment only: Cartouche, as app/scripts/build.sh prepares it, for
+# the simulator, without the built-in SideStore, with CartoucheEssai in it,
+# and the test game it starts. Writes build/sim/LiveContainer.app and
+# build/sim/Guest.app.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+HERE="$ROOT/vision-experiment"
+cd "$ROOT"
+app/scripts/prepare.sh
+LC="$ROOT/build/app/work/src/LiveContainer"
+cp "$HERE/CartoucheEssai.swift" "$HERE/CartoucheEssaiStart.m" "$LC/LiveContainerSwiftUI/Cartouche/"
+python3 - "$LC" <<'PY'
+import pathlib, sys
+lc = pathlib.Path(sys.argv[1])
+
+def edit(path, old, new):
+    file = lc / path
+    text = file.read_text()
+    if text.count(old) != 1:
+        sys.exit(f"{path}: {text.count(old)} times {old!r}")
+    file.write_text(text.replace(old, new))
+
+# The way the player would reopen Cartouche themselves: it leaves, and the
+# script opens it again.
+edit("LiveContainer/LCSharedUtils.m", "    int tries = 2;\n",
+     '''    NSString *cartoucheEssai = [NSUserDefaults.standardUserDefaults stringForKey:@"CartoucheEssaiReopen"];
+    NSLog(@"[essai] reopens: %@", cartoucheEssai);
+    if ([cartoucheEssai isEqualToString:@"byhand"]) {
+        [NSUserDefaults.standardUserDefaults synchronize];
+        exit(0);
+    }
+    int tries = 2;
+''')
+# Where LiveProcess is, in the system's log.
+edit("LiveProcess/main.m", '''    xpc_object_t properties = launch_copy_extension_properties_for_pid(getpid());
+''', '''    NSLog(@"[essai] LiveProcess: NSExtensionMain");
+    xpc_object_t properties = launch_copy_extension_properties_for_pid(getpid());
+    NSLog(@"[essai] LiveProcess: properties %p", (void *)properties);
+''')
+edit("LiveProcess/main.m", '''    // hook dlopen UIKit
+''', '''    NSLog(@"[essai] LiveProcess: no plug-in service, goes on");
+    // hook dlopen UIKit
+''')
+edit("LiveProcess/main.m", '''    int (*orig_NSExtensionMain)(int argc, char * argv[]) = dlsym(RTLD_NEXT, "NSExtensionMain");
+''', '''    NSLog(@"[essai] LiveProcess: the real NSExtensionMain");
+    int (*orig_NSExtensionMain)(int argc, char * argv[]) = dlsym(RTLD_NEXT, "NSExtensionMain");
+''')
+edit("LiveProcess/main.m", '''    // Let NSExtensionContext initialize, once it's done it will call CFRunLoopStop
+''', '''    NSLog(@"[essai] LiveProcess: waits for its request");
+    // Let NSExtensionContext initialize, once it's done it will call CFRunLoopStop
+''')
+PY
+
+URL="$(sed -n 's/^OPENSSL_URL="\(.*\)"$/\1/p' app/scripts/build.sh)"
+SUM="$(sed -n 's/^OPENSSL_SHA256="\(.*\)"$/\1/p' app/scripts/build.sh)"
+mkdir -p build/openssl "$LC/Dependencies"
+curl -fsSL --retry 3 -o build/openssl/OpenSSL.zip "$URL"
+echo "$SUM  build/openssl/OpenSSL.zip" | shasum -a 256 -c -
+unzip -q build/openssl/OpenSSL.zip -d build/openssl
+mv build/openssl/OpenSSL.xcframework "$LC/Dependencies/OpenSSL.xcframework"
+
+# shellcheck source=/dev/null
+source app/config.env
+STARTED=$SECONDS
+set +e
+(
+  cd "$LC"
+  xcodebuild build \
+    -project LiveContainer.xcodeproj -scheme LiveContainer \
+    -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -arch arm64 \
+    -configuration Release -derivedDataPath "$ROOT/build/dd" \
+    -onlyUsePackageVersionsFromResolvedFile \
+    ONLY_ACTIVE_ARCH=NO ARCHS=arm64 \
+    SWIFT_OPTIMIZATION_LEVEL=-Onone SWIFT_COMPILATION_MODE=singlefile COMPILER_INDEX_STORE_ENABLE=NO \
+    CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= DEVELOPMENT_TEAM_SUFFIX= \
+    LIVECONTAINER_BUNDLE_IDENTIFIER="$CARTOUCHE_BUNDLE_ID"
+) > "$ROOT/build/out/build.log" 2>&1
+STATUS=$?
+set -e
+echo "xcodebuild: $STATUS after $((SECONDS - STARTED)) s"
+if [ $STATUS -ne 0 ]; then
+  grep -nE "error:|fatal error|Undefined symbol|ld: " "$ROOT/build/out/build.log" | head -60
+  tail -30 "$ROOT/build/out/build.log"
+  exit 1
+fi
+
+mkdir -p build/sim
+cp -R build/dd/Build/Products/Release-iphonesimulator/LiveContainer.app build/sim/
+APP="$ROOT/build/sim/LiveContainer.app"
+mkdir -p "$APP/CartoucheCatalog/games"
+cp catalog/devices.json catalog/nxnative.json catalog/covers.json "$APP/CartoucheCatalog/"
+cp catalog/games/*.json "$APP/CartoucheCatalog/games/"
+PB=/usr/libexec/PlistBuddy
+$PB -c "Add :CartoucheBundleIdentifier string $CARTOUCHE_BUNDLE_ID" "$APP/Info.plist"
+$PB -c "Add :CartoucheSourceURL string https://source.essai.invalid/source.json" "$APP/Info.plist"
+$PB -c "Add :CartoucheCoversURL string https://covers.essai.invalid/covers.json" "$APP/Info.plist"
+# As the trial's copy on the headset: its player's own certificate, no app
+# group, LiveProcess kept.
+$PB -c "Add :CartoucheImportedSigning bool true" "$APP/Info.plist"
+rm -rf "$APP/PlugIns/ShareExtension.appex" "$APP/PlugIns/LaunchAppExtension.appex" "$APP/Settings.bundle"
+find "$APP" -maxdepth 2 | sort | head -60
+
+GUEST="$ROOT/build/sim/Guest.app"
+mkdir -p "$GUEST"
+cp "$HERE/guest-Info.plist" "$GUEST/Info.plist"
+xcrun -sdk iphonesimulator clang -target arm64-apple-ios26.0-simulator -fobjc-arc -O1 -DGUEST \
+  -framework UIKit -framework Metal -framework QuartzCore -framework AVFAudio -framework Foundation \
+  -Wl,-headerpad,0x1000 -o "$GUEST/Guest" "$HERE/main.m"
+codesign -s - --force "$GUEST"
+for binary in "$APP/LiveContainer" "$APP/PlugIns/LiveProcess.appex/LiveProcess"; do
+  codesign -dv "$binary" 2>&1 | head -4
+done
