@@ -28,6 +28,7 @@ Volver a instalar sobre Cartouche conserva sus juegos y sus partidas guardadas, 
 
 - la firma de Cartouche caducó, tras una semana sin abrirlo;
 - Apple revocó el certificado con el que está firmado Cartouche, como dice entonces la página Sistema;
+- Cartouche es anterior a la 0.25.0 y tiene que volver a iniciar sesión, lo que Apple le niega desde el 25 de diciembre de 2026;
 - falta una parte de la app, como dice Cartouche cuando inicia sesión, se renueva o se actualiza.
 
 Usa la misma cuenta de Apple que antes, y el Instalador más reciente, que tiene las últimas correcciones: cuando ha salido uno más reciente que el tuyo, la ventana lo dice encima de sus pasos, con **Descargar**.

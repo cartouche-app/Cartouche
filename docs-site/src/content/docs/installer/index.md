@@ -28,6 +28,7 @@ Installing again over Cartouche keeps its games and their saves, and brings it t
 
 - Cartouche's signature expired, after a week without opening it;
 - Apple revoked the certificate Cartouche is signed with, as the System page then says;
+- Cartouche is older than 0.25.0 and must sign in again: Apple has refused its sign-ins since 25 December 2026;
 - a part of the app is missing, as Cartouche says when it signs in, renews or updates itself.
 
 Use the same Apple account as before, and the newest Installer, which has the latest fixes: when a newer one than yours is out, the window says so above its steps, with **Download**.
