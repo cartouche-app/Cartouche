@@ -37,6 +37,18 @@ enum CartoucheDevice {
     /// iPad (CartoucheDeviceWords.swift).
     static let isPad = modelIdentifier.hasPrefix("iPad")
 
+    /// Whether Cartouche runs on an Apple Vision Pro. visionOS runs it as an
+    /// iPad's app and gives it an iPad's model, iPad13,4: only this tells.
+    #if CARTOUCHE_HARNESS
+    /// In the launcher's harness (launcher/Harness), as a test sets it.
+    static var isOnVisionPro: Bool { HarnessLC.onVisionPro }
+    #else
+    static let isOnVisionPro: Bool = {
+        guard #available(iOS 26.1, *) else { return false }
+        return ProcessInfo.processInfo.isiOSAppOnVision
+    }()
+    #endif
+
     /// The symbol of the device a game is on, beside its size and its
     /// build: the console on the Mac has its own.
     static let symbol = "iphone"

@@ -583,6 +583,19 @@ final class BehindConsoleTests: HarnessCase {
         XCTAssertEqual(HarnessLC.launches.count, 1)
     }
 
+    /// visionOS never answers when Cartouche starts LiveProcess there: Play
+    /// stayed on a black screen, with the extension in the app.
+    func testOnAnAppleVisionProEveryGameStartsInCartouchesPlace() async throws {
+        HarnessLC.onVisionPro = true
+        let app = try await installed(.plain())
+        actions.play(app)
+        try await waitUntil("the start is over") { actions.work == nil }
+        XCTAssertNil(actions.running)
+        XCTAssertNil(actions.notice)
+        XCTAssertTrue(HarnessScenes.all.isEmpty, "nothing started behind the console")
+        XCTAssertEqual(HarnessLC.launches.count, 1)
+    }
+
     func testACertificateIOSRefusesStopsTheStartBehindTheConsoleToo() async throws {
         let app = try await installed(.plain())
         HarnessLC.iOSRefusesCertificate = true
