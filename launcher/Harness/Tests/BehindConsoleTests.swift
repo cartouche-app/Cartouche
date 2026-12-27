@@ -583,8 +583,8 @@ final class BehindConsoleTests: HarnessCase {
         XCTAssertEqual(HarnessLC.launches.count, 1)
     }
 
-    /// visionOS never answers when Cartouche starts LiveProcess there: Play
-    /// stayed on a black screen, with the extension in the app.
+    /// visionOS finds no LiveProcess there, though it is in the app: Play
+    /// stayed on a black screen, for an answer that never came.
     func testOnAnAppleVisionProEveryGameStartsInCartouchesPlace() async throws {
         HarnessLC.onVisionPro = true
         let app = try await installed(.plain())

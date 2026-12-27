@@ -12,9 +12,10 @@
 //  asked to see, and puts its window in the background half a second after
 //  it showed. A game goes on without a window: its sound is heard, and
 //  nothing is seen (Cartouche#555). Here, where visionOS has the window in
-//  the background in the process's first seconds, the process asks for it,
-//  and visionOS shows it. Later on, or once it is back, the player closed
-//  it, and it stays closed.
+//  the background in the process's first seconds, the process opens
+//  Cartouche once more, as a tap on its icon does, and visionOS shows the
+//  window. Later on, or once it is back, the player closed it, and it stays
+//  closed.
 //
 //  Only on an Apple Vision Pro, as NSProcessInfo's isiOSAppOnVision tells
 //  from iOS 26.1 on, never behind the console, where Cartouche shows the
@@ -50,12 +51,7 @@ static const NSInteger CartoucheVisionWindowBackground = 2;
 
 // UIKit's and Launch Services', found at run time.
 @protocol CartoucheVisionWindowUIKit
-+ (id)sharedApplication;                                 // UIApplication
-- (BOOL)supportsMultipleScenes;
-- (void)requestSceneSessionActivation:(id)session userActivity:(id)activity options:(id)options
-                         errorHandler:(void (^)(NSError *error))handler;
-- (id)session;                                           // UIScene
-- (NSInteger)activationState;
+- (NSInteger)activationState;                            // UIScene
 + (id)defaultWorkspace;                                  // LSApplicationWorkspace
 - (void)openApplicationWithBundleIdentifier:(NSString *)identifier configuration:(id)configuration
                           completionHandler:(void (^)(BOOL success, NSError *error))handler;
@@ -105,9 +101,12 @@ static NSTimeInterval CartoucheVisionWindowAge(NSTimeInterval time) {
     return time - given;
 }
 
-// MARK: The two ways to ask for it
+// MARK: Asking for it
 
-/// Cartouche opens itself, which visionOS takes for a tap on its icon.
+/// Cartouche opens itself, which visionOS takes for a tap on its icon. UIKit
+/// has a call of its own for a scene (requestSceneSessionActivation:), which
+/// it refuses to an app whose Info.plist allows one scene alone, as nxnative's
+/// games' do.
 static void CartoucheVisionWindowOpen(void) {
     id workspace = [(Class<CartoucheVisionWindowUIKit>)NSClassFromString(@"LSApplicationWorkspace") defaultWorkspace];
     [(id<CartoucheVisionWindowUIKit>)workspace
@@ -118,31 +117,8 @@ static void CartoucheVisionWindowOpen(void) {
     }];
 }
 
-static BOOL CartoucheVisionWindowSeveral(id application, SEL _cmd) {
-    return YES;
-}
-
-/// UIKit asks for SCENE. It refuses to for an app whose Info.plist allows
-/// one scene alone, as nxnative's games' do, where visionOS goes by
-/// Cartouche's, which allows several: so does UIKit, for this call. Where it
-/// refuses all the same, Cartouche opens itself.
-static void CartoucheVisionWindowRequest(id scene) {
-    id application = [(Class<CartoucheVisionWindowUIKit>)NSClassFromString(@"UIApplication") sharedApplication];
-    Method several = class_getInstanceMethod([application class], @selector(supportsMultipleScenes));
-    IMP before = several ? method_setImplementation(several, (IMP)CartoucheVisionWindowSeveral) : NULL;
-    [(id<CartoucheVisionWindowUIKit>)application
-        requestSceneSessionActivation:[(id<CartoucheVisionWindowUIKit>)scene session]
-                         userActivity:nil
-                              options:nil
-                         errorHandler:^(NSError *error) {
-        NSLog(@"[Cartouche] the app's window: UIKit does not ask for it, %@ %ld", error.domain, (long)error.code);
-        CartoucheVisionWindowOpen();
-    }];
-    if (before) method_setImplementation(several, before);
-}
-
-/// Asks visionOS for the window where it has it in the background, one way,
-/// then the other, and looks again a little later.
+/// Asks visionOS for the window where it has it in the background, and looks
+/// again a little later.
 static void CartoucheVisionWindowAsk(void) {
     id scene = window;
     if (!scene || [(id<CartoucheVisionWindowUIKit>)scene activationState] != CartoucheVisionWindowBackground) return;
@@ -157,11 +133,7 @@ static void CartoucheVisionWindowAsk(void) {
     asked = now;
     NSLog(@"[Cartouche] the app's window: visionOS has it in the background after %.1f s, the app asks for it",
           CartoucheVisionWindowAge(now));
-    if (asks % 2) {
-        CartoucheVisionWindowRequest(scene);
-    } else {
-        CartoucheVisionWindowOpen();
-    }
+    CartoucheVisionWindowOpen();
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(CartoucheVisionWindowPatience * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{ CartoucheVisionWindowAsk(); });
 }

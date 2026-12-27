@@ -204,9 +204,9 @@ final class CartoucheGameKeeping: ObservableObject {
     /// Whether games can run behind the console here: with iOS 18 or later,
     /// whose scene hosting shows the game's scene in Cartouche's window, and
     /// LiveContainer's LiveProcess extension, which games run in there. Not
-    /// on an Apple Vision Pro: visionOS never answers when Cartouche starts
-    /// that extension, and Play stayed on a black screen with a wheel
-    /// (issue #555).
+    /// on an Apple Vision Pro: visionOS finds no such extension in the app,
+    /// and Play stayed on a black screen with a wheel, for an answer that
+    /// never came (issue #555).
     static var isAvailable: Bool {
         #if CARTOUCHE_GALLERY
         return true

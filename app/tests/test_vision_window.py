@@ -7,20 +7,17 @@ To go from one to the other, LiveContainer opens Cartouche again and ends the
 process it runs in. visionOS takes that opening while the old process is still
 ending, starts the new one as one nobody asked to see, and puts its window in
 the background half a second after it showed: a game's sound is heard, and
-nothing is seen. Measured in the Apple Vision Pro simulator of visionOS 27.2,
-as on a headset.
+nothing is seen. Where it takes it before it sees that end, it starts nothing.
+Measured in the Apple Vision Pro simulator of visionOS 27.2, as on a headset.
 
-- LiveContainer notes in Cartouche's defaults that it opens Cartouche again,
-  before it does, on an Apple Vision Pro alone. The process that starts reads
-  it once: one the player or visionOS started does nothing.
+- On an Apple Vision Pro alone, LiveContainer opens Cartouche four times
+  rather than twice, for one to come after the end, and notes in Cartouche's
+  defaults that it opens Cartouche again, before it does. The process that
+  starts reads it once: one the player or visionOS started does nothing.
 - Where visionOS has the process's window in the background in its first
-  seconds, the process asks for it, and looks again a little later, a few
-  times at most; later on, or once the window came back and stayed, the player
-  closed it, and it stays closed. Never for a new window, which nxnative's
-  games would take their picture to. UIKit asks, told for that call that the
-  app allows several scenes, as Cartouche's Info.plist does and a game's does
-  not; where it refuses all the same, Cartouche opens itself, as a tap on its
-  icon does.
+  seconds, the process opens Cartouche once more, as a tap on its icon does,
+  and looks again a little later, a few times at most; later on, or once the
+  window came back and stayed, the player closed it, and it stays closed.
 - Only on an Apple Vision Pro, and never behind the console.
 - It links neither UIKit nor Launch Services, which LiveContainerShared would
   load in every process of Cartouche's.
@@ -58,8 +55,7 @@ KEY = '@"cartoucheReopened"'
 # says, that lives through the events of the others: the system gives it its
 # window ("given"), shows it ("shows"), puts it in the background ("goes"), or
 # leaves it there from the start ("hidden"); "another" is a second window that
-# goes there; and "+N" is N seconds going by. It says what the process asks
-# for.
+# goes there; and "+N" is N seconds going by. It says what the process opens.
 PROBE = r'''
 #include "utils.h"
 #include <stdio.h>
@@ -96,7 +92,8 @@ static void goBy(double seconds) {
     uptime = end;
 }
 
-@interface CartoucheProbeBundle : NSBundle
+// Cartouche's bundle, of which the file reads the identifier alone.
+@interface CartoucheProbeBundle : NSObject
 @end
 @implementation CartoucheProbeBundle
 - (NSString *)bundleIdentifier { return @"cartouche"; }
@@ -126,37 +123,11 @@ static void goBy(double seconds) {
     return defaults;
 }
 + (bool)isLiveProcess { return is("console"); }
-+ (NSBundle *)lcMainBundle {
-    static NSBundle *bundle;
-    if (!bundle) bundle = [[CartoucheProbeBundle alloc] initWithPath:@"/System"];
-    return bundle;
-}
-@end
-
-@interface UIApplication : NSObject
-@end
-@implementation UIApplication
-+ (id)sharedApplication {
-    static id application;
-    if (!application) application = [self new];
-    return application;
-}
-// A game's Info.plist allows one scene alone, Cartouche's several.
-- (BOOL)supportsMultipleScenes { return is("cartouche"); }
-- (void)requestSceneSessionActivation:(id)session userActivity:(id)activity options:(id)options
-                         errorHandler:(void (^)(NSError *))handler {
-    if (self.supportsMultipleScenes && !is("refused")) {
-        printf("asks for %s\n", [session UTF8String] ?: "a new window");
-    } else {
-        printf("refused\n");
-        handler([NSError errorWithDomain:@"UISceneErrorDomain" code:0 userInfo:nil]);
-    }
-}
++ (NSBundle *)lcMainBundle { return (NSBundle *)[CartoucheProbeBundle new]; }
 @end
 
 @interface CartoucheProbeScene : NSObject
 @property (nonatomic) NSInteger activationState;
-@property (nonatomic, copy) NSString *session;
 @end
 @implementation CartoucheProbeScene
 @end
@@ -191,8 +162,6 @@ int main(int argc, char **argv) { @autoreleasepool {
     class_replaceMethod(process, @selector(systemUptime), (IMP)now, "d@:");
     [NSNotificationCenter.defaultCenter postNotificationName:@"UIApplicationDidFinishLaunchingNotification" object:nil];
     CartoucheProbeScene *scene = [CartoucheProbeScene new], *another = [CartoucheProbeScene new];
-    scene.session = @"its window";
-    another.session = @"another window";
     for (int i = 2; i < argc; i++) {
         if (argv[i][0] == '+') goBy(atof(argv[i] + 1));
         else if (!strcmp(argv[i], "given")) turn(scene, -1, UISceneWillConnectNotification);
@@ -205,7 +174,6 @@ int main(int argc, char **argv) { @autoreleasepool {
             turn(another, 2, UISceneDidEnterBackgroundNotification);
         } else return 10;
     }
-    if ([[UIApplication sharedApplication] supportsMultipleScenes] != is("cartouche")) printf("allows several scenes\n");
     if (is("game") && [NSUserDefaults.lcUserDefaults doubleForKey:@"cartoucheReopened"]) printf("reads it again\n");
     return 0;
 }}
@@ -219,12 +187,7 @@ SDK_CALLS = """\
 _Static_assert(UISceneActivationStateBackground == %s, "a scene in the background");
 
 void probe(UIScene *scene) {
-    void (^refused)(NSError *) = ^(NSError *error) { (void)error; };
     if (scene.activationState != UISceneActivationStateBackground) return;
-    BOOL several = UIApplication.sharedApplication.supportsMultipleScenes;
-    (void)several;
-    [UIApplication.sharedApplication requestSceneSessionActivation:scene.session userActivity:nil options:nil
-                                                      errorHandler:refused];
     NSNotificationName given = UISceneWillConnectNotification, shows = UISceneDidActivateNotification,
         goes = UISceneDidEnterBackgroundNotification;
     (void)given; (void)shows; (void)goes;
@@ -271,15 +234,20 @@ class VisionWindowTest(unittest.TestCase):
                                   r"\s+return \[NSProcessInfo\.processInfo isiOSAppOnVision\];\n\s+\}\n\s+return NO;")
         self.assertEqual(source.count("isiOSAppOnVision]"), 1)
 
-    def test_livecontainer_notes_that_it_opens_cartouche_again_on_visionos_alone(self):
+    def test_livecontainer_opens_cartouche_four_times_and_notes_it_on_visionos_alone(self):
         opens = objc_method(patched(REOPENS, LIVECONTAINER, LIVECONTAINER_PATCHES), "launchToGuestAppWithClassicMode")
         note = f'[lcUserDefaults setDouble:NSDate.date.timeIntervalSince1970 forKey:{KEY}];'
-        self.assertRegex(opens, r"if \(@available\(iOS 26\.1, \*\)\) \{\s*"
-                                r"if \(\[NSProcessInfo\.processInfo isiOSAppOnVision\]\) \{\s*" + re.escape(note)
-                         + r"\s*\}\s*\}")
+        # LiveContainer's own number elsewhere.
+        self.assertRegex(opens, r"\n    int tries = 2;\n(?:    //.*\n)*"
+                                r"    if \(@available\(iOS 26\.1, \*\)\) \{\n"
+                                r"        if \(\[NSProcessInfo\.processInfo isiOSAppOnVision\]\) \{\n"
+                                r"            tries = 4;\n            " + re.escape(note) + r"\n        \}\n    \}\n")
         self.assertEqual(opens.count(KEY), 1)
+        self.assertEqual(len(re.findall(r"\btries\b", opens)), 3)
         # Before it opens it: the first answer ends the process.
-        self.assertLess(opens.index(note), opens.index("openApplicationWithBundleIdentifier:"))
+        loop = opens.index("for (int i = 0; i < tries; i++) {")
+        self.assertLess(opens.index(note), loop)
+        self.assertLess(loop, opens.index("openApplicationWithBundleIdentifier:"))
 
     def test_the_process_reads_livecontainers_note_once(self):
         reopened = c_function(read(WINDOW), "CartoucheVisionWindowReopened")
@@ -311,7 +279,7 @@ class VisionWindowTest(unittest.TestCase):
 class VisionWindowOnMacTest(unittest.TestCase):
     """The file built and run on macOS."""
 
-    ASKS, OPENS, REFUSED = "asks for its window", "opens cartouche", "refused"
+    OPENS = "opens cartouche"
 
     @classmethod
     def setUpClass(cls):
@@ -337,8 +305,8 @@ class VisionWindowOnMacTest(unittest.TestCase):
             raise AssertionError(f"{WINDOW.name} does not build:\n{result.stderr}")
 
     def lives(self, part: str, *events: str) -> list:
-        """What the process asks for as it lives through EVENTS, with what it
-        says in its log in SAYS."""
+        """What the process opens as it lives through EVENTS, with what it says
+        in its log in SAYS."""
         result = subprocess.run([str(self.probe), part, *events], capture_output=True, text=True, timeout=60)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.says = re.findall(r"\[Cartouche\] the app's window: (.*)", result.stderr)
@@ -347,37 +315,27 @@ class VisionWindowOnMacTest(unittest.TestCase):
     def test_a_window_that_shows_asks_for_nothing(self):
         self.assertEqual(self.lives("game", "given", "+0.1", "shows", "+60"), [])
 
-    def test_a_game_asks_for_a_window_visionos_takes_away(self):
-        self.assertEqual(self.lives("game", "given", "+0.1", "shows", "+0.4", "goes"), [self.ASKS])
+    def test_the_app_asks_for_a_window_visionos_takes_away(self):
+        self.assertEqual(self.lives("game", "given", "+0.1", "shows", "+0.4", "goes"), [self.OPENS])
         # It shows again: that was all.
-        self.assertEqual(self.lives("game", "given", "+0.1", "shows", "+0.4", "goes", "+0.2", "shows", "+60"), [self.ASKS])
-
-    def test_so_does_cartouche_as_the_player_comes_back(self):
-        self.assertEqual(self.lives("cartouche", "given", "+0.1", "shows", "+0.4", "goes", "+0.2", "shows", "+60"),
-                         [self.ASKS])
+        self.assertEqual(self.lives("game", "given", "+0.1", "shows", "+0.4", "goes", "+0.2", "shows", "+60"), [self.OPENS])
 
     def test_so_does_a_window_that_never_showed(self):
-        self.assertEqual(self.lives("game", "given", "+0.1", "hidden", "+2", "shows", "+60"), [self.ASKS])
+        self.assertEqual(self.lives("game", "given", "+0.1", "hidden", "+2", "shows", "+60"), [self.OPENS])
 
     def test_a_window_the_system_gave_before(self):
-        self.assertEqual(self.lives("game", "shows", "+0.4", "goes", "+0.2", "shows", "+60"), [self.ASKS])
+        self.assertEqual(self.lives("game", "shows", "+0.4", "goes", "+0.2", "shows", "+60"), [self.OPENS])
 
-    def test_it_asks_again_both_ways_a_few_times_at_most(self):
-        self.assertEqual(self.lives("game", "given", "+0.1", "shows", "+0.4", "goes", "+60"),
-                         [self.ASKS, self.OPENS] * 2)
-        self.assertEqual(self.lives("game", "given", *["shows", "+0.5", "goes", "+0.5"] * 8, "+60"),
-                         [self.ASKS, self.OPENS] * 2)
-
-    def test_where_uikit_refuses_cartouche_opens_itself(self):
-        self.assertEqual(self.lives("refused", "given", "+0.1", "shows", "+0.4", "goes", "+0.2", "shows", "+60"),
-                         [self.REFUSED, self.OPENS])
+    def test_it_asks_again_a_few_times_at_most(self):
+        self.assertEqual(self.lives("game", "given", "+0.1", "shows", "+0.4", "goes", "+60"), [self.OPENS] * 4)
+        self.assertEqual(self.lives("game", "given", *["shows", "+0.5", "goes", "+0.5"] * 8, "+60"), [self.OPENS] * 4)
 
     def test_a_window_the_player_closes_stays_closed(self):
         self.assertEqual(self.lives("game", "given", "+0.1", "shows", "+11", "goes", "+60"), [])
         self.assertEqual(self.lives("game", "given", "+0.1", "shows", "+600", "goes", "+5", "shows", "+5", "goes"), [])
         # Once it is back, too.
         self.assertEqual(self.lives("game", "given", "+0.1", "shows", "+0.4", "goes", "+0.2", "shows", "+3", "goes", "+60"),
-                         [self.ASKS])
+                         [self.OPENS])
 
     def test_the_first_window_alone(self):
         self.assertEqual(self.lives("game", "given", "+0.1", "shows", "another", "+60"), [])
