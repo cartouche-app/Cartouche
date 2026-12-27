@@ -33,35 +33,61 @@ edit("LiveContainer/LCSharedUtils.m", "    int tries = 2;\n",
     int tries = [NSUserDefaults.standardUserDefaults stringForKey:@"CartoucheEssaiOpens"].intValue ?: 2;
     NSLog(@"[essai] opens itself %d times", tries);
 ''')
-# Which part of the window fix runs.
-window = "LiveContainer/Tweaks/Cartouche/CartoucheVisionWindow.m"
-edit(window, "    if (!CartoucheVisionWindowOnHeadset()) return;\n",
+# The window fix, or none.
+edit("LiveContainer/Tweaks/Cartouche/CartoucheVisionWindow.m", "    if (!CartoucheVisionWindowOnHeadset()) return;\n",
      '''    if (!CartoucheVisionWindowOnHeadset()) return;
     NSString *part = [NSUserDefaults.lcUserDefaults stringForKey:@"CartoucheEssaiWindow"] ?: @"none";
     NSLog(@"[essai] window fix: %@", part);
     if ([part isEqualToString:@"none"]) return;
 ''')
-edit(window, "        firstShown = NSProcessInfo.processInfo.systemUptime;\n",
-     '''        firstShown = NSProcessInfo.processInfo.systemUptime;
-        if ([part isEqualToString:@"late"]) return;
-''')
-# Where LiveProcess is, in the system's log.
-edit("LiveProcess/main.m", '''    xpc_object_t properties = launch_copy_extension_properties_for_pid(getpid());
+# Where LiveProcess is, and what Cartouche hears of it, in the system's log.
+process = "LiveProcess/main.m"
+edit(process, '''    xpc_object_t properties = launch_copy_extension_properties_for_pid(getpid());
 ''', '''    NSLog(@"[essai] LiveProcess: NSExtensionMain");
     xpc_object_t properties = launch_copy_extension_properties_for_pid(getpid());
     NSLog(@"[essai] LiveProcess: properties %@", properties);
 ''')
-edit("LiveProcess/main.m", '''    // hook dlopen UIKit
+edit(process, '''    // hook dlopen UIKit
 ''', '''    NSLog(@"[essai] LiveProcess: no plug-in service, goes on");
     // hook dlopen UIKit
 ''')
-edit("LiveProcess/main.m", '''    int (*orig_NSExtensionMain)(int argc, char * argv[]) = dlsym(RTLD_NEXT, "NSExtensionMain");
+edit(process, '''    int (*orig_NSExtensionMain)(int argc, char * argv[]) = dlsym(RTLD_NEXT, "NSExtensionMain");
 ''', '''    NSLog(@"[essai] LiveProcess: the real NSExtensionMain");
     int (*orig_NSExtensionMain)(int argc, char * argv[]) = dlsym(RTLD_NEXT, "NSExtensionMain");
 ''')
-edit("LiveProcess/main.m", '''    // Let NSExtensionContext initialize, once it's done it will call CFRunLoopStop
+edit(process, '''    // Let NSExtensionContext initialize, once it's done it will call CFRunLoopStop
 ''', '''    NSLog(@"[essai] LiveProcess: waits for its request");
     // Let NSExtensionContext initialize, once it's done it will call CFRunLoopStop
+''')
+edit(process, '''    extensionContext = context;
+''', '''    NSLog(@"[essai] LiveProcess: its request comes");
+    extensionContext = context;
+''')
+edit(process, '''    // Ensure app info is delivered
+''', '''    NSLog(@"[essai] LiveProcess: goes on with its request");
+    // Ensure app info is delivered
+''')
+edit(process, '''    return LiveContainerMain(argc, argv);
+''', '''    NSLog(@"[essai] LiveProcess: LiveContainerMain");
+    return LiveContainerMain(argc, argv);
+''')
+host = "LiveContainerSwiftUI/MultitaskSupport/AppSceneViewController.m"
+edit(host, '''    [_extension beginExtensionRequestWithInputItems:@[item] completion:^(NSUUID *identifier) {
+''', '''    NSLog(@"[essai] host: asks for LiveProcess, %@", _extension);
+    [_extension beginExtensionRequestWithInputItems:@[item] completion:^(NSUUID *identifier) {
+        NSLog(@"[essai] host: LiveProcess answers, %@", identifier);
+''')
+edit(host, '''        weakSelf.exitError = error;
+''', '''        NSLog(@"[essai] host: LiveProcess gives up, %@", error);
+        weakSelf.exitError = error;
+''')
+edit(host, '''    // At this point, the process is spawned and we're ready to create a scene to render in our app
+''', '''    NSLog(@"[essai] host: sets up the scene of %d", self.pid);
+    // At this point, the process is spawned and we're ready to create a scene to render in our app
+''')
+edit(host, '''        [self.delegate appSceneVCWillActivateScene:self];
+''', '''        NSLog(@"[essai] host: the scene %@ is ready", self.sceneID);
+        [self.delegate appSceneVCWillActivateScene:self];
 ''')
 PY
 

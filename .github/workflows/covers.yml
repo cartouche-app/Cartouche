@@ -20,10 +20,6 @@ on:
         description: "reopen (the small app) or cartouche"
         required: true
         type: string
-      device:
-        description: "vision or ipad, for cartouche"
-        default: vision
-        type: string
 
 permissions:
   contents: read
@@ -82,32 +78,25 @@ jobs:
         run: |
           sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
           xcodebuild -version
-      - name: The small app first
-        if: ${{ inputs.device == 'vision' }}
-        continue-on-error: true
-        run: |
-          mkdir -p build/Reopen.app build/out
-          cp vision-experiment/Info.plist build/Reopen.app/Info.plist
-          xcrun -sdk iphonesimulator clang -target arm64-apple-ios17.0-simulator -fobjc-arc -O1 \
-            -framework UIKit -framework Metal -framework QuartzCore -framework AVFAudio -framework Foundation \
-            -o build/Reopen.app/Reopen vision-experiment/main.m
-          codesign -s - --force build/Reopen.app
-          python3 vision-experiment/run.py build/out/small build/Reopen.app \
-            open2,open3,open4,open8,open2-early,open2-late 3
-          gzip -f build/out/small/system.txt
       - name: Build Cartouche for the simulator
         run: |
           mkdir -p build/out
           vision-experiment/build.sh
-      - name: Run it
+      - name: Run it on an Apple Vision Pro
         env:
           WAYS: ${{ inputs.branch }}
           TRIES: ${{ inputs.tries }}
-          DEVICE: ${{ inputs.device }}
         run: |
           source app/config.env
-          python3 vision-experiment/run_cartouche.py build/out build/sim/LiveContainer.app build/sim/Guest.app \
-            "$CARTOUCHE_BUNDLE_ID" "$WAYS" "$TRIES" "$DEVICE"
+          python3 vision-experiment/run_cartouche.py build/out/vision build/sim/LiveContainer.app build/sim/Guest.app \
+            "$CARTOUCHE_BUNDLE_ID" "$WAYS" "$TRIES" 40 vision
+      - name: Behind the console on an iPad
+        if: ${{ !cancelled() && contains(inputs.branch, 'console') }}
+        timeout-minutes: 15
+        run: |
+          source app/config.env
+          python3 vision-experiment/run_cartouche.py build/out/ipad build/sim/LiveContainer.app build/sim/Guest.app \
+            "$CARTOUCHE_BUNDLE_ID" console 1 10 ipad
       - name: Keep what it saw
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

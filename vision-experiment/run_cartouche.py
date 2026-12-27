@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 """For the experiment only: the real Cartouche in an Apple Vision Pro
-simulator, with a test game, in Cartouche's place, reopened by Cartouche and
-by hand, and behind its console. Keeps the logs, screenshots and crashes.
+simulator, with a test game, in Cartouche's place and behind its console.
+Prints what each start says, and keeps it with pictures and crashes.
 
-usage: run_cartouche.py OUT CARTOUCHE.app GUEST.app BUNDLE WAYS TRIES [DEVICE]
+usage: run_cartouche.py OUT CARTOUCHE.app GUEST.app BUNDLE WAYS TRIES MINUTES [DEVICE]
 
-WAYS, separated by commas: place (LiveContainer's own reopening), open3,
-open4... (Cartouche opens itself that many times), late (the window fix once
-visionOS has taken the window away), window (the whole window fix), both (four
-opens and the window fix), byhand (Cartouche leaves, opened again from
-outside), console (behind the console).
+WAYS, separated by commas: place2, place4... (Cartouche opens itself that many
+times, and no more), fix2, fix4... (and CartoucheVisionWindow.m runs in the
+game), uikit4, open4, forced4 (four openings, and the game asks for its lost
+window that way first, then the others), console (behind the console).
+MINUTES: no start is begun later than that after this script began.
 DEVICE: vision (default) or ipad.
 """
 import json
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -23,10 +24,13 @@ OUT = pathlib.Path(sys.argv[1])
 APP, GUEST, BUNDLE = sys.argv[2], pathlib.Path(sys.argv[3]), sys.argv[4]
 WAYS = sys.argv[5].split(",")
 TRIES = int(sys.argv[6])
-DEVICE = sys.argv[7] if len(sys.argv) > 7 else "vision"
+MINUTES = float(sys.argv[7])
+DEVICE = sys.argv[8] if len(sys.argv) > 8 else "vision"
 GAME = "org.nxnative.0000000000000001.app"
 OUT.mkdir(parents=True, exist_ok=True)
 START = time.time()
+REPORTS = pathlib.Path.home() / "Library" / "Logs" / "DiagnosticReports"
+SYSTEM = OUT / "system.txt"
 
 
 def say(text):
@@ -35,7 +39,7 @@ def say(text):
 
 def run(*args, timeout=120, check=False):
     try:
-        done = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+        done = subprocess.run(args, capture_output=True, text=True, errors="replace", timeout=timeout)
     except subprocess.TimeoutExpired:
         say("too long: " + " ".join(args)[:200])
         return ""
@@ -73,6 +77,14 @@ DOCUMENTS = DATA / "Documents"
 ESSAI = DOCUMENTS / "essai.txt"
 say("installed")
 
+# The system's log, as it comes: kept whole, printed start by start.
+WATCHER = subprocess.Popen(
+    ["xcrun", "simctl", "spawn", UDID, "log", "stream", "--style", "compact", "--level", "default", "--predicate",
+     'process == "LiveContainer" OR process == "LiveProcess" OR eventMessage CONTAINS "LiveProcess" OR '
+     '(eventMessage CONTAINS "' + BUNDLE + '" AND (process == "SurfBoard" OR process == "SpringBoard" OR '
+     'process == "runningboardd" OR process == "lsd" OR process == "pkd"))'],
+    stdout=SYSTEM.open("w"), stderr=subprocess.STDOUT)
+
 
 def lines(path=ESSAI):
     try:
@@ -105,13 +117,98 @@ def order(*orders):
 
 
 def shot(name):
-    simctl("io", UDID, "screenshot", str(OUT / f"{name}.png"), timeout=60)
+    simctl("io", UDID, "screenshot", "--type=jpeg", str(OUT / f"{name}.jpg"), timeout=60)
 
 
 def processes():
     listing = run("ps", "-axo", "pid=,etime=,command=")
-    return [line.strip()[:160] for line in listing.splitlines()
+    return [line.strip()[:200] for line in listing.splitlines()
             if "LiveContainer.app/" in line and "xcodebuild" not in line and "ps -axo" not in line]
+
+
+def show(title, found, most=80):
+    """Prints FOUND, the middle left out past MOST lines."""
+    print(f"  --- {title} ({len(found)})")
+    if len(found) > most:
+        found = found[:most * 2 // 3] + ["  ..."] + found[-(most // 3):]
+    for line in found:
+        print("  " + line[:420])
+    sys.stdout.flush()
+
+
+def told(found):
+    """The game's lines, of its seconds those alone where something moved."""
+    kept, last = [], None
+    for line in found:
+        if "game: second" in line:
+            state = line.split("scenes", 1)[-1] + str("frames 0" in line)
+            if state == last:
+                continue
+            last = state
+        kept.append(line)
+    return kept
+
+
+KEY = re.compile(r"Handling open application|Preparing to launch process|exited for reason|Setting foreground state"
+                 r"|got new scene request|unspecified launch intent|did enter background|transition from|denied|refus"
+                 r"|not allowed to|Security|terminat|[Cc]rash|Error creating|resuming|did begin launching")
+
+
+def told_by_system(since):
+    """What the system's log says since SINCE: our own lines, then those that
+    say what became of the app and of LiveProcess."""
+    ours, others = [], []
+    with SYSTEM.open(errors="replace") as file:
+        file.seek(since)
+        for line in file:
+            line = line.rstrip()
+            if not re.match(r"\d{4}-\d\d-\d\d ", line):
+                continue
+            text = re.sub(r"SFBSystemService-[0-9A-F-]{36}", "SCENE", line[11:])
+            text = re.sub(r"<SFBSceneSession(?:Modifier)?:? ?0x[^>]*>", "<session>", text)
+            text = re.sub(r"0x[0-9a-f]+", "", text)
+            if "[essai]" in line or "[Cartouche]" in line:
+                ours.append(text)
+            elif re.search(r" LiveContainer\[", line):
+                if re.search(r" [EF]  ?LiveContainer\[.*([Ss]cene|[Ee]xtension|LiveProcess)", line):
+                    others.append(text)
+            elif "LiveProcess" in line or KEY.search(line):
+                others.append(text)
+    return ours, others
+
+
+seen_reports = set(REPORTS.glob("*.ips"))
+
+
+def crashes():
+    for path in sorted(set(REPORTS.glob("*.ips")) - seen_reports):
+        seen_reports.add(path)
+        if not path.name.startswith(("Live", "Cartouche", "Guest", "SurfBoard")):
+            continue
+        shutil.copy(path, OUT)
+        print("  --- crash " + path.name)
+        try:
+            body = json.loads(path.read_text(errors="replace").split("\n", 1)[1])
+            print("  " + json.dumps(body.get("exception")) + " " + json.dumps(body.get("termination"))[:600])
+            print("  " + json.dumps(body.get("asi"))[:900])
+            thread = body["threads"][body.get("faultingThread", 0)]
+            images = body["usedImages"]
+            for frame in thread["frames"][:24]:
+                image = images[frame["imageIndex"]].get("name", "?")
+                print(f"    {image} {frame.get('symbol', '')} +{frame.get('symbolLocation', frame['imageOffset'])}")
+        except (KeyError, ValueError, IndexError) as problem:
+            print(f"  not read: {problem!r}")
+        sys.stdout.flush()
+
+
+def sample(pid, name):
+    """Where a process that waits is, thread by thread."""
+    path = OUT / f"{name}.sample.txt"
+    run("sudo", "-n", "sample", str(pid), "1", "-mayDie", "-file", str(path), timeout=90)
+    run("sudo", "-n", "chmod", "a+r", str(path))
+    found = lines(path)
+    start = next((n for n, line in enumerate(found) if line.startswith("Call graph")), 0)
+    show(f"sample of {name}", found[start:start + 90], 90)
 
 
 simctl("launch", UDID, BUNDLE)
@@ -128,88 +225,98 @@ wait_for(["starts"], since, 60)
 time.sleep(4)
 order("sign")
 say("the game: " + str(wait_for(["signed", "no game"], since, 60)))
-print(run("otool", "-hv", str(target / "Guest")), flush=True)
 run("codesign", "-s", "-", "--force", str(target / "Guest"))
 simctl("terminate", UDID, BUNDLE)
 time.sleep(2)
 
+MECHANISMS = ["uikit", "open", "forced"]
+
 
 def orders(way):
-    """How many times Cartouche opens itself, which part of the window fix
-    runs in the game, and how the game starts."""
-    opens = {"both": "4"}.get(way, way[4:] if way.startswith("open") else "2")
-    window = {"late": "late", "window": "whole", "both": "whole"}.get(way, "none")
-    return ["byhand" if way == "byhand" else "itself", "opens " + opens, "window " + window,
-            "keep" if way == "console" else "leave", "play"]
+    """How many times Cartouche opens itself, whether the window fix runs in
+    the game, how the game asks for its window without it, and where the game
+    starts."""
+    if way == "console":
+        return ["itself", "opens 2", "window none", "bench none", "keep", "play"]
+    kind, opens = re.match(r"([a-z]+)(\d+)$", way).groups()
+    bench = "none"
+    if kind in MECHANISMS:
+        first = MECHANISMS.index(kind)
+        bench = ",".join(MECHANISMS[first:] + MECHANISMS[:first])
+    return ["itself", "opens " + opens, "window " + ("fix" if kind == "fix" else "none"), "bench " + bench, "leave", "play"]
+
+
+def attempt(name, way):
+    with ESSAI.open("a") as file:
+        file.write(f"=== {name}\n")
+    since, game_since = len(lines()), len(game_lines())
+    simctl("launch", UDID, BUNDLE)
+    wait_for([" active"], since, 40)
+    time.sleep(3)
+    system_since = SYSTEM.stat().st_size
+    order(*orders(way))
+    wait_for(["order: play"], since, 15)
+    started = wait_for([" game: starts"], game_since, 25, game_lines)
+    if way == "console":
+        time.sleep(4)
+    elif re.match("uikit|open|forced", way):
+        wait_for(["bench ends"], game_since, 25, game_lines)
+    else:
+        time.sleep(8)
+    shot(name + "-game")
+    mine = game_lines()[game_since:]
+    last = ([line for line in mine if "game: second" in line] or ["no second of the game"])[-1]
+    state = re.search(r"scenes \[\S+ (\w+)", last)
+    say(f"{name}: game {'started' if started else 'did not start'}, its window {state.group(1) if state else 'not seen'}")
+    there = processes()
+    if way == "console":
+        for line in there:
+            sample(line.split()[0], name + ("-LiveProcess" if "/LiveProcess" in line else "-LiveContainer"))
+        order("console")
+        time.sleep(3)
+        shot(name + "-console")
+        order("quit")
+        time.sleep(4)
+    elif state and state.group(1) == "background":
+        # A tap on Cartouche's icon, while the game has no window.
+        print("  tap on the icon: " + simctl("launch", UDID, BUNDLE))
+        time.sleep(4)
+        shot(name + "-tapped")
+    show("processes", there)
+    show("Cartouche", lines()[since:], 30)
+    show("the game", told(game_lines()[game_since:]), 60)
+    ours, others = told_by_system(system_since)
+    show("our lines in the system's log", ours, 60)
+    show("the system", others, 150 if way == "console" else 70)
+    crashes()
+    (OUT / "essai.txt").write_text("\n".join(lines()) + "\n")
+    (OUT / "game.txt").write_text("\n".join(game_lines()) + "\n")
+    simctl("terminate", UDID, BUNDLE, timeout=30)
+    time.sleep(2)
+    (DOCUMENTS / "go.txt").unlink(missing_ok=True)
+    if not started and way != "console":
+        # What this try left for the next start: the game, started now and
+        # ended.
+        game_since = len(game_lines())
+        simctl("launch", UDID, BUNDLE)
+        wait_for([" game: starts"], game_since, 20, game_lines)
+        time.sleep(2)
+        simctl("terminate", UDID, BUNDLE, timeout=30)
+        time.sleep(2)
 
 
 number = 0
 for turn in range(1, TRIES + 1):
     for way in WAYS:
+        if time.time() - START > MINUTES * 60 or (way == "console" and turn > 1):
+            continue
         number += 1
-        name = f"{number:02d}-{way}-{turn}"
-        with ESSAI.open("a") as file:
-            file.write(f"=== {name}\n")
-        since, game_since = len(lines()), len(game_lines())
-        simctl("launch", UDID, BUNDLE)
-        wait_for([" active"], since, 40)
-        time.sleep(4)
-        order(*orders(way))
-        wait_for(["order: play"], since, 15)
-        if way == "byhand":
-            end = time.time() + 25
-            while time.time() < end and processes():
-                time.sleep(0.5)
-            time.sleep(3)
-            shot(name + "-gone")
-            simctl("launch", UDID, BUNDLE)
-        started = wait_for([" game: starts"], game_since, 25, game_lines)
-        time.sleep(8)
-        shot(name + "-game")
-        mine = game_lines()[game_since:]
-        say(f"{name}: game {'started' if started else 'did not start'}; "
-            + (([line for line in mine if "game: second" in line] or ["no second of the game"])[-1]))
-        say("   cartouche: " + ((lines()[since:] or ["nothing"])[-1]))
-        for line in processes():
-            say("   " + line)
-        if way == "console":
-            order("console")
-            time.sleep(4)
-            shot(name + "-console")
-            order("resume")
-            time.sleep(4)
-            shot(name + "-resumed")
-            order("quit")
-            time.sleep(5)
-        simctl("terminate", UDID, BUNDLE, timeout=30)
-        time.sleep(3)
-        (DOCUMENTS / "go.txt").unlink(missing_ok=True)
-        if not started and way != "console":
-            # What this try left for the next start: the game, started now and
-            # ended.
-            game_since = len(game_lines())
-            simctl("launch", UDID, BUNDLE)
-            wait_for([" game: starts"], game_since, 20, game_lines)
-            time.sleep(2)
-            simctl("terminate", UDID, BUNDLE, timeout=30)
-            time.sleep(3)
+        attempt(f"{DEVICE}-{number:02d}-{way}-{turn}", way)
 
-(OUT / "essai.txt").write_text("\n".join(lines()) + "\n")
-(OUT / "game.txt").write_text("\n".join(game_lines()) + "\n")
-say("crashes")
-reports = pathlib.Path.home() / "Library" / "Logs" / "DiagnosticReports"
-for path in sorted(reports.glob("*.ips")):
-    if path.name.startswith(("Live", "Cartouche", "Guest")):
-        say("   " + path.name)
-        shutil.copy(path, OUT)
-say("the system's log")
-with (OUT / "system.txt").open("w") as file:
-    subprocess.run(["xcrun", "simctl", "spawn", UDID, "log", "show", "--style", "compact", "--last",
-                    f"{int((time.time() - START) / 60) + 1}m", "--predicate",
-                    'process == "LiveContainer" OR process == "LiveProcess" OR eventMessage CONTAINS "' + BUNDLE + '"'],
-                   stdout=file, stderr=subprocess.STDOUT, timeout=420, check=False)
-size = (OUT / "system.txt").stat().st_size
-say(f"system.txt {size / 1e6:.1f} MB")
-run("gzip", "-f", str(OUT / "system.txt"))
+WATCHER.terminate()
+time.sleep(1)
+crashes()
+say(f"system.txt {SYSTEM.stat().st_size / 1e6:.1f} MB")
+run("gzip", "-f", str(SYSTEM))
 simctl("shutdown", UDID, timeout=60)
 say("done")

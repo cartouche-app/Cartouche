@@ -8,6 +8,7 @@
 #import <Metal/Metal.h>
 #import <QuartzCore/QuartzCore.h>
 #import <UIKit/UIKit.h>
+#import <objc/runtime.h>
 #import <signal.h>
 #import <stdatomic.h>
 #import <unistd.h>
@@ -260,6 +261,55 @@ static void Go(NSString *variant) {
 }
 @end
 
+// MARK: The ways to ask for a window
+
+#ifdef GUEST
+static BOOL SeveralScenes(id self, SEL _cmd) { return YES; }
+
+static void BenchAsk(NSString *way) {
+    UIScene *scene = UIApplication.sharedApplication.connectedScenes.anyObject;
+    if ([way isEqualToString:@"open"]) {
+        // As a tap on Cartouche's icon.
+        NSBundle *cartouche = [(id)NSUserDefaults.class performSelector:NSSelectorFromString(@"lcMainBundle")];
+        [[NSClassFromString(@"LSApplicationWorkspace") defaultWorkspace]
+            openApplicationWithBundleIdentifier:cartouche.bundleIdentifier
+                                  configuration:[NSClassFromString(@"_LSOpenConfiguration") new]
+                              completionHandler:^(BOOL success, NSError *error) {
+            Log(@"bench: open answered: %d %@", success, error);
+        }];
+        return;
+    }
+    // UIKit, as it is for an app of one scene, and told it allows several.
+    Method several = class_getInstanceMethod(UIApplication.class, @selector(supportsMultipleScenes));
+    IMP before = [way isEqualToString:@"forced"] ? method_setImplementation(several, (IMP)SeveralScenes) : NULL;
+    [UIApplication.sharedApplication requestSceneSessionActivation:scene.session userActivity:nil options:nil errorHandler:^(NSError *error) {
+        Log(@"bench: %@ refused: %@ %ld %@", way, error.domain, (long)error.code, error.localizedDescription);
+    }];
+    if (before) method_setImplementation(several, before);
+}
+
+static void Bench(NSMutableArray<NSString *> *ways) {
+    UIScene *scene = UIApplication.sharedApplication.connectedScenes.anyObject;
+    if (scene.activationState != UISceneActivationStateBackground) {
+        Log(@"bench ends: the window is %@", StateName(scene.activationState));
+        return;
+    }
+    if (!ways.count) {
+        Log(@"bench ends: the window never came back");
+        return;
+    }
+    NSString *way = ways.firstObject;
+    [ways removeObjectAtIndex:0];
+    Log(@"bench: asks by %@", way);
+    BenchAsk(way);
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+        UIScene *now = UIApplication.sharedApplication.connectedScenes.anyObject;
+        Log(@"bench: 3 s after %@ the window is %@", way, StateName(now.activationState));
+        Bench(ways);
+    });
+}
+#endif
+
 // MARK: The app
 
 static void AskForWindow(UIScene *scene) {
@@ -323,6 +373,13 @@ static void AskForWindow(UIScene *scene) {
             LogScenes([NSString stringWithFormat:@"second %d: ticks %d, frames %d, no drawable %d, longest wait %ld ms", _seconds,
                        atomic_exchange(&gTicks, 0), atomic_exchange(&gFrames, 0), atomic_exchange(&gNil, 0), atomic_exchange(&gLongestWait, 0)]);
         }
+#ifdef GUEST
+        if (_seconds == 5) {
+            NSUserDefaults *lc = [(id)NSUserDefaults.class performSelector:NSSelectorFromString(@"lcUserDefaults")];
+            NSString *ways = [lc stringForKey:@"CartoucheEssaiBench"] ?: @"none";
+            if (![ways isEqualToString:@"none"]) Bench([[ways componentsSeparatedByString:@","] mutableCopy]);
+        }
+#endif
         if (_seconds == 3 && [gVariant isEqualToString:@"double-kill-activate"]) {
             Log(@"asks for its own scene");
             UIScene *scene = UIApplication.sharedApplication.connectedScenes.anyObject;
