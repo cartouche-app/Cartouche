@@ -53,7 +53,7 @@ nxnative recibe decenas de cambios al día. El Builder lee lo que cambió desde 
 
 ¿**Se cierra al iniciarse**? Un cambio de nxnative puede romper un juego que aun así se compila sin errores, y las partidas de los jugadores de Cartouche dicen cuál. **Recompilar**, o la compilación de la noche, vuelve a hacer entonces el juego con un nxnative que lo hace funcionar. La ficha del juego dice si nxnative lo ha corregido, y con qué se compila hasta entonces.
 
-Un juego cuya compilación falló espera a que cambien nxnative o sus archivos en lugar de volver a fallar cada noche; **Compilar de nuevo** lo compila enseguida.
+Un juego cuya compilación falló espera a que cambien nxnative, sus archivos o tus `prod.keys` en lugar de volver a fallar cada noche; **Compilar de nuevo** lo compila enseguida.
 
 ## Cada noche
 
@@ -73,7 +73,7 @@ Cada juego conserva una carpeta de compilación que acelera su siguiente compila
 
 ## Cuando una compilación no sale
 
-El error bajo un juego en **Compilaciones** dice qué hacer cuando puedes actuar: un disco lleno, archivos del juego dañados que volver a copiar desde tu consola, o un Xcode que actualizar. El NUP de un juego de Switch 2 se lee entero en segundo plano antes de compilarse: si está dañado, la biblioteca dice **Archivo dañado**, y el juego no se compila hasta que lo vuelvas a copiar o vuelvas a hacer su NUP. Cuando el último cambio de nxnative rompe la compilación de un juego, el Builder lo compila con un cambio anterior que funcionaba, por sí solo.
+El error bajo un juego en **Compilaciones** dice qué hacer cuando puedes actuar: un disco lleno, archivos del juego dañados que volver a copiar desde tu consola, unas `prod.keys` más antiguas que el juego, una actualización o el juego base que falta en tus dumps, o un Xcode que actualizar. Cuando el problema son tus claves, **Elegir prod.keys…**, en la ficha del juego o al final de la tanda, toma otras, y los juegos que detenían se vuelven a intentar en la próxima compilación. El NUP de un juego de Switch 2 se lee entero en segundo plano antes de compilarse: si está dañado, la biblioteca dice **Archivo dañado**, y el juego no se compila hasta que lo vuelvas a copiar o vuelvas a hacer su NUP. Cuando el último cambio de nxnative rompe la compilación de un juego, el Builder lo compila con un cambio anterior que funcionaba, por sí solo.
 
 ## Lo que nunca hace
 

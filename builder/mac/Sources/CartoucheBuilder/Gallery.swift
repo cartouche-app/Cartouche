@@ -176,6 +176,14 @@ enum Gallery {
         // built it from the last commit to run it.
         case gameCrashing = "game-crashing", gameCrashingOlder = "game-crashing-older", gameCrashingKept = "game-crashing-kept"
         case menubarCrashing = "menubar-crashing", activityCrashing = "activity-crashing"
+        // Games whose builds stopped on the player's keys or on their own
+        // files, in the engine's words (GalleryRefusals.swift): the sheet of
+        // one prod.keys do not open, and of one nxnative builds only with
+        // its update, in a window as tall as the sheet; the end of a batch,
+        // with a game for each other cause, in a window as tall as the page;
+        // and the end of one that left every game aside, no prod.keys chosen.
+        case gameKeys = "game-keys", gameUpdate = "game-update"
+        case activityRefused = "activity-refused", activityKeys = "activity-keys"
 
         /// Whether the page is the console's, which is always dark.
         var isConsole: Bool {
@@ -194,7 +202,8 @@ enum Gallery {
         /// as the page, which AppKit would fit to the screen.
         var isTall: Bool {
             isWholeSheet || [.storageMac, .storageNAS, .iphoneGames, .iphoneCable, .iphoneSending, .consoleSystem, .consoleStorage, .consoleMeasures, .consoleReport,
-                             .consoleCheats, .activitySplit, .gameSplit, .gameDamaged, .gameHandmade].contains(self)
+                             .consoleCheats, .activitySplit, .activityRefused, .gameSplit, .gameDamaged, .gameHandmade, .gameKeys,
+                             .gameUpdate].contains(self)
         }
 
         /// The page of the sheet's saves it opens over the sheet.
@@ -258,6 +267,10 @@ enum Gallery {
             case .gameDamaged: return CGSize(width: 1024, height: 1000)
             // The sheet down to its Mac app: where its build was made, and its copy.
             case .gameHandmade: return CGSize(width: 1024, height: 1400)
+            // The sheet down to why it was refused, and what to do.
+            case .gameKeys, .gameUpdate: return CGSize(width: 1024, height: 1000)
+            // The batch's games, each with why, down to the nightly run.
+            case .activityRefused: return CGSize(width: 1024, height: 1240)
             // The window at its smallest, with a game's sheet whose
             // nxnative commits are a paragraph each, as nxnative writes them.
             case .gameNarrow: return CGSize(width: Columns.window.width, height: 680)
@@ -268,7 +281,8 @@ enum Gallery {
 
         var inEnglish: Bool {
             [.library, .libraryUpdate, .game, .gameQueue, .setup, .menubar, .assistantWelcome, .assistantGames, .console, .consoleStorage,
-             .consoleSavesOffer, .consoleUpdate, .activitySplit, .gameSplit, .gameHandmade, .gameCrashing].contains(self)
+             .consoleSavesOffer, .consoleUpdate, .activitySplit, .gameSplit, .gameHandmade, .gameCrashing, .gameKeys, .activityRefused,
+             .activityKeys].contains(self)
         }
 
         /// The window as the app opens it: the settings as the Settings
@@ -745,7 +759,9 @@ enum Gallery {
             var config = self.config
             if page == .assistantToolsSource { config.buildFor = "iPhone15,4" }
             if page == .storageNAS { config.workspace = "/Volumes/Jeux/Builds" }
-            let batch = building ? self.building : split ? Gallery.splitBatch : page == .activityCrashing ? Gallery.crashingBatch : nil
+            Gallery.refuse(in: &library, &config, on: page)
+            let batch = building ? self.building : split ? Gallery.splitBatch : page == .activityCrashing ? Gallery.crashingBatch
+                : Gallery.refusedBatch(on: page)
             let model = AppModel.sampled(library: library, status: batch,
                                          storage: page == .storageNAS ? nasStorage : storage, config: config, info: info,
                                          unbuilt: page == .gameUnbuilt ? [Gallery.unbuilt.titleID: Gallery.unbuiltFigures] : [:])
@@ -756,12 +772,12 @@ enum Gallery {
             switch page {
             case .library, .activity, .storage, .iphone: model.section = AppSection(rawValue: page.rawValue) ?? .library
             case .storageMac, .storageNAS: model.section = .storage
-            case .activitySplit, .activityCrashing: model.section = .activity
+            case .activitySplit, .activityCrashing, .activityRefused, .activityKeys: model.section = .activity
             case .iphoneTailscale, .iphoneGames, .iphoneCable, .iphoneSending, .iphoneRenewal, .iphoneRenewalSignIn, .iphoneRenewalInstall,
                  .iphoneRenewalTeam, .iphoneRenewalDevices, .iphoneRenewalRefused:
                 model.section = .iphone
             case .libraryRoom, .libraryUpdate, .game, .gameNarrow, .gameNewer, .gameQueue, .gameXcode, .gameUnbuilt, .gameAfterConsole, .gameSplit,
-                 .gameDamaged, .gameHandmade, .gameCrashing, .gameCrashingOlder, .gameCrashingKept:
+                 .gameDamaged, .gameHandmade, .gameCrashing, .gameCrashingOlder, .gameCrashingKept, .gameKeys, .gameUpdate:
                 model.section = .library
             case .setup, .setupXcode: model.section = .setup
             default: break
@@ -773,6 +789,7 @@ enum Gallery {
             if page == .gameDamaged { model.selection = Gallery.damagedTitleID }
             if page == .gameHandmade { model.selection = Gallery.handmadeTitleID }
             if [.gameCrashing, .gameCrashingOlder, .gameCrashingKept].contains(page) { model.selection = Gallery.crashingTitleID }
+            if page == .gameKeys || page == .gameUpdate { model.selection = Gallery.refusals(on: page).first?.titleID }
             // A game up to date, while a batch runs: added to its queue.
             if page == .gameQueue { model.selection = "01006F8002326000" }
             if page == .setup || page == .assistantTools || page == .assistantToolsSource {

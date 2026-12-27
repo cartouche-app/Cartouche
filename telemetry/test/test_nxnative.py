@@ -649,6 +649,22 @@ class NxnativePageTest(unittest.TestCase):
         self.assertEqual(found["games"], [{"titleId": lantern, "macs": 3, "failures": 3, "hours": 0.0},
                                           {"titleId": comet, "macs": 3, "failures": 3, "hours": 1.0, "stage": "iOS shaders"}])
 
+    def test_a_game_refused_for_its_players_keys_or_files_is_no_unbuilt_game(self):
+        """Mario Kart 8 Deluxe without its update, on 24 Macs up to 27
+        December 2026: Cartouche for Mac names why nxnative refused it
+        (causes.py, decision 254), and no longer says that no Mac built the
+        game. A 32-bit game nxnative builds in no version still is one."""
+        kart, dread, hunter = "0100152000022000", "010093801237C000", "0100770008DD8000"
+        for mac, cause in zip(self.macs, ("needs_update", "needs_update", "needs_update", "no_base", "several_games", "no_game")):
+            self.event(mac, "builder.failed", game=kart, nxnative="aaaaaaaaaaaa", stage="check v0 files", cause=cause, seconds=60)
+        for mac, cause in zip(self.macs, ("old_keys", "old_keys", "wrong_keys", "no_ticket")):
+            self.event(mac, "builder.failed", game=dread, nxnative="aaaaaaaaaaaa", stage="read game files", cause=cause, seconds=1)
+        for mac in self.macs[:3]:
+            self.event(mac, "builder.failed", game=hunter, nxnative="aaaaaaaaaaaa", stage="survey: code modules", cause="bits", seconds=720)
+        self.run_page()
+        found = json.loads((self.work / "page" / "unbuilt.json").read_text(encoding="utf-8"))
+        self.assertEqual(found["games"], [{"titleId": hunter, "macs": 3, "failures": 3, "hours": 0.2, "stage": "survey: code modules"}])
+
     def test_a_game_built_by_a_fork_alone_is_still_unbuilt(self):
         pokopia = "0400A3A01EE4C000"
         for mac in self.macs[:3]:

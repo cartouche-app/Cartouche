@@ -67,7 +67,7 @@ Under each error, Cartouche says why and what to do, and **Copy the report** giv
 
 **macOS cannot check the app.** The first time only: **System Settings › Privacy & Security**, then **Open Anyway** beside Cartouche.
 
-**A build fails.** The error under the game in **Builds** says what to do: free room on a full disk, copy damaged game files again from your console, or update Xcode from **This Mac's tools**. A game whose build failed is tried again when nxnative or its files change; **Build again** tries now.
+**A build fails.** The error under the game in **Builds** says what to do: free room on a full disk, copy damaged game files again from your console, choose newer `prod.keys`, add an update your dumps lack, or update Xcode from **This Mac's tools**. A game whose build failed is tried again when nxnative, its files or your `prod.keys` change; **Build again** tries now.
 
 ## Still stuck?
 

@@ -23,7 +23,9 @@ what the builder does build of it comes from the last commit it is known to
 run from (Entry.older), whatever nxnative changed since.
 
 A game whose last build failed at the current commit, with the same files and
-tools, waits for one of these to change instead of failing again every night.
+the same prod.keys, waits for one of these to change instead of failing again
+every night: once the player gives other keys than those nxnative refused,
+every game it refused them for is due again.
 A game whose NUP was found damaged (checks.py) is not built until its NUP
 changes, unless the player asks for it: nxnative would stop on its files.
 A game built from a newer commit than the checkout's, which stays on the last
@@ -49,6 +51,7 @@ this Mac alone is planned as an IPA is, from its app's last build.
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -62,7 +65,7 @@ from .engine import Commit, Engine, Profile
 from .i18n import t
 from .impact import Impact, Matcher, analyze
 from .library import Game
-from .state import Build, MacBuild, Record, Store, age_days
+from .state import Attempt, Build, MacBuild, Record, Store, age_days
 
 
 @dataclass
@@ -204,7 +207,7 @@ def plan(
             reasons.append("new")
             details.append(t("plan.new"))
             _spare(entry, crashing, head, None, reasons, details)
-            _finish(entry, reasons, details, head, prints, attempt, None)
+            _finish(entry, reasons, details, head, prints, config, attempt, None)
             continue
         entry.base, entry.origin = build.commit, getattr(build, "origin", "builder")
         if ios and entry.ipa is None and games_folder is not None and "ipa" not in made.due:
@@ -268,7 +271,7 @@ def plan(
                         else t("plan.shared_waiting", count=len(impact.shared), date=due.strftime("%Y-%m-%d"))
                     )
         _spare(entry, crashing, head, base, reasons, details)
-        _finish(entry, reasons, details, head, prints, attempt, build)
+        _finish(entry, reasons, details, head, prints, config, attempt, build)
     for entry in entries:
         _mac(entry, config, mac, kept, head, prints, engine, crashing)
         ipa, app = _builds(entry, config)
@@ -319,20 +322,15 @@ def _builds(entry: Entry, config: Config) -> tuple[Build | None, MacBuild | None
     return ipa if config.on_ios(entry.title_id) else None, app if config.on_mac(entry.title_id) else None
 
 
-def _finish(entry: Entry, reasons: list[str], details: list[str], head: str, prints: dict[str, str], attempt, build) -> None:
+def _finish(entry: Entry, reasons: list[str], details: list[str], head: str, prints: dict[str, str], config: Config, attempt, build) -> None:
     """The entry due for REASONS, unless ATTEMPT (its last that did not
-    build) failed at this commit with the same files; else up to date with
+    build) failed as it would again (_failed_here); else up to date with
     BUILD (the IPA's, or the Mac app's for a game built for this Mac alone)."""
     head = entry.older or head
-    if reasons and attempt and attempt.result == "failed" and "forced" not in reasons:
-        same = (
-            attempt.commit[:12] == head[:12]
-            and (not attempt.fingerprint or attempt.fingerprint == _cached(entry.game, prints))
-        )
-        if same:
-            entry.reasons = ["failed_here"]
-            entry.detail = t("plan.failed_here", error=_first_line(attempt.error))
-            return
+    if reasons and "forced" not in reasons and _failed_here(attempt, entry.game, head, prints, config):
+        entry.reasons = ["failed_here"]
+        entry.detail = t("plan.failed_here_keys" if attempt.keys else "plan.failed_here", error=_first_line(attempt.error))
+        return
     if reasons:
         entry.build = True
         entry.reasons = reasons
@@ -340,6 +338,19 @@ def _finish(entry: Entry, reasons: list[str], details: list[str], head: str, pri
     elif not entry.detail:
         entry.reasons = ["up_to_date"]
         entry.detail = t("plan.up_to_date", commit=(build.commit[:12] if build else head[:12]))
+
+
+def _failed_here(attempt: Attempt | None, game: Game, head: str, prints: dict[str, str], config: Config) -> bool:
+    """Whether ATTEMPT, GAME's last that did not build, failed at this commit
+    of nxnative, with the same files and the same prod.keys: built again, it
+    would fail as it did."""
+    return (
+        attempt is not None
+        and attempt.result == "failed"
+        and attempt.commit[:12] == head[:12]
+        and (not attempt.fingerprint or attempt.fingerprint == _cached(game, prints))
+        and (not attempt.keys or attempt.keys == keys_print(config, game))
+    )
 
 
 def _mac(entry: Entry, config: Config, mac: macapps.Place | None, kept: dict[str, Path], head: str, prints: dict[str, str], engine: Engine,
@@ -392,10 +403,9 @@ def _mac(entry: Entry, config: Config, mac: macapps.Place | None, kept: dict[str
         if entry.older:
             detail += "; " + t("plan.crashing_from", new=head[:12], old=entry.older[:12])
     attempt = record.mac_attempt if record else None
-    if attempt and attempt.result == "failed" and attempt.commit[:12] == (entry.older or head)[:12] and (
-        not attempt.fingerprint or attempt.fingerprint == _cached(entry.game, prints)
-    ):
-        entry.mac_reason, entry.mac_detail = "failed_here", t("plan.mac_failed_here", error=_first_line(attempt.error))
+    if _failed_here(attempt, entry.game, entry.older or head, prints, config):
+        entry.mac_reason = "failed_here"
+        entry.mac_detail = t("plan.mac_failed_here_keys" if attempt.keys else "plan.mac_failed_here", error=_first_line(attempt.error))
         return
     entry.build = entry.mac = entry.mac_only = True
     entry.reasons, entry.detail = [reason], detail
@@ -434,6 +444,21 @@ def fingerprint(game: Game) -> str:
         return game.fingerprint()
     except OSError:
         return ""
+
+
+def keys_print(config: Config, game: Game) -> str:
+    """The prod.keys GAME is built with as they are now, by their place, size
+    and modification time: the player chooses others, or dumps them again in
+    their place, when nxnative refused them. "" for a game that needs none,
+    and when there are none."""
+    keys = config.path("keys") if game.needs_keys else None
+    if keys is None:
+        return ""
+    try:
+        info = keys.stat()
+    except OSError:
+        return ""
+    return hashlib.sha256(f"{keys}\0{info.st_size}\0{info.st_mtime_ns}".encode()).hexdigest()[:24]
 
 
 def _cached(game: Game, prints: dict[str, str]) -> str:

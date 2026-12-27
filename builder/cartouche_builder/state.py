@@ -123,6 +123,8 @@ class Attempt:
     fingerprint: str = ""
     toolchain: str = ""
     log: str = ""
+    cause: str = ""  # why, as a name (causes.py)
+    keys: str = ""  # the prod.keys it was tried with (planner.keys_print), for a game that needs them
 
 
 @dataclass
@@ -250,8 +252,8 @@ class Store:
         return count
 
 
-def attempt_now(commit: str, result: str, error: str, fingerprint: str, toolchain: str, log: str) -> Attempt:
-    return Attempt(commit=commit, at=now_iso(), result=result, error=error[:2000], fingerprint=fingerprint, toolchain=toolchain, log=log)
+def attempt_now(commit: str, result: str, error: str, fingerprint: str, toolchain: str, log: str, cause: str = "", keys: str = "") -> Attempt:
+    return Attempt(commit=commit, at=now_iso(), result=result, error=error[:2000], fingerprint=fingerprint, toolchain=toolchain, log=log, cause=cause, keys=keys)
 
 
 def age_days(build: Build, now: float | None = None) -> float:

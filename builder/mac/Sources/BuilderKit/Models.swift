@@ -444,6 +444,8 @@ public struct GameAttempt: Codable, Equatable {
     public var result: String  // failed, stopped, skipped
     public var error: String?
     public var log: String?
+    /// Why, as a name (cartouche_builder/causes.py): nil from an older engine.
+    public var cause: String?
 
     public var date: Date? { ISODate.parse(at) }
 }

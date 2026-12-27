@@ -398,25 +398,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pakete brauchen prod.keys: Wähle die Datei bei den Ordnern."
+            "value" : "Die Pakete dieses Spiels lassen sich nur mit den Schlüsseln deiner Konsole öffnen, und es ist keine prod.keys gewählt, oder ihre Datei ist weg. Wähle sie unter Einstellungen › Ordner."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Packages need prod.keys: choose the file in the folders."
+            "value" : "This game's packages open only with your console's keys, and no prod.keys is chosen, or its file is gone. Choose it in Settings › Folders."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los paquetes necesitan prod.keys: elige el archivo en las carpetas."
+            "value" : "Los paquetes de este juego solo se abren con las claves de tu consola, y no hay ningún prod.keys elegido, o su archivo ya no está. Elígelo en Ajustes › Carpetas."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les paquets demandent prod.keys : choisis le fichier dans les dossiers."
+            "value" : "Les paquets de ce jeu ne s'ouvrent qu'avec les clés de votre console, et aucun prod.keys n'est choisi, ou son fichier a disparu. Choisissez-le dans Réglages › Dossiers."
           }
         }
       }
@@ -1441,6 +1441,66 @@
         }
       }
     },
+    "cause.a_package" : {
+      "comment" : "Why a game was not built (causes.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eines der Pakete dieses Spiels"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One of this game's packages"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uno de los paquetes de este juego"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un paquet de ce jeu"
+          }
+        }
+      }
+    },
+    "cause.bits" : {
+      "comment" : "Why a game was not built (causes.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Version des Spiels ist ein 32-Bit-Programm, das nxnative nicht erstellen kann: Ein iPhone und dieser Mac führen nur 64-Bit-Code aus. Wenn es für das Spiel ein neueres Update gibt, lege es in den Dump-Ordner und erstelle das Spiel dann erneut: Manche Spiele sind ab einem Update 64-Bit."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This version of the game is a 32-bit program, which nxnative does not know how to build: an iPhone and this Mac run only 64-bit code. If the game has a newer update, add it to your dumps folder, then build the game again: some games are 64-bit from an update on."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta versión del juego es un programa de 32 bits, que nxnative no sabe compilar: un iPhone y este Mac solo ejecutan código de 64 bits. Si el juego tiene una actualización más reciente, añádela a la carpeta de dumps y vuelve a compilar el juego: algunos juegos pasan a 64 bits con una actualización."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette version du jeu est un programme 32 bits, que nxnative ne sait pas construire : un iPhone et ce Mac n'exécutent que du code 64 bits. Si le jeu a une mise à jour plus récente, ajoutez-la dans le dossier des dumps, puis relancez la construction : certains jeux passent en 64 bits avec une mise à jour."
+          }
+        }
+      }
+    },
     "cause.damaged" : {
       "comment" : "Why a game was not built (causes.py)",
       "extractionState" : "manual",
@@ -1651,6 +1711,216 @@
         }
       }
     },
+    "cause.needs_update" : {
+      "comment" : "Why a game was not built (causes.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative erstellt dieses Spiel nur mit seinem Update{version}, das in deinen Dumps fehlt. Lege dieses Update in den Dump-Ordner und erstelle das Spiel dann erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative builds this game only with its update{version}, which your dumps do not have. Add that update to your dumps folder, then build the game again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative solo compila este juego con su actualización{version}, que no está en tus dumps. Añade esa actualización a la carpeta de dumps y vuelve a compilar el juego."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative ne construit ce jeu qu'avec sa mise à jour{version}, que vos dumps n'ont pas. Ajoutez cette mise à jour dans le dossier des dumps, puis relancez la construction."
+          }
+        }
+      }
+    },
+    "cause.no_base" : {
+      "comment" : "Why a game was not built (causes.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Dumps enthalten von diesem Spiel nur ein Update oder DLC, nicht das Spiel selbst, aus dem nxnative erstellt. Lege das Basisspiel in den Dump-Ordner (oder erstelle seine NUP neu, mit dem Basisspiel darin) und erstelle das Spiel dann erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your dumps hold only an update or DLC of this game, not the game itself, which nxnative builds from. Add the base game to your dumps folder (or make its NUP again with the base game in it), then build the game again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tus dumps solo hay una actualización o DLC de este juego, sin el juego en sí, a partir del cual compila nxnative. Añade el juego base a la carpeta de dumps (o vuelve a hacer su NUP con el juego base dentro) y vuelve a compilar el juego."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos dumps n'ont de ce jeu qu'une mise à jour ou des DLC, sans le jeu lui-même, à partir duquel nxnative construit. Ajoutez le jeu de base dans le dossier des dumps (ou refaites son NUP avec le jeu de base dedans), puis relancez la construction."
+          }
+        }
+      }
+    },
+    "cause.no_game" : {
+      "comment" : "Why a game was not built (causes.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative hat in den Dateien dieses Spiels kein Spiel gefunden: Sie enthalten weder das ganze Spiel noch ein Update noch DLC. Kopiere das Spiel erneut von deiner Konsole und erstelle es dann erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative found no game in this game's files: they hold neither the whole game, nor an update, nor DLC. Copy the game again from your console, then build it again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative no encontró ningún juego en los archivos de este juego: no contienen ni el juego completo, ni una actualización, ni DLC. Copia de nuevo el juego desde tu consola y vuelve a compilarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative n'a trouvé aucun jeu dans les fichiers de ce jeu : ils ne contiennent ni le jeu entier, ni une mise à jour, ni un DLC. Copiez de nouveau le jeu depuis votre console, puis relancez la construction."
+          }
+        }
+      }
+    },
+    "cause.no_ticket" : {
+      "comment" : "Why a game was not built (causes.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{file} hat kein Ticket, das es öffnet: Das Ticket fehlte beim Kopieren des Spiels, oder es ist an das Konto deiner Konsole gebunden. Kopiere dieses Paket erneut von deiner Konsole, mit einem allgemeinen Ticket („common“), und erstelle das Spiel dann erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{file} has no ticket that opens it: the ticket was left out when the game was copied, or is tied to your console's account. Copy this package again from your console with a common ticket, then build the game again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{file} no tiene un ticket que permita abrirlo: el ticket se quedó fuera al copiar el juego, o está ligado a la cuenta de tu consola. Vuelve a copiar este paquete desde tu consola con un ticket común (“common”) y vuelve a compilar el juego."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{file} n'a pas de ticket qui permette de l'ouvrir : le ticket a été oublié à la copie, ou il est lié au compte de votre console. Refaites ce paquet depuis votre console avec un ticket commun (« common »), puis relancez la construction."
+          }
+        }
+      }
+    },
+    "cause.old_keys" : {
+      "comment" : "Why a game was not built (causes.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine prod.keys sind älter als dieses Spiel: {file} braucht die Schlüssel der Firmware {firmware} oder neuer. Lies prod.keys erneut von einer Konsole mit dieser Firmware aus, wähle die neue Datei unter Einstellungen › Ordner und erstelle das Spiel dann erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your prod.keys are older than this game: {file} needs the keys of firmware {firmware} or later. Dump prod.keys again from a console on that firmware, choose the new file in Settings › Folders, then build the game again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus prod.keys son más antiguas que este juego: {file} necesita las claves del firmware {firmware} o posterior. Vuelve a extraer prod.keys de una consola con ese firmware, elige el archivo nuevo en Ajustes › Carpetas y vuelve a compilar el juego."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos prod.keys sont plus anciennes que ce jeu : {file} demande les clés du firmware {firmware} ou plus récent. Refaites prod.keys depuis une console à ce firmware, choisissez le nouveau fichier dans Réglages › Dossiers, puis relancez la construction."
+          }
+        }
+      }
+    },
+    "cause.old_keys_newer" : {
+      "comment" : "Why a game was not built (causes.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine prod.keys sind älter als dieses Spiel, das die Schlüssel einer neueren Firmware braucht. Lies prod.keys erneut von einer aktuellen Konsole aus, wähle die neue Datei unter Einstellungen › Ordner und erstelle das Spiel dann erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your prod.keys are older than this game, which needs the keys of a newer firmware. Dump prod.keys again from an up-to-date console, choose the new file in Settings › Folders, then build the game again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus prod.keys son más antiguas que este juego, que necesita las claves de un firmware más reciente. Vuelve a extraer prod.keys de una consola actualizada, elige el archivo nuevo en Ajustes › Carpetas y vuelve a compilar el juego."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos prod.keys sont plus anciennes que ce jeu, qui demande les clés d'un firmware plus récent. Refaites prod.keys depuis une console à jour, choisissez le nouveau fichier dans Réglages › Dossiers, puis relancez la construction."
+          }
+        }
+      }
+    },
+    "cause.several_games" : {
+      "comment" : "Why a game was not built (causes.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ordner dieses Spiels oder eine seiner Dateien enthält mehrere Spiele, und nxnative erstellt nur eines pro Ordner. Gib jedem Spiel einen eigenen Ordner nur mit seinen Dateien und erstelle das Spiel dann erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This game's folder, or one of its files, holds several games, and nxnative builds one per folder. Give each game its own folder, with its own files alone, then build the game again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La carpeta de este juego, o uno de sus archivos, contiene varios juegos, y nxnative solo compila uno por carpeta. Pon cada juego en su propia carpeta, solo con sus archivos, y vuelve a compilar el juego."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dossier de ce jeu, ou l'un de ses fichiers, contient plusieurs jeux, et nxnative n'en construit qu'un par dossier. Donnez à chaque jeu son dossier, avec ses seuls fichiers, puis relancez la construction."
+          }
+        }
+      }
+    },
     "cause.tables" : {
       "comment" : "Why a game was not built (causes.py)",
       "extractionState" : "manual",
@@ -1677,6 +1947,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "nxnative lit les shaders de ce jeu autrement que ne le dit son profil (« shader split ») : soit nxnative a changé sa lecture des shaders sans avoir encore refait le profil, ce que fera un commit plus récent de nxnative, soit ces fichiers ne sont pas la version que le profil enregistre. Cartouche réessaie quand nxnative change."
+          }
+        }
+      }
+    },
+    "cause.wrong_keys" : {
+      "comment" : "Why a game was not built (causes.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine prod.keys öffnen die Dateien dieses Spiels nicht: Die gewählte Datei ist nicht die prod.keys deiner Konsole, oder sie ist unvollständig. Wähle die richtige unter Einstellungen › Ordner und erstelle das Spiel dann erneut. Wenn deine anderen Spiele erstellt werden, sind die Dateien dieses Spiels beschädigt: Kopiere sie erneut von deiner Konsole."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your prod.keys do not open this game's files: the file chosen is not your console's prod.keys, or is incomplete. Choose the right one in Settings › Folders, then build the game again. If your other games build, this one's files are damaged: copy them again from your console."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus prod.keys no abren los archivos de este juego: el archivo elegido no es el prod.keys de tu consola, o está incompleto. Elige el correcto en Ajustes › Carpetas y vuelve a compilar el juego. Si tus otros juegos se compilan, los dañados son los archivos de este: cópialos de nuevo desde tu consola."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos prod.keys n'ouvrent pas les fichiers de ce jeu : le fichier choisi n'est pas le prod.keys de votre console, ou il est incomplet. Choisissez le bon dans Réglages › Dossiers, puis relancez la construction. Si vos autres jeux se construisent, ce sont les fichiers de celui-ci qui sont abîmés : copiez-les de nouveau depuis votre console."
           }
         }
       }
@@ -7441,6 +7741,36 @@
         }
       }
     },
+    "plan.failed_here_keys" : {
+      "comment" : "The plan (planner.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei diesem Commit von nxnative fehlgeschlagen ({error}); neuer Versuch, wenn sich nxnative, seine Dateien oder deine prod.keys ändern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Failed at this nxnative commit ({error}); tried again when nxnative, its files or your prod.keys change"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falló en este commit de nxnative ({error}); se reintenta cuando cambien nxnative, sus archivos o tus prod.keys"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Échec à ce commit de nxnative ({error}) ; réessayé quand nxnative, ses fichiers ou vos prod.keys changeront"
+          }
+        }
+      }
+    },
     "plan.forced" : {
       "comment" : "The plan (planner.py)",
       "extractionState" : "manual",
@@ -7587,6 +7917,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Son app Mac a échoué à ce commit de nxnative ({error}) ; réessayée quand nxnative ou ses fichiers changeront"
+          }
+        }
+      }
+    },
+    "plan.mac_failed_here_keys" : {
+      "comment" : "The plan (planner.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seine Mac-App ist bei diesem Commit von nxnative fehlgeschlagen ({error}); neuer Versuch, wenn sich nxnative, seine Dateien oder deine prod.keys ändern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its Mac app failed at this nxnative commit ({error}); tried again when nxnative, its files or your prod.keys change"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su app de Mac falló en este commit de nxnative ({error}); se reintenta cuando cambien nxnative, sus archivos o tus prod.keys"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son app Mac a échoué à ce commit de nxnative ({error}) ; réessayée quand nxnative, ses fichiers ou vos prod.keys changeront"
           }
         }
       }

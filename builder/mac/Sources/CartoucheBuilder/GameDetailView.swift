@@ -7,8 +7,10 @@
 //  Mac, and what can be done: rebuild it, follow it or not, build it for
 //  the iPhone, for this Mac or for both, name it as nxnative's commits do,
 //  play it on this Mac, its saves kept in step with the iPhone's; its NUP's
-//  check, read whole before it is built; a build the player made with
-//  nxnative's commands, in Terminal, and its copy to the games folder
+//  check, read whole before it is built; why its last build did not go
+//  through, with other prod.keys to choose when nxnative refused the
+//  player's (Refusals.swift); a build the player made with nxnative's
+//  commands, in Terminal, and its copy to the games folder
 //  (HandmadeBuild.swift).
 //  nxnative writes its commits in English, a paragraph each: the sheet says
 //  why in the player's words, and shows each commit's first lines, the
@@ -46,8 +48,9 @@ struct GameDetailView: View {
                 if game.canBuild {
                     platforms
                 }
-                // Its NUP found damaged says why, above.
-                if !whyLines.isEmpty, game.check?.state != .damaged {
+                // Its NUP found damaged says why, above; its keys or its
+                // files refused, its last attempt, below.
+                if !whyLines.isEmpty, game.check?.state != .damaged, !game.refused {
                     why
                 }
                 // Its NUP, read whole before it is built (NupCheckCard.swift);
@@ -61,7 +64,8 @@ struct GameDetailView: View {
                 if let attempt = game.attempt, game.onIOS, game.state == .failed || ["failed", "skipped"].contains(attempt.result) {
                     failure(attempt)
                 }
-                if let attempt = game.mac?.attempt, attempt.result == "failed", game.onMac {
+                // Skipped, of a game built for this Mac alone: said nowhere else.
+                if let attempt = game.mac?.attempt, game.onMac, attempt.result == "failed" || (attempt.result == "skipped" && !game.onIOS) {
                     failure(attempt, mac: true)
                 }
                 if !game.changes.isEmpty {
@@ -224,7 +228,7 @@ struct GameDetailView: View {
             }
             return tr("gameDetail.itsAppForThisMac", "Its app for this Mac is not built.")
         }
-        if let detail = game.mac?.detail, !detail.isEmpty { return detail }
+        if let detail = game.mac?.detail, !detail.isEmpty, !game.refused { return detail }
         return tr("gameDetail.itsAppToPlayIt", "Its app, to play it on this Mac.")
     }
 
@@ -269,6 +273,9 @@ struct GameDetailView: View {
                     .font(.callout)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
+                if game.wantsKeys(after: attempt, mac: mac, haveKeys: model.haveKeys) {
+                    Button(tr("gameDetail.chooseProdKeys", "Choose prod.keys…")) { model.chooseKeys() }
+                }
                 HStack {
                     if let date = attempt.date {
                         Text(Format.relative(date))
@@ -281,13 +288,10 @@ struct GameDetailView: View {
                             .controlSize(.small)
                     }
                 }
-                // Skipped (no room, the Mac's Xcode): not the game's failure,
-                // tried again at the next build.
-                Text(attempt.result == "skipped" && game.state != .failed
-                     ? tr("gameDetail.itIsTriedAgainAt", "It is tried again at the next build.")
-                     : tr("gameDetail.itIsTriedAgainWhen", "It is tried again when nxnative changes it."))
+                Text(game.triedAgain(after: attempt, mac: mac).words)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

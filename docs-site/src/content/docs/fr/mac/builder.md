@@ -53,7 +53,7 @@ nxnative reçoit des dizaines de changements par jour. Le Builder lit ce qui a c
 
 **Plante au démarrage** ? Un changement de nxnative peut casser un jeu qui se construit pourtant sans erreur, et les parties des joueurs de Cartouche disent lequel. **Reconstruire**, ou la construction de la nuit, refait alors le jeu à partir d'un nxnative qui le fait tourner. La fiche du jeu dit si nxnative l'a corrigé, et avec quoi il est construit en attendant.
 
-Un jeu dont la construction a échoué attend que nxnative ou ses fichiers changent au lieu d'échouer de nouveau chaque nuit ; **Construire à nouveau** le construit aussitôt.
+Un jeu dont la construction a échoué attend que nxnative, ses fichiers ou vos `prod.keys` changent au lieu d'échouer de nouveau chaque nuit ; **Construire à nouveau** le construit aussitôt.
 
 ## Chaque nuit
 
@@ -73,7 +73,7 @@ Chaque jeu garde un dossier de construction qui rend sa prochaine construction r
 
 ## Quand une construction n'aboutit pas
 
-L'erreur sous un jeu, dans **Constructions**, dit quoi faire quand vous pouvez agir : un disque plein, des fichiers du jeu abîmés à recopier depuis votre console, ou un Xcode à mettre à jour. Le NUP d'un jeu Switch 2 est relu en entier en tâche de fond avant d'être construit : s'il est abîmé, la bibliothèque dit **Fichier abîmé**, et le jeu n'est plus construit tant que vous ne l'avez pas recopié ou n'avez pas refait son NUP. Quand le dernier changement de nxnative casse la construction d'un jeu, le Builder le construit tout seul à partir d'un changement antérieur qui marchait.
+L'erreur sous un jeu, dans **Constructions**, dit quoi faire quand vous pouvez agir : un disque plein, des fichiers du jeu abîmés à recopier depuis votre console, des `prod.keys` plus anciennes que le jeu, une mise à jour ou le jeu de base qui manque à vos dumps, ou un Xcode à mettre à jour. Quand vos clés sont en cause, **Choisir prod.keys…**, sur la fiche du jeu ou à la fin de la série, en prend d'autres, et les jeux qu'elles arrêtaient sont réessayés à la prochaine construction. Le NUP d'un jeu Switch 2 est relu en entier en tâche de fond avant d'être construit : s'il est abîmé, la bibliothèque dit **Fichier abîmé**, et le jeu n'est plus construit tant que vous ne l'avez pas recopié ou n'avez pas refait son NUP. Quand le dernier changement de nxnative casse la construction d'un jeu, le Builder le construit tout seul à partir d'un changement antérieur qui marchait.
 
 ## Ce qu'il ne fait jamais
 

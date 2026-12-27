@@ -163,9 +163,11 @@
         "app": null,
         "attempt": {
           "at": "2026-11-13T21:49:05+00:00",
+          "cause": "nxnative",
           "commit": "387149ac481b",
           "error": "the Mac host did not build (exit 1): see mac_host.log",
           "fingerprint": "6a436c7a759f3c0547379415",
+          "keys": "",
           "log": "/Users/player/Builder/home/logs/0400C3F00006E000/2026-11-13_21-49-05.log",
           "result": "failed",
           "toolchain": ""
@@ -200,9 +202,11 @@
       "aliases": [],
       "attempt": {
         "at": "2026-11-13T21:49:05+00:00",
+        "cause": "nxnative",
         "commit": "04354859e955",
         "error": "the fake build failed on purpose",
         "fingerprint": "54206c15d7dd378429e4a872",
+        "keys": "",
         "log": "/Users/player/Builder/home/logs/0100000000010000/2026-11-13_21-49-05.log",
         "result": "failed",
         "toolchain": ""

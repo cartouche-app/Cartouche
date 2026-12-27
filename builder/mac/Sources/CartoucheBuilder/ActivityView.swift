@@ -242,22 +242,25 @@ struct StartingCard: View {
     }
 }
 
-/// What the last batch did, in one line.
+/// What the last batch did, in one line; when a game of it still waits for
+/// other prod.keys, the way to choose them (Refusals.swift).
 struct LastBatchCard: View {
+    @EnvironmentObject private var model: AppModel
     let status: BatchStatus
 
     var body: some View {
         let built = status.games.filter { $0.state == "built" }.count
         let failed = status.games.filter { $0.state == "failed" }.count
+        let skipped = status.leftAside.count
         // A batch whose games were all stopped one by one stopped too.
         let stopped = status.state == "stopped" || (built == 0 && failed == 0 && status.games.contains { $0.state == "stopped" })
         Card {
             HStack(spacing: 14) {
-                Image(systemName: failed > 0 ? "exclamationmark.triangle.fill" : stopped ? "stop.circle.fill" : "checkmark.circle.fill")
+                Image(systemName: status.wentWrong ? "exclamationmark.triangle.fill" : stopped ? "stop.circle.fill" : "checkmark.circle.fill")
                     .font(.largeTitle)
-                    .foregroundStyle(failed > 0 ? Color.orange : stopped ? Color.secondary : Color.green)
+                    .foregroundStyle(status.wentWrong ? Color.orange : stopped ? Color.secondary : Color.green)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(headline(built: built, failed: failed, stopped: stopped))
+                    Text(headline(built: built, failed: failed, skipped: skipped, stopped: stopped))
                         .font(.headline)
                     if let error = status.error, !error.isEmpty {
                         Text(error)
@@ -270,17 +273,23 @@ struct LastBatchCard: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+                if status.games.contains(where: { model.game($0.titleID)?.wantsKeys(haveKeys: model.haveKeys) == true }) {
+                    Spacer(minLength: 12)
+                    Button(tr("gameDetail.chooseProdKeys", "Choose prod.keys…")) { model.chooseKeys() }
+                        .controlSize(.large)
+                }
             }
         }
     }
 
-    private func headline(built: Int, failed: Int, stopped: Bool) -> String {
+    private func headline(built: Int, failed: Int, skipped: Int, stopped: Bool) -> String {
         if status.state == "failed" { return tr("activity.batchCouldNotRun", "The batch could not run") }
         if stopped { return tr("activity.stopped", "Stopped") + (built > 0 ? (built == 1 ? trf("activity.afterGames.one", " after %@ game", "\(built)") : trf("activity.afterGames", " after %@ games", "\(built)")) : "") }
-        if built == 0 && failed == 0 { return tr("activity.nothingWasDue", "Nothing was due") }
+        if built == 0 && failed == 0 && skipped == 0 { return tr("activity.nothingWasDue", "Nothing was due") }
         var parts: [String] = []
         if built > 0 { parts.append((built == 1 ? trf("activity.built.one", "%@ built", "\(built)") : trf("activity.built", "%@ built", "\(built)"))) }
         if failed > 0 { parts.append((failed == 1 ? trf("activity.failed.one", "%@ failed", "\(failed)") : trf("activity.failed", "%@ failed", "\(failed)"))) }
+        if skipped > 0 { parts.append((skipped == 1 ? trf("activity.leftAside.one", "%@ skipped", "\(skipped)") : trf("activity.leftAside", "%@ skipped", "\(skipped)"))) }
         return parts.joined(separator: ", ")
     }
 }
@@ -327,19 +336,20 @@ struct GameList: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                // Why it failed, or was skipped (a full disk, no room, no keys).
+                // Why it failed, or was skipped (a full disk, no room, no
+                // keys), and what to do, at the end of the longest words.
                 if let error = game.shownError {
                     Text(error)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .lineLimit(3)
+                        .lineLimit(6)
                 }
                 // Its IPA built, its app for this Mac not.
                 if let error = game.shownMacError {
                     Text(tr("activity.macApp", "Mac app: ") + error)
                         .font(.caption)
                         .foregroundStyle(.orange)
-                        .lineLimit(3)
+                        .lineLimit(6)
                 }
                 if let commit = game.crashingCommit {
                     // This game alone, the others from the newest (decision 255).

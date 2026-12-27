@@ -813,6 +813,64 @@
         }
       }
     },
+    "activity.leftAside" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ übersprungen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ skipped"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ omitidos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ laissés de côté"
+          }
+        }
+      }
+    },
+    "activity.leftAside.one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ übersprungen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ skipped"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ omitido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ laissé de côté"
+          }
+        }
+      }
+    },
     "activity.macApp" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1069,7 +1127,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Passé"
+            "value" : "Laissé de côté"
           }
         }
       }
@@ -7657,6 +7715,35 @@
         }
       }
     },
+    "gameDetail.chooseProdKeys" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "prod.keys auswählen …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose prod.keys…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir prod.keys…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir prod.keys…"
+          }
+        }
+      }
+    },
     "gameDetail.closeItsSheet" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8034,31 +8121,89 @@
         }
       }
     },
+    "gameDetail.itIsTriedAgainOnce" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wird erneut versucht, sobald sich deine prod.keys ändern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is tried again once your prod.keys change."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se vuelve a intentar cuando cambien tus prod.keys."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il sera réessayé dès que vos prod.keys changeront."
+          }
+        }
+      }
+    },
+    "gameDetail.itIsTriedAgainOnceIts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wird erneut versucht, sobald sich seine Dateien ändern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is tried again once its files change."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se vuelve a intentar cuando cambien sus archivos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il sera réessayé dès que ses fichiers changeront."
+          }
+        }
+      }
+    },
     "gameDetail.itIsTriedAgainWhen" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Es wird erneut versucht, wenn nxnative es ändert."
+            "value" : "Es wird erneut versucht, sobald sich nxnative oder seine Dateien ändern."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It is tried again when nxnative changes it."
+            "value" : "It is tried again once nxnative or its files change."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se vuelve a intentar cuando nxnative lo cambie."
+            "value" : "Se vuelve a intentar cuando cambien nxnative o sus archivos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il sera réessayé quand nxnative le changera."
+            "value" : "Il sera réessayé dès que nxnative ou ses fichiers changeront."
           }
         }
       }

@@ -162,7 +162,8 @@ class Causes(unittest.TestCase):
         self.assertEqual(causes.of_build(self.result(code=-9, stage="shaders")), "signal")
         self.assertEqual(causes.of_build(self.result(stage="app build", said=["xcodebuild failed (exit 65)"])), "app_build")
         self.assertEqual(causes.of_build(self.result(stderr=["Traceback (most recent call last):", '  File "x.py", line 1', "KeyError: 'icon'"])), "crashed")
-        self.assertEqual(causes.of_build(self.result(said=["no game package with a readable content meta in /x"])), "nxnative")
+        # What nxnative says of the player's keys and files: test_refusals.py.
+        self.assertEqual(causes.of_build(self.result(said=["nx_extract does not run (exit code 126): /x/nx_extract"])), "nxnative")
         # A tool's own words, in the last lines of the step that failed:
         # the Mac app's packer finding no room for a copy of the game.
         packer = "---- last lines of /x/logs/mac_app.log ----\nthe app needs 12.3 GB on the volume of /x/out (no APFS clones from the build there) and 0.4 GB are free"

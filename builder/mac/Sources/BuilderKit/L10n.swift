@@ -80,8 +80,9 @@ extension L10n {
         #endif
     }
 
-    /// The texts of a String Catalog, by key, then by language.
-    static func texts(ofCatalog data: Data) -> [String: [String: String]] {
+    /// The texts of a String Catalog, by key, then by language: the app's,
+    /// and the engine's, which the gallery shows (GalleryRefusals.swift).
+    public static func texts(ofCatalog data: Data) -> [String: [String: String]] {
         struct Catalog: Decodable {
             struct Entry: Decodable {
                 struct Localization: Decodable {

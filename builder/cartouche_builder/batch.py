@@ -52,7 +52,7 @@ from .batch_trials import Trials, _Trial
 from .engine import Engine, EngineError
 from .i18n import set_language, t
 from .paths import Paths
-from .planner import Entry, Plan, fingerprint, plan
+from .planner import Entry, Plan, fingerprint, keys_print, plan
 from .state import TAKEN_OVER, Attempt, Build, MacBuild, MacCopy, Store, attempt_now, now_iso
 from .status import Status
 from .workspace import NOTES, Workspace, drop_extracted, free_gb, same_volume
@@ -329,6 +329,8 @@ class Runner(Trials):
         # The games waiting their turn, and those building: under _turns.
         self._pending: deque[Entry] = deque(self.entries)
         self._building: set[str] = set()
+        # The prod.keys each game was tried with (planner.keys_print).
+        self._keys: dict[str, str] = {}
         self._turns = threading.Condition()
         self._ready = False
         self._started = False
@@ -533,6 +535,7 @@ class Runner(Trials):
         log_path = ctx.paths.logs / title_id / time.strftime("%Y-%m-%d_%H-%M-%S.log")
         identity = toolchain.identity(toolchain.environment(ctx.paths)) if sys.platform == "darwin" else ""
         print_ = fingerprint(game)
+        self._keys[title_id] = keys_print(ctx.config, game)
         began = time.monotonic()
         self.on_event("start", title_id, entry)
         # The commit it builds from, and is recorded at if it fails.
@@ -829,7 +832,7 @@ class Runner(Trials):
         why.update(details)
         self.on_event("mac_cause" if mac else "cause", title_id, why)
         self.on_event("mac_failed" if mac else "failed", title_id, message)
-        self._record(title_id, attempt_now(commit[:12], how, message, print_, identity, log), mac=mac)
+        self._record(title_id, attempt_now(commit[:12], how, message, print_, identity, log, cause, self._keys.get(title_id, "")), mac=mac)
 
     # ---- The game's Mac app (macapps.py) -----------------------------------
 
