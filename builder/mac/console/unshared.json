@@ -311,6 +311,11 @@
       "kind": "iphone",
       "why": "Choosing how the iPhone's games are signed."
     },
+    "CartoucheSourceAddresses.swift": {
+      "kind": "mac",
+      "why": "The two addresses of the source the iPhone's updates come from, the second asked when GitHub does not answer (decision 253): the Mac's app updates itself, from the project's releases.",
+      "mac": "BuilderKit/Updater.swift"
+    },
     "CartoucheStorageMacView.swift": {
       "kind": "mac",
       "why": "Pairing the iPhone with a Mac, from the iPhone's side: the Builder's iPhone page is the Mac's side.",

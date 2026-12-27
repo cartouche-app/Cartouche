@@ -7,7 +7,9 @@
 //  reads (CartoucheSourceURL in its Info.plist, from app/config.env), when
 //  it opens and, at most once an hour, when it comes back, and offers a
 //  higher version than its own over the console, once a day at most. The
-//  System page always shows it.
+//  System page always shows it. When the source's address does not answer,
+//  as GitHub's often does not in China, Cartouche reads it at its second
+//  one, at the project's domain (CartoucheSourceAddresses, decision 253).
 //
 //  Signed with the player's own certificate, Cartouche installs nothing:
 //  it says that the version is out, and, signed on the iPhone, offers the
@@ -126,6 +128,9 @@ final class CartoucheUpdates: ObservableObject {
     /// once, not at every check.
     private var refusedVersion: String?
     private var background: UIBackgroundTaskIdentifier = .invalid
+    /// The address that gave the source the last time, since Cartouche
+    /// opened: asked first the next one.
+    private var place: CartoucheSourceAddresses.Place = .first
 
     /// The version being installed, kept until Cartouche opens again: iOS
     /// closes it to install the new one.
@@ -136,6 +141,13 @@ final class CartoucheUpdates: ObservableObject {
     /// The version an update Cartouche started again by itself installs,
     /// which app.updated says as Cartouche opens on it (decision 240).
     private static let automaticKey = "Cartouche.update.automatic"
+    /// The version an update installs whose source came from its second
+    /// address, which app.updated says as Cartouche opens on it
+    /// (decision 253).
+    private static let secondAddressKey = "Cartouche.update.secondAddress"
+    /// When the measurements were last told that the second address gave
+    /// the source (the harness starts without it).
+    static let secondAddressNotedKey = "Cartouche.update.secondAddress.noted"
     /// The version the player put off, and when.
     private static let laterVersionKey = "Cartouche.update.later.version"
     private static let laterDateKey = "Cartouche.update.later.date"
@@ -171,11 +183,10 @@ final class CartoucheUpdates: ObservableObject {
         CartoucheReleaseSignature.settings(Bundle.main.infoDictionary)
     }
 
-    /// The source the built-in SideStore reads (app/scripts/package.sh).
-    private static var sourceURL: URL? {
-        guard let text = Bundle.main.object(forInfoDictionaryKey: "CartoucheSourceURL") as? String,
-              let url = URL(string: text), url.scheme == "https" else { return nil }
-        return url
+    /// The addresses of the source the built-in SideStore reads
+    /// (app/scripts/package.sh).
+    private static var addresses: CartoucheSourceAddresses? {
+        CartoucheSourceAddresses(info: Bundle.main.infoDictionary)
     }
 
     // MARK: The bridge to the built-in SideStore
@@ -220,7 +231,7 @@ final class CartoucheUpdates: ObservableObject {
         // updates shows them as Cartouche's own build has them.
         if isOnSystemPageForGallery { return true }
         #endif
-        return Self.sourceURL != nil && Self.bundleIdentifier != nil
+        return Self.addresses != nil && Self.bundleIdentifier != nil
     }
 
     /// The IPA of the version on offer that the player downloads, signed on
@@ -256,7 +267,7 @@ final class CartoucheUpdates: ObservableObject {
     }
 
     private func check(offering: Bool) {
-        guard checking == nil, phase == nil, let url = Self.sourceURL, let bundleIdentifier = Self.bundleIdentifier else { return }
+        guard checking == nil, phase == nil, let addresses = Self.addresses, let bundleIdentifier = Self.bundleIdentifier else { return }
         isChecking = true
         checking = Task {
             defer {
@@ -264,7 +275,7 @@ final class CartoucheUpdates: ObservableObject {
                 checking = nil
             }
             do {
-                let newest = try await Self.newest(at: url, bundleIdentifier: bundleIdentifier)
+                let newest = try await self.newest(at: addresses, bundleIdentifier: bundleIdentifier, inBackground: offering)
                 checked = Date()
                 checkReport = nil
                 if let newest, CartoucheVersion.isHigher(newest.version, than: Self.runningVersion) {
@@ -285,10 +296,11 @@ final class CartoucheUpdates: ObservableObject {
             } catch {
                 // A check Cartouche makes by itself fails whenever the
                 // iPhone is offline: its report is not kept.
+                let told = CartoucheSourceAddresses.told(error)
                 checkReport = CartoucheReports.make(.update, CartoucheText.updateCheckFailedTitle,
-                                                    message: CartoucheText.updateCheckFailed(error.localizedDescription),
-                                                    error: error, step: "Reading Cartouche's source", stage: "source",
-                                                    inBackground: offering)
+                                                    message: CartoucheText.updateCheckFailed(told.localizedDescription),
+                                                    error: told, step: "Reading Cartouche's source",
+                                                    failure: CartoucheSourceAddresses.failure(error), inBackground: offering)
             }
         }
     }
@@ -304,8 +316,39 @@ final class CartoucheUpdates: ObservableObject {
                                      facts: [.init("New version", version)], inBackground: again)
     }
 
-    nonisolated private static func newest(at url: URL, bundleIdentifier: String) async throws -> CartoucheRelease? {
-        let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
+    /// The newest version the source lists for this iOS, read at the first
+    /// of its ADDRESSES that gives it, the one that did the last time first
+    /// (CartoucheSourceAddresses). From the second, the IPA for the player's
+    /// own certificate, which their browser downloads, is the second's too.
+    /// IN BACKGROUND: Cartouche reads it by itself.
+    private func newest(at addresses: CartoucheSourceAddresses, bundleIdentifier: String, inBackground: Bool) async throws -> CartoucheRelease? {
+        let reading = try await addresses.read(startingAt: place) { url, patience in
+            try await Self.newest(at: url, bundleIdentifier: bundleIdentifier, patience: patience)
+        }
+        place = reading.place
+        guard place == .second else { return reading.value }
+        if let refusal = reading.refusal { noteSecondAddress(after: refusal, inBackground: inBackground) }
+        guard var newest = reading.value else { return nil }
+        newest.ownCertificateURL = newest.ownCertificateURL.flatMap(addresses.atSecond)
+        return newest
+    }
+
+    /// The second address gave the source, which the first did not, as
+    /// REFUSAL says: the journal has it each time, the measurements once a
+    /// day at most.
+    private func noteSecondAddress(after refusal: Error, inBackground: Bool) {
+        CartoucheReports.note("Cartouche's source came from its second address, the first giving none [" + CartoucheReports.describe(refusal) + "]")
+        if let noted = defaults.object(forKey: Self.secondAddressNotedKey) as? Date,
+           (0 ..< 24 * 3600).contains(Date().timeIntervalSince(noted)) { return }
+        defaults.set(Date(), forKey: Self.secondAddressNotedKey)
+        CartoucheTelemetry.shared.event("update.secondAddress", fields: CartoucheErrorEvent.fields(
+            origin: nil, failure: CartoucheSourceAddresses.failure(refusal), error: refusal, background: inBackground))
+    }
+
+    /// The newest version the source at URL lists for this iOS; URL says
+    /// nothing for PATIENCE seconds at most.
+    nonisolated private static func newest(at url: URL, bundleIdentifier: String, patience: TimeInterval) async throws -> CartoucheRelease? {
+        let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: patience)
         let (data, response) = try await URLSession.shared.data(for: request)
         if let http = response as? HTTPURLResponse, !(200 ..< 300).contains(http.statusCode) {
             throw CartoucheUpdateError(message: CartoucheText.updateSourceStatus(http.statusCode),
@@ -544,6 +587,11 @@ final class CartoucheUpdates: ObservableObject {
             } else {
                 defaults.removeObject(forKey: Self.automaticKey)
             }
+            if place == .second {
+                defaults.set(checked.version, forKey: Self.secondAddressKey)
+            } else {
+                defaults.removeObject(forKey: Self.secondAddressKey)
+            }
             // SideStore reaches this iPhone through LocalDevVPN, which
             // Cartouche has connect first, when it is off.
             let vpn = await CartoucheLocalDevVPN.shared.connect(for: kind == .memory ? "Reinstall" : "Update", playerAsked: true)
@@ -601,9 +649,21 @@ final class CartoucheUpdates: ObservableObject {
     /// again by itself, the tunnel up (decision 240), once: app.updated
     /// sends it as Cartouche opens on that version.
     static func takeAutomatic(updatedTo version: String) -> Bool {
+        take(automaticKey, updatedTo: version)
+    }
+
+    /// Whether the source of the update that installed VERSION came from its
+    /// second address (decision 253), once: app.updated sends it as
+    /// Cartouche opens on that version.
+    static func takeSecondAddress(updatedTo version: String) -> Bool {
+        take(secondAddressKey, updatedTo: version)
+    }
+
+    /// Whether KEY keeps VERSION, which goes as it is read.
+    private static func take(_ key: String, updatedTo version: String) -> Bool {
         let defaults = UserDefaults.standard
-        guard let kept = defaults.string(forKey: automaticKey) else { return false }
-        defaults.removeObject(forKey: automaticKey)
+        guard let kept = defaults.string(forKey: key) else { return false }
+        defaults.removeObject(forKey: key)
         return kept == version
     }
 
@@ -611,11 +671,11 @@ final class CartoucheUpdates: ObservableObject {
     /// newest the source lists now, higher than this one for an update, or
     /// this one or higher to install it again, its signature checked.
     private func checkedRelease(for kind: Kind) async throws -> CartoucheRelease {
-        guard let url = Self.sourceURL, let bundleIdentifier = Self.bundleIdentifier else {
+        guard let addresses = Self.addresses, let bundleIdentifier = Self.bundleIdentifier else {
             throw CartoucheUpdateError(message: CartoucheText.updateUnavailable, failure: CartoucheFailure(.bridgeMissing, stage: "source"))
         }
         let running = Self.runningVersion
-        guard let newest = try await Self.newest(at: url, bundleIdentifier: bundleIdentifier),
+        guard let newest = try await self.newest(at: addresses, bundleIdentifier: bundleIdentifier, inBackground: false),
               kind == .memory ? !CartoucheVersion.isHigher(running, than: newest.version)
                               : CartoucheVersion.isHigher(newest.version, than: running) else {
             throw CartoucheUpdateError(message: CartoucheText.updateNoLongerListed, failure: CartoucheFailure(.noUpdate, stage: "source"))
@@ -643,7 +703,8 @@ final class CartoucheUpdates: ObservableObject {
         progress = nil
         target = nil
         started = nil
-        let failure = CartoucheFailure.of(error, stage: "source", fraction: 0, seconds: seconds)
+        let failure = CartoucheSourceAddresses.failure(error, fraction: 0, seconds: seconds)
+        let error = CartoucheSourceAddresses.told(error)
         if failure.cause == .signature || failure.cause == .noUpdate {
             available = nil
             isOffered = false
@@ -676,6 +737,7 @@ final class CartoucheUpdates: ObservableObject {
         if message != nil {
             defaults.removeObject(forKey: Self.retriesKey)
             defaults.removeObject(forKey: Self.automaticKey)
+            defaults.removeObject(forKey: Self.secondAddressKey)
         }
         if let message, var stopped {
             if liveProcessRetries > 0 { stopped.details[CartoucheBridgeRetry.field] = .number(Double(liveProcessRetries)) }

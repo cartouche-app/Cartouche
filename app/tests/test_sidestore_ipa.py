@@ -29,6 +29,7 @@ DATE = (2026, 11, 24, 12, 0, 0)
 EXECUTABLE = 0o100755 << 16
 LINK = (stat.S_IFLNK | 0o755) << 16
 SOURCE = "https://cartouche.cloud/sidestore.json"
+SECOND_SOURCE = "https://source.cartouche.cloud/sidestore.json"
 HEADER = b"\xcf\xfa\xed\xfe signed with:"
 
 # An ldid that keeps the entitlements an executable is signed with after its
@@ -69,6 +70,7 @@ def release_ipa(path: Path, *, binary=True, info=None, widget=None):
         "CFBundleVersion": "0.16.0",
         "ALTAppGroups": ["group.com.SideStore.SideStore"],
         "CartoucheSourceURL": "https://raw.githubusercontent.com/clabeuhtegrite/Cartouche/main/app/sidestore-source.json",
+        "CartoucheSecondSourceURL": "https://source.cartouche.cloud/updates.json",
     }
     plist.update(info or {})
     entries = [
@@ -117,7 +119,7 @@ class SideStoreIPATest(unittest.TestCase):
     def make(self, **layout):
         ipa = release_ipa(self.folder / "Cartouche.ipa", **layout)
         out = self.folder / "out" / "Cartouche-SideStore.ipa"
-        signed_again = sidestore_ipa.make(ipa, out, BUNDLE_ID, SOURCE, ldid=str(self.ldid))
+        signed_again = sidestore_ipa.make(ipa, out, BUNDLE_ID, SOURCE, SECOND_SOURCE, ldid=str(self.ldid))
         return ipa, out, signed_again
 
     def test_the_app_and_its_extensions_get_an_app_group_of_their_own(self):
@@ -156,7 +158,8 @@ class SideStoreIPATest(unittest.TestCase):
                 self.assertEqual(info["CartoucheAppGroup"], "group.com.SideStore.SideStore.cartouche")
                 self.assertEqual(info["ALTAppGroups"], ["group.com.SideStore.SideStore.cartouche"])
                 self.assertEqual(info["CartoucheSourceURL"], SOURCE)
-                for key in ("CartoucheSideStoreInstall", "CartoucheAppGroup", "ALTAppGroups", "CartoucheSourceURL"):
+                self.assertEqual(info["CartoucheSecondSourceURL"], SECOND_SOURCE)
+                for key in ("CartoucheSideStoreInstall", "CartoucheAppGroup", "ALTAppGroups", "CartoucheSourceURL", "CartoucheSecondSourceURL"):
                     info.pop(key)
                     old.pop(key, None)
                 self.assertEqual(info, old, "nothing else of the Info.plist changes")
@@ -194,14 +197,17 @@ class SideStoreIPATest(unittest.TestCase):
                 ipa = release_ipa(self.folder / "Cartouche.ipa", info=info)
                 out = self.folder / "refused.ipa"
                 with self.assertRaisesRegex(sidestore_ipa.SideStoreIPAError, why):
-                    sidestore_ipa.make(ipa, out, BUNDLE_ID, SOURCE, ldid=str(self.ldid))
+                    sidestore_ipa.make(ipa, out, BUNDLE_ID, SOURCE, SECOND_SOURCE, ldid=str(self.ldid))
                 self.assertFalse(out.exists(), "nothing is left behind")
                 self.assertFalse(list(self.folder.glob("refused.ipa*.part")))
 
-    def test_the_source_must_be_https(self):
+    def test_the_source_must_be_https_at_two_addresses(self):
         ipa = release_ipa(self.folder / "Cartouche.ipa")
-        with self.assertRaisesRegex(sidestore_ipa.SideStoreIPAError, "https"):
-            sidestore_ipa.make(ipa, self.folder / "x.ipa", BUNDLE_ID, "http://example.com/source.json", ldid=str(self.ldid))
+        plain = "http://example.com/source.json"
+        for first, second, why in ((plain, SECOND_SOURCE, "https"), (SOURCE, plain, "https"), (SOURCE, SOURCE, "another than its first")):
+            with self.subTest(first=first, second=second), self.assertRaisesRegex(sidestore_ipa.SideStoreIPAError, why):
+                sidestore_ipa.make(ipa, self.folder / "x.ipa", BUNDLE_ID, first, second, ldid=str(self.ldid))
+        self.assertFalse((self.folder / "x.ipa").exists())
 
     def test_an_app_without_an_app_group_is_refused(self):
         # The built-in SideStore stops at once without one (missingAppGroup).
@@ -214,7 +220,7 @@ class SideStoreIPATest(unittest.TestCase):
                 archive.writestr(entry, signed() if entry.filename == f"{APP}/LiveContainer" else data)
         out = self.folder / "none.ipa"
         with self.assertRaisesRegex(sidestore_ipa.SideStoreIPAError, "no app group"):
-            sidestore_ipa.make(ipa, out, BUNDLE_ID, SOURCE, ldid=str(self.ldid))
+            sidestore_ipa.make(ipa, out, BUNDLE_ID, SOURCE, SECOND_SOURCE, ldid=str(self.ldid))
         self.assertFalse(out.exists())
 
     def test_groups_are_rewritten_once_each(self):
@@ -228,7 +234,7 @@ class SideStoreIPATest(unittest.TestCase):
 
     def test_add_release_takes_the_ipa_it_makes(self):
         _, out, _ = self.make()
-        add_release.check_sidestore_ipa(out, BUNDLE_ID, "0.16.0", SOURCE)
+        add_release.check_sidestore_ipa(out, BUNDLE_ID, "0.16.0", SOURCE, SECOND_SOURCE)
 
     def test_the_config_names_the_source_it_writes(self):
         settings = sidestore_ipa.read_config(ROOT / "app" / "config.env")
@@ -239,7 +245,10 @@ class SideStoreIPATest(unittest.TestCase):
         self.assertEqual(url, f"https://{domain}/sidestore.json")
         self.assertNotEqual(url, settings["CARTOUCHE_SIDESTORE_SOURCE_URL"])
         self.assertTrue((ROOT / "app" / "sidestore-player-source.json").is_file())
-
+        # Its second address is the same list, at the Worker's (site/tests
+        # check what the Worker reads for it).
+        self.assertEqual(settings[sidestore_ipa.PLAYER_SECOND_SOURCE_SETTING], f"https://source.{domain}/sidestore.json")
+        self.assertNotEqual(settings[sidestore_ipa.PLAYER_SECOND_SOURCE_SETTING], settings["CARTOUCHE_SIDESTORE_SECOND_SOURCE_URL"])
 
 
 class TheAppReadsWhatTheIPAWritesTest(unittest.TestCase):
@@ -254,6 +263,8 @@ class TheAppReadsWhatTheIPAWritesTest(unittest.TestCase):
         sources = ROOT / "launcher" / "Sources"
         cls.signature = (sources / "CartoucheOwnSignature.swift").read_text(encoding="utf-8")
         cls.updates = (sources / "CartoucheUpdates.swift").read_text(encoding="utf-8")
+        cls.addresses = (sources / "CartoucheSourceAddresses.swift").read_text(encoding="utf-8")
+        cls.second = next((ROOT / "app" / "patches" / "sidestore").glob("0037-*.patch")).read_text(encoding="utf-8")
         cls.bridge = (ROOT / "launcher" / "SideStoreSupport" / "CartoucheUpdate.swift").read_text(encoding="utf-8")
 
     def test_livecontainer_reads_the_group_and_the_source(self):
@@ -264,6 +275,9 @@ class TheAppReadsWhatTheIPAWritesTest(unittest.TestCase):
         self.assertIn(f'@"{sidestore_ipa.BASE_GROUP}"', self.livecontainer)
         self.assertIn('hasPrefix:[base stringByAppendingString:@"."]', self.livecontainer)
         self.assertTrue(sidestore_ipa.GROUP.startswith(sidestore_ipa.BASE_GROUP + "."))
+        # The second address, for the launcher and SideStore's updates.
+        self.assertIn(f'static let secondKey = "{sidestore_ipa.SECOND_SOURCE_KEY}"', self.addresses)
+        self.assertIn(f'static let key = "{sidestore_ipa.SECOND_SOURCE_KEY}"', self.second)
         # And hands the pairing file SideStore answers with to the launcher.
         self.assertIn("CartoucheSideStoreInstall.opened(url)", self.livecontainer)
 

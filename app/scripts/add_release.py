@@ -175,11 +175,12 @@ def check_own_certificate_ipa(ipa: Path, bundle_id: str, version: str) -> None:
         raise ReleaseError(f"{ipa.name}: app extensions left: {', '.join(extensions)}")
 
 
-def check_sidestore_ipa(ipa: Path, bundle_id: str, version: str, source_url: str) -> None:
+def check_sidestore_ipa(ipa: Path, bundle_id: str, version: str, source_url: str, second_source_url: str) -> None:
     """That IPA is the one a player installs with their own SideStore, of
     this very version: with an app group of its own, never the one the
     player's SideStore keeps its apps in, and its updates from SOURCE_URL,
-    the source it is listed in (sidestore_ipa.py)."""
+    the source it is listed in, or from SECOND_SOURCE_URL, its second
+    address, never the other source's (sidestore_ipa.py)."""
     info = app_info(ipa)
     check_build(ipa, info, bundle_id, version)
     if info.get(SIDESTORE_MARKER) is not True:
@@ -191,9 +192,10 @@ def check_sidestore_ipa(ipa: Path, bundle_id: str, version: str, source_url: str
         raise ReleaseError(f"{ipa.name}: its app group {group!r} is not one of its own")
     if info.get("ALTAppGroups") != [group]:
         raise ReleaseError(f"{ipa.name}: ALTAppGroups {info.get('ALTAppGroups')!r}, not its own group alone")
-    if info.get("CartoucheSourceURL") != source_url:
-        raise ReleaseError(f"{ipa.name}: its updates come from {info.get('CartoucheSourceURL')!r}, "
-                           f"not from the source for SideStore {source_url!r}")
+    for key, url in (("CartoucheSourceURL", source_url), ("CartoucheSecondSourceURL", second_source_url)):
+        if info.get(key) != url:
+            raise ReleaseError(f"{ipa.name}: its updates come from {info.get(key)!r} ({key}), "
+                               f"not from the source for SideStore {url!r}")
 
 
 def published_name(url: str) -> str:
@@ -248,14 +250,14 @@ def given_to(entry: dict, rollout: int | None) -> None:
 
 
 def add_sidestore_release(source: dict, *, ipa: Path, url: str, notes: str, date: str,
-                          bundle_id: str, version: str, source_url: str,
+                          bundle_id: str, version: str, source_url: str, second_source_url: str,
                           signatures: Signatures | None = None, rollout: int | None = None) -> dict:
     """The source for the player's SideStore with this release first, its
     IPA for the player's SideStore for an IPA."""
     if not url.startswith("https://"):
         raise ReleaseError(f"the address of the IPA for the player's SideStore must be https: {url!r}")
     parse_version(version)
-    check_sidestore_ipa(ipa, bundle_id, version, source_url)
+    check_sidestore_ipa(ipa, bundle_id, version, source_url, second_source_url)
     info = app_info(ipa)
     entry = {
         "version": version,
@@ -377,6 +379,7 @@ def main(argv: list[str] | None = None) -> int:
                 bundle_id=settings["CARTOUCHE_BUNDLE_ID"],
                 version=version,
                 source_url=settings["CARTOUCHE_PLAYER_SIDESTORE_SOURCE_URL"],
+                second_source_url=settings["CARTOUCHE_PLAYER_SIDESTORE_SECOND_SOURCE_URL"],
                 signatures=signatures,
                 rollout=args.rollout,
             )

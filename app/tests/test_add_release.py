@@ -30,6 +30,7 @@ URL = "https://github.com/clabeuhtegrite/Cartouche/releases/download/v{0}/Cartou
 SOURCE = ROOT / "app" / "sidestore-source.json"
 PLAYER_SOURCE = ROOT / "app" / "sidestore-player-source.json"
 PLAYER_SOURCE_URL = "https://cartouche.cloud/sidestore.json"
+PLAYER_SECOND_SOURCE_URL = "https://source.cartouche.cloud/sidestore.json"
 
 
 def listed(source):
@@ -267,6 +268,7 @@ class SideStoreEntryTest(ReleaseFiles, unittest.TestCase):
             "CartoucheAppGroup": sidestore_ipa.GROUP,
             "ALTAppGroups": [sidestore_ipa.GROUP],
             "CartoucheSourceURL": source_url,
+            "CartoucheSecondSourceURL": PLAYER_SECOND_SOURCE_URL,
         })
         info.update(changes)
         entries[info_name] = plistlib.dumps({key: value for key, value in info.items() if value is not None})
@@ -279,7 +281,7 @@ class SideStoreEntryTest(ReleaseFiles, unittest.TestCase):
     def add_sidestore(self, source, ipa, version="0.1.1", **changes):
         arguments = dict(ipa=ipa, url=self.SIDESTORE_URL.format(version), notes="Fixes.\n",
                          date="2026-11-07T08:00:00Z", bundle_id=BUNDLE_ID, version=version,
-                         source_url=PLAYER_SOURCE_URL)
+                         source_url=PLAYER_SOURCE_URL, second_source_url=PLAYER_SECOND_SOURCE_URL)
         arguments.update(changes)
         return add_release.add_sidestore_release(source, **arguments)
 
@@ -313,6 +315,9 @@ class SideStoreEntryTest(ReleaseFiles, unittest.TestCase):
                                                  url=self.SIDESTORE_URL.format("0.1.1").replace("https", "http")),
             "updates from another source": dict(ipa=self.sidestore_ipa(
                 "0.1.1", source_url="https://raw.githubusercontent.com/clabeuhtegrite/Cartouche/main/app/sidestore-source.json")),
+            "a second address that is another source's": dict(ipa=self.sidestore_ipa(
+                "0.1.1", CartoucheSecondSourceURL="https://source.cartouche.cloud/updates.json")),
+            "no second address": dict(ipa=self.sidestore_ipa("0.1.1", CartoucheSecondSourceURL=None)),
             "the built-in SideStore's own group": dict(ipa=self.sidestore_ipa(
                 "0.1.1", CartoucheAppGroup="group.com.SideStore.SideStore",
                 ALTAppGroups=["group.com.SideStore.SideStore"])),
@@ -333,7 +338,8 @@ class SideStoreEntryTest(ReleaseFiles, unittest.TestCase):
         player.write_text('{"name": "Cartouche for SideStore", "apps": []}', encoding="utf-8")
         config = directory / "both-config.env"
         config.write_text(f"CARTOUCHE_BUNDLE_ID={BUNDLE_ID}\nCARTOUCHE_VERSION=0.1.1\n"
-                          f"CARTOUCHE_PLAYER_SIDESTORE_SOURCE_URL={PLAYER_SOURCE_URL}\n", encoding="utf-8")
+                          f"CARTOUCHE_PLAYER_SIDESTORE_SOURCE_URL={PLAYER_SOURCE_URL}\n"
+                          f"CARTOUCHE_PLAYER_SIDESTORE_SECOND_SOURCE_URL={PLAYER_SECOND_SOURCE_URL}\n", encoding="utf-8")
         notes = directory / "both-notes.md"
         notes.write_text("Fixes.\n", encoding="utf-8")
         common = ["--ipa", str(self.ipa("0.1.1")), "--url", URL.format("0.1.1"), "--notes", str(notes),
@@ -438,7 +444,8 @@ class SignedEntryTest(ReleaseFiles, unittest.TestCase):
         player.write_text('{"apps": []}', encoding="utf-8")
         config = directory / "signed-config.env"
         config.write_text(f"CARTOUCHE_BUNDLE_ID={BUNDLE_ID}\nCARTOUCHE_VERSION=0.1.1\n"
-                          f"CARTOUCHE_PLAYER_SIDESTORE_SOURCE_URL={PLAYER_SOURCE_URL}\n", encoding="utf-8")
+                          f"CARTOUCHE_PLAYER_SIDESTORE_SOURCE_URL={PLAYER_SOURCE_URL}\n"
+                          f"CARTOUCHE_PLAYER_SIDESTORE_SECOND_SOURCE_URL={PLAYER_SECOND_SOURCE_URL}\n", encoding="utf-8")
         settings = directory / "update-signing.env"
         settings.write_text("CARTOUCHE_UPDATE_KEY=" + base64.b64encode(self.key).decode() + "\n")
         notes = directory / "signed-notes.md"

@@ -626,6 +626,11 @@ final class CartoucheTelemetry: ObservableObject {
             if CartoucheUpdates.takeAutomatic(updatedTo: version) {
                 fields[CartoucheUpdateWait.automaticField] = .flag(true)
             }
+            // The update whose source came from its second address, the
+            // first not answering (decision 253).
+            if CartoucheUpdates.takeSecondAddress(updatedTo: version) {
+                fields["address"] = .text(CartoucheSourceAddresses.Place.second.rawValue)
+            }
             event("app.updated", fields: fields)
         }
         state.lastVersion = version

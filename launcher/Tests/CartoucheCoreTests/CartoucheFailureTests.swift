@@ -443,6 +443,31 @@ final class CartoucheFailureTests: XCTestCase {
         XCTAssertEqual(words.facts, [:])
     }
 
+    // MARK: The source's second address (patch 0037)
+
+    /// When the first address of Cartouche's source, or of its IPA, does not
+    /// answer an update, the built-in SideStore asks the second, and says
+    /// whether that one did: a download that failed at both, or an update
+    /// that the second served and that stopped later.
+    func testSaysWhetherTheSecondAddressAnswered() throws {
+        let neither = try XCTUnwrap(outcome([
+            "stage": "DownloadApp", "family": "network", "kind": "url", "network": -1001, "codes": "NSURLErrorDomain -1001",
+            "host": "github", "address": "neither",
+        ], action: .update))
+        let failure = CartoucheFailure.sideStore(outcome: neither, message: "The request timed out.", fraction: 0.4,
+                                                 seconds: 90, vpn: true, pairing: true)
+        XCTAssertEqual(failure.cause, .network)
+        XCTAssertEqual(failure.fields["address"], .text("neither"))
+        XCTAssertEqual(failure.fields["host"], .text("github"))
+
+        let second = try XCTUnwrap(outcome(["stage": "SendApp", "family": "operation", "kind": "noVPN", "address": "second"], action: .update))
+        XCTAssertEqual(second.facts, ["address": .text("second")])
+
+        // Never the address itself.
+        let words = try XCTUnwrap(outcome(["kind": "missingUpdate", "address": "https://source.example/updates.json"], action: .update))
+        XCTAssertEqual(words.facts, [:])
+    }
+
     // MARK: How a renewal ended
 
     func testARenewalEndsAsSideStoreLeftIt() throws {
