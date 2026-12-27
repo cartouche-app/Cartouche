@@ -17,8 +17,8 @@ final class SFTPTests: StorageServerTests {
     private var sftp: StorageServers.SFTP { servers.sftp }
 
     /// The server as the player adds it in Cartouche.
-    private func server() -> CartoucheStorageServer {
-        CartoucheStorageServer(kind: .sftp, name: "OpenSSH", host: sftp.account.host, port: sftp.account.port,
+    private func server(port: Int? = nil) -> CartoucheStorageServer {
+        CartoucheStorageServer(kind: .sftp, name: "OpenSSH", host: sftp.account.host, port: port ?? sftp.account.port,
                                username: sftp.account.user)
     }
 
@@ -45,6 +45,13 @@ final class SFTPTests: StorageServerTests {
         }
         XCTAssertEqual(error?.localizedDescription,
                        CartoucheText.storageSignInFailed(sftp.account.host, CartoucheText.storageSFTPRefused))
+    }
+
+    func testGivesUpOnAServerThatStopsAnswering() async throws {
+        try await checkGivesUpOnAServerThatStopsAnswering(port: sftp.account.port, patience: 3) { port in
+            try await CartoucheSFTPServer.connect(self.server(port: port), password: self.sftp.account.password,
+                                                  knownKey: self.sftp.hostKey, patience: 3_000_000_000)
+        }
     }
 
     /// When the player adds the server: Cartouche takes the key it shows,

@@ -68,27 +68,31 @@ final class CartoucheSMB: CartoucheRemote {
     /// storage did on 12 and 13 November: each time on the request made
     /// just as a file read to its end was let go, whose close its deinit
     /// sent at the same moment.
-    private let requests = CartoucheRequestQueue()
+    private let requests: SMBRequests
 
-    private init(client: SMBClient, shareAccess: UInt32) {
+    private init(client: SMBClient, requests: SMBRequests, shareAccess: UInt32) {
         self.client = client
+        self.requests = requests
         self.shareAccess = shareAccess
     }
 
     /// How long a request waits for the server's answer before Cartouche
     /// cuts the connection. One that stopped answering without closing,
     /// after the Wi-Fi changed or the NAS went down, would keep the request
-    /// waiting for good; cut, it fails, and an install from the games folder
-    /// connects again (CartoucheResumingSource). A request asks for 1 MiB at
-    /// most (SMBSource.request), a fraction of a second on a home network.
+    /// waiting for good, and with it what waits for the request: a game
+    /// that starts waits for its saves. Cut, it fails, and an install from
+    /// the games folder connects again (CartoucheResumingSource). A request
+    /// asks for 1 MiB at most (SMBSource.request) and sends 4 MiB at most
+    /// (SMBUpload.request), a fraction of a second on a home network.
     static let patience: UInt64 = 60_000_000_000
 
-    static func connect(_ server: CartoucheStorageServer, password: String) async throws -> CartoucheSMB {
+    static func connect(_ server: CartoucheStorageServer, password: String,
+                        patience: UInt64 = CartoucheSMB.patience) async throws -> CartoucheSMB {
         let client = SMBClient(host: server.host, port: server.port ?? 445)
-        let session = client.session
         try await open(client, of: server)
+        let requests = SMBRequests(session: client.session, patience: patience)
         do {
-            _ = try await CartoucheDeadline.within(patience, cut: { session.disconnect() }) {
+            _ = try await requests.run {
                 try await client.login(username: server.username.isEmpty ? nil : server.username,
                                        password: password.isEmpty ? nil : password)
             }
@@ -97,11 +101,9 @@ final class CartoucheSMB: CartoucheRemote {
         }
         var shareAccess: UInt32 = 0
         if !server.share.isEmpty {
-            shareAccess = try await CartoucheDeadline.within(patience, cut: { session.disconnect() }) {
-                try await client.connectShare(server.share).maximalAccess
-            }
+            shareAccess = try await requests.run { try await client.connectShare(server.share).maximalAccess }
         }
-        return CartoucheSMB(client: client, shareAccess: shareAccess)
+        return CartoucheSMB(client: client, requests: requests, shareAccess: shareAccess)
     }
 
     /// SERVER did not sign the player in, with ERROR: the account refused in
@@ -173,17 +175,21 @@ final class CartoucheSMB: CartoucheRemote {
     }
 
     /// The server's shared folders, for the player to pick one.
-    static func shares(_ server: CartoucheStorageServer, password: String) async throws -> [String] {
+    static func shares(_ server: CartoucheStorageServer, password: String,
+                       patience: UInt64 = CartoucheSMB.patience) async throws -> [String] {
         let client = SMBClient(host: server.host, port: server.port ?? 445)
         try await open(client, of: server)
+        let requests = SMBRequests(session: client.session, patience: patience)
         do {
-            try await client.login(username: server.username.isEmpty ? nil : server.username,
-                                   password: password.isEmpty ? nil : password)
+            _ = try await requests.run {
+                try await client.login(username: server.username.isEmpty ? nil : server.username,
+                                       password: password.isEmpty ? nil : password)
+            }
         } catch {
             throw signInFailed(server, error)
         }
-        defer { Task { _ = try? await client.logoff() } }
-        return try await listShares(client)
+        defer { requests.queue { _ = try await client.logoff() } }
+        return try await requests.run { try await listShares(client) }
             // Disk shares have type 0; special ones (IPC$, ADMIN$) a high bit.
             .filter { $0.type.rawValue & 0x0FFF_FFFF == 0 && !$0.type.contains(.special) && !$0.name.hasSuffix("$") }
             .map(\.name)
@@ -262,7 +268,8 @@ final class CartoucheSMB: CartoucheRemote {
 
     /// Says goodbye to the server once the requests made before have
     /// ended, then closes the connection; a server that no longer answers
-    /// gets a few seconds, waiting for those requests included.
+    /// gets a few seconds, not a request's patience, waiting for those
+    /// requests included.
     func disconnect() async {
         let session = client.session
         _ = try? await CartoucheDeadline.within(Self.goodbye, cut: { session.disconnect() }) {
@@ -271,6 +278,36 @@ final class CartoucheSMB: CartoucheRemote {
     }
 
     private static let goodbye: UInt64 = 5_000_000_000
+}
+
+/// The requests of one connection, one at a time (CartoucheSMB.requests),
+/// each within its patience: past it, the connection is cut, which fails
+/// the request and all those after it.
+private final class SMBRequests {
+    private let session: Session
+    private let patience: UInt64
+    private let turns = CartoucheRequestQueue()
+
+    init(session: Session, patience: UInt64) {
+        self.session = session
+        self.patience = patience
+    }
+
+    /// REQUEST's result, once its turn came. The patience counts the wait
+    /// for that turn: a request before it that gets no answer leaves this
+    /// one waiting too.
+    @discardableResult
+    func run<T>(_ request: () async throws -> T) async throws -> T {
+        let session = session
+        return try await CartoucheDeadline.within(patience, cut: { session.disconnect() }) {
+            try await turns.run(request)
+        }
+    }
+
+    /// Takes REQUEST's turn now and returns at once (CartoucheRequestQueue).
+    func queue(_ request: @escaping () async throws -> Void) {
+        turns.queue(request)
+    }
 }
 
 private final class SMBSource: CartoucheByteSource {
@@ -287,9 +324,9 @@ private final class SMBSource: CartoucheByteSource {
     let size: UInt64
     private let reader: FileReader
     private let session: Session
-    private let requests: CartoucheRequestQueue
+    private let requests: SMBRequests
 
-    init(reader: FileReader, size: UInt64, session: Session, requests: CartoucheRequestQueue) {
+    init(reader: FileReader, size: UInt64, session: Session, requests: SMBRequests) {
         self.reader = reader
         self.size = size
         self.session = session
@@ -308,7 +345,6 @@ private final class SMBSource: CartoucheByteSource {
     func read(at offset: UInt64, count: Int) async throws -> Data {
         guard offset < size, count > 0 else { return Data() }
         let wanted = Int(min(UInt64(count), size - offset))
-        let session = session
         let most = min(Int(max(session.maxReadSize, 65_536)), Self.request)
         // The read's bytes in one buffer, made once, and one request at a
         // time, as FileReader sends them.
@@ -316,11 +352,7 @@ private final class SMBSource: CartoucheByteSource {
         while data.count < wanted {
             let length = UInt32(min(wanted - data.count, most))
             let at = offset + UInt64(data.count)
-            // Its patience counts the wait for its turn: a request before it
-            // that gets no answer leaves this one waiting too.
-            let part = try await CartoucheDeadline.within(CartoucheSMB.patience, cut: { session.disconnect() }) {
-                try await requests.run { try await reader.read(offset: at, length: length) }
-            }
+            let part = try await requests.run { try await reader.read(offset: at, length: length) }
             if part.isEmpty { break }
             data.append(part)
         }
@@ -329,15 +361,20 @@ private final class SMBSource: CartoucheByteSource {
 }
 
 private final class SMBUpload: CartoucheRemoteUpload {
+    /// The most one request sends, though Samba would take 8 MiB: sent
+    /// within the patience over half a megabit per second, as a hotel's
+    /// Wi-Fi or a phone's network may give to a NAS at home.
+    static let request = 4 << 20
+
     private let client: SMBClient
     private let fileId: Data
     private let partial: String
     private let path: String
-    private let requests: CartoucheRequestQueue
+    private let requests: SMBRequests
     private var offset: UInt64 = 0
     private var closed = false
 
-    init(client: SMBClient, fileId: Data, partial: String, path: String, requests: CartoucheRequestQueue) {
+    init(client: SMBClient, fileId: Data, partial: String, path: String, requests: SMBRequests) {
         self.client = client
         self.fileId = fileId
         self.partial = partial
@@ -347,7 +384,7 @@ private final class SMBUpload: CartoucheRemoteUpload {
 
     func write(_ data: Data) async throws {
         let session = client.session
-        let most = Int(max(session.maxWriteSize, 65_536))
+        let most = min(Int(max(session.maxWriteSize, 65_536)), Self.request)
         var at = data.startIndex
         while at < data.endIndex {
             let end = min(at + most, data.endIndex)

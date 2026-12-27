@@ -251,6 +251,71 @@ class StorageServerTests: XCTestCase {
         XCTAssertLessThan(waited, 20, "a wrong password took \(Int(waited)) s to fail")
     }
 
+    // MARK: A server that stops answering
+
+    /// Signed in through a relay that freezes (FreezingRelay), as a NAS that
+    /// goes down or an iPhone that changes networks leaves the connection:
+    /// open, and silent. Each request a game's saves or an install make must
+    /// then fail within PATIENCE seconds, which CONNECT gives the connection
+    /// it opens to the port it is given, and one made after it at once: with
+    /// no time limit they waited for good, and Play with them, which waits
+    /// for the game's saves. PORT is the server's.
+    func checkGivesUpOnAServerThatStopsAnswering(port: Int, patience: TimeInterval,
+                                                 connect: (Int) async throws -> CartoucheRemote) async throws {
+        typealias Request = () async throws -> Void
+        let small = CartoucheStoragePath.join(servers.games, servers.smallName)
+        let folder = try await scratchFolder(signIn())
+        let save = CartoucheStoragePath.join(folder, "Sauvegarde.zip")
+        // What each does once signed in, before the server stops answering,
+        // and the request it then makes.
+        let requests: [(String, (CartoucheRemote) async throws -> Request)] = [
+            ("listing a folder", { remote in { _ = try await remote.list("") } }),
+            ("opening a file", { remote in { _ = try await remote.open(small) } }),
+            ("reading a file", { remote in
+                let source = try await remote.open(small)
+                return { _ = try await source.read(at: 0, count: 3 << 20) }
+            }),
+            ("writing a file", { remote in
+                let upload = try await remote.create(save, size: nil)
+                // Made here: making it takes over a second, which the wait
+                // for the server would count.
+                let data = noise(9 << 20, seed: 4)
+                return { try await upload.write(data) }
+            }),
+            ("putting a file in place", { remote in
+                let upload = try await remote.create(CartoucheStoragePath.join(folder, "Autre.zip"), size: nil)
+                try await upload.write(noise(300_000, seed: 5))
+                return { try await upload.finish() }
+            }),
+            ("making a folder", { remote in { try await remote.makeFolder(CartoucheStoragePath.join(folder, "2026")) } }),
+            ("removing a file", { remote in { try await remote.delete(save) } }),
+            ("asking where it can write", { remote in { _ = try await remote.canWrite(folder) } }),
+        ]
+        let relay = try await FreezingRelay.start(to: port)
+        defer { relay.stop() }
+        // A connection each: cut for one request, it fails them all.
+        var ready: [(what: String, request: Request)] = []
+        for (what, prepare) in requests {
+            let remote = track(try await connect(relay.port))
+            ready.append((what, try await prepare(remote)))
+        }
+        relay.freeze()
+        await withTaskGroup(of: Void.self) { group in
+            for (what, request) in ready {
+                group.addTask {
+                    for (ask, limit) in [("asked", patience + 2), ("asked again", 1)] {
+                        let started = Date()
+                        let error = await thrownError(request)
+                        let waited = Date().timeIntervalSince(started)
+                        XCTAssertNotNil(error, "\(what), \(ask), of a server that no longer answers")
+                        XCTAssertLessThan(waited, limit, "\(what), \(ask), took \(Int(waited)) s to give up")
+                        print("\(what), \(ask): \(error?.localizedDescription ?? "done"), in \(String(format: "%.1f", waited)) s")
+                    }
+                }
+            }
+        }
+    }
+
     // MARK: The games folder, as the library reads it
 
     func testListsTheGamesFolder() async throws {

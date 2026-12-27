@@ -17,8 +17,8 @@ final class SMBTests: StorageServerTests {
     private var smb: StorageServers.SMB { servers.smb }
 
     /// The server as the player adds it in Cartouche.
-    private func server(share: String, user: String? = nil) -> CartoucheStorageServer {
-        CartoucheStorageServer(kind: .smb, name: "Samba", host: smb.account.host, port: smb.account.port,
+    private func server(share: String, user: String? = nil, port: Int? = nil) -> CartoucheStorageServer {
+        CartoucheStorageServer(kind: .smb, name: "Samba", host: smb.account.host, port: port ?? smb.account.port,
                                username: user ?? smb.account.user, share: share)
     }
 
@@ -94,6 +94,13 @@ final class SMBTests: StorageServerTests {
         XCTAssertFalse(canWrite)
         let installed = try await install(CartoucheStoragePath.join(servers.games, servers.smallName), from: guest)
         try checkInstalled(installed, fixtures.small)
+    }
+
+    func testGivesUpOnAServerThatStopsAnswering() async throws {
+        try await checkGivesUpOnAServerThatStopsAnswering(port: smb.account.port, patience: 3) { port in
+            try await CartoucheSMB.connect(self.server(share: self.smb.share, port: port), password: self.smb.account.password,
+                                           patience: 3_000_000_000)
+        }
     }
 
     /// Requests made at the same moment on one connection, as the close of
