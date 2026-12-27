@@ -7,6 +7,7 @@ import { Modal } from "./components/Modal";
 import { toast } from "sonner";
 import { useStore } from "./StoreContext";
 import { useError } from "./ErrorContext";
+import { asAppError } from "./errors";
 import { Certificate } from "./pages/Certificates";
 import { useTranslation } from "react-i18next";
 
@@ -28,6 +29,7 @@ export const AppleID = ({
   const [passwordInput, setPasswordInput] = useState<string>("");
   // Remembered unless the player unticks it: the next install takes one click.
   const [saveCredentials, setSaveCredentials] = useState<boolean>(true);
+  const [signingIn, setSigningIn] = useState<boolean>(false);
   const [tfaOpen, setTfaOpen] = useState<boolean>(false);
   const [tfaCode, setTfaCode] = useState<string>("");
   const [addAccountOpen, setAddAccountOpen] = useState<boolean>(false);
@@ -98,6 +100,47 @@ export const AppleID = ({
     };
   }, []);
 
+  const closeTfa = () => {
+    setTfaOpen(false);
+    setTfaCode("");
+  };
+
+  // Answers the installer's question with the code typed, or with none to
+  // give up the sign-in. The dialog closes before the answer goes: Apple can
+  // refuse the code and the installer ask again before the command returns,
+  // and that question must stay open. A command, never an event: Tauri can
+  // set an event aside for good (src-tauri/src/questions.rs).
+  const answerTfa = async (code: string | null) => {
+    closeTfa();
+    await invoke("answer_two_factor_code", { code });
+  };
+
+  // One sign-in at a time: the installer takes a code for the last one
+  // alone. However it ends, the dialog that asks for the code goes with it,
+  // as nothing waits for a code any more.
+  const signIn = async (
+    command: "login_new" | "login_stored",
+    account: Record<string, unknown>,
+  ) => {
+    setSigningIn(true);
+    const id = toast.loading(t("apple_id.logging_in"));
+    try {
+      await invoke(command, { ...account, anisetteServer });
+      setForceUpdateIds((v) => v + 1);
+      toast.success(t("apple_id.logged_in_success"), { id });
+    } catch (e) {
+      const error = asAppError(e);
+      if (error.type === "canceled") {
+        toast.dismiss(id);
+      } else {
+        toast.error(err(t("apple_id.login_failed"), error), { id });
+      }
+    } finally {
+      setSigningIn(false);
+      closeTfa();
+    }
+  };
+
   return (
     <>
       <div className="credentials-container">
@@ -140,20 +183,8 @@ export const AppleID = ({
                       <button
                         type="button"
                         className="action-button primary"
-                        onClick={() => {
-                          let promise = async () => {
-                            await invoke("login_stored", {
-                              email: id,
-                              anisetteServer,
-                            });
-                            setForceUpdateIds((v) => v + 1);
-                          };
-                          toast.promise(promise, {
-                            loading: t("apple_id.logging_in"),
-                            success: t("apple_id.logged_in_success"),
-                            error: (e) => err(t("apple_id.login_failed"), e),
-                          });
-                        }}
+                        disabled={signingIn}
+                        onClick={() => signIn("login_stored", { email: id })}
                       >
                         {t("apple_id.sign_in")}
                       </button>
@@ -207,20 +238,11 @@ export const AppleID = ({
                 //   toast.warning(t("apple_id.valid_email"));
                 //   return;
                 // }
-                let promise = async () => {
-                  await invoke("login_new", {
-                    email: emailInput,
-                    password: passwordInput,
-                    // The box shows only when the keychain can keep it.
-                    saveCredentials: saveCredentials && !noKeyringAvailable,
-                    anisetteServer,
-                  });
-                  setForceUpdateIds((v) => v + 1);
-                };
-                toast.promise(promise, {
-                  loading: t("apple_id.logging_in"),
-                  success: t("apple_id.logged_in_success"),
-                  error: (e) => err(t("apple_id.login_failed"), e),
+                await signIn("login_new", {
+                  email: emailInput,
+                  password: passwordInput,
+                  // The box shows only when the keychain can keep it.
+                  saveCredentials: saveCredentials && !noKeyringAvailable,
                 });
               }}
             >
@@ -253,7 +275,9 @@ export const AppleID = ({
                   </label>
                 </div>
               )}
-              <button type="submit">{t("apple_id.login")}</button>
+              <button type="submit" disabled={signingIn}>
+                {t("apple_id.login")}
+              </button>
               {addAccountOpen && storedIds.length > 0 && (
                 <button
                   onClick={() => {
@@ -267,7 +291,12 @@ export const AppleID = ({
           </div>
         )}
       </div>
-      <Modal sizeFit isOpen={tfaOpen} zIndex={2000}>
+      <Modal
+        sizeFit
+        isOpen={tfaOpen}
+        close={() => answerTfa(null)}
+        zIndex={2000}
+      >
         <h2>{t("apple_id.two_factor_title")}</h2>
         <p>{t("apple_id.two_factor_prompt")}</p>
         <form
@@ -277,14 +306,7 @@ export const AppleID = ({
               toast.warning(t("apple_id.valid_6digit"));
               return;
             }
-            // Closed before the code goes: Apple can refuse it and the
-            // installer ask again before the command returns, and that
-            // question must stay open. A command, never an event: Tauri
-            // can set an event aside for good (src-tauri/src/questions.rs).
-            const code = tfaCode;
-            setTfaOpen(false);
-            setTfaCode("");
-            await invoke("answer_two_factor_code", { code });
+            await answerTfa(tfaCode);
           }}
         >
           <input
@@ -295,6 +317,13 @@ export const AppleID = ({
             style={{ marginRight: "0.5em" }}
           />
           <button type="submit">{t("apple_id.submit")}</button>
+          <button
+            type="button"
+            style={{ marginLeft: "0.5em" }}
+            onClick={() => answerTfa(null)}
+          >
+            {t("common.cancel")}
+          </button>
         </form>
       </Modal>
       <Modal sizeFit isOpen={certs !== null} zIndex={2000}>

@@ -64,6 +64,46 @@ fn takes_the_code_while_tauris_event_listeners_are_busy() {
     assert_eq!(h.events("2fa-required").len(), 1);
 }
 
+/// Cancel, in the window that asks for the code: the sign-in ends there, as
+/// cancelled and not as a failure, with nothing kept but the machine Apple
+/// took, which the next sign-in goes on with.
+#[test]
+fn ends_the_sign_in_when_the_person_cancels_the_code() {
+    let h = Harness::new();
+    h.answer_by_hand();
+    // Nothing to cancel yet.
+    assert!(!h.cancel_code_now());
+
+    let signing_in = h.sign_in_later(EMAIL, PASSWORD, true);
+    wait_until("the code asked", || h.events("2fa-required").len() == 1);
+    assert!(h.cancel_code_now(), "the installer was not waiting for the code");
+    let error = signing_in.wait_for(Duration::from_secs(20)).expect_err("signed in without a code");
+    assert_eq!(error_type(&error), "canceled", "{error}");
+    assert_eq!(h.invoke("logged_in_as", json!({})), Ok(Value::Null));
+    assert_eq!(h.keychain.password(&h.keyring_service, EMAIL), None);
+    assert!(h.saved_ids().is_empty());
+    assert!(!h.type_code_now(&h.account.code), "a code taken once the sign-in ended");
+
+    let signing_in = h.sign_in_later(EMAIL, PASSWORD, true);
+    wait_until("the code asked again", || h.events("2fa-required").len() == 2);
+    assert!(h.type_code_now(&h.account.code), "the installer was not waiting for the code");
+    signing_in.wait_for(Duration::from_secs(20)).unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+    assert_eq!(h.invoke("logged_in_as", json!({})), Ok(json!(EMAIL)));
+    assert_eq!(h.anisette.state().provisionings, 1, "a new machine after Cancel");
+}
+
+/// No code typed in the time the sign-in waits for one: an error of its own,
+/// which the window explains in the player's language (errors.tsx).
+#[test]
+fn says_when_no_code_was_typed() {
+    let h = Harness::start(Setup { code_wait: Some(Duration::from_millis(300)), ..Setup::default() });
+    h.answer_by_hand();
+    let error = h.sign_in(false).expect_err("signed in without a code");
+    assert_eq!(error_type(&error), "no_code", "{error}");
+    assert_eq!(h.events("2fa-required").len(), 1);
+    assert!(!h.type_code_now(&h.account.code), "a code taken once the sign-in ended");
+}
+
 #[test]
 fn signs_in_without_a_code_when_two_factor_is_off() {
     let h = Harness::start(with_account(|a| a.two_factor = TwoFactor::Off));

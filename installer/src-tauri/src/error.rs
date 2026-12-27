@@ -31,6 +31,10 @@ pub enum AppError {
     /// password, and each of those the installer made after it (anisette.rs).
     #[error("{0}")]
     MachineRefused(String),
+    /// The player typed no two-factor code in the time the sign-in waits for
+    /// it (account.rs).
+    #[error("{0}")]
+    NoCode(String),
     #[error("{0}")]
     Developer(String),
     #[error("{0}")]
@@ -144,6 +148,11 @@ impl From<Report> for AppError {
         let report_str = report_text(&report);
 
         for cause in report.iter_reports() {
+            // The installer's own, given to isideload as the answer to a
+            // question it asked (account.rs).
+            if let Some(error) = cause.downcast_current_context::<AppError>() {
+                return error.clone();
+            }
             if cause.downcast_current_context::<keyring::Error>().is_some() {
                 return AppError::Keyring(report_str);
             }

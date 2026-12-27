@@ -1,3 +1,4 @@
+mod about;
 #[macro_use]
 mod account;
 #[macro_use]
@@ -27,6 +28,7 @@ pub mod update_signature;
 pub use environment::{Environment, SILENCE, http_client};
 
 use crate::{
+    about::about,
     account::{
         delete_account, delete_app_id, get_certificates, invalidate_account, list_app_ids,
         logged_in_as, login_new, login_stored, reset_anisette_state, revoke_certificate,
@@ -101,6 +103,7 @@ pub fn configure<R: Runtime>(builder: tauri::Builder<R>, environment: Environmen
             inspect_signing_profile,
             place_cartouche_pairing_operation,
             newer_installer,
+            about,
         ])
 }
 

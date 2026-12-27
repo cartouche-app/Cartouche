@@ -12,6 +12,7 @@ import { useDialog } from "../DialogContext";
 import { useTranslation } from "react-i18next";
 import { defaultLanguage, sortedLanguages } from "../i18next";
 import { DeviceInfo } from "../Device";
+import { copyForReport } from "../clipboard";
 
 type SettingsProps = {
   ensureSelectedDevice: () => boolean;
@@ -210,7 +211,7 @@ export const Settings = ({
                         `[${log.timestamp}] [${LogLevel[log.level]}] ${log.target ? `<${log.target}>` : ""} ${log.message}`,
                     )
                     .join("\n");
-                  navigator.clipboard.writeText("```\n" + logText + "\n```");
+                  copyForReport(logText);
                   toast.success(t("common.copied_success"));
                 }}
               >
