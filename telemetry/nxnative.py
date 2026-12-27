@@ -844,11 +844,14 @@ def builds(events: list[dict], forks: set[str], kind: Builds) -> list[str]:
 
 # A game's own failures, as Cartouche Builder names their causes
 # (builder/cartouche_builder/causes.py), and those of a builder older than
-# 0.5.0, which named none: not the player's files (damaged, zip, keys), nor
-# the Mac's (no_space, no_room, metal, disk), nor a commit of nxnative that breaks
-# every game's app build (app_build) or splits a game's shaders otherwise than
-# its profile says (tables), nor a stop or the builder's own code.
-GAMES_OWN = (None, "", "nxnative", "crashed", "signal", "no_ipa")
+# 0.5.0, which named none: not the player's files (damaged, zip, no_base,
+# needs_update, no_ticket, several_games, no_game) or keys (keys, old_keys,
+# wrong_keys), nor the Mac's (no_space, no_room, metal, disk), nor a commit of
+# nxnative that breaks every game's app build (app_build) or splits a game's
+# shaders otherwise than its profile says (tables), nor a stop or the
+# builder's own code. A 32-bit game nxnative builds in no version (bits) is
+# built by no Mac: its own.
+GAMES_OWN = (None, "", "nxnative", "crashed", "signal", "no_ipa", "bits")
 # The steps Cartouche Builder names where a build ended before nxnative's
 # first stage, from its version after 0.14.0 (builder/cartouche_builder/
 # build.py, STEPS; status.py, OWN_STEPS), which Cartouche for Mac has no

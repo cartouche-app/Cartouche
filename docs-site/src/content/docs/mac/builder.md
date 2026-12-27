@@ -50,7 +50,7 @@ nxnative gets dozens of changes a day. The Builder reads what changed since each
 
 **nxnative improved** a few of your games? **Rebuild all** builds them. Cartouche on the iPhone then offers each update on the game's sheet, saves kept.
 
-A game whose build failed waits for nxnative or its files to change instead of failing again every night; **Build again** builds it at once.
+A game whose build failed waits for nxnative, its files or your `prod.keys` to change instead of failing again every night; **Build again** builds it at once.
 
 ## Every night
 
@@ -70,7 +70,7 @@ Each game keeps a build folder that makes its next build fast. The Builder keeps
 
 ## When a build does not go through
 
-The error under a game in **Builds** says what to do when you can act on it: a full disk, damaged game files to copy again from your console, or an Xcode to update. A Switch 2 game's NUP is read whole in the background before it is built: one found damaged says **Damaged file** in the library, and the game is not built until you copy it again or make its NUP again. When nxnative's newest change breaks a game's build, the Builder builds it from an earlier change that worked, by itself.
+The error under a game in **Builds** says what to do when you can act on it: a full disk, damaged game files to copy again from your console, `prod.keys` older than the game, an update or the base game missing from your dumps, or an Xcode to update. When your keys are at fault, **Choose prod.keys…**, on the game's sheet or at the end of the batch, takes others, and the games they stopped are tried again at the next build. A Switch 2 game's NUP is read whole in the background before it is built: one found damaged says **Damaged file** in the library, and the game is not built until you copy it again or make its NUP again. When nxnative's newest change breaks a game's build, the Builder builds it from an earlier change that worked, by itself.
 
 ## What it never does
 

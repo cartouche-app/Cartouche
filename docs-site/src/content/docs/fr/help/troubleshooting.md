@@ -65,7 +65,7 @@ Sous chaque erreur, Cartouche dit pourquoi et quoi faire, et **Copier le rapport
 
 **macOS ne peut pas vérifier l'app.** La première fois seulement : **Réglages Système › Confidentialité et sécurité**, puis **Ouvrir quand même** à côté de Cartouche.
 
-**Une construction échoue.** L'erreur sous le jeu, dans **Constructions**, dit quoi faire : libérer de la place sur un disque plein, recopier depuis votre console des fichiers du jeu abîmés, ou mettre à jour Xcode depuis **Outils du Mac**. Un jeu dont la construction a échoué est réessayé quand nxnative ou ses fichiers changent ; **Construire à nouveau** réessaie tout de suite.
+**Une construction échoue.** L'erreur sous le jeu, dans **Constructions**, dit quoi faire : libérer de la place sur un disque plein, recopier depuis votre console des fichiers du jeu abîmés, choisir des `prod.keys` plus récentes, ajouter une mise à jour qui manque à vos dumps, ou mettre à jour Xcode depuis **Outils du Mac**. Un jeu dont la construction a échoué est réessayé quand nxnative, ses fichiers ou vos `prod.keys` changent ; **Construire à nouveau** réessaie tout de suite.
 
 ## Toujours bloqué ?
 

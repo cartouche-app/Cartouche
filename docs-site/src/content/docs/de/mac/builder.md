@@ -50,7 +50,7 @@ nxnative bekommt Dutzende Änderungen am Tag. Der Builder liest, was sich seit d
 
 **nxnative hat** einige deiner Spiele **verbessert**? **Alle neu erstellen** erstellt sie. Cartouche auf dem iPhone bietet dann jedes Update auf der Infoseite des Spiels an, die Spielstände bleiben.
 
-Ein Spiel, dessen Build fehlgeschlagen ist, wartet, bis sich nxnative oder seine Dateien ändern, statt jede Nacht wieder zu scheitern; **Erneut erstellen** erstellt es sofort.
+Ein Spiel, dessen Build fehlgeschlagen ist, wartet, bis sich nxnative, seine Dateien oder deine `prod.keys` ändern, statt jede Nacht wieder zu scheitern; **Erneut erstellen** erstellt es sofort.
 
 ## Jede Nacht
 
@@ -70,7 +70,7 @@ Jedes Spiel behält einen Build-Ordner, der seinen nächsten Build schnell macht
 
 ## Wenn ein Build nicht durchgeht
 
-Der Fehler unter einem Spiel in **Builds** sagt, was zu tun ist, wenn du etwas tun kannst: eine volle Festplatte, beschädigte Spieldateien, die du erneut von deiner Konsole kopierst, oder ein Xcode, das aktualisiert werden muss. Die NUP eines Switch-2-Spiels wird vor dem Build im Hintergrund ganz gelesen: Ist sie beschädigt, zeigt die Bibliothek **Beschädigte Datei**, und das Spiel wird erst wieder erstellt, wenn du es erneut kopierst oder seine NUP neu erstellst. Wenn die neueste Änderung von nxnative den Build eines Spiels kaputt macht, erstellt der Builder es von selbst mit einer früheren Änderung, die funktioniert hat.
+Der Fehler unter einem Spiel in **Builds** sagt, was zu tun ist, wenn du etwas tun kannst: eine volle Festplatte, beschädigte Spieldateien, die du erneut von deiner Konsole kopierst, `prod.keys`, die älter als das Spiel sind, ein Update oder das Basisspiel, das in deinen Dumps fehlt, oder ein Xcode, das aktualisiert werden muss. Liegt es an deinen Schlüsseln, nimmt **prod.keys auswählen …** auf der Infoseite des Spiels oder am Ende des Durchlaufs andere, und die Spiele, die an ihnen gescheitert sind, werden beim nächsten Build erneut versucht. Die NUP eines Switch-2-Spiels wird vor dem Build im Hintergrund ganz gelesen: Ist sie beschädigt, zeigt die Bibliothek **Beschädigte Datei**, und das Spiel wird erst wieder erstellt, wenn du es erneut kopierst oder seine NUP neu erstellst. Wenn die neueste Änderung von nxnative den Build eines Spiels kaputt macht, erstellt der Builder es von selbst mit einer früheren Änderung, die funktioniert hat.
 
 ## Was er nie tut
 

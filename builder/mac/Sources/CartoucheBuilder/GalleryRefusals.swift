@@ -8,8 +8,8 @@
 //  update, the end of a batch with a game for each other cause, and the end
 //  of one where no prod.keys is chosen. The games are real ones; which of
 //  them is refused, and why, is made up, as are their packages. The words
-//  are those the player reads today: nxnative's own, in English, whatever
-//  the page's language, or the engine's when it has some.
+//  are the engine's own, read from the engine the app carries, in the
+//  page's language.
 //
 
 import BuilderKit
@@ -27,24 +27,8 @@ extension Gallery {
         var values: [String: String] = [:]
         var result = "failed"
 
-        @MainActor var error: String { Gallery.said[cause] ?? Gallery.engineWords(words, values) }
+        @MainActor var error: String { Gallery.engineWords(words, values) }
     }
-
-    /// What nxnative says of each, which the engine shows as it is
-    /// (seedds/nxnative 26a80504: scripts/build_ipa_from_nsp.py and
-    /// dm/tools/nx_extract/Program.cs).
-    private static let arm32 = "is a 32-bit ARM program (main.npdm: the 64-bit instruction flag is clear): Apple silicon cannot run 32-bit ARM code, and this repository runs a game's own AArch64 code, so it cannot be ported"
-    static let said = [
-        "wrong_keys": "no game package with a readable content meta in /Volumes/Jeux/Switch/Metroid Dread",
-        "old_keys": "Metroid Dread [010093801237C800][v196608].nsp: prod.keys has no key_area_key_application_0d (master key 0d, which came with firmware 14.0.0): the keys are older than the game; dump prod.keys again from a console on firmware 14.0.0 or later",
-        "needs_update": "Mario Kart 8 Deluxe v0 (1.0.0) \(arm32); game profile 0100152000022000 registers v1441792 4.0.0, v1507328 4.0.1: pack one of those versions (-p / PACKAGE) with its update in the folder",
-        "no_ticket": "Kirby and the Forgotten Land [01004D300C5AE000][v0].nsp: no title key for rights ID 01004D300C5AE000000000000000000D: the package has no common ticket for it",
-        "no_base": "no base game NSP found in /Volumes/Jeux/Switch/Animal Crossing: New Horizons (title ID 01006F8002326000)",
-        "damaged": "nx_extract exit code 3 (full output: /Users/player/Library/Application Support/Cartouche Builder/Builds/01006A800016E000/logs/extract_v1835008.log)",
-        "several_games": "more than one game in the folder: 01007EF00011E000, 0100F2C0115B6000; keep one game per folder, or name the one to pack with --title-id / TITLE_ID (a cartridge dump that holds two games)",
-        "no_game": "no game package with a readable content meta in /Volumes/Jeux/Switch/Pokémon Legends: Arceus",
-        "arm32": "Monster Hunter Generations Ultimate v0 (1.0.0) \(arm32)",
-    ]
 
     /// Why each game of PAGE was refused, the one whose sheet it shows
     /// alone; none on the other pages.
@@ -68,7 +52,7 @@ extension Gallery {
                         values: ["part": " (Super Smash Bros. Ultimate [01006A800016E800][v1835008].nsp)"]),
                 Refusal(titleID: "01007EF00011E000", name: "The Legend of Zelda: Breath of the Wild", cause: "several_games", words: "cause.several_games"),
                 Refusal(titleID: "01001F5010DFA000", name: "Pokémon Legends: Arceus", cause: "no_game", words: "cause.no_game"),
-                Refusal(titleID: "0100770008DD8000", name: "Monster Hunter Generations Ultimate", cause: "arm32", words: "cause.arm32"),
+                Refusal(titleID: "0100770008DD8000", name: "Monster Hunter Generations Ultimate", cause: "bits", words: "cause.bits"),
             ]
         case .activityKeys:
             return [("010093801237C000", "Metroid Dread"), ("01004D300C5AE000", "Kirby and the Forgotten Land"),

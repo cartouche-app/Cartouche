@@ -96,6 +96,7 @@ class Result:
     stage: str = ""  # nxnative's stage when it ended ("app build")
     said: list[str] = field(default_factory=list)  # its "[RED] " messages
     tail: str = ""  # the last lines of the step that failed, as nxnative says them before its error ("---- last lines of <log> ----")
+    left_out: list[str] = field(default_factory=list)  # the files of a folder of packages nxnative left out, and why (causes.LEFT_OUT)
     stderr: list[str] = field(default_factory=list)  # the last lines of its stderr
     cause: str = ""  # why it did not build (causes.py)
 
@@ -143,6 +144,7 @@ def run(
     result = Result(code=-1, ok=False)
     errors: deque[str] = deque(maxlen=60)
     red: list[str] = []
+    left_out: deque[str] = deque(maxlen=60)
     tail = ""
     progress = Progress()
     with open(log_path, "a", encoding="utf-8", errors="replace") as log:
@@ -232,7 +234,10 @@ def run(
                 elif message.startswith(TAIL):
                     tail = message
                 elif not progress.stage:
-                    step = _step(message, step)
+                    said = _said(message)
+                    step = _step(said, step)
+                    if causes.LEFT_OUT.match(said):
+                        left_out.append(said)
                 if on_message:
                     on_message(message)
             if on_progress and kind in ("stage", "step", "progress", "stage_end"):
@@ -253,6 +258,7 @@ def run(
             if on_progress:
                 on_progress(progress)
         result.stage, result.said, result.tail, result.stderr = progress.stage, red[-10:], tail, list(errors)
+        result.left_out = list(left_out)
         if not result.ok:
             if result.stopped:
                 result.error = t("build.stopped")
@@ -266,11 +272,15 @@ def run(
     return result
 
 
-def _step(message: str, step: str) -> str:
-    """The step nxnative is at before its first stage, once it said
-    MESSAGE at STEP: the step its words begin (STEPS), else STEP."""
+def _said(message: str) -> str:
+    """MESSAGE without the time nxnative puts before it (CLOCK)."""
     clock = CLOCK.match(message)
-    said = message[clock.end() :] if clock else message
+    return message[clock.end() :] if clock else message
+
+
+def _step(said: str, step: str) -> str:
+    """The step nxnative is at before its first stage, once it SAID this at
+    STEP: the step its words begin (STEPS), else STEP."""
     for words, name in STEPS:
         if words.match(said):
             return name

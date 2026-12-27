@@ -50,11 +50,11 @@ class Steps(Home):
 
     def test_before_its_first_stage_the_step_its_last_words_name(self):
         # Reading the game's packages and their keys: nothing said yet.
-        result, told, last = self.nxnative(["[21:04:08] skipping Mario Kart World.nsp.part: neither an NSP (PFS0) nor an XCI (HEAD at 0x100)",
-                                            "[RED] prod.keys has no key_area_key_application_13 (firmware 21.0.0 or later), which the game's update needs"])
-        self.assertEqual((result.stage, result.cause, told[-1]), ("read game files", "nxnative", "read game files"))
-        self.assertEqual(last, "# exit 1 after 0 s at the step 'read game files': prod.keys has no key_area_key_application_13 (firmware 21.0.0 or later), "
-                               "which the game's update needs")
+        keys = ("Mario Kart World [0100152000022800][v131072].nsp (and 1 more files): prod.keys has no key_area_key_application_14 (master key 14, which came with "
+                "firmware 21.0.0): the keys are older than the game; dump prod.keys again from a console on firmware 21.0.0 or later")
+        result, told, last = self.nxnative(["[21:04:08] skipping Mario Kart World.nsp.part: neither an NSP (PFS0) nor an XCI (HEAD at 0x100)", f"[RED] {keys}"])
+        self.assertEqual((result.stage, result.cause, told[-1]), ("read game files", "old_keys", "read game files"))
+        self.assertEqual(last, f"# exit 1 after 0 s at the step 'read game files': {keys}")
         # This Mac's tools, once it said its work folder.
         result, told, _ = self.nxnative([OUTPUT, WORK, "[RED] tools not found: zstd (brew install zstd)"])
         self.assertEqual((result.stage, told[-1]), ("check tools", "check tools"))
@@ -71,6 +71,23 @@ class Steps(Home):
         traceback = "Traceback (most recent call last):\n  File \"build_ipa_from_nsp.py\", line 1640, in check_translator\nTimeoutError: timed out\n"
         result, _, _ = self.nxnative([OUTPUT, WORK, "[RED] TimeoutError: timed out"], stderr=traceback)
         self.assertEqual((result.stage, result.cause, causes.exception_in(result.stderr)), ("check tools", "crashed", "TimeoutError"))
+
+    def test_why_it_left_each_package_out_is_kept_for_the_cause(self):
+        """nxnative says why it takes none of the packages before its error,
+        a line for each file, with the time as any other: its error says only
+        that it found no game (causes.LEFT_OUT)."""
+        unread = [f"[RED] skipping Mario Kart World [{MKW}][{version}].nsp: its content meta could not be read: Unable to decrypt NCA header. The file is not "
+                  "an NCA file or the header key is incorrect" for version in ("v0", "v131072")]
+        empty = "skipping an empty file: Mario Kart World DLC.nsp"
+        said = [*(f"[21:04:08] {line}" for line in (empty, *unread)), "[RED] no game package with a readable content meta in /builds/links"]
+        result, _, _ = self.nxnative(said)
+        self.assertEqual((result.stage, result.cause, result.left_out), ("read game files", "wrong_keys", [empty, *unread]))
+        # Said once the build began, the same words are the build's own.
+        result, _, _ = self.nxnative(said, stages=["extract v0"])
+        self.assertEqual((result.stage, result.cause, result.left_out), ("extract v0", "no_game", []))
+        # Of a folder of hundreds of files, the last ones.
+        result, _, _ = self.nxnative([f"[21:04:08] skipping an empty file: {i}.nsp" for i in range(200)] + said[-1:])
+        self.assertEqual((len(result.left_out), result.left_out[-1]), (60, "skipping an empty file: 199.nsp"))
 
     def test_a_stage_is_said_by_its_name(self):
         result, told, last = self.nxnative([WORK, BASE, "[RED] xcodebuild failed (exit 65): see the app build's log"], stages=["extract v0", "app build"])

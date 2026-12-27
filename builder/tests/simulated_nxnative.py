@@ -17,9 +17,16 @@ describes it (docs/frontends.md) and its script does it (seedds/nxnative
   traceback on stderr), 130 when interrupted (SIGINT), 143 for SIGTERM and
   129 for SIGHUP, the tool it runs stopped with it;
 - what it reads, as nxnative reads it: a folder of one game's packages (the
-  base game, its update, its DLC; prod.keys needed, and more than one game
-  refused), a dump (base/exefs/main.npdm, updates/<version>/, dlc/), or a
-  NUP, the file or a folder holding it;
+  base game, its update, its DLC; prod.keys needed), a dump
+  (base/exefs/main.npdm, updates/<version>/, dlc/), or a NUP, the file or a
+  folder holding it;
+- what it refuses of a folder of packages, before anything else is said
+  (seedds/nxnative 26a80504, 27 December 2026): each file it leaves out, and
+  why, on a line of its own ("skipping an empty file: ...", "[RED] skipping
+  ...: its content meta could not be read: ..."), which are all of them with
+  prod.keys that are not the console's; then a folder without a game, without
+  its base game, or with several games, and packages that prod.keys do not
+  open;
 - what it checks before it builds, saying first its work folder: this
   Mac's tools ("tools not found: ..."), then, once it said the base game it
   takes ("base: ..."), the room on the build folder's disk (the
@@ -84,8 +91,13 @@ the JSON file NXSIM_SCENARIO names, read at each build:
                             nxnative does from 15 December 2026 (696b723)
    "refused": [option],     options this nxnative does not take, as one
                             from before or after them ("-l")
-   "old_keys": [ID],        prod.keys older than the game's packages: their
-                            reading stops, before anything is said
+   "old_keys": [ID],        packages that need a key of firmware 21.0.0
+                            (NEW_KEY), which the tests' prod.keys do not hold:
+                            refused until a test adds it to them
+   "no_ticket": [ID],       a package with a key of its own and no ticket
+   "arm32": [ID],           a 32-bit program, which nxnative does not build;
+                            or {ID: "v65536 1.1.0"}, at the versions before
+                            that one, which the game's profile registers
    "tools": {ID: "zstd"},   a tool of this Mac's that nxnative checks is not
                             there, once it said its work folder
    "slack_gb": n}           nxnative's room on top of the game's size (6 GB
@@ -120,6 +132,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 PACKAGES = (".nsp", ".xci", ".nsz", ".xcz")
+NEW_KEY = "key_area_key_application_14"  # the one firmware 21.0.0 brought (the scenario's "old_keys")
 ZSTD = b"\x28\xb5\x2f\xfd"
 LANGUAGES = ("ja", "en-US", "en", "fr", "de", "it", "es", "zh-Hans", "ko", "nl", "pt", "ru", "zh-Hant", "en-GB", "fr-CA", "es-419", "pt-BR")
 NUP_SUPER = struct.Struct("<4sHHQQ32sQQII16s32s")
@@ -301,17 +314,58 @@ class Family:
         self.contents: dict[str, dict[str, bytes]] = {}  # a dump's or a NUP's files, by version
 
 
+def builders_identify():
+    """The builder's reader of packages, for its AES (None without one)."""
+    builder = os.environ.get("NXSIM_BUILDER")
+    if not builder:
+        return None
+    if builder not in sys.path:
+        sys.path.insert(0, builder)
+    from cartouche_builder import identify  # noqa: PLC0415 - the builder's AES, for the NCAs' headers
+
+    return identify
+
+
+def unreadable(path: Path, keys: Path) -> str | None:
+    """Why nx_extract cannot read a package's content metas (--contents), in
+    its words and LibHac's: an NSP cut short, or NCAs whose headers the
+    header key of prod.keys does not open. None when it can."""
+    identify = builders_identify()
+    if identify is None:
+        return None
+    again = "copy or download the complete package again"
+    key = identify.header_key(keys) or bytes(32)
+    with open(path, "rb") as f:
+        if f.read(4) == b"PFS0":
+            try:
+                files = identify._partition(f, 0, b"PFS0", 0x18)
+            except identify.Unreadable:
+                return f"{path.name}: invalid PFS0 file-name table size; {again}"
+            size = path.stat().st_size
+            for index, (_, start, length) in enumerate(files):
+                if start + length > size:
+                    data = min(start for _, start, _ in files)
+                    return (f"{path.name}: PFS0 entry {index} lies outside the package payload (offset {start - data}, size {length}, "
+                            f"available {max(0, size - data)}); {again}")
+        else:
+            files = identify._secure_partition(f)
+        for name, start, length in files:
+            if not name.lower().endswith(".nca") or length < 0x400:
+                continue
+            f.seek(start + 0x200)
+            if identify.xts_decrypt(key[:16], key[16:], identify.nintendo_tweak(1), f.read(0x200))[:4] != b"NCA3":
+                return "Unable to decrypt NCA header. The file is not an NCA file or the header key is incorrect"
+    return None
+
+
 def title_ids_of(path: Path, keys: Path | None) -> list[str]:
     """The titles a package holds, as nxnative reads its content metas: by
     the name's tag, its ticket, or its NCAs with the keys."""
     named = re.findall(r"\[([0-9A-Fa-f]{16})\]", path.name)
     if named:
         return [named[0].upper()]
-    builder = os.environ.get("NXSIM_BUILDER")
-    if builder:
-        sys.path.insert(0, builder)
-        from cartouche_builder import identify  # noqa: PLC0415 - the builder's AES, for the NCAs' headers
-
+    identify = builders_identify()
+    if identify is not None:
         try:
             return identify.Reader(keys).ids(path)
         except identify.Unreadable as error:
@@ -335,6 +389,18 @@ def version_in(path: Path) -> int:
     return int(found.group(1)) if found else 0
 
 
+def check_keys(title_id: str, packages: list[Path], keys: Path) -> None:
+    """nxnative's check that prod.keys open the game's packages, before
+    anything is said of them (nx_extract --keys, its exit code 6): nx_extract's
+    line, which nxnative says as it is (KEYS_RED)."""
+    more = f" (and {len(packages) - 1} more files)" if len(packages) > 1 else ""
+    if asked(scenario(), "old_keys", title_id) and NEW_KEY not in keys.read_text(encoding="utf-8"):
+        raise BuildError(f"{packages[0].name}{more}: prod.keys has no {NEW_KEY} (master key 14, which came with firmware 21.0.0): the keys are "
+                         "older than the game; dump prod.keys again from a console on firmware 21.0.0 or later")
+    if asked(scenario(), "no_ticket", title_id):
+        raise BuildError(f"{packages[0].name}{more}: no title key for rights ID {title_id.lower()}{'b':0>16}: the package has no common ticket for it")
+
+
 def scan_packages(folder: Path, keys: Path | None, want: str | None) -> Family:
     packages = sorted(p for p in folder.iterdir() if p.suffix.lower() in PACKAGES and not p.name.startswith("."))
     if not packages:
@@ -343,13 +409,29 @@ def scan_packages(folder: Path, keys: Path | None, want: str | None) -> Family:
         raise BuildError("prod.keys not given: JSON mode does not prompt; give it on the command line (-h for usage)")
     if not keys.is_file():
         raise BuildError(f"prod.keys: no such file {keys}")
-    titles: dict[str, list[tuple[Path, str]]] = {}
+    read = []
     for path in packages:
         # A link the builder made to the player's file: nxnative reads the file.
         if not path.resolve().is_file():
             raise BuildError(f"{path}: no such file")
+        with open(path, "rb") as f:
+            head = f.read(0x104)
+        if not head:
+            say(f"skipping an empty file: {path.name}")
+        elif head[:4] != b"PFS0" and head[0x100:] != b"HEAD":
+            say(f"skipping {path.name}: neither an NSP (PFS0) nor an XCI (HEAD at 0x100)")
+        else:
+            read.append(path)
+    titles: dict[str, list[tuple[Path, str]]] = {}
+    for path in read:
+        why = unreadable(path, keys)
+        if why:
+            say(f"[RED] skipping {path.name}: its content meta could not be read: {why}")
+            continue
         for title_id in title_ids_of(path, keys):
             titles.setdefault(base_of(title_id), []).append((path, title_id))
+    if not titles:
+        raise BuildError(f"no game package with a readable content meta in {folder}")
     games = sorted(titles)
     wanted = want.upper() if want else None
     if wanted and wanted not in titles:
@@ -357,11 +439,11 @@ def scan_packages(folder: Path, keys: Path | None, want: str | None) -> Family:
     if not wanted and len(games) > 1:
         raise BuildError(f"more than one game in the folder: {', '.join(games)}; keep one game per folder, or name the one to pack with --title-id / TITLE_ID (a cartridge dump that holds two games)")
     title_id = wanted or games[0]
-    if asked(scenario(), "old_keys", title_id):
-        # nx_extract's words for keys that cannot open the packages (its
-        # exit code 6), which nxnative says as they are (KEYS_RED).
-        raise BuildError("prod.keys has no key_area_key_application_13, which this game's packages need: "
-                         "dump the keys of a console updated to firmware 21.0.0 or later")
+    if all(int(held, 16) & 0xFFF for _, held in titles[title_id]):
+        raise BuildError(f"no base game NSP found in {folder} (title ID {title_id})")
+    # The base game, its update, its DLC, in that order.
+    kinds = sorted(titles[title_id], key=lambda package: (int(package[1], 16) & 0xFFF not in (0, 0x800), int(package[1], 16)))
+    check_keys(title_id, [path for path, _ in kinds], keys)
     family = Family(title_id, "packages")
     for path, held in titles[title_id]:
         family.files.append(path)
@@ -370,8 +452,6 @@ def scan_packages(folder: Path, keys: Path | None, want: str | None) -> Family:
             family.version = max(family.version, version_in(path) or 65536)
         elif value & 0xFFF:
             family.dlc.append(held)
-        if b"BAD-NCA-HASH" in path.read_bytes()[:1 << 16]:
-            raise BuildError(f"{path.name}: an NCA fails its hash check (NCA hash mismatch): an incomplete copy or a broken download")
     family.name = re.sub(r"\s*\[[^\]]*\]", "", Path(family.files[0].name).stem).strip()
     return family
 
@@ -488,6 +568,39 @@ def check_files(family: Family, allow: bool) -> None:
         if not allow:
             raise BuildError(f"{message}\nPack again from a good copy of the game (--allow-damaged packs these files as they are)")
         say(f"[RED] {message}\npacked as they are (--allow-damaged)")
+
+
+def check_hashes(family: Family, version: int, log: Path) -> None:
+    """nx_extract's hash check of a package's files as it extracts them (its
+    exit code 3), and what nxnative says of a tool that failed (run)."""
+    if family.kind != "packages" or not any(b"BAD-NCA-HASH" in path.read_bytes()[:1 << 16] for path in family.files):
+        return
+    log.write_text(f"v{version}: {len(family.files)} packages\n[RED] hash check failed: /Data/level.bin\n"
+                   "[RED] the NSP is damaged: 1 files fail the NCA's hash check (an incomplete copy or a broken download); "
+                   "copy or download it again, or pass --allow-damaged to write them as read\n", encoding="utf-8")
+    PROG.end(ok=False)
+    PROG.say(f"---- last lines of {log} ----\n" + log.read_text(encoding="utf-8").rstrip("\n"))
+    raise BuildError(f"nx_extract exit code 3 (full output: {log})")
+
+
+def check_aarch64(family: Family, registered) -> None:
+    """nxnative's check, once the files are extracted, that the version it
+    packs is a 64-bit program (check_versions_aarch64), but for the game the
+    scenario says is not: at no version (REGISTERED True), or before the one
+    its profile registers ("v65536 1.1.0")."""
+    if not registered:
+        return
+    hint = ""
+    if isinstance(registered, str):
+        if family.version >= int(registered.split(" ")[0].lstrip("v")):
+            return
+        hint = f"; game profile {family.title_id} registers {registered}: pack that version (-p / PACKAGE) with its update in the folder"
+    if family.kind == "packages":
+        PROG.add(1)
+        PROG.stage(f"check v{family.version} files", step="reading file heads")
+        PROG.end("ok")
+    raise BuildError(f"{family.name} v{family.version} (1.0.0) is a 32-bit ARM program (main.npdm: the 64-bit instruction flag is clear): Apple silicon "
+                     f"cannot run 32-bit ARM code, and this repository runs a game's own AArch64 code, so it cannot be ported{hint}")
 
 
 # ---- The build ---------------------------------------------------------------------------
@@ -614,6 +727,7 @@ def main(args: argparse.Namespace) -> None:
             PROG.stage(f"{verb} v{version}")
             for done in range(1, 3):
                 PROG.set(done=done * size // 2, total=size, unit="B")
+            check_hashes(family, version, logs / f"extract_v{version}.log")
             folder = extract / f"v{version}"
             folder.mkdir(parents=True, exist_ok=True)
             (folder / "RomFS.img").write_bytes(hashlib.sha256(f"{title_id} v{version}".encode()).digest() * 64)
@@ -623,6 +737,7 @@ def main(args: argparse.Namespace) -> None:
             (extract / "dlc.txt").write_text("\n".join(family.dlc) + "\n")
     if family.kind in ("dump", "nup"):
         check_files(family, args.allow_damaged)
+    check_aarch64(family, asked(plan, "arm32", title_id))
     # nxnative's check of the Metal compiler, before the shaders: no stage of
     # its own, the files' check ends where it stops.
     selected = asked(plan, "metal", title_id)

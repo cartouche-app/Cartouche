@@ -264,7 +264,9 @@
         tables: "tables de shaders différentes de son profil", crashed: "une exception de nxnative", signal: "nxnative arrêté par un signal", refused: "options refusées par nxnative",
         no_start: "nxnative n'a pas démarré", no_ipa: "pas d'IPA à la fin", nxnative: "une erreur de nxnative", zip: "un ZIP illisible ou d'un autre jeu",
         no_room: "moins de place que les réglages n'en gardent", keys: "pas de prod.keys", stopped: "arrêtée", disk: "un disque qui ne lit ou n'écrit plus",
-        builder: "une erreur du Builder",
+        builder: "une erreur du Builder", old_keys: "un prod.keys plus ancien que le jeu", wrong_keys: "un prod.keys qui n'ouvre pas le jeu",
+        no_ticket: "un paquet sans son ticket", no_base: "une mise à jour ou un DLC sans le jeu de base", needs_update: "un jeu sans la mise à jour que nxnative demande",
+        bits: "un jeu en 32 bits", several_games: "plusieurs jeux dans un même dossier", no_game: "aucun jeu dans les fichiers",
     };
     // Where a Mac of Cartouche Cloud stopped (the platform's causes).
     const CLOUD_STEPS = {

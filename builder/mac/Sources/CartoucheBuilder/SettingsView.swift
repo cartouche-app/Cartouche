@@ -301,11 +301,7 @@ struct KeysField: View {
                 Label(chosen ? (present ? tr("common.chosen", "Chosen") : tr("settings.notFound", "Not found")) : tr("common.notChosen", "Not chosen"),
                       systemImage: chosen && present ? "checkmark.seal.fill" : "key")
                     .foregroundStyle(chosen && present ? Color.green : Color.secondary)
-                Button(tr("common.choose", "Choose…")) {
-                    if let url = FolderPicker.chooseFile(title: "prod.keys") {
-                        model.update { $0.keys = url.path }
-                    }
-                }
+                Button(tr("common.choose", "Choose…")) { model.chooseKeys() }
             }
         } label: {
             VStack(alignment: .leading, spacing: 2) {
