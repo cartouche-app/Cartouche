@@ -31466,6 +31466,35 @@
         }
       }
     },
+    "signIn.appSpecificPassword" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple hat ein anwendungsspezifisches Passwort verlangt. Erstelle keines: Es funktioniert hier nicht. Melde dich erneut mit dem Passwort deiner Apple-ID an: Oft klappt es beim nächsten Versuch. Verlangt Apple wieder eines, versuche es morgen noch einmal."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple asked for an app-specific password. Do not create one: it does not work here. Sign in again with your Apple ID’s own password, which often goes through at the next try. If Apple asks for one again, try again tomorrow."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple pidió una contraseña específica de la aplicación. No crees ninguna: aquí no funciona. Vuelve a iniciar sesión con la contraseña de tu ID de Apple: a menudo funciona al siguiente intento. Si Apple vuelve a pedirla, inténtalo de nuevo mañana."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple a demandé un mot de passe pour application. N’en créez pas : il ne fonctionne pas ici. Reconnectez-vous avec le mot de passe de votre identifiant Apple : souvent, l’essai suivant passe. Si Apple en demande encore un, réessayez demain."
+          }
+        }
+      }
+    },
     "signIn.appleID" : {
       "extractionState" : "manual",
       "localizations" : {

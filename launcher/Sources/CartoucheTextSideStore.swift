@@ -12,11 +12,11 @@
 //  tell in English, when LiveProcess, which it runs in, is missing from
 //  the app, which LiveContainer's tell in English, sending the player to
 //  the settings of other sideloaders, and when Apple refuses a new machine
-//  for the sign-in, says its session has expired or refuses it without a
-//  reason, which AnisetteKit's and Apple's own words tell in English. A
-//  file of its own, since it reads CartoucheFailure and
-//  CartoucheSignInMessage, which the storage tests (launcher/StorageTests)
-//  build CartoucheText.swift without.
+//  for the sign-in, says its session has expired, refuses it without a
+//  reason or asks for an app-specific password, which AnisetteKit's,
+//  Apple's own and SideStore's words tell in English. A file of its own,
+//  since it reads CartoucheFailure and CartoucheSignInMessage, which the
+//  storage tests (launcher/StorageTests) build CartoucheText.swift without.
 //
 
 import Foundation
@@ -31,13 +31,14 @@ extension CartoucheText {
 
     /// What Cartouche tells the player of the built-in SideStore's MESSAGE,
     /// FAILURE being what Cartouche told of how its action ended: its own
-    /// words when Apple limits the requests, answered with a page, or
-    /// refuses a new machine, or LiveProcess is missing from the app, those
-    /// of a SIGN-IN when it is one, also when SideStore closed before it
-    /// finished, found no app group or met a certificate it does not hold,
-    /// and when Apple says the sign-in's session has expired, refuses it
-    /// without a reason, or refuses every machine it came from before the
-    /// password; SideStore's otherwise, without the App Intents error's name.
+    /// words when Apple limits the requests, answered with a page, refuses
+    /// a new machine or asks for an app-specific password, or LiveProcess is
+    /// missing from the app, those of a SIGN-IN when it is one, also when
+    /// SideStore closed before it finished, found no app group or met a
+    /// certificate it does not hold, and when Apple says the sign-in's
+    /// session has expired, refuses it without a reason, or refuses every
+    /// machine it came from before the password; SideStore's otherwise,
+    /// without the App Intents error's name.
     static func sideStoreMessage(_ message: String, failure: CartoucheFailure, signIn: Bool = false) -> String {
         let readable = CartoucheSignInMessage.readable(message)
         switch CartoucheSignInMessage.trouble(in: readable, failure: failure) {
@@ -60,6 +61,7 @@ extension CartoucheText {
         case .sessionExpired?: return signIn ? signInSessionExpired : readable
         case .cannotComplete?: return signIn ? signInCannotComplete : readable
         case .machineRefused?: return signIn ? signInMachineRefused : readable
+        case .appSpecificPassword?: return signInAppSpecificPassword
         case nil:
             guard signIn, let trouble = CartoucheSignInMessage.deviceTrouble(in: failure) else { return readable }
             // Before Apple, or once it accepted the account.
@@ -80,9 +82,16 @@ extension CartoucheText {
     static func signInProvisioningRefused(_ status: Int) -> String { f("signIn.provisioningRefused", "Apple is refusing, for now, to set up a new sign-in on this iPhone (%lld), before your Apple ID is even sent. There is nothing to reset or reinstall. Wait for the countdown to end, then sign in again.", status) }
     static var signInSessionExpired: String { s("signIn.sessionExpired", "Apple says this iPhone’s sign-in has expired (1100). There is nothing to reset or reinstall: sign in again, and type the code Apple sends if it asks for one.") }
     static var signInCannotComplete: String { s("signIn.cannotComplete", "Apple refused this sign-in without saying why (-22405). There is nothing to reset or reinstall. Wait a few hours, then sign in again, once. If Apple still refuses the next day, sign in at account.apple.com in Safari: Apple says there whether your Apple ID needs anything from you.") }
-    /// Apple refused each machine SideStore made for the sign-in, eight of
-    /// them, before it checked the password (app/patches/sidestore/0031).
+    /// Apple refused each machine SideStore made for the sign-in, up to two
+    /// hundred of them, before it checked the password
+    /// (app/patches/sidestore/0031, 0036).
     static var signInMachineRefused: String { s("signIn.machineRefused", "Apple refused this sign-in before it checked your password, which is not the problem (-29004). There is nothing to reset or reinstall. Cartouche already tried several times by itself: wait a few minutes, then sign in again.") }
+    /// Apple asked for an app-specific password. SideStore's words, "An
+    /// app-specific password is required. You can create one at
+    /// appleid.apple.com.", have the player make one, which no sign-in here
+    /// takes. No sign-in goes again by itself: Apple locks an account after
+    /// too many answers of its own about it.
+    static var signInAppSpecificPassword: String { s("signIn.appSpecificPassword", "Apple asked for an app-specific password. Do not create one: it does not work here. Sign in again with your Apple ID’s own password, which often goes through at the next try. If Apple asks for one again, try again tomorrow.") }
 
     // MARK: The built-in SideStore, closed before it finished
 
