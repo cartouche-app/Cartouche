@@ -835,6 +835,8 @@ class Runner(Trials):
         writing: Path | None = work
         self.on_event("mac_start", title_id, entry)
         out = ctx.workspace.root / NOTES / "out" / f"{title_id}.app"
+        # The app under the game's name, to be kept in one file.
+        app: Path | None = None
         try:
             if not place.packed and same_volume(_existing(folder), ctx.workspace.root):
                 # On the build folders' disk the app's game files are clones
@@ -946,7 +948,9 @@ class Runner(Trials):
         finally:
             if split is not None and split.state != "ended":
                 self._split_over(split, entry.game.display_name, built=True, stopped=stop.is_set())
-            macapps.forget_built(out)
+            left = macapps.forget_built(out, app)
+            if left is not None:
+                _note(log_path, f"what is left of its Mac app stays until its next build: {left}")
 
     def _mac_copy(self, entry: Entry, place: macapps.Place, app: Path, built_at: str, commit: str, stop: "_Stop") -> MacCopy | None:
         """This Mac's copy of the game's app, made of APP, the build just kept

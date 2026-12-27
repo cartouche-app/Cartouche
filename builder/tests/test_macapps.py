@@ -4,6 +4,7 @@ in place of the old, never in place of another app, never half; kept in one
 file in a games folder that cannot hold an app (a NAS's), and installed on
 this Mac from there."""
 
+import errno
 import os
 import plistlib
 import stat
@@ -18,7 +19,7 @@ from unittest import mock
 
 from cartouche_builder import macapps
 
-from support import MKW, ODYSSEY, UNREADABLE_INFO_PLIST, Home
+from support import MKW, ODYSSEY, UNREADABLE_INFO_PLIST, Home, listed_otherwise
 
 # The Mac's own, which Home keeps from the tests.
 TMUTIL = macapps.TMUTIL
@@ -227,6 +228,43 @@ class MacApps(Home):
         macapps.forget_built(app)
         self.assertEqual(list(self.out.iterdir()), [])
         return packed
+
+    def test_an_app_with_an_accent_in_its_name_is_forgotten_by_that_name(self):
+        """On a disk that lists it in another form than the one it opens, its
+        folder never emptied (errno 66 on macOS), and a game that was
+        delivered was said to have failed: it goes by the name it was given,
+        as does what a build that was cut left."""
+        built = self.out / f"{MKW}.app"
+        app = macapps.named(make_app(built), "Café Kart")
+        with listed_otherwise():
+            self.assertIsNone(macapps.forget_built(built, app))
+        self.assertEqual(list(self.out.iterdir()), [])
+        # Cut before it was forgotten: the next build's takes its place.
+        macapps.named(make_app(built, commit="111111111111"), "Café Kart")
+        make_app(built, commit="222222222222")
+        with listed_otherwise():
+            app = macapps.named(built, "Café Kart")
+        self.assertEqual((app.name, macapps.read_info(app).commit), ("Café Kart.app", "222222222222"))
+
+    def test_what_a_disk_does_not_let_go_stays(self):
+        """An app the builder cannot remove once it is delivered is no less
+        delivered: the error is told, never raised, and the rest goes."""
+        refusal = OSError(errno.ENOTEMPTY, os.strerror(errno.ENOTEMPTY))
+        remove = macapps.remove_tree
+
+        def refusing(path):
+            if path == self.out / f"{MKW}.app":
+                raise refusal
+            remove(path)
+
+        built = self.built()
+        Path(f"{built}.key").write_bytes(b"key")
+        with mock.patch.object(macapps, "remove_tree", refusing):
+            self.assertIs(macapps.forget_built(built), refusal)
+            self.assertEqual([p.name for p in self.out.iterdir()], [built.name])
+            with mock.patch.object(macapps, "same_volume", return_value=False):
+                delivered = macapps.deliver(built, self.folder, "Mario Kart World.app")
+        self.assertTrue(macapps.is_games(delivered, MKW))
 
     def test_kept_in_one_file_and_installed_whole(self):
         packed = self.packed_app()

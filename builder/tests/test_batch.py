@@ -13,7 +13,7 @@ from cartouche_builder import api, batch, config as configs, ipa, macapps, toolc
 from cartouche_builder import status as statuses
 from cartouche_builder.paths import Paths
 
-from support import FAKE_BUILD, HOLLOW, MKW, ODYSSEY, POKOPIA, ZELDA, Home, commit, make_dump, make_engine_remote, make_nup, make_romfs_image, make_xci, make_zip_dump, write_keys
+from support import FAKE_BUILD, HOLLOW, MKW, ODYSSEY, POKOPIA, ZELDA, Home, commit, listed_otherwise, make_dump, make_engine_remote, make_nup, make_romfs_image, make_xci, make_zip_dump, write_keys
 
 NAMES = {MKW: "Mario Kart World", ODYSSEY: "Super Mario Odyssey", HOLLOW: "Hollow Knight"}
 PYTHON = Path(sys.executable)
@@ -755,6 +755,40 @@ class MacApps(BatchHome):
         entry = next(e for e in plan.entries if e.title_id == MKW)
         self.assertEqual((entry.build, entry.reasons, entry.mac_reason), (False, ["up_to_date"], "up_to_date"))
         self.assertTrue(kept.is_file())
+
+    def test_what_stays_of_its_app_fails_no_game(self):
+        """Its IPA delivered and its app kept in one file on the NAS, a game
+        is built, whatever the build folders' disk does of the app left
+        there: a name with an accent it lists in another form than the one it
+        opens (its folder never emptied, errno 66 on macOS, and the game was
+        said to have failed), or an app it does not let go, which the game's
+        log says and its next build replaces."""
+        self.enterContext(mock.patch.dict(os.environ, {macapps.PACKED_ENV: "1"}))
+        commit(self.remote, "Its name has an accent", {f"dm/games/{MKW}/game.tsv": f"title_id\t{MKW}\nname\tCafé Kart\n"})
+        ctx = batch.context()
+        out, logs = ctx.workspace.root / ".cartouche-builder" / "out", ctx.paths.logs / MKW
+
+        def build(left):
+            _, summary = self.run_due(only={MKW}, force={MKW})
+            self.assertEqual((summary.failed, summary.mac_failed), ([], []))
+            self.assertEqual(([e.title_id for e, _ in summary.built], [e.title_id for e, _ in summary.mac_built]), ([MKW], [MKW]))
+            record = ctx.store.get(MKW)
+            self.assertEqual((record.mac.app, record.attempt, record.mac_attempt), (f"Café Kart [{MKW}].app.zip", None, None))
+            self.assertEqual(sorted(p.name for p in out.iterdir() if ".app" in p.name), left)
+
+        with listed_otherwise():
+            build([])
+        remove, kept = macapps.remove_tree, f".{MKW}.app.named"
+
+        def refusing(path):
+            if path == out / kept and path.is_dir():
+                raise OSError(errno.ENOTEMPTY, os.strerror(errno.ENOTEMPTY), str(path))
+            remove(path)
+
+        with mock.patch.object(macapps, "remove_tree", refusing):
+            build([kept])
+        self.assertIn(f"# what is left of its Mac app stays until its next build: [Errno {errno.ENOTEMPTY}]", max(logs.glob("*.log")).read_text())
+        build([])
 
     def test_this_macs_copy_stays_out_of_time_machine(self):
         """This Mac's copy of the file the NAS keeps, installed to be played
