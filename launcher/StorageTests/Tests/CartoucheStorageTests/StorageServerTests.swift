@@ -277,7 +277,10 @@ class StorageServerTests: XCTestCase {
             }),
             ("writing a file", { remote in
                 let upload = try await remote.create(save, size: nil)
-                return { try await upload.write(noise(9 << 20, seed: 4)) }
+                // Made here: making it takes over a second, which the wait
+                // for the server would count.
+                let data = noise(9 << 20, seed: 4)
+                return { try await upload.write(data) }
             }),
             ("putting a file in place", { remote in
                 let upload = try await remote.create(CartoucheStoragePath.join(folder, "Autre.zip"), size: nil)
