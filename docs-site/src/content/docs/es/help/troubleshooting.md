@@ -17,6 +17,10 @@ Bajo cada error, Cartouche dice por qué y qué hacer, y **Copiar el informe** d
 
 **Apple dice que la sesión caducó.** Cartouche ya no puede renovarse ni actualizarse hasta que vuelvas a iniciar sesión: elige **Volver a iniciar sesión** en la página Sistema, con la misma cuenta de Apple. Tus juegos y tus partidas guardadas se quedan.
 
+**Apple responde «Your account information was entered incorrectly» (-20970).** Comprueba la cuenta de Apple y la contraseña que escribiste. Si Cartouche es anterior a la 0.25.0 (**Versión**, en la página Sistema), no son el problema: desde el 25 de diciembre de 2026, Apple rechaza todo inicio de sesión de esas versiones, y sin iniciar sesión no pueden actualizarse. Vuelve a instalar Cartouche sobre esta copia con el [Instalador de Cartouche](/es/installer/) más reciente, con la misma cuenta de Apple: tus juegos y tus partidas guardadas se quedan.
+
+**Apple pide una contraseña específica de la aplicación.** No crees ninguna: no funciona en Cartouche. Vuelve a iniciar sesión con la contraseña de tu cuenta de Apple: a menudo funciona al siguiente intento. Si Apple vuelve a pedirla, inténtalo de nuevo al día siguiente.
+
 **Apple revocó el certificado.** Lo más probable es que otra app u otro ordenador tomara uno nuevo con la misma cuenta de Apple. Cartouche ya no puede renovarse con él: vuelve a instalar Cartouche sobre esta copia con el Instalador de Cartouche, con la misma cuenta de Apple.
 
 **Falta una parte de la app.** Cartouche lo dice cuando inicia sesión, se renueva o se actualiza. Vuelve a instalarlo sobre esta copia con el Instalador de Cartouche, que la restituye. Si tu propio SideStore instaló Cartouche, toca mejor **Reinstalar desde SideStore**, y elige **Keep App Extensions (Use Main Profile)** cuando SideStore pregunte.
