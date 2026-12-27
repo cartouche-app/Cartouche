@@ -52,7 +52,8 @@ final class BridgeSessionTests: XCTestCase {
         XCTAssertEqual(info.name, "Mac de test")
         XCTAssertEqual(info.items?.map(\.name), [CartoucheBridge.gamesFolder, CartoucheBridge.savesFolder])
         XCTAssertEqual(info.readOnly, false)
-        XCTAssertNotNil(info.free)
+        XCTAssertNil(info.free, "asks no disk: what an iPhone asks first waits for none")
+        XCTAssertNotNil(ask(CartoucheBridgeRequest(.free)).0.free)
 
         let (top, _) = ask(CartoucheBridgeRequest(.list, path: ""))
         XCTAssertEqual(top.items?.map(\.name), ["Games", "Saves"])

@@ -351,6 +351,112 @@ final class CartoucheBridgeTests: XCTestCase {
         }
     }
 
+    // MARK: A Mac that stops answering
+
+    /// A session with a Mac, its end of it, which answers what the test has
+    /// it answer, and a client that waits PATIENCE seconds for each answer.
+    private func session(patience: TimeInterval) async throws
+        -> (client: CartoucheBridgeClient, mac: CartoucheBridgeSecureChannel, transport: MemoryTransport) {
+        let key = Data(repeating: 7, count: 32)
+        let (phoneSide, macSide) = MemoryTransport.pair()
+        async let opening = CartoucheBridgeHandshake.server(macSide, mac: mac, name: "Mac", keyOf: { _ in key }, allow: nil, keep: Self.keepsNothing)
+        let channel = try await CartoucheBridgeHandshake.client(phoneSide, device: device, key: key, mac: mac)
+        guard case let .session(server) = try await opening else { throw CartoucheBridgeError(.refused) }
+        return (CartoucheBridgeClient(channel: channel, address: nil, patience: { _, _ in patience }), server, phoneSide)
+    }
+
+    /// Why WORK failed, for a test that waits for it.
+    private static func failure<T>(_ work: () async throws -> T) async -> CartoucheBridgeError.Kind? {
+        do {
+            _ = try await work()
+            return nil
+        } catch {
+            return (error as? CartoucheBridgeError)?.kind
+        }
+    }
+
+    /// The copies of a game's saves, which its start waits for, asked of a
+    /// Mac gone without closing the connection, or waiting itself for a NAS
+    /// that no longer answers: the start waited as long, up to a quarter of
+    /// an hour.
+    func testAMacThatStopsAnsweringIsGivenUp() async throws {
+        let (client, server, transport) = try await session(patience: 0.3)
+        let ended = expectation(description: "the requests ended")
+        ended.expectedFulfillmentCount = 3
+        let asked = (0..<3).map { index in
+            Task { () -> CartoucheBridgeError.Kind? in
+                defer { ended.fulfill() }
+                return await Self.failure { try await client.list("Saves/Game \(index)") }
+            }
+        }
+        await fulfillment(of: [ended], timeout: 10)
+        // Without the limit, what ends the requests, for the test to fail
+        // rather than wait for good.
+        transport.close()
+        var kinds: [CartoucheBridgeError.Kind?] = []
+        for ask in asked { kinds.append(await ask.value) }
+        XCTAssertEqual(kinds.filter { $0 == .timeout }.count, 1, "the request the Mac left without an answer")
+        XCTAssertEqual(kinds.filter { $0 == .closed }.count, 2, "those behind it do not wait as long again, each in its turn")
+        let next = await Self.failure { try await client.info() }
+        XCTAssertEqual(next, .closed, "nor does the next one")
+        withExtendedLifetime(server) {}
+    }
+
+    func testAnAnswerThatComesInTimeIsWaitedFor() async throws {
+        let (client, server, transport) = try await session(patience: 5)
+        let answering = Task {
+            let (request, _) = try await server.receive(CartoucheBridgeRequest.self)
+            try await Task.sleep(nanoseconds: 400_000_000)
+            var response = CartoucheBridgeResponse()
+            response.name = request.path
+            try await server.send(response)
+        }
+        let answer = try await client.stat("Games/A.ipa")
+        XCTAssertEqual(answer.name, "Games/A.ipa")
+        try await answering.value
+        transport.close()
+    }
+
+    /// macOS takes connections for an app that hangs: the Mac then answers
+    /// nothing to the iPhone's first word.
+    func testAMacWhoseAppHangsOpensNoSession() async throws {
+        let (phoneSide, macSide) = MemoryTransport.pair()
+        let device = self.device, mac = self.mac
+        let ended = expectation(description: "the opening ended")
+        let opening = Task { () -> CartoucheBridgeError.Kind? in
+            defer { ended.fulfill() }
+            return await Self.failure {
+                try await CartoucheBridgeHandshake.client(phoneSide, device: device, key: Data(repeating: 7, count: 32), mac: mac, patience: 0.3)
+            }
+        }
+        await fulfillment(of: [ended], timeout: 10)
+        phoneSide.close()
+        let kind = await opening.value
+        XCTAssertEqual(kind, .timeout)
+        withExtendedLifetime(macSide) {}
+    }
+
+    func testHowLongEachRequestWaits() {
+        typealias Operation = CartoucheBridgeRequest.Operation
+        // What a game's start, the games and the builds ask: a minute, as a
+        // NAS has (CartoucheSMB.patience).
+        for op in [Operation.info, .list, .stat, .create, .write, .cancel, .makeFolder, .free, .canWrite, .builds, .build, .stop, .connections] {
+            XCTAssertEqual(CartoucheBridge.patience(for: CartoucheBridgeRequest(op)), 60, op.rawValue)
+        }
+        // More where the Mac itself waits for something else: a NAS it reads
+        // for the iPhone, or iCloud Drive, for a copy of saves, and longer
+        // for a whole game.
+        XCTAssertGreaterThan(CartoucheBridge.patience(for: CartoucheBridgeRequest(.relayRead)), 60)
+        XCTAssertEqual(CartoucheBridge.patience(for: CartoucheBridgeRequest(.read, path: "Saves/A/2026-12-27T14-00-00Z.zip")), 330)
+        XCTAssertEqual(CartoucheBridge.patience(for: CartoucheBridgeRequest(.read, path: "Games/A.ipa")), 900)
+        // A slow network is not a silent Mac: 4 MB at 64 KB a second, each
+        // way.
+        XCTAssertEqual(CartoucheBridge.patience(for: CartoucheBridgeRequest(.read, path: "Saves/A.zip", count: 4 << 20)), 330 + 64)
+        XCTAssertEqual(CartoucheBridge.patience(for: CartoucheBridgeRequest(.write), sending: 4 << 20), 60 + 64)
+    }
+
+    // MARK: Messages
+
     func testPaths() {
         XCTAssertEqual(CartoucheBridgePath.parts("Games/Mario Kart World [0400C3F00006E000].ipa"), ["Games", "Mario Kart World [0400C3F00006E000].ipa"])
         XCTAssertEqual(CartoucheBridgePath.parts(""), [])
