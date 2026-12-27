@@ -62,6 +62,34 @@ final class CartoucheFreeSpaceTests: XCTestCase {
         XCTAssertNotEqual(CartoucheFreeSpace.forImportantUsage(at: place), kept)
     }
 
+    #if os(macOS)
+    /// A USB drive in exFAT, here a disk image of one: the system purges
+    /// nothing from it, and answers 0 for the room it has for a game,
+    /// however empty it is. Copying a game to a folder of such a drive was
+    /// refused for want of room, always (CartoucheGameExport.swift).
+    func testADriveTheSystemPurgesNothingFromHasWhatIsFreeThere() throws {
+        let drive = try plugIn(megabytes: 64, format: "ExFAT")
+        let answered = try URL(fileURLWithPath: drive.path, isDirectory: true)
+            .resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage
+        guard answered == 0 else {
+            throw XCTSkip("this system counts the room of such a drive: \(String(describing: answered))")
+        }
+        XCTAssertGreaterThan(try XCTUnwrap(CartoucheFreeSpace.forImportantUsage(at: drive)), 32 << 20)
+    }
+
+    /// An empty drive in FORMAT, out of the Finder's sight, which goes with
+    /// the test.
+    private func plugIn(megabytes: Int, format: String) throws -> URL {
+        let image = folder.appendingPathComponent("drive.dmg").path
+        let place = folder.appendingPathComponent("drive", isDirectory: true)
+        try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+        try hdiutil(["create", "-quiet", "-ov", "-size", "\(megabytes)m", "-fs", format, "-volname", "DRIVE", image])
+        try hdiutil(["attach", "-quiet", "-nobrowse", "-mountpoint", place.path, image])
+        addTeardownBlock { [path = place.path] in try? hdiutil(["detach", "-quiet", "-force", path]) }
+        return place
+    }
+    #endif
+
     /// Writes MEGABYTES of bytes in a file at URL, all on the disk.
     private func write(megabytes: Int, to url: URL) throws {
         XCTAssertTrue(FileManager.default.createFile(atPath: url.path, contents: nil))
@@ -74,3 +102,20 @@ final class CartoucheFreeSpaceTests: XCTestCase {
         try handle.synchronize()
     }
 }
+
+#if os(macOS)
+/// Runs hdiutil with ARGUMENTS. It is sometimes busy on a CI Mac: three
+/// tries, then the test is skipped, for want of its drive.
+private func hdiutil(_ arguments: [String]) throws {
+    for attempt in 1 ... 3 {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/hdiutil")
+        process.arguments = arguments
+        try process.run()
+        process.waitUntilExit()
+        if process.terminationStatus == 0 { return }
+        if attempt < 3 { Thread.sleep(forTimeInterval: 2) }
+    }
+    throw XCTSkip("hdiutil \(arguments[0]) refused, three times")
+}
+#endif

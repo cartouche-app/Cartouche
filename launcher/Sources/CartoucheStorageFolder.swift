@@ -102,8 +102,7 @@ final class CartoucheFolder: CartoucheRemote {
     }
 
     func freeSpace() async throws -> UInt64? {
-        let values = try root.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
-        return values.volumeAvailableCapacityForImportantUsage.map { UInt64(max($0, 0)) }
+        CartoucheFreeSpace.forImportantUsage(at: root).map { UInt64(max($0, 0)) }
     }
 
     var isReadOnly: Bool { false }
