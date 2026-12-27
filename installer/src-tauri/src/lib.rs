@@ -24,7 +24,7 @@ mod repository;
 /// and the rule they check them with (Environment::new).
 pub mod update_signature;
 
-pub use environment::Environment;
+pub use environment::{Environment, SILENCE, http_client};
 
 use crate::{
     account::{
