@@ -68,7 +68,7 @@ set +e
   cd "$LC"
   xcodebuild build \
     -project LiveContainer.xcodeproj -scheme LiveContainer \
-    -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -arch arm64 \
+    -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
     -configuration Release -derivedDataPath "$ROOT/build/dd" \
     -onlyUsePackageVersionsFromResolvedFile \
     ONLY_ACTIVE_ARCH=NO ARCHS=arm64 \
