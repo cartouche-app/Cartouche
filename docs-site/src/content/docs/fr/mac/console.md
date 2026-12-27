@@ -27,7 +27,7 @@ Le Mac garde les sauvegardes des jeux qui y sont joués à jour avec votre dossi
 
 La copie, sur ce Mac, d'un jeu que garde votre NAS reste hors de Time Machine : elle revient depuis le NAS. Les sauvegardes du jeu, elles, y vont.
 
-Sans dossier des sauvegardes de votre choix, Cartouche Builder garde les sauvegardes dans son propre dossier, sur ce Mac seulement : une fois votre première partie finie, l'accueil de la console vous propose d'en choisir un, sur iCloud Drive ou votre NAS, et son × retire la proposition pour de bon.
+Sans dossier des sauvegardes de votre choix, Cartouche pour Mac garde les sauvegardes dans son propre dossier, sur ce Mac seulement : une fois votre première partie finie, l'accueil de la console vous propose d'en choisir un, sur iCloud Drive ou votre NAS, et son × retire la proposition pour de bon.
 
 ## Mods
 

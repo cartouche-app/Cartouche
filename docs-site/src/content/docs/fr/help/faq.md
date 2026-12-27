@@ -55,7 +55,7 @@ Votre copie, le temps de la construire : elle est effacée dès que le jeu est c
 
 ## Cartouche envoie-t-il des données ?
 
-Des mesures de vos parties, comme la fréquence d'images et la mémoire, pour que les jeux tournent mieux ; jamais vos fichiers, vos sauvegardes ni vos comptes. Vous pouvez les désactiver dans **Système › Mesures de jeu**, sur l'iPhone comme sur le Mac. Voir [Confidentialité](/fr/about/privacy/).
+Des mesures de vos parties, comme la fréquence d'images et la mémoire, et, sur le Mac, de ses constructions, pour que les jeux tournent mieux ; jamais vos fichiers, vos sauvegardes ni vos comptes. Vous pouvez les désactiver dans **Système › Mesures de jeu**, sur l'iPhone comme sur le Mac. Voir [Confidentialité](/fr/about/privacy/).
 
 ## Quelles langues parle Cartouche ?
 

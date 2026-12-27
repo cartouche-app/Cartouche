@@ -55,7 +55,7 @@ Your copy, while it is built: it is deleted as soon as the game is built, and tw
 
 ## Does Cartouche send any data?
 
-Measurements of your game sessions, such as frame rate and memory, so that games run better; never your files, saves or accounts. You can turn them off in **System › Game measurements**, on the iPhone as on the Mac. See [Privacy](/about/privacy/).
+Measurements of your game sessions, such as frame rate and memory, and, on the Mac, of its builds, so that games run better; never your files, saves or accounts. You can turn them off in **System › Game measurements**, on the iPhone as on the Mac. See [Privacy](/about/privacy/).
 
 ## Which languages does Cartouche speak?
 
