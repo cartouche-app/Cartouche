@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import "./App.css";
 import { AppleID } from "./AppleID";
 import { ImportedSigning, ImportedSigningInput, SigningProfileSummary } from "./ImportedSigning";
+import { NewerInstaller, NewerInstallerLine } from "./NewerInstaller";
 import { Device, DeviceInfo } from "./Device";
 import { invoke } from "@tauri-apps/api/core";
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
@@ -84,6 +85,7 @@ function App() {
     null | "settings" | "certificates" | "appids"
   >(null);
   const [version, setVersion] = useState<string>("");
+  const [newerInstaller, setNewerInstaller] = useState<NewerInstaller | null>(null);
   const [release, setRelease] = useState<Release | null>(null);
   const [releaseFailed, setReleaseFailed] = useState<boolean>(false);
   const [installed, setInstalled] = useState<InstalledCartouche | null>(null);
@@ -129,6 +131,12 @@ function App() {
         console.error("Unable to read Cartouche's releases:", e);
         setReleaseFailed(true);
       });
+    // Whether this Installer is still the newest, looked for with
+    // Cartouche's releases, "Try again" included. When that cannot be told,
+    // the window says nothing: it installs all the same.
+    invoke<NewerInstaller | null>("newer_installer")
+      .then(setNewerInstaller)
+      .catch((e) => console.error("Unable to look for a newer Installer:", e));
   }, []);
 
   useEffect(() => {
@@ -333,6 +341,7 @@ function App() {
           </button>
         </div>
       </header>
+      {newerInstaller && <NewerInstallerLine {...newerInstaller} />}
       <div className="steps">
         <section className="step">
           <StepTitle

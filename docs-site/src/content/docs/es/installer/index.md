@@ -30,7 +30,7 @@ Volver a instalar sobre Cartouche conserva sus juegos y sus partidas guardadas, 
 - Apple revocó el certificado con el que está firmado Cartouche, como dice entonces la página Sistema;
 - falta una parte de la app, como dice Cartouche cuando inicia sesión, se renueva o se actualiza.
 
-Usa la misma cuenta de Apple que antes.
+Usa la misma cuenta de Apple que antes, y el Instalador más reciente, que tiene las últimas correcciones: cuando ha salido uno más reciente que el tuyo, la ventana lo dice encima de sus pasos, con **Descargar**.
 
 ## El archivo de emparejamiento
 
