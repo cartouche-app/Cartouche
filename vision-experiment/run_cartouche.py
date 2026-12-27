@@ -5,8 +5,11 @@ by hand, and behind its console. Keeps the logs, screenshots and crashes.
 
 usage: run_cartouche.py OUT CARTOUCHE.app GUEST.app BUNDLE WAYS TRIES [DEVICE]
 
-WAYS, separated by commas: place (LiveContainer's own reopening), byhand
-(Cartouche leaves, opened again from outside), console (behind the console).
+WAYS, separated by commas: place (LiveContainer's own reopening), open3,
+open4... (Cartouche opens itself that many times), late (the window fix once
+visionOS has taken the window away), window (the whole window fix), both (four
+opens and the window fix), byhand (Cartouche leaves, opened again from
+outside), console (behind the console).
 DEVICE: vision (default) or ipad.
 """
 import json
@@ -130,6 +133,16 @@ run("codesign", "-s", "-", "--force", str(target / "Guest"))
 simctl("terminate", UDID, BUNDLE)
 time.sleep(2)
 
+
+def orders(way):
+    """How many times Cartouche opens itself, which part of the window fix
+    runs in the game, and how the game starts."""
+    opens = {"both": "4"}.get(way, way[4:] if way.startswith("open") else "2")
+    window = {"late": "late", "window": "whole", "both": "whole"}.get(way, "none")
+    return ["byhand" if way == "byhand" else "itself", "opens " + opens, "window " + window,
+            "keep" if way == "console" else "leave", "play"]
+
+
 number = 0
 for turn in range(1, TRIES + 1):
     for way in WAYS:
@@ -141,7 +154,7 @@ for turn in range(1, TRIES + 1):
         simctl("launch", UDID, BUNDLE)
         wait_for([" active"], since, 40)
         time.sleep(4)
-        order("byhand" if way == "byhand" else "itself", "keep" if way == "console" else "leave", "play")
+        order(*orders(way))
         wait_for(["order: play"], since, 15)
         if way == "byhand":
             end = time.time() + 25
@@ -150,8 +163,8 @@ for turn in range(1, TRIES + 1):
             time.sleep(3)
             shot(name + "-gone")
             simctl("launch", UDID, BUNDLE)
-        started = wait_for([" game: starts"], game_since, 30, game_lines)
-        time.sleep(10)
+        started = wait_for([" game: starts"], game_since, 25, game_lines)
+        time.sleep(8)
         shot(name + "-game")
         mine = game_lines()[game_since:]
         say(f"{name}: game {'started' if started else 'did not start'}; "
@@ -170,6 +183,16 @@ for turn in range(1, TRIES + 1):
             time.sleep(5)
         simctl("terminate", UDID, BUNDLE, timeout=30)
         time.sleep(3)
+        (DOCUMENTS / "go.txt").unlink(missing_ok=True)
+        if not started and way != "console":
+            # What this try left for the next start: the game, started now and
+            # ended.
+            game_since = len(game_lines())
+            simctl("launch", UDID, BUNDLE)
+            wait_for([" game: starts"], game_since, 20, game_lines)
+            time.sleep(2)
+            simctl("terminate", UDID, BUNDLE, timeout=30)
+            time.sleep(3)
 
 (OUT / "essai.txt").write_text("\n".join(lines()) + "\n")
 (OUT / "game.txt").write_text("\n".join(game_lines()) + "\n")

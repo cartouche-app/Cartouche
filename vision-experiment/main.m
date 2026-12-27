@@ -207,7 +207,11 @@ static void Go(NSString *variant) {
     [defaults setObject:@"game" forKey:@"selected"];
     [defaults setObject:variant forKey:@"variant"];
     [defaults synchronize];
-    if ([variant hasPrefix:@"double-kill"]) {
+    if ([variant hasPrefix:@"open"]) {
+        // open2, open3, open4...: that many opens sent at once, and the end
+        // at the first answer.
+        OpenSelf([variant substringFromIndex:4].intValue, ^{ Kill(); });
+    } else if ([variant hasPrefix:@"double-kill"]) {
         OpenSelf(2, ^{ Kill(); });
     } else if ([variant isEqualToString:@"single-kill"]) {
         OpenSelf(1, ^{ Kill(); });
@@ -258,6 +262,13 @@ static void Go(NSString *variant) {
 
 // MARK: The app
 
+static void AskForWindow(UIScene *scene) {
+    Log(@"asks for its own window");
+    [UIApplication.sharedApplication requestSceneSessionActivation:scene.session userActivity:nil options:nil errorHandler:^(NSError *error) {
+        Log(@"activation refused: %@", error);
+    }];
+}
+
 @interface SceneDelegate : UIResponder <UIWindowSceneDelegate>
 @property (nonatomic) UIWindow *window;
 @end
@@ -268,10 +279,18 @@ static void Go(NSString *variant) {
     self.window.rootViewController = [gRole isEqualToString:@"game"] ? [GameController new] : [LauncherController new];
     [self.window makeKeyAndVisible];
 }
-- (void)sceneDidBecomeActive:(UIScene *)scene { Log(@"scene %@ active", Short(scene.session.persistentIdentifier)); }
+- (void)sceneDidBecomeActive:(UIScene *)scene {
+    Log(@"scene %@ active", Short(scene.session.persistentIdentifier));
+    static BOOL once;
+    if (!once && [gRole isEqualToString:@"game"] && [gVariant hasSuffix:@"early"]) AskForWindow(scene);
+    once = YES;
+}
 - (void)sceneWillResignActive:(UIScene *)scene { Log(@"scene %@ resigns active", Short(scene.session.persistentIdentifier)); }
 - (void)sceneWillEnterForeground:(UIScene *)scene { Log(@"scene %@ to the foreground", Short(scene.session.persistentIdentifier)); }
-- (void)sceneDidEnterBackground:(UIScene *)scene { Log(@"scene %@ in the background", Short(scene.session.persistentIdentifier)); }
+- (void)sceneDidEnterBackground:(UIScene *)scene {
+    Log(@"scene %@ in the background", Short(scene.session.persistentIdentifier));
+    if ([gRole isEqualToString:@"game"] && [gVariant hasSuffix:@"late"]) AskForWindow(scene);
+}
 - (void)sceneDidDisconnect:(UIScene *)scene { Log(@"scene %@ disconnects", Short(scene.session.persistentIdentifier)); }
 @end
 

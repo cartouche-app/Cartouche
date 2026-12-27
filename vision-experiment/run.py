@@ -110,14 +110,25 @@ for turn in range(1, TRIES + 1):
             time.sleep(5)
             shot(name + "-b-gone")
             simctl("launch", UDID, BUNDLE)
-        started = wait_for(["game: starts"], since, 20)
-        time.sleep(9)
+        started = wait_for(["game: starts"], since, 12)
+        time.sleep(6)
         shot(name + "-c")
         last = [line for line in lines()[since:] if " game: second" in line][-1:]
         say(f"{name}: launcher {'seen' if seen else 'not seen'}, {'went' if gone else 'did not go'}, "
             f"game {'started' if started else 'did not start'}; {last[0] if last else 'no line of the game'}")
         simctl("terminate", UDID, BUNDLE, timeout=30)
         time.sleep(1.5)
+        go.unlink(missing_ok=True)
+        if not started:
+            # What this try left for the next start: the game, started now and
+            # ended.
+            mark(name + " did not come back: its game started from outside, and ended")
+            since = len(lines())
+            simctl("launch", UDID, BUNDLE)
+            wait_for(["game: starts", "launcher: starts"], since, 20)
+            time.sleep(1.5)
+            simctl("terminate", UDID, BUNDLE, timeout=30)
+            time.sleep(1.5)
         if variant == VARIANTS[-1]:
             shot(name + "-d-ended")
 

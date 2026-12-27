@@ -79,6 +79,13 @@ final class CartoucheEssai: NSObject {
             UserDefaults.standard.set(order, forKey: "CartoucheEssaiReopen")
             return
         }
+        // "opens 4", "window none": how many times Cartouche opens itself, and
+        // which part of CartoucheVisionWindow.m runs in the game.
+        let words = order.split(separator: " ").map(String.init)
+        if words.count == 2, words[0] == "opens" || words[0] == "window" {
+            UserDefaults.standard.set(words[1], forKey: words[0] == "opens" ? "CartoucheEssaiOpens" : "CartoucheEssaiWindow")
+            return
+        }
         let apps = DataManager.shared.model.apps
         guard let app = apps.first else {
             note("no game among \(apps.count) apps")

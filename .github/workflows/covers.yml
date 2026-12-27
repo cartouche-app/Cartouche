@@ -72,7 +72,7 @@ jobs:
     name: Cartouche and a test game on visionOS
     if: ${{ inputs.what == 'cartouche' }}
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -82,6 +82,19 @@ jobs:
         run: |
           sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
           xcodebuild -version
+      - name: The small app first
+        if: ${{ inputs.device == 'vision' }}
+        continue-on-error: true
+        run: |
+          mkdir -p build/Reopen.app build/out
+          cp vision-experiment/Info.plist build/Reopen.app/Info.plist
+          xcrun -sdk iphonesimulator clang -target arm64-apple-ios17.0-simulator -fobjc-arc -O1 \
+            -framework UIKit -framework Metal -framework QuartzCore -framework AVFAudio -framework Foundation \
+            -o build/Reopen.app/Reopen vision-experiment/main.m
+          codesign -s - --force build/Reopen.app
+          python3 vision-experiment/run.py build/out/small build/Reopen.app \
+            open2,open3,open4,open8,open2-early,open2-late 3
+          gzip -f build/out/small/system.txt
       - name: Build Cartouche for the simulator
         run: |
           mkdir -p build/out

@@ -30,7 +30,20 @@ edit("LiveContainer/LCSharedUtils.m", "    int tries = 2;\n",
         [NSUserDefaults.standardUserDefaults synchronize];
         exit(0);
     }
-    int tries = 2;
+    int tries = [NSUserDefaults.standardUserDefaults stringForKey:@"CartoucheEssaiOpens"].intValue ?: 2;
+    NSLog(@"[essai] opens itself %d times", tries);
+''')
+# Which part of the window fix runs.
+window = "LiveContainer/Tweaks/Cartouche/CartoucheVisionWindow.m"
+edit(window, "    if (!CartoucheVisionWindowOnHeadset()) return;\n",
+     '''    if (!CartoucheVisionWindowOnHeadset()) return;
+    NSString *part = [NSUserDefaults.lcUserDefaults stringForKey:@"CartoucheEssaiWindow"] ?: @"none";
+    NSLog(@"[essai] window fix: %@", part);
+    if ([part isEqualToString:@"none"]) return;
+''')
+edit(window, "        firstShown = NSProcessInfo.processInfo.systemUptime;\n",
+     '''        firstShown = NSProcessInfo.processInfo.systemUptime;
+        if ([part isEqualToString:@"late"]) return;
 ''')
 # Where LiveProcess is, in the system's log.
 edit("LiveProcess/main.m", '''    xpc_object_t properties = launch_copy_extension_properties_for_pid(getpid());
@@ -62,6 +75,8 @@ mv build/openssl/OpenSSL.xcframework "$LC/Dependencies/OpenSSL.xcframework"
 
 # shellcheck source=/dev/null
 source app/config.env
+# Every error at once.
+defaults write com.apple.dt.Xcode IDEBuildingContinueBuildingAfterErrors -bool YES
 STARTED=$SECONDS
 set +e
 (
