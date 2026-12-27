@@ -349,7 +349,7 @@ def run(ctx, log=None) -> int:
         engine = ctx.engine.root
         head = ctx.engine.head() or ""
         sources = ctx.config.path("sources")
-        if not head or not ready(paths, engine) or sources is None or not sources.is_dir():
+        if not head or not ready(paths, engine) or sources is None or not os.path.isdir(sources):
             log(t("nupcheck.unavailable"))
             return 0
         found = library.discover(sources, {}, keys=ctx.config.path("keys"), cache=paths.identified)

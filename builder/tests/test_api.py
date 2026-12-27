@@ -1,6 +1,7 @@
 """The app's commands (api.py): one JSON object out, as the Mac app reads it."""
 
 import contextlib
+import errno
 import io
 import json
 import os
@@ -11,7 +12,8 @@ from unittest import mock
 from cartouche_builder import api, batch, config as configs, macapps, schedule
 from cartouche_builder.paths import Paths
 
-from support import HOLLOW, MKW, ODYSSEY, UNREADABLE_INFO_PLIST, Home, commit, make_dump, make_engine_remote, make_ipa, refused_agent
+from support import (HOLLOW, MKW, ODYSSEY, UNREADABLE_INFO_PLIST, Home, commit, make_dump, make_engine_remote, make_ipa, refused_agent, silent_disk,
+                     unplugged_drive)
 
 NAMES = {MKW: "Mario Kart World", ODYSSEY: "Super Mario Odyssey", HOLLOW: "Hollow Knight"}
 PYTHON = Path(sys.executable)
@@ -341,6 +343,34 @@ class Api(Home):
         self.assertEqual(code, 0, data)
         self.assertEqual(len(data["problems"]), 2)
         self.assertEqual(data["games"], [])
+
+    def test_a_drive_or_a_nas_gone_is_said_and_the_rest_is_shown(self):
+        self.build(MKW)
+        paths = Paths.default()
+        config = configs.load(paths)
+        config.workspace = str(unplugged_drive() / "Builds")
+        configs.save(paths, config)
+        # The build folders' drive: the games are here to be looked at.
+        code, data = self.call("library")
+        self.assertEqual((code, data["problems"]), (0, [f"The build folders {config.workspace} are not there (is their drive connected?)."]))
+        self.assertEqual([(game["title_id"], game["state"]) for game in data["games"]], [(MKW, "up_to_date")])
+        config.workspace = ""
+        configs.save(paths, config)
+        # A games folder on a NAS that does not answer, as one not there.
+        with silent_disk(self.games):
+            code, data = self.call("library")
+            self.assertEqual((code, data["problems"], data["games"]), (0, [f"The games folder {self.games} is not there (is the share connected?)."], []))
+            self.assertEqual((data["folders"]["sources"]["present"], data["folders"]["games"]["present"]), (True, False))
+            code, data = self.call("storage")
+            self.assertEqual((code, data["storage"]["disks"]["games"]["present"], data["storage"]["disks"]["sources"]["present"]), (0, False, True))
+        code, data = self.call("library")
+        self.assertEqual((code, data["problems"], [game["state"] for game in data["games"]]), (0, [], ["up_to_date"]))
+
+    def test_a_disk_that_stopped_answering_is_said_by_its_name(self):
+        with mock.patch.object(api, "survey_storage", side_effect=OSError(errno.ENOTCONN, "Socket is not connected", "/Volumes/Games/Odyssey.ipa")):
+            code, data = self.call("storage")
+        self.assertEqual((code, data["error"]["kind"], data["error"]["message"]), (3, "failed", "The disk “Games” stopped answering. Check that it is connected, then try again."))
+        self.assertEqual((data["error"]["exception"], data["error"]["errno"]), ("OSError", errno.ENOTCONN))
 
     def test_storage_and_freeing(self):
         paths = Paths.default()

@@ -10,7 +10,7 @@ from cartouche_builder.paths import Paths
 from cartouche_builder.state import TAKEN_OVER, Attempt, Build, MacBuild, Store, attempt_now
 from cartouche_builder.workspace import NOTES, Workspace
 
-from support import MKW, ODYSSEY, Home
+from support import MKW, ODYSSEY, Home, silent_disk
 
 
 class Settings(Home):
@@ -72,6 +72,43 @@ class Settings(Home):
         self.assertTrue(any("inside" in p for p in problems))
         config = configs.Config()
         self.assertEqual(len(config.problems(paths)), 2)
+
+    def test_a_folder_whose_disk_stopped_answering_is_not_there(self):
+        """A NAS that stopped answering, still mounted: Python up to 3.13
+        lets its error out of Path.is_dir(), and the app's whole look at the
+        games ended on "OSError: [Errno 57] Socket is not connected"."""
+        paths = Paths.default()
+        sources, games = self.tmp / "sources", self.tmp / "games"
+        sources.mkdir()
+        games.mkdir()
+        config = configs.Config(sources=str(sources), games=str(games))
+        self.assertEqual((config.problems(paths), config.gone()), ([], []))
+        words = [f"The games folder {games} is not there (is the share connected?)."]
+        with silent_disk(games) as silent:
+            self.assertEqual((config.problems(paths), config.gone()), (words, words))
+            silent.clear()
+            self.assertEqual((config.problems(paths), config.gone()), ([], []))
+        sources.rmdir()
+        self.assertEqual(config.gone(), [f"The sources folder {sources} is not there (is its drive connected?)."])
+        # Folders not chosen yet are the setup's to ask for.
+        self.assertEqual(configs.Config().gone(), [])
+
+    def test_the_build_folders_are_gone_with_their_drive_alone(self):
+        """A build makes them where they are missing, but on a drive that is
+        not there: in /Volumes, where only macOS writes, the batch ended on
+        "PermissionError: [Errno 13] Permission denied"."""
+        builds = "/Volumes/Games SSD/Builds"
+        config = configs.Config(workspace=builds)
+        self.assertEqual(config.gone(), [f"The build folders {builds} are not there (is their drive connected?)."])
+        # On the drive, connected, they are made by the next build; and so
+        # are the Mac's own, in a folder that is not there yet.
+        with mock.patch.object(configs.os.path, "ismount", lambda path: str(path) == "/Volumes/Games SSD"):
+            self.assertEqual(config.gone(), [])
+        self.assertEqual(configs.Config(workspace=str(self.tmp / "builds")).gone(), [])
+        # Kept on a NAS, they are only a cache: the games are built on this
+        # Mac without it.
+        config.shares = {"/Volumes/Games SSD": "smb://nas.local/Games"}
+        self.assertEqual(config.gone(), [])
 
     def test_selection(self):
         config = configs.Config(only=[MKW], skip=[ODYSSEY])

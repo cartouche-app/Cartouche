@@ -1828,6 +1828,35 @@
         }
       }
     },
+    "appModel.leftAside" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übersprungen: "
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skipped: "
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Omitidos: "
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laissés de côté : "
+          }
+        }
+      }
+    },
     "appModel.macAppFailed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6700,6 +6729,35 @@
         }
       }
     },
+    "gallery.buildDriveGone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Build-Ordner /Volumes/SSD/Builds sind nicht da (ist ihre Festplatte angeschlossen?)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The build folders /Volumes/SSD/Builds are not there (is their drive connected?)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las carpetas de compilación /Volumes/SSD/Builds no están (¿está conectado su disco?)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les dossiers de construction /Volumes/SSD/Builds sont introuvables (leur disque est-il branché ?)."
+          }
+        }
+      }
+    },
     "gallery.builtFromNxnativeNxnativeReads" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6870,6 +6928,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "extrait"
+          }
+        }
+      }
+    },
+    "gallery.gamesFolderGone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Spieleordner /Volumes/Jeux/iPhone ist nicht da (ist die Freigabe verbunden?)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The games folder /Volumes/Jeux/iPhone is not there (is the share connected?)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La carpeta de juegos /Volumes/Jeux/iPhone no está (¿está conectado el recurso compartido?)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dossier des jeux /Volumes/Jeux/iPhone est introuvable (le partage est-il connecté ?)."
           }
         }
       }

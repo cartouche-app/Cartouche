@@ -4351,6 +4351,36 @@
         }
       }
     },
+    "config.workspace_missing" : {
+      "comment" : "Settings (config.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Build-Ordner {path} sind nicht da (ist ihre Festplatte angeschlossen?)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The build folders {path} are not there (is their drive connected?)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las carpetas de compilación {path} no están (¿está conectado su disco?)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les dossiers de construction {path} sont introuvables (leur disque est-il branché ?)."
+          }
+        }
+      }
+    },
     "disk.full_mac" : {
       "comment" : "A full disk (disks.py)",
       "extractionState" : "manual",
@@ -4467,6 +4497,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le disque « {name} » est plein. Libérez-y de la place, puis réessayez."
+          }
+        }
+      }
+    },
+    "disk.lost_named" : {
+      "comment" : "A disk that stopped answering (disks.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Festplatte „{name}“ antwortet nicht mehr. Prüfe, ob sie verbunden ist, und versuche es dann erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The disk “{name}” stopped answering. Check that it is connected, then try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El disco “{name}” ha dejado de responder. Comprueba que está conectado e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque « {name} » ne répond plus. Vérifiez qu'il est bien connecté, puis réessayez."
           }
         }
       }

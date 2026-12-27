@@ -11,9 +11,11 @@ import plistlib
 import struct
 import subprocess
 import tempfile
+import threading
 import time
 import unicodedata
 import unittest
+import uuid
 import zipfile
 from pathlib import Path
 from unittest import mock
@@ -106,6 +108,38 @@ def files_looked_at(folder: Path, suffix: str = ".bin"):
 
     with mock.patch("os.stat", stat):
         yield looked
+
+
+def unplugged_drive() -> Path:
+    """The place in /Volumes of a drive that is not plugged in: a name no
+    disk has, another at each call. macOS lets no app make a folder there."""
+    return Path("/Volumes") / f"A drive of the builder's tests {uuid.uuid4().hex[:8]}"
+
+
+@contextlib.contextmanager
+def silent_disk(folder: Path, number: int = errno.ENOTCONN):
+    """FOLDER is on a NAS that stopped answering, while the event it yields
+    is set, as it is at first: each look at FOLDER, or under it, fails with
+    errno NUMBER (ENOTCONN is 57 on a Mac, as its SMB client says it). Under
+    a Python up to 3.13 the error goes out of Path.is_dir() and its like;
+    from 3.14 on they answer False."""
+    silent = threading.Event()
+    silent.set()
+    top = str(folder)
+
+    def failing(real):
+        def look(path=".", *args, **kwargs):
+            name = os.fspath(path) if isinstance(path, (str, os.PathLike)) else ""
+            if silent.is_set() and isinstance(name, str) and (name == top or name.startswith(top + os.sep)):
+                raise OSError(number, os.strerror(number), name)
+            return real(path, *args, **kwargs)
+
+        return look
+
+    with contextlib.ExitStack() as patches:
+        for call in ("stat", "lstat", "scandir", "listdir", "mkdir"):
+            patches.enter_context(mock.patch(f"os.{call}", failing(getattr(os, call))))
+        yield silent
 
 
 def make_zip_dump(path: Path, title_id: str, root: str = "Game") -> Path:

@@ -1,4 +1,4 @@
-"""A full disk, in the player's words.
+"""A full disk, or one that stopped answering, in the player's words.
 
 A disk that fills up shows as an OSError of errno 28 (ENOSPC) in the
 builder's own code, as "No space left on device" in what git, Xcode or
@@ -8,7 +8,8 @@ its packer copies the game into a Mac app ("the app needs 12.3 GB on the
 volume of ... and 5.0 GB are free"). Whatever the way, the player reads
 which disk is full and how much is left on it: "your Mac's disk" for the
 startup disk, which holds the builder's own folder, or the disk's name for
-an external drive or a share (/Volumes/<name>).
+an external drive or a share (/Volumes/<name>). A drive unplugged or a NAS
+that went away is named the same way.
 """
 
 from __future__ import annotations
@@ -47,14 +48,22 @@ FRAME = re.compile(r'^\s*File "[^"\n]*", line \d+.*$', re.MULTILINE)
 
 
 # A disk that did not read or write what the builder asked: an input/output
-# error (EIO, a share or a drive that stops answering), or a device that is
-# no longer there (ENXIO, ENODEV: a drive unplugged, a share gone). The
-# disk's doing, not the builder's code: the measurements count it apart.
-FAILING = frozenset({errno.EIO, errno.ENXIO, errno.ENODEV})
+# error (EIO, a share or a drive that stops answering), a device that is no
+# longer there (ENXIO, ENODEV: a drive unplugged, a share gone), or a NAS out
+# of reach: its share's connection closed (ENOTCONN), no answer in time
+# (ETIMEDOUT), no such machine now (EHOSTDOWN, EHOSTUNREACH), or a share
+# mounted again since (ESTALE). The disk's doing, not the builder's code: the
+# measurements count it apart.
+FAILING = frozenset({errno.EIO, errno.ENXIO, errno.ENODEV, errno.ENOTCONN, errno.ETIMEDOUT, errno.EHOSTDOWN, errno.EHOSTUNREACH, errno.ESTALE})
 
 
 def is_failing(error: BaseException | None) -> bool:
-    """Whether ERROR is a disk that did not read or write, not a full one."""
+    """Whether ERROR is a disk that did not read or write, not a full one.
+
+    Python up to 3.13 lets such an error out of Path.exists(), is_dir() and
+    is_file(), and from 3.14 on they answer False for it, as os.path.exists()
+    and isdir() always did: the builder asks those two whether a folder of
+    the player's is there, a disk that does not answer counting as gone."""
     return isinstance(error, OSError) and error.errno in FAILING
 
 
@@ -144,13 +153,29 @@ def message(path: Path | None, text: str = "") -> str:
     return t(key, free=amount(left))
 
 
+def _named(error: BaseException, fallback: Path | None) -> Path | None:
+    """The file ERROR names, else FALLBACK."""
+    if isinstance(error, OSError) and isinstance(error.filename, str) and error.filename.startswith("/"):
+        return Path(error.filename)
+    return fallback
+
+
+def lost(error: BaseException, fallback: Path | None = None) -> str:
+    """The player's words when ERROR is a drive or a share that stopped
+    answering, by its name; "" for another error, or the Mac's own disk.
+    FALLBACK is where the builder was reading or writing, when the error
+    names no file."""
+    name = volume(_named(error, fallback)) if is_failing(error) else ""
+    return t("disk.lost_named", name=name) if name else ""
+
+
 def describe(error: BaseException, fallback: Path | None = None) -> str:
-    """ERROR's words for the player: a full disk's, else the error's own.
-    FALLBACK is where the builder was writing, when the error names no file."""
+    """ERROR's words for the player: a full disk's, those of one that stopped
+    answering, else the error's own. FALLBACK is where the builder was
+    writing, when the error names no file."""
     if not is_full(error):
-        return str(error)
-    path = Path(error.filename) if isinstance(error, OSError) and isinstance(error.filename, str) and error.filename.startswith("/") else None
-    return message(path or fallback, str(error))
+        return lost(error, fallback) or str(error)
+    return message(_named(error, fallback), str(error))
 
 
 def disk_name(path: Path | None) -> str:

@@ -42,7 +42,7 @@ import zipfile
 from dataclasses import asdict, dataclass, field
 from pathlib import Path, PurePosixPath
 
-from . import identify, romfs, titles
+from . import disks, identify, romfs, titles
 from .config import write_json
 from .i18n import t
 
@@ -134,7 +134,7 @@ def discover(sources: Path, profiles: dict[str, str] | None = None, keys: Path |
     kept, each dump walked, without it).
     """
     profiles = profiles or {}
-    if not sources.is_dir():
+    if not os.path.isdir(sources):
         raise FileNotFoundError(t("library.no_sources", path=sources))
     look = _Look(sources, profiles, identify.Reader(keys, cache), walks or DumpWalks())
     look.folder(sources, 0)
@@ -421,11 +421,14 @@ def walk_dump(folder: Path) -> DumpWalk:
     """The files of the dump in FOLDER, each looked at once: those under it,
     the hidden ones too, without what nxnative made there, the AppleDouble
     "._" files and a link's folder. A file gone between its folder's listing
-    and its look counts for nothing, as a folder that cannot be read."""
+    and its look counts for nothing, as a folder that cannot be read; but no
+    fingerprint is told of a dump whose disk stopped answering meanwhile,
+    whose files would look changed."""
     began = time.time_ns()
     found: list[tuple[list[str], int, int]] = []
     folders: dict[str, list[int]] = {}
     waiting: list[tuple[str, list[str]]] = [(str(folder), [])]
+    failing = False
     while waiting:
         here, parts = waiting.pop()
         try:
@@ -434,7 +437,8 @@ def walk_dump(folder: Path) -> DumpWalk:
             folders["/".join(parts)] = [info.st_mtime_ns, info.st_ino]
             with os.scandir(here) as listing:
                 entries = list(listing)
-        except OSError:
+        except OSError as error:
+            failing = failing or disks.is_failing(error)
             continue
         for entry in entries:
             path = parts + [entry.name]
@@ -450,7 +454,8 @@ def walk_dump(folder: Path) -> DumpWalk:
                 continue
             try:
                 info = os.stat(entry.path)
-            except OSError:
+            except OSError as error:
+                failing = failing or disks.is_failing(error)
                 continue
             if stat.S_ISREG(info.st_mode):
                 found.append((path, info.st_size, info.st_mtime_ns))
@@ -459,7 +464,7 @@ def walk_dump(folder: Path) -> DumpWalk:
     digest = hashlib.sha256(b"dump")
     for path, size, mtime in found:
         digest.update(f"\0{'/'.join(path)}\0{size}\0{mtime}".encode(errors="surrogateescape"))
-    return DumpWalk(digest.hexdigest()[:24], sum(size for _, size, _ in found), folders, began)
+    return DumpWalk("" if failing else digest.hexdigest()[:24], sum(size for _, size, _ in found), folders, began)
 
 
 class DumpWalks:
@@ -494,8 +499,9 @@ class DumpWalks:
             if kept is not None:
                 return kept
         walk = walk_dump(folder)
-        entries[name] = asdict(walk)
-        self._changed = True
+        if walk.fingerprint:
+            entries[name] = asdict(walk)
+            self._changed = True
         return walk
 
     def _load(self) -> dict[str, dict]:

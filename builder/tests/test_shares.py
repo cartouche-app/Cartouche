@@ -7,7 +7,7 @@ from unittest import mock
 
 from cartouche_builder import macapps, shares
 
-from support import Home
+from support import Home, silent_disk
 
 MOUNT = """/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)
 //player@nas.local/Games on /Volumes/Games (smbfs, nodev, nosuid, mounted by player)
@@ -80,6 +80,18 @@ class Reconnect(unittest.TestCase):
         self.assertEqual(self.said, ["smb://player@nas.local/Games"])
         # There at once: nothing to wait for.
         self.assertEqual(self.clock.now, 0)
+
+    def test_a_share_that_no_longer_answers_is_mounted_again(self):
+        """Still in /Volumes, but each look at it fails: Python up to 3.13
+        let that error out of Path.exists(), and the batch ended on it."""
+        sources = self.games / "Sources"
+        sources.mkdir(parents=True)
+        with silent_disk(self.games) as silent:
+            self.reconnect(sources, osascript=silent.clear)
+        self.assertEqual((self.said, self.clock.now), (["smb://player@nas.local/Games"], 0))
+        with silent_disk(self.games):
+            self.reconnect(sources)
+        self.assertEqual(self.clock.now, 60)
 
     def test_a_folder_that_shows_later_is_waited_for(self):
         self.clock.then[7] = lambda: self.games.mkdir()

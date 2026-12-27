@@ -1,3 +1,4 @@
+import errno
 import hashlib
 import json
 import os
@@ -12,7 +13,7 @@ from unittest import mock
 from cartouche_builder import identify, library, titles
 
 from support import (HOLLOW, MKW, ODYSSEY, WONDER, WONDER_2, ZELDA, Home, copied_long_ago, files_looked_at, make_dump, make_nsp, make_nup, make_romfs_image,
-                     make_xci, make_zip_dump, npdm, write_keys)
+                     make_xci, make_zip_dump, npdm, silent_disk, write_keys)
 
 
 class TitleIds(unittest.TestCase):
@@ -307,6 +308,23 @@ class DumpWalks(Home):
         after = self.look(trust=True)
         self.assertEqual(after.size, before.size)  # five bytes for five bytes
         self.assertNotEqual(after.walk.fingerprint, before.walk.fingerprint)
+
+    def test_a_disk_that_stops_answering_during_the_walk_changes_nothing(self):
+        """The files the walk could not look at made another fingerprint, and
+        the game was built again though no file of it had changed."""
+        copied_long_ago(self.dump)
+        before = self.look(trust=False)
+        with silent_disk(self.romfs / "Course" / "2"):
+            self.assertEqual(self.look(trust=False).walk.fingerprint, "")
+        # The walk kept is still the whole one, for the looks while a batch runs.
+        with files_looked_at(self.dump) as looked:
+            self.assertEqual(self.look(trust=True).walk.fingerprint, before.walk.fingerprint)
+        self.assertEqual(looked, [])
+        # A folder the player may not read is no disk's silence: the files
+        # left are the dump's.
+        with silent_disk(self.romfs / "Course" / "2", errno.EACCES):
+            after = self.look(trust=False)
+        self.assertNotIn(after.walk.fingerprint, ("", before.walk.fingerprint))
 
     def test_the_walks_kept_are_the_dumps_still_there(self):
         copied_long_ago(self.dump)

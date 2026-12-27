@@ -45,7 +45,7 @@ import zipfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-from . import plists, titles
+from . import disks, plists, titles
 from .i18n import t
 from .ipa import clean_name as file_name_of
 from .library import walk_size
@@ -254,13 +254,16 @@ def _within(path: Path, folder: Path) -> bool:
 
 def index_packed(folder: Path | None) -> dict[str, Path]:
     """The games' apps kept in one file in FOLDER, by the title ID their
-    names end with: "<game> [<title ID>].app.zip"."""
+    names end with: "<game> [<title ID>].app.zip". Raises the OSError of a
+    disk that stopped answering, as ipa.find_in_folder."""
     found: dict[str, Path] = {}
     if folder is None:
         return found
     try:
         candidates = sorted(p for p in folder.iterdir() if p.name.lower().endswith(PACKED_SUFFIX) and not p.name.startswith(".") and p.is_file())
-    except OSError:
+    except OSError as error:
+        if disks.is_failing(error):
+            raise
         return found
     for path in candidates:
         ids = [i for i in titles.ids_in_name(path.name[: -len(PACKED_SUFFIX)]) if titles.is_title_id(i)]
@@ -271,13 +274,16 @@ def index_packed(folder: Path | None) -> dict[str, Path]:
 
 def index(folder: Path | None) -> dict[str, Path]:
     """The games' apps in FOLDER, by title ID: the apps there whose
-    Info.plist names a game, the first by name for a game with two."""
+    Info.plist names a game, the first by name for a game with two. Raises
+    the OSError of a disk that stopped answering, as ipa.find_in_folder."""
     found: dict[str, Path] = {}
     if folder is None:
         return found
     try:
         candidates = sorted(p for p in folder.iterdir() if p.suffix == ".app" and not p.name.startswith(".") and p.is_dir() and not p.is_symlink())
-    except OSError:
+    except OSError as error:
+        if disks.is_failing(error):
+            raise
         return found
     for path in candidates:
         info = read_info(path)
@@ -442,11 +448,14 @@ def pack(app: Path, target: Path, stop=None) -> int:
 
 
 def unpacked_size(packed: Path) -> int:
-    """The bytes the app kept in PACKED takes once unpacked."""
+    """The bytes the app kept in PACKED takes once unpacked. Raises the
+    OSError of a disk that stopped answering: the file is as good as it was."""
     try:
         with zipfile.ZipFile(packed) as archive:
             return sum(entry.file_size for entry in archive.infolist())
     except (OSError, zipfile.BadZipFile, ValueError) as error:
+        if disks.is_failing(error):
+            raise
         raise ValueError(t("mac.not_packed", name=packed.name)) from error
 
 
