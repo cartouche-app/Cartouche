@@ -1,94 +1,59 @@
 name: Covers
 
-# Finds each game's official cover and artwork on IGDB
-# (catalog/tools/igdb_covers.py) for the games of a branch's
-# catalog/nxnative.json, with the Twitch application whose credentials are
-# the secrets IGDB_CLIENT_ID and IGDB_CLIENT_SECRET of the environment igdb,
-# which only main's runs get, and keeps catalog/covers.json as it found it
-# on the branch catalog-covers/<branch>, to be committed with the pull
-# request. Run it from main with the branch's name (Actions › Covers › Run
-# workflow): main's tools read the branch's list of games, and nothing of the
-# branch runs beside the secrets. IGDB's IDs only, never an address
-# (catalog/README.md).
+# Temporary, on this branch only: what the Apple Vision Pro simulator shows of
+# an iPad app that reopens itself as LiveContainer does (#555). Reverted with
+# the folder vision-experiment before anything else is done here.
 
 on:
   workflow_dispatch:
     inputs:
       branch:
-        description: "The branch whose catalog/nxnative.json the covers are for"
+        description: "The ways of reopening to try, separated by commas"
+        required: true
+        type: string
+      tries:
+        description: "How many times each"
         required: true
         type: string
 
 permissions:
   contents: read
 
-concurrency:
-  group: covers-${{ inputs.branch }}
-  cancel-in-progress: true
+env:
+  XCODE_VERSION: "27.2"
 
 jobs:
-  covers:
-    name: Find the covers
-    # The environment's secrets go to main's runs alone.
-    if: ${{ github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    environment: igdb
-    outputs:
-      source: ${{ steps.branch.outputs.source }}
+  reopen:
+    name: An app that reopens itself on visionOS
+    runs-on: xcode-27
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: The branch's list of games
-        id: branch
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+          xcodebuild -version
+          xcrun simctl list runtimes
+      - name: Build the app
+        run: |
+          mkdir -p build/Reopen.app
+          cp vision-experiment/Info.plist build/Reopen.app/Info.plist
+          xcrun -sdk iphonesimulator clang -target arm64-apple-ios17.0-simulator -fobjc-arc -O1 \
+            -framework UIKit -framework Metal -framework QuartzCore -framework AVFAudio -framework Foundation \
+            -o build/Reopen.app/Reopen vision-experiment/main.m
+          codesign -s - --force build/Reopen.app
+      - name: Run it
         env:
-          BRANCH: ${{ inputs.branch }}
-        run: |
-          git check-ref-format --branch "$BRANCH" > /dev/null
-          git fetch -q --depth=1 origin "refs/heads/$BRANCH:refs/covers/source"
-          mkdir -p build/branch
-          git show refs/covers/source:catalog/nxnative.json > build/branch/nxnative.json
-          git show refs/covers/source:catalog/covers.json > build/branch/covers.json
-          echo "source=$(git rev-parse refs/covers/source)" >> "$GITHUB_OUTPUT"
-      - name: Ask IGDB
-        env:
-          IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
-          IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
-        run: |
-          python3 catalog/tools/igdb_covers.py --catalog build/branch/nxnative.json --out build/covers/covers.json
-          diff -u build/branch/covers.json build/covers/covers.json || true
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+          VARIANTS: ${{ inputs.branch }}
+          TRIES: ${{ inputs.tries }}
+        run: python3 vision-experiment/run.py build/out build/Reopen.app "$VARIANTS" "$TRIES"
+      - name: Keep what it saw
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: catalog-covers
-          path: build/covers
-          retention-days: 14
-          if-no-files-found: error
-
-  # The only job that can write holds no secret and runs nothing of the
-  # branch: it commits the file the first job uploaded.
-  keep:
-    name: Keep the covers on a branch
-    needs: covers
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write # the branch catalog-covers/<branch>
-    env:
-      BRANCH: catalog-covers/${{ inputs.branch }}
-      SOURCE: ${{ needs.covers.outputs.source }}
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: catalog-covers
-          path: covers
-      - name: Push them to catalog-covers/<branch>
-        run: |
-          cd covers
-          git init -q -b covers
-          git add -A
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -q -m "Covers for $SOURCE"
-          gh auth setup-git
-          git push -q -f "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$BRANCH"
-          echo "Pushed to $BRANCH"
+          name: vision-experiment
+          path: build/out
+          retention-days: 3
+          if-no-files-found: warn
