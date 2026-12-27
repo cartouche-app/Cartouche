@@ -160,6 +160,14 @@ if [ "$DEVICE" = iPhone ]; then
 fi
 echo "   tests: ${TESTS[*]}"
 
+# On the CI's Macs, the simulator starts without iOS's widgets, wallpapers
+# and push service, which no test looks at and which the Mac spent minutes on
+# before the first one (launcher/Harness/quiet.py). Not on yours, whose
+# simulator would start without them until you delete it.
+if [ -n "${CI:-}" ]; then
+  python3 "$HERE/../Harness/quiet.py" "$UDID" || echo "::warning::the simulator starts with every service of iOS's: quiet.py failed"
+fi
+
 # The iPhone boots while the gallery builds, the iPad once it is built: the
 # iPad's simulator takes more of the Mac, and a build beside its boot, on
 # GitHub's Mac, took it out of memory until GitHub cancelled the job (run
@@ -310,6 +318,11 @@ if [ "$status" -ne 0 ] && grep -q "crashed while preparing to run tests\|never b
 fi
 
 echo "== UI tests: $((SECONDS - started)) s in all"
+# Whether iOS ran without what quiet.py leaves out: asked now, as the Mac may
+# take minutes to say what runs on it while a simulator boots.
+if [ -n "${CI:-}" ]; then
+  python3 "$HERE/../Harness/quiet.py" --check || true
+fi
 # The tests installed the gallery again, in a container of its own.
 CONTAINER="$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data 2>/dev/null || true)"
 WAITS="$CONTAINER/tmp/gallery-main-thread.txt"

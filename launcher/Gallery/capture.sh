@@ -38,7 +38,9 @@
 # on each simulator before its scenarios, with more time: its first launch
 # after the install can take minutes. The install itself, right after the
 # iPad's first boot on one of GitHub's Macs, can go unanswered for minutes:
-# it is tried once more a minute later (install.py).
+# it is tried once more a minute later (install.py). On the CI's Macs, each
+# simulator starts without iOS's widgets, wallpapers and push service, which
+# no screenshot shows, as the UI tests' do (launcher/Harness/quiet.py).
 #
 # A scenario that fails is named, with the screen as it was
 # (failed-<scenario>.png in OUT), the others go on, and the script fails at
@@ -93,7 +95,7 @@ mkdir -p "$BUILD/raw"
 xcrun --sdk macosx swiftc -O "$HERE/screenshot.swift" -o "$BUILD/screenshot"
 
 python3 -u - "$HERE" "$OUT" "$BUILD" "$PART" "$ONLY" <<'PY'
-import json, re, subprocess, sys, time
+import json, os, re, subprocess, sys, time
 from pathlib import Path
 
 HERE, OUT, BUILD = (Path(path) for path in sys.argv[1:4])
@@ -108,6 +110,9 @@ import parts  # noqa: E402
 import heartbeat  # noqa: E402
 BUNDLE = "io.github.clabeuhtegrite.cartouche.gallery"
 APP = BUILD / "DerivedData/Build/Products/Debug-iphonesimulator/CartoucheGallery.app"
+# What has a simulator start so, on the CI's Macs. Not on yours, whose
+# simulator would until you delete it.
+QUIET = HERE.parent / "Harness/quiet.py" if os.environ.get("CI") else None
 document = json.loads((HERE / "scenarios.json").read_text())
 # Those named alone, with --only; then this part's alone, from here on:
 # every one for 1/1.
@@ -411,6 +416,11 @@ for device in sorted({s.get("device", "") for s in document["scenarios"]}):
     print(f"== {device or 'sized scenarios'}: {name}, {runtime} ({udid})", flush=True)
     # How long each part takes, for the run's log.
     since = time.monotonic()
+    if QUIET:
+        try:
+            run(sys.executable, str(QUIET), udid)
+        except Failure as error:
+            print(f"::warning::{name} starts with every service of iOS's: {error}", flush=True)
     maybe("xcrun", "simctl", "boot", udid)
     # The boot, the install and the first launch say nothing for minutes on
     # GitHub's Macs, where GitHub cancelled the job now and then as the
@@ -462,6 +472,8 @@ for device in sorted({s.get("device", "") for s in document["scenarios"]}):
             crash_reports(started)
     print(f"   {len(scenarios)} scenarios in {time.monotonic() - shooting:.0f} s, "
           f"{time.monotonic() - since:.0f} s on {name} in all{heartbeat.left()}", flush=True)
+    if QUIET:
+        print(maybe(sys.executable, str(QUIET), "--check").rstrip(), flush=True)
     if device:
         slug = device.lower().replace(" ", "-")
         (OUT / f"{slug}-notes.txt").write_text("\n".join(notes) + "\n")
