@@ -23,12 +23,11 @@ folder's extracted files, sharing their blocks while those are kept
 from __future__ import annotations
 
 import os
-import shutil
 import time
 from pathlib import Path
 
 from . import config as configs
-from . import macapps
+from . import freespace, macapps
 from . import shelf as shelves
 from .library import walk_size
 from .paths import Paths
@@ -66,17 +65,15 @@ def workspaces(config: configs.Config, paths: Paths) -> list[Path]:
 
 
 def disk(path: Path | None) -> dict | None:
-    """The disk PATH is on: its room and its size."""
+    """The disk PATH is on: its room, as the Finder counts it (freespace.py),
+    and its size."""
     if path is None:
         return None
-    probe = path
-    while not probe.exists() and probe != probe.parent:
-        probe = probe.parent
     try:
-        usage = shutil.disk_usage(probe)
+        free, total = freespace.usage(freespace.existing(path))
     except OSError:
         return None
-    return {"path": str(path), "free": usage.free, "total": usage.total, "present": path.exists()}
+    return {"path": str(path), "free": free, "total": total, "present": path.exists()}
 
 
 def parts(folder: Path) -> dict[str, int]:

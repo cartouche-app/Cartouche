@@ -12,6 +12,7 @@ at, or before nxnative's first stage, the step it was at (STEPS).
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -138,8 +139,8 @@ def run(
 ) -> Result:
     """Runs one build to its end. STOP asks nxnative to stop (as Ctrl-C does).
     ON_GAME has the "game" event as it comes, while the files it names (the
-    game's icon) are still there."""
-    log_path.parent.mkdir(parents=True, exist_ok=True)
+    game's icon) are still there. An error of what follows it stops nxnative
+    too: it never goes on alone."""
     started = time.monotonic()
     result = Result(code=-1, ok=False)
     errors: deque[str] = deque(maxlen=60)
@@ -147,15 +148,8 @@ def run(
     left_out: deque[str] = deque(maxlen=60)
     tail = ""
     progress = Progress()
-    with open(log_path, "a", encoding="utf-8", errors="replace") as log:
-        log.write(f"# {time.strftime('%Y-%m-%d %H:%M:%S')} {subprocess.list2cmdline(args)}\n")
-        log.flush()
-        lock = threading.Lock()
-
-        def write(line: str) -> None:
-            with lock:
-                log.write(line if line.endswith("\n") else line + "\n")
-
+    with _log(log_path) as write, contextlib.ExitStack() as after:
+        write(f"# {time.strftime('%Y-%m-%d %H:%M:%S')} {subprocess.list2cmdline(args)}", now=True)
         try:
             process = subprocess.Popen(
                 args,
@@ -185,6 +179,7 @@ def run(
                 write("stderr: " + line)
 
         reader = threading.Thread(target=read_stderr, daemon=True)
+        after.callback(_end, process, reader)
         reader.start()
         stopper = threading.Thread(target=_watch_stop, args=(process, stop), daemon=True) if stop else None
         if stopper:
@@ -244,9 +239,6 @@ def run(
                 on_progress(progress)
         code = process.wait()
         reader.join(timeout=10)
-        process.stdout.close()
-        if process.stderr is not None:
-            process.stderr.close()
         result.code = code
         result.duration = time.monotonic() - started
         result.stopped = code == 130 or bool(stop and stop.is_set())
@@ -272,6 +264,32 @@ def run(
     return result
 
 
+@contextlib.contextmanager
+def _log(path: Path):
+    """What writes a line in the game's log, PATH, from any thread (NOW: it
+    is there at once). A log that cannot be written, on a disk that a build
+    filled up, loses lines, never the build: nxnative says itself how it
+    ended."""
+    log, lock = None, threading.Lock()
+    with contextlib.suppress(OSError):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        log = open(path, "a", encoding="utf-8", errors="replace")
+
+    def write(line: str, now: bool = False) -> None:
+        with lock, contextlib.suppress(OSError):
+            if log is not None:
+                log.write(line if line.endswith("\n") else line + "\n")
+                if now:
+                    log.flush()
+
+    try:
+        yield write
+    finally:
+        with contextlib.suppress(OSError):
+            if log is not None:
+                log.close()
+
+
 def _said(message: str) -> str:
     """MESSAGE without the time nxnative puts before it (CLOCK)."""
     clock = CLOCK.match(message)
@@ -291,10 +309,24 @@ def _watch_stop(process: subprocess.Popen, stop: threading.Event) -> None:
     """Ctrl-C for nxnative when STOP is set; harder after a while."""
     while process.poll() is None:
         if stop.wait(0.5):
-            break
-    else:
-        return
-    for sig, grace in ((signal.SIGINT, 120), (signal.SIGTERM, 30), (signal.SIGKILL, 0)):
+            _signal(process, ((signal.SIGINT, 120), (signal.SIGTERM, 30), (signal.SIGKILL, 0)))
+            return
+
+
+def _end(process: subprocess.Popen, reader: threading.Thread) -> None:
+    """Ends nxnative, when an error of what follows it came first, and lets
+    go of its pipes, the errors' once READER has read it to its end."""
+    _signal(process, ((signal.SIGTERM, 30), (signal.SIGKILL, 5)))
+    process.stdout.close()
+    reader.join(timeout=10)
+    if not reader.is_alive():
+        process.stderr.close()
+
+
+def _signal(process: subprocess.Popen, signals: tuple[tuple[int, float], ...]) -> None:
+    """Sends nxnative, and the tools it started, each of SIGNALS until it
+    ends, the next once the seconds of the one before are over."""
+    for sig, grace in signals:
         if process.poll() is not None:
             return
         try:
