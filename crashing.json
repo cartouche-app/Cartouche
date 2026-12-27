@@ -1,0 +1,31 @@
+{
+ "schema": 1,
+ "spans": [
+  {
+   "games": [
+    {
+     "titleId": "01004D300C5AE000",
+     "name": "Kirby and the Forgotten Land"
+    }
+   ],
+   "since": "eaa6f5c325113c04d9bccc9bc174d6d275848b43",
+   "mended": "4cf671e2d8d5ed3529b69392363c3571914e4bb1",
+   "good": {}
+  },
+  {
+   "games": [
+    {
+     "titleId": "010013C00E930000",
+     "name": "Hollow Knight: Silksong"
+    },
+    {
+     "titleId": "01007A101AD02000",
+     "name": "SULFUR"
+    }
+   ],
+   "since": "f9a072ab9fb2297028dc8731947280cfd281827f",
+   "mended": "1bc7444253afd821341538e0265c95a5294f4d9f",
+   "good": {}
+  }
+ ]
+}
