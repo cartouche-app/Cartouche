@@ -1,0 +1,121 @@
+name: Crashing versions
+
+# Twice a day, lists the commits of nxnative that crash a game as it starts
+# on at least three players' iPhones and Macs, where an older commit ran it
+# (telemetry/crashing.py, telemetry/README.md#versions-that-crash-a-game,
+# decision 251), with those the project read in nxnative's history
+# (telemetry/crashing-known.json): what Cartouche Builder and Cartouche Cloud
+# read not to build a game from them, and to build again those that were. It
+# reads the D1 database in the account of the zone cartouche.cloud (decision
+# 158) with the secret CLOUDFLARE_D1_READ_TOKEN of the environment cloudflare,
+# a token that may only read D1 and the zone (domain/README.md#the-tokens),
+# and does nothing while it is not set. The list goes on the branch
+# nxnative-measurements, as crashing.json, beside nxnative's weekly page
+# (nxnative.yml), when it changed.
+
+on:
+  schedule:
+    # Before Cartouche Cloud looks for a newer commit, from 04:00 UTC on, with
+    # the time a schedule may be late; and before the Macs' nights in Europe.
+    - cron: "37 1 * * *"
+    - cron: "37 15 * * *"
+  push:
+    branches: [main]
+    paths:
+      - "telemetry/crashing.py"
+      - "telemetry/crashing-known.json"
+      - ".github/workflows/crashing.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One after the other with nxnative's page, which goes on the same branch.
+concurrency:
+  group: nxnative-page
+  cancel-in-progress: false
+
+jobs:
+  look:
+    name: Look for the commits that crash a game
+    # Only main's workflow publishes.
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: cloudflare
+    outputs:
+      written: ${{ steps.look.outputs.written }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read nxnative's history and its fork's
+        run: |
+          # Their commits alone, without a tree or a file: three megabytes.
+          git init -q --bare build/history
+          git -C build/history fetch -q --no-tags --filter=tree:0 https://github.com/seedds/nxnative.git refs/heads/main:refs/heads/main
+          git -C build/history fetch -q --no-tags --filter=tree:0 https://github.com/mianmuhammadse/nxnative-nobc.git refs/heads/no-bc:refs/heads/no-bc ||
+            echo "::warning::nxnative-nobc's history was not read: the games built from it do not count."
+      - name: Read the sessions and write the list
+        id: look
+        env:
+          # The token that reads the database, in the zone's account (decision 158, decision 206).
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_READ_TOKEN }}
+        run: |
+          CLOUDFLARE_ACCOUNT_ID="$(telemetry/account.sh)"
+          export CLOUDFLARE_ACCOUNT_ID
+          python3 telemetry/crashing.py --catalog catalog --history build/history --out build/crashing
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ steps.look.outputs.written == 'true' }}
+        with:
+          name: crashing-versions
+          path: build/crashing
+          retention-days: 14
+          if-no-files-found: error
+
+  # The only job that can write holds no secret and runs nothing from the
+  # repository or from a package index: it commits the list the first job
+  # wrote.
+  keep:
+    name: Keep the list on nxnative-measurements
+    needs: look
+    if: ${{ needs.look.outputs.written == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # the branch nxnative-measurements
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: nxnative-measurements
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: crashing-versions
+          path: build/crashing
+      - name: Push it to nxnative-measurements
+        run: |
+          OTHERS="$(find build/crashing -mindepth 1 ! -path build/crashing/crashing.json -printf '%P ')"
+          if [ ! -f build/crashing/crashing.json ] || [ -n "$OTHERS" ]; then
+            echo "::error::the list's folder holds more than crashing.json, or not it: $OTHERS"
+            exit 1
+          fi
+          git init -q -b "$BRANCH" page
+          cd page
+          gh auth setup-git
+          REMOTE="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          # Beside nxnative's page, which stays as it is.
+          git fetch -q --depth=1 "$REMOTE" "refs/heads/$BRANCH"
+          git reset -q --hard FETCH_HEAD
+          cp ../build/crashing/crashing.json crashing.json
+          git add crashing.json
+          LIST="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$BRANCH/crashing.json"
+          if git diff --cached --quiet; then
+            echo "The list did not change: $LIST" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "The commits of nxnative that crash a game, $(date -u +%Y-%m-%d)" \
+                      -m "Found by the Crashing versions workflow (telemetry/crashing.py) on $GITHUB_SHA."
+          git push -q "$REMOTE" "HEAD:refs/heads/$BRANCH"
+          echo "The list changed: $LIST" >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice::The commits of nxnative that crash a game: $LIST"

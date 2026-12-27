@@ -217,6 +217,34 @@ Every line, and every figure, sums up at least three installs, or three Macs, as
 
 The workflow reads the database with the same secrets as the deploy, and does nothing without them; only main's workflow publishes. Its second job, which holds no secret and runs nothing from the repository, commits the page when it changed and pushes it without force. Run it by hand from the Actions tab for a page before Thursday. The project points nxnative to the page in nxnative's GitHub Discussions; nothing is sent to them otherwise.
 
+## Versions that crash a game
+
+Twice a day, at 01:37 and 15:37 UTC, and whenever its files change on main, the Crashing versions workflow ([`.github/workflows/crashing.yml`](../.github/workflows/crashing.yml)) looks with [`crashing.py`](crashing.py) for the commits of nxnative that crash a game as it starts where an older one ran it ([decision 251](../docs/decisions/251.md)), and puts them on the branch [`nxnative-measurements`](https://github.com/cartouche-app/Cartouche/blob/nxnative-measurements/crashing.json), beside nxnative's page, as `crashing.json`, for Cartouche for Mac and Cartouche Cloud not to build a game from them:
+
+```json
+{"schema": 1, "spans": [
+  {"games": [{"titleId": "010013C00E930000", "name": "Hollow Knight: Silksong"}],
+   "since": "a8980282b96f…", "mended": null, "good": {"nxnative": "bb77c72de1d5…"}}
+]}
+```
+
+A game built from `since`, or from a commit that has it in its history, crashes, unless that commit is `mended` or has it too: `null` while nobody knows of one. `good` is the last commit the game was played well from before, by engine: `nxnative`, and `nxnative-nobc` for its fork, which merges nxnative's commits and so crashes with them. A game's copies of other regions are listed with it.
+
+The rule reads the sessions of the 28 days before and of the day so far, those that nxnative's page and its fork's do not set apart, and nxnative's history and its fork's, whose commits alone the workflow fetches. A game crashes from a commit on when at least three copies, iPhones and Macs together, crashed in its first five minutes at the same place (`end`'s `signal`, `exitCode` and `cause`, and the function of nxnative's in `pc`, or its whole address for one of the game's own modules, in one `gameVersion`); when one of the versions that crash was played well (9,000 frames, or 15 minutes when no frame is counted) from an older commit; and when nobody played the game well from a commit between the first that crashes it and the last. It is mended when three copies played it well from later commits than all of those that crash it. A crash not known to be mended leaves the list once nobody met it for seven days, so that those who held back try the newer commits again; one that is mended stays as long as its sessions are read, for the games built meanwhile to be built again.
+
+What the project read in nxnative's history goes in [`crashing-known.json`](crashing-known.json), by pull request, with its reason (`why`): the commit that broke the games, the one that mended them or `null`, and `good` when there is one. It is listed as it is, first, and the sessions that it explains tell nothing more. A span the sessions told is written there once nxnative's history says which commits they are: `git log` between `good` and `since`, then the fix, which often names the commit it mends.
+
+As everything the project publishes, the list sums up at least three copies ([docs/privacy.md](../docs/privacy.md#where-it-goes-and-for-how-long)): a commit fewer than three copies built or played a game from is not named, the oldest of nxnative's that they share after it is, in its place; it says neither how many copies nor where the game crashed, in the run's log and summary too. A crash that too few copies met to tell, as Kirby and the Forgotten Land's in December 2026, is for the project to look for in an [export](#export), at each round of the players' reports; that prints it, and writes nothing:
+
+```sh
+git init -q --bare history
+git -C history fetch -q --filter=tree:0 https://github.com/seedds/nxnative.git refs/heads/main:refs/heads/main
+git -C history fetch -q --filter=tree:0 https://github.com/mianmuhammadse/nxnative-nobc.git refs/heads/no-bc:refs/heads/no-bc
+python3 telemetry/crashing.py --history history --export telemetry.sqlite --copies 1
+```
+
+The workflow reads the database with the token of nxnative's page, and does nothing without it; only main's workflow publishes, and only when the list changed. Its second job, which holds no secret and runs nothing from the repository, commits it without force.
+
 ## nxnative-nobc's page
 
 Each Thursday too, the nxnative-nobc page workflow ([`.github/workflows/nobc.yml`](../.github/workflows/nobc.yml)) sums up, with [`nobc.py`](nobc.py), for the developers of [nxnative-nobc](https://github.com/mianmuhammadse/nxnative-nobc), a separate fork of nxnative by mianmuhammadse that converts the BC textures for a GPU that reads none ([decision 150](../docs/decisions/150.md)), what the players measured of the games built from it in the 28 days before, as the `README.md` of the branch [`nxnative-nobc-measurements`](https://github.com/cartouche-app/Cartouche/blob/nxnative-nobc-measurements/README.md), each week's on top of the last ([decision 205](../docs/decisions/205.md)). It is nxnative's page for those games alone, with the same lines, figures and rules:
@@ -264,7 +292,7 @@ Each step ends with what the former account still holds, its Workers and its D1 
 ```sh
 node --import ./telemetry/test/text-modules.mjs --test telemetry/test/worker.test.js telemetry/test/dashboard.test.js telemetry/test/model.test.js telemetry/test/page.test.js telemetry/test/relay.test.js
                                                      # the Workers, with stand-ins for D1, Access, GitHub and the server behind the relay
-python3 -m unittest discover -s telemetry/test -v    # the database on SQLite; the deploy, the move, the weekly sum, nxnative's and nxnative-nobc's pages and the export against a stand-in for Cloudflare's API
+python3 -m unittest discover -s telemetry/test -v    # the database on SQLite; the deploy, the move, the weekly sum, nxnative's and nxnative-nobc's pages, the versions that crash a game and the export against a stand-in for Cloudflare's API
 ```
 
 The dashboard's page and its scripts are imported as Workers import a text module, which [`test/text-modules.mjs`](test/text-modules.mjs) lets Node do. [`test/dashboard.test.js`](test/dashboard.test.js) tests the Worker, which serves the page whole, with every script beside it; [`test/model.test.js`](test/model.test.js) runs the page's sums on the reports of `app-reports.json`, sent through the server into SQLite when Node has `node:sqlite` (`dashboard.test.js`), and [`test/test_dashboard.py`](test/test_dashboard.py) checks that every field of them reaches the page: a field the app starts to send goes in `SESSION` in `dashboard/worker.js` and in the page's `SHOWN`. An event the app starts to tell gets its row [above](#reports) and its name in French in `EVENTS`, in `dashboard/blocks.page.js`, which `page.test.js` checks; so does a reason of `check.done` that asks something of the player, in `CHECK_REASONS` there and in `CHECK_PROBLEMS` or `CHECK_WARNINGS`, in `dashboard/arrivals.page.js`. [`test/page.test.js`](test/page.test.js) compiles each of the page's scripts, as a browser parses a script whole before it runs any of it, and runs them in a stand-in for the browser, which must draw every section the page's menu jumps to, with its charts, from the sample data and from `app-reports.json`: a name declared twice in the page's second script once left the dashboard with no section at all. What these share, the page as the Worker serves it and its model run in Node, is in [`test/page.mjs`](test/page.mjs).

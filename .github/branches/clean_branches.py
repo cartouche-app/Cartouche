@@ -41,7 +41,7 @@ from pathlib import Path
 READ = {
     "gh-pages": "the showcase site's branch until decision 199, frozen since (.github/rulesets/frozen-branches.json)",
     "live-covers": "the covers the versions of Cartouche before decision 199 read, frozen since (.github/rulesets/frozen-branches.json)",
-    "nxnative-measurements": "the weekly page for nxnative's developers, and its history (nxnative.yml)",
+    "nxnative-measurements": "the weekly page for nxnative's developers, and its history (nxnative.yml), and the lists the Mac reads (crashing.yml)",
     "nxnative-nobc-measurements": "the weekly page for nxnative-nobc's developers, and its history (nobc.yml)",
 }
 
