@@ -17,6 +17,7 @@ mod error;
 mod logging;
 mod operation;
 mod imported_signing;
+mod newer;
 mod questions;
 mod repository;
 /// The signatures of Cartouche's releases, for the tests to give the key
@@ -37,6 +38,7 @@ use crate::{
     device::{
         DeviceInfoMutex, PairingCancelToken, cancel_pairing, list_devices, set_selected_device,
     },
+    newer::newer_installer,
     pairing::{PairingStorage, delete_stored_rppairing, export_pairing_cmd, has_stored_rppairing},
     questions::{Questions, answer_max_certs, answer_two_factor_code},
     secure_storage::{KeyringSwitch, force_disable_keyring, keyring_available},
@@ -98,6 +100,7 @@ pub fn configure<R: Runtime>(builder: tauri::Builder<R>, environment: Environmen
             install_cartouche_operation,
             inspect_signing_profile,
             place_cartouche_pairing_operation,
+            newer_installer,
         ])
 }
 

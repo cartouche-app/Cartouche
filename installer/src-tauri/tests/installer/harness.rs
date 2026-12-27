@@ -18,7 +18,7 @@ pub use cartouche_installer_fakes::{
     AccountConfig, FakeAnisette, FakeApple, FakeGithub, FakeIphone, FakeUsbmuxd, IphoneConfig,
     MemoryKeychain, Trust, TwoFactor,
     apple::{Failure, OwnFiles, OwnSigning},
-    github::{BUNDLE_ID, UPDATE_KEY},
+    github::{BUNDLE_ID, UPDATE_KEY, UPDATE_SEED},
     ipa::{CartoucheIpa, other_app_ipa, with_link},
 };
 pub use cartouche_installer_lib::anisette::{MACHINES, PAUSES};
@@ -41,6 +41,8 @@ use tauri::{
 };
 use tauri_plugin_store::StoreExt;
 
+/// The version of the installer the tests start.
+pub const INSTALLER_VERSION: &str = "0.2.9";
 pub const EMAIL: &str = "camille.testeur@example.com";
 /// The account's at the fake Apple. A test signs in with
 /// `h.account.password`: CodeQL reports a constant given as a password.
@@ -757,6 +759,7 @@ fn environment(
 fn build(identifier: &str, environment: Environment) -> (tauri::App<MockRuntime>, WebviewWindow<MockRuntime>) {
     let mut context = mock_context(noop_assets());
     context.config_mut().identifier = identifier.to_string();
+    context.package_info_mut().version = INSTALLER_VERSION.parse().expect("a version");
     let app = cartouche_installer_lib::configure(mock_builder(), environment)
         .build(context)
         .expect("installer");

@@ -67,6 +67,10 @@ const SCENARIOS: &[Scenario] = &[
     Scenario { name: "max_devices_fr", language: "fr", prepare: publish, run: max_devices, file_dialogs: false },
     Scenario { name: "machine_refused_fr", language: "fr", prepare: publish, run: machine_refused, file_dialogs: false },
     Scenario { name: "late_events_en", language: "en", prepare: publish, run: late_events, file_dialogs: false },
+    Scenario { name: "newer_installer_en", language: "en", prepare: newer_out, run: newer_installer, file_dialogs: false },
+    Scenario { name: "newer_installer_fr", language: "fr", prepare: newer_out, run: newer_installer, file_dialogs: false },
+    Scenario { name: "newer_installer_es", language: "es", prepare: newer_out, run: newer_installer, file_dialogs: false },
+    Scenario { name: "newer_installer_de", language: "de", prepare: newer_out, run: newer_installer, file_dialogs: false },
 ];
 
 /// The version every scenario installs.
@@ -76,9 +80,21 @@ fn publish(f: &Fakes) {
     f.github.publish(VERSION, CartoucheIpa::new(VERSION).build());
 }
 
-fn github_down(f: &Fakes) {
+/// The version of the Installer after this one.
+fn next_installer() -> String {
+    let patch: u64 = env!("CARGO_PKG_VERSION_PATCH").parse().expect("a number");
+    format!("{}.{}.{}", env!("CARGO_PKG_VERSION_MAJOR"), env!("CARGO_PKG_VERSION_MINOR"), patch + 1)
+}
+
+fn newer_out(f: &Fakes) {
     publish(f);
+    f.github.publish_installer(&next_installer());
+}
+
+fn github_down(f: &Fakes) {
+    newer_out(f);
     f.github.state().source_status = Some(503);
+    f.github.state().api_status = Some(503);
     f.usbmuxd.unplug(&f.iphone);
     // The window's first list of the iPhones is still on its way when the
     // iPhone is plugged in and Refresh clicked.
@@ -373,6 +389,20 @@ impl Ui {
     fn choose_files(&self, paths: &[&std::path::Path]) {
         let choices = self.handle.state::<FileChoices>();
         choices.0.lock().unwrap().extend(paths.iter().map(|path| path.to_string_lossy().to_string()));
+    }
+
+    /// Waits until the window gave the person's browser an address, and
+    /// gives those it did, in order.
+    fn opened(&self) -> Vec<String> {
+        let start = Instant::now();
+        loop {
+            let opened = self.handle.state::<Opened>().0.lock().unwrap().clone();
+            if !opened.is_empty() {
+                return opened;
+            }
+            assert!(start.elapsed() < Duration::from_secs(30), "the window opened no address");
+            std::thread::sleep(Duration::from_millis(50));
+        }
     }
 
     /// The text of `key` in the window's language.
@@ -695,6 +725,28 @@ fn file_dialogs() -> tauri::plugin::TauriPlugin<Wry> {
         .build()
 }
 
+/// The addresses the window gave the person's browser.
+#[derive(Default)]
+struct Opened(std::sync::Mutex<Vec<String>>);
+
+/// A browser that only takes note of the address.
+#[tauri::command]
+fn open_url(opened: tauri::State<'_, Opened>, url: String) {
+    opened.0.lock().unwrap().push(url);
+}
+
+/// The opener plugin, by its name, in the real one's place: no scenario
+/// opens this computer's own browser.
+fn browser() -> tauri::plugin::TauriPlugin<Wry> {
+    tauri::plugin::Builder::new("opener")
+        .invoke_handler(tauri::generate_handler![open_url])
+        .setup(|app, _| {
+            app.manage(Opened::default());
+            Ok(())
+        })
+        .build()
+}
+
 fn run_in_window(scenario: &Scenario) -> ! {
     let Scenario { name, language, .. } = scenario;
     let keychain = cartouche_installer_fakes::keychain::install();
@@ -741,7 +793,9 @@ fn run_in_window(scenario: &Scenario) -> ! {
         .runtime_authority_mut()
         .__allow_command("plugin:ui-test|report".into(), tauri::utils::acl::ExecutionContext::Local);
     let (tx, answers) = mpsc::channel();
-    let mut builder = cartouche_installer_lib::configure(tauri::Builder::default(), environment).plugin(reports(tx));
+    let mut builder = cartouche_installer_lib::configure(tauri::Builder::default(), environment)
+        .plugin(reports(tx))
+        .plugin(browser());
     if scenario.file_dialogs {
         builder = builder.plugin(file_dialogs());
     }
@@ -792,6 +846,8 @@ fn first_install(ui: &Ui, f: &Fakes) {
     ui.wait_text(&name);
     ui.wait_text(&ui.t_with("install.latest", &[("version", version)]));
     ui.wait_text(&ui.t("install.needs_both"));
+    // The window as it opens.
+    ui.capture("opened", ".workspace");
     // Not paired yet: the window waits for the person to pick it.
     assert_eq!(f.iphone.state().pair_setups, 0);
     ui.click(&name);
@@ -830,6 +886,24 @@ fn first_install(ui: &Ui, f: &Fakes) {
     ui.no_raw_keys();
 }
 
+/// A newer Installer is out (docs/decisions/252.md): the window says so as
+/// it opens, above the steps, and its button gives the file for this
+/// computer to the person's browser.
+fn newer_installer(ui: &Ui, f: &Fakes) {
+    let version = next_installer();
+    ui.wait_text(&f.iphone.config().name);
+    ui.wait_text(&ui.t_with("install.latest", &[("version", VERSION)]));
+    ui.wait_text(&ui.t_with("app.newer_installer", &[("version", &version)]));
+    ui.capture("newer-installer", ".workspace");
+    ui.click(&ui.t("app.newer_installer_download"));
+    let file = format!("Cartouche-Installer-{version}-{}", if cfg!(windows) { "Windows.exe" } else { "Mac.dmg" });
+    assert_eq!(
+        ui.opened(),
+        [format!("https://github.com/cartouche-app/Cartouche/releases/download/installer-v{version}/{file}")]
+    );
+    ui.no_raw_keys();
+}
+
 /// Every failure the person can meet on the way, each shown with what to
 /// try, then the install going through.
 fn everything_goes_wrong(ui: &Ui, f: &Fakes) {
@@ -849,11 +923,15 @@ fn everything_goes_wrong(ui: &Ui, f: &Fakes) {
     f.usbmuxd.release_lists();
     ui.wait_text(&name);
 
-    // GitHub does not answer, then does.
+    // GitHub does not answer, then does: a newer Installer is said then.
+    let newer = ui.t_with("app.newer_installer", &[("version", &next_installer())]);
     ui.wait_text(&ui.t("install.release_failed"));
+    assert!(!ui.has_text(&newer), "a newer Installer without GitHub");
     f.github.state().source_status = None;
+    f.github.state().api_status = None;
     ui.click(&ui.t("common.retry"));
     ui.wait_text(&ui.t_with("install.latest", &[("version", version)]));
+    ui.wait_text(&newer);
 
     // Don't Trust, then Trust.
     f.iphone.set_trust(Trust::Refuse);
