@@ -11,8 +11,9 @@
 //  can be reached, hidden files are never shown, nor the games' apps for
 //  this Mac, which the games folder keeps beside their IPAs; an upload is
 //  written to a hidden file and named only once complete, and a deleted
-//  file goes to the Trash when its disk has one. The Mac stays awake while
-//  an iPhone is connected.
+//  file goes to the Trash when its disk has one, but for the copies of
+//  saves a newer one replaces. The Mac stays awake while an iPhone is
+//  connected.
 //
 //  The app also shows a paired iPhone its builds, building, waiting and
 //  done, and builds a game it asks for, as the game's Build button does
@@ -743,6 +744,9 @@ final class Session {
     /// Whether it came through the cable: the Mac passes it on a game of a
     /// NAS (BridgeRelay).
     let cable: Bool
+    /// Puts a file the iPhone deletes in this Mac's Trash. The tests give
+    /// their own.
+    var trash: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
     private var uploads: [String: Upload] = [:]
 
     init(server: BridgeServer, peer: String, reads: BridgeReads = BridgeReads(), cable: Bool = false) {
@@ -877,9 +881,19 @@ final class Session {
             try manager.createDirectory(at: place.url, withIntermediateDirectories: true)
         case .delete:
             guard let place = try resolve(request.path), !place.isRoot else { throw CartoucheBridgeError(.denied, "a root") }
-            guard manager.fileExists(atPath: place.url.path) else { throw CartoucheBridgeError(.notFound, place.url.lastPathComponent) }
+            var isFolder: ObjCBool = false
+            guard manager.fileExists(atPath: place.url.path, isDirectory: &isFolder) else {
+                throw CartoucheBridgeError(.notFound, place.url.lastPathComponent)
+            }
+            // A copy of a game's saves goes for good, as this Mac's own do
+            // (MacSaves): the iPhone replaces one at each save of a game,
+            // and prunes those past the ones it keeps.
+            if !isFolder.boolValue, place.root == server?.roots.saves, CartoucheSaveSync.date(inName: place.url.lastPathComponent) != nil {
+                try manager.removeItem(at: place.url)
+                break
+            }
             do {
-                try manager.trashItem(at: place.url, resultingItemURL: nil)
+                try trash(place.url)
             } catch {
                 // A network share has no Trash.
                 try manager.removeItem(at: place.url)

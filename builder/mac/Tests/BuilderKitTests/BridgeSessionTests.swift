@@ -171,6 +171,40 @@ final class BridgeSessionTests: XCTestCase {
         XCTAssertEqual(left, ["save.zip"])
     }
 
+    /// An iPhone sends a copy of a game's saves at each save of the game, in
+    /// place of the one before: each of those went to this Mac's Trash,
+    /// where nothing showed them and nothing emptied them. Anything else an
+    /// iPhone deletes still goes there.
+    func testACopyOfSavesTheIPhoneReplacesIsGoneForGood() throws {
+        var trashed: [String] = []
+        session.trash = { url in
+            trashed.append(url.lastPathComponent)
+            try FileManager.default.removeItem(at: url)
+        }
+        let game = saves.appendingPathComponent("Mario Kart 8 Deluxe [0100152000022000]", isDirectory: true)
+        try FileManager.default.createDirectory(at: game, withIntermediateDirectories: true)
+        for name in ["2026-12-08T06-27-28Z.zip", "2026-12-08T06-41-03Z.zip", "Mario Kart 8 Deluxe.zip"] {
+            try Data("PK".utf8).write(to: game.appendingPathComponent(name))
+        }
+        // One of the player's, that has only the name of a copy.
+        try Data("PK".utf8).write(to: games.appendingPathComponent("2026-12-08T06-27-28Z.zip"))
+
+        let path = "Saves/Mario Kart 8 Deluxe [0100152000022000]"
+        XCTAssertNil(ask(CartoucheBridgeRequest(.delete, path: "\(path)/2026-12-08T06-27-28Z.zip")).0.error)
+        XCTAssertEqual(trashed, [], "the copy a newer one replaces is in the Trash")
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: game.path).sorted(),
+                       ["2026-12-08T06-41-03Z.zip", "Mario Kart 8 Deluxe.zip"])
+
+        XCTAssertNil(ask(CartoucheBridgeRequest(.delete, path: "\(path)/Mario Kart 8 Deluxe.zip")).0.error)
+        XCTAssertNil(ask(CartoucheBridgeRequest(.delete, path: "Games/2026-12-08T06-27-28Z.zip")).0.error)
+        XCTAssertEqual(trashed, ["Mario Kart 8 Deluxe.zip", "2026-12-08T06-27-28Z.zip"])
+
+        // A network share has no Trash: the file goes for good there.
+        session.trash = { _ in throw CocoaError(.featureUnsupported) }
+        XCTAssertNil(ask(CartoucheBridgeRequest(.delete, path: "Games/Mario Kart World [0400C3F00006E000].ipa")).0.error)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: games.path), [".DS_Store"])
+    }
+
     func testNothingOutsideTheTwoFolders() throws {
         for path in ["Games/../prod.keys", "Saves/./x", "Games/.DS_Store", "Games\\..\\prod.keys"] {
             let (answer, _) = ask(CartoucheBridgeRequest(.read, path: path, offset: 0, count: 10))
