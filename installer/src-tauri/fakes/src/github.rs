@@ -34,7 +34,7 @@ use base64::{Engine, prelude::BASE64_STANDARD};
 use ed25519_dalek::Signer;
 use sha2::Digest;
 use tokio::{
-    io::{AsyncWriteExt, BufReader},
+    io::{AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader},
     net::{TcpListener, TcpStream},
 };
 use tokio_rustls::TlsAcceptor;
@@ -89,6 +89,11 @@ pub struct GithubState {
     pub asset_status: Option<u16>,
     /// Serves only this many bytes of the IPA, then closes.
     pub asset_truncate: Option<usize>,
+    /// Serves only this many bytes of the IPA, then goes quiet, as a
+    /// network that stops carrying anything and closes nothing.
+    pub asset_silence: Option<usize>,
+    /// The source is asked for and never comes, nor anything else.
+    pub source_silence: bool,
     /// Serves these bytes in place of the IPA (same size, other content).
     pub asset_replace: Option<Vec<u8>>,
     /// The releases the API lists, the newest first, each as GitHub gives
@@ -299,17 +304,16 @@ impl FakeGithub {
                 Answer::Full(response) => http::write_response(reader.get_mut(), &response, false).await?,
                 Answer::Truncated(head_len, bytes) => {
                     let stream = reader.get_mut();
-                    stream
-                        .write_all(
-                            format!(
-                                "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: {head_len}\r\n\r\n"
-                            )
-                            .as_bytes(),
-                        )
-                        .await?;
-                    stream.write_all(&bytes).await?;
-                    stream.flush().await?;
+                    write_start(stream, head_len, &bytes).await?;
                     let _ = stream.shutdown().await;
+                    return Ok(());
+                }
+                Answer::Silent(start) => {
+                    if let Some((head_len, bytes)) = start {
+                        write_start(reader.get_mut(), head_len, &bytes).await?;
+                    }
+                    // Until the installer gives up and closes.
+                    let _ = reader.read_u8().await;
                     return Ok(());
                 }
             }
@@ -323,6 +327,9 @@ impl FakeGithub {
         }
         match host {
             "raw.githubusercontent.com" if request.path() == SOURCE_PATH => {
+                if self.state().source_silence {
+                    return Answer::Silent(None);
+                }
                 let status = self.state().source_status.unwrap_or(200);
                 Answer::Full(Response::new(status, "text/plain; charset=utf-8", self.source()))
             }
@@ -369,6 +376,9 @@ impl FakeGithub {
                 if let Some(n) = state.asset_truncate {
                     return Answer::Truncated(bytes.len(), bytes[..n.min(bytes.len())].to_vec());
                 }
+                if let Some(n) = state.asset_silence {
+                    return Answer::Silent(Some((bytes.len(), bytes[..n.min(bytes.len())].to_vec())));
+                }
                 Answer::Full(Response::new(200, "application/octet-stream", bytes))
             }
             _ => Answer::Full(Response::text(404, "Not Found")),
@@ -397,4 +407,14 @@ enum Answer {
     Full(Response),
     /// Announces the first number of bytes, sends the second, and closes.
     Truncated(usize, Vec<u8>),
+    /// The same, or nothing at all, then neither a byte nor a close.
+    Silent(Option<(usize, Vec<u8>)>),
+}
+
+/// An answer that announces LENGTH bytes, and these of them.
+async fn write_start<S: AsyncWrite + Unpin>(stream: &mut S, length: usize, bytes: &[u8]) -> std::io::Result<()> {
+    let head = format!("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: {length}\r\n\r\n");
+    stream.write_all(head.as_bytes()).await?;
+    stream.write_all(bytes).await?;
+    stream.flush().await
 }

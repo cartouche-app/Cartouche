@@ -25,7 +25,7 @@ use cartouche_installer_fakes::{
     ipa::CartoucheIpa,
 };
 use cartouche_installer_lib::{
-    Environment,
+    Environment, SILENCE, http_client,
     update_signature::{self, Settings},
 };
 use idevice::usbmuxd::UsbmuxdAddr;
@@ -766,9 +766,8 @@ fn run_in_window(scenario: &Scenario) -> ! {
     let team_id = apple.add_account(account);
     let http = reqwest::Client::builder()
         .proxy(reqwest::Proxy::all(github.proxy_url()).expect("proxy"))
-        .tls_certs_only([reqwest::Certificate::from_der(&github.ca_der()).expect("certificate")])
-        .build()
-        .expect("HTTP client");
+        .tls_certs_only([reqwest::Certificate::from_der(&github.ca_der()).expect("certificate")]);
+    let http = http_client(http, SILENCE).expect("HTTP client");
     // The key the fake GitHub signs Cartouche's releases with, under the
     // rule this build was made with.
     let environment = Environment::new(

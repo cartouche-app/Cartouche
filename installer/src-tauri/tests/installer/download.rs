@@ -1,6 +1,8 @@
 //! Cartouche from GitHub: the source, the release's IPA, its signature, and
 //! the checks that keep any other file off the iPhone.
 
+use std::time::Duration;
+
 use cartouche_installer_lib::update_signature::{self, Outcome, Refusal, Rule};
 use serde_json::{Value, json};
 
@@ -110,6 +112,39 @@ fn refuses_a_download_cut_short() {
     h.ready();
     download_fails(&h);
     no_download_left(&version);
+}
+
+/// An installer that gives up on a GitHub quiet for 2 seconds, where the app
+/// waits a minute.
+fn impatient() -> Harness {
+    Harness::start(Setup { github_silence: Duration::from_secs(2), ..Setup::default() })
+}
+
+#[test]
+fn gives_up_on_a_download_that_goes_quiet() {
+    // A network that stops carrying anything and closes nothing: the window
+    // stayed at the same percentage for good.
+    let h = impatient();
+    let version = h.publish_cartouche();
+    h.github.state().asset_silence = Some(20_000);
+    h.ready();
+    let error = download_fails(&h);
+    assert_eq!(error["message"], "GitHub did not answer in time", "{error}");
+    no_download_left(&version);
+
+    // The network is back: the same button installs it.
+    h.github.state().asset_silence = None;
+    h.install().unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
+}
+
+#[test]
+fn gives_up_on_a_source_that_never_comes() {
+    let h = impatient();
+    h.publish_cartouche();
+    h.github.state().source_silence = true;
+    let error = h.invoke("cartouche_release", json!({})).expect_err("a release");
+    assert_eq!(error_type(&error), "download");
+    assert_eq!(error["message"], "GitHub did not answer in time", "{error}");
 }
 
 #[test]
