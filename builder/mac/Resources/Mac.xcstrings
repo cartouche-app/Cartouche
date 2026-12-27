@@ -7744,6 +7744,35 @@
         }
       }
     },
+    "gameDetail.itIsTriedAgainOnceIts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wird erneut versucht, sobald sich seine Dateien ändern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is tried again once its files change."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se vuelve a intentar cuando cambien sus archivos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il sera réessayé dès que ses fichiers changeront."
+          }
+        }
+      }
+    },
     "gameDetail.itIsTriedAgainWhen" : {
       "extractionState" : "manual",
       "localizations" : {

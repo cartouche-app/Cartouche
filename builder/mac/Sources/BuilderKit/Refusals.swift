@@ -27,12 +27,16 @@ extension GameAttempt {
 }
 
 /// When a game whose last build did not go through is tried again, as the
-/// engine plans it (cartouche_builder/planner.py).
+/// engine plans it (cartouche_builder/planner.py). Of a refusal, what mends
+/// it alone: nxnative's next commit makes the game due as well, and would
+/// refuse the same keys and the same files.
 public enum TriedAgain: Equatable, Sendable {
     /// At the next build: it was left aside, or something changed since.
     case nextBuild
     /// Once prod.keys change: another file, or the same one dumped again.
     case otherKeys
+    /// Once the game's files change: copied again, or an update added.
+    case otherFiles
     /// Once nxnative or the game's files change.
     case changes
 
@@ -40,6 +44,7 @@ public enum TriedAgain: Equatable, Sendable {
         switch self {
         case .nextBuild: return tr("gameDetail.itIsTriedAgainAt", "It is tried again at the next build.")
         case .otherKeys: return tr("gameDetail.itIsTriedAgainOnce", "It is tried again once your prod.keys change.")
+        case .otherFiles: return tr("gameDetail.itIsTriedAgainOnceIts", "It is tried again once its files change.")
         case .changes: return tr("gameDetail.itIsTriedAgainWhen", "It is tried again once nxnative or its files change.")
         }
     }
@@ -51,10 +56,11 @@ extension Game {
     public func triedAgain(after attempt: GameAttempt, mac: Bool = false) -> TriedAgain {
         let due = mac ? self.mac?.due == true : [.due, .queued, .building].contains(state)
         if attempt.result == "skipped" || due { return .nextBuild }
-        // Held for its keys; a game up to date, whose build asked for again
-        // failed on them, is due for nothing else once they change.
-        let held = mac ? self.mac?.failed == true : state == .failed
-        return held && attempt.stoppedOnKeys ? .otherKeys : .changes
+        // Held for its keys or its files; a game up to date, whose build
+        // asked for again failed on them, is due for nothing else once they
+        // change.
+        guard mac ? self.mac?.failed == true : state == .failed else { return .changes }
+        return attempt.stoppedOnKeys ? .otherKeys : attempt.stoppedOnKeysOrFiles ? .otherFiles : .changes
     }
 
     /// Whether other prod.keys are what ATTEMPT lacks, for the app to offer

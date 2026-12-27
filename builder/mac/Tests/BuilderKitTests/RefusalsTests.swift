@@ -38,15 +38,20 @@ final class RefusalsTests: XCTestCase {
     func testWhenAGameIsTriedAgain() {
         // Held at nxnative's commit, for what would change its build.
         XCTAssertEqual(game(.failed).triedAgain(after: attempt("nxnative")), .changes)
-        XCTAssertEqual(game(.failed).triedAgain(after: attempt("needs_update")), .changes)
         XCTAssertEqual(game(.failed).triedAgain(after: attempt(nil)), .changes)
-        for cause in ["old_keys", "wrong_keys"] {
-            XCTAssertEqual(game(.failed).triedAgain(after: attempt(cause)), .otherKeys, cause)
-            // Other keys chosen since, or its turn come in a batch.
+        let mended: [String: TriedAgain] = [
+            "old_keys": .otherKeys, "wrong_keys": .otherKeys,
+            "damaged": .otherFiles, "no_ticket": .otherFiles, "no_base": .otherFiles, "needs_update": .otherFiles, "bits": .otherFiles,
+            "several_games": .otherFiles, "no_game": .otherFiles,
+        ]
+        for (cause, mend) in mended {
+            // The player's to mend: never said to wait for nxnative.
+            XCTAssertEqual(game(.failed).triedAgain(after: attempt(cause)), mend, cause)
+            // Mended since, or its turn come in a batch.
             for state in [GameState.due, .queued, .building] {
                 XCTAssertEqual(game(state).triedAgain(after: attempt(cause)), .nextBuild, "\(cause), \(state)")
             }
-            // Asked for again though up to date: other keys make it no more due.
+            // Asked for again though up to date: that makes it no more due.
             XCTAssertEqual(game(.upToDate).triedAgain(after: attempt(cause)), .changes, cause)
         }
         // Left aside: no failure, the next build tries it.
@@ -55,6 +60,7 @@ final class RefusalsTests: XCTestCase {
         }
         // Its app for this Mac, by its own plan, whatever its IPA's.
         XCTAssertEqual(game(.upToDate, mac: GameMac(reason: "failed_here")).triedAgain(after: attempt("old_keys"), mac: true), .otherKeys)
+        XCTAssertEqual(game(.upToDate, mac: GameMac(reason: "failed_here")).triedAgain(after: attempt("damaged"), mac: true), .otherFiles)
         XCTAssertEqual(game(.upToDate, mac: GameMac(due: true)).triedAgain(after: attempt("old_keys"), mac: true), .nextBuild)
         XCTAssertEqual(game(.due, mac: GameMac(reason: "after_ipa")).triedAgain(after: attempt("nxnative"), mac: true), .changes)
     }
