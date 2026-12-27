@@ -5,12 +5,14 @@ layout nxnative reads, and the fake build script writes an IPA of a few bytes.""
 from __future__ import annotations
 
 import contextlib
+import errno
 import os
 import plistlib
 import struct
 import subprocess
 import tempfile
 import time
+import unicodedata
 import unittest
 import zipfile
 from pathlib import Path
@@ -564,6 +566,38 @@ def make_engine_remote(folder: Path, games: dict[str, str]) -> Path:
 # end without an IPA (or a Mac app), for a game, or build an OpenGL one.
 FAKES = ("FAKE_FAIL", "FAKE_SLEEP", "FAKE_SLEEP_ONLY", "FAKE_HOLD", "FAKE_NO_IPA", "FAKE_NO_SPACE", "FAKE_DAMAGED", "FAKE_METAL", "FAKE_XCODE", "FAKE_CRASH",
          "FAKE_APP_BUILD", "FAKE_BROKEN_ONLY", "FAKE_MAC_FAIL", "FAKE_MAC_NO_SPACE", "FAKE_MAC_SLEEP", "FAKE_MAC_NO_APP", "FAKE_METAL_TT", "FAKE_GL")
+
+
+class _ListedOtherwise:
+    """An entry of listed_otherwise's disk."""
+
+    def __init__(self, entry: os.DirEntry) -> None:
+        self.entry = entry
+        self.name = unicodedata.normalize("NFD", entry.name)
+
+    def is_dir(self, *, follow_symlinks: bool = True) -> bool:
+        return self.entry.is_dir(follow_symlinks=follow_symlinks)
+
+    def stat(self, *, follow_symlinks: bool = True) -> os.stat_result:
+        if self.name != self.entry.name:
+            raise FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT), self.name)
+        return self.entry.stat(follow_symlinks=follow_symlinks)
+
+
+@contextlib.contextmanager
+def listed_otherwise():
+    """A disk that lists a name with an accent in another form (decomposed)
+    than the one it opens, as shutil.rmtree reads a folder: what it holds by
+    that name is not there when it goes to remove it."""
+    scandir = os.scandir
+
+    @contextlib.contextmanager
+    def listed(folder: int):
+        with scandir(folder) as entries:
+            yield [_ListedOtherwise(entry) for entry in entries]
+
+    with mock.patch.object(os, "scandir", lambda folder=".": listed(folder) if isinstance(folder, int) else scandir(folder)):
+        yield
 
 
 class Home(unittest.TestCase):

@@ -356,15 +356,30 @@ def deliver(built: Path, folder: Path, name: str, stop=None) -> Path:
     return target
 
 
-def forget_built(built: Path) -> None:
+def forget_built(built: Path, app: Path | None = None) -> OSError | None:
     """Removes what nxnative left of an app in the workspace (BUILT, and
     its packer's .partial, .old and .key beside it): delivered, or not to be
     delivered, an app there would keep the blocks it shares with the build
     folder's files after that folder is gone. The next build makes the app
     again (its packing takes a minute; the shaders and the host stay in the
-    build folder)."""
-    for path in (built, Path(f"{built}.partial"), Path(f"{built}.old"), Path(f"{built}.key"), _named_folder(built)):
-        remove_tree(path)
+    build folder).
+
+    APP is BUILT under the game's name (named), when it was given one, and
+    goes by that name: a disk may list a name with an accent in another form
+    than the one it opens, and the folder read to be removed would stay with
+    the app in it.
+
+    An app that was delivered is no less so when a disk does not let this one
+    go: the first error is returned, never raised, and the game's next build
+    replaces what stayed."""
+    left: OSError | None = None
+    for path in (built, Path(f"{built}.partial"), Path(f"{built}.old"), Path(f"{built}.key"), app, _named_folder(built)):
+        try:
+            if path is not None:
+                remove_tree(path)
+        except OSError as error:
+            left = left or error
+    return left
 
 
 def _copy_tree(source: Path, target: Path, stop) -> None:
@@ -388,9 +403,11 @@ def named(built: Path, name: str) -> Path:
     "<NAME>.app" in a folder of its own beside it: the app kept in one file
     unpacks under the game's name, in the Finder too."""
     folder = _named_folder(built)
+    target = folder / f"{clean_name(name)}.app"
+    # By its name first, as forget_built does.
+    remove_tree(target)
     remove_tree(folder)
     folder.mkdir(parents=True)
-    target = folder / f"{clean_name(name)}.app"
     os.rename(built, target)
     return target
 
