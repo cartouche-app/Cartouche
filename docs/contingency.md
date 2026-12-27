@@ -15,7 +15,7 @@ Whatever happens, the [project's rules](../AGENTS.md) hold: a fix is a pull requ
 ### How the project learns that something changed
 
 - The weekly read of nxnative's `main`, every Thursday, in an issue of the project's private reports repository ([decision 172](decisions/172.md)).
-- The game measurements: the Builder's reports say which step of a build failed, at which commit ([telemetry/README.md](../telemetry/README.md)).
+- The game measurements: the Builder's reports say which step of a build failed, at which commit ([telemetry/README.md](../telemetry/README.md)); and twice a day, the list of the commits that crash a game as it starts, read in the players' sessions ([telemetry/README.md](../telemetry/README.md#versions-that-crash-a-game)).
 - The players' reports, Discord and the issues, read at each round of feedback before a version.
 
 ### A commit that breaks builds
@@ -25,6 +25,14 @@ Already happened: on 11 November 2026, four commits in a row did not link the iO
 1. The Builder's fallback goes back to a commit that built, by itself, for the whole batch or for the one game.
 2. When the fallback does not cover it, the Builder learns the new case, with its test, in its next version, as [decision 139](decisions/139.md) did.
 3. nxnative hears of it from the project only through what the project already shares with them, never a player's report: the weekly page of what players measured of its games ([decision 82](decisions.md)).
+
+### A commit that builds, and crashes games as they start
+
+Already happened, twice in December 2026: Kirby and the Forgotten Land crashed as the player entered a stage, from the 7th to the 19th, and some Unity games on their first frame, from the 24th to the 27th.
+
+1. The Crashing versions workflow finds it in the players' sessions, once at least three copies crashed at the same place, and lists the games, the commit since which they crash and the last they ran from ([decision 251](decisions/251.md)).
+2. The project reads nxnative's history between the two, and writes the exact commits, and the one that mended them once there is one, in [`crashing-known.json`](../telemetry/crashing-known.json). It writes there, too, a crash that too few copies met for the workflow to tell.
+3. The games built from those commits are built again once nxnative has mended them: a player who reports one is told so.
 
 ### nxnative's repository gone, closed or taken down
 
