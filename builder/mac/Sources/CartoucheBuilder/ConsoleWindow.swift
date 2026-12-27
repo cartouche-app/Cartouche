@@ -40,7 +40,8 @@ enum AppInterface: String, CaseIterable, Identifiable {
 }
 
 /// The window: the console or the builder, the switch above them, the
-/// setup assistant over either.
+/// app's update under them once it is ready (UpdateLine.swift), the setup
+/// assistant over either.
 struct MainView: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var setup: MacSetup
@@ -74,13 +75,16 @@ struct MainView: View {
         Group {
             switch model.interface {
             case .console:
-                CartoucheMacConsoleView(showingLibrary: showingLibrary, showingSettings: showingSettings,
-                                        settingsSection: settingsSection, showingInfo: showingInfo,
-                                        showingSheetOf: showingSheetOf, showingSaves: showingSaves?.console,
-                                        showingSystem: showingSystem, showingStorage: showingStorage,
-                                        showingMeasures: showingMeasures, showingReport: showingReport,
-                                        showingGuide: showingGuide, showingConsoleFiles: showingConsoleFiles)
-                    .overlay(alignment: .top) { consoleBanner }
+                VStack(spacing: 0) {
+                    CartoucheMacConsoleView(showingLibrary: showingLibrary, showingSettings: showingSettings,
+                                            settingsSection: settingsSection, showingInfo: showingInfo,
+                                            showingSheetOf: showingSheetOf, showingSaves: showingSaves?.console,
+                                            showingSystem: showingSystem, showingStorage: showingStorage,
+                                            showingMeasures: showingMeasures, showingReport: showingReport,
+                                            showingGuide: showingGuide, showingConsoleFiles: showingConsoleFiles)
+                        .overlay(alignment: .top) { consoleBanner }
+                    UpdateLine()
+                }
             case .builder:
                 ContentView(showingDetails: showingDetails)
             }

@@ -7,10 +7,12 @@
 //  long as nxnative's own, taken through what the player does: a game
 //  chosen and its sheet beside, nxnative checked, a message above the page,
 //  of one line and of several, the window from wide to its smallest, the
-//  sidebar hidden and shown, each page, the pages chosen with the arrow
-//  keys, a build asked for while nxnative is checked. After each step every
-//  scrolling column must lie in the window, across and down, and the
-//  sidebar must list its pages. Any exception AppKit raises ends the app
+//  sidebar hidden and shown, the app's update ready under the page, each
+//  page, the pages chosen with the arrow keys, a build asked for while
+//  nxnative is checked. After each step every scrolling column must lie in
+//  the window, across and down, and the sidebar must list its pages; and
+//  the columns must end above the update's line while it is there, under
+//  the console too. Any exception AppKit raises ends the app
 //  (NSApplicationCrashOnExceptions), as one did on a player's Mac on
 //  11 November: the game's sheet, then the system's inspector, made the
 //  page wider than the window at each update, until AppKit's constraint
@@ -192,7 +194,12 @@ enum LayoutCheck {
         await step("a message above the narrow page") {
             model.banner = Banner(kind: .info, text: "Déplacez d’abord Cartouche dans le dossier Applications : il pourra alors se mettre à jour tout seul.")
         }
+        // The app's update ready, on its line under the page, the window at
+        // its smallest (UpdateLine.swift): with the message above, then
+        // without.
+        failures += await theUpdate("0.3.0", under: "the narrow page and its message", window, model)
         await step("the message closed again") { model.banner = nil }
+        failures += await theUpdate("0.3.1", under: "the narrow page", window, model)
         for section in AppSection.allCases where section != .library {
             await step("the page \(section.rawValue)") { model.section = section }
         }
@@ -327,7 +334,58 @@ enum LayoutCheck {
             try? await Task.sleep(for: .seconds(1))
         }
         NSApp.appearance = nil
+        // The app's update ready under the console, as under the builder.
+        model.show(.console)
+        try? await Task.sleep(for: .seconds(1))
+        failures += await theUpdate("0.3.2", under: "the console", window, model)
+        model.show(.builder)
         return failures
+    }
+
+    // MARK: The app's update
+
+    /// The app's own update to VERSION ready, then going in place, then its
+    /// line closed, under what the window shows, NAME: the columns end above
+    /// the line, whose text takes two lines at most, and go down to the
+    /// window's edge again once it is closed, those of the builder in the
+    /// window all along. The number of these that failed. Each time another
+    /// version, as a line closed stays so for its own.
+    private static func theUpdate(_ version: String, under name: String, _ window: NSWindow, _ model: AppModel) async -> Int {
+        var release = Gallery.update
+        release.version = version
+        var failures = 0
+        func look(_ what: String, line: ClosedRange<CGFloat>, _ action: () -> Void) async {
+            action()
+            try? await Task.sleep(for: .milliseconds(900))
+            var found = model.interface == .builder ? inspect(window) : []
+            let room = roomUnder(window)
+            if !line.contains(room) {
+                found.append("the columns end \(Int(room)) points above the window's edge, not \(Int(line.lowerBound)) to \(Int(line.upperBound))")
+            }
+            say("\(found.isEmpty ? "✓" : "✗") \(what), under \(name): window \(Int(window.frame.width))×\(Int(window.frame.height)), its line \(Int(room))")
+            for problem in found { say("    \(problem)") }
+            if !found.isEmpty { failures += 1 }
+        }
+        await look("an update ready", line: 30...70) { model.updater.preview(.ready(release)) }
+        await look("the update going in place", line: 24...70) { model.updater.preview(.installing) }
+        await look("its line closed", line: 0...1) {
+            model.updater.preview(.ready(release))
+            model.updater.closeLine()
+        }
+        model.updater.preview(.upToDate)
+        return failures
+    }
+
+    /// The room under the columns at the window's right edge, the builder's
+    /// page or the game's sheet, the builder's or the console's: none but
+    /// for the update's line.
+    private static func roomUnder(_ window: NSWindow) -> CGFloat {
+        guard let root = window.contentView else { return 0 }
+        return descendants(of: root).compactMap { $0 as? NSScrollView }
+            .filter { !$0.isHiddenOrHasHiddenAncestor && $0.bounds.width > 0 }
+            .map { $0.convert($0.bounds, to: nil) }
+            .filter { $0.maxX >= window.frame.width - 1 }
+            .map(\.minY).min() ?? 0
     }
 
     /// 0 when the console SHOWN looks as FIRST did, said, else 1, said with
@@ -591,6 +649,10 @@ enum LayoutCheck {
             ("iPhone", least(BridgeView()), page),
             ("tools", least(SetupView()), page),
         ]
+        // The app's update ready, on its line under a page.
+        model.updater.preview(.ready(Gallery.update))
+        parts.append(("update's line", least(UpdateLine()), page))
+        model.updater.preview(.upToDate)
         if let game = model.game(chosen) {
             parts.append(("game's sheet", least(GameDetailView(game: game)), Columns.sheet))
             model.selection = chosen

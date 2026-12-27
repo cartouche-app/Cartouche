@@ -113,7 +113,8 @@ fn finds_it_behind_the_projects_other_releases() {
 #[test]
 fn passes_over_a_release_that_is_not_out_for_this_computer() {
     let h = Harness::new();
-    let changes: [(&str, fn(&mut Value)); 6] = [
+    type Change = fn(&mut Value);
+    let changes: [(&str, Change); 6] = [
         ("a draft", |release| release["draft"] = json!(true)),
         ("a pre-release", |release| release["prerelease"] = json!(true)),
         ("a version that is not digits", |release| release["tag_name"] = json!("installer-v0.3.0-rc1")),
