@@ -11,7 +11,7 @@ sidebar:
 
 ## The library
 
-**Library** shows your games with their covers: those of your dumps folder, and those whose IPA alone is in your games folder. Each says whether it is up to date, due for a rebuild and why, built at night, or failed and what failed. Filter them by **All**, **To rebuild**, **Up to date** or **To look at**.
+**Library** shows your games with their covers: those of your dumps folder, and those whose IPA alone is in your games folder. Each says whether it is up to date, due for a rebuild and why, built at night, failed and what failed, or crashes as it starts. Filter them by **All**, **To rebuild**, **Up to date** or **To look at**.
 
 A game's sheet shows what nxnative changed for it since its build, its IPA and its app for this Mac, **Build**, **Rebuild** or **Build again**, whether it is followed, and what it is built for.
 
@@ -46,9 +46,12 @@ nxnative gets dozens of changes a day. The Builder reads what changed since each
 | its folder holds new files | a new update, DLC or dump |
 | a change of nxnative is made for it | its profile, or a fix that names it |
 | nxnative's shared code changed | every week by default; or at once, or never, in the settings |
+| the nxnative it was built from crashes it as it starts | once another nxnative runs it |
 | Xcode changed | |
 
 **nxnative improved** a few of your games? **Rebuild all** builds them. Cartouche on the iPhone then offers each update on the game's sheet, saves kept.
+
+**Crashes as it starts**? A change of nxnative can break a game that builds without an error, and the sessions of Cartouche's players tell which. **Rebuild**, or the nightly build, then builds the game from an nxnative that runs it. The game's sheet says whether nxnative has fixed it, and what a build of it comes from until then.
 
 A game whose build failed waits for nxnative or its files to change instead of failing again every night; **Build again** builds it at once.
 

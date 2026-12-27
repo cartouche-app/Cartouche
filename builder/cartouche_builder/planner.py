@@ -14,7 +14,13 @@ A game is built when:
   so what changed since cannot be known;
 - its IPA was made from another nxnative than the one the games are built
   from now: nxnative's, and an iPhone paired since reads no BC, which the
-  no-bc fork builds for, or the other way round (build_for.py).
+  no-bc fork builds for, or the other way round (build_for.py);
+- the players' sessions say that the commit it was built from crashes it as
+  it starts, and the newest does not, or an older one does not (crashing.py).
+
+A game that the newest commit crashes and its build does not stays as it is:
+what the builder does build of it comes from the last commit it is known to
+run from (Entry.older), whatever nxnative changed since.
 
 A game whose last build failed at the current commit, with the same files and
 tools, waits for one of these to change instead of failing again every night.
@@ -51,6 +57,7 @@ from . import fallback
 from . import ipa as ipas
 from . import build_for, handmade, macapps
 from .config import Config
+from .crashing import Crashing
 from .engine import Commit, Engine, Profile
 from .i18n import t
 from .impact import Impact, Matcher, analyze
@@ -83,6 +90,11 @@ class Entry:
     # What nxnative's own commands built beside its files (handmade.py), and
     # of it what goes to the games folder (its due).
     handmade: handmade.Handmade = field(default_factory=handmade.Handmade)
+    # The older commit a build of it comes from, alone, when the plan's
+    # crashes it as it starts ("" for the plan's), and what the app says of
+    # that (crashing.py).
+    older: str = ""
+    crashing: dict | None = None
 
     @property
     def title_id(self) -> str:
@@ -96,6 +108,7 @@ class Plan:
     notes: list[tuple[str, str, str]] = field(default_factory=list)
     issues: list[str] = field(default_factory=list)
     profiles: dict[str, Profile] = field(default_factory=dict)  # nxnative's games, by title ID
+    crashing: Crashing | None = None  # the commits that crash a game, for the batch (batch.py)
 
     @property
     def to_build(self) -> list[Entry]:
@@ -117,14 +130,17 @@ def plan(
     held: dict[str, dict] | None = None,
     source: str = "",
     damaged: dict[str, dict] | None = None,
+    crashing: Crashing | None = None,
 ) -> Plan:
     """HELD: the games whose split differed from their profile's, as
     fallback.splits() gives them. SOURCE: the nxnative the games are built
     from now, as build_for.key() says it ("" leaves it out). DAMAGED: the
-    games whose NUP was found damaged, as checks.damaged() gives them."""
+    games whose NUP was found damaged, as checks.damaged() gives them.
+    CRASHING: the commits that crash a game as it starts (crashing.py)."""
     force = {f.upper() for f in force or set()}
     held = held or {}
     damaged = damaged or {}
+    crashing = crashing or Crashing(engine)
     prints: dict[str, str] = {}
     matcher = Matcher({tid: p.name for tid, p in profiles.items()}, config.aliases)
     commits_since: dict[str, list[Commit]] = {}
@@ -146,6 +162,7 @@ def plan(
             built = record.build
             entry.reasons = ["not_selected"]
             entry.detail = t("plan.not_selected_built", commit=built.commit[:12]) if built else t("plan.not_selected")
+            entry.older = crashing.older(game.title_id, head, built.commit if built else None)  # once asked for
             continue
         if game.title_id not in profiles and not config.unprofiled and game.title_id not in force:
             entry.reasons, entry.detail = ["no_profile"], t("plan.no_profile_handmade" if made or (record.build and record.build.origin == "handmade") else "plan.no_profile")
@@ -186,6 +203,7 @@ def plan(
         if build is None:
             reasons.append("new")
             details.append(t("plan.new"))
+            _spare(entry, crashing, head, None, reasons, details)
             _finish(entry, reasons, details, head, prints, attempt, None)
             continue
         entry.base, entry.origin = build.commit, getattr(build, "origin", "builder")
@@ -249,16 +267,63 @@ def plan(
                         if due is None
                         else t("plan.shared_waiting", count=len(impact.shared), date=due.strftime("%Y-%m-%d"))
                     )
+        _spare(entry, crashing, head, base, reasons, details)
         _finish(entry, reasons, details, head, prints, attempt, build)
     for entry in entries:
-        _mac(entry, config, mac, kept, head, prints, engine)
-    return Plan(head=head, entries=entries, notes=list(notes), profiles=profiles)
+        _mac(entry, config, mac, kept, head, prints, engine, crashing)
+        ipa, app = _builds(entry, config)
+        entry.crashing = crashing.told(entry.title_id, ipa and ipa.commit, app and app.commit, head, entry.older)
+    return Plan(head=head, entries=entries, notes=list(notes), profiles=profiles, crashing=crashing)
+
+
+# What nxnative's newer commits bring a game that has its build: it waits for
+# them while the newest crashes it as it starts.
+NEWER = ("profile", "named", "shared", "toolchain", "unknown_base")
+
+
+def _spare(entry: Entry, crashing: Crashing, head: str, base: str | None, reasons: list[str], details: list[str]) -> None:
+    """What the commits that crash a game as it starts (crashing.py) change of
+    the REASONS to build ENTRY, whose build is of BASE (None: it has none, or
+    of a commit the checkout does not have). Built from one, it is due at
+    once. The newest commit being one, a build comes from the last it is
+    known to run from, and only for what a build of an older one gives."""
+    crashes = crashing.crashes(entry.title_id, base)
+    if not crashing.crashes(entry.title_id, head):
+        if crashes:
+            reasons.insert(0, "crashing")
+            details.insert(0, t("plan.crashing"))
+        return
+    # Its build's own commit is of another nxnative than now's ("engine").
+    entry.older = crashing.older(entry.title_id, head, None if "engine" in reasons else base)
+    needed = [(reason, detail) for reason, detail in zip(reasons, details) if reason not in NEWER]
+    if crashes:
+        needed.insert(0, ("crashing", t("plan.crashing")))
+    elif not needed:
+        reasons.clear()
+        entry.reasons, entry.detail = ["up_to_date"], t("plan.crashing_kept", new=head[:12])
+        return
+    if entry.older:
+        reasons[:] = [reason for reason, _ in needed]
+        details[:] = [detail for _, detail in needed] + [t("plan.crashing_from", new=head[:12], old=entry.older[:12])]
+    # None is known: planned as any other game, since a fix may be among the
+    # commits since before the list knows of it.
+
+
+def _builds(entry: Entry, config: Config) -> tuple[Build | None, MacBuild | None]:
+    """The game's IPA and its Mac app, as the player has them: what nxnative's
+    own commands built, on its way to the games folder, or the last build of
+    each, None for a platform it is not built for."""
+    made, record = entry.handmade, entry.record
+    ipa = made.build() if "ipa" in made.due else record.build if record else None
+    app = made.mac_build() if "app" in made.due else record.mac if record else None
+    return ipa if config.on_ios(entry.title_id) else None, app if config.on_mac(entry.title_id) else None
 
 
 def _finish(entry: Entry, reasons: list[str], details: list[str], head: str, prints: dict[str, str], attempt, build) -> None:
     """The entry due for REASONS, unless ATTEMPT (its last that did not
     build) failed at this commit with the same files; else up to date with
     BUILD (the IPA's, or the Mac app's for a game built for this Mac alone)."""
+    head = entry.older or head
     if reasons and attempt and attempt.result == "failed" and "forced" not in reasons:
         same = (
             attempt.commit[:12] == head[:12]
@@ -277,7 +342,8 @@ def _finish(entry: Entry, reasons: list[str], details: list[str], head: str, pri
         entry.detail = t("plan.up_to_date", commit=(build.commit[:12] if build else head[:12]))
 
 
-def _mac(entry: Entry, config: Config, mac: macapps.Place | None, kept: dict[str, Path], head: str, prints: dict[str, str], engine: Engine) -> None:
+def _mac(entry: Entry, config: Config, mac: macapps.Place | None, kept: dict[str, Path], head: str, prints: dict[str, str], engine: Engine,
+         crashing: Crashing) -> None:
     """The game's Mac app: where the games folder keeps it, and whether this
     batch builds it, after the IPA or alone (macapps.py). KEPT: the apps the
     games folder keeps (mac.index())."""
@@ -312,13 +378,21 @@ def _mac(entry: Entry, config: Config, mac: macapps.Place | None, kept: dict[str
         reason, detail = "mac_new", t("plan.mac_new")
     elif entry.mac_app is None:
         reason, detail = "mac_missing", t("plan.mac_missing", name=built.app, folder=folder)
+    elif crashing.crashes(entry.title_id, built.commit) and not crashing.crashes(entry.title_id, ipa.commit):
+        reason, detail = "mac_crashing", t("plan.mac_crashing")
     elif _older(built, ipa, engine):
         reason, detail = "mac_behind", t("plan.mac_behind")
     else:
         entry.mac_reason, entry.mac_detail = "up_to_date", t("plan.mac_up_to_date", commit=built.commit[:12])
         return
+    if crashing.crashes(entry.title_id, head):
+        # From its IPA's commit, which runs it, or else the last known to.
+        ran = None if crashing.crashes(entry.title_id, ipa.commit) else engine.resolve(ipa.commit)
+        entry.older = ran if ran and engine.is_ancestor(ran, head) else crashing.older(entry.title_id, head)
+        if entry.older:
+            detail += "; " + t("plan.crashing_from", new=head[:12], old=entry.older[:12])
     attempt = record.mac_attempt if record else None
-    if attempt and attempt.result == "failed" and attempt.commit[:12] == head[:12] and (
+    if attempt and attempt.result == "failed" and attempt.commit[:12] == (entry.older or head)[:12] and (
         not attempt.fingerprint or attempt.fingerprint == _cached(entry.game, prints)
     ):
         entry.mac_reason, entry.mac_detail = "failed_here", t("plan.mac_failed_here", error=_first_line(attempt.error))

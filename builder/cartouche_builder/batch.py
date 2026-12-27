@@ -6,12 +6,14 @@ started it (locks/batch.lock). A game asked for while it runs waits its turn
 in the queue (queue.py): the batch takes it when it can start another game
 and builds it after its own, and ends once the queue is empty. nxnative's
 checkout moves only between batches, so every game of a batch is built from
-the same commit, but for two cases: a game whose iOS app does not build at
+the same commit, but for three cases: a game whose iOS app does not build at
 the branch's newest commit, which makes the batch go to the last commit that
-built on this Mac once no other game builds, and a game whose shaders the
-newest commit splits otherwise than its profile says, built alone from the
-commit before nxnative's splitter changed, the batch going back to the
-newest after it (fallback.py, batch_trials.py).
+built on this Mac once no other game builds; a game whose shaders the newest
+commit splits otherwise than its profile says, built alone from the commit
+before nxnative's splitter changed; and a game that the newest commit
+crashes as it starts, built alone from the last it is known to run from. The
+batch goes back to the newest after either of these (fallback.py,
+crashing.py, batch_trials.py).
 
 The lock is also held a moment by what moves nxnative's checkout or the
 workspace outside a batch: the app's look at nxnative (api library
@@ -41,7 +43,7 @@ from pathlib import Path
 from . import build as builds
 from . import config as configs
 from . import ipa as ipas
-from . import causes, checks, disks, failure, fallback, glcapture, library, macapps, notify, pipelines, report, schedule, shares, build_for, toolchain
+from . import causes, checks, crashing, disks, failure, fallback, glcapture, library, macapps, notify, pipelines, report, schedule, shares, build_for, toolchain
 from . import shelf as shelves
 from . import storage
 from . import queue as queues
@@ -163,6 +165,13 @@ class Context:
     def source_key(self) -> str:
         return self.source.key if self.source else build_for.key(self.config.engine_url, self.config.engine_branch)
 
+    @property
+    def crashing(self) -> crashing.Crashing:
+        """The commits that crash a game as it starts, as the project's list
+        kept here says now (crashing.py)."""
+        kind = self.source.kind if self.source else "custom" if build_for.custom(self.config) else "nxnative"
+        return crashing.Crashing(self.engine, crashing.load(self.paths), kind)
+
     @cached_property
     def shelf(self) -> shelves.Shelf | None:
         """Where the build folders are kept between two builds, when the
@@ -236,7 +245,7 @@ def survey(ctx: Context, update: bool = True, force: set[str] | None = None, log
     identity = toolchain.identity(toolchain.environment(ctx.paths)) if sys.platform == "darwin" else ""
     games = [g for g in found.games if g.title_id in only] if only else found.games
     result = plan(games, ctx.engine, head, profiles, ctx.store, ctx.config, ctx.config.path("games"), identity, force, mac=macapps.place(ctx.config),
-                  held=fallback.splits(ctx.paths), source=ctx.source_key, damaged=checks.damaged(ctx.paths, games))
+                  held=fallback.splits(ctx.paths), source=ctx.source_key, damaged=checks.damaged(ctx.paths, games), crashing=ctx.crashing)
     result.issues = found.issues
     return result
 
@@ -244,12 +253,14 @@ def survey(ctx: Context, update: bool = True, force: set[str] | None = None, log
 def update_engine(ctx: Context, log=None, stay=None) -> tuple[str | None, str | None]:
     """Moves nxnative's checkout to its branch's newest commit, or keeps it
     on the last commit that built on this Mac while the newest is marked
-    broken (fallback.py): (before, after).
+    broken (fallback.py): (before, after). The list of the commits that crash
+    a game is read with it (crashing.py).
 
     With STAY, a batch's: nxnative out of reach (no network, or a repository
     that does not answer or is gone) stops nothing while this Mac has a
     commit of the branch it follows: the checkout stays there, and
     STAY(error) hears why."""
+    crashing.refresh(ctx.paths)
     try:
         before, after = ctx.engine.update(hold=lambda newest: fallback.held(ctx.engine, ctx.paths, newest))
     except EngineError as error:
@@ -312,6 +323,8 @@ class Runner(Trials):
         self._trial: _Trial | None = None
         # A game's split trial, while it waits for the others or builds.
         self._split: _Trial | None = None
+        # The game built from an older commit, which the batch's crashes.
+        self._older: _Trial | None = None
         self._lock = threading.Lock()
         # The games waiting their turn, and those building: under _turns.
         self._pending: deque[Entry] = deque(self.entries)
@@ -409,6 +422,7 @@ class Runner(Trials):
                 self._one(entry)
             finally:
                 with self._turns:
+                    self._older_over(entry)
                     self._building.discard(entry.title_id)
                     self._turns.notify_all()
 
@@ -423,8 +437,8 @@ class Runner(Trials):
                     self._turns.wait(timeout=1.0)
                     continue
                 self._sync()
-                if self._pending:
-                    entry = self._pending.popleft()
+                entry = self._turn()
+                if entry is not None:
                     self._building.add(entry.title_id)
                     return entry
                 if not self._building:
@@ -522,8 +536,9 @@ class Runner(Trials):
         began = time.monotonic()
         self.on_event("start", title_id, entry)
         # The commit it builds from, and is recorded at if it fails.
-        commit = self.commit
-        self.on_event("commit", title_id, {"commit": commit[:12], "fallback": self.fallback is not None})
+        commit = entry.older or self.commit
+        self.on_event("commit", title_id, {"commit": commit[:12], "fallback": True, "crashing": True} if entry.older
+                      else {"commit": commit[:12], "fallback": self.fallback is not None})
         # Its trial of the commit before nxnative's splitter changed, while it
         # builds from there, its Mac app too (fallback.py).
         split: _Trial | None = None
@@ -532,6 +547,7 @@ class Runner(Trials):
         result: builds.Result | None = None
         writing = workspace.root  # where it writes now, for a full disk's words
         try:
+            self._spared(entry)
             unpacked = game.size / 2**30 if game.kind == "zip" else 0
             needed = ctx.config.min_free_gb + unpacked
             room = self._make_room(workspace, needed, title_id)
@@ -567,6 +583,7 @@ class Runner(Trials):
             if ctx.shelf is not None:
                 self._fetch(ctx.shelf, work, workspace.used(work), title_id, stop)
             workspace.use(work)
+            self._go_older(entry)
             if not entry.mac_only:
                 out = workspace.root / NOTES / "out" / f"{title_id}.ipa"
                 out.parent.mkdir(parents=True, exist_ok=True)
@@ -1201,7 +1218,8 @@ def run_due(ctx: Context, update: bool = True, force: set[str] | None = None, on
             queues.begin(ctx.paths, os.getpid())
             say(t("batch.preparing"))
             result = survey(ctx, update=update, force=force, log=say, stay=stay)
-            entries = [e for e in result.entries if e.build and (not only or e.title_id in only)]
+            # Those that crash as they start first: they are of no use as they are.
+            entries = sorted((e for e in result.entries if e.build and (not only or e.title_id in only)), key=lambda e: not {"crashing", "mac_crashing"} & {*e.reasons})
             if scheduled:
                 aside = left_aside(entries, ctx.paths)
                 for entry in aside:

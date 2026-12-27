@@ -61,6 +61,7 @@
       },
       "changes": [],
       "check": null,
+      "crashing": null,
       "detail": "Its sources are not in the sources folder: its IPA is shown, and built again once they are back.",
       "due": false,
       "followed": true,
@@ -139,7 +140,13 @@
         }
       ],
       "check": null,
-      "detail": "An nxnative commit names it: Mario Kart World: the menus (PR #3)",
+      "crashing": {
+        "ipa": true,
+        "mac": false,
+        "newest": false,
+        "older": ""
+      },
+      "detail": "Crashes as it starts with the nxnative it was built from: built again from one that runs it; An nxnative commit names it: Mario Kart World: the menus (PR #3)",
       "due": true,
       "followed": true,
       "handmade": null,
@@ -181,6 +188,7 @@
       "profile": true,
       "progress": null,
       "reasons": [
+        "crashing",
         "named"
       ],
       "source": "/Users/player/Builder/sources/Mario Kart World",
@@ -233,6 +241,7 @@
         }
       ],
       "check": null,
+      "crashing": null,
       "detail": "Failed at this nxnative commit (the fake build failed on purpose); tried again when nxnative or its files change",
       "due": false,
       "followed": true,

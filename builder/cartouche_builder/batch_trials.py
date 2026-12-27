@@ -1,14 +1,15 @@
-"""A batch's trials (batch.py): a game built again, alone, from an older
-commit of nxnative's than the one the batch builds from, while the other
-games wait (Runner._next), and nxnative's checkout moved there once no other
-game builds. Two cases: the last commit that built on this Mac, after the
+"""A batch's trials (batch.py): a game built, alone, from an older commit of
+nxnative's than the one the batch builds from, while the other games wait
+(Runner._next), and nxnative's checkout moved there once no other game
+builds. Three cases: the last commit that built on this Mac, after the
 game's app did not build at the branch's newest commit, which the batch then
-builds from, and the next batches too while the newest is that one; and the
+builds from, and the next batches too while the newest is that one; the
 commits before changes of nxnative's splitter, one after the other until one
 builds it, for a game whose shaders the newest commit splits otherwise than
-its profile says, the batch going back to the newest after it
-(fallback.py). Runner, in batch.py, takes these steps from Trials as its
-own."""
+its profile says (fallback.py); and the last commit a game is known to run
+from, which the plan names when the newest crashes it as it starts
+(crashing.py). The batch goes back to the newest after either of the last
+two. Runner, in batch.py, takes these steps from Trials as its own."""
 
 from __future__ import annotations
 
@@ -27,17 +28,18 @@ if TYPE_CHECKING:
 
 @dataclass
 class _Trial:
-    """A game built again from an older commit (GOOD), alone, while the others
-    wait (Runner._next): the last commit that built, after its app build
-    failed at the branch's newest (BROKEN); or ("split") the commit before
-    nxnative's splitter changed, after its split at BROKEN made other tables
-    than its profile's, the others building from BROKEN again after it."""
+    """A game built from an older commit (GOOD), alone, while the others wait
+    (Runner._next): the last commit that built, after its app build failed at
+    the branch's newest (BROKEN); or ("split") the commit before nxnative's
+    splitter changed, after its split at BROKEN made other tables than its
+    profile's; or ("crashing") the last commit it runs from, which BROKEN
+    crashes as it starts. The others build from BROKEN again after these two."""
 
     broken: str
     good: str
     title_id: str
     state: str = "waiting"  # waiting (for the others to end), building, ended
-    kind: str = "app_build"  # or "split"
+    kind: str = "app_build"  # or "split", "crashing"
 
 
 class Trials:
@@ -64,7 +66,9 @@ class Trials:
             except (EngineError, OSError) as error:
                 self.log(str(error))
                 return None
-            if not good:
+            # One that crashes this game would build it, for nothing: the next
+            # game whose app does not build tries it.
+            if not good or self.plan.crashing is not None and self.plan.crashing.crashes(title_id, good):
                 return None
             trial = self._trial = _Trial(self.commit, good, title_id)
             try:
@@ -106,7 +110,7 @@ class Trials:
 
     def _alone(self) -> _Trial | None:
         """The trial of the game that builds alone now, if one does."""
-        for trial in (self._trial, self._split):
+        for trial in (self._trial, self._split, self._older):
             if trial is not None and trial.state != "ended":
                 return trial
         return None
@@ -257,6 +261,51 @@ class Trials:
             fallback.mark_split(self.ctx.paths, title_id, newest, older, built, print_, split=split)
         except OSError as error:
             self.log(f"{self.ctx.paths.engine_state.name}: {disks.describe(error, self.ctx.paths.root)}")
+
+    # ---- A game the newest commit crashes as it starts (crashing.py) ---------
+
+    def _turn(self) -> Entry | None:
+        """The next of the games waiting: the first one, but one built from
+        an older commit than the batch's waits until no other game builds, and
+        the others wait for it."""
+        for at, entry in enumerate(self._pending):
+            if entry.older and self._building:
+                continue
+            del self._pending[at]
+            if entry.older:
+                self._older = _Trial(self.commit, entry.older, entry.title_id, state="building", kind="crashing")
+            return entry
+        return None
+
+    def _spared(self, entry: Entry) -> None:
+        """_Skipped when the commit the batch builds from crashes ENTRY's game
+        as it starts, which the plan did not know: the batch went to an older
+        commit than the plan's since (_fall_back)."""
+        from .batch import _Skipped  # batch.py imports this module first
+
+        known = entry.older or entry.crashing and entry.crashing["newest"]
+        if not known and self.plan.crashing is not None and self.plan.crashing.crashes(entry.title_id, self.commit):
+            raise _Skipped(t("crashing.skipped", old=self.commit[:12], new=self.latest[:12]), "engine")
+
+    def _go_older(self, entry: Entry) -> None:
+        """The checkout moved to the older commit ENTRY's game is built from,
+        if it is: _Skipped when it cannot go there."""
+        from .batch import _Skipped
+
+        if entry.older and not self._move(entry.older, t("crashing.moving", name=entry.game.display_name, new=self.commit[:12], old=entry.older[:12])):
+            raise _Skipped(t("crashing.not_moved", old=entry.older[:12]), "engine")
+
+    def _older_over(self, entry: Entry) -> None:
+        """ENTRY's build ended: when it was from an older commit, the checkout
+        goes back to the one the others build from, and they go on."""
+        trial = self._older
+        if trial is None or trial.title_id != entry.title_id:
+            return
+        try:
+            if self.commit != trial.broken:
+                self._move(trial.broken, t("fallback.back", new=trial.broken[:12]))
+        finally:
+            self._older = None
 
     def _move(self, commit: str, saying: str) -> bool:
         """Moves nxnative's checkout to COMMIT, while no game builds from it."""

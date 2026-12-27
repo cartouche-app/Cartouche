@@ -41,6 +41,8 @@ Unter jedem Fehler sagt Cartouche, warum und was zu tun ist, und **Bericht kopie
 
 **Das Spiel wurde ohne seine Spieldateien erstellt.** Tippe in der Meldung auf **romfs.img auswählen** und wähle in „Dateien“ die `romfs.img` aus, die nxnative mit dieser IPA geschrieben hat: Die Installation geht mit ihr weiter. Oder lege sie neben seine IPA in deinen Spieleordner und installiere das Spiel dann von dort.
 
+**Das Spiel schließt sich seit seinem letzten Build beim Start.** Vielleicht lässt es das nxnative abstürzen, mit dem es erstellt wurde. Sobald die Spielsitzungen der Cartouche-Spieler es zeigen, sagt Cartouche für Mac beim Spiel **Stürzt beim Start ab**: Erstelle es dort neu und aktualisiere es dann auf deinem iPhone. Siehe [Wenn nxnative deine Spiele verbessert](/de/mac/builder/#wenn-nxnative-deine-spiele-verbessert).
+
 **Das Spiel schließt sich beim Start, auf einem iPhone 15 oder älter.** nxnative braucht einen Grafikchip, der BC-Texturen liest. Cartouche für Mac erstellt deine Spiele für ein solches iPhone mit nxnative-nobc, sobald sie gekoppelt sind: siehe [Für jedes deiner iPhones erstellen](/de/mac/builder/#für-jedes-deiner-iphones-erstellen). Bei Cartouche Cloud sende das Spiel erneut für ein iPhone 11 bis 15 ([Ein Spiel erstellen](/de/cloud/#ein-spiel-erstellen)).
 
 **iOS hat das Spiel geschlossen.** Nahe an seiner Speichergrenze hinter der Konsole startet das Spiel dann anstelle von Cartouche, mit dem ganzen Arbeitsspeicher von Cartouche. Die Infoseite des Spiels sagt, ob es zu deinem iPhone passt. Sonst bleibt dein Fortschritt bis zum letzten Speichern erhalten.

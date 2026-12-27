@@ -11,7 +11,8 @@ skipped for the room kept free, the room free and needed); a game
 says the nxnative commit it was built from, and whether that is an older one
 than the branch's newest, which does not build (fallback.py), as the batch
 does, or the one before nxnative's splitter changed, for its shaders alone
-(split, fallback.py). A game also built for this Mac says how its Mac app went (mac:
+(split, fallback.py), or the last it is known to run from, when the newest
+crashes it as it starts (crashing, crashing.py). A game also built for this Mac says how its Mac app went (mac:
 waiting, building, built, failed, stopped, skipped), after its IPA or alone
 (mac_only): it builds until both are done, the stage and progress being
 those of its platform now (platform). Once planned, a game says what its
@@ -75,6 +76,7 @@ class Game:
     commit: str = ""  # the nxnative commit it was built (or tried) from, 12 digits
     fallback: bool = False  # from an older commit, the newest not building
     split: bool = False  # from the commit before nxnative's splitter changed, for this game alone (fallback.py)
+    crashing: bool = False  # from the last commit it runs from, the newest crashing it as it starts (crashing.py)
     # The GPUs its IPA's pipeline archive is made for, and how many of them
     # the paired iPhones added to its profile's (pipelines.py).
     gpus: list[str] = field(default_factory=list)
@@ -221,7 +223,7 @@ class Status:
                 self.write(force=True)
             elif kind == "commit":
                 game.commit, game.fallback = str(value.get("commit") or ""), bool(value.get("fallback"))
-                game.split = bool(value.get("split"))
+                game.split, game.crashing = bool(value.get("split")), bool(value.get("crashing"))
                 self.write()
             elif kind == "gpus":
                 game.gpus = [str(name) for name in value.get("gpus") or []]
@@ -376,6 +378,7 @@ def _game_json(game: Game) -> dict:
         "commit": game.commit,
         "fallback": game.fallback,
         "split": game.split,
+        "crashing": game.crashing,
         "gpus": game.gpus,
         "gpus_added": game.gpus_added,
         "cause": game.cause,

@@ -165,9 +165,10 @@ struct MenuBarView: View {
                             Text(game.name)
                                 .font(.callout.weight(.medium))
                                 .lineLimit(1)
-                            Text(GameLook(game, progress: nil).text)
+                            let look = GameLook(game, progress: nil)
+                            Text(look.text)
                                 .font(.caption)
-                                .foregroundStyle(.orange)
+                                .foregroundStyle(look.color)
                         }
                         Spacer(minLength: 0)
                     }

@@ -29,8 +29,8 @@ enum LibraryFilter: String, CaseIterable, Identifiable {
         switch self {
         case .all: return true
         case .due: return game.state == .due || game.state == .building || game.state == .queued
-        case .upToDate: return game.state == .upToDate
-        case .problems: return [GameState.failed, .damaged, .noProfile, .notFollowed].contains(game.state)
+        case .upToDate: return game.state == .upToDate && !game.crashes
+        case .problems: return [GameState.failed, .damaged, .noProfile, .notFollowed].contains(game.state) || (game.state == .upToDate && game.crashes)
         }
     }
 }
@@ -186,7 +186,7 @@ struct GameCard: View {
                         .padding(5)
                         .background(Circle().fill(.ultraThinMaterial))
                         .padding(8)
-                        .opacity(game.state == .upToDate && game.mac?.failed != true && progress == nil ? 0 : 1)
+                        .opacity(game.state == .upToDate && game.mac?.failed != true && !game.crashes && progress == nil ? 0 : 1)
                 }
                 .overlay(alignment: .bottom) {
                     if let progress, progress.state == "building" {
@@ -260,10 +260,10 @@ struct CoverView: View {
     }
 }
 
-/// The games nxnative improved, and one button for all of them, which adds
-/// them to the build running if one is: in a row, the button under them
-/// when the page is narrower, and the covers above the words when it is
-/// narrower still.
+/// The games that crash as they start, or those nxnative improved, and one
+/// button for all that is due, which adds them to the build running if one
+/// is: in a row, the button under them when the page is narrower, and the
+/// covers above the words when it is narrower still.
 struct DueCard: View {
     @EnvironmentObject private var model: AppModel
     let due: [Game]
@@ -319,12 +319,23 @@ struct DueCard: View {
             Text(title)
                 .font(.headline)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(names)
+            Text(names(crashing.isEmpty ? due : crashing))
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
+            // Those that crash named above, what else is due.
+            if !crashing.isEmpty, crashing.count < due.count {
+                let others = due.filter { !$0.dueForCrash }
+                Text(others.count == 1 ? trf("library.1MoreToRebuild", "1 more to rebuild: %@", "\(names(others))")
+                     : trf("library.moreToRebuild", "%@ more to rebuild: %@", "\(others.count)", "\(names(others))"))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
         }
     }
+
+    private var crashing: [Game] { due.filter(\.dueForCrash) }
 
     private var button: some View {
         Button {
@@ -347,6 +358,10 @@ struct DueCard: View {
     }
 
     private var title: String {
+        if !crashing.isEmpty {
+            return crashing.count == 1 ? tr("library.1OfYourGamesCrashes", "1 of your games crashes as it starts")
+                : trf("common.ofYourGamesCrash", "%@ of your games crash as they start", "\(crashing.count)")
+        }
         let improved = due.filter { $0.reasons != ["new"] }.count
         if improved == 0 {
             return due.count == 1 ? tr("library.1GameToBuild", "1 game to build") : trf("library.gamesToBuild", "%@ games to build", "\(due.count)")
@@ -355,8 +370,8 @@ struct DueCard: View {
             : trf("common.nxnativeImprovedOfYourGames", "nxnative improved %@ of your games", "\(improved)")
     }
 
-    private var names: String {
-        due.prefix(5).map(\.name).joined(separator: ", ") + (due.count > 5 ? "…" : "")
+    private func names(_ games: [Game]) -> String {
+        games.prefix(5).map(\.name).joined(separator: ", ") + (games.count > 5 ? "…" : "")
     }
 }
 

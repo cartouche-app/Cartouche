@@ -568,6 +568,7 @@ def game_json(ctx: batch.Context, entry, running: dict | None, profiles: dict, p
         "mac": mac_json(ctx, entry.title_id, record, entry.mac_app, entry, place, copies),
         "check": check,
         "handmade": handmade.describe(made, taking or handmade.State.load(ctx.paths), entry.title_id),
+        "crashing": entry.crashing,
     }
 
 
@@ -701,6 +702,7 @@ def ipa_only(ctx: batch.Context, known: set[str], profiles: dict, head: str | No
     place = place or macapps.place(ctx.config)
     copies = place.copies() if copies is None else copies
     kept = place.index()
+    crashing = ctx.crashing
     for path in candidates:
         ids = [i for i in titles.ids_in_name(path.name) if titles.is_title_id(i)]
         if ids and (ids[0] in known or ids[0] in found):
@@ -744,6 +746,7 @@ def ipa_only(ctx: batch.Context, known: set[str], profiles: dict, head: str | No
             "mac": mac_json(ctx, title_id, record, place.find(title_id, record.mac.app if record.mac else "", kept), place=place, copies=copies),
             "check": None,
             "handmade": None,
+            "crashing": crashing.told(title_id, commit, None, head, crashing.older(title_id, head)),
         }
     return list(found.values())
 

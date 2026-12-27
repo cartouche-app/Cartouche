@@ -217,7 +217,8 @@ public struct Library: Codable, Equatable {
         takingIn = try? c.decodeIfPresent(Int.self, forKey: .takingIn)
     }
 
-    public var due: [Game] { games.filter { $0.state == .due } }
+    /// Those a build is due for, those that crash as they start first, as the batch builds them.
+    public var due: [Game] { games.filter(\.dueForCrash) + games.filter { $0.state == .due && !$0.dueForCrash } }
     public var failed: [Game] { games.filter { $0.state == .failed } }
 
     public func game(_ titleID: String) -> Game? {
@@ -486,9 +487,9 @@ public struct GameMac: Codable, Equatable {
     public var due: Bool
     /// Built alone: its IPA is up to date, or not built.
     public var alone: Bool
-    /// "with_ipa", "after_ipa", "mac_new", "mac_missing", "mac_behind",
-    /// "up_to_date", "failed_here", or the game's own reason when it is
-    /// built for this Mac alone.
+    /// "with_ipa", "after_ipa", "mac_new", "mac_missing", "mac_crashing",
+    /// "mac_behind", "up_to_date", "failed_here", or the game's own reason
+    /// when it is built for this Mac alone.
     public var reason: String
     public var detail: String
 
@@ -602,11 +603,13 @@ public struct Game: Codable, Equatable, Identifiable {
     public var check: NupCheck?
     /// What nxnative's commands built beside its files (Handmade.swift).
     public var handmade: GameHandmade?
+    /// Its builds or nxnative's newest commit crash as it starts (Crashing.swift); nil when none does.
+    public var crashing: GameCrashing?
 
     public var id: String { titleID }
 
     enum CodingKeys: String, CodingKey {
-        case name, kind, source, followed, profile, state, due, reasons, detail, ipa, build, attempt, changes, aliases, icon, progress, platforms, mac, check, handmade
+        case name, kind, source, followed, profile, state, due, reasons, detail, ipa, build, attempt, changes, aliases, icon, progress, platforms, mac, check, handmade, crashing
         case titleID = "title_id"
         case sourceSize = "source_size"
         case changeCounts = "change_counts"
@@ -666,6 +669,7 @@ public struct Game: Codable, Equatable, Identifiable {
         mac = try? c.decodeIfPresent(GameMac.self, forKey: .mac)
         check = try? c.decodeIfPresent(NupCheck.self, forKey: .check)
         handmade = try? c.decodeIfPresent(GameHandmade.self, forKey: .handmade)
+        crashing = try? c.decodeIfPresent(GameCrashing.self, forKey: .crashing)
     }
 
     /// The commits that touch the game itself: its profile, or a fix naming it.
@@ -686,7 +690,7 @@ public struct Game: Codable, Equatable, Identifiable {
     }
 
     /// Due for its app for this Mac alone, by reasons of that app (mac_new,
-    /// mac_missing, mac_behind), its IPA up to date.
+    /// mac_missing, mac_crashing, mac_behind), its IPA up to date.
     public var dueForMacAppAlone: Bool {
         state == .due && !reasons.isEmpty && reasons.allSatisfy { $0.hasPrefix("mac_") }
     }
@@ -727,10 +731,13 @@ public struct GameProgress: Codable, Equatable {
     /// whether that is an older one than the branch's newest, which does
     /// not build (cartouche_builder/fallback.py), or, SPLIT, the one before
     /// nxnative's shader splitter changed, for this game alone, the newest
-    /// splitting its shaders otherwise than its profile says (decision 133).
+    /// splitting its shaders otherwise than its profile says (decision 133);
+    /// or, CRASHING, the last known to run it, for this game alone too, the
+    /// newest crashing it as it starts (Crashing.swift).
     public var commit: String?
     public var fallback: Bool?
     public var split: Bool?
+    public var crashing: Bool?
     /// The GPUs its pipeline archive is made for ("g18p"), the profile's
     /// default first, and how many of them the paired iPhones added
     /// (cartouche_builder/pipelines.py, decision 174); nil for a game whose
@@ -769,7 +776,7 @@ public struct GameProgress: Codable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case name, reasons, detail, state, stage, step, k, n, frac, overall, eta, note, message, started, ended, error, log, ipa, duration
-        case commit, fallback, split, gpus, cause, exit, failure, room, makes, platform, mac
+        case commit, fallback, split, crashing, gpus, cause, exit, failure, room, makes, platform, mac
         case gpusAdded = "gpus_added"
         case titleID = "title_id"
         case macOnly = "mac_only"

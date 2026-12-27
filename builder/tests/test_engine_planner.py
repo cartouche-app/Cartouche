@@ -172,9 +172,10 @@ class PlanHome(Home):
         # The games folder keeps the Mac apps, as they are on this Mac's disk.
         self.place = macapps.Place(library=self.games, packed=False, installs=self.mac_apps)
 
-    def make_plan(self, force=None, now=None, toolchain=""):
+    def make_plan(self, force=None, now=None, toolchain="", **more):
         found = library.discover(self.sources, NAMES)
-        entries = plan(found.games, self.engine, self.engine.head(), self.engine.profiles(), self.store, self.config, self.games, toolchain, force, now, mac=self.place).entries
+        entries = plan(found.games, self.engine, self.engine.head(), self.engine.profiles(), self.store, self.config, self.games, toolchain, force, now, mac=self.place,
+                       **more).entries
         return {e.title_id: e for e in entries}
 
     def built_now(self, title_id, days_ago=0.0, commit_sha=None, toolchain=""):

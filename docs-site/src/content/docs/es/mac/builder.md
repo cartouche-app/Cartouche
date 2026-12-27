@@ -11,7 +11,7 @@ sidebar:
 
 ## La biblioteca
 
-**Biblioteca** muestra tus juegos con sus portadas: los de tu carpeta de dumps, y aquellos cuya IPA está sola en tu carpeta de juegos. Cada uno dice si está al día, si toca recompilarlo y por qué, si se compiló por la noche, o si falló y qué falló. Fíltralos por **Todos**, **Por recompilar**, **Al día** o **Por revisar**.
+**Biblioteca** muestra tus juegos con sus portadas: los de tu carpeta de dumps, y aquellos cuya IPA está sola en tu carpeta de juegos. Cada uno dice si está al día, si toca recompilarlo y por qué, si se compiló por la noche, si falló y qué falló, o si se cierra al iniciarse. Fíltralos por **Todos**, **Por recompilar**, **Al día** o **Por revisar**.
 
 La ficha de un juego muestra lo que nxnative cambió para él desde su compilación, su IPA y su app para este Mac, **Compilar**, **Recompilar** o **Compilar de nuevo**, si se sigue, y para qué se compila.
 
@@ -46,9 +46,12 @@ nxnative recibe decenas de cambios al día. El Builder lee lo que cambió desde 
 | su carpeta tiene archivos nuevos | una nueva actualización, un DLC o un dump |
 | un cambio de nxnative está hecho para él | su perfil, o una corrección que lo nombra |
 | cambió el código compartido de nxnative | cada semana por defecto; o enseguida, o nunca, en los ajustes |
+| el nxnative con el que se compiló hace que se cierre al iniciarse | en cuanto otro nxnative lo hace funcionar |
 | cambió Xcode | |
 
 ¿**nxnative mejoró** algunos de tus juegos? **Recompilar todo** los compila. Cartouche en el iPhone ofrece entonces cada actualización en la ficha del juego, conservando las partidas guardadas.
+
+¿**Se cierra al iniciarse**? Un cambio de nxnative puede romper un juego que aun así se compila sin errores, y las partidas de los jugadores de Cartouche dicen cuál. **Recompilar**, o la compilación de la noche, vuelve a hacer entonces el juego con un nxnative que lo hace funcionar. La ficha del juego dice si nxnative lo ha corregido, y con qué se compila hasta entonces.
 
 Un juego cuya compilación falló espera a que cambien nxnative o sus archivos en lugar de volver a fallar cada noche; **Compilar de nuevo** lo compila enseguida.
 

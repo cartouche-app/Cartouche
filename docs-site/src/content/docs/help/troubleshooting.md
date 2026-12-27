@@ -41,6 +41,8 @@ Under each error, Cartouche says why and what to do, and **Copy the report** giv
 
 **The game was built without its game files.** Tap **Choose the romfs.img** in the message and pick, in Files, the `romfs.img` nxnative wrote with this IPA: the install goes on with it. Or put it beside its IPA in your games folder, then install the game from there.
 
+**The game closes as it starts since its last build.** The nxnative it was built from may crash it. Once the sessions of Cartouche's players show it, Cartouche for Mac says **Crashes as it starts** on the game: rebuild it there, then update it on your iPhone. See [When nxnative improves your games](/mac/builder/#when-nxnative-improves-your-games).
+
 **The game closes as it starts, on an iPhone 15 or earlier.** nxnative needs a graphics chip that reads BC textures. Cartouche for Mac builds your games from nxnative-nobc for such an iPhone once they are paired: see [Build for each of your iPhones](/mac/builder/#build-for-each-of-your-iphones). On Cartouche Cloud, send the game again for an iPhone 11 to 15 ([Build a game](/cloud/#build-a-game)).
 
 **iOS closed the game.** Near its memory limit behind the console, the game then starts in Cartouche's place, with all of Cartouche's memory. The game's sheet says whether it fits your iPhone. Otherwise, your progress is kept up to its last save.

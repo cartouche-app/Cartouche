@@ -592,6 +592,7 @@ public final class BuilderTelemetry: ObservableObject {
             if let built = game.commit.flatMap(BuilderTelemetry.commit) ?? head { fields["nxnative"] = .text(built) }
             if game.fallback == true { fields["fallback"] = .flag(true) }
             if game.split == true { fields["split"] = .flag(true) }
+            if game.crashing == true { fields["crashing"] = .flag(true) }
             // Its pipeline archive (decision 174): how many GPUs it is made
             // for, and how many of them the paired iPhones added; never
             // which.
@@ -625,6 +626,7 @@ public final class BuilderTelemetry: ObservableObject {
             if let built = game.commit.flatMap(BuilderTelemetry.commit) ?? head { fields["nxnative"] = .text(built) }
             if game.fallback == true { fields["fallback"] = .flag(true) }
             if game.split == true { fields["split"] = .flag(true) }
+            if game.crashing == true { fields["crashing"] = .flag(true) }
             if game.mac == "built" {
                 // As the games folder keeps it: the app, or its file on a NAS.
                 let mac = library?.game(game.titleID)?.mac

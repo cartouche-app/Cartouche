@@ -4051,6 +4051,96 @@
         }
       }
     },
+    "crashing.moving" : {
+      "comment" : "The commits of nxnative that crash a game as it starts (crashing.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{name}: nxnative {new} lässt es beim Start abstürzen, Wechsel zu {old}, dem letzten, mit dem es bekanntlich läuft …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{name}: nxnative {new} crashes it as it starts, going to {old}, the last known to run it…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{name}: con nxnative {new} se cierra inesperadamente al iniciarse, pasando a {old}, el último que se sabe que lo hace funcionar…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{name} : nxnative {new} le fait planter au démarrage, passage à {old}, le dernier connu pour le faire tourner…"
+          }
+        }
+      }
+    },
+    "crashing.not_moved" : {
+      "comment" : "The commits of nxnative that crash a game as it starts (crashing.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Mac konnte nicht zu nxnative {old} wechseln, dem letzten, mit dem dieses Spiel bekanntlich läuft: Der nächste Build versucht es erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Mac could not go to nxnative {old}, the last known to run this game: the next build tries again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este Mac no pudo pasar a nxnative {old}, el último que se sabe que hace funcionar este juego: la próxima compilación lo intentará de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce Mac n'a pas pu passer à nxnative {old}, le dernier connu pour faire tourner ce jeu : la prochaine construction réessaiera."
+          }
+        }
+      }
+    },
+    "crashing.skipped" : {
+      "comment" : "The commits of nxnative that crash a game as it starts (crashing.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Spiele werden vorerst mit nxnative {old} erstellt, das dieses beim Start abstürzen lässt: Es bleibt bis zum nächsten Build, wie es ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The games are built from nxnative {old} for now, which crashes this one as it starts: it stays as it is until the next build."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por ahora los juegos se compilan con nxnative {old}, con el que este se cierra inesperadamente al iniciarse: se queda como está hasta la próxima compilación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les jeux se construisent pour l'instant avec nxnative {old}, qui fait planter celui-ci au démarrage : il reste tel quel jusqu'à la prochaine construction."
+          }
+        }
+      }
+    },
     "disk.full_mac" : {
       "comment" : "A full disk (disks.py)",
       "extractionState" : "manual",
@@ -7111,6 +7201,96 @@
         }
       }
     },
+    "plan.crashing" : {
+      "comment" : "The plan (planner.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stürzt beim Start mit dem nxnative ab, mit dem es erstellt wurde: Wird mit einem neu erstellt, mit dem es läuft"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crashes as it starts with the nxnative it was built from: built again from one that runs it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se cierra inesperadamente al iniciarse con el nxnative con el que se compiló: se recompila con otro que lo hace funcionar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plante au démarrage avec le nxnative de sa construction : reconstruit avec un autre, qui le fait tourner"
+          }
+        }
+      }
+    },
+    "plan.crashing_from" : {
+      "comment" : "The plan (planner.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative {new} lässt es beim Start abstürzen: Wird mit {old} erstellt, dem letzten, mit dem es bekanntlich läuft"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative {new} crashes it as it starts: built from {old}, the last known to run it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "con nxnative {new} se cierra inesperadamente al iniciarse: se compila con {old}, el último que se sabe que lo hace funcionar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative {new} le fait planter au démarrage : construit avec {old}, le dernier connu pour le faire tourner"
+          }
+        }
+      }
+    },
+    "plan.crashing_kept" : {
+      "comment" : "The plan (planner.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktuell: nxnative {new}, sein neuester Commit, lässt es beim Start abstürzen, deshalb bleibt es, wie es ist, bis nxnative das behebt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up to date: nxnative {new}, its newest commit, crashes it as it starts, so it stays as it is until nxnative mends it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al día: con nxnative {new}, su commit más reciente, se cierra inesperadamente al iniciarse, así que se queda como está hasta que nxnative lo corrija"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À jour : nxnative {new}, son dernier commit, le fait planter au démarrage, donc il reste tel quel jusqu'à ce que nxnative le corrige"
+          }
+        }
+      }
+    },
     "plan.damaged" : {
       "comment" : "The plan (planner.py)",
       "extractionState" : "manual",
@@ -7347,6 +7527,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Son app Mac est plus ancienne que son IPA"
+          }
+        }
+      }
+    },
+    "plan.mac_crashing" : {
+      "comment" : "The plan (planner.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seine Mac-App stürzt beim Start mit dem nxnative ab, mit dem sie erstellt wurde: Wird mit einem neu erstellt, mit dem sie läuft"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its Mac app crashes as it starts with the nxnative it was built from: built again from one that runs it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su app de Mac se cierra inesperadamente al iniciarse con el nxnative con el que se compiló: se recompila con otro que la hace funcionar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son app Mac plante au démarrage avec le nxnative de sa construction : reconstruite avec un autre, qui la fait tourner"
           }
         }
       }

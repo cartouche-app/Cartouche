@@ -164,6 +164,12 @@ enum Gallery {
         // (decision 209): its IPA in the games folder already, its Mac app
         // on its way there, in a window as tall as the sheet.
         case gameHandmade = "game-handmade"
+        // A game that nxnative crashes as it starts (decision 255,
+        // GalleryCrashing.swift): the library and its sheet, fixed since,
+        // not yet, or its own build running; the menu bar; and a batch that
+        // built it from the last commit to run it.
+        case gameCrashing = "game-crashing", gameCrashingOlder = "game-crashing-older", gameCrashingKept = "game-crashing-kept"
+        case menubarCrashing = "menubar-crashing", activityCrashing = "activity-crashing"
 
         /// Whether the page is the console's, which is always dark.
         var isConsole: Bool {
@@ -249,14 +255,14 @@ enum Gallery {
             // The window at its smallest, with a game's sheet whose
             // nxnative commits are a paragraph each, as nxnative writes them.
             case .gameNarrow: return CGSize(width: Columns.window.width, height: 680)
-            case .menubar, .menubarBuilding: return CGSize(width: 330, height: 0)
+            case .menubar, .menubarBuilding, .menubarCrashing: return CGSize(width: 330, height: 0)
             default: return CGSize(width: 1220, height: 780)
             }
         }
 
         var inEnglish: Bool {
             [.library, .game, .gameQueue, .setup, .menubar, .assistantWelcome, .assistantGames, .console, .consoleStorage,
-             .consoleSavesOffer, .activitySplit, .gameSplit, .gameHandmade].contains(self)
+             .consoleSavesOffer, .activitySplit, .gameSplit, .gameHandmade, .gameCrashing].contains(self)
         }
 
         /// The window as the app opens it: the settings as the Settings
@@ -267,7 +273,7 @@ enum Gallery {
             if step != nil || isNaming { return [.borderless] }
             switch self {
             case .settings, .settingsBuilds, .settingsBuildsNoBC, .settingsFolders: return [.titled, .closable]
-            case .menubar, .menubarBuilding: return [.borderless]
+            case .menubar, .menubarBuilding, .menubarCrashing: return [.borderless]
             default: return [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
             }
         }
@@ -461,7 +467,7 @@ enum Gallery {
             ConsoleGallery.prepare(language: L10n.code)
             model.show(.console)
             controller = hosted(MainView(), model)
-        case .menubar, .menubarBuilding:
+        case .menubar, .menubarBuilding, .menubarCrashing:
             let panel = hosted(MenuBarView().background(Color(nsColor: .windowBackgroundColor)), model)
             size.height = ceil(panel.sizeThatFits(in: CGSize(width: size.width, height: 2000)).height)
             controller = panel
@@ -713,6 +719,7 @@ enum Gallery {
             if page == .gameHandmade, let index = library.games.firstIndex(where: { $0.titleID == Gallery.handmadeTitleID }) {
                 Gallery.handmade(&library.games[index])
             }
+            Gallery.crash(&library, on: page)
             if split, let index = library.games.firstIndex(where: { $0.titleID == "01004D300C5AE000" }) {
                 library.games[index].state = .building
             }
@@ -732,7 +739,8 @@ enum Gallery {
             var config = self.config
             if page == .assistantToolsSource { config.buildFor = "iPhone15,4" }
             if page == .storageNAS { config.workspace = "/Volumes/Jeux/Builds" }
-            let model = AppModel.sampled(library: library, status: building ? self.building : split ? Gallery.splitBatch : nil,
+            let batch = building ? self.building : split ? Gallery.splitBatch : page == .activityCrashing ? Gallery.crashingBatch : nil
+            let model = AppModel.sampled(library: library, status: batch,
                                          storage: page == .storageNAS ? nasStorage : storage, config: config, info: info,
                                          unbuilt: page == .gameUnbuilt ? [Gallery.unbuilt.titleID: Gallery.unbuiltFigures] : [:])
             if building {
@@ -742,12 +750,12 @@ enum Gallery {
             switch page {
             case .library, .activity, .storage, .iphone: model.section = AppSection(rawValue: page.rawValue) ?? .library
             case .storageMac, .storageNAS: model.section = .storage
-            case .activitySplit: model.section = .activity
+            case .activitySplit, .activityCrashing: model.section = .activity
             case .iphoneTailscale, .iphoneGames, .iphoneCable, .iphoneSending, .iphoneRenewal, .iphoneRenewalSignIn, .iphoneRenewalInstall,
                  .iphoneRenewalTeam, .iphoneRenewalDevices, .iphoneRenewalRefused:
                 model.section = .iphone
             case .libraryRoom, .game, .gameNarrow, .gameNewer, .gameQueue, .gameXcode, .gameUnbuilt, .gameAfterConsole, .gameSplit, .gameDamaged,
-                 .gameHandmade:
+                 .gameHandmade, .gameCrashing, .gameCrashingOlder, .gameCrashingKept:
                 model.section = .library
             case .setup, .setupXcode: model.section = .setup
             default: break
@@ -758,6 +766,7 @@ enum Gallery {
             if page == .gameSplit { model.selection = Gallery.splitTitleID }
             if page == .gameDamaged { model.selection = Gallery.damagedTitleID }
             if page == .gameHandmade { model.selection = Gallery.handmadeTitleID }
+            if [.gameCrashing, .gameCrashingOlder, .gameCrashingKept].contains(page) { model.selection = Gallery.crashingTitleID }
             // A game up to date, while a batch runs: added to its queue.
             if page == .gameQueue { model.selection = "01006F8002326000" }
             if page == .setup || page == .assistantTools || page == .assistantToolsSource {

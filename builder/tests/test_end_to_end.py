@@ -10,8 +10,9 @@ puts its IPA in the games folder; the next batches, which build again only
 what nxnative or the player's files changed; a game asked for while a batch
 runs, taken out of it, a Stop, a batch killed with the Mac, the nightly run
 and Terminal beside the app; a commit of nxnative that does not build,
-where the batch goes back to the last commit that built on this Mac; and
-what goes wrong, in the player's words: a full disk, damaged files, a NUP
+where the batch goes back to the last commit that built on this Mac, and
+one that crashes a game as it starts, which is built from the last that runs
+it; and what goes wrong, in the player's words: a full disk, damaged files, a NUP
 cut short, nxnative crashing, killed, refusing the builder's options or
 ending without an IPA, missing keys, too little room.
 
@@ -37,6 +38,7 @@ from pathlib import Path
 from unittest import mock
 
 from cartouche_builder import i18n
+from cartouche_builder.build_for import ENGINE_URL
 from cartouche_builder.i18n import t
 
 from world import (
@@ -104,6 +106,10 @@ class EndToEnd(unittest.TestCase):
 
     def comet(self, **options) -> Path:
         return nup(self.world.sources / "Switch 2" / "Comet Rally.nup", COMET, **{"update": 131072, "dlc": 1, **options})
+
+    def checkout(self) -> str:
+        """The commit the builder's nxnative is at."""
+        return subprocess.run(["git", "-C", str(self.world.home / "nxnative"), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
 
     def built(self, status: dict, *title_ids: str) -> None:
         """The batch ended well, and built TITLE_IDS."""
@@ -520,9 +526,6 @@ class Queue(EndToEnd):
 class Fallback(EndToEnd):
     settings = {"engine_policy": "always"}
 
-    def checkout(self) -> str:
-        return subprocess.run(["git", "-C", str(self.world.home / "nxnative"), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
-
     def test_a_commit_that_does_not_build_falls_back_to_the_last_that_did(self):
         world = self.world
         self.lantern()
@@ -592,6 +595,71 @@ class Fallback(EndToEnd):
         world.scenario()
         world.nxnative.change_shared("Fix the probe")
         self.built(self.app.finish(self.app.build()), LANTERN)
+
+
+class CrashingGames(EndToEnd):
+    """A commit of nxnative that builds a game and crashes it as it starts, as
+    the players' sessions say in the project's list (crashing.py)."""
+
+    # nxnative's own repository, the only one with a list: this world's, to git.
+    settings = {"engine_url": ENGINE_URL}
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.published = self.world.root / "crashing.json"
+        self.world.crashing = self.published.as_uri()
+        self.enterContext(mock.patch.dict(os.environ, {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": f"url.{self.world.nxnative.folder}.insteadOf",
+                                                       "GIT_CONFIG_VALUE_0": ENGINE_URL}))
+
+    def publish(self, title_id: str, since: str, mended: str | None, good: str) -> None:
+        self.published.write_text(json.dumps({"schema": 1, "spans": [
+            {"games": [{"titleId": title_id, "name": NAMES[title_id]}], "since": since, "mended": mended, "good": {"nxnative": good}}]}))
+
+    def test_a_game_is_built_again_from_the_last_commit_that_runs_it(self):
+        world = self.world
+        self.lantern()
+        self.drift()
+        self.set_up()
+        good = world.nxnative.head
+        self.built(self.app.finish(self.app.build()), LANTERN, DRIFT)
+        # The player builds one again at a commit that will prove to crash it:
+        # nothing says so yet.
+        since = world.nxnative.change_shared("Rewrite the texture pools")
+        self.built(self.app.finish(self.app.build(LANTERN, force=True)), LANTERN)
+        self.assertEqual(world.inside(LANTERN)["info"]["DMCommit"], since[:12])
+        self.assertEqual((self.app.game(LANTERN)["state"], self.app.game(LANTERN)["crashing"]), ("up_to_date", None))
+
+        # Three iPhones later, the next look at nxnative does.
+        self.publish(LANTERN, since, None, good)
+        library = self.app.library(update=True)
+        lantern, drift = (self.app.game(title_id, library=library) for title_id in (LANTERN, DRIFT))
+        self.assertEqual((lantern["state"], lantern["reasons"], lantern["crashing"]), ("due", ["crashing"], {"ipa": True, "mac": True, "newest": True, "older": good[:12]}))
+        self.assertEqual((drift["state"], drift["crashing"]), ("up_to_date", None))
+        status = self.app.finish(self.app.build())
+        self.built(status, LANTERN)
+        progress = self.app.progress(LANTERN, status)
+        self.assertEqual((len(status["games"]), progress["commit"], progress["fallback"], progress["crashing"]), (1, good[:12], True, True))
+        self.assertEqual(world.inside(LANTERN)["info"]["DMCommit"], good[:12])
+        self.assertIn(t("crashing.moving", name=NAMES[LANTERN], new=since[:12], old=good[:12]), "\n".join(status["lines"]))
+        # Not nxnative's fault for the others: back at its newest commit.
+        self.assertEqual((status["head"], status["fallback"], self.checkout()), (since, None, since))
+
+        # It stays there, whatever nxnative changes for it, and is built from
+        # there when the player asks for it, the others from the newest.
+        newest = world.nxnative.change_profile(LANTERN, NAMES[LANTERN])
+        lantern = self.app.game(LANTERN, update=True)
+        self.assertEqual((lantern["state"], lantern["crashing"]), ("up_to_date", {"ipa": False, "mac": False, "newest": True, "older": good[:12]}))
+        self.assertEqual(lantern["detail"], t("plan.crashing_kept", new=newest[:12]))
+        self.built(self.app.finish(self.app.build(LANTERN, DRIFT, force=True)), LANTERN, DRIFT)
+        self.assertEqual([world.inside(title_id)["info"]["DMCommit"] for title_id in (LANTERN, DRIFT)], [good[:12], newest[:12]])
+
+        # Until nxnative mends it: as any other game again.
+        mended = world.nxnative.change_shared("The texture pools as they were")
+        self.publish(LANTERN, since, mended, good)
+        lantern = self.app.game(LANTERN, update=True)
+        self.assertEqual((lantern["state"], lantern["reasons"], lantern["crashing"]), ("due", ["profile"], None))
+        self.built(self.app.finish(self.app.build()), LANTERN)
+        self.assertEqual(world.inside(LANTERN)["info"]["DMCommit"], mended[:12])
 
 
 # ---- What goes wrong ------------------------------------------------------------------------
