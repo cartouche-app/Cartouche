@@ -1,0 +1,218 @@
+From ef67d804a5ae623aa8385ce1b08f4930ae459f1b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 19 Dec 2026 22:11:21 +0000
+Subject: [PATCH] Sign for visionOS as its AMFI wants, on an Apple Vision Pro
+ only
+
+zsign signs the games Cartouche installs with a SHA-1 code directory
+first and a SHA-256 one beside it, hashes their code by pages of 4 KB,
+and names the signature's algorithm rsaEncryption, as OpenSSL does for
+an RSA key: what iOS has always loaded. visionOS 27's AMFI refuses each
+of these, found on a headset by rebelancap's fork of LiveContainer
+(687038e, branch visionos-native): a library signed so does not load,
+"code signature invalid" (amfid -400, F_ADDFILESIGS EPERM), and the same
+bytes signed by codesign do.
+
+Where Cartouche runs as an iPad app on an Apple Vision Pro, as
+NSProcessInfo's isiOSAppOnVision tells from iOS 26.1 on, zsign now signs
+as codesign does there: a single code directory, hashed with SHA-256,
+its hash cut to 20 bytes the one cdhash of the signature's plist and its
+whole SHA-256 the one hash of its 1.2.840.113635.100.9.2 attribute; code
+hashed by pages of 16 KB, with __LINKEDIT grown in whole pages of 16 KB;
+and the signature's algorithm named sha256WithRSAEncryption, with its
+NULL parameter, over the same signed bytes. zsign.mm answers the
+question once, cartouche_signs_for_visionos; on an iPhone, every byte
+zsign writes is the same as before.
+
+zsign already had the single SHA-256 code directory as an option
+(m_bSHA256Only), which LiveContainer never set, and whose signature
+still took a SHA-1 of it and a SHA-256 of an alternate that is not
+there: the plist and the attribute are now the sole code directory's.
+
+LiveContainer's main signs with Security.framework since 0f09479: once
+Cartouche's pin moves there, this goes with zsign.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01MzPJotfJNVMbdkKmZ9rdhD
+---
+ ZSign/archo.cpp   |  7 +++++--
+ ZSign/openssl.cpp | 16 ++++++++++++++++
+ ZSign/openssl.h   |  8 ++++++++
+ ZSign/signing.cpp | 41 ++++++++++++++++++++++++++++-------------
+ ZSign/zsign.mm    | 17 +++++++++++++++++
+ 5 files changed, 74 insertions(+), 15 deletions(-)
+
+diff --git a/ZSign/archo.cpp b/ZSign/archo.cpp
+index c25cdc5..ed49014 100644
+--- a/ZSign/archo.cpp
++++ b/ZSign/archo.cpp
+@@ -578,12 +578,15 @@ uint32_t ZArchO::ReallocCodeSignSpace(const string& strNewFile)
+ 		return 0;
+ 	}
+ 
++	// Cartouche: on visionOS, __LINKEDIT in whole pages of 16 KB, the size
++	// of the pages its code is hashed by there.
++	uint32_t uSegmentAlign = cartouche_signs_for_visionos() ? 16384 : 4096;
+ 	load_command* pseglc = (load_command*)m_pLinkEditSegment;
+ 	switch (BO(pseglc->cmd)) {
+ 	case LC_SEGMENT:
+ 	{
+ 		segment_command* seglc = (segment_command*)m_pLinkEditSegment;
+-		seglc->vmsize = ZUtil::ByteAlign(BO(seglc->vmsize) + (uNewLength - m_uLength), 4096);
++		seglc->vmsize = ZUtil::ByteAlign(BO(seglc->vmsize) + (uNewLength - m_uLength), uSegmentAlign);
+ 		seglc->vmsize = BO(seglc->vmsize);
+ 		seglc->filesize = uNewLength - BO(seglc->fileoff);
+ 		seglc->filesize = BO(seglc->filesize);
+@@ -592,7 +595,7 @@ uint32_t ZArchO::ReallocCodeSignSpace(const string& strNewFile)
+ 	case LC_SEGMENT_64:
+ 	{
+ 		segment_command_64* seglc = (segment_command_64*)m_pLinkEditSegment;
+-		seglc->vmsize = ZUtil::ByteAlign(BO((uint32_t)seglc->vmsize) + (uNewLength - m_uLength), 4096);
++		seglc->vmsize = ZUtil::ByteAlign(BO((uint32_t)seglc->vmsize) + (uNewLength - m_uLength), uSegmentAlign);
+ 		seglc->vmsize = BO((uint32_t)seglc->vmsize);
+ 		seglc->filesize = uNewLength - BO((uint32_t)seglc->fileoff);
+ 		seglc->filesize = BO((uint32_t)seglc->filesize);
+diff --git a/ZSign/openssl.cpp b/ZSign/openssl.cpp
+index 0da92a8..391fcec 100644
+--- a/ZSign/openssl.cpp
++++ b/ZSign/openssl.cpp
+@@ -239,6 +239,18 @@ bool ZSignAsset::GenerateCMS(void* pscert, void* pspkey, const string& strCDHash
+ 		return CMSError();
+ 	}
+ 
++	// Cartouche: on visionOS, the signature's algorithm named as codesign
++	// names it, sha256WithRSAEncryption with its NULL parameter, where
++	// OpenSSL names an RSA key's rsaEncryption alone. The signed bytes are
++	// the same under either name.
++	if (cartouche_signs_for_visionos() && EVP_PKEY_base_id(spkey) == EVP_PKEY_RSA) {
++		X509_ALGOR* signatureAlgorithm = NULL;
++		CMS_SignerInfo_get0_algs(si, NULL, NULL, NULL, &signatureAlgorithm);
++		if (!signatureAlgorithm || !X509_ALGOR_set0(signatureAlgorithm, OBJ_nid2obj(NID_sha256WithRSAEncryption), V_ASN1_NULL, NULL)) {
++			return CMSError();
++		}
++	}
++
+ 	BIO* out = BIO_new(BIO_s_mem());
+ 	if (!out) {
+ 		return CMSError();
+@@ -890,6 +902,10 @@ bool ZSignAsset::InitSimple(const void* strSignerPKeyData, int strSignerPKeyData
+ 
+     m_evpPKey = evpPKey;
+     m_x509Cert = x509Cert;
++    // Cartouche: one code directory, hashed with SHA-256, on visionOS.
++    if (cartouche_signs_for_visionos()) {
++        m_bSHA256Only = true;
++    }
+     return true;
+ }
+ 
+diff --git a/ZSign/openssl.h b/ZSign/openssl.h
+index 2146202..65b7a64 100644
+--- a/ZSign/openssl.h
++++ b/ZSign/openssl.h
+@@ -1,6 +1,14 @@
+ #pragma once
+ #include "json.h"
+ 
++// Cartouche: whether zsign signs for visionOS, where Cartouche runs as an iPad
++// app on an Apple Vision Pro, and whose AMFI refuses what zsign signs for iOS:
++// a SHA-1 code directory among a binary's, code hashed by pages of 4 KB, and
++// a signature whose algorithm is named rsaEncryption alone (rebelancap's fork
++// of LiveContainer, 687038e). Each of these then signs as codesign does; on
++// iOS, nothing changes. zsign.mm answers it.
++bool cartouche_signs_for_visionos();
++
+ class ZSignAsset
+ {
+ public:
+diff --git a/ZSign/signing.cpp b/ZSign/signing.cpp
+index 5ae266c..f38ab39 100644
+--- a/ZSign/signing.cpp
++++ b/ZSign/signing.cpp
+@@ -408,7 +408,8 @@ bool ZSign::SlotBuildCodeDirectory(bool bAlternate,
+ 	cdHeader.hashSize = bAlternate ? 32 : 20;
+ 	cdHeader.hashType = bAlternate ? 2 : 1;
+ 	cdHeader.spare1 = 0;
+-	cdHeader.pageSize = 12;
++	// Cartouche: code hashed by pages of 16 KB on visionOS, 4 KB elsewhere.
++	cdHeader.pageSize = cartouche_signs_for_visionos() ? 14 : 12;
+ 	cdHeader.spare2 = 0;
+ 	cdHeader.scatterOffset = 0;
+ 	cdHeader.teamOffset = 0;
+@@ -602,19 +603,33 @@ bool ZSign::SlotBuildCMSSignature(ZSignAsset* pSignAsset,
+ 
+ 	jvalue jvHashes;
+ 	string strCDHashesPlist;
+-	string strCodeDirectorySlotSHA1;
+-	string strAltnateCodeDirectorySlot256;
+-	ZSHA::SHA1(strCodeDirectorySlot, strCodeDirectorySlotSHA1);
+-	ZSHA::SHA256(strAltnateCodeDirectorySlot, strAltnateCodeDirectorySlot256);
+-
+-	size_t cdHashSize = strCodeDirectorySlotSHA1.size();
+-	jvHashes["cdhashes"][0].assign_data(strCodeDirectorySlotSHA1.data(), cdHashSize);
+-	jvHashes["cdhashes"][1].assign_data(strAltnateCodeDirectorySlot256.data(), cdHashSize);
+-	jvHashes.style_write_plist(strCDHashesPlist);
+-
+ 	string strCMSData;
+-	if (!pSignAsset->GenerateCMS(strCodeDirectorySlot, strCDHashesPlist, strCodeDirectorySlotSHA1, strAltnateCodeDirectorySlot256, strCMSData)) {
+-		return false;
++	if (strAltnateCodeDirectorySlot.empty()) {
++		// Cartouche: a single code directory, hashed with SHA-256
++		// (m_bSHA256Only, as on visionOS): its own hash, cut to 20 bytes, is
++		// the one cdhash, and its whole SHA-256 the one hash of 9.2, as
++		// codesign signs.
++		string strCodeDirectorySlot256;
++		ZSHA::SHA256(strCodeDirectorySlot, strCodeDirectorySlot256);
++		jvHashes["cdhashes"][0].assign_data(strCodeDirectorySlot256.data(), 20);
++		jvHashes.style_write_plist(strCDHashesPlist);
++		if (!pSignAsset->GenerateCMS(strCodeDirectorySlot, strCDHashesPlist, "", strCodeDirectorySlot256, strCMSData)) {
++			return false;
++		}
++	} else {
++		string strCodeDirectorySlotSHA1;
++		string strAltnateCodeDirectorySlot256;
++		ZSHA::SHA1(strCodeDirectorySlot, strCodeDirectorySlotSHA1);
++		ZSHA::SHA256(strAltnateCodeDirectorySlot, strAltnateCodeDirectorySlot256);
++
++		size_t cdHashSize = strCodeDirectorySlotSHA1.size();
++		jvHashes["cdhashes"][0].assign_data(strCodeDirectorySlotSHA1.data(), cdHashSize);
++		jvHashes["cdhashes"][1].assign_data(strAltnateCodeDirectorySlot256.data(), cdHashSize);
++		jvHashes.style_write_plist(strCDHashesPlist);
++
++		if (!pSignAsset->GenerateCMS(strCodeDirectorySlot, strCDHashesPlist, strCodeDirectorySlotSHA1, strAltnateCodeDirectorySlot256, strCMSData)) {
++			return false;
++		}
+ 	}
+ 
+ 	uint32_t uMagic = BE((uint32_t)CSMAGIC_BLOBWRAPPER);
+diff --git a/ZSign/zsign.mm b/ZSign/zsign.mm
+index c4773ed..1137deb 100644
+--- a/ZSign/zsign.mm
++++ b/ZSign/zsign.mm
+@@ -36,6 +36,23 @@ void refreshFile(NSString* path) {
+ }
+ 
+ 
++// BEGIN cartouche_signs_for_visionos
++// Cartouche: NSProcessInfo tells an iPad app on an Apple Vision Pro, from
++// iOS 26.1 on; asked once. Before extern "C": openssl.h declares it for
++// zsign's C++, which asks it.
++bool cartouche_signs_for_visionos() {
++    static bool forVisionOS = false;
++    static dispatch_once_t once;
++    dispatch_once(&once, ^{
++        if (@available(iOS 26.1, *)) {
++            forVisionOS = [NSProcessInfo.processInfo isiOSAppOnVision];
++        }
++    });
++    return forVisionOS;
++}
++// END cartouche_signs_for_visionos
++
++
+ extern "C" {
+ 
+ // BEGIN cartouche_certificate_of
+-- 
+2.43.0
+

@@ -79,6 +79,8 @@ enum HarnessLC {
     /// Whether the iPhone's GPU reads BC-compressed textures, which nxnative
     /// needs: the A17 Pro's and later do (CartoucheDevice).
     static var readsBCTextures = true
+    /// Whether Cartouche runs on an Apple Vision Pro (CartoucheDevice).
+    static var onVisionPro = false
     /// The bundles zsign signed, in order.
     static var signed: [String] = []
     /// The files LiveContainer handed zsign, in order, by their whole path:
@@ -252,6 +254,7 @@ enum HarnessLC {
         signingTime = 0.05
         iOSRefusesCertificate = false
         readsBCTextures = true
+        onVisionPro = false
         signed = []
         signedFiles = []
         launches = []

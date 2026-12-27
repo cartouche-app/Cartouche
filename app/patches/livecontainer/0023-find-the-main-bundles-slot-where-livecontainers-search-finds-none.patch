@@ -1,0 +1,209 @@
+From cfa73da8343fce5f20ccee76aa5ca8db3cd32ea5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 19 Dec 2026 22:05:21 +0000
+Subject: [PATCH] Find the main bundle's slot where LiveContainer's search
+ finds none
+
+LiveContainer makes an app's bundle the main bundle of its process by
+writing it where Foundation and CoreFoundation keep theirs, a slot it
+finds by reading the instructions of +[NSBundle mainBundle] and of
+CFBundleGetMainBundle, as each iOS it knows has them, and asserts that
+it found it. CoreFoundation on visionOS 27 has other instructions:
+CFBundleGetMainBundle's search finds nothing, and every app, a game or
+the built-in SideStore, ended on that assert as it started, on an Apple
+Vision Pro running Cartouche as an iPad app (Cartouche#555), with
+LiveContainer's main too.
+
+Where the search finds nothing, or a slot after which the library still
+answers the old bundle, Cartouche now looks through the writable data of
+the library itself, __DATA, __DATA_DIRTY and __AUTH, for a slot that
+holds the main bundle, points it at the app's, and keeps the first one
+after which the library answers the app's bundle; a slot that changed
+nothing is put back, and one the system does not let the process write
+is passed over. Where nothing takes, the app does not start, with the
+error that says which library keeps it where LiveContainer did not find
+it, instead of the assert. Where the search finds the slot, as on every
+iOS LiveContainer knows, nothing changes. The slot that
+CoreFoundation's search finds is written only where it holds the main
+bundle, as Foundation's search already checks: a search that went
+astray on other instructions writes nowhere.
+
+After the way rebelancap's fork of LiveContainer swaps them for visionOS
+(rebelancap/LiveContainer d6a4db9, branch visionos-guest-apps), here a
+fallback that LiveContainer's own search comes before.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01MzPJotfJNVMbdkKmZ9rdhD
+---
+ LiveContainer/LCBootstrap.m | 123 +++++++++++++++++++++++++++++++++---
+ 1 file changed, 114 insertions(+), 9 deletions(-)
+
+diff --git a/LiveContainer/LCBootstrap.m b/LiveContainer/LCBootstrap.m
+index 0aa2333..b8b6451 100644
+--- a/LiveContainer/LCBootstrap.m
++++ b/LiveContainer/LCBootstrap.m
+@@ -106,7 +106,85 @@ static uint64_t rnd64(uint64_t v, uint64_t r) {
+     return (v + r) & ~r;
+ }
+ 
+-void overwriteMainCFBundle(void) {
++// BEGIN cartouche_swap_main_bundle
++// Cartouche: LiveContainer finds where Foundation and CoreFoundation keep the
++// main bundle by reading the instructions of +[NSBundle mainBundle] and of
++// CFBundleGetMainBundle, as each iOS it knows has them. Where they are other
++// instructions, as CoreFoundation's on visionOS 27, the search finds nothing,
++// and every app, a game or the built-in SideStore, ended on an assert as it
++// started (Cartouche#555). Where the search found nothing that takes, this
++// looks through the writable data of the library FUNCTION belongs to for a
++// slot that holds CURRENT, the main bundle there, and points it at
++// REPLACEMENT, the app's: it keeps the first slot after which TOOK says that
++// the library answers the app's bundle, and puts back each one that changed
++// nothing. After the way rebelancap's fork of LiveContainer swaps them on
++// visionOS (rebelancap/LiveContainer d6a4db9).
++static BOOL cartouche_swap_main_bundle(const void *function, void *current, void *replacement, BOOL (^took)(void)) {
++    if (took()) {
++        return YES;
++    }
++    Dl_info info = {0};
++    if (!current || current == replacement || !dladdr(function, &info) || !info.dli_fbase) {
++        return NO;
++    }
++    const struct mach_header_64 *header = (const struct mach_header_64 *)info.dli_fbase;
++    if (header->magic != MH_MAGIC_64) {
++        return NO;
++    }
++    // Where the library is, against where its load commands put its __TEXT.
++    intptr_t slide = 0;
++    BOOL placed = NO;
++    const struct load_command *command = (const struct load_command *)(header + 1);
++    for (uint32_t i = 0; i < header->ncmds && !placed; i++) {
++        const struct segment_command_64 *segment = (const struct segment_command_64 *)command;
++        if (command->cmd == LC_SEGMENT_64 && strncmp(segment->segname, SEG_TEXT, sizeof(segment->segname)) == 0) {
++            slide = (intptr_t)header - (intptr_t)segment->vmaddr;
++            placed = YES;
++        }
++        command = (const struct load_command *)((const uint8_t *)command + command->cmdsize);
++    }
++    if (!placed) {
++        return NO;
++    }
++    // A library keeps its variables in these; __DATA_CONST, __AUTH_CONST and
++    // the others are read-only once dyld is done with them. A slot the system
++    // does not let the process write is passed over.
++    const char *writable[] = {"__DATA", "__DATA_DIRTY", "__AUTH"};
++    command = (const struct load_command *)(header + 1);
++    for (uint32_t i = 0; i < header->ncmds; i++) {
++        const struct segment_command_64 *segment = (const struct segment_command_64 *)command;
++        command = (const struct load_command *)((const uint8_t *)command + command->cmdsize);
++        if (segment->cmd != LC_SEGMENT_64) {
++            continue;
++        }
++        BOOL scanned = NO;
++        for (size_t name = 0; name < sizeof(writable) / sizeof(writable[0]); name++) {
++            scanned = scanned || strncmp(segment->segname, writable[name], sizeof(segment->segname)) == 0;
++        }
++        if (!scanned) {
++            continue;
++        }
++        void **slots = (void **)(intptr_t)(segment->vmaddr + slide);
++        size_t count = (size_t)(segment->vmsize / sizeof(void *));
++        for (size_t j = 0; j < count; j++) {
++            if (slots[j] != current) {
++                continue;
++            }
++            if (builtin_vm_protect(mach_task_self(), (mach_vm_address_t)&slots[j], sizeof(void *), false, VM_PROT_READ | VM_PROT_WRITE) != KERN_SUCCESS) {
++                continue;
++            }
++            slots[j] = replacement;
++            if (took()) {
++                return YES;
++            }
++            slots[j] = current;
++        }
++    }
++    return NO;
++}
++// END cartouche_swap_main_bundle
++
++NSString *overwriteMainCFBundle(void) {
+     // Overwrite CFBundleGetMainBundle
+     uint32_t *pc = (uint32_t *)CFBundleGetMainBundle;
+     void **mainBundleAddr = 0;
+@@ -142,11 +220,23 @@ void overwriteMainCFBundle(void) {
+ #if !TARGET_OS_SIMULATOR
+     }
+ #endif
+-    assert(mainBundleAddr != NULL);
+-    *mainBundleAddr = (__bridge void *)NSBundle.mainBundle._cfBundle;
++    // Cartouche: the search's slot is written only where it holds the main
++    // bundle. Where the search found nothing, or nothing that takes,
++    // CoreFoundation's slot is looked for in its data.
++    void *current = (void *)CFBundleGetMainBundle();
++    if (mainBundleAddr != NULL && *mainBundleAddr == current) {
++        *mainBundleAddr = (__bridge void *)NSBundle.mainBundle._cfBundle;
++    }
++    CFBundleRef appBundle = (__bridge CFBundleRef)NSBundle.mainBundle._cfBundle;
++    if (!cartouche_swap_main_bundle((const void *)CFBundleGetMainBundle, current, (void *)appBundle, ^BOOL{
++        return CFBundleGetMainBundle() == appBundle;
++    })) {
++        return @"LiveContainer could not make the app's bundle the main bundle: CoreFoundation keeps it where LiveContainer did not find it.";
++    }
++    return nil;
+ }
+ 
+-void overwriteMainNSBundle(NSBundle *newBundle) {
++NSString *overwriteMainNSBundle(NSBundle *newBundle) {
+     // Overwrite NSBundle.mainBundle
+     // iOS 16: x19 is _MergedGlobals
+     // iOS 17: x19 is _MergedGlobals+4
+@@ -171,7 +261,14 @@ void overwriteMainNSBundle(NSBundle *newBundle) {
+         }
+     }
+ 
+-    assert(![NSBundle.mainBundle.executablePath isEqualToString:oldPath]);
++    // Cartouche: where the search found nothing, or nothing that takes,
++    // Foundation's slot is looked for in its data.
++    if (!cartouche_swap_main_bundle((const void *)mainBundleImpl, (__bridge void *)NSBundle.mainBundle, (__bridge void *)newBundle, ^BOOL{
++        return ![NSBundle.mainBundle.executablePath isEqualToString:oldPath];
++    })) {
++        return @"LiveContainer could not make the app's bundle the main bundle: Foundation keeps it where LiveContainer did not find it.";
++    }
++    return nil;
+ }
+ 
+ typedef struct {
+@@ -283,8 +380,10 @@ NSString *LCRunGuestExtension(NSDictionary *request, int argc, char *argv[], cha
+     setenv("HOME", homePath.fileSystemRepresentation, 1);
+     setenv("CFFIXED_USER_HOME", homePath.fileSystemRepresentation, 1);
+     setenv("TMPDIR", [[homePath stringByAppendingPathComponent:@"tmp"] stringByAppendingString:@"/"].fileSystemRepresentation, 1);
+-    overwriteMainNSBundle(bundle);
+-    overwriteMainCFBundle();
++    NSString *bundleError = overwriteMainNSBundle(bundle) ?: overwriteMainCFBundle();
++    if (bundleError) {
++        return bundleError;
++    }
+     const char *executablePath = strdup(bundle.executablePath.fileSystemRepresentation);
+     *_CFGetProcessPath() = executablePath;
+     overwriteExecPath(executablePath);
+@@ -568,10 +667,16 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
+     [LCSharedUtils setContainerUsingByLC:lcAppUrlScheme folderName:dataUUID auditToken:0];
+ 
+     // Overwrite NSBundle
+-    overwriteMainNSBundle(appBundle);
++    NSString *bundleError = overwriteMainNSBundle(appBundle);
++    if (bundleError) {
++        return bundleError;
++    }
+ 
+     // Overwrite CFBundle
+-    overwriteMainCFBundle();
++    bundleError = overwriteMainCFBundle();
++    if (bundleError) {
++        return bundleError;
++    }
+ 
+     // Overwrite executable info
+     if(!appBundle.executablePath) {
+-- 
+2.43.0
+
