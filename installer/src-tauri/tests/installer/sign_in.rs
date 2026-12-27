@@ -74,7 +74,7 @@ fn ends_the_sign_in_when_the_person_cancels_the_code() {
     // Nothing to cancel yet.
     assert!(!h.cancel_code_now());
 
-    let signing_in = h.sign_in_later(EMAIL, PASSWORD, true);
+    let signing_in = h.sign_in_later(EMAIL, &h.account.password, true);
     wait_until("the code asked", || h.events("2fa-required").len() == 1);
     assert!(h.cancel_code_now(), "the installer was not waiting for the code");
     let error = signing_in.wait_for(Duration::from_secs(20)).expect_err("signed in without a code");
@@ -84,7 +84,7 @@ fn ends_the_sign_in_when_the_person_cancels_the_code() {
     assert!(h.saved_ids().is_empty());
     assert!(!h.type_code_now(&h.account.code), "a code taken once the sign-in ended");
 
-    let signing_in = h.sign_in_later(EMAIL, PASSWORD, true);
+    let signing_in = h.sign_in_later(EMAIL, &h.account.password, true);
     wait_until("the code asked again", || h.events("2fa-required").len() == 2);
     assert!(h.type_code_now(&h.account.code), "the installer was not waiting for the code");
     signing_in.wait_for(Duration::from_secs(20)).unwrap_or_else(|e| panic!("{e}\n{}", h.report()));
