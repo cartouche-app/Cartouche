@@ -30,10 +30,19 @@ final class CartoucheSFTPServer: CartoucheRemote {
         self.hostKey = hostKey
     }
 
+    /// How long a request waits for the server's answer, and the server to
+    /// sign the player in, before Cartouche cuts the connection. One that
+    /// stopped answering without closing, after the Wi-Fi changed or the
+    /// NAS went down, would keep them waiting for good, and with them what
+    /// waits for the request: a game that starts waits for its saves. The
+    /// requests under way at once ask for 512 KiB (SFTPConnection.inFlight).
+    static let patience: UInt64 = 60_000_000_000
+
     /// Signs in to SERVER with the player's account. The server must show
     /// KNOWNKEY, when Cartouche has one; otherwise its key is taken, and
     /// hostKey says which it is.
-    static func connect(_ server: CartoucheStorageServer, password: String, knownKey: String?) async throws -> CartoucheSFTPServer {
+    static func connect(_ server: CartoucheStorageServer, password: String, knownKey: String?,
+                        patience: UInt64 = CartoucheSFTPServer.patience) async throws -> CartoucheSFTPServer {
         let host = server.host.trimmingCharacters(in: .whitespaces)
         let user = server.username.trimmingCharacters(in: .whitespaces)
         // Only with the player's own account.
@@ -42,8 +51,8 @@ final class CartoucheSFTPServer: CartoucheRemote {
         }
         let check = HostKeyCheck(expected: knownKey)
         do {
-            let connection = try await SFTPConnection.open(host: host, port: server.port ?? 22,
-                                                           user: user, password: password, check: check)
+            let connection = try await SFTPConnection.open(host: host, port: server.port ?? 22, user: user,
+                                                           password: password, check: check, patience: patience)
             guard let key = check.seen else {
                 connection.close()
                 throw CartoucheStorageError(.noHostKey, CartoucheText.storageSFTPNoKey)
@@ -361,14 +370,27 @@ private final class SFTPChannelHandler: ChannelInboundHandler, @unchecked Sendab
         continuation?.resume(throwing: error)
     }
 
+    /// Waits for the server's version, as expect does for an answer: a
+    /// server that hangs up as soon as it opened the channel has closed it
+    /// before Cartouche waits.
     func expectVersion(_ continuation: CheckedContinuation<UInt32, Error>) {
         lock.lock()
+        if isClosed {
+            lock.unlock()
+            continuation.resume(throwing: Closed())
+            return
+        }
         version = continuation
         lock.unlock()
     }
 
     func expectSubsystem(_ continuation: CheckedContinuation<Void, Error>) {
         lock.lock()
+        if isClosed {
+            lock.unlock()
+            continuation.resume(throwing: Closed())
+            return
+        }
         subsystem = continuation
         lock.unlock()
     }
@@ -450,6 +472,7 @@ private final class SFTPConnection: @unchecked Sendable {
     private let parent: Channel
     private let channel: Channel
     private let handler: SFTPChannelHandler
+    private let patience: UInt64
     private let lock = NSLock()
     private var lastID: UInt32 = 0
     /// What one READ or WRITE carries, which every server takes.
@@ -457,10 +480,11 @@ private final class SFTPConnection: @unchecked Sendable {
     /// How many of them are under way at once.
     private static let inFlight = 16
 
-    private init(parent: Channel, channel: Channel, handler: SFTPChannelHandler) {
+    private init(parent: Channel, channel: Channel, handler: SFTPChannelHandler, patience: UInt64) {
         self.parent = parent
         self.channel = channel
         self.handler = handler
+        self.patience = patience
     }
 
     /// Once the remote and its open files are gone.
@@ -473,7 +497,8 @@ private final class SFTPConnection: @unchecked Sendable {
         let reason: Error
     }
 
-    static func open(host: String, port: Int, user: String, password: String, check: HostKeyCheck) async throws -> SFTPConnection {
+    static func open(host: String, port: Int, user: String, password: String, check: HostKeyCheck,
+                     patience: UInt64) async throws -> SFTPConnection {
         let offer = PasswordOffer(user: user, password: password)
         let bootstrap = ClientBootstrap(group: MultiThreadedEventLoopGroup.singleton)
             .connectTimeout(.nanoseconds(Int64(CartoucheStorageReach.patience)))
@@ -496,23 +521,27 @@ private final class SFTPConnection: @unchecked Sendable {
         }
         let handler = SFTPChannelHandler()
         do {
-            let channel = try await parent.eventLoop.flatSubmit { () -> EventLoopFuture<Channel> in
-                let promise = parent.eventLoop.makePromise(of: Channel.self)
-                do {
-                    let ssh = try parent.pipeline.syncOperations.handler(type: NIOSSHHandler.self)
-                    ssh.createChannel(promise, channelType: .session) { child, _ in
-                        child.eventLoop.makeCompletedFuture {
-                            try child.pipeline.syncOperations.addHandler(handler)
+            // A server that takes the connection and says nothing, or stops
+            // on the way, is cut as one that does not answer a request.
+            return try await CartoucheDeadline.within(patience, cut: { parent.close(promise: nil) }) {
+                let channel = try await parent.eventLoop.flatSubmit { () -> EventLoopFuture<Channel> in
+                    let promise = parent.eventLoop.makePromise(of: Channel.self)
+                    do {
+                        let ssh = try parent.pipeline.syncOperations.handler(type: NIOSSHHandler.self)
+                        ssh.createChannel(promise, channelType: .session) { child, _ in
+                            child.eventLoop.makeCompletedFuture {
+                                try child.pipeline.syncOperations.addHandler(handler)
+                            }
                         }
+                    } catch {
+                        promise.fail(error)
                     }
-                } catch {
-                    promise.fail(error)
-                }
-                return promise.futureResult
-            }.get()
-            let connection = SFTPConnection(parent: parent, channel: channel, handler: handler)
-            try await connection.start()
-            return connection
+                    return promise.futureResult
+                }.get()
+                let connection = SFTPConnection(parent: parent, channel: channel, handler: handler, patience: patience)
+                try await connection.start()
+                return connection
+            }
         } catch {
             parent.close(promise: nil)
             // The connection closed because the password was refused: say
@@ -557,15 +586,19 @@ private final class SFTPConnection: @unchecked Sendable {
     }
 
     /// Sends the request MAKE writes with a new id, and gives its answer.
+    /// Past its patience, the connection is cut, which fails the request and
+    /// all those waiting with it.
     func request(_ make: (UInt32) -> Data) async throws -> CartoucheSFTP.Response {
         let id = nextID()
         let bytes = make(id)
-        return try await withCheckedThrowingContinuation { continuation in
-            handler.expect(id, continuation)
-            var buffer = channel.allocator.buffer(capacity: bytes.count)
-            buffer.writeBytes(bytes)
-            channel.writeAndFlush(SSHChannelData(type: .channel, data: .byteBuffer(buffer))).whenFailure { error in
-                self.handler.fail(id, error)
+        return try await CartoucheDeadline.within(patience, cut: { self.close() }) {
+            try await withCheckedThrowingContinuation { continuation in
+                handler.expect(id, continuation)
+                var buffer = channel.allocator.buffer(capacity: bytes.count)
+                buffer.writeBytes(bytes)
+                channel.writeAndFlush(SSHChannelData(type: .channel, data: .byteBuffer(buffer))).whenFailure { error in
+                    self.handler.fail(id, error)
+                }
             }
         }
     }

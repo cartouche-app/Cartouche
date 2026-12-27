@@ -9,6 +9,8 @@
 	<string>io.github.clabeuhtegrite.cartouche.harness</string>
 	<key>CartoucheSourceURL</key>
 	<string>https://source.harness.invalid/sidestore-source.json</string>
+	<key>CartoucheSecondSourceURL</key>
+	<string>https://second.harness.invalid/updates.json</string>
 	<key>CartoucheCoversURL</key>
 	<string>https://covers.harness.invalid/covers.json</string>
 	<key>CartoucheTelemetryURL</key>

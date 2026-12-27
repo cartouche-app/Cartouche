@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Deploys the Worker cartouche-source (README.md), which answers at
 # https://source.cartouche.cloud/ with Cartouche's source for the player's
-# own SideStore, in the Cloudflare account that has the zone cartouche.cloud,
-# through Cloudflare's API, with curl and jq and nothing else:
+# own SideStore, and with the source and the IPAs of Cartouche's own updates
+# when GitHub does not answer the iPhone, in the Cloudflare account that has
+# the zone cartouche.cloud, through Cloudflare's API, with curl and jq and
+# nothing else:
 #
 # 1. the zone, and the account it is in, read with CLOUDFLARE_WORKERS_TOKEN,
 #    the token the project's Workers are deployed with, Cartouche Workers
@@ -12,7 +14,9 @@
 #    no workers.dev address: it answers at its domain alone;
 # 3. its domain, source.cartouche.cloud, attached when it is not yet:
 #    Cloudflare makes the name's DNS record and its certificate itself;
-# 4. what https://source.cartouche.cloud/ answers: the source, or a warning.
+# 4. what https://source.cartouche.cloud/ answers: the source, that of
+#    Cartouche's own updates (updates.json), and the IPA of the newest
+#    version it lists, with the SHA-256 it gives, or a warning for each.
 #
 # The token needs Zone › Zone › Read, Account › Workers Scripts › Edit and
 # Zone › Workers Routes › Edit. While it has not, the deploy warns with what
@@ -122,18 +126,52 @@ else
   call PUT "/accounts/$account/workers/domains" -H "Content-Type: application/json" --data-binary "@$WORK/domain.json"
 fi
 
-# 4. Its address: the source, by its identifier, which stays the same from
+# 4. Its addresses: each source, by its identifier, which stays the same from
 # one version to the next. The site may still be publishing the newest.
-identifier="$(jq -r '.identifier' "$HERE/../app/sidestore-player-source.json")"
-status=none
-for try in $(seq 1 "$TRIES"); do
-  status="$(curl -sS -o "$WORK/source.json" --max-time 20 -w '%{http_code}' "$ADDRESS" 2>/dev/null || true)"
-  if [ "$status" = 200 ] && jq -e --arg id "$identifier" '.identifier == $id and (.apps | type) == "array"' "$WORK/source.json" >/dev/null 2>&1; then
-    echo "$ADDRESS gives Cartouche's source for SideStore"
-    echo "The source for the player's SideStore: $ADDRESS" >>"$SUMMARY"
-    exit 0
-  fi
-  if [ "$try" -lt "$TRIES" ]; then sleep 15; fi
-done
-echo "::warning::$ADDRESS does not give the source yet (HTTP ${status:-none}): a new domain's certificate can take a few minutes. Run the Showcase site workflow again to check."
-echo "The source for the player's SideStore: $ADDRESS does not answer yet (HTTP ${status:-none})." >>"$SUMMARY"
+
+# gives URL FILE: whether URL gives the source FILE is, tried TRIES times,
+# its answer in $WORK/source.json and its HTTP status in $status.
+gives() {
+  local url="$1" identifier try
+  identifier="$(jq -r '.identifier' "$2")"
+  for try in $(seq 1 "$TRIES"); do
+    status="$(curl -sS -o "$WORK/source.json" --max-time 20 -w '%{http_code}' "$url" 2>/dev/null || true)"
+    if [ "$status" = 200 ] && jq -e --arg id "$identifier" '.identifier == $id and (.apps | type) == "array"' "$WORK/source.json" >/dev/null 2>&1; then
+      return 0
+    fi
+    if [ "$try" -lt "$TRIES" ]; then sleep 15; fi
+  done
+  return 1
+}
+
+if ! gives "$ADDRESS" "$HERE/../app/sidestore-player-source.json"; then
+  echo "::warning::$ADDRESS does not give the source yet (HTTP ${status:-none}): a new domain's certificate can take a few minutes. Run the Showcase site workflow again to check."
+  echo "The source for the player's SideStore: $ADDRESS does not answer yet (HTTP ${status:-none})." >>"$SUMMARY"
+  exit 0
+fi
+echo "$ADDRESS gives Cartouche's source for SideStore"
+echo "The source for the player's SideStore: $ADDRESS" >>"$SUMMARY"
+
+# The second address of Cartouche's own updates (docs/decisions/253.md),
+# which no player sees and Cartouche asks only when GitHub does not answer:
+# nobody would tell that it fails.
+UPDATES="${ADDRESS}updates.json"
+if ! gives "$UPDATES" "$HERE/../app/sidestore-source.json"; then
+  echo "::warning::$UPDATES, the second address of Cartouche's updates, does not give their source (HTTP ${status:-none}). Run the Showcase site workflow again to check."
+  echo "The second address of Cartouche's updates: $UPDATES does not answer (HTTP ${status:-none})." >>"$SUMMARY"
+  exit 0
+fi
+echo "$UPDATES gives the source of Cartouche's updates"
+# The newest version's IPA, as an iPhone that took its list from there asks
+# for it: under its tag and its name, the file whose SHA-256 the list gives.
+read -r file sha256 < <(jq -r '.apps[0].versions[0] | "\(.downloadURL | split("/releases/download/")[1]) \(.sha256)"' "$WORK/source.json") || true
+IPA="${ADDRESS}releases/$file"
+status="$(curl -sS -o "$WORK/release.ipa" --max-time 120 -w '%{http_code}' "$IPA" 2>/dev/null || true)"
+got="$(openssl dgst -sha256 -r "$WORK/release.ipa" 2>/dev/null | cut -d' ' -f1 || true)"
+if [ "$status" = 200 ] && [ "$got" = "$sha256" ]; then
+  echo "$IPA gives the IPA its source lists"
+  echo "The second address of Cartouche's updates: $UPDATES, and $IPA, whose SHA-256 is its source's" >>"$SUMMARY"
+else
+  echo "::warning::$IPA does not give the IPA its source lists (HTTP ${status:-none}). Run the Showcase site workflow again to check."
+  echo "The second address of Cartouche's updates: $IPA is not the IPA its source lists (HTTP ${status:-none})." >>"$SUMMARY"
+fi

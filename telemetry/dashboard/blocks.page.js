@@ -204,6 +204,7 @@
     const ABORT_WHY = { gpuLost: "le système a retiré le GPU au jeu après des erreurs du GPU, et nxnative l'a arrêté" };
     const EVENTS = {
         "app.opened": "Ouverture de l'app", "app.unfinished": "Lancement inachevé", "app.updated": "Mise à jour de Cartouche", "app.reset": "Cartouche réinitialisé",
+        "update.secondAddress": "Mises à jour lues à la deuxième adresse",
         "signature.renewed": "Signature renouvelée", "renewal.done": "Renouvellement réussi", "game.installed": "Jeu installé ou mis à jour",
         "game.infoChanged": "Infos d'un jeu modifiées", "game.shortcut": "Raccourci vers un jeu", "account.signedIn": "Connexion Apple réussie",
         "signing.imported": "Certificat importé", "import.picker": "Sélecteur de fichiers d'un import", error: "Erreur",

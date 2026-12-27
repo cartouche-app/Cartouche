@@ -179,6 +179,43 @@ final class OfflineTests: XCTestCase {
         }
     }
 
+    // MARK: A server that takes the connection and says nothing
+
+    /// As a NAS whose disks no longer answer, or whose service hangs: the
+    /// sign-in ends once its patience is over, instead of waiting for good.
+    func testGivesUpOnAServerThatNeverSpeaks() async throws {
+        // Frozen before anything comes, it needs no server behind it.
+        let mute = try await FreezingRelay.start(to: 9)
+        defer { mute.stop() }
+        mute.freeze()
+        let port = mute.port
+        let patience: UInt64 = 2_000_000_000
+        let signIns: [(String, () async throws -> Void)] = [
+            ("SMB", {
+                let remote = try await CartoucheSMB.connect(self.server(.smb, host: "127.0.0.1", port: port),
+                                                            password: "mot de passe", patience: patience)
+                await remote.disconnect()
+            }),
+            ("SMB's shared folders", {
+                _ = try await CartoucheSMB.shares(self.server(.smb, host: "127.0.0.1", port: port),
+                                                  password: "mot de passe", patience: patience)
+            }),
+            ("SFTP", {
+                let remote = try await CartoucheSFTPServer.connect(self.server(.sftp, host: "127.0.0.1", port: port),
+                                                                   password: "mot de passe", knownKey: nil, patience: patience)
+                await remote.disconnect()
+            }),
+        ]
+        for (what, signIn) in signIns {
+            let started = Date()
+            let error = await thrownError(signIn)
+            let waited = Date().timeIntervalSince(started)
+            XCTAssertEqual(error?.localizedDescription,
+                           CartoucheText.storageSignInFailed("127.0.0.1", CartoucheDeadline.Passed(seconds: 2).localizedDescription), what)
+            XCTAssertLessThan(waited, 2 + Self.slack, "\(what) took \(Int(waited)) s to give up")
+        }
+    }
+
     // MARK: Knowing when it answers again
 
     func testKnocksWithoutAWord() async throws {
@@ -270,27 +307,8 @@ private final class Listener {
             connection.start(queue: .global())
             connection.cancel()
         }
-        let once = CartoucheOnce()
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            listener.stateUpdateHandler = { state in
-                switch state {
-                case .ready:
-                    if once.claim() { continuation.resume() }
-                case let .failed(error):
-                    if once.claim() { continuation.resume(throwing: error) }
-                case let .waiting(error):
-                    if once.claim() { continuation.resume(throwing: error) }
-                default:
-                    break
-                }
-            }
-            listener.start(queue: .global())
-        }
-        guard let port = listener.port?.rawValue else {
-            listener.cancel()
-            throw POSIXError(.EADDRNOTAVAIL)
-        }
-        return Listener(listener: listener, port: Int(port))
+        let port = try await listener.listen(on: .global())
+        return Listener(listener: listener, port: port)
     }
 
     /// Stops taking connections, and waits until the port is let go.

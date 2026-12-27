@@ -1,0 +1,356 @@
+From d120a700f4a8a521bbe0a809d2b460708221c0d9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 27 Dec 2026 13:03:47 +0000
+Subject: [PATCH] Ask Cartouche's second address when GitHub does not answer
+
+Update Cartouche and Reinstall Cartouche read Cartouche's source, then
+download its IPA, both at GitHub, which many networks in China slow down or
+cut. From December 1 to 27, 2026, 11 of the 21 copies of Cartouche on
+iPhones in Chinese could not read the source there (-1001, -1200, -1000,
+-1005), against 1 in 15 elsewhere, and 4 of the 21 ever installed an update.
+
+Both actions now ask a second address, at the project's domain
+(CartoucheSecondSourceURL in Cartouche's Info.plist), for what the first
+does not give: the source, then the IPA, which the second one has beside it,
+as releases/<tag>/<name>. An HTTP error, a page in the source's place, an
+IPA that is not the file Cartouche checked or 20 seconds without a byte count
+as no answer; a connection the iPhone does not have, a file it cannot write
+or a cancelled action does not. The IPA is asked first of the address that
+gave the source.
+
+Only Cartouche's own source and IPA, and only while one of these actions
+runs. SideStore still knows the source by its first address, and still
+installs only the version whose signature Cartouche checked, by its SHA-256
+(0027). What the action leaves Cartouche says whether the second address
+answered ("address": second or neither).
+
+Needs proper testing on an iPhone whose network does not reach GitHub.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01MzPJorzg8vKGaCYcTgFnQt
+---
+ .../DownloadAppOperation.swift                |  38 ++++-
+ .../FetchSourceOperation.swift                |  20 ++-
+ SideStore/Intents/CartoucheOutcome.swift      |  11 ++
+ .../Intents/CartoucheSecondAddress.swift      | 160 ++++++++++++++++++
+ 4 files changed, 225 insertions(+), 4 deletions(-)
+ create mode 100644 SideStore/Intents/CartoucheSecondAddress.swift
+
+diff --git a/SideStore/Core/Operations/StandaloneOperations/DownloadAppOperation.swift b/SideStore/Core/Operations/StandaloneOperations/DownloadAppOperation.swift
+index e273a1c..6abf932 100644
+--- a/SideStore/Core/Operations/StandaloneOperations/DownloadAppOperation.swift
++++ b/SideStore/Core/Operations/StandaloneOperations/DownloadAppOperation.swift
+@@ -170,7 +170,7 @@ final class DownloadAppOperation: BasePipelineOperation<InstallAppOperationConte
+             self.setProgress(75)
+         } else {
+             // Regular app
+-            fileURL = try await downloadFile(from: sourceURL)
++            fileURL = try await downloadFileAtEitherAddress(from: sourceURL)
+         }
+         
+         defer {
+@@ -223,13 +223,40 @@ final class DownloadAppOperation: BasePipelineOperation<InstallAppOperationConte
+         return appBundle
+     }
+     
+-    func downloadFile(from downloadURL: URL) async throws -> URL {
++    /// Cartouche: its own IPA, which its actions download from its second
++    /// address when SOURCE URL does not give the file whose signature
++    /// Cartouche checked (CartoucheSecondAddress). Any other app, as before.
++    private func downloadFileAtEitherAddress(from sourceURL: URL) async throws -> URL {
++        guard self.bundleIdentifier == StoreApp.altstoreAppID, let expected = CartoucheExpectedUpdate.current,
++              let secondURL = CartoucheSecondAddress.current?.ipa(sourceURL) else {
++            return try await self.downloadFile(from: sourceURL)
++        }
++        func download(_ url: URL, isLast: Bool) async throws -> URL {
++            if self.isCancelled { throw OperationError.cancelled }
++            let fileURL = try await self.downloadFile(from: url, patience: isLast ? nil : CartoucheSecondAddress.downloadPatience)
++            do {
++                try expected.check(ipaAt: fileURL)
++            } catch {
++                try? FileManager.default.removeItem(at: fileURL)
++                throw error
++            }
++            return fileURL
++        }
++        return try await CartoucheSecondAddress.ask(first: { try await download(sourceURL, isLast: $0) },
++                                                    second: { try await download(secondURL, isLast: $0) })
++    }
++    
++    /// PATIENCE: how long the server may say nothing, in seconds, when not
++    /// iOS's 60.
++    func downloadFile(from downloadURL: URL, patience: TimeInterval? = nil) async throws -> URL {
+         debugLog("[DownloadAppOperation] download started: \(downloadURL)")
++        let configuration = URLSessionConfiguration.default
++        if let patience { configuration.timeoutIntervalForRequest = patience }
+         let fileURL: URL = try await withCheckedThrowingContinuation { continuation in
+             let delegate = DownloadProgressDelegate(progress: self.progress) { result in
+                 continuation.resume(with: result)
+             }
+-            let session = URLSession(configuration: .default, delegate: delegate, delegateQueue: nil)
++            let session = URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
+             let task = session.downloadTask(with: downloadURL)
+             delegate.task = task
+             self.activeDownloadTask = task
+@@ -373,6 +400,11 @@ private final class DownloadProgressDelegate: NSObject, URLSessionDownloadDelega
+                 finish(with: .failure(error))
+                 return
+             }
++            // Cartouche: nor is the page of any other HTTP error the app.
++            if !(200..<300).contains(resp.statusCode) {
++                finish(with: .failure(URLError(.badServerResponse, userInfo: [NSURLErrorFailingURLErrorKey: resp.url ?? location])))
++                return
++            }
+         }
+         let tempDestination = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".tmp")
+         do {
+diff --git a/SideStore/Core/Operations/StandaloneOperations/FetchSourceOperation.swift b/SideStore/Core/Operations/StandaloneOperations/FetchSourceOperation.swift
+index 06d019d..ceb67cc 100644
+--- a/SideStore/Core/Operations/StandaloneOperations/FetchSourceOperation.swift
++++ b/SideStore/Core/Operations/StandaloneOperations/FetchSourceOperation.swift
+@@ -70,7 +70,7 @@ final class FetchSourceOperation: BaseStandaloneOperation<StandaloneOperationCon
+         request.cachePolicy = .reloadIgnoringLocalCacheData     // don't use local caching
+         request.timeoutInterval = AppConstants.Sources.fetchTimeout
+ 
+-        let (data, response) = try await self.fetchSourceData(with: request)
++        let (data, response) = try await self.fetchSourceDataAtEitherAddress(with: request)
+         
+         let childContext = DatabaseManager.shared.persistentContainer.newBackgroundContext(parent: dbContext)
+         childContext.mergePolicy = NSOverwriteMergePolicy
+@@ -92,6 +92,24 @@ final class FetchSourceOperation: BaseStandaloneOperation<StandaloneOperationCon
+         return fetchedSource
+     }
+     
++    /// Cartouche: its own source, which its actions read at its second address
++    /// when REQUEST's does not give it (CartoucheSecondAddress). SideStore
++    /// still knows it by the first. Any other source, as before.
++    private func fetchSourceDataAtEitherAddress(with request: URLRequest) async throws -> (Data, URLResponse) {
++        guard let second = CartoucheSecondAddress.current,
++              (try? Source.sourceID(from: self.sourceURL)) == Source.altStoreIdentifier else {
++            return try await self.fetchSourceData(with: request)
++        }
++        func fetch(_ request: URLRequest) async throws -> (Data, URLResponse) {
++            let (data, response) = try await self.fetchSourceData(with: request)
++            try CartoucheSecondAddress.checkSource(data, response)
++            return (data, response)
++        }
++        let secondRequest = URLRequest(url: second.source, cachePolicy: request.cachePolicy, timeoutInterval: CartoucheSecondAddress.sourcePatience)
++        return try await CartoucheSecondAddress.ask(first: { _ in try await fetch(request) },
++                                                    second: { _ in try await fetch(secondRequest) })
++    }
++
+     private func fetchSourceData(with request: URLRequest) async throws -> (Data, URLResponse) {
+         try await withCheckedThrowingContinuation { continuation in
+             let dataTask = self.session.dataTask(with: request) { (data, response, error) in
+diff --git a/SideStore/Intents/CartoucheOutcome.swift b/SideStore/Intents/CartoucheOutcome.swift
+index 8d39777..da4fcf2 100644
+--- a/SideStore/Intents/CartoucheOutcome.swift
++++ b/SideStore/Intents/CartoucheOutcome.swift
+@@ -38,6 +38,10 @@
+ //  iPhone through (CartoucheWireGuard), when SideStore asked for it, as it
+ //  does whenever that tunnel is up: "on", started; "failed".
+ //
++//  "address" is whether the second address of Cartouche's source answered
++//  (CartoucheSecondAddress), when the first did not give the source, or the
++//  IPA: "second", it did; "neither".
++//
+ //  An error SideStore wraps to give it a title, as its refresh does with each
+ //  app's failure ("Failed to Refresh ..."), is told by the error it wraps.
+ //  Its invalidParameters, which it throws for what its own code did not
+@@ -200,6 +204,7 @@ final class CartoucheOutcome: @unchecked Sendable
+         Self.refusedMachines = 0
+         Self.portLookup = nil
+         Self.trailLock.unlock()
++        CartoucheSecondAddress.answer = nil
+         Self.delete()
+     }
+ 
+@@ -251,6 +256,10 @@ final class CartoucheOutcome: @unchecked Sendable
+         {
+             outcome["relay"] = relay.rawValue
+         }
++        if let answer = CartoucheSecondAddress.answer
++        {
++            outcome["address"] = answer.rawValue
++        }
+         if let progress, progress.totalUnitCount > 0
+         {
+             let fraction = min(max(progress.fractionCompleted, 0), 1)
+@@ -722,6 +731,8 @@ final class CartoucheOutcome: @unchecked Sendable
+         if AppConstants.Anisette.Cartouche.servers.contains(where: { URL(string: $0)?.host?.lowercased() == host }) { return "anisette" }
+         if within("sidestore.io") { return "sideStore" }
+         if within("github.io") || within("github.com") || within("githubusercontent.com") { return "github" }
++        // The second address of Cartouche's source (CartoucheSecondAddress).
++        if within("cartouche.cloud") { return "cartouche" }
+         if host.hasPrefix("10.7.0.") || host == "localhost" || host == "127.0.0.1" { return "device" }
+         return "other"
+     }
+diff --git a/SideStore/Intents/CartoucheSecondAddress.swift b/SideStore/Intents/CartoucheSecondAddress.swift
+new file mode 100644
+index 0000000..d7728b5
+--- /dev/null
++++ b/SideStore/Intents/CartoucheSecondAddress.swift
+@@ -0,0 +1,160 @@
++//
++//  CartoucheSecondAddress.swift
++//  SideStore
++//
++//  Cartouche: the second address of Cartouche's source, at the project's
++//  domain, which has each version's IPA beside it (CartoucheSecondSourceURL
++//  in Cartouche's Info.plist). Update Cartouche and Reinstall Cartouche ask
++//  it for the source, then for the IPA, when the first address, at GitHub,
++//  does not give them: from December 1 to 27, 2026, 11 of the 21 copies of
++//  Cartouche on iPhones in Chinese could not reach that one, against 1 in 15
++//  elsewhere. Cartouche reads the source the same way before it runs either
++//  action (its CartoucheSourceAddresses.swift).
++//
++//  SideStore still knows the source by its first address, and still installs
++//  only the version whose signature Cartouche checked, from an IPA with the
++//  SHA-256 that signature is for (CartoucheExpectedUpdate), whichever
++//  address gave it.
++//
++
++import Foundation
++
++struct CartoucheSecondAddress: Equatable, Sendable
++{
++    /// Whether the second address answered an action the first did not:
++    /// "address" in what the action leaves Cartouche (CartoucheOutcome).
++    enum Answer: String, Sendable
++    {
++        case second
++        case neither
++    }
++
++    static let key = "CartoucheSecondSourceURL"
++
++    /// How long the second address may say nothing as it gives the source, in
++    /// seconds; the first has SideStore's own AppConstants.Sources.fetchTimeout.
++    static let sourcePatience: TimeInterval = 15
++    /// How long the address asked first for the IPA may say nothing before the
++    /// other one is asked, in seconds; the last one asked has iOS's 60.
++    static let downloadPatience: TimeInterval = 20
++
++    let source: URL
++
++    /// That of the app whose Info.plist is INFO, https only.
++    init?(info: [String: Any]?)
++    {
++        guard let text = info?[Self.key] as? String, let url = URL(string: text), url.scheme == "https", url.host != nil else { return nil }
++        self.source = url
++    }
++
++    /// Cartouche's, while an action installs a version of Cartouche; nil for
++    /// anything else SideStore fetches.
++    static var current: CartoucheSecondAddress?
++    {
++        guard CartoucheExpectedUpdate.current != nil else { return nil }
++        return self.init(info: Bundle.Info.activeBundle.infoDictionary)
++    }
++
++    /// Where it has DOWNLOAD, an IPA of one of Cartouche's releases on
++    /// GitHub: beside the source, as releases/<tag>/<name>. Nil for any other
++    /// file.
++    func ipa(_ download: URL) -> URL?
++    {
++        let parts = download.path.components(separatedBy: "/releases/download/")
++        guard download.scheme == "https", parts.count == 2, parts[1].split(separator: "/").count == 2 else { return nil }
++        return URL(string: "/releases/" + parts[1], relativeTo: self.source)?.absoluteURL
++    }
++
++    // MARK: The action under way
++
++    private static let lock = NSLock()
++    private static var given: Answer?
++
++    /// What the second address gave the action under way: nil while the first
++    /// answers. CartoucheOutcome starts each action without any.
++    static var answer: Answer?
++    {
++        get
++        {
++            self.lock.lock()
++            defer { self.lock.unlock() }
++            return self.given
++        }
++        set
++        {
++            self.lock.lock()
++            self.given = newValue
++            self.lock.unlock()
++        }
++    }
++
++    // MARK: Asking both
++
++    /// What FIRST gives, which asks the first address, or SECOND, the second
++    /// one, when the first does not give it: in that order, unless the second
++    /// is the one that gave the action its source. Each is told whether no
++    /// other is left to ask. Throws the first address's error when neither
++    /// gives it.
++    static func ask<Value>(first: (_ isLast: Bool) async throws -> Value, second: (_ isLast: Bool) async throws -> Value) async throws -> Value
++    {
++        let secondGaveTheSource = self.answer == .second
++        let refusal: Error
++        do
++        {
++            return try await secondGaveTheSource ? second(false) : first(false)
++        }
++        catch
++        {
++            guard self.otherMayAnswer(after: error) else { throw error }
++            refusal = error
++        }
++        do
++        {
++            let value = try await secondGaveTheSource ? first(true) : second(true)
++            self.answer = .second
++            return value
++        }
++        catch
++        {
++            guard self.otherMayAnswer(after: error) else { throw error }
++            self.answer = .neither
++            throw secondGaveTheSource ? error : refusal
++        }
++    }
++
++    /// The codes of iOS's errors that no other address would change: the
++    /// request cancelled, or an iPhone without any connection, with roaming or
++    /// cellular data off, or in a call that takes the connection. Cartouche's
++    /// own reading of the source stops at the same ones.
++    static let ownCodes: Set<Int> = [NSURLErrorCancelled, NSURLErrorNotConnectedToInternet, NSURLErrorInternationalRoamingOff,
++                                     NSURLErrorCallIsActive, NSURLErrorDataNotAllowed]
++    /// Nor a file this iPhone could not write, from -3000 to -3005.
++    static let fileCodes = NSURLErrorCannotMoveFile...NSURLErrorCannotCreateFile
++
++    /// Whether the other address may give what ERROR kept this one from giving.
++    static func otherMayAnswer(after error: Error) -> Bool
++    {
++        if error is CancellationError { return false }
++        let error = error as NSError
++        switch error.domain
++        {
++        case NSURLErrorDomain: return !self.ownCodes.contains(error.code) && !self.fileCodes.contains(error.code)
++        case NSCocoaErrorDomain: return error.code != NSFileWriteOutOfSpaceError
++        case NSPOSIXErrorDomain: return error.code != Int(ENOSPC)
++        default: return true
++        }
++    }
++
++    /// Throws unless DATA, which RESPONSE brought, is a source: neither an
++    /// HTTP error, nor the page a network gives in the source's place.
++    static func checkSource(_ data: Data, _ response: URLResponse) throws
++    {
++        if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode)
++        {
++            throw URLError(.badServerResponse)
++        }
++        guard let source = try? JSONSerialization.jsonObject(with: data) as? [String: Any], source["apps"] is [Any] else {
++            throw URLError(.cannotParseResponse)
++        }
++    }
++}
+-- 
+2.43.0
+

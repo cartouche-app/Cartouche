@@ -1218,6 +1218,30 @@ class Publication(unittest.TestCase):
             for version in app["versions"]:
                 self.assertRegex(version["downloadURL"], r"^https://github\.com/[^/]+/Cartouche/releases/download/v[0-9.]+/Cartouche-[0-9.]+-SideStore\.ipa$")
 
+    def test_it_serves_the_second_address_of_cartouches_updates(self) -> None:
+        # The source the built-in SideStore reads at GitHub, published beside
+        # the one above, whole, again each time it changes on main; the
+        # Worker gives it to the iPhones GitHub does not answer, with each
+        # version's IPA (docs/decisions/253.md).
+        root = SITE.parent
+        workflow = (root / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8")
+        self.assertRegex(workflow, r"\n\s+cp app/sidestore-source\.json build/site/updates\.json\n")
+        paths = re.search(r"\n\s+paths: \[([^\]\n]*)\]\n", workflow).group(1)
+        self.assertIn('"app/sidestore-source.json"', paths)
+        worker = (root / "source" / "worker.js").read_text(encoding="utf-8")
+        self.assertIn(f'export const UPDATES = "{SITE_URL}updates.json";', worker)
+        # The addresses app/config.env writes into Cartouche are ones the
+        # Worker answers, each with the source its first address gives.
+        settings = dict(line.split("=", 1) for line in (root / "app" / "config.env").read_text(encoding="utf-8").splitlines()
+                        if "=" in line and not line.startswith("#"))
+        host = f"https://source.{(SITE / 'CNAME').read_text(encoding='utf-8').strip()}"
+        served = dict(re.findall(r'\["(/[\w./]*)", (\w+)\]', worker))
+        for setting, source in (("CARTOUCHE_SIDESTORE_SECOND_SOURCE_URL", "UPDATES"), ("CARTOUCHE_PLAYER_SIDESTORE_SECOND_SOURCE_URL", "SOURCE")):
+            with self.subTest(setting=setting):
+                self.assertTrue(settings[setting].startswith(host + "/"), settings[setting])
+                self.assertEqual(served.get(settings[setting][len(host):]), source)
+        self.assertTrue(settings["CARTOUCHE_SIDESTORE_SOURCE_URL"].endswith("/app/sidestore-source.json"))
+
     def test_the_worker_at_source_cartouche_cloud_gives_what_the_site_publishes(self) -> None:
         # The address a player adds to their SideStore, source.<domain>: a
         # Worker that reads the file the site publishes (source/README.md),
