@@ -38,6 +38,8 @@ extension Words {
     static let addToMacQueue = "Add to the Mac’s queue"     // mac.build.action.queue
     static let macBuilds = "All the Mac’s builds"           // mac.builds.all
     static let macImproved = "nxnative improved it"         // mac.build.improved
+    static let macCrashing = "Its last build on the Mac crashes as it starts" // mac.build.crashing
+    static let rebuildOnTheMac = "Rebuild on the Mac"       // mac.build.action.rebuild
     static let stopItsBuild = "Stop its build"              // mac.build.stop
     static let removeFromQueue = "Remove from the queue"    // mac.build.remove
     static let macBuildsPage = "Builds"                     // mac.builds.page
@@ -288,6 +290,26 @@ final class GameUITests: ConsoleTestCase {
         expect(element(beginningWith: Words.macImproved, in: app).waitForExistence(timeout: 10),
                "The game whose build stopped does not say it is due again", in: app)
         expect(app.buttons[Words.addToMacQueue].exists, "The game whose build stopped cannot be asked for again", in: app)
+        closeSheet(in: app)
+        expectMainThreadAnswered(app)
+    }
+
+    /// A game whose last build on the player's Mac crashes as it starts, by
+    /// the nxnative it was built from (decision 255): its sheet says so,
+    /// and offers to rebuild it, which the Mac starts at once.
+    @MainActor
+    func testAGameThatCrashesAsItStartsIsRebuiltOnTheMac() {
+        // The one the gallery's Mac says crashes, and runs once built again
+        // (GalleryMac.crashing).
+        let crashing = (titleId: "01004D300C5AE000", name: "Kirby and the Forgotten Land")
+        let app = openConsole(Launch(owned: [crashing.titleId], work: "mac-crashing"))
+        openSheet(of: crashing.name, in: app)
+        scrollTo(element(beginningWith: Words.macCrashing, in: app), "the game that crashes as it starts", in: app)
+        scrollAndTap(app.buttons[Words.rebuildOnTheMac], "Rebuild on the Mac", in: app)
+        expect(element(beginningWith: Words.macBuilding, in: app).waitForExistence(timeout: 10),
+               "The game asked for again does not build on the Mac", in: app)
+        expect(!element(beginningWith: Words.macCrashing, in: app).exists, "The game building still says it crashes", in: app)
+        expect(app.buttons[Words.stopItsBuild].exists, "The build asked for cannot be stopped", in: app)
         closeSheet(in: app)
         expectMainThreadAnswered(app)
     }
