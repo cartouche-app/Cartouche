@@ -16334,25 +16334,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld Spiele sind fällig: nxnative hat sie verbessert, sie wurden nie erstellt, oder nur ihre App für den Mac fehlt noch."
+            "value" : "%lld Spiele sind fällig: Sie stürzen beim Start ab, nxnative hat sie verbessert, sie wurden nie erstellt, oder nur ihre App für den Mac fehlt noch."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld games are due: nxnative improved them, they were never built, or only their app for the Mac is left to build."
+            "value" : "%lld games are due: they crash as they start, nxnative improved them, they were never built, or only their app for the Mac is left to build."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld juegos están pendientes: nxnative los mejoró, nunca se compilaron o solo falta compilar su app para el Mac."
+            "value" : "%lld juegos están pendientes: se cierran al iniciarse, nxnative los mejoró, nunca se compilaron o solo falta compilar su app para el Mac."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld jeux sont à construire : nxnative les a améliorés, ils n’ont jamais été construits, ou seule leur app pour le Mac reste à construire."
+            "value" : "%lld jeux sont à construire : ils plantent au démarrage, nxnative les a améliorés, ils n’ont jamais été construits, ou seule leur app pour le Mac reste à construire."
           }
         }
       }
@@ -16392,25 +16392,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 Spiel ist fällig: nxnative hat es verbessert, es wurde nie erstellt, oder nur seine App für den Mac fehlt noch."
+            "value" : "1 Spiel ist fällig: Es stürzt beim Start ab, nxnative hat es verbessert, es wurde nie erstellt, oder nur seine App für den Mac fehlt noch."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 game is due: nxnative improved it, it was never built, or only its app for the Mac is left to build."
+            "value" : "1 game is due: it crashes as it starts, nxnative improved it, it was never built, or only its app for the Mac is left to build."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 juego está pendiente: nxnative lo mejoró, nunca se compiló o solo falta compilar su app para el Mac."
+            "value" : "1 juego está pendiente: se cierra al iniciarse, nxnative lo mejoró, nunca se compiló o solo falta compilar su app para el Mac."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 jeu est à construire : nxnative l’a amélioré, il n’a jamais été construit, ou seule son app pour le Mac reste à construire."
+            "value" : "1 jeu est à construire : il plante au démarrage, nxnative l’a amélioré, il n’a jamais été construit, ou seule son app pour le Mac reste à construire."
           }
         }
       }

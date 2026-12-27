@@ -281,7 +281,7 @@ struct CartoucheMacBuildsPage: View {
                     .lineLimit(2)
                 Label(Self.line(build), systemImage: Self.symbol(build.status))
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Self.tint(build.status))
                     .lineLimit(2)
             }
             Spacer(minLength: 8)
@@ -443,5 +443,12 @@ struct CartoucheMacBuildsPage: View {
         case .macDue: return "laptopcomputer"
         case .macFailed: return "exclamationmark.triangle"
         }
+    }
+
+    /// The colour of a game's line: orange for a game that crashes, which
+    /// this page says nowhere else, as it does for the builds that failed.
+    static func tint(_ status: CartoucheMacBuild.Status) -> Color {
+        if case .crashing = status { return .orange }
+        return .secondary
     }
 }
