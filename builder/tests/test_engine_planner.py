@@ -43,6 +43,51 @@ class EngineTests(Home):
         self.assertTrue(self.engine.is_ancestor(first, second))
         self.assertFalse(self.engine.is_ancestor(second, first))
 
+    def test_a_move_cut_on_the_way_leaves_the_checkout_as_it_was(self):
+        """nxnative's checkout is a partial clone, which asks for the files of
+        a new commit as it moves there, once git took out those the commit no
+        longer has: a network lost by then left the checkout without them."""
+        for setting in ("uploadpack.allowFilter", "uploadpack.allowAnySHA1InWant"):
+            subprocess.run(["git", "config", setting, "true"], cwd=self.remote, check=True)
+        self.engine = Engine(self.tmp / "partial", f"file://{self.remote}", "main")
+        _, first = self.engine.update()
+        self.assertTrue(self.engine.on_its_branch)
+        commit(self.remote, "The host's files move", {"dm/host/host.c": None, "dm/host/main.c": "int main(void) { return 1; }\n"})
+        git = Engine.git
+
+        def cut(engine, *args, **options):
+            if args[0] == "checkout" and self.remote.exists():
+                self.remote.rename(self.tmp / "gone")
+            return git(engine, *args, **options)
+
+        with mock.patch.object(Engine, "git", cut), self.assertRaises(EngineError) as raised:
+            self.engine.update()
+        self.assertEqual((raised.exception.git, raised.exception.reason, raised.exception.out_of_reach), ("checkout", "promisor", True))
+        self.assertEqual((self.engine.head(), self.engine.git("status", "--porcelain")), (first, ""))
+        self.assertTrue((self.engine.root / "dm/host/host.c").is_file())
+        self.assertTrue(self.engine.on_its_branch)
+
+        # Not put back either (a full disk): nothing builds from what is there.
+        def stuck(engine, *args, **options):
+            if args[0] == "checkout":
+                raise EngineError("git checkout failed", git="checkout", ended="failed", exit=128, reason="promisor")
+            return git(engine, *args, **options)
+
+        with mock.patch.object(Engine, "git", stuck), self.assertRaises(EngineError):
+            self.engine.move(first)
+        self.assertFalse(self.engine.on_its_branch)
+
+    def test_the_branch_its_commit_came_from(self):
+        """Told apart from the repository followed before: a batch out of
+        reach of the fork an iPhone needs builds nothing from nxnative's own."""
+        self.assertFalse(self.engine.on_its_branch)  # no checkout yet
+        self.engine.update()
+        self.assertTrue(self.engine.on_its_branch)
+        fork = Engine(self.engine.root, str(self.tmp / "fork"), "no-bc")
+        with self.assertRaises(EngineError):
+            fork.update()
+        self.assertFalse(fork.on_its_branch)
+        self.assertTrue(self.engine.on_its_branch)
 
     def test_a_git_command_out_of_time(self):
         self.engine.update()
@@ -50,7 +95,7 @@ class EngineTests(Home):
             with self.assertRaises(EngineError) as raised:
                 self.engine.git("fetch", "--prune", "origin")
         error = raised.exception
-        self.assertEqual((error.git, error.ended, error.exit, error.reason), ("fetch", "timeout", None, None))
+        self.assertEqual((error.git, error.ended, error.exit, error.reason, error.out_of_reach), ("fetch", "timeout", None, None, True))
         self.assertEqual(failure.describe(error) | {"where": None}, {"exception": "EngineError", "where": None, "git": "fetch", "git_ended": "timeout",
                                                                       "git_seconds": error.seconds})
 
@@ -93,6 +138,9 @@ class EngineTests(Home):
         }
         for reason, text in said.items():
             self.assertEqual(git_reason(text), reason, text)
+            # Out of reach, or this Mac's own trouble.
+            away = reason in ("dns", "connect", "transfer", "server", "limited", "refused", "promisor")
+            self.assertEqual(EngineError(git="checkout", ended="failed", exit=128, reason=reason).out_of_reach, away, reason)
         self.assertEqual(git_reason(""), "other")
         # The lazy fetch of a partial clone says the network's words first.
         self.assertEqual(git_reason("fatal: unable to access 'https://github.com/x/': Could not resolve host: github.com\n"

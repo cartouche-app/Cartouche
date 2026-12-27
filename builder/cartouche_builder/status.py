@@ -303,6 +303,14 @@ class Status:
                     game.log = value.log
                 self.write(force=True)
 
+    def stayed(self, details: dict) -> None:
+        """nxnative was out of reach, and the batch builds from the commit
+        this Mac has: DETAILS are what the app's measurements may send of
+        why (failure.py), as for a batch that failed."""
+        with self.lock:
+            self.data["failure"] = details
+            self.write()
+
     def finished(self, summary) -> None:
         with self.lock:
             self.data["state"] = "stopped" if summary.stopped else "done"

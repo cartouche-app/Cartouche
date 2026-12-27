@@ -209,9 +209,10 @@ def known_names(ctx: Context) -> dict[str, str]:
     return names
 
 
-def survey(ctx: Context, update: bool = True, force: set[str] | None = None, log=None, only: set[str] | None = None, trust: bool = False) -> Plan:
-    """Moves nxnative forward (UPDATE), finds the games and plans them (ONLY those, when it
-    names some); TRUST: a dump whose folders did not change, as its last walk found it (library.DumpWalks)."""
+def survey(ctx: Context, update: bool = True, force: set[str] | None = None, log=None, only: set[str] | None = None, trust: bool = False, stay=None) -> Plan:
+    """Moves nxnative forward (UPDATE), or leaves it where it is when it is out of reach (STAY,
+    update_engine), finds the games and plans them (ONLY those, when it names some); TRUST: a
+    dump whose folders did not change, as its last walk found it (library.DumpWalks)."""
     log = log or (lambda message: None)
     folders = [p for p in (ctx.config.path("sources"), ctx.config.path("games"), ctx.config.path("workspace")) if p]
     shares.reconnect(folders, ctx.config.shares, log=lambda address: log(t("batch.mounting", share=address)))
@@ -224,7 +225,7 @@ def survey(ctx: Context, update: bool = True, force: set[str] | None = None, log
         raise Blocked("\n".join(problems))
     if update or not ctx.engine.present:
         log(t("batch.updating_engine") if ctx.engine.present else t("batch.cloning_engine"))
-        before, after = update_engine(ctx, log)
+        before, after = update_engine(ctx, log, stay)
         if before and before != after:
             log(t("batch.engine_moved", old=before[:12], new=after[:12]))
     head = ctx.engine.head()
@@ -240,11 +241,22 @@ def survey(ctx: Context, update: bool = True, force: set[str] | None = None, log
     return result
 
 
-def update_engine(ctx: Context, log=None) -> tuple[str | None, str | None]:
+def update_engine(ctx: Context, log=None, stay=None) -> tuple[str | None, str | None]:
     """Moves nxnative's checkout to its branch's newest commit, or keeps it
     on the last commit that built on this Mac while the newest is marked
-    broken (fallback.py): (before, after)."""
-    before, after = ctx.engine.update(hold=lambda newest: fallback.held(ctx.engine, ctx.paths, newest))
+    broken (fallback.py): (before, after).
+
+    With STAY, a batch's: nxnative out of reach (no network, or a repository
+    that does not answer or is gone) stops nothing while this Mac has a
+    commit of the branch it follows: the checkout stays there, and
+    STAY(error) hears why."""
+    try:
+        before, after = ctx.engine.update(hold=lambda newest: fallback.held(ctx.engine, ctx.paths, newest))
+    except EngineError as error:
+        if stay is None or not error.out_of_reach or not ctx.engine.on_its_branch:
+            raise
+        stay(error)
+        return ctx.engine.head(), ctx.engine.head()
     latest = ctx.engine.latest()
     if log and latest and after and latest != after and latest in fallback.broken(ctx.paths):
         log(t("fallback.held", new=latest[:12], old=after[:12]))
@@ -1179,10 +1191,16 @@ def run_due(ctx: Context, update: bool = True, force: set[str] | None = None, on
             status.finished(summary)
             held.release()
 
+        def stay(error: EngineError) -> None:
+            # The batch's log says why nxnative did not come, in the words
+            # the batch ended on before, and so do the app's measurements.
+            say(str(error))
+            status.stayed(failure.describe(error))
+
         try:
             queues.begin(ctx.paths, os.getpid())
             say(t("batch.preparing"))
-            result = survey(ctx, update=update, force=force, log=say)
+            result = survey(ctx, update=update, force=force, log=say, stay=stay)
             entries = [e for e in result.entries if e.build and (not only or e.title_id in only)]
             if scheduled:
                 aside = left_aside(entries, ctx.paths)

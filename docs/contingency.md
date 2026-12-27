@@ -28,10 +28,10 @@ Already happened: on 11 November 2026, four commits in a row did not link the iO
 
 ### nxnative's repository gone, closed or taken down
 
-What stops: the next batch of every Builder, which fetches nxnative before it builds, and new players, who have no checkout yet. What goes on: every game already installed, Cartouche, its saves and its console; and each Mac keeps the checkout it built from.
+What stops: new players, who have no checkout yet. What goes on: every game already installed, Cartouche, its saves and its console; and each Mac that built with nxnative before builds from the commit it has ([builder/README.md](../builder/README.md#when-a-game-is-built-again)).
 
 1. The project says so to the players, once the owner has approved the words: what still works, and that new games wait.
-2. A version of the Builder builds from the checkout each Mac already has when nxnative's repository does not answer, rather than stop, and says so on its pages. It does not today: a fetch that fails stops the batch.
+2. The Builder already builds from the commit each Mac has when nxnative's repository does not answer, asks for a password or is gone, and its batch's log says why it did not come. A version of it says so on its pages.
 3. Whether the project keeps a copy of nxnative's code, and where, is the owner's choice, made with nxnative's licence and the reason the repository went away. Never after a takedown for a claim: the project does not put back up what was taken down.
 
 ### nxnative's licence changes, or a claim targets it

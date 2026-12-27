@@ -165,7 +165,7 @@ Cartouche Builder 0.5.0 and older take their updates from the repository's forme
 
 ## When a game is built again
 
-nxnative gets dozens of commits a day, and almost all of them change code every game shares, so building every game for each would keep the Mac busy for nothing. Before a batch, the builder moves its copy of nxnative to the newest commit of `main` and reads what changed since each game's build:
+nxnative gets dozens of commits a day, and almost all of them change code every game shares, so building every game for each would keep the Mac busy for nothing. Before a batch, the builder moves its copy of nxnative to the newest commit of `main` and reads what changed since each game's build. When nxnative is out of reach (no network, or GitHub or nxnative's repository does not answer), the batch builds from the commit this Mac has, as its log says, and the next one moves on:
 
 | A game is built when | |
 | --- | --- |

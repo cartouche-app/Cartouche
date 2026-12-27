@@ -562,6 +562,23 @@ def make_engine_remote(folder: Path, games: dict[str, str]) -> Path:
     return folder
 
 
+# What git says of nxnative out of reach (LC_ALL=C).
+NO_NETWORK = "fatal: unable to access 'https://github.com/seedds/nxnative.git/': Could not resolve host: github.com\n"
+
+
+def out_of_reach(said: str = NO_NETWORK):
+    """nxnative's repository out of reach: git fetch fails, saying SAID, and
+    everything else is as it was."""
+    run = subprocess.run
+
+    def cut(args, *rest, **options):
+        if list(args[:2]) == ["git", "fetch"]:
+            return subprocess.CompletedProcess(args, 128, "", said)
+        return run(args, *rest, **options)
+
+    return mock.patch.object(subprocess, "run", cut)
+
+
 # What makes the fake nxnative fail, sleep, wait for the test (FAKE_HOLD) or
 # end without an IPA (or a Mac app), for a game, or build an OpenGL one.
 FAKES = ("FAKE_FAIL", "FAKE_SLEEP", "FAKE_SLEEP_ONLY", "FAKE_HOLD", "FAKE_NO_IPA", "FAKE_NO_SPACE", "FAKE_DAMAGED", "FAKE_METAL", "FAKE_XCODE", "FAKE_CRASH",

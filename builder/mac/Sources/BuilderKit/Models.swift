@@ -877,7 +877,8 @@ public struct BatchStatus: Codable, Equatable {
     public var fallback: BatchFallback?
     public var message: String?
     public var error: String?
-    /// Why a batch that failed did, as names and numbers.
+    /// Why a batch that failed did, or why nxnative was out of reach of one
+    /// that went on from the commit this Mac has, as names and numbers.
     public var failure: FailureDetails?
     public var report: String?
     public var games: [GameProgress]
