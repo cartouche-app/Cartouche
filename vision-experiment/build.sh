@@ -40,6 +40,9 @@ edit("LiveContainer/Tweaks/Cartouche/CartoucheVisionWindow.m", "    if (!Cartouc
     NSLog(@"[essai] window fix: %@, Cartouche opened itself: %d", part, reopened);
     if (!reopened || [part isEqualToString:@"none"]) return;
 ''')
+# Behind the console too, which Cartouche no longer tries there.
+edit("LiveContainerSwiftUI/Cartouche/CartoucheRunningGame.swift", "guard #available(iOS 18.0, *), !CartoucheDevice.isOnVisionPro,\n",
+     "guard #available(iOS 18.0, *),\n")
 # Where LiveProcess is, and what Cartouche hears of it, in the system's log.
 process = "LiveProcess/main.m"
 edit(process, '''    xpc_object_t properties = launch_copy_extension_properties_for_pid(getpid());
