@@ -870,6 +870,42 @@ class StorageServerTests: XCTestCase {
         XCTAssertEqual(both, [morning, morning + 1_800, morning + 2_400, morning + 3_000].map(CartoucheSaveSync.fileName))
     }
 
+    /// A device that takes each copy while the game plays on another one, as a
+    /// Mac does every minute, puts none of those it replaced back beside the
+    /// newest: the folder keeps the copies of the last games.
+    func testADeviceThatFollowsAGamePutsNoneOfTheCopiesItReplacedBack() async throws {
+        let remote = try await signIn()
+        let folder = try await scratchFolder(remote)
+        let scratchHere = try localFolder()
+        func round() -> CartoucheSavesFolder {
+            CartoucheSavesFolder(remote: remote, path: folder, place: "test|" + folder, scratch: scratchHere)
+        }
+        let gameFolder = CartoucheStoragePath.join(folder, "Essai de stockage [0100CA27C0DE0000]")
+        let morning = Date(timeIntervalSince1970: 1_794_292_800)
+        let player = CartoucheSaveTarget(key: "player", name: "Essai de stockage", titleId: "0100CA27C0DE0000",
+                                         documents: try play("partie 1", written: morning))
+        let follower = CartoucheSaveTarget(key: "follower", name: "Essai de stockage", titleId: "0100CA27C0DE0000",
+                                           documents: try localFolder())
+        // The game before, then one that saves three times while it plays.
+        var base = try await round().sync(player, base: nil, fetching: false).base
+        var followed = try await round().sync(follower, base: nil, fetching: true).base
+        var playCopy: String?
+        for save in 1 ... 3 {
+            let written = morning + 600 * Double(save)
+            _ = try play("partie 2, sauvegarde \(save)", written: written, in: player.documents)
+            let went = try await round().sync(player, base: base, fetching: false, replacing: playCopy)
+            base = went.base
+            playCopy = try XCTUnwrap(went.sent)
+            let came = try await round().sync(follower, base: followed, fetching: true)
+            followed = came.base
+            XCTAssertEqual(came.step, .fetch)
+            XCTAssertNil(came.kept)
+            XCTAssertEqual(try party(in: follower.documents), "partie 2, sauvegarde \(save)")
+            let copies = try await remote.list(gameFolder).map(\.name).filter { !$0.hasSuffix(".partial") }.sorted()
+            XCTAssertEqual(copies, [morning, written].map(CartoucheSaveSync.fileName))
+        }
+    }
+
     func testFindsAGamesSavesByItsTitleIDWhateverItsFolderIsNamed() async throws {
         let remote = try await signIn()
         let folder = try await scratchFolder(remote)

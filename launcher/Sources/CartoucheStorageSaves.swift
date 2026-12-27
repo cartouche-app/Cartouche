@@ -223,15 +223,24 @@ final class CartoucheSavesFolder {
             if here?.look == base.look { here?.content = content }
             if newest?.name == base.copy { newest?.content = content }
         }
-        let baseIsThere = base.map { names.contains($0.copy) } ?? false
+        var baseIsThere = base.map { names.contains($0.copy) } ?? false
         var step = CartoucheSaveSync.step(here: here, newest: newest, base: base, baseIsThere: baseIsThere, fetching: fetching)
         if step == .compare {
             if here != nil, here?.content == nil {
                 here?.content = try CartoucheSaveSync.content(ofSavesIn: target.documents)
             }
             if let copy = newest, copy.content == nil {
-                let directory = try await entries(of: CartoucheStoragePath.join(folder, copy.name))
-                newest?.content = CartoucheSaveSync.content(of: directory)
+                let archive = try await archive(of: CartoucheStoragePath.join(folder, copy.name))
+                newest?.content = CartoucheSaveSync.content(of: archive.entries)
+                newest?.comment = archive.comment
+            }
+            // The copy the saves here are those of is gone: they are kept
+            // there first, unless the game that sent it only went on, on
+            // another device, its next copy in the place of that one.
+            if fetching, !baseIsThere, let base, let here, CartoucheSaveSync.unchanged(here, since: base) {
+                baseIsThere = await CartoucheSaveSync.wentOn(base, newest: newest, names: names) { name in
+                    try? await archive(of: CartoucheStoragePath.join(folder, name)).comment
+                }
             }
             step = CartoucheSaveSync.step(here: here, newest: newest, base: base, baseIsThere: baseIsThere, fetching: fetching)
         }
@@ -247,9 +256,13 @@ final class CartoucheSavesFolder {
             if let base, base.copy == copy.name {
                 newest?.gameVersion = base.gameVersion
             } else {
-                let archive = try await archive(of: CartoucheStoragePath.join(folder, copy.name))
-                newest?.gameVersion = CartoucheSaveSync.gameVersion(inComment: archive.comment)
-                if newest?.content == nil { newest?.content = CartoucheSaveSync.content(of: archive.entries) }
+                var comment = copy.comment
+                if comment == nil {
+                    let archive = try await archive(of: CartoucheStoragePath.join(folder, copy.name))
+                    comment = archive.comment
+                    if newest?.content == nil { newest?.content = CartoucheSaveSync.content(of: archive.entries) }
+                }
+                newest?.gameVersion = comment.flatMap(CartoucheSaveSync.gameVersion(inComment:))
             }
             let checked = CartoucheSaveSync.heldBack(step, copy: newest?.gameVersion, game: target.gameVersion)
             if checked != step {
@@ -279,7 +292,7 @@ final class CartoucheSavesFolder {
             if let here {
                 let name = CartoucheSaveSync.sendName(written: here.written, after: newest?.date)
                 outcome.base = try await send(target, here, as: name, to: folder,
-                                              replacing: replacing != nil && replacing == newest?.name ? replacing : nil)
+                                              replacing: replacing != nil && replacing == newest?.name ? replacing : nil, base: base)
                 outcome.sent = name
             }
         case .keep:
@@ -446,24 +459,21 @@ final class CartoucheSavesFolder {
         return listed
     }
 
-    /// The zip's entries of the copy at PATH, read from its end, without the
-    /// rest of it.
-    private func entries(of path: String) async throws -> [CartoucheZipEntry] {
-        try await archive(of: path).entries
-    }
-
-    /// The zip's entries and comment of the copy at PATH, read from its end.
+    /// The zip's entries and comment of the copy at PATH, read from its end,
+    /// without the rest of it.
     private func archive(of path: String) async throws -> CartoucheZipArchive {
         let source = try await remote.open(path)
         return try await CartoucheZip.archive(of: source)
     }
 
     /// Writes the saves HERE to NAME in FOLDER, then removes REPLACING, the
-    /// copy it takes the place of, and the copies past the newest ones, but
+    /// copy it takes the place of, which it names with those that one took
+    /// the place of, as BASE says, and the copies past the newest ones, but
     /// for this one and SPARING; the base it makes.
-    private func send(_ target: CartoucheSaveTarget, _ here: CartoucheLocalSaves, as name: String,
-                      to folder: String, sparing: String? = nil, replacing: String? = nil) async throws -> CartoucheSaveBase {
+    private func send(_ target: CartoucheSaveTarget, _ here: CartoucheLocalSaves, as name: String, to folder: String,
+                      sparing: String? = nil, replacing: String? = nil, base: CartoucheSaveBase? = nil) async throws -> CartoucheSaveBase {
         let content = try here.content ?? CartoucheSaveSync.content(ofSavesIn: target.documents)
+        let replaced = replacing.map { CartoucheSaveSync.replaced($0, base: base) }
         let hasIt = try await hasFolder(folder)
         if !hasIt {
             try await remote.makeFolders(folder)
@@ -471,7 +481,8 @@ final class CartoucheSavesFolder {
         }
         let upload = try await remote.create(CartoucheStoragePath.join(folder, name), size: nil)
         do {
-            try await CartoucheSaveSync.writeZip(ofSavesIn: target.documents, to: upload, gameVersion: target.gameVersion)
+            try await CartoucheSaveSync.writeZip(ofSavesIn: target.documents, to: upload, gameVersion: target.gameVersion,
+                                                 replaced: replaced ?? [])
             try await upload.finish()
         } catch {
             await upload.cancel()
@@ -490,7 +501,8 @@ final class CartoucheSavesFolder {
         } catch {
             NSLog("[Cartouche] cannot remove old copies of %@: %@", target.name, error.localizedDescription)
         }
-        return CartoucheSaveBase(place: place, copy: name, content: content, look: here.look, gameVersion: target.gameVersion)
+        return CartoucheSaveBase(place: place, copy: name, content: content, look: here.look, gameVersion: target.gameVersion,
+                                 replaced: replaced)
     }
 
     /// Keeps the saves HERE in FOLDER as a copy of their own date, under

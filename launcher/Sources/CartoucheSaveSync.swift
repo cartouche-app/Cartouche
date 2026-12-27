@@ -42,7 +42,10 @@
 //    copy that goes while the game plays, and the one after it, takes the
 //    place of the one that went before in the same game, so that the
 //    copies kept are those of the last games, not of the last minutes of
-//    one.
+//    one. It names those it took the place of, in its zip's comment: a Mac
+//    looks at the folder every minute, and has the saves of one of them
+//    when the next one comes. They are no saves lost with their copy, to
+//    keep beside it: the game that made them went on.
 //  - A copy that holds no other profile, as one an older Cartouche made,
 //    leaves the profiles here as they are when it comes: it replaces save/
 //    and save_device/ only. Profiles are only ever added, never removed.
@@ -104,6 +107,8 @@ public struct CartoucheSaveCopy: Hashable {
     /// The version of the game that wrote its saves, from its zip's
     /// comment, once read; nil for a copy that names none.
     public var gameVersion: String?
+    /// Its zip's comment, read with what it holds.
+    public var comment: Data?
 
     public init(name: String, date: Date, content: String? = nil, gameVersion: String? = nil) {
         self.name = name
@@ -130,13 +135,18 @@ public struct CartoucheSaveBase: Codable, Hashable {
     /// newest copy's, when it is the base's, needs no reading then. Nil for
     /// a base an older Cartouche left.
     public var gameVersion: String?
+    /// The copies this one took the place of in the same game, the oldest
+    /// first, when it went from here (CartoucheSaveSync.replaced): the next
+    /// one of that game names them too.
+    public var replaced: [String]?
 
-    public init(place: String, copy: String, content: String?, look: String, gameVersion: String? = nil) {
+    public init(place: String, copy: String, content: String?, look: String, gameVersion: String? = nil, replaced: [String]? = nil) {
         self.place = place
         self.copy = copy
         self.content = content
         self.look = look
         self.gameVersion = gameVersion
+        self.replaced = replaced
     }
 }
 
@@ -204,7 +214,8 @@ public enum CartoucheSaveSync {
     /// nil when the game has none, and NEWEST, the newest copy in the game's
     /// folder, nil when there is none, from BASE, nil when this iPhone never
     /// synced the game with that folder. BASEISTHERE: whether the base's
-    /// copy is still in the folder. FETCHING: whether the newest copy may
+    /// copy is still in the folder, or only gave its place there to the next
+    /// ones of its game (replaced). FETCHING: whether the newest copy may
     /// come now, as it does when the game is installed and before it
     /// starts, rather than after a game. .compare asks for what both sides
     /// hold first: called again with it, the step is never .compare.
@@ -226,7 +237,8 @@ public enum CartoucheSaveSync {
         if mine == theirs { return .same }
         if hereIsBase {
             // Only the folder's changed: its newest copy comes, at the start.
-            // The saves here go first if the base's copy is no longer there.
+            // The saves here go first if the base's copy is no longer there,
+            // unless its own game went on.
             guard fetching else { return .none }
             return baseIsThere ? .fetch : .keepAndFetch
         }
@@ -314,11 +326,16 @@ public enum CartoucheSaveSync {
     }
 
     /// A copy's zip comment, which names the version of the game that wrote
-    /// its saves: {"gameVersion":"1.2.0"}. Empty for no version.
-    public static func comment(gameVersion: String?) -> Data {
-        guard let version = gameVersion?.trimmingCharacters(in: .whitespaces), !version.isEmpty,
-              let data = try? JSONSerialization.data(withJSONObject: ["gameVersion": String(version.prefix(64))],
-                                                     options: [.sortedKeys])
+    /// its saves, and the copies it took the place of (replaced):
+    /// {"gameVersion":"1.2.0","replaced":["2026-11-06T14-05-33Z.zip"]}.
+    /// Empty for neither.
+    public static func comment(gameVersion: String?, replaced: [String] = []) -> Data {
+        var said: [String: Any] = [:]
+        if let version = gameVersion?.trimmingCharacters(in: .whitespaces), !version.isEmpty {
+            said["gameVersion"] = String(version.prefix(64))
+        }
+        if !replaced.isEmpty { said["replaced"] = Array(replaced.suffix(replacedNamed)) }
+        guard !said.isEmpty, let data = try? JSONSerialization.data(withJSONObject: said, options: [.sortedKeys])
         else { return Data() }
         return data
     }
@@ -332,6 +349,38 @@ public enum CartoucheSaveSync {
               !version.isEmpty
         else { return nil }
         return version
+    }
+
+    // MARK: The copies of one game
+
+    /// How many of the copies it took the place of a copy names, the last
+    /// ones: those of hours of a game, where a Mac awake looks every minute.
+    static let replacedNamed = 100
+
+    /// The copies the next one of the same game takes the place of, once
+    /// NAME gave it its own: NAME, after those NAME took the place of
+    /// itself, as BASE, the base it made, says.
+    public static func replaced(_ name: String, base: CartoucheSaveBase?) -> [String] {
+        Array(((base?.copy == name ? base?.replaced : nil) ?? []).suffix(replacedNamed - 1)) + [name]
+    }
+
+    /// The copies the one whose zip has COMMENT took the place of; none in
+    /// one an older Cartouche made.
+    public static func replaced(inComment comment: Data?) -> [String] {
+        guard let comment, !comment.isEmpty,
+              let object = try? JSONSerialization.jsonObject(with: comment) as? [String: Any]
+        else { return [] }
+        return object["replaced"] as? [String] ?? []
+    }
+
+    /// Whether the copy BASE names, no longer among NAMES, the folder's, gave
+    /// its place there to a later one of its own game, as NEWEST says of
+    /// itself, or the first one after it, whose comment READ gives.
+    public static func wentOn(_ base: CartoucheSaveBase, newest: CartoucheSaveCopy?, names: [String],
+                              read: (_ name: String) async -> Data?) async -> Bool {
+        if replaced(inComment: newest?.comment).contains(base.copy) { return true }
+        guard let next = names.first(where: { $0 > base.copy }), next != newest?.name else { return false }
+        return replaced(inComment: await read(next)).contains(base.copy)
     }
 
     // MARK: The copies' names
@@ -503,9 +552,9 @@ public enum CartoucheSaveSync {
     /// save.users for a game with other profiles, and the records of their
     /// sizes, save.size..., for a game that made them larger; its comment
     /// names GAMEVERSION, the version of the game that wrote them, when
-    /// known.
+    /// known, and the copies it takes the place of (REPLACED).
     public static func writeZip(ofSavesIn documents: URL, to sink: CartoucheByteSink,
-                                gameVersion: String? = nil) async throws {
+                                gameVersion: String? = nil, replaced: [String] = []) async throws {
         let writer = CartoucheZipWriter(sink: sink)
         for folder in savedFolders {
             let root = documents.appendingPathComponent(folder, isDirectory: true)
@@ -537,7 +586,7 @@ public enum CartoucheSaveSync {
             let date = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? Date()
             try await writer.addFile(name, from: url, date: date)
         }
-        try await writer.finish(comment: comment(gameVersion: gameVersion))
+        try await writer.finish(comment: comment(gameVersion: gameVersion, replaced: replaced))
     }
 
     /// Whether ENTRIES are those of a copy of saves: each in save/,
