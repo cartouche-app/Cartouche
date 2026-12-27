@@ -15,11 +15,15 @@ the source's address.
   to it, and does not fail; any other refusal fails it with Cloudflare's
   errors;
 - the token goes to Cloudflare in a header, and is never printed;
-- it says whether the address gives the source, and warns when it does not.
+- it says whether the address gives the source, and warns when it does not;
+- it says whether the second address of Cartouche's own updates gives their
+  source, and the IPA of the newest version it lists, and warns when either
+  does not (decision 253).
 
 Run from the repository root: python3 -m unittest discover -s source/test -v
 """
 
+import hashlib
 import json
 import os
 import shutil
@@ -37,6 +41,9 @@ HERE = Path(__file__).resolve().parent
 DEPLOY = HERE.parent / "deploy.sh"
 WORKER = HERE.parent / "worker.js"
 SOURCE = HERE.parent.parent / "app" / "sidestore-player-source.json"
+# The source the built-in SideStore reads, which the second address gives.
+UPDATES = HERE.parent.parent / "app" / "sidestore-source.json"
+IPA = b"the IPA of a version"
 TOKEN = "workers-token-that-must-never-be-printed"
 OTHER_TOKEN = "another-token-that-must-never-be-printed"
 ACCOUNT = "c0ffee00c0ffee00c0ffee00c0ffee00"
@@ -54,6 +61,17 @@ def refused(status, code, message):
     return status, {"success": False, "errors": [{"code": code, "message": message}], "messages": [], "result": None}
 
 
+def updates(ipa: bytes = IPA) -> bytes:
+    """The source of Cartouche's own updates, whose newest version's IPA is IPA."""
+    source = json.loads(UPDATES.read_text(encoding="utf-8"))
+    source["apps"][0]["versions"][0]["sha256"] = hashlib.sha256(ipa).hexdigest()
+    return json.dumps(source).encode()
+
+
+# Where the second address has that IPA: under its tag and its name.
+IPA_PATH = "releases/" + json.loads(updates())["apps"][0]["versions"][0]["downloadURL"].split("/releases/download/")[1]
+
+
 class StandIn:
     """Cloudflare's API under /client/v4, and the source's address at /source/."""
 
@@ -62,13 +80,18 @@ class StandIn:
         self.may_deploy = True
         self.refuse_upload = False
         self.domains: list[dict] = []
-        self.source: tuple[int, bytes] = (200, SOURCE.read_bytes())
+        # What the Worker answers, by its path.
+        self.served: dict[str, tuple[int, bytes]] = {
+            "": (200, SOURCE.read_bytes()), "updates.json": (200, updates()), IPA_PATH: (200, IPA)}
+        self.asked: list[str] = []
 
     def answer(self, method, url, headers, body):
         parts = urlsplit(url)
         path, query = parts.path, parse_qs(parts.query)
-        if path == "/source/":
-            return self.source[0], self.source[1]
+        if path.startswith("/source/"):
+            path = path.removeprefix("/source/")
+            self.asked.append(path)
+            return self.served.get(path, (404, b"Cartouche's source for SideStore is elsewhere"))
         self.calls.append((method, url, headers, body))
         status, answer = self.api(method, path, query, headers.get("Authorization"), body)
         return status, json.dumps(answer).encode()
@@ -239,11 +262,48 @@ class DeployTest(unittest.TestCase):
     def test_it_warns_when_the_address_does_not_give_the_source_yet(self):
         for answer in [(404, b"not found"), (200, b"<!doctype html>"), (200, b'{"identifier": "another", "apps": []}')]:
             with self.subTest(answer=answer):
-                self.standin.source = answer
+                self.standin.served[""] = answer
                 result = self.deploy()
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn("::warning::", result.stdout)
                 self.assertIn("does not give the source yet", result.stdout)
+
+    def test_it_says_when_the_second_address_of_the_updates_gives_them(self):
+        # As an iPhone GitHub does not answer: the list of the versions, then
+        # the newest one's IPA, whose SHA-256 the list gives.
+        result = self.deploy()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f"{self.base}/source/updates.json gives the source of Cartouche's updates", result.stdout)
+        self.assertIn(f"{self.base}/source/{IPA_PATH} gives the IPA its source lists", result.stdout)
+        self.assertNotIn("::warning::", result.stdout)
+        self.assertEqual(self.standin.asked, ["", "updates.json", IPA_PATH])
+        self.assertIn(f"{self.base}/source/updates.json", self.summary.read_text())
+        # The newest version of the repository's own source, as GitHub has
+        # it: v<version>/Cartouche-<version>.ipa.
+        self.assertRegex(IPA_PATH, r"^releases/v([0-9.]+)/Cartouche-\1\.ipa$")
+
+    def test_it_warns_when_the_second_address_does_not_give_the_updates(self):
+        # The player's source in its place too: Cartouche would find no
+        # version of its own there.
+        for answer in [(404, b"not found"), (502, b"cannot be read"), (200, SOURCE.read_bytes())]:
+            with self.subTest(answer=answer[0]):
+                self.standin.asked.clear()
+                self.standin.served["updates.json"] = answer
+                result = self.deploy()
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("gives Cartouche's source for SideStore", result.stdout)
+                self.assertIn(f"::warning::{self.base}/source/updates.json", result.stdout)
+                self.assertIn(f"(HTTP {answer[0]})", self.summary.read_text())
+                self.assertEqual(self.standin.asked, ["", "updates.json"])
+
+    def test_it_warns_when_the_second_address_does_not_give_the_ipa(self):
+        for answer in [(404, b"No such version of Cartouche."), (502, b"cannot be read"), (200, b"another file")]:
+            with self.subTest(answer=answer[0]):
+                self.standin.served[IPA_PATH] = answer
+                result = self.deploy()
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f"::warning::{self.base}/source/{IPA_PATH} does not give the IPA its source lists", result.stdout)
+                self.assertNotIn("gives the IPA its source lists", result.stdout.replace("does not give the IPA", ""))
 
 
 if __name__ == "__main__":

@@ -6,8 +6,8 @@ patch (app/patches/sidestore/0010) and with the packaging:
 - CartoucheUpdate runs the action that the patch adds, by its type's mangled
   name in SideStore's module, and Shortcuts does not list that action;
 - the launcher listens for the Darwin notification that the patch posts;
-- app/scripts/package.sh writes the source address the launcher reads, and
-  app/scripts/build.sh passes the one in app/config.env;
+- app/scripts/package.sh writes the two addresses of the source the launcher
+  reads, and app/scripts/build.sh passes those in app/config.env;
 - a copy that cannot install an update before its setup is finished, such as
   one that never signed in to Apple, is told to install it with the
   Cartouche Installer, in each of Cartouche's languages.
@@ -22,6 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 UPDATES = ROOT / "launcher" / "Sources" / "CartoucheUpdates.swift"
+ADDRESSES = ROOT / "launcher" / "Sources" / "CartoucheSourceAddresses.swift"
 BRIDGE = ROOT / "launcher" / "SideStoreSupport" / "CartoucheUpdate.swift"
 PATCHES = ROOT / "app" / "patches" / "sidestore"
 PACKAGE = ROOT / "app" / "scripts" / "package.sh"
@@ -76,10 +77,18 @@ class UpdateTest(unittest.TestCase):
         self.assertEqual(posted, heard)
 
     def test_the_app_carries_the_source_address(self):
-        key = found(r'forInfoDictionaryKey: "(CartoucheSource\w*)"',
-                    UPDATES.read_text(encoding="utf-8"), "the source's Info.plist key").group(1)
-        self.assertIn(f'Add :{key} string $SOURCE_URL', PACKAGE.read_text(encoding="utf-8"))
-        self.assertIn('--source-url "$CARTOUCHE_SIDESTORE_SOURCE_URL"', BUILD.read_text(encoding="utf-8"))
+        # Its first, and the second one, which it reads when the first does
+        # not answer (decision 253).
+        self.assertIn("CartoucheSourceAddresses(info: Bundle.main.infoDictionary)", UPDATES.read_text(encoding="utf-8"))
+        addresses, package, build = (path.read_text(encoding="utf-8") for path in (ADDRESSES, PACKAGE, BUILD))
+        for name, argument, value, setting in (
+            ("firstKey", "source-url", "SOURCE_URL", "CARTOUCHE_SIDESTORE_SOURCE_URL"),
+            ("secondKey", "second-source-url", "SECOND_SOURCE_URL", "CARTOUCHE_SIDESTORE_SECOND_SOURCE_URL"),
+        ):
+            with self.subTest(key=name):
+                key = found(rf'static let {name} = "(Cartouche\w*SourceURL)"', addresses, "the source's Info.plist key").group(1)
+                self.assertIn(f'Add :{key} string ${value}"', package)
+                self.assertIn(f' --{argument} "${setting}"', build)
 
     def test_a_copy_that_cannot_update_before_its_setup_is_told_of_the_installer(self):
         # Updates start once the setup is finished (CartoucheUpdates.canStart):

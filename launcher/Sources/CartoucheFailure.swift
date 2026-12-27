@@ -533,7 +533,9 @@ struct CartoucheSideStoreOutcome: Equatable, Sendable {
     /// 0026), what looking for its RemotePairing port again found
     /// ("portLookup": moved, same or notFound); with WireGuard's tunnel up
     /// (patch 0028), what became of the relay it goes through ("relay": on
-    /// or failed).
+    /// or failed); when the first address of Cartouche's source, or of its
+    /// IPA, did not answer an update (patch 0037), whether the second did
+    /// ("address": second or neither).
     var facts: [String: CartoucheTelemetryValue]
 
     /// What SideStore wrote, each value of the type it must have or none.
@@ -548,6 +550,7 @@ struct CartoucheSideStoreOutcome: Equatable, Sendable {
             case detail, pairingKind, ipsec
             case portLookup
             case relay
+            case address
         }
 
         var version: Int
@@ -567,7 +570,7 @@ struct CartoucheSideStoreOutcome: Equatable, Sendable {
             for key in [Key.seconds, .percent, .apple, .http, .network, .certificates, .teams, .retryAfter, .resent, .refusedMachines] {
                 if let value = try? values.decodeIfPresent(Int.self, forKey: key) { ints[key] = value }
             }
-            for key in [Key.stage, .trail, .family, .kind, .codes, .host, .codeMode, .teamType, .service, .reason, .missing, .detail, .pairingKind, .portLookup, .relay] {
+            for key in [Key.stage, .trail, .family, .kind, .codes, .host, .codeMode, .teamType, .service, .reason, .missing, .detail, .pairingKind, .portLookup, .relay, .address] {
                 if let value = try? values.decodeIfPresent(String.self, forKey: key) { texts[key] = value }
             }
             for key in [Key.codeAsked, .bundledCertificate, .activeCertificate, .ipsec] {
@@ -616,7 +619,7 @@ struct CartoucheSideStoreOutcome: Equatable, Sendable {
         for key in [Written.Key.certificates, .teams, .resent, .refusedMachines] {
             if let count = written.int(key, in: 0...10_000) { facts[key.rawValue] = .number(Double(count)) }
         }
-        for key in [Written.Key.codeMode, .teamType, .reason, .missing, .detail, .pairingKind, .portLookup, .relay] {
+        for key in [Written.Key.codeMode, .teamType, .reason, .missing, .detail, .pairingKind, .portLookup, .address, .relay] {
             if let name = written.name(key) { facts[key.rawValue] = .text(name) }
         }
         self.facts = facts

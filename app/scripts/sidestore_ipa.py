@@ -26,7 +26,9 @@ So this IPA is the release's with its own app group and its own source:
   CartoucheAppGroup, the group above, which LiveContainer and the built-in
   SideStore read in place of their own, ALTAppGroups with that group alone,
   and CartoucheSourceURL, the source for SideStore, where the built-in
-  SideStore and Cartouche find its updates, this IPA's of each version.
+  SideStore and Cartouche find its updates, this IPA's of each version, with
+  CartoucheSecondSourceURL, the second address of that source, for when the
+  first does not answer (docs/decisions/253.md).
 
 Everything else is the release's, file for file, extensions included: the
 player's SideStore asks whether to keep them, and keeping them on the app's
@@ -64,11 +66,13 @@ GROUPS_ENTITLEMENT = "com.apple.security.application-groups"
 MARKER = "CartoucheSideStoreInstall"
 GROUP_KEY = "CartoucheAppGroup"
 SOURCE_KEY = "CartoucheSourceURL"
+SECOND_SOURCE_KEY = "CartoucheSecondSourceURL"
 IMPORTED = "CartoucheImportedSigning"
 HANDOFF_KEY = "CartoucheSigningHandoffKey"
 CARTOUCHE_ID = "CartoucheBundleIdentifier"
-# Where this IPA's source is (app/config.env).
+# Where this IPA's source is, and its second address (app/config.env).
 PLAYER_SOURCE_SETTING = "CARTOUCHE_PLAYER_SIDESTORE_SOURCE_URL"
+PLAYER_SECOND_SOURCE_SETTING = "CARTOUCHE_PLAYER_SIDESTORE_SECOND_SOURCE_URL"
 
 
 class SideStoreIPAError(Exception):
@@ -111,7 +115,7 @@ def entitlements(data: bytes) -> bytes | None:
     return plistlib.dumps(values, fmt=plistlib.FMT_XML, sort_keys=True)
 
 
-def info_plist(data: bytes, bundle_id: str, source_url: str) -> bytes:
+def info_plist(data: bytes, bundle_id: str, source_url: str, second_source_url: str) -> bytes:
     """The app's Info.plist for this IPA, in the format it came in."""
     try:
         info = plistlib.loads(data)
@@ -131,6 +135,7 @@ def info_plist(data: bytes, bundle_id: str, source_url: str) -> bytes:
     info[GROUP_KEY] = GROUP
     info["ALTAppGroups"] = [GROUP]
     info[SOURCE_KEY] = source_url
+    info[SECOND_SOURCE_KEY] = second_source_url
     binary = data.startswith(b"bplist")
     return plistlib.dumps(info, fmt=plistlib.FMT_BINARY if binary else plistlib.FMT_XML, sort_keys=True)
 
@@ -188,11 +193,14 @@ def signed_again(data: bytes, ldid: str, work: Path) -> bytes | None:
     return binary.read_bytes()
 
 
-def make(ipa: Path, out: Path, bundle_id: str, source_url: str, ldid: str = "ldid") -> list[str]:
+def make(ipa: Path, out: Path, bundle_id: str, source_url: str, second_source_url: str, ldid: str = "ldid") -> list[str]:
     """Writes OUT, the IPA for the player's SideStore, from the release's
     IPA. Returns the bundles it signed again."""
-    if not source_url.startswith("https://"):
-        raise SideStoreIPAError(f"the source for SideStore must be an https address: {source_url!r}")
+    for url in (source_url, second_source_url):
+        if not url.startswith("https://"):
+            raise SideStoreIPAError(f"the source for SideStore must be an https address: {url!r}")
+    if second_source_url == source_url:
+        raise SideStoreIPAError(f"the second address of the source for SideStore must be another than its first: {source_url!r}")
     try:
         source = zipfile.ZipFile(ipa)
     except (OSError, zipfile.BadZipFile) as exc:
@@ -211,7 +219,7 @@ def make(ipa: Path, out: Path, bundle_id: str, source_url: str, ldid: str = "ldi
                 for entry in entries:
                     copied = copy_info(entry)
                     if entry.filename == info_name:
-                        data = info_plist(source.read(entry), bundle_id, source_url)
+                        data = info_plist(source.read(entry), bundle_id, source_url, second_source_url)
                         copied.file_size = len(data)
                         target.writestr(copied, data)
                     elif entry.filename in to_sign:
@@ -245,7 +253,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         settings = read_config(args.config)
-        signed = make(args.ipa, args.out, settings["CARTOUCHE_BUNDLE_ID"], settings[PLAYER_SOURCE_SETTING], args.ldid)
+        signed = make(args.ipa, args.out, settings["CARTOUCHE_BUNDLE_ID"], settings[PLAYER_SOURCE_SETTING],
+                      settings[PLAYER_SECOND_SOURCE_SETTING], args.ldid)
     except (SideStoreIPAError, KeyError, OSError) as exc:
         print(f"sidestore_ipa: {exc}", file=sys.stderr)
         return 1

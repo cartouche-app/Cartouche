@@ -14,13 +14,17 @@ name: Showcase site
 # Cartouche's source for the player's own SideStore,
 # app/sidestore-player-source.json, served as
 # https://cartouche.cloud/sidestore.json, the address app/config.env gives
-# Cartouche (docs/decisions/155.md): merging the Release workflow's "Source"
-# pull request publishes it again; and the covers Cartouche reads every day,
+# Cartouche (docs/decisions/155.md), and the source its built-in SideStore
+# reads, app/sidestore-source.json, served as
+# https://cartouche.cloud/updates.json for the iPhones GitHub does not answer
+# (docs/decisions/253.md): merging the Release workflow's "Source" pull
+# request publishes both again; and the covers Cartouche reads every day,
 # https://cartouche.cloud/covers.json (catalog/README.md): the newest the
 # Live covers workflow found, which it calls this one with, or else those the
 # site serves already, checked again. Then it deploys the Worker that answers
-# with it at https://source.cartouche.cloud/, the address a player adds to
-# their SideStore (source/README.md), in the account of the zone, with the
+# with both sources at https://source.cartouche.cloud/, the address a player
+# adds to their SideStore and the second one Cartouche's updates come from
+# (source/README.md), in the account of the zone, with the
 # secret CLOUDFLARE_WORKERS_TOKEN of the environment cloudflare, the token the
 # project's Workers are deployed with (domain/README.md#the-tokens).
 # The page goes out once in each of its four languages, each at its own
@@ -34,7 +38,7 @@ name: Showcase site
 on:
   push:
     branches: [main]
-    paths: ["site/**", "source/**", ".github/workflows/site.yml", "app/sidestore-player-source.json", "app/scripts/rollout.py"]
+    paths: ["site/**", "source/**", ".github/workflows/site.yml", "app/sidestore-source.json", "app/sidestore-player-source.json", "app/scripts/rollout.py"]
   # From the Actions tab, and by the Builder and Installer workflows.
   workflow_dispatch:
   # The Full test pass (full-pass.yml): the page checked, never published.
@@ -101,6 +105,12 @@ jobs:
           # SideStore cannot tell (docs/decisions/204.md).
           python3 -m json.tool app/sidestore-player-source.json > /dev/null
           python3 app/scripts/rollout.py published app/sidestore-player-source.json build/site/sidestore.json
+          # The source the built-in SideStore reads, as main has it, for the
+          # second address of Cartouche's updates: whole, as Cartouche tells
+          # by itself the versions given to a share of the iPhones
+          # (docs/decisions/253.md).
+          python3 -m json.tool app/sidestore-source.json > /dev/null
+          cp app/sidestore-source.json build/site/updates.json
           python3 site/tools/downloads.py --repository "$GITHUB_REPOSITORY" \
             build/releases.json build/site/index.html build/site/download/index.html > build/downloads.md
           cat build/downloads.md
@@ -114,7 +124,8 @@ jobs:
       # and calls this one with; otherwise those the site serves, so that
       # publishing the page keeps them; and the catalog's, which CI checks,
       # when the site has none. This job installs nothing: what it uploads
-      # is the site, with the source of the players' SideStore.
+      # is the site, with the sources of the players' SideStore and of
+      # Cartouche's updates.
       - name: The newest covers, from the Live covers workflow
         if: ${{ inputs.covers }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -160,10 +171,11 @@ jobs:
         id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
-  # The address a player adds to their SideStore, https://source.cartouche.cloud/:
-  # the Worker that answers with the source the job above has just published
-  # (source/README.md). Not in the Full test pass, nor when the Live covers
-  # workflow publishes the newest covers, as the source is the same.
+  # The address a player adds to their SideStore, https://source.cartouche.cloud/,
+  # and the second one of Cartouche's updates: the Worker that answers with
+  # the sources the job above has just published (source/README.md). Not in
+  # the Full test pass, nor when the Live covers workflow publishes the newest
+  # covers, as the sources are the same.
   source:
     name: Deploy the source's Worker
     needs: publish

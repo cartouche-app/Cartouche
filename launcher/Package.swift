@@ -105,6 +105,7 @@ let package = Package(
                 "CartoucheSideStoreLink.swift",
                 "CartoucheSignInMessage.swift",
                 "CartoucheSigningCheck.swift",
+                "CartoucheSourceAddresses.swift",
                 "CartoucheStretchedPicture.swift",
                 "CartoucheSwitchSave.swift",
                 "CartoucheSwitchSaveArchive.swift",
