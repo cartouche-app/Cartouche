@@ -31,7 +31,7 @@ Unter jedem Fehler sagt Cartouche, warum und was zu tun ist, und **Bericht kopie
 
 **AltStore hat Cartouche installiert.** AltStore gibt Cartouche weder die Kopplungsdatei noch sein Zertifikat. Installiere Cartouche mit dem [Cartouche-Installer](/de/installer/) erneut über diese Kopie, mit dem Apple Account, den AltStore verwendet: Deine Spiele und Spielstände bleiben.
 
-**Die Erneuerung ist nicht durchgegangen.** Prüfe, dass WireGuard verbunden ist, mit eingeschaltetem Tunnel von Cartouche, oder dass LocalDevVPN sich verbinden kann, wenn du es hast, dann **Jetzt erneuern** auf der Seite „System“, die sagt, warum es fehlschlug.
+**Die Erneuerung hat nicht geklappt.** Prüfe, dass WireGuard verbunden ist, mit eingeschaltetem Tunnel von Cartouche, oder dass LocalDevVPN sich verbinden kann, wenn du es hast, dann **Jetzt erneuern** auf der Seite „System“, die sagt, warum es fehlschlug.
 
 ![Eine fehlgeschlagene Erneuerung, auf der Seite „System“](../../../../assets/screens/de-iphone-system-renewal-failed.webp)
 
