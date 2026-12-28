@@ -632,6 +632,13 @@ def listed_otherwise():
         yield
 
 
+def refused_agent():
+    """macOS refusing the nightly run's agent: the LaunchAgents folder of the
+    player's session is another account's, as an app's installer may leave
+    it. (The tests may run as root, which writes everywhere.)"""
+    return mock.patch.object(Path, "write_bytes", side_effect=PermissionError(errno.EACCES, "Permission denied"))
+
+
 class Home(unittest.TestCase):
     """A test with a builder home, a home folder and a launch agents folder of its own."""
 

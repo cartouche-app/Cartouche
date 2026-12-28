@@ -235,8 +235,7 @@ def _schedule(ctx: batch.Context, args) -> int:
         config.schedule_hour, config.schedule_minute = hour, minute
     if args.state != "status":
         config.schedule = args.state == "on"
-        configs.save(ctx.paths, config)
-        schedule.sync(ctx.paths, config.schedule, config.schedule_hour, config.schedule_minute)
+        schedule.save(ctx.paths, config)
     agent = schedule.installed()
     if agent:
         when = agent.get("StartCalendarInterval", {})
@@ -273,10 +272,8 @@ def _config(ctx: batch.Context, key: str | None, value: str | None) -> int:
         return 2
     setattr(config, key, parsed)
     try:
-        configs.save(ctx.paths, config)
+        (schedule if key.startswith("schedule") else configs).save(ctx.paths, config)
     except ValueError as error:
         print(str(error), file=sys.stderr)
         return 2
-    if key.startswith("schedule"):
-        schedule.sync(ctx.paths, config.schedule, config.schedule_hour, config.schedule_minute)
     return 0

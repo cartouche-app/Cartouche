@@ -815,15 +815,17 @@ def config(ctx: batch.Context, changes_json: str | None) -> dict:
             # Every game built for neither: what stops following them all is
             # the Library, not a setting.
             raise BadRequest(t("api.no_platform"))
-        configs.save(ctx.paths, config)
         if (config.schedule, config.schedule_hour, config.schedule_minute) != before:
-            schedule.sync(ctx.paths, config.schedule, config.schedule_hour, config.schedule_minute)
+            schedule.save(ctx.paths, config)
+        else:
+            configs.save(ctx.paths, config)
     elif config.schedule:
         # The app reads its settings as it opens: the nightly run then follows
         # the app and its Python wherever they are now. The agent is written
         # only when it changed.
-        schedule.sync(ctx.paths, True, config.schedule_hour, config.schedule_minute)
-    agent = schedule.installed()
+        schedule.follow_app(ctx.paths, config)
+    # Nothing here looks at the player's folders: on a NAS that does not
+    # answer, the app would open without its settings.
     return {
         "config": asdict(config),
         "builder": {
@@ -833,12 +835,8 @@ def config(ctx: batch.Context, changes_json: str | None) -> dict:
             "default_workspace": str(ctx.paths.workspace),
             "mac_apps": str(config.mac_apps_path()),
             "default_mac_apps": str(configs.default_mac_apps()),
-            # The games folder keeps the Mac apps in one file, installed in
-            # mac_apps to be played (macapps.Place).
-            "mac_packed": macapps.place(config).packed,
             "python": sys.executable,
-            "scheduled": bool(agent),
-            "problems": config.problems(ctx.paths),
+            "scheduled": bool(schedule.installed()),
         },
     }
 

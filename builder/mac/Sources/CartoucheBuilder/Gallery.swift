@@ -1291,7 +1291,7 @@ enum Gallery {
     static let infoJSON = """
     {"version": "0.2.0", "home": "/Users/player/Library/Application Support/Cartouche Builder",
      "workspace": "/Users/player/Library/Application Support/Cartouche Builder/Builds", "python": "/opt/homebrew/bin/python3.13", "scheduled": true,
-     "mac_apps": "/Users/player/Applications", "default_mac_apps": "/Users/player/Applications", "mac_packed": true}
+     "mac_apps": "/Users/player/Applications", "default_mac_apps": "/Users/player/Applications"}
     """
 }
 

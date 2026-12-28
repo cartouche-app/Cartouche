@@ -188,7 +188,6 @@ final class EngineAnswerTests: XCTestCase {
         XCTAssertTrue(copy.isInstalledCopy)
         XCTAssertEqual(copy.path, mac.app?.path)
         XCTAssertEqual(storage.macAppsDisk?.path, mac.installs)
-        XCTAssertEqual(try answer(ConfigAnswer.self, "config-nas").builder.macPacked, true)
     }
 
     /// The room on the build folders' disk, said before a build would be
@@ -516,7 +515,6 @@ final class EngineAnswerTests: XCTestCase {
         XCTAssertEqual(storage.total("mac_apps"), app.size)
         XCTAssertNotNil(storage.macAppsDisk)
         XCTAssertFalse(app.isInstalledCopy)
-        XCTAssertEqual(answer.builder.macPacked, false)
         // Of an engine older than the Mac's builds: none.
         let plain = try JSONDecoder().decode(StorageReport.self, from: Data(#"{"workspace": "/w", "disks": {}, "folders": [], "ipa_copies": [], "totals": {}}"#.utf8))
         XCTAssertEqual(plain.apps, [])

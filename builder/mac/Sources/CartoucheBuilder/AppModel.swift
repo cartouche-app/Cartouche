@@ -376,6 +376,9 @@ final class AppModel: ObservableObject {
             let answer = try await engine.config()
             apply(answer)
         } catch {
+            // Without them the app would open on its setup assistant, with no
+            // folder and no setting to change, whatever the player had chosen.
+            if config == nil { use(SettingsFile.read(home)) }
             show(error, origin: "config")
         }
     }

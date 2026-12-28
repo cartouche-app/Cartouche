@@ -1,4 +1,5 @@
 import contextlib
+import errno
 import io
 import json
 import plistlib
@@ -6,12 +7,13 @@ import re
 import string
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from cartouche_builder import cli, schedule
+from cartouche_builder import cli, config as configs, schedule
 from cartouche_builder.paths import Paths
 from cartouche_builder.i18n import TEXTS
 
-from support import MKW, UNREADABLE_INFO_PLIST, Home, make_dump, make_engine_remote
+from support import MKW, UNREADABLE_INFO_PLIST, Home, make_dump, make_engine_remote, refused_agent
 
 PACKAGE = Path(__file__).resolve().parent.parent / "cartouche_builder"
 
@@ -69,6 +71,68 @@ class Schedule(Home):
         schedule.agent_path().write_bytes(plistlib.dumps(["a list"]))
         self.assertIsNone(schedule.installed())
 
+    def test_a_run_refused_is_not_in_the_settings(self):
+        """macOS refuses the agent, in a LaunchAgents folder that is another
+        account's: the settings stay as they were, and never say on for a
+        run that is not there."""
+        paths = Paths.default()
+        configs.save(paths, configs.Config(sources="/dumps", games="/games"))
+        config, before = configs.load(paths), configs.load(paths)
+        config.schedule, config.schedule_hour = True, 4
+        with refused_agent(), self.assertRaises(PermissionError):
+            schedule.save(paths, config)
+        self.assertEqual(configs.load(paths), before)
+        self.assertIsNone(schedule.installed())
+        schedule.save(paths, config)
+        self.assertEqual((configs.load(paths).schedule, schedule.installed()["StartCalendarInterval"]), (True, {"Hour": 4, "Minute": 30}))
+        # Another time refused: the run stays at the one it had, in both.
+        config.schedule_hour = 5
+        with refused_agent(), self.assertRaises(PermissionError):
+            schedule.save(paths, config)
+        self.assertEqual((configs.load(paths).schedule_hour, schedule.installed()["StartCalendarInterval"]["Hour"]), (4, 4))
+        # A setting out of range: neither.
+        config.schedule_hour = 24
+        with self.assertRaises(ValueError):
+            schedule.save(paths, config)
+        self.assertEqual((configs.load(paths).schedule_hour, schedule.installed()["StartCalendarInterval"]["Hour"]), (4, 4))
+
+    def test_settings_a_full_disk_keeps_from_being_saved(self):
+        """The run goes back to what the settings still say."""
+        paths = Paths.default()
+        configs.save(paths, configs.Config(sources="/dumps"))
+        config = configs.load(paths)
+        config.schedule = True
+        full = mock.patch.object(configs, "save", side_effect=OSError(errno.ENOSPC, "No space left on device"))
+        with full, self.assertRaises(OSError):
+            schedule.save(paths, config)
+        self.assertEqual((configs.load(paths).schedule, schedule.installed()), (False, None))
+
+    def test_an_agent_is_written_whole_or_not_at_all(self):
+        """A disk that fills up as the agent is written: the one that was
+        there goes on, and nothing else is left in the folder."""
+        paths = Paths.default()
+        schedule.sync(paths, True, 4, 5)
+        before = schedule.agent_path().read_bytes()
+
+        def cut_short(path, data):
+            path.touch()
+            with path.open("wb"):
+                raise OSError(errno.ENOSPC, "No space left on device")
+
+        with mock.patch.object(Path, "write_bytes", cut_short), self.assertRaises(OSError):
+            schedule.sync(paths, True, 6, 0)
+        self.assertEqual(schedule.agent_path().read_bytes(), before)
+        self.assertEqual([p.name for p in schedule.agent_path().parent.iterdir()], [schedule.agent_path().name])
+        # With none there, the settings still ask for it at the next opening.
+        schedule.sync(paths, False, 4, 5)
+        config = configs.Config(schedule=True)
+        configs.save(paths, config)
+        with mock.patch.object(Path, "write_bytes", cut_short):
+            schedule.follow_app(paths, config)
+        self.assertEqual((config.schedule, configs.load(paths).schedule, schedule.installed()), (True, True, None))
+        schedule.follow_app(paths, config)
+        self.assertIsNotNone(schedule.installed())
+
 
 class Commands(Home):
     def run_cli(self, *args):
@@ -110,6 +174,15 @@ class Commands(Home):
         self.assertIn("02:15", out)
         self.assertEqual(self.run_cli("schedule", "off")[0], 0)
         self.assertFalse(schedule.agent_path().exists())
+
+    def test_the_nightly_run_by_its_settings(self):
+        self.assertEqual(self.run_cli("config", "schedule", "true")[0], 0)
+        self.assertEqual(self.run_cli("config", "schedule_hour", "25")[0], 2)
+        self.assertEqual(self.run_cli("config", "schedule_hour", "5")[0], 0)
+        self.assertEqual(schedule.installed()["StartCalendarInterval"], {"Hour": 5, "Minute": 30})
+        with refused_agent(), self.assertRaises(PermissionError):
+            self.run_cli("schedule", "on", "--at", "02:15")
+        self.assertEqual(configs.load(Paths.default()).schedule_hour, 5)
 
 
 if __name__ == "__main__":
