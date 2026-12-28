@@ -26,11 +26,11 @@
 # an iPhone 17 Pro, else the newest iPhone Pro, of the newest iOS runtime
 # that has one, created should no simulator of it exist. simctl opens the
 # gallery once first, with time: its first launch after the install can take
-# minutes. The import's tests pick an IPA in On My iPhone, the import of
-# the player's own certificate a .p12, and the saves' test a save JKSV
-# exported, which this script puts there. A test that
-# fails runs once more before it counts as failed, and so do the tests
-# when the test runner stops before the first one; a
+# minutes. The import's tests pick an IPA in On My iPhone, and what stands
+# for a copy of a game, the import of the player's own certificate a .p12,
+# and the saves' test a save JKSV exported, which this script puts there. A
+# test that fails runs once more before it counts as failed, and so do the
+# tests when the test runner stops before the first one; a
 # test has ten minutes, which a test that runs out of them does not get
 # again. OUT keeps the results (UITests.xcresult), with the screen and the
 # accessibility tree of each test that failed, and where the gallery's main
@@ -254,6 +254,10 @@ if [ -n "$LOCAL" ]; then
   # choose from the message of an IPA built without them (GalleryTest.romfsName).
   { printf 'DMROMFS1'; head -c 24 /dev/zero; } >"$LOCAL/romfs.img"
   echo "   romfs.img in On My iPhone"
+  # And what stands for the player's copy of a game, which its name alone
+  # tells: there is no game in it (GalleryTest.copyName).
+  echo "No game in it." >"$LOCAL/Test Copy.nsp"
+  echo "   Test Copy.nsp in On My iPhone"
   # The save JKSV exported on the Switch, for the saves' test to pick, where
   # a player keeps one too, named as the test has it (GalleryWords.switchExport
   # in UITests/SavesUITests.swift), of the first of the player's games (Games.owned):

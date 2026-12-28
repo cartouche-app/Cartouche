@@ -315,6 +315,14 @@
 //        iml-not-in-profile              the same, with a profile that allows
 //                                        neither Increased Memory Limit nor
 //                                        the games' keychain groups
+//        import-game-copy                the player's copy of a game, chosen
+//                                        to import: what it is, and How to
+//                                        get a game (GalleryImportedFile,
+//                                        decision 260)
+//        import-not-an-ipa               the same of a file that is no copy
+//                                        of a game that its name tells
+//        import-packed-ipa               the same of an archive that holds
+//                                        an IPA, to unpack in Files
 //        in-place                        a game that ran behind the console,
 //                                        which iOS gave 6,144 MiB there, as
 //                                        on an iPhone with 12 GB: a game

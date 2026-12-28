@@ -70,6 +70,7 @@ let package = Package(
                 "CartoucheHomeFilter.swift",
                 "CartoucheHomeHold.swift",
                 "CartoucheHomeInPlace.swift",
+                "CartoucheImportedFile.swift",
                 "CartoucheInstallCheck.swift",
                 "CartoucheInstallQuestions.swift",
                 "CartoucheKits.swift",

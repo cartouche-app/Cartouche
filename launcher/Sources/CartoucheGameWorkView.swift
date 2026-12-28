@@ -151,6 +151,10 @@ struct CartoucheGameNotice: Equatable {
     /// the player may choose in Files, from the notice: Cartouche found
     /// none, or not the one (CartoucheGameInstallFile.swift, decision 238).
     var gameFiles: CartoucheInstallQuestion.Source? = nil
+    /// Whether the notice offers How to get a game, the guide: the player
+    /// chose a file that is no IPA, their copy of a game or another
+    /// (decision 260).
+    var leadsToGuide = false
 }
 
 /// An install the console asks about before it starts, on an iPhone whose

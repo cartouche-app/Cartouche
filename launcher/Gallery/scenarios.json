@@ -5434,6 +5434,36 @@
       "controller": false
     },
     {
+      "name": "duo-sim-import-game-copy",
+      "comment": "A player with no game yet chose the copy of their game to import (work: import-game-copy, decision 260): what it is, what builds an IPA from it, and How to get a game, which opens the guide, above Copy the report. An alert, so on the iPhone Duo's own simulator.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "work": "import-game-copy",
+      "owned": [],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "duo-sim-import-packed-ipa",
+      "comment": "The same with a ZIP that holds an IPA (work: import-packed-ipa): how to unpack it in Files, without the guide.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "work": "import-packed-ipa",
+      "owned": [],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "duo-sim-import-not-an-ipa",
+      "comment": "The same with a file that is no IPA, and no copy of a game that its name tells (work: import-not-an-ipa): what Cartouche installs, and How to get a game.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "work": "import-not-an-ipa",
+      "owned": [],
+      "setup": true,
+      "controller": false
+    },
+    {
       "name": "duo-sim-home-landscape",
       "device": "iPhone Duo",
       "orientation": "landscape",

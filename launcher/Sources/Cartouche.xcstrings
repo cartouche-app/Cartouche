@@ -47851,6 +47851,35 @@
         }
       }
     },
+    "work.install.gameCopy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist deine Kopie des Spiels, so wie sie von deiner Konsole kommt. Um es auf diesem iPhone zu spielen, brauchst du eine IPA davon: Cartouche erstellt sie auf deinem Mac aus dieser Kopie oder, ohne Mac, Cartouche Cloud."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is your copy of the game as it comes from your console. To play it on this iPhone, you need an IPA of it: Cartouche builds one from this copy on your Mac, or, with no Mac, Cartouche Cloud does."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ es tu copia del juego tal como sale de tu consola. Para jugar en este iPhone necesitas una IPA del juego: Cartouche la compila en tu Mac a partir de esta copia o, sin Mac, lo hace Cartouche Cloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est votre copie du jeu telle qu’elle sort de votre console. Pour y jouer sur cet iPhone, il en faut une IPA : Cartouche la construit sur votre Mac à partir de cette copie ou, sans Mac, Cartouche Cloud s’en charge."
+          }
+        }
+      }
+    },
     "work.install.gameFiles" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -48224,6 +48253,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ n’est pas un jeu nxnative : vous la trouverez dans Système, sous Autres apps installées."
+          }
+        }
+      }
+    },
+    "work.install.notAnIPA" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche installiert ein Spiel aus seiner IPA, und %@ ist keine. nxnative erstellt die IPA eines Spiels aus deiner eigenen Kopie: auf deinem Mac mit Cartouche oder, ohne Mac, mit Cartouche Cloud."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche installs a game from its IPA, and %@ is not one. nxnative makes a game’s IPA from your own copy of it: on your Mac with Cartouche, or, with no Mac, with Cartouche Cloud."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche instala un juego desde su IPA, y %@ no lo es. nxnative crea la IPA de un juego a partir de tu propia copia: en tu Mac con Cartouche o, sin Mac, con Cartouche Cloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche installe un jeu depuis son IPA, et %@ n’en est pas une. nxnative crée l’IPA d’un jeu à partir de votre propre copie : sur votre Mac avec Cartouche ou, sans Mac, avec Cartouche Cloud."
+          }
+        }
+      }
+    },
+    "work.install.packedIPA" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist ein ZIP, das eine IPA enthält. Tippe es in „Dateien“ an, um es zu entpacken, und importiere dann die IPA."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is a ZIP that holds an IPA. Tap it in Files to unpack it, then import the IPA."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ es un ZIP que contiene una IPA. Tócalo en Archivos para descomprimirlo y luego importa la IPA."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est un ZIP qui contient une IPA. Touchez-le dans Fichiers pour le décompresser, puis importez l’IPA."
           }
         }
       }

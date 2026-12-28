@@ -446,6 +446,17 @@ enum CartoucheText {
     static var installDamagedIPA: String {
         s("work.install.damaged", "This IPA is damaged: it ends early, or one of its files changed since it was made, as when a copy stops before the end or goes wrong. Copy it again from where it came from, then install it again.")
     }
+    /// What is said of a file chosen for a game that is no IPA (decision 260,
+    /// CartoucheImportedFile).
+    static func installGameCopy(_ file: String) -> String {
+        f("work.install.gameCopy", "%@ is your copy of the game as it comes from your console. To play it on this iPhone, you need an IPA of it: Cartouche builds one from this copy on your Mac, or, with no Mac, Cartouche Cloud does.", file)
+    }
+    static func installPackedIPA(_ file: String) -> String {
+        f("work.install.packedIPA", "%@ is a ZIP that holds an IPA. Tap it in Files to unpack it, then import the IPA.", file)
+    }
+    static func installNotAnIPA(_ file: String) -> String {
+        f("work.install.notAnIPA", "Cartouche installs a game from its IPA, and %@ is not one. nxnative makes a game’s IPA from your own copy of it: on your Mac with Cartouche, or, with no Mac, with Cartouche Cloud.", file)
+    }
     static var installSignWarning: String { s("work.install.signWarning", "Installed, but not signed") }
     static var installDone: String { s("work.install.done", "Installed") }
     static var installGPUTitle: String { s("work.install.gpu", "This iPhone cannot run nxnative’s games") }

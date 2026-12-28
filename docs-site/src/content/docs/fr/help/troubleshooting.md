@@ -45,6 +45,8 @@ Sous chaque erreur, Cartouche dit pourquoi et quoi faire, et **Copier le rapport
 
 **L'IPA est abîmée.** Elle s'arrête trop tôt, ou un fichier a changé depuis sa création, comme quand une copie s'arrête avant la fin. Recopiez-la depuis là où elle a été construite.
 
+**Cartouche dit que le fichier est votre copie du jeu, ou n'est pas une IPA.** Cartouche installe un jeu depuis son IPA, que nxnative crée à partir de votre propre copie du jeu. Touchez **Comment avoir un jeu** dans le message : votre Mac la construit avec Cartouche ou, sans Mac, Cartouche Cloud s'en charge. Voir [Votre premier jeu](/fr/start/first-game/). Un ZIP qui contient une IPA se décompresse d'abord : touchez-le dans Fichiers, puis importez l'IPA.
+
 **Le jeu a été construit sans les fichiers du jeu.** Touchez **Choisir le romfs.img** dans le message et choisissez dans Fichiers le `romfs.img` que nxnative a écrit avec cette IPA : l'installation continue avec lui. Ou mettez-le à côté de son IPA dans votre dossier de jeux, puis installez le jeu depuis là.
 
 **Le jeu se ferme au lancement depuis sa dernière construction.** Le nxnative de cette construction le fait peut-être planter. Dès que les parties des joueurs de Cartouche le montrent, Cartouche pour Mac écrit **Plante au démarrage** sur le jeu : reconstruisez-le là, puis mettez-le à jour sur votre iPhone. Voir [Quand nxnative améliore vos jeux](/fr/mac/builder/#quand-nxnative-améliore-vos-jeux).

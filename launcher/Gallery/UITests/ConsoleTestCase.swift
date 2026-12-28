@@ -211,6 +211,10 @@ struct Launch {
     /// posts GalleryWords.siriAsks (GalleryShortcut, GalleryTesting.swift).
     var siri: String?
     var siriOnPost: String?
+    /// The file of the gallery's Documents that another app opens Cartouche
+    /// with each time the test posts GalleryWords.anotherAppOpens
+    /// (GalleryOpenedFile, GalleryImportedFile.swift).
+    var opensOnPost: String?
 
     var arguments: [String] {
         let locale = ["fr": "fr_FR", "es": "es_ES", "de": "de_DE"][language] ?? "en_US"
@@ -226,6 +230,7 @@ struct Launch {
         if let signing { arguments += ["-GallerySigning", signing] }
         if let siri { arguments += ["-GalleryShortcut", siri] }
         if let siriOnPost { arguments += ["-GalleryShortcutOnPost", siriOnPost] }
+        if let opensOnPost { arguments += ["-GalleryOpensOnPost", opensOnPost] }
         if let model { arguments += ["-GalleryModel", model] }
         return arguments
     }

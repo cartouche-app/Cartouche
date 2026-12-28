@@ -148,6 +148,10 @@ struct CartoucheFailure: Codable, Equatable, Sendable {
         case fileUnreadable
         /// The file holds no app Cartouche can install.
         case notAnApp
+        /// The player chose, for a game, a file that is no IPA, and
+        /// Cartouche said what it is: nothing went wrong in it
+        /// (CartoucheImportedFile, decision 260).
+        case notAnIPA
         /// The game could not be signed.
         case notSigned
         /// The game's process ended on an error, for a reason other than

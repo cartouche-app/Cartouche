@@ -148,6 +148,7 @@ class HarnessCase: XCTestCase {
         let actions = CartoucheGameActions.shared
         actions.notice = nil
         actions.installed = nil
+        actions.openedFiles = CartoucheOpenedFiles()
         actions.switching = nil
         actions.quitQuestion = nil
         actions.closeInstallQuestion()
@@ -262,6 +263,18 @@ class HarnessCase: XCTestCase {
     func install(stored game: CartoucheStoredGame, stages: HarnessBox<[String]>? = nil,
                  file: StaticString = #filePath, line: UInt = #line) async throws -> LCAppModel? {
         try await installing(stages: stages, file: file, line: line) { actions.install(stored: game) }
+    }
+
+    /// Another app opens Cartouche with the file at URL, as AirDrop and
+    /// Files do: Cartouche takes it, and the console, which the harness does
+    /// not show, installs it once nothing is left over it
+    /// (CartoucheGamesView.takeOpenedFile).
+    func openFromAnotherApp(_ url: URL, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(CartouchePairing.openedFile(url), "Cartouche takes it", file: file, line: line)
+        XCTAssertEqual(actions.openedFiles.waiting, [url], file: file, line: line)
+        XCTAssertNil(actions.work, "nothing starts before the console takes it", file: file, line: line)
+        actions.installOpenedFile()
+        XCTAssertEqual(actions.openedFiles.waiting, [], "the console takes it once", file: file, line: line)
     }
 
     /// Starts an install with START, and returns the game once it is over,

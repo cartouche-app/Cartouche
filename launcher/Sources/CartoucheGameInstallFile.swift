@@ -15,6 +15,11 @@
 //  may not read, so that the image beside it there was out of reach, and
 //  players tried the same IPA again and again.
 //
+//  A file that is no IPA says what it is, and what to do with it (decision
+//  260, CartoucheImportedFile): the player's copy of a game at once, by its
+//  name; any other before anything is unpacked. Its message leads to the
+//  guide, How to get a game.
+//
 
 import Foundation
 
@@ -33,6 +38,10 @@ extension CartoucheGameActions {
     /// without them, read in place too.
     func install(_ url: URL, gameFiles chosen: URL? = nil, asked: Bool = false) {
         guard work == nil else { return }
+        if let file = CartoucheImportedFile(name: url.lastPathComponent) {
+            refuse(url, CartoucheInstallError(file, name: url.lastPathComponent))
+            return
+        }
         guard asked || CartoucheDevice.supportsBCTextureCompression else {
             work = CartoucheGameWork(kind: .installing, name: url.deletingPathExtension().lastPathComponent,
                                      step: CartoucheText.installChecking, fraction: nil, stage: "checking")
@@ -41,11 +50,44 @@ extension CartoucheGameActions {
                 let read = await Self.bcConversion(ofIPA: url)
                 if accessing { url.stopAccessingSecurityScopedResource() }
                 work = nil
+                // No game to ask about.
+                if let refusal = read.refusal { return refuse(url, refusal) }
                 install(url, converted: read.apis, titleId: read.titleId, chosen: chosen, asked: false)
             }
             return
         }
         install(url, converted: nil, titleId: nil, chosen: chosen, asked: asked)
+    }
+
+    /// Takes the file at URL, which another app opened Cartouche with, as
+    /// AirDrop or Files does. The console installs it (installOpenedFile)
+    /// once what is over it has gone: the player saw neither the install nor
+    /// its message under the guide, a game's sheet or the System page.
+    func open(_ url: URL) {
+        openedFiles.add(url, installing: work != nil)
+    }
+
+    /// Installs the next file another app opened Cartouche with, as one
+    /// picked in Files. While something is under way, or its message is
+    /// there to read, the file waits: it was forgotten without a word.
+    func installOpenedFile() {
+        guard work == nil, notice == nil, let url = openedFiles.next() else { return }
+        install(url)
+    }
+
+    /// Tells the player that the file at URL, chosen for a game, is no IPA,
+    /// as ERROR says it: nothing of it is installed, and the copy iOS may
+    /// have made of it goes, as after an install.
+    private func refuse(_ url: URL, _ error: CartoucheInstallError) {
+        installing = ("file", nil)
+        facts = Self.facts(of: url)
+        Self.removeIfInbox(url)
+        fail(.install, CartoucheText.installFailed, error: error)
+    }
+
+    /// What the report says of the file at URL the player chose for a game.
+    private static func facts(of url: URL) -> [CartoucheReport.Fact] {
+        [.init("IPA", url.lastPathComponent), .init("From", "a file on this iPhone")]
     }
 
     /// The player chose IMAGE in Files for the romfs.img of SOURCE, from the
@@ -68,7 +110,7 @@ extension CartoucheGameActions {
         guard work == nil, startsNow(CartoucheInstallQuestion(source: .file(url)), converted: converted, titleId: titleId,
                                      answered: asked) else { return }
         installing = ("file", nil)
-        facts = [.init("IPA", url.lastPathComponent), .init("From", "a file on this iPhone")]
+        facts = Self.facts(of: url)
         let model = DataManager.shared.model
         guard model.multiLCStatus != 2 else {
             fail(.install, CartoucheText.installFailed, message: "lc.appList.manageInPrimaryTip".loc, cause: .notPrimary)
@@ -86,7 +128,7 @@ extension CartoucheGameActions {
             do {
                 let source = try await Self.source(ofIPA: url)
                 facts.insert(.init("IPA size", CartoucheReport.bytes(Int64(clamping: source.size))), at: 1)
-                let entries = try await CartoucheZip.entries(of: source)
+                let entries = try await Self.entries(of: source, name: url.lastPathComponent)
                 // An IPA built without its game files takes their image from
                 // beside it, when Cartouche may read its folder.
                 let gameFiles = try await planLocalGameFiles(ofIPA: url, source, entries: entries, chosen: chosen, model: model)
@@ -100,7 +142,7 @@ extension CartoucheGameActions {
                 // when the message offers to try it again, with its game
                 // files (decision 238).
                 if Self.gameFiles(of: error) == nil { Self.removeIfInbox(url) }
-                fail(.install, CartoucheText.installFailed, error: Self.inWords(error))
+                fail(.install, CartoucheText.installFailed, error: Self.inWords(error, name: url.lastPathComponent))
                 work = nil
             }
         }
@@ -140,7 +182,7 @@ extension CartoucheGameActions {
                 if stopped {
                     tellStopped()
                 } else {
-                    fail(.install, CartoucheText.installFailed, error: Self.inWords(error))
+                    fail(.install, CartoucheText.installFailed, error: Self.inWords(error, name: url.lastPathComponent))
                 }
             }
             if accessing { url.stopAccessingSecurityScopedResource() }
@@ -149,27 +191,44 @@ extension CartoucheGameActions {
         }
     }
 
-    /// ERROR, in the player's words when it is CartoucheZip's, of an IPA it
-    /// could not unpack.
-    nonisolated private static func inWords(_ error: Error) -> Error {
-        (error as? CartoucheZipError).map(CartoucheInstallError.init) ?? error
+    /// ERROR, in the player's words when it is CartoucheZip's, of the file
+    /// NAME, which it could not unpack.
+    nonisolated private static func inWords(_ error: Error, name: String) -> Error {
+        (error as? CartoucheZipError).map { CartoucheInstallError($0, name: name) } ?? error
+    }
+
+    /// The entries of the IPA NAME, open in SOURCE; throws for an archive
+    /// that is none, before anything of it is unpacked.
+    nonisolated private static func entries(of source: CartoucheByteSource, name: String) async throws -> [CartoucheZipEntry] {
+        let entries = try await CartoucheZip.entries(of: source)
+        if let file = CartoucheImportedFile(entries: entries) { throw CartoucheInstallError(file, name: name) }
+        return entries
     }
 
     /// The APIs whose BC-compressed textures the build of the IPA at URL, on
     /// this iPhone, converts, and its game's title ID: its executable read in
     /// place, as a game's in the games folder is
     /// (CartoucheStoredGames.readConversions), off the main thread. Nil
-    /// APIs when the file is no IPA Cartouche can read.
-    nonisolated private static func bcConversion(ofIPA url: URL) async -> (apis: CartoucheBCConversion.APIs?, titleId: String?) {
-        guard let source = try? CartoucheFileSource(url), let entries = try? await CartoucheZip.entries(of: source),
-              let plist = try? await CartoucheStoredGames.infoPlist(of: source, entries: entries) else { return (nil, nil) }
+    /// APIs when Cartouche cannot read it, with the REFUSAL of a file that is
+    /// no IPA.
+    nonisolated private static func bcConversion(ofIPA url: URL) async
+        -> (apis: CartoucheBCConversion.APIs?, titleId: String?, refusal: CartoucheInstallError?) {
+        guard let source = try? CartoucheFileSource(url) else { return (nil, nil, nil) }
+        let entries: [CartoucheZipEntry]
+        do {
+            entries = try await Self.entries(of: source, name: url.lastPathComponent)
+        } catch {
+            let said = Self.inWords(error, name: url.lastPathComponent) as? CartoucheInstallError
+            return (nil, nil, said?.failureCause == .notAnIPA ? said : nil)
+        }
+        guard let plist = try? await CartoucheStoredGames.infoPlist(of: source, entries: entries) else { return (nil, nil, nil) }
         // As the games folder's scan reads it (CartoucheStoredGames).
         let titleId = (plist.info["CFBundleIdentifier"] as? String).flatMap(CartoucheStoredGame.titleId(inBundleId:))
             ?? CartoucheNxnativeApp.titleId(in: plist.info)
         let apis = try? await CartoucheBCConversion.conversion(
             ofIPA: source, entries: entries, executable: plist.info["CFBundleExecutable"] as? String ?? "",
             in: FileManager.default.temporaryDirectory)
-        return (apis, titleId)
+        return (apis, titleId, nil)
     }
 
     /// The IPA at URL, open, off the main thread: the file may be on a USB

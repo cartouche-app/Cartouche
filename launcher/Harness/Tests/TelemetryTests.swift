@@ -313,7 +313,9 @@ final class TelemetryTests: HarnessCase {
         XCTAssertEqual(fields["origin"] as? String, "install")
         XCTAssertEqual(fields["background"] as? Bool, false)
         let text = String(decoding: try JSONSerialization.data(withJSONObject: error), as: UTF8.self)
-        XCTAssertFalse(text.contains("lc.appList.urlFileIsNotIpaError".loc), "never the message's words")
+        XCTAssertEqual(fields["cause"] as? String, "notAnIPA")
+        XCTAssertEqual(fields["kind"] as? String, "notAnIPA")
+        XCTAssertFalse(text.contains("Not An Archive"), "never the message's words, nor the file's name")
         XCTAssertFalse(text.contains(HarnessIPA.folder.path), "never a path of the iPhone")
 
         // A game LiveContainer did not sign whole: why, the kind of the
