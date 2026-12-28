@@ -46,6 +46,8 @@ Your copy is deleted as soon as the game is built; the game built stays two days
 
 Cartouche asks GitHub for its new versions, or, on the iPhone, the project's server when GitHub does not answer, and IGDB's server for the games' covers. On the Mac, it also takes nxnative from GitHub, and the Mac's tools from Homebrew and Apple, as their installers do. Each sees what is asked of it and the address that asks, as any website does, and nothing of your accounts. The project's server keeps no log of it.
 
+To sign in to Apple with your Apple account, and then for each renewal or update, Cartouche, like Cartouche for Mac and the Cartouche Installer, also asks servers run by volunteers, not by the project, for what it needs to introduce itself to Apple as a Mac. They see the address that asks and a number drawn at random for this, never your Apple account, its password or the code Apple sends.
+
 ## The full text
 
 Everything Cartouche sends, where it goes and for how long: [docs/privacy.md](https://github.com/cartouche-app/Cartouche/blob/main/docs/privacy.md).

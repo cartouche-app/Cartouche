@@ -46,6 +46,8 @@ Tu copia se borra en cuanto el juego está compilado; el juego compilado se qued
 
 Cartouche pide sus nuevas versiones a GitHub, o, en el iPhone, al servidor del proyecto cuando GitHub no responde, y las portadas de los juegos al servidor de IGDB. En el Mac, también toma nxnative de GitHub, y las herramientas del Mac de Homebrew y Apple, como sus instaladores. Cada uno ve lo que se le pide y la dirección que lo pide, como cualquier sitio, y nada de tus cuentas. El servidor del proyecto no guarda ningún registro de ello.
 
+Para iniciar sesión en Apple con tu cuenta de Apple, y después en cada renovación o actualización, Cartouche, como Cartouche para Mac y el Instalador de Cartouche, también pide a servidores que mantienen voluntarios, no el proyecto, lo que necesita para presentarse ante Apple como un Mac. Ven la dirección que lo pide y un número elegido al azar para ello, nunca tu cuenta de Apple, su contraseña ni el código que envía Apple.
+
 ## El texto completo
 
 Todo lo que envía Cartouche, adónde va y durante cuánto tiempo: [docs/privacy.md](https://github.com/cartouche-app/Cartouche/blob/main/docs/privacy.md) (en inglés).
