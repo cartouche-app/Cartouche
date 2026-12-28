@@ -795,6 +795,7 @@ struct CartoucheGalleryApp: App {
                     }
                 }
                 .onAppear {
+                    scenario.sizeText()
                     scenario.pause(among: model.apps)
                     scenario.settle()
                 }

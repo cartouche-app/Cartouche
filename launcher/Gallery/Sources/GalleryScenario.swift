@@ -140,6 +140,12 @@
 //                                        size, where iOS gives another one
 //                                        than its width says: an iPhone 17
 //                                        Pro sideways is compact
+//      -GalleryTextSize XXXL             the player's text size, by the end of
+//                                        iOS's name for it: XXXL, the largest
+//                                        of the Text Size slider, or
+//                                        AccessibilityL, one of Larger Text's
+//                                        (none: iOS's default, L;
+//                                        GalleryTextSize)
 //      -GalleryOwned 0400C3F00006E000,…  the player's games; TITLEID:Name
 //                                        for one nxnative.json does not
 //                                        have, which IGDB has by its name
@@ -740,6 +746,9 @@ struct GalleryScenario {
     var category: String?
     /// "iphone" or "installer": signed with the player's own certificate.
     var signing: String?
+    /// The end of iOS's name for the player's text size; nil: the
+    /// simulator's, iOS's default.
+    var textSize: String?
 
     static func fromArguments() -> GalleryScenario {
         let defaults = UserDefaults.standard
@@ -767,6 +776,7 @@ struct GalleryScenario {
         scenario.readyWithIOS = defaults.bool(forKey: "GalleryReadyWithIOS")
         scenario.category = defaults.string(forKey: "GalleryCategory")
         scenario.signing = defaults.string(forKey: "GallerySigning")
+        scenario.textSize = defaults.string(forKey: "GalleryTextSize")
         return scenario
     }
 

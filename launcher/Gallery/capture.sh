@@ -228,6 +228,8 @@ def arguments(scenario):
         args += ["-GalleryOrientation", "landscape"]
     if "widthClass" in scenario:
         args += ["-GalleryWidthClass", scenario["widthClass"]]
+    if "textSize" in scenario:
+        args += ["-GalleryTextSize", scenario["textSize"]]
     if scenario.get("sheet"):
         args += ["-GallerySheet", scenario["sheet"]]
     if scenario.get("work"):
