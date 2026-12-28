@@ -218,7 +218,7 @@ extension CartoucheGameActions {
         do {
             try CartoucheHomeInPlace.write(game: app.displayName, words: .init(
                 back: CartoucheText.backToCartouche, message: CartoucheText.pausedInPlace, resume: CartoucheText.resume,
-                leaving: CartoucheText.openingCartouche, sticks: CartoucheText.sticksHoldHint,
+                leaving: CartoucheText.openingCartouche, saving: CartoucheText.gameSaves, sticks: CartoucheText.sticksHoldHint,
                 fades: told ? nil : CartoucheText.homeFadesHint), home: container.containerURL)
         } catch {
             CartoucheReports.note(app.displayName

@@ -50,6 +50,8 @@ enum CartoucheHomeInPlace {
         let resume: String
         /// While the game ends and Cartouche opens.
         let leaving: String
+        /// Before that, while a game that saves as it ends does so.
+        let saving: String
         /// The line over the button as a controller with two sticks to hold
         /// connects.
         let sticks: String
@@ -65,7 +67,7 @@ enum CartoucheHomeInPlace {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         var plist: [String: Any] = [
             "game": game, "back": words.back, "message": words.message, "resume": words.resume,
-            "leaving": words.leaving, "sticks": words.sticks, "version": version,
+            "leaving": words.leaving, "saving": words.saving, "sticks": words.sticks, "version": version,
         ]
         plist["fades"] = words.fades
         let data = try PropertyListSerialization.data(fromPropertyList: plist, format: .binary, options: 0)

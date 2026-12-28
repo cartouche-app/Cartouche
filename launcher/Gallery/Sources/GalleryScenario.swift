@@ -44,6 +44,9 @@
 //                                        -GalleryWork log
 //        gamelog-sent                    what Send to Cartouche sends of that
 //                                        log, cleaned
+//        game-saving                     the card over a game, the sheet's,
+//                                        that saves before it ends, once
+//                                        quit (GalleryGameSaving)
 //        games                           the home
 //        guide                           Your first game
 //        home-in-place                   the Home button over a game in
@@ -53,6 +56,8 @@
 //                                        away (GalleryHomeInPlace)
 //        home-in-place-paused            the screen the button pauses the
 //                                        game under
+//        home-in-place-saving            that screen as the game saves
+//                                        before it ends
 //        library                         every game, open over the home
 //        mac-builds                      all the Mac's builds, as System
 //                                        opens them (work: mac-builds,
@@ -463,6 +468,9 @@
 //        paused-controller               the same, paused as it lost its
 //                                        last controller, which the console
 //                                        says (decision 166)
+//        paused-saves                    the same as paused, and Quit, on
+//                                        the whole console, leaves it saving
+//                                        before it ends (GalleryGameSaving)
 //        provisioning-refused            a sign-in for which Apple refused a
 //                                        new machine for now, LocalDevVPN
 //                                        connected, with the wait under way

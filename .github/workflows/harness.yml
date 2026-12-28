@@ -31,6 +31,7 @@ on:
       - "launcher/Guest/CartoucheOtherAudioSession.*"
       - "launcher/Guest/CartoucheGameTextsEnvironment.*"
       - "launcher/Guest/CartoucheControllerPauseScreen.*"
+      - "launcher/Guest/CartoucheGameQuitRequest.*"
       - "launcher/Guest/CartoucheInPlace*"
       - "launcher/Guest/CartoucheStretchedPictureView.*"
       - "launcher/SideStoreSupport/CartoucheSideStoreHome.*"
@@ -87,6 +88,7 @@ jobs:
           FILES=(launcher/Sources launcher/Harness
             'launcher/LiveProcessSupport/CartoucheGuestControllers.*' 'launcher/Guest/CartoucheOtherAudioSession.*'
             'launcher/Guest/CartoucheGameTextsEnvironment.*' 'launcher/Guest/CartoucheControllerPauseScreen.*'
+            'launcher/Guest/CartoucheGameQuitRequest.*'
             'launcher/Guest/CartoucheInPlace*' 'launcher/Guest/CartoucheStretchedPictureView.*'
             'launcher/SideStoreSupport/CartoucheSideStoreHome.*' app/LiveContainer
             app/patches/livecontainer catalog/devices.json catalog/nxnative.json catalog/covers.json catalog/games

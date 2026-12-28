@@ -72,6 +72,10 @@ targets:
       # landscape, when the player turns it on: the tests run it with views
       # that stand in for nxnative's (Tests/StretchedPictureTests.swift).
       - path: ../Guest/CartoucheStretchedPictureView.m
+      # How the game's process has the game save before the player's quit
+      # ends it: the harness's games call it as the console asks
+      # (Tests/GameQuitTests.swift).
+      - path: ../Guest/CartoucheGameQuitRequest.m
       - path: Build/LiveContainer/LiveContainerSwiftUI/Models/LCAppModel.swift
       - path: Build/LiveContainer/LiveContainerSwiftUI/Models/LCContainer.swift
       - path: Build/LiveContainer/Resources/Localizable.xcstrings

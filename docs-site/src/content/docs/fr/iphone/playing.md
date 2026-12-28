@@ -17,6 +17,8 @@ Le bouton **Home**, en bas de l'écran du jeu ou sur la manette, ramène la cons
 
 ![Un jeu en pause derrière la console](../../../../assets/screens/fr-iphone-home-paused.webp)
 
+Quelques jeux n'écrivent votre sauvegarde qu'au moment où ils se ferment. Quand vous quittez l'un d'eux, Cartouche lui en laisse le temps : son écran revient et dit **Le jeu sauvegarde avant de se fermer**, pendant 15 secondes au plus. Après 5 secondes, **Quitter maintenant** l'arrête sans attendre. Il faut pour cela un jeu construit depuis le 22 décembre 2026.
+
 Le bouton Home à l'écran se cache après quelques secondes : touchez là où il était, en bas au milieu, pour le faire revenir.
 
 Depuis iOS 27, iOS peut garder le bouton Home de la manette pour Jeux d'Apple, qui s'ouvre alors sur le jeu : enfoncez plutôt les deux sticks de la manette ensemble et tenez-les une seconde. Une ligne le rappelle au lancement du jeu.
@@ -37,7 +39,7 @@ Un jeu qui demande plus de mémoire qu'il n'en a derrière la console démarre �
 Son bouton **Home** y marche aussi, comme celui de la manette et les deux sticks enfoncés pendant une seconde. Le jeu se met en pause sous un écran de Cartouche, qui vous donne le choix :
 
 - **Reprendre**, ou de nouveau le bouton Home de la manette, retourne au jeu ;
-- **Revenir à Cartouche** ferme le jeu, puis ouvre Cartouche. Sauvegardez d'abord votre partie : la progression depuis la dernière sauvegarde du jeu est perdue.
+- **Revenir à Cartouche** ferme le jeu, puis ouvre Cartouche. Sauvegardez d'abord votre partie : la progression depuis la dernière sauvegarde du jeu est perdue. Un jeu qui sauvegarde en se fermant a ici aussi ses 15 secondes.
 
 Si iOS ferme un jeu près de sa limite de mémoire derrière la console, Cartouche le dit, et le jeu démarre ensuite à la place de Cartouche. Sa fiche propose alors **Réessayer derrière Cartouche**, quand il peut y tenir. **Système › Pendant une partie › Garder Cartouche ouvert derrière le jeu** désactive la console derrière le jeu pour tous les jeux.
 

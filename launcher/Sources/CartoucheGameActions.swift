@@ -1024,10 +1024,13 @@ final class CartoucheGameActions: ObservableObject {
         quitQuestion = running
     }
 
-    func quitRunningGame() {
+    /// Quits the running game, which saves first if it is one of those that
+    /// keep progress in memory until then (CartoucheGameHost.quit), unless
+    /// it has just started (JUSTSTARTED).
+    func quitRunningGame(justStarted: Bool = false) {
         quitQuestion = nil
         if #available(iOS 18.0, *) {
-            CartoucheGameHost.shared.quit()
+            CartoucheGameHost.shared.quit(asking: !justStarted)
         }
     }
 
@@ -1073,7 +1076,7 @@ final class CartoucheGameActions: ObservableObject {
             keeping.startInPlace(bundleId: bundleId)
         }
         pendingStart = (app, runningShowsSettings)
-        quitRunningGame()
+        quitRunningGame(justStarted: true)
     }
 
     /// The running game has ended: the player quit it, or iOS stopped it,

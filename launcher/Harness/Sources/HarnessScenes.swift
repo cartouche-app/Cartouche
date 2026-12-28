@@ -13,9 +13,12 @@
 //  controller's Home button (launcher/LiveProcessSupport/CartoucheGuest.m),
 //  and iOS may kill it. How the game's process asks for the keyboard,
 //  which brings it the controllers, runs in the harness's own scene
-//  (CartoucheGuestControllers.m, Tests/ControllerTests.swift). On a TV, LiveContainer opens a second scene of the
-//  game's process (app/patches/livecontainer/0012), which the game fills
-//  with its picture: the harness's stands in with a view of its own.
+//  (CartoucheGuestControllers.m, Tests/ControllerTests.swift). As the
+//  player quits the game, the code of its process that asks the game to
+//  save first answers here too (CartoucheGameQuitRequest.m,
+//  Tests/GameQuitTests.swift). On a TV, LiveContainer opens a second scene
+//  of the game's process (app/patches/livecontainer/0012), which the game
+//  fills with its picture: the harness's stands in with a view of its own.
 //
 
 import Foundation
@@ -87,6 +90,9 @@ class AppSceneViewController: UIViewController {
     /// (getpgid of its pid).
     private var processRuns = false
     private var cleanedUp = false
+    /// The process's ear for the player's quit (CartoucheGameQuit.m), as
+    /// notify's token.
+    private var quitToken: Int32?
     /// When Cartouche stopped the game, if it did.
     private(set) var terminatedAt: Date?
     /// Why the game's process ended, when LiveProcess ended it on an error
@@ -158,6 +164,9 @@ class AppSceneViewController: UIViewController {
         content.backgroundColor = .systemIndigo
         content.accessibilityIdentifier = "harness.game." + (dataUUID ?? "")
         contentView = content
+        if HarnessLC.gameAnswersQuit {
+            quitToken = CartoucheGameQuitListen(dataUUID ?? "") { HarnessGameProgram() }
+        }
         delegate?.appSceneVCWillActivateScene?(self)
         view.addSubview(content)
         HarnessScenes.shown(self)
@@ -190,6 +199,7 @@ class AppSceneViewController: UIViewController {
     private func processEnded() {
         guard processRuns else { return }
         processRuns = false
+        stopListening()
         if HarnessLC.extensionReportsExit {
             appTerminationCleanUp()
         }
@@ -202,9 +212,17 @@ class AppSceneViewController: UIViewController {
     private func processEnded(on error: NSError) {
         guard processRuns else { return }
         processRuns = false
+        stopListening()
         exitError = error
         appTerminationCleanUp()
         delegate?.appSceneVC(self, didInitializeWithError: error)
+    }
+
+    /// Nothing answers for a process that has ended.
+    private func stopListening() {
+        guard let token = quitToken else { return }
+        quitToken = nil
+        CartoucheGameQuitStop(token)
     }
 
     func appTerminationCleanUp() {

@@ -17,6 +17,8 @@ The **Home** button, at the bottom of the game's screen or on the controller, br
 
 ![A game paused behind the console](../../../assets/screens/iphone-home-paused.webp)
 
+A few games write your save only as they close. When you quit one of them, Cartouche gives it the time: its screen comes back and says **The game is saving before it closes**, for 15 seconds at most. After 5 seconds, **Quit now** ends it without waiting. This takes a game built since 22 December 2026.
+
 The on-screen Home button hides after a few seconds: touch where it was, at the bottom in the middle, to bring it back.
 
 From iOS 27, iOS may keep the controller's Home button for Apple's Games, which then opens over the game: press both sticks of the controller in together and hold them for a second instead. A line says so as the game starts.
@@ -37,7 +39,7 @@ A game that needs more memory than it has behind the console starts in Cartouche
 Its **Home** button works there too, as do the controller's and both sticks held in for a second. The game pauses under a screen of Cartouche's, which gives you the choice:
 
 - **Resume**, or the controller's Home button again, goes back to the game;
-- **Back to Cartouche** closes the game, then opens Cartouche. Save your game first: progress since it last saved is lost.
+- **Back to Cartouche** closes the game, then opens Cartouche. Save your game first: progress since it last saved is lost. A game that saves as it closes has the same 15 seconds here.
 
 If iOS closes a game near its memory limit behind the console, Cartouche says so, and the game starts in Cartouche's place from then on. Its sheet then has **Try behind Cartouche again**, when it may fit there. **System › While a game runs › Keep Cartouche open behind the game** turns the console behind the game off for every game.
 

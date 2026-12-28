@@ -206,8 +206,12 @@ final class CartoucheGameActions: ObservableObject {
     @Published var work: CartoucheGameWork?
     @Published var notice: CartoucheGameNotice?
     @Published var installed: LCAppModel?
-    /// The game paused behind the console (work: paused).
+    /// The game paused behind the console (work: paused), which saves
+    /// before it ends, or not (work: paused-saves), and as it does
+    /// (GalleryGameSaving).
     @Published var running: CartoucheRunningGame?
+    var savesAsItEnds = false
+    @Published var saving: CartoucheRunningGame?
     @Published var switching: CartoucheGameSwitch?
     @Published var quitQuestion: CartoucheRunningGame?
     @Published var installQuestion: CartoucheInstallQuestion?
@@ -236,7 +240,10 @@ final class CartoucheGameActions: ObservableObject {
     func resumeRunningGame() {}
     func showConsole() { running?.isInFront = false }
     func askToQuit() { quitQuestion = running }
-    func quitRunningGame() { quitQuestion = nil }
+    func quitRunningGame() {
+        quitQuestion = nil
+        if savesAsItEnds { saving = running }
+    }
     func confirmSwitch(_ change: CartoucheGameSwitch) { switching = nil }
 
     /// APP runs behind the console, paused there, since a quarter of an hour.

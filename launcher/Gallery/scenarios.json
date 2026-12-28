@@ -2455,6 +2455,27 @@
       "work": "paused-controller"
     },
     {
+      "name": "iphone-game-saving",
+      "comment": "Mario Kart World quit on the console, which keeps progress in memory and saves before it ends: its screen, a stand-in of its picture, comes back over the console, under a card that says so, with its name, for 15 seconds at most, and, once five have passed, Quit now (decision 262).",
+      "screen": "game-saving",
+      "sheet": "0400C3F00006E000",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-sheet-paused-controller",
       "comment": "The sheet of a game paused as it lost its last controller (decision 166).",
       "screen": "sheet",
@@ -4889,6 +4910,36 @@
       "setup": true,
       "controller": false,
       "work": "confirm"
+    },
+    {
+      "name": "iphone-sim-game-saving-landscape",
+      "comment": "The same card on the iPhone 17 Pro's own screen, held sideways, where it is nearly as tall as the screen (decision 262).",
+      "device": "iPhone 17 Pro",
+      "orientation": "landscape",
+      "screen": "game-saving",
+      "sheet": "0400C3F00006E000",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "iphone-sim-home-in-place-saving",
+      "comment": "Cartouche's screen over the same game started in Cartouche's place, held sideways, once the player goes back to Cartouche: the game saves before it ends, and, after five seconds, Back to Cartouche leaves it without waiting (decision 262).",
+      "device": "iPhone 17 Pro",
+      "orientation": "landscape",
+      "screen": "home-in-place-saving",
+      "sheet": "0400C3F00006E000",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
     },
     {
       "name": "iphone-sim-cloud-replace",

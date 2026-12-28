@@ -25,9 +25,11 @@
 //    the console too, paused, 3 seconds later, which says that the
 //    controller disconnected; a controller that connects again brings it
 //    back, as Resume does (CartoucheControllerPause, docs/decisions/166.md);
-//  - Quit, on the console, stops the game's process; a game quit by its
-//    own button, as nxnative's in-game menu has, ends its process itself,
-//    and the console comes back without a word (CartoucheGameExit);
+//  - Quit, on the console, stops the game's process, once a game that keeps
+//    progress in memory has saved it, on screen under a card that says so
+//    (CartoucheGameSaving, docs/decisions/262.md); a game quit by its own
+//    button, as nxnative's in-game menu has, ends its process itself, and
+//    the console comes back without a word (CartoucheGameExit);
 //  - a game that iOS stops comes back to the console, which says why when
 //    it can tell (CartoucheGameActions.gameDidEnd), and so does one whose
 //    process LiveProcess ended on an error, with that error.
@@ -63,7 +65,24 @@ final class CartoucheGameHost {
     private weak var consoleWindow: UIWindow?
     private var screen: CartoucheGameScreen?
     private var starting: CheckedContinuation<Void, Error>?
-    private var quitting = false
+    /// The game's data folder, which its process is named after.
+    private var dataFolder = ""
+    /// Where the quit the player asked for is.
+    private enum Quitting {
+        /// The game's process was asked whether the game saves first.
+        case asked
+        /// It does: it runs again, on screen, under a card that says so.
+        case saving
+        /// The game's process ends.
+        case ending
+    }
+    private var quitting: Quitting?
+    private var quitWait: Task<Void, Never>?
+    /// The game runs under the console's card, to save before it ends.
+    private var runsToSave = false
+    /// The game's scene is in the foreground: on screen, or as it saves
+    /// before it ends.
+    private var runs: Bool { isInFront || runsToSave }
     private var lastHome = Date.distantPast
     /// Both sticks of a controller pressed in together, as the game's
     /// process says (CartoucheGuest.m): held a second, they show the
@@ -107,7 +126,8 @@ final class CartoucheGameHost {
     func start(_ app: LCAppModel, bundle: String, dataFolder: String, rotation: CartoucheGameRotation? = nil) async throws {
         guard self.app == nil, let host = Self.hostScene() else { throw CartoucheGameHostError() }
         self.app = app
-        quitting = false
+        self.dataFolder = dataFolder
+        quitting = nil
         consoleWindow = host.keyWindow
         // The game's process asks for the keyboard as it comes on screen.
         CartoucheConsoleKeyboard.leave()
@@ -142,7 +162,7 @@ final class CartoucheGameHost {
         // The player may play with a controller alone: the iPhone must not
         // lock meanwhile. iOS asks Cartouche, which is on screen.
         UIApplication.shared.isIdleTimerDisabled = true
-        listenToHome(dataFolder: dataFolder)
+        listenToHome()
 
         do {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
@@ -263,7 +283,7 @@ final class CartoucheGameHost {
     /// lost its last controller (CartoucheControllerPause), which the
     /// console then says.
     func showConsole(forController: Bool = false) {
-        guard app != nil, isInFront, let window else { return }
+        guard app != nil, isInFront, quitting == nil, let window else { return }
         if let scene {
             let reading = CartoucheGameMemoryReading.last(pid: Int(scene.pid))
             noteControllerPresses(in: reading)
@@ -279,7 +299,7 @@ final class CartoucheGameHost {
         UIView.animate(withDuration: 0.2) { window.alpha = 0 }
         Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(220))
-            guard let self, !self.isInFront, self.window === window else { return }
+            guard let self, !self.runs, self.window === window else { return }
             window.isHidden = true
             // Again, once the game's window has gone.
             if let consoleWindow = self.consoleWindow {
@@ -303,6 +323,8 @@ final class CartoucheGameHost {
     /// The game again, where the player left it.
     func showGame() {
         guard app != nil, !isInFront, let window, let screen,
+              // A game the player quits does not come back.
+              quitting == nil,
               // Cartouche's own work, the start of this game or an install,
               // shows on the console until it ends.
               CartoucheGameActions.shared.work == nil else { return }
@@ -361,11 +383,77 @@ final class CartoucheGameHost {
         }
     }
 
+    // MARK: The way out
+
+    /// Quits the game, ASKING its process first whether the game saves
+    /// before it ends (CartoucheGameQuit.m, docs/decisions/262.md): one
+    /// that does not, as most, ends at once, and so does one whose process
+    /// does not answer.
+    func quit(asking: Bool = true) {
+        guard let scene, let app, quitting == nil else { return }
+        guard asking, scene.isAppRunning else { return end() }
+        quitting = .asked
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+                                             CFNotificationName((Self.quitNotification + dataFolder) as CFString), nil, nil, true)
+        quitWait = Task { [weak self] in
+            guard (try? await CartoucheMoment.wait(CartoucheGameSaving.answer)) != nil,
+                  let self, self.quitting == .asked else { return }
+            CartoucheReports.note(app.displayName + ": quit, its process does not say whether it saves first")
+            self.end()
+        }
+    }
+
+    /// The game's process says that the game saves before it ends, which it
+    /// does only while it runs: its screen comes back over the console,
+    /// under a card that says so, for as long as the game takes, 16 seconds
+    /// at most. The console stays where it is, and takes no press of a
+    /// controller meanwhile.
+    fileprivate func gameSaves() {
+        guard quitting == .asked, let app, let window, let screen else { return }
+        quitting = .saving
+        runsToSave = true
+        CartoucheReports.note(app.displayName + ": quit, it saves before it ends")
+        screen.coverWhileItSaves(name: app.displayName,
+                                 turns: consoleWindow?.rootViewController?.supportedInterfaceOrientations ?? .all) { [weak self] in
+            guard let self, self.quitting == .saving else { return }
+            CartoucheReports.note(app.displayName + ": the player does not wait for it to save")
+            self.end()
+        }
+        guardTheTV()
+        window.isHidden = false
+        UIView.animate(withDuration: 0.2) { window.alpha = 1 }
+        setGameForeground(true)
+        showOnTV(inFront: true)
+        CartoucheGamepad.shared.gameInFront = true
+        quitWait?.cancel()
+        quitWait = Task { [weak self] in
+            // Only while Cartouche is on screen: behind another app, the
+            // game sleeps too.
+            var left = CartoucheGameSaving.patience
+            while left > 0 {
+                guard (try? await CartoucheMoment.wait(1)) != nil, let self, self.quitting == .saving else { return }
+                if UIApplication.shared.applicationState != .background { left -= 1 }
+            }
+            CartoucheReports.note(app.displayName + ": it has not saved in time")
+            self?.end()
+        }
+    }
+
+    /// The game's process says that the game may end: it saves nothing as it
+    /// ends, or it has saved.
+    fileprivate func gameMayEnd() {
+        guard let app, quitting == .asked || quitting == .saving else { return }
+        if quitting == .saving { CartoucheReports.note(app.displayName + ": it saved") }
+        end()
+    }
+
     /// Stops the game's process. LiveContainer says when it has gone; if it
     /// does not, Cartouche cleans up after six seconds.
-    func quit() {
-        guard let scene, !quitting else { return }
-        quitting = true
+    private func end() {
+        guard let scene else { return }
+        quitting = .ending
+        quitWait?.cancel()
+        quitWait = nil
         if scene.isAppRunning {
             scene.terminate()
         } else {
@@ -404,16 +492,16 @@ final class CartoucheGameHost {
     /// iOS may bring the game's scene back with Cartouche's when Cartouche
     /// comes back to the screen: a paused game stays in the background.
     private func keepPaused() {
-        guard app != nil, !isInFront else { return }
+        guard app != nil, !runs else { return }
         setGameForeground(false)
         Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(500))
-            guard let self, self.app != nil, !self.isInFront else { return }
+            guard let self, self.app != nil, !self.runs else { return }
             self.setGameForeground(false)
         }
     }
 
-    private func listenToHome(dataFolder: String) {
+    private func listenToHome() {
         CFNotificationCenterAddObserver(
             CFNotificationCenterGetDarwinNotifyCenter(),
             Unmanaged.passUnretained(self).toOpaque(),
@@ -461,6 +549,25 @@ final class CartoucheGameHost {
             (Self.noControllersNotification + dataFolder) as CFString,
             nil,
             .deliverImmediately)
+        // What the game's process says of a quit (quit).
+        CFNotificationCenterAddObserver(
+            CFNotificationCenterGetDarwinNotifyCenter(),
+            Unmanaged.passUnretained(self).toOpaque(),
+            { _, _, _, _, _ in
+                Task { @MainActor in CartoucheGameHost.shared.gameSaves() }
+            },
+            (Self.savesNotification + dataFolder) as CFString,
+            nil,
+            .deliverImmediately)
+        CFNotificationCenterAddObserver(
+            CFNotificationCenterGetDarwinNotifyCenter(),
+            Unmanaged.passUnretained(self).toOpaque(),
+            { _, _, _, _, _ in
+                Task { @MainActor in CartoucheGameHost.shared.gameMayEnd() }
+            },
+            (Self.endsNotification + dataFolder) as CFString,
+            nil,
+            .deliverImmediately)
         listensToHome = true
         let gamepad = CartoucheGamepad.shared
         gamepad.holdsHome = true
@@ -495,14 +602,14 @@ final class CartoucheGameHost {
         guard vc === scene else { return }
         let cartoucheInForeground = (settings.value(forKey: "foreground") as? Bool) ?? true
         settings.interruptionPolicy = 0
-        if !isInFront {
+        if !runs {
             settings.setValue(false, forKey: "foreground")
         }
         vc.presenter?.scene?.updateSettings(settings, withTransitionContext: context, completion: nil)
         // The game's scene on the TV follows Cartouche into the background
         // and back, as its own scene does.
         if gameOnTV != nil {
-            vc.setExternalDisplaySceneForeground(isInFront && cartoucheInForeground)
+            vc.setExternalDisplaySceneForeground(runs && cartoucheInForeground)
         }
     }
 
@@ -517,6 +624,13 @@ final class CartoucheGameHost {
     /// and as one comes up (CartoucheGuest.m).
     static let sticksHoldNotification = "CartoucheGameHomeHold."
     static let sticksHoldEndNotification = "CartoucheGameHomeHoldEnd."
+    /// The Darwin notification Cartouche posts, followed by the game's data
+    /// folder, as the player quits the game, and the two its process
+    /// answers with: the game saves first, and it may end
+    /// (CartoucheGameQuit.m).
+    static let quitNotification = "CartoucheGameQuit."
+    static let savesNotification = "CartoucheGameSaves."
+    static let endsNotification = "CartoucheGameEnds."
 
     /// From now on, until APP ends: should it lose its last controller on
     /// screen, the console over it, which says so; a controller that
@@ -555,7 +669,7 @@ final class CartoucheGameHost {
         let reading = CartoucheGameMemoryReading.last(pid: Int(vc.pid))
         noteControllerPresses(in: reading)
         notePictureOnTV(in: reading)
-        let quit = quitting
+        let quit = quitting != nil
         let wasInFront = isInFront
         // Why the game's process ended, when LiveProcess ended it on an
         // error (app/patches/livecontainer/0014): it could not run the game,
@@ -570,7 +684,10 @@ final class CartoucheGameHost {
     }
 
     private func tearDown() {
-        CartoucheControllerPause.shared.gameEnded(quit: quitting)
+        CartoucheControllerPause.shared.gameEnded(quit: quitting != nil)
+        quitWait?.cancel()
+        quitWait = nil
+        runsToSave = false
         sticksHoldWait?.cancel()
         sticksHoldWait = nil
         sticksHold = CartoucheHomeHold()
@@ -605,8 +722,9 @@ final class CartoucheGameHost {
         screen = nil
         stopListeningToHome()
         app = nil
+        dataFolder = ""
         isInFront = false
-        quitting = false
+        quitting = nil
         notedControllerPresses = false
         notedPictureOnTV = nil
         backToConsole()
@@ -701,8 +819,8 @@ final class CartoucheGameHost {
         }
         gameOnTV = made
         tvScreen.showGame(made)
-        tvScreen.showsGame = isInFront
-        scene.setExternalDisplaySceneForeground(isInFront)
+        tvScreen.showsGame = runs
+        scene.setExternalDisplaySceneForeground(runs)
         pictureMoved(toTV: true)
         CartoucheTV.note(String(format: "TV: the game's own scene is on the TV (%.0fx%.0f points)",
                                 display.bounds.width, display.bounds.height))
@@ -769,7 +887,7 @@ final class CartoucheGameHost {
     /// player shows it anyway.
     func guardTheTV() {
         guard let screen else { return }
-        let copy = isInFront && CartoucheTV.shared.window == nil ? copyOfTheIPhone() : nil
+        let copy = runs && CartoucheTV.shared.window == nil ? copyOfTheIPhone() : nil
         let hid = screen.hidesGameForTV
         screen.hidesGameFrom = copy
         // Noted as it changes: shown anyway, the game stays so.

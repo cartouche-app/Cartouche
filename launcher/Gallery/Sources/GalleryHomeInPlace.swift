@@ -5,12 +5,14 @@
 //  The Home button of a game started in Cartouche's place
 //  (launcher/Guest/CartoucheInPlaceHome.m, docs/decisions/247.md): over the
 //  game, with the line that says, the first time it fades away, how to
-//  bring it back (screen home-in-place), and the screen it pauses the game
-//  under (screen home-in-place-paused). The game's process shows both, the
-//  button in the game's own window and the screen in a window of its own;
-//  the gallery shows the same views, made and laid out by the same code,
-//  over a stand-in in the colours of the game's tile, never a picture of a
-//  game.
+//  bring it back (screen home-in-place), the screen it pauses the game
+//  under (screen home-in-place-paused), and that screen once the player
+//  goes back to Cartouche from a game that saves before it ends, which has
+//  not yet after five seconds (screen home-in-place-saving,
+//  docs/decisions/262.md). The game's process shows them, the button in the
+//  game's own window and the screen in a window of its own; the gallery
+//  shows the same views, made and laid out by the same code, over a
+//  stand-in in the colours of the game's tile, never a picture of a game.
 //
 
 import SwiftUI
@@ -23,6 +25,8 @@ struct GalleryHomeInPlace: View {
     /// Paused, under the button's screen, rather than played, the button
     /// over it.
     let paused: Bool
+    /// The screen says that the game saves before it ends.
+    let saves: Bool
 
     var body: some View {
         let colors = CartoucheTheme.colors(for: tileKey)
@@ -33,7 +37,7 @@ struct GalleryHomeInPlace: View {
                 // The view's own stage, over the whole screen.
                 CartoucheTheme.stage.opacity(0.86)
                     .ignoresSafeArea()
-                GalleryHomeInPlaceScreen(name: name)
+                GalleryHomeInPlaceScreen(name: name, saves: saves)
             } else {
                 GalleryHomeInPlaceButton()
             }
@@ -59,10 +63,15 @@ private struct GalleryHomeInPlaceButton: UIViewRepresentable {
 /// The content of the button's screen, as the game's process makes it.
 private struct GalleryHomeInPlaceScreen: UIViewRepresentable {
     let name: String
+    let saves: Bool
 
     func makeUIView(context: Context) -> UIView {
         let content = CartoucheInPlaceHomeView(name, CartoucheText.pausedInPlace, CartoucheText.resume,
                                                CartoucheText.backToCartouche, {}, {}) as? UIView ?? UIView()
+        if saves {
+            CartoucheInPlaceViewWait(content, CartoucheText.gameSaves)
+            CartoucheInPlaceViewOffer(content, CartoucheInPlaceChoice(title: CartoucheText.backToCartouche, action: {}))
+        }
         // Its stage is drawn behind it, over the whole screen.
         content.backgroundColor = .clear
         return GalleryHomeInPlaceFit(content: content)

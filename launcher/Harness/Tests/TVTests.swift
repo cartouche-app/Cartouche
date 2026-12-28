@@ -441,6 +441,28 @@ final class TVTests: HarnessCase {
         XCTAssertTrue(screen.hidesGameForTV, "hidden from it")
     }
 
+    // MARK: Its end
+
+    /// A game that keeps progress in memory saves it as the player quits
+    /// it, which it does only while it runs (GameQuitTests): on the TV too.
+    func testAGameThatSavesAsThePlayerQuitsItRunsOnTheTVMeanwhile() async throws {
+        try connectTV()
+        let (_, scene) = try await started(.plain())
+        try await waitUntil("the game's scene opens on the TV") { scene.tvScene != nil }
+        try await pause(0.7)
+        scene.pressControllerHome()
+        try await waitUntil("the console shows") { actions.running?.isInFront == false }
+        XCTAssertEqual(scene.tvForegroundUpdates.last, false)
+        HarnessGameHoldsExitLock = true
+        defer { HarnessGameReset() }
+        actions.quitRunningGame()
+        try await waitUntil("it runs on the TV") { scene.tvForegroundUpdates.last == true }
+        XCTAssertEqual(tv?.showsGame, true)
+        HarnessGameHasSaved()
+        try await waitUntil("the game has ended") { actions.running == nil }
+        XCTAssertNil(scene.tvScene)
+    }
+
     // MARK: Helpers
 
     /// A TV that iOS hands Cartouche, as CartoucheTVSceneDelegate takes
