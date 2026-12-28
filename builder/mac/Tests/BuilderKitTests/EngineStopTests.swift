@@ -51,6 +51,59 @@ final class EngineStopTests: XCTestCase {
         XCTAssertEqual(try Engine.decode(FollowAnswer.self, from: answered).followed, true)
     }
 
+    /// A look that ended without an answer: where it was, for the measurements,
+    /// from the lines it wrote of it (cartouche_builder/news.py, whose
+    /// test_news.py checks that they are these), which are no words for the
+    /// player.
+    func testALookThatEndedWithoutAnAnswerSaysWhereItWas() throws {
+        let said = #"""
+            Downloading nxnative…
+            {"at": "engine.git", "name": ""}
+            {"at": "library.folder", "name": "Switch/Kart"}
+            """#
+        func failure(_ errors: String, timedOut: Bool = true) -> EngineFailure? {
+            do {
+                _ = try Engine.decode(Library.self, from: RunResult(status: SIGTERM, errors: Data(errors.utf8), timedOut: timedOut))
+            } catch {
+                return error as? EngineFailure
+            }
+            return nil
+        }
+        let silent = failure(said + "\n")
+        XCTAssertEqual(silent?.kind, "timeout")
+        XCTAssertEqual(silent?.message, "Downloading nxnative…")
+        XCTAssertEqual(silent?.details.place, "library.folder")
+        XCTAssertEqual(silent.map { BuilderTelemetry.fields(of: $0)["where"] }, .text("library.folder"))
+        // Ended by something else than its silence, and with nothing more to say.
+        let ended = failure(#"{"at": "library.walk", "name": "Kart"}"#, timedOut: false)
+        XCTAssertEqual(ended?.kind, "crashed")
+        XCTAssertEqual(ended?.message, "exit 15")
+        XCTAssertEqual(ended?.details.place, "library.walk")
+        // A command that says nothing of where it is: as before.
+        XCTAssertEqual(failure("usage: cartouche-builder api")?.message, "usage: cartouche-builder api")
+        XCTAssertNil(failure("usage: cartouche-builder api")?.details.place)
+    }
+
+    /// A look at the library, or at the storage, lasts as long as it says
+    /// where it is.
+    func testALookIsStoppedForItsSilenceAlone() async throws {
+        let going = #"for i in 1 2 3 4 5 6; do echo '{"at": "library.folder", "name": "Switch"}' >&2; sleep 1; done"#
+        let engine = try engine(going + #"; echo '{"api": 1, "games": []}'; exit 0"#)
+        engine.silence = 4
+        let library = try await engine.library(update: false)
+        XCTAssertEqual(library.games.count, 0)
+
+        let silent = try self.engine(#"echo '{"at": "storage.parts", "name": "Kart"}' >&2; exec sleep 30"#)
+        silent.silence = 1
+        do {
+            _ = try await silent.storage()
+            XCTFail("a look that says nothing answered")
+        } catch {
+            XCTAssertEqual((error as? EngineFailure)?.kind, "timeout", "\(error)")
+            XCTAssertEqual((error as? EngineFailure)?.details.place, "storage.parts", "\(error)")
+        }
+    }
+
     func testTheStorageMeasuredInATaskCancelledIsNoError() async throws {
         let engine = try engine("exec sleep 30")
         let measuring = Task { try await engine.storage() }

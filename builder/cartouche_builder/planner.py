@@ -58,7 +58,7 @@ from pathlib import Path
 
 from . import fallback
 from . import ipa as ipas
-from . import build_for, handmade, macapps
+from . import build_for, handmade, macapps, news
 from .config import Config
 from .crashing import Crashing
 from .engine import Commit, Engine, Profile
@@ -158,6 +158,7 @@ def plan(
     finder = handmade.Finder([games_folder] + ([mac.library, mac.installs] if mac else []))
     delivered = ipas.Finder(games_folder) if games_folder is not None else None
     for game in games:
+        news.at("planner.plan", game.display_name)
         record = store.get(game.title_id)
         entry = Entry(game=game, build=False, record=record, selected=config.selected(game.title_id))
         entries.append(entry)

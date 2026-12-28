@@ -45,7 +45,7 @@ import zipfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-from . import disks, plists, titles
+from . import disks, news, plists, titles
 from .i18n import t
 from .ipa import clean_name as file_name_of
 from .library import walk_size
@@ -78,6 +78,7 @@ class AppInfo:
 
 def read_info(app: Path) -> AppInfo | None:
     """What APP's Info.plist says, or None for a folder that is no app."""
+    news.at("macapps.read_info", app.name)
     try:
         with open(app / "Contents" / "Info.plist", "rb") as stream:
             data = plists.loads(stream.read(4 << 20))

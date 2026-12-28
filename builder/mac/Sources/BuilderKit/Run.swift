@@ -93,13 +93,14 @@ public enum Run {
 
     /// Runs EXECUTABLE with ARGUMENTS and waits for it; OUTPUT gets each line
     /// of its output as it comes, LINE each of its error output. It is
-    /// stopped after TIMEOUT, or when the task is cancelled. One that TIMEOUT
-    /// does not end is waited for no longer than PATIENCE: a program that
-    /// reads from a NAS or a drive that stopped answering ends only once the
-    /// disk does, whatever it is sent.
+    /// stopped after TIMEOUT, once it has written nothing for SILENCE (the
+    /// Mac's sleep counts in neither), or when the task is cancelled. One
+    /// that its limit does not end is waited for no longer than PATIENCE: a
+    /// program that reads from a NAS or a drive that stopped answering ends
+    /// only once the disk does, whatever it is sent.
     public static func program(_ executable: String, _ arguments: [String] = [], environment: [String: String]? = nil,
-                               directory: URL? = nil, timeout: TimeInterval? = nil, patience: TimeInterval = 10, output: Lines? = nil,
-                               line: (@Sendable (String) -> Void)? = nil) async throws -> RunResult {
+                               directory: URL? = nil, timeout: TimeInterval? = nil, silence: TimeInterval? = nil, patience: TimeInterval = 10,
+                               output: Lines? = nil, line: (@Sendable (String) -> Void)? = nil) async throws -> RunResult {
         let collected = Collected()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<RunResult, Error>) in
@@ -164,12 +165,30 @@ public enum Run {
                         collected?.give(continuation)
                     }
                 }
+                if let silence { listen(to: collected, silence: silence, patience: patience, continuation) }
                 group.notify(queue: .global(qos: .utility)) {
                     collected.give(continuation)
                 }
             }
         } onCancel: {
             collected.stop(timedOut: false)
+        }
+    }
+
+    /// Stops the program of COLLECTED once it has written nothing for SILENCE,
+    /// then waits for its end no longer than PATIENCE.
+    private static func listen(to collected: Collected, silence: TimeInterval, patience: TimeInterval,
+                               _ continuation: CheckedContinuation<RunResult, Error>) {
+        DispatchQueue.global().asyncAfter(deadline: collected.heard + silence) { [weak collected] in
+            guard let collected else { return }
+            guard collected.heard + silence <= .now() else {
+                // It wrote something meanwhile.
+                return listen(to: collected, silence: silence, patience: patience, continuation)
+            }
+            collected.stop(timedOut: true)
+            DispatchQueue.global().asyncAfter(deadline: .now() + patience) { [weak collected] in
+                collected?.give(continuation)
+            }
         }
     }
 
@@ -322,16 +341,26 @@ private final class Collected: @unchecked Sendable {
     private var stopped = false
     private var stopAsked = false
     private var given = false
+    private var written = DispatchTime.now()
+
+    /// When it wrote something last, or was started.
+    var heard: DispatchTime {
+        lock.lock()
+        defer { lock.unlock() }
+        return written
+    }
 
     func appendOutput(_ data: Data) {
         lock.lock()
         output.append(data)
+        written = .now()
         lock.unlock()
     }
 
     func appendErrors(_ data: Data) {
         lock.lock()
         errors.append(data)
+        written = .now()
         lock.unlock()
     }
 

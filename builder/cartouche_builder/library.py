@@ -42,7 +42,7 @@ import zipfile
 from dataclasses import asdict, dataclass, field
 from pathlib import Path, PurePosixPath
 
-from . import disks, identify, romfs, titles
+from . import disks, identify, news, romfs, titles
 from .config import write_json
 from .i18n import t
 
@@ -189,6 +189,7 @@ class _Look:
         return path.name if relative in ("", ".") else relative
 
     def folder(self, folder: Path, depth: int) -> None:
+        news.at("library.folder", self.shown(folder))
         try:
             info = folder.stat()
             if (info.st_dev, info.st_ino) in self._visited:
@@ -445,6 +446,7 @@ def walk_dump(folder: Path) -> DumpWalk:
             failing = failing or disks.is_failing(error)
             continue
         for entry in entries:
+            news.still()
             path = parts + [entry.name]
             if not parts and MADE_BY_NXNATIVE.fullmatch(entry.name):
                 continue
@@ -480,9 +482,8 @@ class DumpWalks:
     app reads while a batch runs (api.py), and the batch's plan of the games
     asked for meanwhile (batch.Runner._add). The batch's builds then use the
     disk, and a look at each of a dump's tens of thousands of files took
-    longer than the app waits for the library. A file changed in place
-    changes no folder: the next walk without TRUST, once the batch is over,
-    finds it.
+    more than a quarter of an hour. A file changed in place changes no
+    folder: the next walk without TRUST, once the batch is over, finds it.
     """
 
     VERSION = 1
@@ -495,6 +496,7 @@ class DumpWalks:
         self._changed = False
 
     def walk(self, folder: Path) -> DumpWalk:
+        news.at("library.walk", folder.name)
         entries = self._load()
         name = str(folder)
         self._seen.add(name)
@@ -548,6 +550,7 @@ def _unchanged(kept: object, folder: Path) -> DumpWalk | None:
     if "" not in walk.folders:
         return None
     for relative, (mtime, inode) in walk.folders.items():
+        news.still()
         if mtime >= walk.began - RACY_NS:
             return None
         try:
@@ -790,7 +793,9 @@ def walk_size(folder: Path) -> int:
     """The bytes the files under FOLDER take, links not followed."""
     total = 0
     for root, _dirs, files in os.walk(folder):
+        news.still()
         for name in files:
+            news.still()
             try:
                 total += os.lstat(os.path.join(root, name)).st_size
             except OSError:

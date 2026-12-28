@@ -44,7 +44,7 @@ from typing import Callable
 from . import build as builds
 from . import config as configs
 from . import ipa as ipas
-from . import causes, checks, crashing, disks, failure, fallback, freespace, glcapture, identify, library, macapps, notify, pipelines, report, retitle, schedule, shares, build_for, toolchain
+from . import causes, checks, crashing, disks, failure, fallback, freespace, glcapture, identify, library, macapps, news, notify, pipelines, report, retitle, schedule, shares, build_for, toolchain
 from . import shelf as shelves
 from . import storage, titles
 from . import queue as queues
@@ -249,6 +249,7 @@ def survey(ctx: Context, update: bool = True, force: set[str] | None = None, log
         found = library.discover(ctx.config.path("sources"), {tid: p.name for tid, p in profiles.items()}, keys=ctx.config.path("keys"), cache=ctx.paths.identified, walks=library.DumpWalks(ctx.paths.dumps, trust=trust))
         if not trust:
             retitle.follow(ctx, found.games)
+        news.at("toolchain.identity")
         identity = toolchain.identity(toolchain.environment(ctx.paths)) if sys.platform == "darwin" else ""
         games = [g for g in found.games if g.title_id in only] if only else found.games
         result = plan(games, ctx.engine, head, profiles, ctx.store, ctx.config, ctx.config.path("games"), identity, force, mac=macapps.place(ctx.config),

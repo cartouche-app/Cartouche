@@ -7,9 +7,10 @@ with exit code 3 (2 for a request it does not understand); when the cause
 is not one the builder knows ("engine", "failed", "unexpected"), the error
 also says the exception's class, where the builder's code met it and its
 errno (failure.py), which the app's measurements send. A full disk is
-"no_space", in the player's words (disks.py). The batches
-themselves run as `cartouche-builder build`, which the app starts and
-follows through status.json (status.py).
+"no_space", in the player's words (disks.py). The looks at the library and at
+the storage last as long as they have to, and say where they are as they go
+(news.py). The batches themselves run as `cartouche-builder build`, which the
+app starts and follows through status.json (status.py).
 
   library [--update]     the games, what is due and why, nxnative's commits;
                          starts the check of the NUPs new or changed (checks.py)
@@ -55,6 +56,7 @@ follows through status.json (status.py).
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import sys
@@ -64,7 +66,7 @@ import zipfile
 from dataclasses import asdict, fields
 from pathlib import Path
 
-from . import __version__, batch, checks, cheats, config as configs, disks, failure, fallback, handmade, ipa as ipas, macapps, modcode, schedule, shares, storage, build_for, titles, toolchain
+from . import __version__, batch, checks, cheats, config as configs, disks, failure, fallback, handmade, ipa as ipas, macapps, modcode, news, schedule, shares, storage, build_for, titles, toolchain
 from . import queue as queues
 from . import status as statuses
 from .engine import Commit, EngineError
@@ -155,7 +157,8 @@ def main(argv: list[str]) -> int:
             "queue": lambda: queue(ctx, args.action, getattr(args, "title_ids", []), getattr(args, "force", False)),
             "prepare-mod": lambda: prepare_mod(ctx, args.folder, args.build),
         }[args.command]
-        return _answer({"api": API_VERSION, **handler()})
+        with news.told() if args.command in ("library", "storage") else contextlib.nullcontext():
+            return _answer({"api": API_VERSION, **handler()})
     except BadRequest as error:
         return _answer({"error": {"kind": "bad_request", "message": str(error)}}, 2)
     except batch.Busy as error:
@@ -395,7 +398,7 @@ def library(ctx: batch.Context, update: bool = False) -> dict:
         else:
             # While a batch runs, its builds use the disk: a dump whose folders
             # did not change is shown as its last walk found it, without a look
-            # at each of its files, which took longer than the app waits
+            # at each of its files, which took more than a quarter of an hour
             # (library.DumpWalks). The look after the batch walks it again.
             plan = batch.survey(ctx, update=False, log=_say, trust=running)
     except batch.Blocked as blocked:
@@ -425,6 +428,7 @@ def library(ctx: batch.Context, update: bool = False) -> dict:
     checked = checks.states(ctx.paths, ctx.engine.root, [e.game for e in plan.entries], plan.head)
     taking = handmade.State.load(ctx.paths)
     for entry in plan.entries:
+        news.at("api.game_json", entry.game.display_name)
         progress = building.get(entry.title_id)
         if progress is None and entry.title_id in waiting:
             progress = {"title_id": entry.title_id, "name": entry.game.display_name, "state": "queued"}
@@ -496,6 +500,8 @@ def folders(ctx: batch.Context) -> dict:
     found = {}
     for name in ("sources", "games", "keys", "workspace"):
         path = config.workspace_path(ctx.paths) if name == "workspace" else config.path(name)
+        if path:
+            news.at("api.folders", path.name)
         share = shares.share_of(path, mounted) if path else None
         known = next((address for point, address in config.shares.items() if path and (str(path) == point or str(path).startswith(point.rstrip("/") + "/"))), "")
         found[name] = {
@@ -699,7 +705,10 @@ def ipa_only(ctx: batch.Context, known: set[str], plan: Plan | None = None,
     changed since their IPA. KNOWN: the games of PLAN, which there is none of
     while the builder cannot look at the sources."""
     games = ctx.config.path("games")
-    if games is None or not os.path.isdir(games):
+    if games is None:
+        return []
+    news.at("api.ipa_only", games.name)
+    if not os.path.isdir(games):
         return []
     try:
         candidates = sorted(p for p in games.iterdir() if p.suffix.lower() == ".ipa" and p.is_file() and not p.name.startswith("."))

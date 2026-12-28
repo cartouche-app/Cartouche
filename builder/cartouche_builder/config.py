@@ -15,7 +15,7 @@ import tempfile
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
-from . import disks, shares, titles
+from . import disks, news, shares, titles
 from .i18n import LANGUAGES, t
 from .paths import Paths
 
@@ -94,11 +94,11 @@ class Config:
         sources, games = self.path("sources"), self.path("games")
         if not sources:
             found.append(t("config.no_sources"))
-        elif not os.path.isdir(sources):
+        elif not _is_there(sources):
             found.append(t("config.sources_missing", path=sources))
         if not games:
             found.append(t("config.no_games"))
-        elif not os.path.isdir(games):
+        elif not _is_there(games):
             found.append(t("config.games_missing", path=games))
         workspace = self.workspace_path(paths)
         resolved = {name: _resolved(p) for name, p in (("sources", sources), ("games", games), ("workspace", workspace)) if p}
@@ -118,9 +118,9 @@ class Config:
         there for the next one (shelf.py)."""
         found = []
         sources, games, workspace = self.path("sources"), self.path("games"), self.path("workspace")
-        if sources and not os.path.isdir(sources):
+        if sources and not _is_there(sources):
             found.append(t("config.sources_missing", path=sources))
-        if games and not os.path.isdir(games):
+        if games and not _is_there(games):
             found.append(t("config.games_missing", path=games))
         drive = disks.volume(workspace)
         # The startup disk is in /Volumes too, as a link to /.
@@ -205,6 +205,12 @@ class Config:
 
 def default_mac_apps() -> Path:
     return Path.home() / "Applications"
+
+
+def _is_there(folder: Path) -> bool:
+    """Whether FOLDER is a folder on a disk that answers."""
+    news.at("config._is_there", folder.name)
+    return os.path.isdir(folder)
 
 
 def _resolved(path: Path) -> Path:

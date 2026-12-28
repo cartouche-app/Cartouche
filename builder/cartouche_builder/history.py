@@ -8,7 +8,7 @@ its build was made from, whether the checkout's comes after it, and what the
 commits between the two changed. Asked of git game by game, and each message
 looked through again for each game's name, that was nearly all a reading did:
 38 of the 40 seconds that 60 games took, their files on the computer's own
-disk. The app stops a reading after 15 minutes, which some players' Macs
+disk. The app stopped a reading after 15 minutes, which some players' Macs
 reached.
 
 So git is asked once for the commits of the checkout's history and what comes

@@ -20,7 +20,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import titles
+from . import news, titles
 from .i18n import t
 
 CHAIN_HEADER = "dm/gfx/nvn/dmsh_chain.h"
@@ -169,17 +169,18 @@ class Engine:
             return round(time.monotonic() - started, 1)
 
         try:
-            done = subprocess.run(
-                ["git", *setting, *args],
-                cwd=cwd or self.root,
-                input=given,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=timeout,
-                env=env,
-            )
+            with news.lasting("engine.git") if command in ("clone", "fetch", "checkout") else contextlib.nullcontext():
+                done = subprocess.run(
+                    ["git", *setting, *args],
+                    cwd=cwd or self.root,
+                    input=given,
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=timeout,
+                    env=env,
+                )
         except FileNotFoundError as error:
             raise EngineError(t("engine.no_git"), git=command, ended="missing") from error
         except subprocess.TimeoutExpired as error:

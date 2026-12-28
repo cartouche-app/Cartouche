@@ -27,7 +27,7 @@ import time
 from pathlib import Path
 
 from . import config as configs
-from . import freespace, macapps
+from . import freespace, macapps, news
 from . import shelf as shelves
 from .library import walk_size
 from .paths import Paths
@@ -69,6 +69,7 @@ def disk(path: Path | None) -> dict | None:
     and its size."""
     if path is None:
         return None
+    news.at("storage.disk", path.name)
     try:
         free, total = freespace.usage(freespace.existing(path))
     except OSError:
@@ -118,7 +119,10 @@ def mac_apps(config: configs.Config, paths: Paths, records: dict | None, names: 
             path, packed, built_at = copied.path, True, copied.built_at
         else:
             continue
-        if path is None or not os.path.isdir(path) or not macapps.is_games(path, title_id):
+        if path is None:
+            continue
+        news.at("storage.mac_apps", path.name)
+        if not os.path.isdir(path) or not macapps.is_games(path, title_id):
             continue
         found.append({
             "path": str(path),
@@ -160,6 +164,7 @@ def survey(config: configs.Config, paths: Paths, names: dict[str, str] | None = 
         on_shelf = shelf is not None and root == shelf.root
         for folder in workspace.own_folders():
             title_id, _, kind = folder.name.partition("_")
+            news.at("storage.parts", names.get(title_id) or folder.name)
             sizes = _shelf_parts(shelf, folder) if on_shelf else parts(folder)
             if on_shelf:
                 kept += sum(sizes.values())
@@ -193,6 +198,7 @@ def survey(config: configs.Config, paths: Paths, names: dict[str, str] | None = 
             })
     folders.sort(key=lambda f: f["size"], reverse=True)
     copies.sort(key=lambda c: c["size"], reverse=True)
+    news.at("storage.survey")
     builder = {
         "engine": walk_size(paths.engine) if paths.engine.exists() else 0,
         "python": walk_size(paths.python) if paths.python.exists() else 0,
