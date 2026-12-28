@@ -20,7 +20,7 @@ struct SettingsView: View {
                     .tabItem { Label(tab.title, systemImage: tab.symbol) }
             }
         }
-        .frame(width: SettingsTab.size.width, height: SettingsTab.size.height)
+        .frame(width: SettingsTab.size.width, height: Heights.settings)
     }
 }
 

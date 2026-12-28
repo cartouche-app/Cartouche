@@ -88,10 +88,14 @@ struct SetupAssistant: View {
     @State private var problem: BuilderProblem?
 
     nonisolated static let size = CGSize(width: 820, height: 580)
+    /// Its height while it is open: `size`'s, or less on a low screen, where
+    /// its pages scroll.
+    @State private var height: CGFloat
 
-    init(start: SetupStep = .welcome) {
+    init(start: SetupStep = .welcome, height: CGFloat) {
         _step = State(initialValue: start)
         _reached = State(initialValue: start)
+        _height = State(initialValue: height)
     }
 
     var body: some View {
@@ -102,7 +106,7 @@ struct SetupAssistant: View {
             VStack(spacing: 0) {
                 // One page at a time, the next over the one leaving.
                 ZStack(alignment: .topLeading) {
-                    page
+                    wholePage
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         .id(step)
                         .transition(AnyTransition.opacity.combined(with: AnyTransition.offset(x: 24)))
@@ -133,7 +137,7 @@ struct SetupAssistant: View {
             }
             .background(Color(nsColor: .windowBackgroundColor))
         }
-        .frame(width: Self.size.width, height: Self.size.height)
+        .frame(width: Self.size.width, height: height)
         .interactiveDismissDisabled()
         .task(id: config.sources) { await countSources() }
     }
@@ -208,6 +212,17 @@ struct SetupAssistant: View {
     }
 
     // MARK: The pages
+
+    /// The step's page, down to its end. The tools' list scrolls by itself.
+    @ViewBuilder private var wholePage: some View {
+        if height < Self.size.height, step != .tools {
+            ScrollView {
+                page.frame(maxWidth: .infinity, alignment: .topLeading)
+            }
+        } else {
+            page
+        }
+    }
 
     @ViewBuilder private var page: some View {
         switch step {

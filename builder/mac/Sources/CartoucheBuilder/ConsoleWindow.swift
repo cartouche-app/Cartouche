@@ -110,7 +110,7 @@ struct MainView: View {
             if scheme != macScheme { macScheme = scheme }
         }
         .sheet(isPresented: $model.showSetup) {
-            SetupAssistant(start: model.setupStep)
+            SetupAssistant(start: model.setupStep, height: Heights.assistant)
                 .environmentObject(model)
                 .environmentObject(setup)
                 .environmentObject(bridge)

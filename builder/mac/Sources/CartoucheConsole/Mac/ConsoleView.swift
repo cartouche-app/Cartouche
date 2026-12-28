@@ -605,7 +605,9 @@ public struct CartoucheMacConsoleView: View {
             NavigationStack {
                 CartoucheGameInfoView(entry: edited) { editingInfo = nil }
             }
-            .frame(minWidth: 520, idealWidth: 560, minHeight: 620, idealHeight: 700)
+            .frame(minWidth: 520, idealWidth: 560,
+                   minHeight: CartoucheMacScreen.height(620, under: CartoucheMacScreen.overForm),
+                   idealHeight: CartoucheMacScreen.height(700, under: CartoucheMacScreen.overForm))
             .preferredColorScheme(.dark)
         }
     }
