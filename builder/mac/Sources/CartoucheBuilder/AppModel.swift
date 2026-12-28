@@ -190,6 +190,7 @@ final class AppModel: ObservableObject {
     private var checker: Task<Void, Never>?
     /// When the library is read again for the player's coming back.
     private var comebacks = ComebackReads()
+    private let libraryReads = LibraryReads()
 
     init(home: BuilderHome = .default, sample: Bool = false) {
         self.home = home
@@ -411,14 +412,26 @@ final class AppModel: ObservableObject {
 
     /// The library read again, with a look at nxnative (UPDATE). QUIETLY: a
     /// failure keeps the last library without a word, the next look saying
-    /// why.
-    func refreshLibrary(update: Bool, quietly: Bool = false) async {
-        guard !sample, let engine else { return }
-        if update {
-            guard !checking else { return }
-            checking = true
+    /// why. One look at a time, and one reading, begun after this call
+    /// (LibraryReads.swift): at once with ANEW, the folders it reads being
+    /// others now, unless the one under way may be the first, which fetches
+    /// nxnative.
+    func refreshLibrary(update: Bool, quietly: Bool = false, anew: Bool = false) async {
+        guard !sample, engine != nil else { return }
+        guard update else {
+            await libraryReads.read(quietly: quietly, anew: anew && library?.engine != nil) { [weak self] quietly in
+                await self?.readLibrary(update: false, quietly: quietly)
+            }
+            return
         }
-        defer { if update { checking = false } }
+        guard !checking else { return }
+        checking = true
+        defer { checking = false }
+        await readLibrary(update: true, quietly: quietly)
+    }
+
+    private func readLibrary(update: Bool, quietly: Bool) async {
+        guard let engine else { return }
         do {
             let mark = switches.mark
             let fresh = try await engine.library(update: update)
@@ -447,7 +460,7 @@ final class AppModel: ObservableObject {
     /// The player is back in the app, maybe from the Finder, where they put
     /// a game in their dumps or their games folder: the library reads the
     /// two folders again, without a look at nxnative, at most once in ten
-    /// seconds (ComebackReads), and not while one is on its way.
+    /// seconds (ComebackReads), and not while such a look is on its way.
     func playerCameBack() {
         guard started, !checking, comebacks.comeBack() else { return }
         Task { await refreshLibrary(update: false, quietly: true) }
@@ -901,7 +914,8 @@ final class AppModel: ObservableObject {
                 let refolded = ["sources", "games", "keys", "workspace", "unprofiled", "skip", "aliases", "engine_policy", "refresh_days",
                                 "ios", "mac", "skip_ios", "skip_mac", "mac_apps", "build_for", "engine_url", "engine_branch"]
                 if changes.keys.contains(where: refolded.contains) {
-                    await refreshLibrary(update: false)
+                    let moved = changes.keys.contains(where: ["sources", "games", "workspace", "mac_apps"].contains)
+                    await refreshLibrary(update: false, anew: moved)
                 }
                 if changes.keys.contains(where: ["sources", "games"].contains), !showSetup, !foldersMissing {
                     banner = nil
@@ -1020,7 +1034,7 @@ final class AppModel: ObservableObject {
         Task {
             do {
                 _ = try await engine.mount()
-                await refreshLibrary(update: false)
+                await refreshLibrary(update: false, anew: true)
             } catch {
                 show(error, origin: "mount")
             }

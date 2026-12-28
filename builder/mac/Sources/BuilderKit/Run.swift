@@ -93,9 +93,12 @@ public enum Run {
 
     /// Runs EXECUTABLE with ARGUMENTS and waits for it; OUTPUT gets each line
     /// of its output as it comes, LINE each of its error output. It is
-    /// stopped after TIMEOUT, or when the task is cancelled.
+    /// stopped after TIMEOUT, or when the task is cancelled. One that TIMEOUT
+    /// does not end is waited for no longer than PATIENCE: a program that
+    /// reads from a NAS or a drive that stopped answering ends only once the
+    /// disk does, whatever it is sent.
     public static func program(_ executable: String, _ arguments: [String] = [], environment: [String: String]? = nil,
-                               directory: URL? = nil, timeout: TimeInterval? = nil, output: Lines? = nil,
+                               directory: URL? = nil, timeout: TimeInterval? = nil, patience: TimeInterval = 10, output: Lines? = nil,
                                line: (@Sendable (String) -> Void)? = nil) async throws -> RunResult {
         let collected = Collected()
         return try await withTaskCancellationHandler {
@@ -153,12 +156,16 @@ public enum Run {
                     group.leave()
                 }
                 if let timeout {
-                    DispatchQueue.global().asyncAfter(deadline: .now() + timeout) {
-                        collected.stop(timedOut: true)
+                    // Weakly: what it wrote is kept no longer than it runs.
+                    DispatchQueue.global().asyncAfter(deadline: .now() + timeout) { [weak collected] in
+                        collected?.stop(timedOut: true)
+                    }
+                    DispatchQueue.global().asyncAfter(deadline: .now() + timeout + patience) { [weak collected] in
+                        collected?.give(continuation)
                     }
                 }
                 group.notify(queue: .global(qos: .utility)) {
-                    continuation.resume(returning: collected.result())
+                    collected.give(continuation)
                 }
             }
         } onCancel: {
@@ -314,6 +321,7 @@ private final class Collected: @unchecked Sendable {
     private var timedOut = false
     private var stopped = false
     private var stopAsked = false
+    private var given = false
 
     func appendOutput(_ data: Data) {
         lock.lock()
@@ -357,9 +365,14 @@ private final class Collected: @unchecked Sendable {
         kill(pid, SIGTERM)
     }
 
-    func result() -> RunResult {
+    /// Gives CONTINUATION how the program ended, once: at its end, or
+    /// without it, when nothing ends it.
+    func give(_ continuation: CheckedContinuation<RunResult, Error>) {
         lock.lock()
         defer { lock.unlock() }
-        return RunResult(status: status, output: output, errors: errors, timedOut: timedOut, stopped: stopped && !timedOut)
+        guard !given else { return }
+        given = true
+        continuation.resume(returning: RunResult(status: reaped ? status : SIGTERM, output: output, errors: errors, timedOut: timedOut,
+                                                 stopped: stopped && !timedOut))
     }
 }

@@ -76,6 +76,18 @@ final class RunTests: XCTestCase {
         XCTAssertLessThan(Date().timeIntervalSince(asked), 15)
     }
 
+    /// One that no signal ends, as a program that waits for a disk that no
+    /// longer answers: what asked for it goes on all the same.
+    func testOneThatNothingEndsIsWaitedForNoLonger() async throws {
+        let began = Date()
+        let result = try await Run.program("/bin/sh", ["-c", "trap '' TERM; echo begun; sleep 12"], timeout: 1, patience: 1)
+        XCTAssertLessThan(Date().timeIntervalSince(began), 10)
+        XCTAssertTrue(result.timedOut)
+        XCTAssertFalse(result.succeeded)
+        XCTAssertEqual(result.text, "begun\n")
+        XCTAssertEqual(result.status, SIGTERM)
+    }
+
     func testAStopEndsIt() async throws {
         let running = Task { try await Run.program("/bin/sleep", ["30"]) }
         try await Task.sleep(nanoseconds: 500_000_000)
