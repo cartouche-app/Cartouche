@@ -87,8 +87,9 @@ public enum SetupState: Equatable, Sendable {
     }
 }
 
+/// Not final: the tests put a Mac of their own under it (check, fix).
 @MainActor
-public final class MacSetup: ObservableObject {
+public class MacSetup: ObservableObject {
     /// The Xcode nxnative's shaders are locked with, until nxnative's
     /// checkout says it (wantedXcode).
     public nonisolated static let xcodeVersion = "27.2"
@@ -99,7 +100,7 @@ public final class MacSetup: ObservableObject {
     /// Homebrew's formula of each tool nxnative runs.
     nonisolated static let formulae = [("xcodegen", "xcodegen"), ("zstd", "zstd"), ("glslangValidator", "glslang")]
 
-    @Published public private(set) var states: [SetupItem: SetupState] = [:]
+    @Published public internal(set) var states: [SetupItem: SetupState] = [:]
     @Published public private(set) var log: [String] = []
     @Published public private(set) var running = false
     @Published public private(set) var python: URL?
@@ -120,6 +121,9 @@ public final class MacSetup: ObservableObject {
     public var onStep: ((SetupItem, String, TimeInterval) -> Void)?
 
     private var work: Task<Void, Never>?
+    /// The steps that failed, each with what it said: its row says it until
+    /// the item is there, or its button is pressed again.
+    private var failures: [SetupItem: SetupState] = [:]
     /// Shows sample states and checks nothing: the gallery's pictures.
     private var previewing = false
 
@@ -168,7 +172,20 @@ public final class MacSetup: ObservableObject {
                 continue
             }
             if !state(item).isBusy || state(item) == .checking {
-                states[item] = await check(item)
+                let now = await check(item)
+                // The page that asked went away as it checked (SwiftUI
+                // cancels its .task), or the player stopped: the check's
+                // programs were stopped with it, and say nothing of this
+                // Mac. Each item is as it was: read as missing, Xcode's
+                // first launch would stop every build, those the iPhone asks
+                // for too, until a page checks again.
+                if Task.isCancelled { return }
+                if now.isReady { failures[item] = nil }
+                if case .missing = now, let failure = failures[item] {
+                    states[item] = failure
+                } else {
+                    states[item] = now
+                }
             }
             if !state(item).isReady && item.blocksTheRest { blocked = true }
         }
@@ -230,7 +247,9 @@ public final class MacSetup: ObservableObject {
             return .ready(tr("macSetup.installed", "Installed"))
         case .tools:
             let missing = MacSetup.missingFormulae()
-            python = await PythonFinder.find()
+            let found = await PythonFinder.find()
+            if Task.isCancelled { return state(item) }
+            python = found
             var wanted = missing.map(\.1)
             if python == nil { wanted.insert("python@3.13", at: 0) }
             guard wanted.isEmpty else {
@@ -270,47 +289,52 @@ public final class MacSetup: ObservableObject {
     /// Readies everything, item after item, waiting for the player where
     /// macOS needs them.
     public func fixAll() {
-        guard work == nil else { return }
-        work = Task { [weak self] in
-            guard let self else { return }
-            self.running = true
-            defer {
-                self.running = false
-                self.work = nil
-            }
-            await self.refresh()
+        run { setup in
+            await setup.refresh()
             for item in SetupItem.allCases {
                 if Task.isCancelled { return }
-                if self.state(item).isReady { continue }
-                guard await self.step(item) else { return }
+                if setup.state(item).isReady { continue }
+                guard await setup.step(item) else { return }
             }
-            await self.refresh()
+            await setup.refresh()
         }
     }
 
     public func fixOne(_ item: SetupItem) {
-        guard work == nil else { return }
-        work = Task { [weak self] in
-            guard let self else { return }
-            self.running = true
-            defer {
-                self.running = false
-                self.work = nil
-            }
-            _ = await self.step(item)
-            await self.refresh()
+        run { setup in
+            _ = await setup.step(item)
+            await setup.refresh()
         }
     }
 
-    /// Fixes ITEM, and says how it went.
+    /// Runs STEPS, unless others run. Once the player stopped them, this Mac
+    /// is looked at again, by a task that their Stop does not reach.
+    private func run(_ steps: @escaping @MainActor (MacSetup) async -> Void) {
+        guard work == nil else { return }
+        running = true
+        work = Task { [weak self] in
+            guard let self else { return }
+            await steps(self)
+            self.running = false
+            self.work = nil
+            if Task.isCancelled { Task { await self.refresh() } }
+        }
+    }
+
+    /// Fixes ITEM, and says how it went. One the player stopped did not
+    /// fail: its program was stopped, and the check after it with it.
     private func step(_ item: SetupItem) async -> Bool {
         let started = Date()
+        failures[item] = nil
         let done = await fix(item)
+        if Task.isCancelled, !done { states[item] = .checking }
         let outcome: String
         switch state(item) {
         case .ready: outcome = "ready"
         case .waiting: outcome = "waiting"
-        case .failed: outcome = "failed"
+        case .failed:
+            outcome = "failed"
+            failures[item] = state(item)
         case .missing(let text): outcome = text.hasPrefix(tr("macSetup.cancelled", "Cancelled")) ? "cancelled" : "missing"
         default: outcome = Task.isCancelled ? "cancelled" : "missing"
         }

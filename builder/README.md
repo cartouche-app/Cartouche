@@ -29,7 +29,7 @@ The window has two interfaces, Cartouche's console and the builder: **Console** 
 - **Builds:** the batch under way, game by game and stage by stage, its queue, and the ones before, with their logs.
 - **Storage:** what the builder keeps on the Mac, and how to free it.
 - **iPhone:** the bridge to Cartouche, its two folders and the iPhones paired.
-- **This Mac's tools:** each tool, installed or missing, and an install for what is missing.
+- **This Mac's tools:** each tool, installed or missing, and an install for what is missing. An install that fails says why until it is tried again.
 - **Settings** (⌘,): the folders and `prod.keys`, what the games are built for and where their Mac apps go, the rebuilds when nxnative's shared code changes, the nightly run, how many games build at once, the games' language, the disk the builds may use, notifications, the menu bar, opening at login, updates and measures.
 
 The menu bar shows a build under way, the games nxnative improved and an update ready, which a line at the bottom of the window says too; notifications say when a batch ends and when nxnative improves one of your games.
