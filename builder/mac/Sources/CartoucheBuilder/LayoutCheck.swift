@@ -275,11 +275,11 @@ enum LayoutCheck {
             // would not either.
             window.makeFirstResponder(nil)
             try? await Task.sleep(for: .seconds(2))
-            let before = await picture(of: window)
+            let before = await settled(window)
             let chosenBefore = chosenPage(window)
             model.show(.console)
             try? await Task.sleep(for: .seconds(2.5))
-            if let console = await picture(of: window) {
+            if let console = await settled(window) {
                 consoles.append((mode, console, sheetList(window)))
                 // Its first opening, with the screenshots, whatever the
                 // checks say: the console at the window's widest, which a
@@ -291,7 +291,7 @@ enum LayoutCheck {
             }
             model.show(.builder)
             try? await Task.sleep(for: .seconds(2))
-            let after = await picture(of: window)
+            let after = await settled(window)
             guard let before, let after else {
                 say("✗ the builder after the console, in \(mode) mode: the window could not be taken")
                 failures += 1
@@ -328,7 +328,7 @@ enum LayoutCheck {
             NSApp.appearance = NSAppearance(named: mode.appearance)
             model.show(.console)
             try? await Task.sleep(for: .seconds(2.5))
-            if let console = await picture(of: window) {
+            if let console = await settled(window) {
                 failures += compare((mode.name, console, sheetList(window)), with: consoles[0],
                                    "the console opened \(index + 3) times, in \(mode.name) mode, against its first opening")
             } else {
@@ -457,6 +457,25 @@ enum LayoutCheck {
         } catch {
             say("    the picture \(name) could not be kept: \(error.localizedDescription)")
         }
+    }
+
+    /// The window once nothing in it moves any more: pictures half a second
+    /// apart until one is as the one before it, ten more at most. The time a
+    /// check leaves the page counts from what it asked, and a busy Mac may
+    /// still be moving what it shows: on 28 December, on one of the CI's,
+    /// the toolbar's buttons were still fading in more than two seconds
+    /// after the builder came back. Words left in the wrong place or in the
+    /// wrong colours stay so, and are seen all the same.
+    private static func settled(_ window: NSWindow) async -> CGImage? {
+        guard var last = await picture(of: window) else { return nil }
+        for _ in 0..<10 {
+            try? await Task.sleep(for: .milliseconds(500))
+            guard let next = await picture(of: window) else { break }
+            let still = WindowPicture.change(from: last, to: next, by: 8).share == 0
+            last = next
+            if still { break }
+        }
+        return last
     }
 
     /// The window as the window server shows it, as the player sees it:
@@ -739,8 +758,8 @@ enum WindowPicture {
     /// of 1024 × 700 points.
     static let alike = 0.001
 
-    /// The pixels whose lightness changed by more than a quarter between two
-    /// pictures, and where they are.
+    /// The pixels whose lightness changed between two pictures, by more than
+    /// a quarter unless said otherwise, and where they are.
     struct Change: CustomStringConvertible {
         /// Their share of the picture's pixels.
         let share: Double
@@ -757,8 +776,9 @@ enum WindowPicture {
     }
 
     /// The change from FIRST to SECOND, but in the rectangles APART, in the
-    /// pictures' pixels from their top left.
-    static func change(from first: CGImage, to second: CGImage, apart: [CGRect] = []) -> Change {
+    /// pictures' pixels from their top left: of the pixels whose lightness
+    /// changed by more than LEVELS, of 255.
+    static func change(from first: CGImage, to second: CGImage, apart: [CGRect] = [], by levels: Int = 64) -> Change {
         let width = first.width
         let height = first.height
         guard second.width == width, second.height == height, width > 0, height > 0 else {
@@ -769,7 +789,7 @@ enum WindowPicture {
         var changed = 0
         var area: (minX: Int, minY: Int, maxX: Int, maxY: Int)?
         for y in 0..<height {
-            for x in 0..<width where abs(Int(a[y * width + x]) - Int(b[y * width + x])) > 64 {
+            for x in 0..<width where abs(Int(a[y * width + x]) - Int(b[y * width + x])) > levels {
                 let point = CGPoint(x: CGFloat(x) + 0.5, y: CGFloat(y) + 0.5)
                 if apart.contains(where: { $0.contains(point) }) { continue }
                 changed += 1
