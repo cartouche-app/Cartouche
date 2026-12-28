@@ -12,6 +12,10 @@ nothing. A commit touches a game when:
 Any other change to that code is shared: what a game gets from it is not
 known, and the planner builds it again on its own schedule (planner.py).
 Documentation, tests and the repository's own tooling never touch a game.
+Neither does a game's prewarm seed list alone (pso_manifest.tsv.gz in its
+profile): nxnative's developers add players' pipelines to it several times a
+day, and a game already reads the newest list of its own from GitHub without a
+new build. The list a build carries catches up with the next real build.
 """
 
 from __future__ import annotations
@@ -116,6 +120,9 @@ class Matcher:
 
 _DOC_NAMES = re.compile(r"^(readme|license|licence|notice|authors|changelog|contributing|agents|security)(\.[a-z]+)?$", re.IGNORECASE)
 _TEST_PARTS = {"tests", "test", "fuzz", "testdata"}
+# A game's prewarm seed list, which nxnative updates several times a day from
+# players' lists; a game reads the newest one itself without a new build.
+_PREWARM_LIST = "pso_manifest.tsv.gz"
 
 
 def classify(path: str) -> tuple[str, str | None]:
@@ -129,6 +136,8 @@ def classify(path: str) -> tuple[str, str | None]:
     if parts[0] in (".gitignore", ".gitattributes", ".editorconfig", ".pre-commit-config.yaml"):
         return "none", None
     if len(parts) >= 3 and parts[0] == "dm" and parts[1] == "games" and titles.is_title_id(parts[2]):
+        if name == _PREWARM_LIST:
+            return "none", None
         return "profile", parts[2].upper()
     return "shared", None
 

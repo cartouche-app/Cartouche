@@ -70,6 +70,8 @@ class Matching(unittest.TestCase):
 class Paths(unittest.TestCase):
     def test_classify(self):
         self.assertEqual(classify("dm/games/0400486024DEC000/patches.py"), ("profile", "0400486024DEC000"))
+        self.assertEqual(classify("dm/games/0400486024DEC000/pso_manifest.tsv.gz"), ("none", None))
+        self.assertEqual(classify("dm/pso_manifest.tsv.gz"), ("shared", None))
         self.assertEqual(classify("dm/games/0400486024DEC000/README.md"), ("none", None))
         self.assertEqual(classify("dm/games/game.py"), ("shared", None))
         self.assertEqual(classify("dm/host/hle_fs.c"), ("shared", None))
@@ -100,6 +102,31 @@ class Analysis(unittest.TestCase):
         self.assertEqual([c.sha[0] for c in impacts[botw].profile], ["e"])
         self.assertEqual([c.sha[0] for c in impacts[botw].shared], ["b", "c"])
         self.assertEqual(impacts[botw].notes, [("e" * 12, "new", "a NUP with no base game is accepted")])
+
+    def test_prewarm_seed_list_alone_does_not_touch_a_game(self):
+        oot = "0400486024DEC000"
+        commits = [
+            Commit("a" * 40, 1, "tools/prewarm: import inbox seed lists", ["dm/games/0400486024DEC000/pso_manifest.tsv.gz"]),
+        ]
+        impact = analyze(commits, [oot], Matcher(NAMES))[oot]
+        self.assertEqual(impact.profile, [])
+        self.assertEqual(impact.shared, [])
+        self.assertFalse(impact.touched)
+        self.assertFalse(impact.changed)
+
+    def test_prewarm_seed_list_with_a_profile_change_still_touches_the_game(self):
+        oot = "0400486024DEC000"
+        commits = [
+            Commit(
+                "a" * 40,
+                1,
+                "tools/prewarm: import inbox seed lists",
+                ["dm/games/0400486024DEC000/pso_manifest.tsv.gz", "dm/games/0400486024DEC000/game.tsv"],
+            ),
+        ]
+        impact = analyze(commits, [oot], Matcher(NAMES))[oot]
+        self.assertEqual([c.sha[0] for c in impact.profile], ["a"])
+        self.assertTrue(impact.touched)
 
 
 if __name__ == "__main__":
