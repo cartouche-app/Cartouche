@@ -50,3 +50,11 @@ test('the full text names each server a sign-in to Apple asks, and the page tell
   const missing = PAGES.filter(([language, page]) => !page.includes(told[language])).map(([language]) => language);
   assert.deepEqual(missing, [], 'the page does not tell of them in');
 });
+
+// Two that no code of this repository names: the list of such servers that the
+// SideStore built into Cartouche reads as it starts, and where pip takes the
+// Python packages of the Mac's builds.
+test('the full text names the servers SideStore and pip reach by themselves', () => {
+  const missing = ['`servers.sidestore.io`', 'Python Package Index (PyPI)'].filter((name) => !full.includes(name));
+  assert.deepEqual(missing, [], 'docs/privacy.md does not name');
+});
