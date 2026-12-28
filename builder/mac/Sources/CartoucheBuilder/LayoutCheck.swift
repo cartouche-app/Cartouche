@@ -627,11 +627,11 @@ enum LayoutCheck {
         }.joined(separator: ", ")
     }
 
-    /// The least width of the sidebar, each page and the game's sheet, as
-    /// SwiftUI lays them out, against what their columns leave them
-    /// (Columns): the number of them that need more. A page that scrolls
-    /// needs only what its scroll view does: what does not fit in it, the
-    /// gallery's game-narrow page shows.
+    /// The least width of the sidebar, each page, the game's sheet and the
+    /// button it begins with, as SwiftUI lays them out, against what their
+    /// columns leave them (Columns): the number of them that need more. A
+    /// page that scrolls needs only what its scroll view does: what does not
+    /// fit in it, the gallery's game-narrow page shows.
     private static func measure(_ model: AppModel, chosen: String?) -> Int {
         func least<Content: View>(_ content: Content) -> CGFloat {
             let controller = NSHostingController(rootView: content
@@ -658,6 +658,22 @@ enum LayoutCheck {
         model.updater.preview(.ready(Gallery.update))
         parts.append(("update's line", least(UpdateLine()), page))
         model.updater.preview(.upToDate)
+        // The button a game's sheet begins with, on a line of its own beside
+        // the sheet's scroll bar (GameActions.swift): its words whole, in
+        // each place the game can have in a batch.
+        let line = Columns.sheet - 2 * GameDetailView.margin - NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
+        let games = [GameState.due, .upToDate].compactMap { state in
+            model.library?.games.first { $0.state == state && $0.canBuild }
+        }
+        func buttons(_ when: String) {
+            for game in games {
+                parts.append(("\(game.name)'s button \(when)", least(GameBuildButton(game: game).fixedSize()), line))
+            }
+        }
+        buttons("with no batch")
+        model.preview(starting: games.prefix(1).map(\.titleID), checking: false)
+        buttons("as a batch starts")
+        model.preview(starting: [], checking: false)
         if let game = model.game(chosen) {
             parts.append(("game's sheet", least(GameDetailView(game: game)), Columns.sheet))
             model.selection = chosen

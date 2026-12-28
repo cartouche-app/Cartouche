@@ -811,7 +811,7 @@ enum Gallery {
             if page == .gameQueue { model.selection = "01006F8002326000" }
             if page == .setup || page == .assistantTools || page == .assistantToolsSource {
                 model.setup.preview([
-                    .mac: .ready("macOS 26.1"),
+                    .mac: .ready("macOS 27.2"),
                     .xcode: .ready("Xcode 27.2"),
                     .xcodeReady: .ready(""),
                     .iosPlatform: .ready("iOS 27.2"),
@@ -824,7 +824,7 @@ enum Gallery {
                 // Xcode 27.1, which nxnative refuses for the shaders of most
                 // games (Ocarina of Time, 14 November 2026).
                 model.setup.preview([
-                    .mac: .ready("macOS 26.1"),
+                    .mac: .ready("macOS 27.2"),
                     .xcode: .missing(tr("gallery.xcode271NxnativeBuilds", "Xcode 27.1: nxnative builds the games’ shaders with the Metal compiler of Xcode 27.2, which it tested them with. Update Xcode in the App Store.")),
                     .iosPlatform: .ready("iOS 27.1"),
                     .homebrew: .ready("Homebrew 5.0.4"),
@@ -835,7 +835,7 @@ enum Gallery {
                 // On setup-failed, what xcodebuild said of the download that
                 // did not come to its end.
                 model.setup.preview([
-                    .mac: .ready("macOS 26.1"),
+                    .mac: .ready("macOS 27.2"),
                     .xcode: .ready("Xcode 27.2"),
                     .iosPlatform: .ready("iOS 27.2"),
                     .metal: page == .setupFailed ? .failed("xcodebuild: error: The Internet connection appears to be offline.") : .ready(""),
