@@ -1,22 +1,24 @@
 #!/usr/bin/env python3
 """Cartouche's own words in the questions iOS asks before a game first uses
-Bluetooth, and before a picture first goes to Photos.
+Bluetooth or the microphone, and before a picture first goes to Photos.
 
 nxnative plays Joy-Con 2 and Pro Controller 2 over Bluetooth on the iPhone
 and the iPad since its commit 479e440b (27 November 2026), in a game whose
-Switch 2 controllers the player turns on (DM_SW2). Since its commit
+Switch 2 controllers the player turns on (DM_SW2). A game that listens to
+the microphone may hear the player's there since its commit 384f7c91
+(27 December 2026), once they turn it on (DM_MIC). Since its commit
 dc9d8284, it adds the screenshot the player takes in a game, with Take
 Screenshot in the gear menu or a controller's Capture button, to Photos,
 and keeps it in the game's album folder only when Photos is denied; and
 Cartouche adds the pictures of a game's album to Photos when the player
 asks it to (decision 186). Before the first time, iOS asks the player, with
-the words of NSBluetoothAlwaysUsageDescription or
-NSPhotoLibraryAddUsageDescription of the app the game runs in: Cartouche,
-in Cartouche's place, or LiveContainer's LiveProcess extension, behind the
-console. Both Info.plists held LiveContainer's words, in English whatever
+the words of NSBluetoothAlwaysUsageDescription,
+NSMicrophoneUsageDescription or NSPhotoLibraryAddUsageDescription of the
+app the game runs in: Cartouche, in Cartouche's place, or LiveContainer's
+LiveProcess extension, behind the console. Both Info.plists held LiveContainer's words, in English whatever
 the iPhone's language, "The guest app is requesting for this permission.":
 LiveProcess's still did for Photos in Cartouche 0.20.0, which wrote
-Cartouche's in the app alone.
+Cartouche's in the app alone, and both did for the microphone up to 0.26.0.
 
     python3 app/scripts/game_questions.py APP
 
@@ -40,10 +42,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import info_plist_words  # noqa: E402
 
 BLUETOOTH = "NSBluetoothAlwaysUsageDescription"
+MICROPHONE = "NSMicrophoneUsageDescription"
 # Adding to Photos alone: Cartouche never asks to read the library, and
 # nxnative's documentation asks a host for this question alone.
 PHOTOS = "NSPhotoLibraryAddUsageDescription"
-QUESTIONS = (BLUETOOTH, PHOTOS)
+QUESTIONS = (BLUETOOTH, MICROPHONE, PHOTOS)
 LANGUAGES = ("en", "fr", "es", "de")
 
 # Cartouche's words, by question and language, English first: those of
@@ -114,7 +117,7 @@ def main(arguments: list[str]) -> int:
         print(f"{app} is no app: it has no Info.plist", file=sys.stderr)
         return 2
     written = set_words(app)
-    print(f"the Bluetooth and Photos questions in Cartouche's words, in {len(written)} localizations of the app")
+    print(f"the Bluetooth, microphone and Photos questions in Cartouche's words, in {len(written)} localizations of the app")
     live_process = app / LIVE_PROCESS
     if (live_process / "Info.plist").is_file():
         written = set_words(live_process, list(LANGUAGES))

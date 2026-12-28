@@ -16,8 +16,9 @@ in the Mac's words (docs/decisions/179.md):
 - the part that sets them needs no LiveContainer, so that the launcher's
   harness runs it, and the harness runs as it changes;
 - the menu says Cartouche's own words: its Game settings button, its note
-  of a setting an env.txt file sets, the album's word for a picture and its
-  words for the touch controls, in nxnative's six lines.
+  of a setting an env.txt file sets, the album's word for a picture, its
+  words for the touch controls and the console's to quit the game, in
+  nxnative's seven lines.
 
 Run from the repository root: python3 -m unittest discover -s app/tests -v
 """
@@ -149,10 +150,11 @@ class GameTextsTest(unittest.TestCase):
                 if language == "en":
                     self.assertEqual(len(lines), 1, "the rest is nxnative's own English")
                     continue
-                # nxnative's six: Take Screenshot since its dc9d8284 (2
+                # nxnative's seven: Take Screenshot since its dc9d8284 (2
                 # December 2026), Touch controls since its 12c5b262 (7
-                # December 2026).
-                self.assertEqual(len(lines), 6)
+                # December 2026), Quit Game since its e5eb0574 (22 December
+                # 2026).
+                self.assertEqual(len(lines), 7)
                 self.assertEqual(lines[3], catalog("settings.fixed", language))
                 self.assertIn(catalog("setting.section.controls", language).lower(), lines[1].lower())
                 # A screenshot is a picture of the game's album: a capture,
@@ -161,6 +163,8 @@ class GameTextsTest(unittest.TestCase):
                 self.assertIn(picture.lower(), lines[4].lower())
                 # Touch controls, as the note of Custom viewport says them.
                 self.assertIn(lines[5].lower(), catalog("setting.note.customViewport", language).lower())
+                # Quit Game, as the console's own question says it.
+                self.assertEqual(lines[6], catalog("running.quit.confirm", language))
 
 
 if __name__ == "__main__":

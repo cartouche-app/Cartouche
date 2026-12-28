@@ -61,6 +61,36 @@
         }
       }
     },
+    "NSMicrophoneUsageDescription" : {
+      "comment" : "What iOS asks before a game first hears the player's microphone (nxnative's DM_MIC, on the iPhone and the iPad since its 384f7c91), in Cartouche and in LiveProcess. The setting's name is the one its page shows (Cartouche.xcstrings, setting.microphone).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche lässt ein Spiel dich hören, wenn du „Mikrofon“ in seinen Einstellungen einschaltest."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche lets a game hear you when you turn on “Microphone” in its settings."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche deja que un juego te oiga cuando activas «Micrófono» en sus ajustes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche laisse un jeu vous entendre quand vous activez « Micro » dans ses réglages."
+          }
+        }
+      }
+    },
     "NSPhotoLibraryAddUsageDescription" : {
       "comment" : "What iOS asks before Cartouche first adds the pictures of a game's album to Photos (CartoucheAlbumView): Cartouche only adds to the library, never reads it.",
       "extractionState" : "manual",

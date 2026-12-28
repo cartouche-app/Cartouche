@@ -24889,25 +24889,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Findet andere Spieler im selben WLAN. Gib über Ethernet die Adressen der anderen Geräte ein. Das System fragt beim Einschalten nach Zugriff auf das lokale Netzwerk. Wenn ein Spieler nicht erscheint, füge seine Adresse hinzu."
+            "value" : "Findet andere Spieler im selben WLAN. Das System fragt beim Einschalten nach Zugriff auf das lokale Netzwerk. Wenn ein Spieler nicht erscheint, oder über Ethernet, starte das Spiel weiter unten auf dem Bildschirm von nxnative und gib seine Adresse dort ein, unter „Advanced settings“, „Players on this network“."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Finds other players on the same Wi-Fi. For Ethernet, enter peer addresses. The system asks for local network access when this is turned on. If a player does not appear, add their address."
+            "value" : "Finds other players on the same Wi-Fi. The system asks for local network access when this is turned on. If a player does not appear, or over Ethernet, start the game on nxnative’s screen, below, and enter their address there, under Advanced settings, Players on this network."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Encuentra a otros jugadores en la misma red Wi-Fi. Por Ethernet, introduce las direcciones de los demás equipos. El sistema pide acceso a la red local al activar esto. Si un jugador no aparece, añade su dirección."
+            "value" : "Encuentra a otros jugadores en la misma red Wi-Fi. El sistema pide acceso a la red local al activar esto. Si un jugador no aparece, o por Ethernet, inicia el juego en la pantalla de nxnative, más abajo, y escribe allí su dirección, en «Advanced settings», «Players on this network»."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trouve les autres joueurs sur le même Wi-Fi. En Ethernet, saisissez les adresses des autres appareils. Le système demande l’accès au réseau local quand ce réglage est activé. Si un joueur n’apparaît pas, ajoutez son adresse."
+            "value" : "Trouve les autres joueurs sur le même Wi-Fi. Le système demande l’accès au réseau local quand ce réglage est activé. Si un joueur n’apparaît pas, ou en Ethernet, lancez le jeu sur l’écran de nxnative, plus bas, et saisissez-y son adresse, sous « Advanced settings », « Players on this network »."
           }
         }
       }
@@ -24995,6 +24995,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Laisse le jeu entendre votre micro. macOS en demande l’accès quand vous lancez le jeu avec ce réglage activé."
+          }
+        }
+      }
+    },
+    "setting.note.microphoneSystem" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lässt das Spiel dein Mikrofon hören. Das System fragt nach dem Zugriff, wenn du das Spiel damit startest."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lets the game hear your microphone. The system asks for access when you launch with this enabled."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deja que el juego oiga tu micrófono. El sistema pide acceso cuando inicias el juego con esto activado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laisse le jeu entendre votre micro. Le système en demande l’accès quand vous lancez le jeu avec ce réglage activé."
           }
         }
       }
@@ -25430,6 +25459,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une valeur négative décale l’image vers le haut ; positive, vers le bas."
+          }
+        }
+      }
+    },
+    "setting.note.windowOnTop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bleibt über den Fenstern anderer Apps. Vollbild funktioniert weiterhin."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stays above other apps’ windows. Fullscreen still works."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se queda por encima de las ventanas de otras apps. La pantalla completa sigue funcionando."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle reste au-dessus des fenêtres des autres apps. Le plein écran fonctionne toujours."
           }
         }
       }
@@ -26822,6 +26880,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Position verticale"
+          }
+        }
+      }
+    },
+    "setting.windowOnTop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielfenster im Vordergrund halten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the game window on top"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantener la ventana del juego encima de las demás"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garder la fenêtre du jeu au premier plan"
           }
         }
       }

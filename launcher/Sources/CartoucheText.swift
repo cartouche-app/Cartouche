@@ -1079,6 +1079,8 @@ enum CartoucheText {
         // At its commit b6652858 (11 December 2026): Mute sound, which the
         // in-game menu turns on and off too.
         case "Mute sound": return s("setting.muteSound", "Mute sound")
+        // At its commit 32bfd410 (17 December 2026), on the Mac alone.
+        case "Keep the game window on top": return s("setting.windowOnTop", "Keep the game window on top")
 
         case "Docked": return modeName("docked")
         case "Handheld": return modeName("handheld")
@@ -1142,6 +1144,8 @@ enum CartoucheText {
             return s("setting.note.textureFiltering", "Sharper ground and walls seen at an angle. 16x costs little on a Mac.")
         case "Lets the game hear your microphone. macOS asks for access when you launch with this enabled.":
             return s("setting.note.microphone", "Lets the game hear your microphone. macOS asks for access when you launch with this enabled.")
+        case "Lets the game hear your microphone. The system asks for access when you launch with this enabled.":
+            return s("setting.note.microphoneSystem", "Lets the game hear your microphone. The system asks for access when you launch with this enabled.")
         case "Up to one frame more display latency.":
             return s("setting.note.frameBuffering", "Up to one frame more display latency.")
         case "Keeps a pipeline archive; uses more memory.":
@@ -1165,7 +1169,9 @@ enum CartoucheText {
         case "Negative moves up; positive moves down.":
             return s("setting.note.verticalPosition", "Negative moves up; positive moves down.")
         case "Finds other players on the same Wi-Fi. For Ethernet, enter peer addresses. The system asks for local network access when this is turned on. If a player does not appear, add their address.":
-            return s("setting.note.lanPlay", "Finds other players on the same Wi-Fi. For Ethernet, enter peer addresses. The system asks for local network access when this is turned on. If a player does not appear, add their address.")
+            // Where nxnative says to add an address, Cartouche says where:
+            // the field is on nxnative's own screen alone.
+            return s("setting.note.lanPlay", "Finds other players on the same Wi-Fi. The system asks for local network access when this is turned on. If a player does not appear, or over Ethernet, start the game on nxnative’s screen, below, and enter their address there, under Advanced settings, Players on this network.")
         case "Caps how many shaders prepare before the first frame, warming your device's list first and stopping early under memory pressure. Lower values save startup time and memory, with more shader compilation during play.":
             return s("setting.note.startupShaderLimit", "Caps how many shaders prepare before the first frame, warming your device’s list first and stopping early under memory pressure. Lower values save startup time and memory, with more shader compilation during play.")
         // Since nxnative's 3aa44508 (4 December 2026), No limit keeps the
@@ -1178,6 +1184,8 @@ enum CartoucheText {
             return s("setting.note.controllersInBackground", "Controllers keep playing the game while another window is in front. The keyboard and the mouse still stop.")
         case "Suspends the game, graphics, and audio until its window is active again.":
             return s("setting.note.pauseOnFocusLoss", "Suspends the game, graphics, and audio until its window is active again.")
+        case "Stays above other apps' windows. Fullscreen still works.":
+            return s("setting.note.windowOnTop", "Stays above other apps’ windows. Fullscreen still works.")
 
         default:
             // "60 fps"

@@ -270,7 +270,7 @@ final class PlayTests: HarnessCase {
         XCTAssertEqual(value(CartoucheGameTexts.playersVariable)?.components(separatedBy: "\n"),
                        ["{min} joueurs attendus", "Appuyez sur un bouton de chaque manette pour la faire rejoindre.",
                         "Joueurs : {joined} sur {min}", "Terminé", "Annuler"])
-        XCTAssertEqual(value(CartoucheGameTexts.menuVariable)?.components(separatedBy: "\n").count, 6)
+        XCTAssertEqual(value(CartoucheGameTexts.menuVariable)?.components(separatedBy: "\n").count, 7)
 
         // No file, nothing set: nxnative's English.
         variables.forEach { unsetenv($0) }
