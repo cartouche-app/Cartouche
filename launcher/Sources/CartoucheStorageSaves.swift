@@ -84,9 +84,11 @@ struct CartoucheSaveNewerGame: LocalizedError, Equatable {
 }
 
 /// A game started meanwhile, on a Mac, from the Dock or the Finder: the
-/// saves it found stay, and the copy that would have come waits for the
-/// next sync (CartoucheSavesFolder's quiet).
-struct CartoucheSavesBusy: Error, Equatable {}
+/// saves it found, or wrote if it was quit already, stay, and the copy that
+/// would have come waits for the next sync (CartoucheSavesFolder's quiet).
+struct CartoucheSavesBusy: LocalizedError, Equatable {
+    var errorDescription: String? { CartoucheText.savesRunning }
+}
 
 /// A copy of a game's saves in the saves folder.
 struct CartoucheSaveBackup: Hashable, Identifiable {
@@ -192,7 +194,9 @@ final class CartoucheSavesFolder {
     /// saying whether their copy is still in the folder left, and a sync
     /// that moves nothing keeps that base for the next one; QUIET says, just
     /// before a copy takes the place of the saves, that the game still does
-    /// not run (CartoucheSavesBusy). The iPhone passes neither.
+    /// not run (CartoucheSavesBusy). The iPhone passes neither. Saves a game
+    /// wrote while the copy came, started from the Mac's Dock and quit in
+    /// that time, stay too (CartoucheSavesBusy).
     /// REPLACING: the copy the saves here went to earlier in the same game,
     /// while it played, which the copy that goes now takes the place of
     /// when it is still the newest one there: one copy for each game.
@@ -289,7 +293,7 @@ final class CartoucheSavesFolder {
             if step == .keepAndFetch, let here {
                 outcome.kept = try await keep(target, here, under: newest, in: folder, names: names).name
             }
-            outcome.base = try await fetch(newest, of: target, from: folder, quiet: quiet)
+            outcome.base = try await fetch(newest, of: target, over: here, from: folder, quiet: quiet)
             outcome.fetched = newest.name
         }
         // The list of pipelines the game prepared, beside its copies, once
@@ -376,15 +380,15 @@ final class CartoucheSavesFolder {
             }
         }
         var outcome = CartoucheSaveOutcome(step: .fetch, base: base)
-        if let here = CartoucheSaveSync.saves(in: target.documents),
-           !(base.map { $0.look == here.look && names.contains($0.copy) } ?? false) {
+        let replaced = CartoucheSaveSync.saves(in: target.documents)
+        if let here = replaced, !(base.map { $0.look == here.look && names.contains($0.copy) } ?? false) {
             let sent = CartoucheSaveSync.sendName(written: here.written, after: names.last.flatMap(CartoucheSaveSync.date(inName:)))
             // The copy to put back stays, even the oldest one.
             _ = try await send(target, here, as: sent, to: folder, sparing: name)
             names = try await copyNames(in: folder)
             outcome.kept = sent
         }
-        let fetched = try await fetch(CartoucheSaveCopy(name: name, date: date), of: target, from: folder, quiet: quiet)
+        let fetched = try await fetch(CartoucheSaveCopy(name: name, date: date), of: target, over: replaced, from: folder, quiet: quiet)
         outcome.fetched = name
         outcome.base = fetched
         // The newest one already, or a copy of no save.
@@ -513,10 +517,10 @@ final class CartoucheSavesFolder {
         return (name, base)
     }
 
-    /// Brings COPY here in place of TARGET's saves, once it has come whole
-    /// and reads as a copy of saves, and while the game is QUIET; the base
-    /// it makes.
-    private func fetch(_ copy: CartoucheSaveCopy, of target: CartoucheSaveTarget,
+    /// Brings COPY here in place of TARGET's saves, HERE when the sync began,
+    /// once it has come whole and reads as a copy of saves, and while the
+    /// game is QUIET; the base it makes.
+    private func fetch(_ copy: CartoucheSaveCopy, of target: CartoucheSaveTarget, over here: CartoucheLocalSaves?,
                        from folder: String, quiet: () -> Bool) async throws -> CartoucheSaveBase {
         let fileManager = FileManager.default
         let work = scratch.appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -543,8 +547,9 @@ final class CartoucheSavesFolder {
         }
         let unpacked = work.appendingPathComponent("unpacked", isDirectory: true)
         try await CartoucheZip.extract(file, entries: entries, into: unpacked, progress: nil)
-        // The copy took its time: on a Mac, the game may have started.
-        guard quiet() else { throw CartoucheSavesBusy() }
+        // The copy took its time: on a Mac, the game may have started, or
+        // have been played and quit, its saves newer than the copy's.
+        guard quiet(), CartoucheSaveSync.saves(in: target.documents)?.look == here?.look else { throw CartoucheSavesBusy() }
         try CartoucheSaveSync.replaceSaves(in: target.documents, with: unpacked,
                                            aside: work.appendingPathComponent("replaced", isDirectory: true))
         return CartoucheSaveBase(place: place, copy: copy.name, content: CartoucheSaveSync.content(of: entries),

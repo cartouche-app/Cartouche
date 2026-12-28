@@ -134,7 +134,8 @@ public enum MacSavesError: Error, Equatable {
     case offline
     /// A copy that does not read whole, or holds more than saves.
     case unreadable(String)
-    /// The game started meanwhile: the saves it found stay.
+    /// The game started meanwhile: the saves it found, or wrote if it was
+    /// quit already, stay.
     case busy
     /// A copy to put back that a newer version of the game wrote than the
     /// app's on this Mac: the versions.
@@ -323,7 +324,8 @@ public final class MacSavesFolder: MacSavesPlace {
     /// not run; while a game plays and after it, only the saves of the Mac
     /// go. QUIET says, just before a copy takes the place of the Mac's
     /// saves, that the game still does not run: one started meanwhile, from
-    /// the Dock, keeps the saves it found (busy). REPLACING: the copy the
+    /// the Dock, keeps the saves it found (busy), and so do saves it wrote,
+    /// started and quit in that time. REPLACING: the copy the
     /// saves of the Mac went to earlier in the same game, while it played,
     /// which the one that goes now takes the place of when it is still the
     /// newest there: one copy for each game.
@@ -422,7 +424,7 @@ public final class MacSavesFolder: MacSavesPlace {
             if step == .keepAndFetch, let here {
                 outcome.kept = try await keep(documents, here, under: newest, in: folder, names: names, version: game.version).name
             }
-            outcome.base = try await fetch(newest, into: documents, from: folder, quiet: quiet)
+            outcome.base = try await fetch(newest, over: here, into: documents, from: folder, quiet: quiet)
             outcome.fetched = newest.name
         }
         // The list of pipelines the game prepared, beside its copies, once
@@ -500,15 +502,15 @@ public final class MacSavesFolder: MacSavesPlace {
             }
         }
         var outcome = MacSaveOutcome(step: .fetch, base: base)
-        if let here = CartoucheSaveSync.saves(in: documents),
-           !(base.map { $0.look == here.look && names.contains($0.copy) } ?? false) {
+        let replaced = CartoucheSaveSync.saves(in: documents)
+        if let here = replaced, !(base.map { $0.look == here.look && names.contains($0.copy) } ?? false) {
             let sent = CartoucheSaveSync.sendName(written: here.written, after: names.last.flatMap(CartoucheSaveSync.date(inName:)))
             // The copy to put back stays, even the oldest one.
             _ = try await send(documents, here, as: sent, to: folder, version: game.version, sparing: name)
             names = try copyNames(in: folder)
             outcome.kept = sent
         }
-        let fetched = try await fetch(CartoucheSaveCopy(name: name, date: date), into: documents, from: folder, quiet: quiet)
+        let fetched = try await fetch(CartoucheSaveCopy(name: name, date: date), over: replaced, into: documents, from: folder, quiet: quiet)
         outcome.fetched = name
         outcome.base = fetched
         // The newest one already, or a copy of no save.
@@ -618,10 +620,10 @@ public final class MacSavesFolder: MacSavesPlace {
         return (name, base)
     }
 
-    /// Brings COPY to DOCUMENTS in place of the saves there, once it was
-    /// copied whole to the Mac and reads as a copy of saves, and while the
-    /// game is QUIET; the base it makes.
-    private func fetch(_ copy: CartoucheSaveCopy, into documents: URL, from folder: URL,
+    /// Brings COPY to DOCUMENTS in place of the saves HERE, those there when
+    /// the sync began, once it was copied whole to the Mac and reads as a
+    /// copy of saves, and while the game is QUIET; the base it makes.
+    private func fetch(_ copy: CartoucheSaveCopy, over here: CartoucheLocalSaves?, into documents: URL, from folder: URL,
                        quiet: @Sendable () -> Bool) async throws -> CartoucheSaveBase {
         let fileManager = FileManager.default
         let work = scratch.appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -652,8 +654,9 @@ public final class MacSavesFolder: MacSavesPlace {
         } catch {
             throw MacSavesError.unreadable(copy.name)
         }
-        // The copy took its time on a share: the game may have started.
-        guard quiet() else { throw MacSavesError.busy }
+        // The copy took its time on a share: the game may have started, or
+        // have been played and quit, its saves newer than the copy's.
+        guard quiet(), CartoucheSaveSync.saves(in: documents)?.look == here?.look else { throw MacSavesError.busy }
         try CartoucheSaveSync.replaceSaves(in: documents, with: unpacked, aside: work.appendingPathComponent("replaced", isDirectory: true))
         return CartoucheSaveBase(place: place, copy: copy.name, content: CartoucheSaveSync.content(of: entries),
                                  look: CartoucheSaveSync.saves(in: documents)?.look ?? "",
