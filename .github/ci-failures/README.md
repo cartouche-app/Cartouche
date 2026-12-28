@@ -1,6 +1,6 @@
 # CI failures, test by test
 
-A job that fails for a reason its pull request has nothing to do with is run again once ([AGENTS.md](../../AGENTS.md)). One at a time, such failures all look alike: a test that fails one run in five, as a player would meet a bug one time in five, looks like a busy Mac. The [CI failures](../workflows/ci-failures.yml) workflow counts them, so that a test that keeps failing is seen and fixed rather than run again.
+A job that runs and fails for a reason its pull request has nothing to do with is run again once ([AGENTS.md](../../AGENTS.md)). One at a time, such failures all look alike: a test that fails one run in five, as a player would meet a bug one time in five, looks like a busy Mac. The [CI failures](../workflows/ci-failures.yml) workflow counts them, so that a test that keeps failing is seen and fixed rather than run again.
 
 Every Monday at 06:23 UTC it reads the runs of the seven days before with GitHub's API ([`report.py`](report.py)), and replaces the body of the issue **CI failures, test by test** with what it found, opening that issue the first time. The run keeps the same as JSON, every test and job included, for 90 days. From **Actions › CI failures › Run workflow**, it reads as many days as asked.
 
