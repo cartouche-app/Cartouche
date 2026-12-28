@@ -193,9 +193,9 @@ enum Gallery {
         // the nightly run turned on where macOS refuses it; a look at the
         // library, then at the storage, that Cartouche stopped, waiting for
         // a file of this Mac's own and for a NAS; the library read without a
-        // network.
+        // network. And the library of a new Mac (GalleryNewMac.swift).
         case activityNight = "activity-night", libraryStopped = "library-stopped", storageStopped = "storage-stopped"
-        case libraryUnreached = "library-unreached"
+        case libraryUnreached = "library-unreached", libraryNew = "library-new"
 
         /// Whether the page is the console's, which is always dark.
         var isConsole: Bool {
@@ -294,7 +294,7 @@ enum Gallery {
         var inEnglish: Bool {
             [.library, .libraryUpdate, .game, .gameQueue, .setup, .menubar, .assistantWelcome, .assistantGames, .console, .consoleStorage,
              .consoleSavesOffer, .consoleUpdate, .activitySplit, .activityGone, .gameSplit, .gameHandmade, .gameCrashing, .gameKeys,
-             .activityRefused, .activityKeys, .libraryStopped, .libraryUnreached].contains(self)
+             .activityRefused, .activityKeys, .libraryStopped, .libraryUnreached, .libraryNew].contains(self)
         }
 
         /// The window as the app opens it: the settings as the Settings
@@ -775,6 +775,7 @@ enum Gallery {
             if page == .assistantToolsSource { config.buildFor = "iPhone15,4" }
             if page == .storageNAS { config.workspace = "/Volumes/Jeux/Builds" }
             Gallery.refuse(in: &library, &config, on: page)
+            if page == .libraryNew { Gallery.startAnew(&library, &config) }
             if page == .libraryGone { config.workspace = "/Volumes/SSD/Builds" }
             let batch: BatchStatus? = switch page {
             case .activitySplit: Gallery.splitBatch
@@ -796,7 +797,7 @@ enum Gallery {
             case .iphoneTailscale, .iphoneGames, .iphoneCable, .iphoneSending, .iphoneRenewal, .iphoneRenewalSignIn, .iphoneRenewalInstall,
                  .iphoneRenewalTeam, .iphoneRenewalDevices, .iphoneRenewalRefused:
                 model.section = .iphone
-            case .libraryRoom, .libraryUpdate, .libraryGone, .libraryStopped, .libraryUnreached, .game, .gameNarrow, .gameNewer, .gameQueue, .gameXcode,
+            case .libraryRoom, .libraryUpdate, .libraryGone, .libraryStopped, .libraryUnreached, .libraryNew, .game, .gameNarrow, .gameNewer, .gameQueue, .gameXcode,
                  .gameUnbuilt, .gameAfterConsole, .gameSplit, .gameDamaged, .gameHandmade, .gameCrashing, .gameCrashingOlder, .gameCrashingKept, .gameKeys, .gameUpdate:
                 model.section = .library
             case .setup, .setupXcode, .setupFailed: model.section = .setup

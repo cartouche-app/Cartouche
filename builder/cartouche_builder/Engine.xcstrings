@@ -356,7 +356,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche vérifie nxnative ou range ses dossiers : réessaie dans un instant."
+            "value" : "Cartouche vérifie nxnative ou range ses dossiers : réessayez dans un instant."
           }
         }
       }
@@ -704,7 +704,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Missing on this Mac: {tools}. Open Mac tools to fix it."
+            "value" : "Missing on this Mac: {tools}. Open “This Mac's tools” to fix it."
           }
         },
         "es" : {
@@ -716,7 +716,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il manque sur ce Mac : {tools}. Ouvre « Outils du Mac » pour corriger."
+            "value" : "Il manque sur ce Mac : {tools}. Ouvrez « Outils du Mac » pour corriger."
           }
         }
       }
@@ -2126,7 +2126,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le code de la version du jeu installée n'est pas dans ses fichiers : son dump, ses paquets (NSP ou XCI, avec ton prod.keys) ou ce qu'une construction a gardé extrait."
+            "value" : "Le code de la version du jeu installée n'est pas dans ses fichiers : son dump, ses paquets (NSP ou XCI, avec votre prod.keys) ou ce qu'une construction a gardé extrait."
           }
         }
       }
@@ -2156,7 +2156,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le code de la version pour laquelle ces triches ont été faites n'est pas dans les fichiers du jeu : son dump, ses paquets (NSP ou XCI, avec ton prod.keys) ou ce qu'une construction a gardé extrait."
+            "value" : "Le code de la version pour laquelle ces triches ont été faites n'est pas dans les fichiers du jeu : son dump, ses paquets (NSP ou XCI, avec votre prod.keys) ou ce qu'une construction a gardé extrait."
           }
         }
       }
@@ -2996,7 +2996,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Construit tes jeux en IPA avec nxnative, et reconstruit ceux qu'un changement de nxnative touche."
+            "value" : "Construit vos jeux en IPA avec nxnative, et reconstruit ceux qu'un changement de nxnative touche."
           }
         }
       }
@@ -4256,7 +4256,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisis le dossier des jeux que lit Cartouche, où vont les IPA."
+            "value" : "Choisissez le dossier des jeux que lit Cartouche, où vont les IPA."
           }
         }
       }
@@ -4286,7 +4286,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisis le dossier des sources de tes jeux."
+            "value" : "Choisissez le dossier des sources de vos jeux."
           }
         }
       }
@@ -4778,25 +4778,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "git ist nicht installiert: Führe xcode-select --install aus."
+            "value" : "Auf diesem Mac fehlt git. Öffne „Werkzeuge dieses Mac“, um es zu beheben."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "git is not installed: run xcode-select --install."
+            "value" : "git is missing on this Mac. Open “This Mac's tools” to fix it."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "git no está instalado: ejecuta xcode-select --install."
+            "value" : "Falta git en este Mac. Abre “Herramientas de este Mac” para arreglarlo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "git n'est pas installé : lance xcode-select --install."
+            "value" : "git manque sur ce Mac. Ouvrez « Outils du Mac » pour corriger."
           }
         }
       }
@@ -4826,7 +4826,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{path} n'est pas la copie de nxnative ; déplace-le ailleurs et réessaie."
+            "value" : "{path} n'est pas la copie de nxnative ; déplacez-le ailleurs et réessayez."
           }
         }
       }
@@ -5156,7 +5156,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Installe le SDK .NET 10."
+            "value" : "Installez le SDK .NET 10."
           }
         }
       }
@@ -5186,7 +5186,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Installe les outils en ligne de commande d'Apple."
+            "value" : "Installez les outils en ligne de commande d'Apple."
           }
         }
       }
@@ -5216,7 +5216,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Installe-les avec Homebrew : {tools}."
+            "value" : "Installez-les avec Homebrew : {tools}."
           }
         }
       }
@@ -5246,7 +5246,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Installe la plateforme iOS : Xcode → Réglages → Components."
+            "value" : "Installez la plateforme iOS : Xcode → Réglages → Components."
           }
         }
       }
@@ -5306,7 +5306,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les shaders de nxnative se construisent avec {locked} : installe la Metal toolchain de Xcode et sélectionne le Xcode qui va avec."
+            "value" : "Les shaders de nxnative se construisent avec {locked} : installez la Metal toolchain de Xcode et sélectionnez le Xcode qui va avec."
           }
         }
       }
@@ -5366,7 +5366,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Installe Python 3.13 avec Homebrew."
+            "value" : "Installez Python 3.13 avec Homebrew."
           }
         }
       }
@@ -5396,7 +5396,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lance le compilateur avec un Python arm64 (celui de Homebrew dans /opt/homebrew), pas un Python Intel."
+            "value" : "Lancez le Builder avec un Python arm64 (celui de Homebrew dans /opt/homebrew), pas un Python Intel."
           }
         }
       }

@@ -14,7 +14,8 @@ Each program reads its own and fills in its values its own way:
 - each language's text has the values its English has, as its program fills
   them in: printf's (%@, %lld, %1$@) for Swift, {name} for Python and the
   site's script, {{name}} for i18next, ${name} for App Intents, and none
-  in the questions of an Info.plist, which the system shows as they are.
+  in the questions of an Info.plist, which the system shows as they are;
+- the French says vous to the player, whichever program speaks.
 
 What each program says of its own words stays in its own tests: that its code
 uses the keys its catalog has, with the same English
@@ -68,6 +69,26 @@ CATALOGS = {
     # The showcase site's pages, as HTML (site/tools/words.py).
     "site/Site.xcstrings": "site",
 }
+
+# The phrases the player says to Siri, who say them as they like.
+SAID_BY_THE_PLAYER = "launcher/AppIntents/AppShortcuts.xcstrings"
+
+# What French says to one it calls tu: the words that go with it, and what it
+# tells them to do, by the English it translates. "Installe" is also what a
+# button does ("Installe les outils gratuits"), which English tells from an
+# order: "Installs", not "Install".
+TU = re.compile(r"\b(?:tu|toi|ton|ta|tes)\b|\bt['’]", re.IGNORECASE)
+TU_ORDERS = {
+    "add": "ajoute", "allow": "autorise", "ask": "demande", "check": "vérifie", "choose": "choisis", "close": "ferme",
+    "connect": "connecte|branche|relie", "delete": "supprime|efface", "download": "télécharge", "enter": "entre|saisis|tape",
+    "give": "donne", "go": "va", "install": "installe", "keep": "garde", "look": "regarde", "make": "fais|libère",
+    "move": "déplace|mets", "open": "ouvre", "paste": "colle", "plug": "branche", "press": "appuie", "put": "mets",
+    "quit": "quitte", "remove": "retire|enlève", "restart": "redémarre", "run": "lance", "select": "sélectionne|choisis",
+    "send": "envoie", "sign": "connecte|signe", "start": "lance|démarre", "take": "prends", "tap": "touche", "try": "réessaie|essaie",
+    "turn": "active|allume|éteins", "type": "tape|saisis", "unlock": "déverrouille", "update": "mets", "use": "utilise",
+    "wait": "attends|patiente",
+}
+ORDER = r"(?:^|[.!?:;]\s+)(?:%s)\b"
 
 
 def python_values(text: str) -> list[str]:
@@ -149,6 +170,20 @@ class Catalogs(unittest.TestCase):
                         unit = localization["stringUnit"]
                         self.assertEqual(unit["state"], "translated", language)
                         self.assertTrue(unit["value"].strip(), language)
+
+    def test_the_french_says_vous(self):
+        for path, catalog in self.catalogs.items():
+            if path == SAID_BY_THE_PLAYER:
+                continue
+            for key, entry in catalog["strings"].items():
+                french = " ".join(entry["localizations"]["fr"]["stringUnit"]["value"].split())
+                english = " ".join(entry["localizations"]["en"]["stringUnit"]["value"].split())
+                said = TU.findall(french)
+                for order, tu in TU_ORDERS.items():
+                    if re.search(ORDER % order, english, re.IGNORECASE):
+                        said += re.findall(ORDER % tu, french, re.IGNORECASE)
+                with self.subTest(catalog=path, key=key):
+                    self.assertEqual(said, [], french)
 
     def test_each_language_fills_in_the_values_of_the_english(self):
         for path, catalog in self.catalogs.items():

@@ -270,7 +270,7 @@ class Batches(BatchHome):
         with mock.patch.object(batch.sys, "platform", "darwin"), mock.patch.object(batch.toolchain, "doctor", return_value=[missing]):
             with self.assertRaises(batch.Blocked) as caught:
                 runner._prepare()
-        self.assertEqual(str(caught.exception), "Missing on this Mac: Xcode. Open Mac tools to fix it.")
+        self.assertEqual(str(caught.exception), "Missing on this Mac: Xcode. Open “This Mac's tools” to fix it.")
 
     def test_failure_is_recorded_and_not_retried(self):
         os.environ["FAKE_FAIL"] = MKW
