@@ -1,5 +1,6 @@
 """The shaders an OpenGL game without a profile makes as it starts, captured by
-a second build (glcapture.py, decision 250)."""
+a second build (glcapture.py, decision 250), and the functions it calls that
+nxnative does not have, each with a stand-in (decision 257)."""
 
 import hashlib
 import json
@@ -13,6 +14,7 @@ from pathlib import Path
 from unittest import mock
 
 from cartouche_builder import batch, glcapture
+from cartouche_builder import build as builds
 from cartouche_builder import config as configs
 from cartouche_builder.paths import Paths
 
@@ -23,8 +25,13 @@ PYTHON = Path(sys.executable)
 OPENGL = "[20:31:42] OpenGL game (EGL and GLSL evidence select the host's OpenGL shader path (dm/gfx/gl/hle_gl.m)): gl_shaders.py translates the shaders instead of the NVN shader chain"
 FIXED = "[20:31:42] OpenGL game (main imports EGL and names OpenGL fixed-function calls, with no GLSL found): gl_shaders.py translates the shaders instead of the NVN shader chain"
 VULKAN = "[20:31:42] Vulkan game (main imports 99 Vulkan functions: the host's Vulkan layer (dm/gfx/vk/hle_vk.m)): vk_shaders.py translates the shaders instead of the NVN shader chain"
+STOPPED = ("[RED] the game stopped after 2 s in the Mac host (exit 139): its shaders are incomplete and the IPA will not get further; "
+           "---- last lines of {log} ----\n[dm] stack +0x70: main+0x237d52\n[dm] stack +0x78: main+0x237d53")
 # A game's shaders: one its files hold, and two it makes as it starts.
 HELD, LOGO, TITLE = "held by its files", "made for its logo", "made for its title"
+# A function nxnative does not have, which the game calls once it made the
+# first of them, or before.
+NEEDS, NEEDS_FIRST = {"glBindFragDataLocation": 1}, {"glBindFragDataLocation": 0}
 
 
 def key(text: str) -> str:
@@ -121,6 +128,60 @@ class Watch(Home):
         watch.forget()
         self.assertEqual((watch.listed, by_hand.read_text()), (False, f"{key(LOGO)}\n"))
 
+    def lacked(self, crash: str, *before: str, capture: str = "gl_capture", stopped: bool = True) -> bool:
+        """Whether a game lacked a function: the log of its CAPTURE says CRASH,
+        and nxnative, after the messages BEFORE, that the game STOPPED."""
+        log = self.work / "logs" / f"{capture}.log"
+        log.parent.mkdir(exist_ok=True)
+        log.write_text(f"[dm] [gl] the layer starts\n[dm] CRASH sig=11 {crash}\nx0=0x1 x1=0x2\n")
+        watch = glcapture.Watch(self.work)
+        for message in (*before, *([STOPPED.format(log=log)] if stopped else [])):
+            watch.read(message)
+        watch.close()
+        log.unlink()
+        return watch.lacked
+
+    def test_a_game_that_stopped_where_it_called_a_function_that_is_not_there(self):
+        nowhere = "addr=0 pc=0 lr=main+0x3409a78 sp=0x16f5a8c00"
+        self.assertTrue(self.lacked(nowhere, self.guessed, OPENGL))
+        self.assertTrue(self.lacked(nowhere, self.registered, self.derived, OPENGL))
+        self.assertTrue(self.lacked("(stderr held for 1 s, no dump) pc=0 lr=main+0x3409a78", self.guessed, OPENGL))
+        self.assertTrue(self.lacked("(stderr held for 1 s, no dump) lr=main+0x3409a78 pc=0", self.guessed, OPENGL))
+        self.assertFalse(self.lacked(nowhere, self.registered, OPENGL), "nxnative's profile says what it needs")
+        self.assertFalse(self.lacked(nowhere, "[20:31:07] ==== program 0", self.guessed, OPENGL), "several programs")
+        self.assertFalse(self.lacked(nowhere, self.guessed, VULKAN, capture="vk_capture"), "Vulkan")
+        self.assertFalse(self.lacked(nowhere, self.guessed, OPENGL, stopped=False), "an earlier build's")
+
+    def test_a_game_that_stopped_for_something_else(self):
+        self.assertFalse(self.lacked("addr=0x18 pc=main+0x195500 lr=main+0x279794 sp=0x16f5a8c00", self.guessed, OPENGL))
+        self.assertFalse(self.lacked("addr=0x10 pc=0x10 lr=main+0x279794 sp=0x16f5a8c00", self.guessed, OPENGL))
+        watch = glcapture.Watch(self.work)
+        for message in (self.guessed, OPENGL, STOPPED.format(log=self.work / "logs" / "gl_capture.log")):
+            watch.read(message)
+        self.assertEqual((watch.lacked, watch.crash), (False, ""), "it ended with no crash, or its log is gone")
+
+    def test_the_time_of_a_build_with_stand_ins_is_that_of_all_of_them(self):
+        log = self.work / "logs" / "gl_capture.log"
+        log.parent.mkdir()
+        log.write_text("[dm] CRASH sig=11 addr=0 pc=0 lr=main+0x3409a78 sp=0x16f5a8c00\n")
+        ok, failed = {"code": 0, "ok": True}, {"code": 1, "ok": False, "stage": "GL shader capture"}
+        for one, two, last in ((ok, ok, 1), (failed, ok, 1), (ok, failed, 0), (failed, failed, 0)):
+            with self.subTest((one, two)):
+                results = [builds.Result(**one, duration=5), builds.Result(**two, duration=7)]
+                given = []
+
+                def run(on_message, options, switches):
+                    for message in (self.guessed, OPENGL, STOPPED.format(log=log)):
+                        on_message(message)
+                    given.append((options, switches))
+                    return results[len(given) - 1]
+
+                result = glcapture.build(run, self.work, self.engine, None, lambda message: None, lambda line: None)
+                self.assertIs(result, results[last])
+                self.assertEqual(result.duration, 12)
+                self.assertEqual(given, [([], {}), (["--env-file", str(self.work / "gl_stand_ins.env")], {"DM_GL_STUBS": "1"})])
+                self.assertEqual((self.work / "gl_stand_ins.env").exists(), last == 1)
+
     def capture(self, makes: dict[str, float], compiling: float = 0) -> tuple[list[str], float]:
         """The shaders a capture holds at its end, and when that is."""
         watch, clock = glcapture.Watch(self.work), Clock(self.work / "extract" / "v0" / "gl_capture.partial", makes, compiling)
@@ -184,6 +245,15 @@ class Batches(Home):
 
     def listed(self) -> Path:
         return self.folder() / "profile" / HOLLOW / "gl_capture.tsv"
+
+    def switches(self, title_id: str = HOLLOW) -> list[str]:
+        """What the environment file of the IPA in the games folder turns on."""
+        with zipfile.ZipFile(next(self.games.glob(f"*{title_id}*.ipa"))) as ipa:
+            lines = ipa.read("Payload/Game.app/dm/env.txt").decode().splitlines() if "Payload/Game.app/dm/env.txt" in ipa.namelist() else []
+        return [line for line in lines if not line.startswith("#")]
+
+    def standing_in(self) -> bool:
+        return (self.folder() / "gl_stand_ins.env").exists()
 
     def log(self) -> str:
         return sorted((self.paths.logs / HOLLOW).glob("*.log"))[-1].read_text()
@@ -280,6 +350,123 @@ class Batches(Home):
         self.assertEqual((summary.mac_failed, len(summary.mac_built)), ([], 1))
         self.assertEqual((self.runs(), self.runs(mac=True)), (2, 3))
         self.assertEqual(library.read_text().split(), self.WHOLE)
+
+    def test_a_game_that_stops_for_want_of_a_function_has_a_stand_in(self):
+        # nxnative captured its shaders by itself, up to there: the IPA it
+        # built stops there too.
+        self.game(holds=[], needs={**NEEDS, "glWindowPos3sv": 1})
+        said = []
+        summary = self.build(on_event=lambda kind, title_id, value: said.append(value) if kind == "message" else None)
+        self.assertEqual((summary.failed, len(summary.built)), ([], 1))
+        self.assertEqual((self.library(), self.switches(), self.runs()), (sorted([key(LOGO), key(TITLE)]), ["DM_GL_STUBS=1"], 2))
+        self.assertIn("# the game stopped on this Mac where it called a function nxnative does not have: built again with a stand-in for each of these\n", self.log())
+        for line in ("where the game stopped on this Mac: CRASH sig=11 addr=0 pc=0 lr=main+0x237d90 sp=0x16f5a8c00",
+                     "the OpenGL functions this game calls and nxnative does not have, each with a stand-in that does nothing: glBindFragDataLocation, glWindowPos3sv"):
+            self.assertEqual((self.log().count(f"# {line}\n"), said.count(f"[RED] {line}")), (1, 1))
+
+    def test_one_that_stops_before_its_first_shader(self):
+        # nxnative builds no IPA of a game it captured no shader of.
+        self.game(holds=[], needs=NEEDS_FIRST)
+        summary = self.build()
+        self.assertEqual((summary.failed, len(summary.built)), ([], 1))
+        self.assertEqual((self.library(), self.switches(), self.runs()), (sorted([key(LOGO), key(TITLE)]), ["DM_GL_STUBS=1"], 2))
+
+    def test_one_whose_files_hold_some_of_its_shaders(self):
+        # Built, built again with the list, and with the stand-ins.
+        self.game(needs=NEEDS)
+        self.assertEqual(self.build().failed, [])
+        self.assertEqual((self.library(), self.switches(), self.runs()), (self.WHOLE, ["DM_GL_STUBS=1"], 3))
+        # The list stays; nxnative may have the function by the next build,
+        # which asks it first.
+        self.assertEqual(self.build().failed, [])
+        self.assertEqual((self.library(), self.switches(), self.runs()), (self.WHOLE, ["DM_GL_STUBS=1"], 5))
+        self.game()
+        self.assertEqual(self.build().failed, [])
+        self.assertEqual((self.library(), self.switches(), self.runs(), self.standing_in()), (self.WHOLE, [], 6, False))
+
+    def test_stand_ins_that_are_of_no_use_leave_the_build_before_them(self):
+        kept = "the first build is kept\n"
+        cases = {
+            "nxnative built it": ({"holds": [], "needs": NEEDS}, [key(LOGO)], 2, f"# the game could not be built with them: {kept}"),
+            "its files hold some of its shaders": ({"needs": NEEDS}, [key(HELD)], 3, f"# the shaders the game makes could not be captured: {kept}"),
+        }
+        runs = 0
+        for why, (how, library, passes, line) in cases.items():
+            with self.subTest(why):
+                self.game(refused=[TITLE], **how)
+                summary = self.build()
+                self.assertEqual((summary.failed, len(summary.built)), ([], 1))
+                runs += passes
+                self.assertEqual((self.library(), self.switches(), self.runs()), (library, [], runs))
+                self.assertEqual((self.listed().exists(), self.standing_in(), (self.folder() / "extract").exists()), (False, False, False))
+                self.assertIn(line, self.log())
+
+    def test_a_failure_that_the_stand_ins_do_not_end_is_the_first_ones(self):
+        self.game(holds=[], needs=NEEDS_FIRST, refused=[TITLE])
+        [(_, error, _)] = self.build().failed
+        self.assertIn("captured only 0 run-time shaders", error)
+        self.assertEqual((self.runs(), self.standing_in()), (2, False))
+
+    def test_the_list_of_an_earlier_build_with_stand_ins_of_no_use(self):
+        self.listed().parent.mkdir(parents=True)
+        self.listed().write_text(glcapture.LIST_TEXT)
+        self.game(needs=NEEDS, refused=[TITLE])
+        self.assertEqual(self.build().failed, [])
+        self.assertEqual((self.library(), self.switches(), self.runs()), ([key(HELD)], [], 3))
+        self.assertEqual((self.listed().exists(), self.standing_in()), (False, False))
+
+    def test_a_game_with_no_use_for_stand_ins_has_none(self):
+        make_dump(self.sources / f"Odyssey [{ODYSSEY}]", ODYSSEY)
+        cases = {
+            "it stops elsewhere": (HOLLOW, {"stops": True}, 1),
+            "it has several programs": (HOLLOW, {"needs": NEEDS, "programs": True}, 2),
+            "nxnative has a profile for it": (ODYSSEY, {"needs": NEEDS}, 1),
+        }
+        for why, (title_id, how, runs) in cases.items():
+            with self.subTest(why):
+                self.game(title_id, holds=[], **how)
+                self.assertEqual(self.build(title_id).failed, [])
+                self.assertEqual((self.switches(title_id), self.runs(title_id)), ([], runs))
+
+    def test_a_failure_the_missing_function_has_no_part_in_is_the_games(self):
+        self.game(holds=[], needs=NEEDS)
+        os.environ["FAKE_FAIL"] = HOLLOW
+        self.assertEqual((len(self.build().failed), self.runs()), (1, 1))
+
+    def test_the_mac_app_of_a_game_with_stand_ins(self):
+        self.config.mac = True
+        configs.save(self.paths, self.config)
+        self.game(holds=[], needs=NEEDS)
+        summary = self.build()
+        self.assertEqual((summary.failed, summary.mac_failed), ([], []))
+        self.assertEqual((self.runs(), self.runs(mac=True)), (2, 1), "as its IPA was")
+        resources = next(self.games.glob("*.app")) / "Contents" / "Resources"
+        self.assertIn("\nDM_GL_STUBS=1\n", (resources / "dm" / "env.txt").read_text())
+        self.assertEqual((resources / "gl_shaders.tsv").read_text().split(), sorted([key(LOGO), key(TITLE)]))
+        # Its IPA has none: nor has the app, built once.
+        self.game(holds=[], needs=NEEDS, refused=[TITLE])
+        summary = self.build()
+        self.assertEqual((summary.failed, summary.mac_failed), ([], []))
+        self.assertEqual((self.runs(), self.runs(mac=True), (resources / "dm").exists()), (4, 2, False))
+        # Alone.
+        self.config.set_platform(HOLLOW, "ios", False)
+        configs.save(self.paths, self.config)
+        self.game(holds=[], needs=NEEDS)
+        summary = self.build()
+        self.assertEqual((summary.mac_failed, len(summary.mac_built)), ([], 1))
+        self.assertEqual((self.runs(), self.runs(mac=True), (resources / "dm").exists()), (4, 4, True))
+
+    def test_stop_in_the_build_with_stand_ins(self):
+        stop = threading.Event()
+
+        def follow(kind, title_id, value):
+            if kind == "progress" and value.step == "booting the game" and self.standing_in():
+                stop.set()
+
+        self.game(holds=[], needs=NEEDS)
+        summary = self.build(stop=stop, on_event=follow)
+        self.assertEqual((summary.stopped, summary.failed, summary.built, self.runs()), (True, [], [], 2))
+        self.assertEqual(batch.context().store.get(HOLLOW).attempt.result, "stopped")
 
     def test_stop_in_the_second_build(self):
         stop = threading.Event()

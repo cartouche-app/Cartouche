@@ -33,6 +33,21 @@ build, whatever the reason, the list goes and the first IPA is the game's.
 The list stays when it does: the game's next builds capture its shaders at
 once, in one pass, and one that fails at the capture, or at the library made
 of it, is made again without the list. Decision 250.
+
+A game can also stop on the Mac while nxnative captures its shaders. nxnative
+says so ("[RED] the game stopped after 2 s in the Mac host") and, when the
+game made a shader by then, builds an IPA all the same, which stops as it
+starts on the iPhone too. A game that stopped at address 0 called a function
+that is not there: nxnative answers a null pointer for an OpenGL function it
+does not have. It has a switch for this (DM_GL_STUBS): each of these
+functions gets a stand-in, which does nothing, returns 0, and says its name
+the first time the game calls it. The switch is off by default, since a game
+may take a null pointer as "not there" and do without. The builder builds
+such a game again with the switch, on the Mac and in the app (nxnative's
+environment file, dm/env.txt), and that build is the game's when it goes
+through: never a game that did not stop there, nor one nxnative has a profile
+for. Each build of the game starts without it, as nxnative may have the
+functions by then. Decision 257.
 """
 
 from __future__ import annotations
@@ -65,6 +80,15 @@ LIST_TEXT = f"""# {OWNER}: this game makes shaders as it starts that none of its
 {KEY}
 """
 
+# nxnative's switch for the stand-ins, and the environment file that turns it
+# on in the app, in the game's build folder: there from the build that needs it
+# to the next one, for the Mac app made after the IPA.
+SWITCHES = {"DM_GL_STUBS": "1"}
+STAND_INS = "gl_stand_ins.env"
+STAND_INS_TEXT = f"""# {OWNER}: this game stopped where it called an OpenGL
+# function nxnative does not have. Each has a stand-in, which does nothing.
+""" + "".join(f"{name}={value}\n" for name, value in SWITCHES.items())
+
 # A capture without a list ends 20 s after its last new shader, which misses
 # those of a game slow to start: 010023301E41C000 makes 21 of its 61 with its
 # logos and none for the 20 s after (its README in nxnative).
@@ -81,7 +105,13 @@ SEVERAL = "==== program "  # a game of several programs, each with its profile
 OPENGL, FIXED = "OpenGL game (", "fixed-function"
 BOOTED = re.compile(r"booting the game in the Mac host to capture the GLSL shaders .+ → (.+)$")
 REUSED = "reusing the captured run-time shaders: "
-# Its stages that a list can fail.
+# The game ended by itself during its capture; nxnative says the same of its
+# captures for the other games, whose logs have other names.
+HALTED = re.compile(r"the game stopped after \d+ s in the Mac host .+/gl_capture\.log ----")
+# In that log: where the game crashed, and each stand-in it called, once.
+CRASH = re.compile(r"\[dm\] (CRASH sig=.+)")
+CALLED = re.compile(r"\[RED\] (e?gl\w+) called: not implemented")
+# Its stages that a list, or a game that stops, can fail.
 STAGES = ("GL shader capture", "GL shaders")
 # A shader of a capture; one still being compiled ends with ".tmp".
 SHADER = re.compile(r"[0-9a-f]{16}\.(vert|frag)")
@@ -100,11 +130,14 @@ class Watch:
         self.several = False
         self.opengl = False
         self.captured = False
+        self.crash = ""  # where the game crashed, when it stopped its capture
         self._over = threading.Event()
         self._thread: threading.Thread | None = None
 
     def read(self, message: str) -> None:
-        if found := PROVISIONAL.search(message) or DERIVED.search(message):
+        if HALTED.search(message):  # with the last lines of the game's own log
+            self.crash = next(iter(self.said(CRASH)), "")
+        elif found := PROVISIONAL.search(message) or DERIVED.search(message):
             self.profile, self.derived = found.group(1), found.re is DERIVED
         elif SEVERAL in message:
             self.several = True
@@ -161,6 +194,21 @@ class Watch:
             with contextlib.suppress(OSError):
                 self.path.unlink()
 
+    def said(self, what: re.Pattern) -> list[str]:
+        """What WHAT finds in the log of the game's run on the Mac, each
+        once, in order."""
+        try:
+            with open(self.work / "logs" / "gl_capture.log", encoding="utf-8", errors="replace") as log:
+                return list(dict.fromkeys(found.group(1) for line in log if (found := what.search(line))))
+        except OSError:
+            return []
+
+    @property
+    def lacked(self) -> bool:
+        """Whether the game, which has no profile of nxnative's, stopped
+        where it called a function that is not there: at address 0."""
+        return bool(self.profile) and not self.several and " pc=0 " in f"{self.crash} "
+
     def _end_capture(self, folder: Path) -> None:
         # By the clock nxnative counts its own 120 s with.
         began = last = time.time()
@@ -184,47 +232,102 @@ class Watch:
                 return
 
 
-def _once(run, work: Path, on_message) -> tuple[builds.Result, Watch]:
-    watch = Watch(work)
+class _Passes:
+    """The builds of one game, one after the other, each by RUN: it runs
+    nxnative once, and takes what follows its messages, then the options and
+    the environment it adds to nxnative's: those of the stand-ins, while the
+    game's build folder has their file."""
 
-    def heard(message: str) -> None:
-        watch.read(message)
-        on_message(message)
+    def __init__(self, run, work: Path, on_message, note):
+        self.run, self.work, self.on_message, self.note = run, work, on_message, note
+        self.stand_ins = work / STAND_INS
+        self.duration = 0.0
 
-    try:
-        return run(heard), watch
-    finally:
-        watch.close()
+    def next(self) -> tuple[builds.Result, Watch]:
+        """One more, whose time is that of all of them."""
+        watch, given = Watch(self.work), self.stand_ins.is_file()
+
+        def heard(message: str) -> None:
+            watch.read(message)
+            self.on_message(message)
+
+        try:
+            result = self.run(heard, ["--env-file", str(self.stand_ins)] if given else [], SWITCHES if given else {})
+        finally:
+            watch.close()
+        self.duration += result.duration
+        result.duration = self.duration
+        if watch.crash:
+            self._tell(f"where the game stopped on this Mac: {watch.crash}")
+        if given and (called := watch.said(CALLED)):
+            self._tell(f"the OpenGL functions this game calls and nxnative does not have, each with a stand-in that does nothing: {', '.join(called)}")
+        return result, watch
+
+    def _tell(self, words: str) -> None:
+        """In the game's log, and as nxnative says what is wrong: the command
+        line, whose log is all that Cartouche Cloud keeps, prints these."""
+        self.note(words)
+        self.on_message(f"[RED] {words}")
+
+    def stand_in(self) -> bool:
+        """Writes the stand-ins' file, for the next build."""
+        try:
+            self.stand_ins.write_text(STAND_INS_TEXT, encoding="utf-8")
+        except OSError:
+            return False
+        self.note("the game stopped on this Mac where it called a function nxnative does not have: built again with a stand-in for each of these")
+        return True
+
+    def without_stand_ins(self) -> None:
+        with contextlib.suppress(OSError):
+            self.stand_ins.unlink()
 
 
 def build(run, work: Path, engine_root: Path, keep_extracted: bool | None, on_message, note, again: bool = True) -> builds.Result:
-    """Builds a game with RUN, which runs nxnative once and takes what
-    follows its messages (ON_MESSAGE), and once more when it left out the
-    shaders the game makes as it starts, unless AGAIN is False. WORK is the
-    game's build folder, ENGINE_ROOT nxnative's checkout, KEEP_EXTRACTED
-    what RUN asks of nxnative, and NOTE writes a line in the game's log. The
-    result is that of the build whose IPA, or Mac app, is there, with the
-    time of both."""
-    result, watch = _once(run, work, on_message)
-    if not result.ok and not result.stopped and result.stage in STAGES and watch.listed:
+    """Builds a game with RUN (_Passes), and once more when nxnative left out
+    the shaders the game makes as it starts, or when the game stopped as it
+    captured them for want of a function, unless AGAIN is False: a Mac app
+    after its IPA, built as the IPA was. WORK is the game's build folder,
+    ENGINE_ROOT nxnative's checkout, KEEP_EXTRACTED what RUN asks of
+    nxnative; ON_MESSAGE follows nxnative's messages, and NOTE writes a line
+    in the game's log. The result is that of the build whose IPA, or Mac app,
+    is there, with the time of all of them."""
+    passes = _Passes(run, work, on_message, note)
+    if again:
+        passes.without_stand_ins()
+    first, watch = passes.next()
+
+    def kept(why: str) -> builds.Result:
+        if keep_extracted is False:
+            # As a build that ends well leaves the build folder: the room the
+            # IPA needs in the games folder may be there.
+            drop_extracted(work)
+        note(f"{why}: the first build is kept")
+        first.duration = passes.duration
+        return first
+
+    failed = not first.ok and not first.stopped and first.stage in STAGES
+    if again and (first.ok or failed) and watch.lacked and passes.stand_in():
+        second, _ = passes.next()
+        if second.ok or second.stopped:
+            return second
+        passes.without_stand_ins()
+        if first.ok:
+            return kept("the game could not be built with them")
+        first.duration = passes.duration
+    if failed and watch.listed:
         # The list of an earlier build, which may be what fails this one.
         watch.forget()
         note("the capture of the shaders the game makes failed: built again without it")
-        second, _ = _once(run, work, on_message)
-        second.duration += result.duration
-        return second
-    if not again or not result.ok or not watch.missed(engine_root) or not watch.ask():
-        return result
+        return passes.next()[0]
+    if not again or not first.ok or not watch.missed(engine_root) or not watch.ask():
+        return first
     note("nxnative read this game's shaders in its files alone: built again with those it makes as it starts")
-    second, _ = _once(run, work, on_message)
-    second.duration += result.duration
+    second, seen = passes.next()
+    if not second.ok and not second.stopped and seen.lacked and passes.stand_in():
+        second, _ = passes.next()
     if second.ok or second.stopped:
         return second
+    passes.without_stand_ins()
     watch.forget()
-    if keep_extracted is False:
-        # As a build that ends well leaves the build folder: the room the
-        # IPA needs in the games folder may be there.
-        drop_extracted(work)
-    note("the shaders the game makes could not be captured: the first build is kept")
-    result.duration = second.duration
-    return result
+    return kept("the shaders the game makes could not be captured")

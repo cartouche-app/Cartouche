@@ -678,11 +678,11 @@ class Runner(Trials, Room):
                     args = builds.command(self.python, ctx.engine.build_script, source, work, out, keys, ctx.config.game_language, keep_extracted,
                                           aoc=self._aoc(title_id, aoc), gpus=archive[0].option)
 
-                    def once(on_message) -> builds.Result:
+                    def once(on_message, options: list[str], switches: dict[str, str]) -> builds.Result:
                         return builds.run(
-                            args,
+                            [*args, *options],
                             ctx.engine.root,
-                            toolchain.environment(ctx.paths),
+                            {**toolchain.environment(ctx.paths), **switches},
                             log_path,
                             on_progress=follow,
                             on_message=on_message,
@@ -690,8 +690,9 @@ class Runner(Trials, Room):
                             on_game=lambda event: self._heard(game, event),
                         )
 
-                    # Twice for an OpenGL game without a profile, when nxnative
-                    # left out the shaders it makes as it starts.
+                    # Again for an OpenGL game without a profile, when nxnative
+                    # left out the shaders it makes as it starts, or when the
+                    # game called a function nxnative does not have.
                     return glcapture.build(once, work, ctx.engine.root, keep_extracted, heard, note)
 
                 nxnative = partial(self._with_room, build_ipa, entry, workspace, work, stop, note)
@@ -993,11 +994,11 @@ class Runner(Trials, Room):
             args = builds.command(self.python, ctx.engine.build_script, source, work, out, keys, ctx.config.game_language, keep_extracted, platform="mac-app",
                                   aoc=self._aoc(title_id, aoc))
 
-            def once(on_message) -> builds.Result:
+            def once(on_message, options: list[str], switches: dict[str, str]) -> builds.Result:
                 return builds.run(
-                    args,
+                    [*args, *options],
                     ctx.engine.root,
-                    toolchain.environment(ctx.paths),
+                    {**toolchain.environment(ctx.paths), **switches},
                     log_path,
                     on_progress=lambda progress: self.on_event("progress", title_id, progress),
                     on_message=on_message,

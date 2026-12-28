@@ -278,6 +278,7 @@ ap.add_argument("--progress")
 ap.add_argument("-l", "--language")
 ap.add_argument("--keep-extracted", action=argparse.BooleanOptionalAction)
 ap.add_argument("--gpu")
+ap.add_argument("--env-file")
 a = ap.parse_args()
 repo = Path(__file__).resolve().parents[1]
 
@@ -344,9 +345,12 @@ ev(ev="game", title_id=title_id, name=name, version="1.0.0", bundle_id="org.nxna
 # its files, and those of a capture, the game booted on the Mac, for a profile
 # that lists some (gl_capture.tsv) or a game whose files hold none. A capture
 # ends once it has those of the list, or without one half a second after the
-# last; it fails after "limit" seconds, or when the game "stops" once it made
-# its own, for want of one of the list, and when the Mac host does not build
-# ("no_host"). Metal takes the shaders of the library but those "refused".
+# last; it fails after "limit" seconds, or when the game ends by itself, for
+# want of one of the list, or of any without one, and when the Mac host does
+# not build ("no_host"). A game "stops" once it made its own, or where it
+# calls a function nxnative does not have, one of those it "needs" (how many
+# shaders it made before, by function): at address 0, but with the stand-ins
+# of DM_GL_STUBS. Metal takes the shaders of the library but those "refused".
 # "fixed": the game draws with fixed-function calls; "programs": it has
 # another program.
 library = []
@@ -387,21 +391,38 @@ if gl:
             partial.mkdir(parents=True)
             ev(ev="step", k=2, n=3, name="GL shader capture", step="booting the game")
             say(f"booting the game in the Mac host to capture the GLSL shaders it puts together at run time \u2192 {captured}")
+            makes, crash = gl.get("makes", []), "addr=0x18 pc=main+0x195500 lr=main+0x279794" if gl.get("stops") else ""
+            output = ["[dm] [gl] eglGetProcAddress: 500 names asked, 66 implemented, 434 not implemented (last glWindowPos3sv)"]
+            for function, before in gl.get("needs", {}).items():
+                if os.environ.get("DM_GL_STUBS") == "1":
+                    output.append(f"[dm] [gl] [RED] {function} called: not implemented, returns 0 (x0=0x1 x1=0 x2=0x16f5a8c40)")
+                else:
+                    makes, crash = makes[:before], "addr=0 pc=0 lr=main+0x237d90"
+                    break
+            if crash:
+                # The host's last words, of which nxnative says twelve lines.
+                output += [f"[dm] CRASH sig=11 {crash} sp=0x16f5a8c00"] + [f"[dm] stack +{8 * n:#x}: main+{0x237d44 + n:#x}" for n in range(16)]
+            log = work / "logs" / "gl_capture.log"
+            log.parent.mkdir(exist_ok=True)
+            log.write_text("\n".join(output) + "\n")
             # Each under its name once it is compiled.
-            made = [(partial / f"{key(text)}.1.tmp", partial / key(text)) for text in gl.get("makes", [])]
-            for (part, _), text in zip(made, gl.get("makes", [])):
+            made = [(partial / f"{key(text)}.1.tmp", partial / key(text)) for text in makes]
+            for (part, _), text in zip(made, makes):
                 part.write_text(text)
             for part, shader in made:
                 part.rename(shader)
             began = time.time()
             got = keys(partial)
-            while not gl.get("stops") and time.time() - began < gl.get("limit", 60):
+            while not crash and time.time() - began < gl.get("limit", 60):
                 got = keys(partial)
                 if got >= want if want else got and time.time() - began > 0.5:
                     break
                 time.sleep(0.02)
+            if crash and not (want and got >= want):
+                ev(ev="say", msg=f"[RED] the game stopped after {time.time() - began:.0f} s in the Mac host (exit 139): its shaders are incomplete and the IPA will not get further; "
+                   f"---- last lines of {log} ----\n" + "\n".join(output[-12:]))
             if not got or not got >= want:
-                ev(ev="say", msg=f"[RED] captured only {len(got)} run-time shaders" + (f", the profile needs {len(want)}" if want else "") + f" (host output: {work / 'logs' / 'gl_capture.log'})")
+                ev(ev="say", msg=f"[RED] captured only {len(got)} run-time shaders" + (f", the profile needs {len(want)}" if want else "") + f" (host output: {log})")
                 sys.exit(1)
             shutil.rmtree(captured, ignore_errors=True)
             partial.rename(captured)
@@ -469,6 +490,9 @@ if mac:
     (partial / "Contents" / "Resources" / "romfs.img").write_bytes((work / "extract" / "game.bin").read_bytes())
     if library:
         (partial / "Contents" / "Resources" / "gl_shaders.tsv").write_text("\n".join(library))
+    if a.env_file:
+        (partial / "Contents" / "Resources" / "dm").mkdir()
+        shutil.copyfile(a.env_file, partial / "Contents" / "Resources" / "dm" / "env.txt")
     if app.exists():
         os.rename(app, old)
     os.rename(partial, app)
@@ -562,6 +586,8 @@ with zipfile.ZipFile(out, "w") as archive:
         archive.writestr(f"Payload/Game.app/pso/{g}.mtl4a", b"archive of " + g.encode())
     if library:
         archive.writestr("Payload/Game.app/msl/gl/gl_shaders.tsv", "\n".join(library))
+    if a.env_file:
+        archive.write(a.env_file, "Payload/Game.app/dm/env.txt")
 ev(ev="stage_end", k=2, n=2, name="pack", ok=True, summary="", elapsed=0.1)
 if a.keep_extracted is False:
     # Minutes after the game event in a real build: time for the builder to
