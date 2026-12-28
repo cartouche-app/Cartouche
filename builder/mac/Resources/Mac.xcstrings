@@ -16247,7 +16247,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neu erstellen, höchstens alle paar Tage"
+            "value" : "Alle paar Tage neu erstellen"
           }
         },
         "en" : {
@@ -16259,13 +16259,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recompilar, como mucho cada pocos días"
+            "value" : "Recompilar cada pocos días"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reconstruire, au plus tous les quelques jours"
+            "value" : "Reconstruire tous les quelques jours"
           }
         }
       }

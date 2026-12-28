@@ -103,6 +103,9 @@ struct Sidebar: View {
                 .badge(bridge.connected.isEmpty ? nil : Text("\(bridge.connected.count)"))
         case .setup:
             Label(section.title, systemImage: setup.ready ? section.symbol : "exclamationmark.triangle")
+                // Spanish's words for it are wider than the sidebar, German's
+                // beside how many are missing: smaller, never cut.
+                .minimumScaleFactor(0.75)
                 .badge(setup.ready ? 0 : setup.missingCount)
         }
     }

@@ -25,6 +25,9 @@ struct GameDetailView: View {
     @EnvironmentObject private var model: AppModel
     let game: Game
 
+    /// What the sheet keeps free around what it holds.
+    static let margin: CGFloat = 20
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
@@ -79,7 +82,7 @@ struct GameDetailView: View {
                     AliasesEditor(game: game)
                 }
             }
-            .padding(20)
+            .padding(Self.margin)
         }
     }
 
@@ -121,61 +124,7 @@ struct GameDetailView: View {
 
     @ViewBuilder private var actions: some View {
         if game.canBuild {
-            HStack(spacing: 10) {
-                if let progress = model.progress(game.titleID) {
-                    if progress.state == "building" {
-                        // This game alone: the batch goes on with the next.
-                        let stopping = model.stopping(game.titleID)
-                        Button(role: .destructive) {
-                            model.stopBuild(game.titleID)
-                        } label: {
-                            Label(stopping ? tr("common.stopping", "Stopping…") : tr("common.stop", "Stop"), systemImage: "stop.fill")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .controlSize(.large)
-                        .disabled(stopping)
-                        .help(tr("gameDetail.stopsThisGamesBuildThe", "Stops this game’s build; the games waiting are built after it."))
-                    } else {
-                        Button {
-                            model.takeOut(game.titleID)
-                        } label: {
-                            Label(tr("common.removeFromTheQueue", "Remove from the queue"), systemImage: "minus.circle")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .controlSize(.large)
-                        .disabled(!model.canTakeOut(game.titleID))
-                    }
-                } else if model.isBuilding {
-                    // A build is running, or starting: this one waits its turn.
-                    Button {
-                        model.build([game.titleID], force: game.state != .due)
-                    } label: {
-                        Label(tr("common.addToTheQueue", "Add to the queue"), systemImage: "text.badge.plus")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .disabled(!model.canBuild)
-                    .help(tr("gameDetail.buildIsRunningThisGame", "A build is running: this game is built after it, and after the games waiting."))
-                } else {
-                    // A game never built, with no IPA yet, is built for the
-                    // first time; one nxnative improved, rebuilt.
-                    let first = game.build == nil && !game.hasIPA
-                    Button {
-                        model.build([game.titleID], force: game.state != .due)
-                    } label: {
-                        Label(first ? tr("gameDetail.build", "Build") : game.state == .due ? tr("gameDetail.rebuild", "Rebuild") : tr("common.buildAgain", "Build again"),
-                              systemImage: first ? "hammer.fill" : game.state == .due ? "sparkles" : "arrow.clockwise")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .disabled(!model.canBuild)
-                }
-                Toggle(tr("common.follow", "Follow"), isOn: Binding(get: { game.followed }, set: { model.follow(game, $0) }))
-                    .toggleStyle(.switch)
-                    .help(tr("gameDetail.followedGameIsRebuiltWhen", "A followed game is rebuilt when nxnative improves it."))
-            }
+            GameActions(game: game)
         } else {
             Card(padding: 14) {
                 Label(tr("gameDetail.onlyItsIpaIsHere", "Only its IPA is here: put its dump in the sources folder to rebuild it."),

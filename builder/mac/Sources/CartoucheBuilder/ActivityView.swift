@@ -117,7 +117,7 @@ struct ActivityView: View {
                 } else {
                     ContentUnavailableView(tr("activity.noBuildYet", "No build yet"), systemImage: "hammer",
                                            description: Text(tr("activity.buildsShowHereWhileThey", "Builds show here while they run, and what they did after.")))
-                        .frame(minHeight: 300)
+                        .frame(maxWidth: .infinity, minHeight: 300)
                 }
                 NightlyCard()
             }
@@ -353,18 +353,18 @@ struct GameList: View {
                     Text(trf("activity.fromNxnativeTheLastCommitKnown", "From nxnative %@, the last commit known to run it: the newest crashes it as it starts for now", "\(commit.prefix(8))"))
                         .font(.caption)
                         .foregroundStyle(.orange)
-                        .lineLimit(2)
+                        .lineLimit(6)
                 } else if let commit = game.splitCommit {
                     // This game alone, the others from the newest (decision 133).
                     Text(trf("activity.fromNxnativeFromBeforeNxnative", "From nxnative %@, from before nxnative changed how it reads shaders: the newest reads this game’s otherwise than its profile for now", "\(commit.prefix(8))"))
                         .font(.caption)
                         .foregroundStyle(.orange)
-                        .lineLimit(2)
+                        .lineLimit(6)
                 } else if let commit = game.fallbackCommit {
                     Text(trf("activity.fromNxnativeTheLastCommit", "From nxnative %@, the last commit that built: the newest does not build for now", "\(commit.prefix(8))"))
                         .font(.caption)
                         .foregroundStyle(.orange)
-                        .lineLimit(2)
+                        .lineLimit(6)
                 }
             }
             Spacer()
