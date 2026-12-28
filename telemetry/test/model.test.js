@@ -1010,6 +1010,35 @@ test("where the games and the saves are kept, the games folders, and the saves s
   assert.equal(model.totals.iphones, 4);
 });
 
+test("a game's saves that wait for their storage count once, however often an iPhone tells them", () => {
+  const game = { game: "0100000000010000" };
+  const other = { game: "0100F2C0115B6000" };
+  // One iPhone, in the order it made its reports.
+  const told = [
+    [{ step: "send", when: "after" }, game],
+    // Away from the NAS, each time Cartouche comes back, for each game.
+    [{ step: "offline", when: "after" }, game],
+    [{ step: "offline", when: "after" }, other],
+    [{ step: "offline", when: "after" }, game],
+    [{ step: "offline", when: "after" }, other],
+    // A game that played behind the console: its end counts.
+    [{ step: "offline", when: "after", during: 0, duringFailed: 2 }, game],
+    [{ step: "offline", when: "after" }, game],
+    // The password changed: another reason, once too.
+    [{ step: "failed", when: "after" }, game],
+    [{ step: "failed", when: "after" }, game],
+    // Home again: they go, and wait anew the next day.
+    [{ step: "send", when: "after" }, game],
+    [{ step: "offline", when: "after" }, game],
+    [{ step: "offline", when: "after" }, game],
+  ].map(([fields, about], index) => eventOf(1, "saves.synced", fields, { ...about, seq: 100 + index }));
+  // Another iPhone's own wait, and the server's order, the newest first.
+  const model = build([...told, eventOf(2, "saves.synced", { step: "offline", when: "after" }, { ...game, seq: 7 })].reverse());
+  const sv = model.storage.saves;
+  assert.deepEqual(Object.fromEntries(sv.steps.map((row) => [row.key, row.count])), { offline: 5, send: 2, failed: 1 });
+  assert.deepEqual([sv.count, sv.iphones, sv.during, sv.duringFailed], [8, 2, 0, 2]);
+});
+
 test("each game installed says where it came from, and how its Mac was reached", () => {
   const game = { game: "0100000000010000" };
   const model = build([

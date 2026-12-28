@@ -258,6 +258,27 @@
         return counted;
     }
 
+    // The syncs of the saves the page counts, of an iPhone's EVENTS: a
+    // game's saves that wait for a storage offline, or that fail to go,
+    // count once until a sync of them ends otherwise, as a Mac tells them
+    // (MacSaves). An iPhone tells them again each time Cartouche comes back:
+    // in the four weeks to December 27, 62 % of the page's syncs read as a
+    // storage offline, 15 % counted so. The end of a game that played behind
+    // the console, which says how often its saves went meanwhile, always
+    // counts.
+    function countedSyncs(events) {
+        const last = new Map();
+        return [...events]
+            .sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0))
+            .filter((event) => {
+                const game = event.install + "|" + event.game;
+                const step = text(event.fields.step);
+                const again = (step === "offline" || step === "failed") && last.get(game) === step && num(event.fields.during) === null;
+                last.set(game, step);
+                return !again;
+            });
+    }
+
     // Cartouche Builder's reports come from a Mac: events named builder.*;
     // and the games played on a Mac, whose model is named Mac first, or
     // iMac, or VirtualMac on a virtual Mac.
@@ -400,7 +421,7 @@
         HOT_MINUTES, GONE_COPIES, UNCOUNTED_MINUTES, ATTENTION, FEW, expand, compact, median, dayList, gameOf,
         newestFirst, publishedIn, verdict, shownDays, shareWords,
         DAY, BAD, dayOf, text, num, sum, share, countBy, groupBy, latestBy, lastOf, mode, highest, histogram,
-        cadence, originOf, errorCode, countedErrors, fromMac, fromCloud, endOf, endsOf, drewFrames, slowest,
-        measuredMedian, latestSessions,
+        cadence, originOf, errorCode, countedErrors, countedSyncs, fromMac, fromCloud, endOf, endsOf, drewFrames,
+        slowest, measuredMedian, latestSessions,
     };
 })(typeof window !== "undefined" ? window : globalThis);

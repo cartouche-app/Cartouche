@@ -7,9 +7,9 @@
 
     const {
         ALBUM_READER, ATTENTION, BAD, FOLD_READER, GAME_CODE, GONE_COPIES, GPU_LOST_READER, HOT_MINUTES, STATUSES,
-        THERMAL, UNCOUNTED_MINUTES, arrivals, cadence, countBy, countedErrors, drewFrames, endOf, endsOf, errorCode, expand,
-        fromCloud, fromMac, gameOf, groupBy, highest, histogram, installChecks, lastOf, latestBy, latestSessions, measuredMedian,
-        median, mode, newestFirst, num, originOf, publishedIn, share, shownDays, slowest, sum, text, verdict,
+        THERMAL, UNCOUNTED_MINUTES, arrivals, cadence, countBy, countedErrors, countedSyncs, drewFrames, endOf, endsOf, errorCode,
+        expand, fromCloud, fromMac, gameOf, groupBy, highest, histogram, installChecks, lastOf, latestBy, latestSessions,
+        measuredMedian, median, mode, newestFirst, num, originOf, publishedIn, share, shownDays, slowest, sum, text, verdict,
     } = root.CartoucheModel;
 
     /** Everything the page shows, for FILTERS: { game, device, version }. */
@@ -678,9 +678,9 @@
         // MARK: Storage and saves
         // Where each copy keeps its games and saves, as it last opened; the
         // saves kept in step, on the iPhones (saves.synced, from the version
-        // that sends it) and on the Macs (builder.saves); and what failed
-        // there.
-        const savesPhone = named("saves.synced");
+        // that sends it, those that wait counted once) and on the Macs
+        // (builder.saves); and what failed there.
+        const savesPhone = countedSyncs(named("saves.synced"));
         const savesMac = mac("builder.saves");
         const storageErrors = errors.filter((event) => event.fields.origin === "storage");
         const savesErrors = errors.filter((event) => event.fields.origin === "saves" || event.fields.origin === "cloud");
