@@ -125,6 +125,13 @@ public enum CartoucheSessionEvents {
         return session(in: String(decoding: data, as: UTF8.self), created: created, modified: modified)
     }
 
+    /// The events at URL of the session that Cartouche started at STARTED,
+    /// up to NOW: Cartouche notes a start before the game's process runs,
+    /// and once the one before has ended.
+    static func session(at url: URL, since started: Date, now: Date = Date()) -> Session? {
+        session(at: url, created: started.addingTimeInterval(before), modified: now)
+    }
+
     /// nxnative creates the log as its process starts, before it writes a
     /// start, and writes an end before its last lines, or as it exits,
     /// after them: a session's events are those of the first process to

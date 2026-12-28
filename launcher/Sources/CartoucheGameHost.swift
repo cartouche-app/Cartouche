@@ -25,7 +25,9 @@
 //    the console too, paused, 3 seconds later, which says that the
 //    controller disconnected; a controller that connects again brings it
 //    back, as Resume does (CartoucheControllerPause, docs/decisions/166.md);
-//  - Quit, on the console, stops the game's process;
+//  - Quit, on the console, stops the game's process; a game quit by its
+//    own button, as nxnative's in-game menu has, ends its process itself,
+//    and the console comes back without a word (CartoucheGameExit);
 //  - a game that iOS stops comes back to the console, which says why when
 //    it can tell (CartoucheGameActions.gameDidEnd), and so does one whose
 //    process LiveProcess ended on an error, with that error.

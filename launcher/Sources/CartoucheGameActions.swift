@@ -1088,13 +1088,19 @@ final class CartoucheGameActions: ObservableObject {
     /// memory in files stays where it was, and the notice says so
     /// (stoppedForRoom). One that asked for its next program, as a
     /// collection's menu starts the game the player picked, starts again
-    /// at once, without a word, and runs that program (handoff).
-    func gameDidEnd(_ app: LCAppModel, quit: Bool, wasInFront: Bool, reading: CartoucheGameMemoryReading?,
+    /// at once, without a word, and runs that program (handoff). One the
+    /// player quit by its own button, such as nxnative's Quit Game, has
+    /// quit as with the console's, and one that ended its own process close
+    /// to its limit was not stopped by iOS either (CartoucheGameExit).
+    func gameDidEnd(_ app: LCAppModel, quit byTheConsole: Bool, wasInFront: Bool, reading: CartoucheGameMemoryReading?,
                     error: Error? = nil) {
         guard let ended = running, ended.app === app else { return }
         running = nil
         quitQuestion = nil
         switching = nil
+        let exit = byTheConsole ? nil : Self.exit(of: app, ended: ended)
+        if exit == .player { CartoucheReports.note(app.displayName + ": the player quit it by its own button") }
+        let quit = byTheConsole || exit == .player
         let keeping = CartoucheGameKeeping.shared
         // The last reading of a game that ended early is its only one.
         if let reading { keeping.measured(reading) }
@@ -1118,14 +1124,15 @@ final class CartoucheGameActions: ObservableObject {
         } else if !quit {
             let title = CartoucheText.gameStoppedTitle(app.displayName)
             let needs = sheetNeeds(of: app)
-            let after = CartoucheGamePlace.afterStop(limitMiB: reading?.limitMiB, nearLimit: reading?.wasNearLimit ?? false,
+            let after = CartoucheGamePlace.afterStop(limitMiB: reading?.limitMiB,
+                                                     nearLimit: exit == nil && (reading?.wasNearLimit ?? false),
                                                      wasInFront: wasInFront, startPending: pendingStart != nil,
                                                      needsIML: needs.iml, peakMiB: needs.peakMiB,
                                                      behindLacksIML: keeping.behindLacksIML,
                                                      ownMiB: keeping.measuredOwn(CartoucheMemoryReading.now()))
             let limit = CartoucheText.memoryAmount(mebibytes: reading?.limitMiB ?? 0)
-            let stopped = CartoucheGameNotice(title: title,
-                                              message: wasInFront ? CartoucheText.gameStopped : CartoucheText.gameStoppedPaused)
+            let stopped = CartoucheGameNotice(title: title, message: wasInFront || exit != nil
+                ? CartoucheText.gameStopped : CartoucheText.gameStoppedPaused)
             switch after {
             case .startsAgainInPlace:
                 NSLog("[Cartouche] %@ ended behind the console, with %lld MiB and without Increased Memory Limit: it starts again in Cartouche's place",
@@ -1161,6 +1168,13 @@ final class CartoucheGameActions: ObservableObject {
     private static func roomStop(of app: LCAppModel, dataFolder: String) -> CartoucheGameRoom.Stop? {
         guard let container = app.uiContainers.first(where: { $0.folderName == dataFolder }) else { return nil }
         return CartoucheGameRoom.stop(ofLog: container.containerURL.appendingPathComponent("Documents/log.txt"))
+    }
+
+    /// How the game's session that ENDED quit by itself, if it did
+    /// (CartoucheGameExit).
+    private static func exit(of app: LCAppModel, ended: CartoucheRunningGame) -> CartoucheGameExit? {
+        guard let container = app.uiContainers.first(where: { $0.folderName == ended.dataFolder }) else { return nil }
+        return CartoucheGameExit.of(home: container.containerURL, since: ended.started)
     }
 
     /// What the game's session that ENDED left in its data folder for the

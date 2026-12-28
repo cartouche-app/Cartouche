@@ -53,6 +53,7 @@ let package = Package(
                 "CartoucheGameAlbum.swift",
                 "CartoucheGameBuild.swift",
                 "CartoucheGameCopies.swift",
+                "CartoucheGameExit.swift",
                 "CartoucheGameFileLanguages.swift",
                 "CartoucheGameFit.swift",
                 "CartoucheGameHandoff.swift",

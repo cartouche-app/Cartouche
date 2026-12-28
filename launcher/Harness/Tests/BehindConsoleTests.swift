@@ -329,6 +329,60 @@ final class BehindConsoleTests: HarnessCase {
         XCTAssertNil(actions.notice)
     }
 
+    // A game quit by its own button, which nxnative's in-game menu has and
+    // other builds of it had before, ends its process itself: the console
+    // told the player who had just quit it that it had closed on its own
+    // (CartoucheGameExit). The harness's game ends as above.
+
+    /// What nxnative leaves of the session of APP, started a moment ago, as
+    /// it quits by itself for WHY: the reason in the log (hle_lifecycle.c),
+    /// and its session events.
+    private func recordQuit(of app: LCAppModel, why: String) throws {
+        let folder = try dataFolder(of: app)
+        let events = folder.appendingPathComponent(CartoucheSessionEvents.file)
+        try FileManager.default.createDirectory(at: events.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let now = Date().timeIntervalSince1970
+        try Data("""
+            {"schema":1,"ev":"start","t":\(now),"pid":4021}
+            {"schema":1,"ev":"end","t":\(now),"pid":4021,"outcome":"quit"}
+
+            """.utf8).write(to: events)
+        try Data("[dm] received \(why): graceful exit\n[dm] graceful exit done (0.031 s)\n".utf8)
+            .write(to: folder.appendingPathComponent("Documents/log.txt"))
+    }
+
+    func testAGameThePlayerQuitsByItsOwnButtonEndsWithoutAWord() async throws {
+        let game = HarnessGame.plain()
+        let (app, scene) = try await started(game)
+        scene.writeMemory(footprintMiB: 5_900, availableMiB: 150)
+        try recordQuit(of: app, why: "in-game quit")
+        let ended = try await notifications(.cartoucheGameDidEnd) {
+            scene.kill()
+            try await waitUntil("the game has ended") { actions.running == nil }
+        }
+        XCTAssertNil(actions.notice, "the player quit it")
+        XCTAssertNil(scene.terminatedAt, "Cartouche did not stop it")
+        XCTAssertEqual(ended.count, 1)
+        XCTAssertEqual(ended.first?.userInfo?["quit"] as? Bool, true)
+        XCTAssertFalse(CartoucheGameKeeping.shared.inPlace.contains(game.bundleIdentifier), "memory is not what ended it")
+        XCTAssertEqual(HarnessScenes.all.count, 1, "nothing starts again")
+    }
+
+    func testAGameThatEndsItselfNearItsMemoryLimitStaysBehindTheConsole() async throws {
+        let game = HarnessGame.plain()
+        let (app, scene) = try await started(game)
+        scene.writeMemory(footprintMiB: 5_900, availableMiB: 150)
+        try recordQuit(of: app, why: "svcExitProcess")
+        let ended = try await notifications(.cartoucheGameDidEnd) {
+            scene.kill()
+            try await waitUntil("the game has ended") { actions.running == nil }
+        }
+        XCTAssertEqual(actions.notice?.title, CartoucheText.gameStoppedTitle(app.displayName), "the player did not quit it")
+        XCTAssertEqual(actions.notice?.message, CartoucheText.gameStopped)
+        XCTAssertEqual(ended.first?.userInfo?["quit"] as? Bool, false)
+        XCTAssertFalse(CartoucheGameKeeping.shared.inPlace.contains(game.bundleIdentifier), "iOS did not stop it")
+    }
+
     func testAnInstallKeepsTheIPhoneAwakeAsThePausedGameEnds() async throws {
         let (_, scene) = try await started(.plain(0))
         try await pause(0.7)

@@ -65,6 +65,10 @@
       "why": "LiveContainer's steps (install, start, uninstall a game): the Mac starts the game's app through the app (MacGames), as the console's stand-in asks it.",
       "mac": "CartoucheConsole/Mac/ConsoleStandIns.swift"
     },
+    "CartoucheGameExit.swift": {
+      "kind": "iphone",
+      "why": "Whether a game behind the console quit, by its own button or by itself, from what nxnative wrote before its process ended: on the Mac, the console reads it from the code the game's app exits with (MacGameEnding)."
+    },
     "CartoucheGameExport.swift": {
       "kind": "iphone",
       "why": "The copy of a game LiveContainer installed to the games folder as an IPA, before it is uninstalled for one (CartoucheGameActions.swift): a Mac game is the app nxnative built for it, which the Builder installs (MacGames), and the Mac's console offers no copy of it (ConsoleView.swift)."
