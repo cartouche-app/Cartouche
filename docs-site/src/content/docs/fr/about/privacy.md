@@ -46,6 +46,8 @@ Votre copie est effacée dès que le jeu est construit ; le jeu construit reste 
 
 Cartouche demande ses nouvelles versions à GitHub, ou, sur l'iPhone, au serveur du projet quand GitHub ne répond pas, et les jaquettes des jeux au serveur d'IGDB. Sur le Mac, il prend aussi nxnative sur GitHub, et les outils du Mac chez Homebrew et Apple, comme leurs installeurs. Chacun voit ce qu'on lui demande et l'adresse qui le demande, comme tout site, et rien de vos comptes. Le serveur du projet n'en garde aucun journal.
 
+Pour se connecter à Apple avec votre compte Apple, puis à chaque renouvellement ou mise à jour, Cartouche, comme Cartouche pour Mac et l'Installeur Cartouche, demande aussi à des serveurs tenus par des bénévoles, et non par le projet, de quoi se présenter à Apple comme un Mac. Ils voient l'adresse qui le demande et un numéro tiré au hasard pour cela, jamais votre compte Apple, son mot de passe ni le code qu'Apple envoie.
+
 ## Le texte complet
 
 Tout ce que Cartouche envoie, où et pour combien de temps : [docs/privacy.md](https://github.com/cartouche-app/Cartouche/blob/main/docs/privacy.md) (en anglais).
