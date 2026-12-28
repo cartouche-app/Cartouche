@@ -83,7 +83,7 @@ class Workspace:
     def noted(self) -> list[tuple[float, Path]]:
         found = []
         notes = self.root / NOTES
-        if not notes.is_dir():
+        if not os.path.isdir(notes):
             return found
         for note in notes.glob("*.json"):
             try:

@@ -56,6 +56,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 import traceback
@@ -173,7 +174,7 @@ def main(argv: list[str]) -> int:
     except (OSError, ValueError, RuntimeError, zipfile.BadZipFile) as error:
         if disks.is_full(error):
             return _no_space(error, Paths.default().root)
-        return _answer({"error": {"kind": "failed", "message": f"{type(error).__name__}: {error}", **failure.describe(error)}}, 3)
+        return _answer({"error": {"kind": "failed", "message": disks.lost(error) or f"{type(error).__name__}: {error}", **failure.describe(error)}}, 3)
     except Exception as error:  # noqa: BLE001 - the app reads an answer whatever went wrong
         # Its traceback goes where the app keeps what the engine says.
         traceback.print_exc(file=sys.stderr)
@@ -225,7 +226,7 @@ def bundle_romfs(ctx: batch.Context, source: Path, image: Path) -> dict:
         raise batch.Blocked(t("bundle.no_folder"))
     with batch.batch_lock(ctx.paths):
         shares.reconnect([folder], ctx.config.shares, log=lambda address: _say(t("batch.mounting", share=address)))
-        if not folder.is_dir():
+        if not os.path.isdir(folder):
             raise ValueError(t("bundle.no_folder"))
         target = ipas.bundle_romfs(source, image, folder, progress=_say)
     # For the app's measurements: the game by its title ID, the nxnative it
@@ -398,10 +399,14 @@ def library(ctx: batch.Context, update: bool = False) -> dict:
     except batch.Blocked as blocked:
         data["problems"] = str(blocked).splitlines()
         data["engine"] = engine_info(ctx, ctx.engine.head())
-        data["games"] = ipa_only(ctx, set(), {}) if ctx.config.path("games") and ctx.config.path("games").is_dir() else []
+        games = ctx.config.path("games")
+        data["games"] = ipa_only(ctx, set(), {}) if games and os.path.isdir(games) else []
         _keep(ctx, data)
         return data
     data["engine"] = engine_info(ctx, plan.head)
+    # The build folders' drive, unplugged: the games are here to be looked at,
+    # and no build can start.
+    data["problems"] = ctx.config.gone()
     data["issues"] = plan.issues
     data["notes"] = [{"commit": c, "kind": k, "text": x} for c, k, x in plan.notes]
     building = {g["title_id"]: g for g in (status or {}).get("games", [])} if running else {}
@@ -493,7 +498,7 @@ def folders(ctx: batch.Context) -> dict:
         known = next((address for point, address in config.shares.items() if path and (str(path) == point or str(path).startswith(point.rstrip("/") + "/"))), "")
         found[name] = {
             "path": str(path) if path else "",
-            "present": bool(path and path.exists()),
+            "present": bool(path and os.path.exists(path)),
             "share": share[1] if share else known,
             "mounted": bool(share),
         }
@@ -690,7 +695,7 @@ def ipa_only(ctx: batch.Context, known: set[str], profiles: dict, head: str | No
     folder (moved, or never there): shown, never built, with what nxnative
     changed since their IPA."""
     games = ctx.config.path("games")
-    if games is None or not games.is_dir():
+    if games is None or not os.path.isdir(games):
         return []
     try:
         candidates = sorted(p for p in games.iterdir() if p.suffix.lower() == ".ipa" and p.is_file() and not p.name.startswith("."))

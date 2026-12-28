@@ -188,15 +188,20 @@ class Batches(BatchHome):
         packages, a NAS or a drive that stops answering, is the disk's: its
         attempt says "disk", never "builder", the cause of the builder's own
         code (telemetry of 28 November 2026: OSError errno 5 at
-        workspace.link_sources, counted "builder")."""
+        workspace.link_sources, counted "builder"). It is no failure of the
+        game's, and the player reads which disk."""
         broken = OSError(errno.EIO, "Input/output error", "/Volumes/NAS/Builds/.cartouche-builder/sources/X")
         with mock.patch("cartouche_builder.workspace.Workspace.build_folder", side_effect=broken):
             plan, summary = self.run_due(only={MKW})
-        self.assertEqual([entry.title_id for entry, _, _ in summary.failed], [MKW])
+        words = "The disk “NAS” stopped answering. Check that it is connected, then try again."
+        self.assertEqual([(entry.title_id, said) for entry, said, _ in summary.failed], [(MKW, words)])
         status = json.loads(Paths.default().status.read_text())
         game = next(g for g in status["games"] if g["title_id"] == MKW)
-        self.assertEqual((game["state"], game["cause"]), ("failed", "disk"), game)
+        self.assertEqual((game["state"], game["cause"], game["error"]), ("skipped", "disk", words), game)
         self.assertEqual((game["failure"]["exception"], game["failure"]["errno"]), ("OSError", errno.EIO), game)
+        # Due again at the next batch, without being asked for.
+        plan, summary = self.run_due(only={MKW})
+        self.assertEqual([entry.title_id for entry, _ in summary.built], [MKW])
 
     def test_nxnative_out_of_reach_builds_from_the_commit_this_mac_has(self):
         """No network, or nxnative's repository closed or gone: the batch

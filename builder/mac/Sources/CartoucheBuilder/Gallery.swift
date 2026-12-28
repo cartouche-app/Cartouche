@@ -161,6 +161,9 @@ enum Gallery {
         // as tall as the page; and its sheet once built, held there, down to
         // its build.
         case activitySplit = "activity-split", gameSplit = "game-split"
+        // The batch of a night that a NAS ended, away after its first game;
+        // and the library while the drive of the build folders is unplugged.
+        case activityGone = "activity-gone", libraryGone = "library-gone"
         // A game whose NUP, read whole before its build, was found damaged
         // (decision 202): its tile in the library, and its sheet, which
         // says first what to do, in a window as tall as the sheet.
@@ -275,7 +278,7 @@ enum Gallery {
 
         var inEnglish: Bool {
             [.library, .libraryUpdate, .game, .gameQueue, .setup, .menubar, .assistantWelcome, .assistantGames, .console, .consoleStorage,
-             .consoleSavesOffer, .consoleUpdate, .activitySplit, .gameSplit, .gameHandmade, .gameKeys, .activityRefused,
+             .consoleSavesOffer, .consoleUpdate, .activitySplit, .activityGone, .gameSplit, .gameHandmade, .gameKeys, .activityRefused,
              .activityKeys].contains(self)
         }
 
@@ -710,6 +713,9 @@ enum Gallery {
             if page == .libraryRoom {
                 library.room = Gallery.room
             }
+            if page == .libraryGone {
+                library.problems = [Gallery.buildDriveGone]
+            }
             // Kirby, skipped at its last build for the Mac's Xcode.
             if page == .gameXcode, let index = library.games.firstIndex(where: { $0.titleID == "01004D300C5AE000" }) {
                 library.games[index].attempt = Gallery.metalAttempt
@@ -753,7 +759,8 @@ enum Gallery {
             if page == .assistantToolsSource { config.buildFor = "iPhone15,4" }
             if page == .storageNAS { config.workspace = "/Volumes/Jeux/Builds" }
             Gallery.refuse(in: &library, &config, on: page)
-            let batch = building ? self.building : split ? Gallery.splitBatch : Gallery.refusedBatch(on: page)
+            if page == .libraryGone { config.workspace = "/Volumes/SSD/Builds" }
+            let batch = building ? self.building : split ? Gallery.splitBatch : page == .activityGone ? Gallery.goneBatch : Gallery.refusedBatch(on: page)
             let model = AppModel.sampled(library: library, status: batch,
                                          storage: page == .storageNAS ? nasStorage : storage, config: config, info: info,
                                          unbuilt: page == .gameUnbuilt ? [Gallery.unbuilt.titleID: Gallery.unbuiltFigures] : [:])
@@ -764,12 +771,12 @@ enum Gallery {
             switch page {
             case .library, .activity, .storage, .iphone: model.section = AppSection(rawValue: page.rawValue) ?? .library
             case .storageMac, .storageNAS: model.section = .storage
-            case .activitySplit, .activityRefused, .activityKeys: model.section = .activity
+            case .activitySplit, .activityGone, .activityRefused, .activityKeys: model.section = .activity
             case .iphoneTailscale, .iphoneGames, .iphoneCable, .iphoneSending, .iphoneRenewal, .iphoneRenewalSignIn, .iphoneRenewalInstall,
                  .iphoneRenewalTeam, .iphoneRenewalDevices, .iphoneRenewalRefused:
                 model.section = .iphone
-            case .libraryRoom, .libraryUpdate, .game, .gameNarrow, .gameNewer, .gameQueue, .gameXcode, .gameUnbuilt, .gameAfterConsole, .gameSplit,
-                 .gameDamaged, .gameHandmade, .gameKeys, .gameUpdate:
+            case .libraryRoom, .libraryUpdate, .libraryGone, .game, .gameNarrow, .gameNewer, .gameQueue, .gameXcode, .gameUnbuilt, .gameAfterConsole,
+                 .gameSplit, .gameDamaged, .gameHandmade, .gameKeys, .gameUpdate:
                 model.section = .library
             case .setup, .setupXcode: model.section = .setup
             default: break
@@ -1087,6 +1094,38 @@ enum Gallery {
             "lines": lines,
         ]
         return decoded(BatchStatus.self, status)
+    }
+
+    /// The batch of a night whose NAS went away after its first game, as the
+    /// engine writes it (status.py, Engine.xcstrings): Kirby, built, could not
+    /// be copied to the games folder, and none after it was tried.
+    static var goneBatch: BatchStatus {
+        let gone = tr("gallery.gamesFolderGone", "The games folder /Volumes/Jeux/iPhone is not there (is the share connected?).")
+        let commit = String(head.prefix(12))
+        let status: [String: Any] = [
+            "pid": 4242, "scheduled": true, "state": "failed", "started": "@-21600", "updated": "@-14200", "ended": "@-14200",
+            "head": head, "latest": head, "running": false, "error": gone,
+            "games": [
+                ["title_id": "0100152000022000", "name": "Mario Kart 8 Deluxe", "reasons": ["profile"], "state": "built", "started": "@-21500",
+                 "ended": "@-18900", "duration": 1740, "ipa": "Mario Kart 8 Deluxe.ipa", "commit": commit, "makes": ["ios", "mac"], "platform": "mac",
+                 "mac": "built", "mac_only": false, "mac_duration": 860],
+                ["title_id": "01004D300C5AE000", "name": "Kirby and the Forgotten Land", "reasons": ["named"], "state": "skipped", "started": "@-18900",
+                 "ended": "@-14200", "error": gone, "cause": "disk", "log": "/tmp/kirby.log", "commit": commit, "makes": ["ios", "mac"],
+                 "platform": "ios", "mac": "", "mac_only": false],
+                ["title_id": "010093801237C000", "name": "Metroid Dread", "reasons": ["shared"], "state": "stopped", "makes": ["ios"], "mac": "",
+                 "mac_only": false],
+                ["title_id": "0100000000010000", "name": "Super Mario Odyssey", "reasons": ["shared"], "state": "stopped", "makes": ["ios"], "mac": "",
+                 "mac_only": false],
+            ] as [[String: Any]],
+            "lines": ["Kirby and the Forgotten Land: \(gone)"],
+        ]
+        return decoded(BatchStatus.self, status)
+    }
+
+    /// The build folders on a drive the player unplugged, as the engine says
+    /// it (config.py, Engine.xcstrings).
+    static var buildDriveGone: String {
+        tr("gallery.buildDriveGone", "The build folders /Volumes/SSD/Builds are not there (is their drive connected?).")
     }
 
     /// OBJECT, whose "@-SECONDS" are dates (dated), as the engine writes

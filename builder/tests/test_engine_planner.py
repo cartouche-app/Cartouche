@@ -1,3 +1,4 @@
+import errno
 import plistlib
 import shutil
 import subprocess
@@ -15,7 +16,7 @@ from cartouche_builder.planner import plan
 from cartouche_builder.state import Build, MacBuild, Store, attempt_now
 from cartouche_builder.planner import fingerprint
 
-from support import MKW, ODYSSEY, Home, commit, make_dump, make_engine_remote, make_ipa
+from support import MKW, ODYSSEY, Home, commit, make_dump, make_engine_remote, make_ipa, silent_disk
 
 NAMES = {MKW: "Mario Kart World", ODYSSEY: "Super Mario Odyssey"}
 
@@ -254,6 +255,28 @@ class Planning(PlanHome):
         (self.sources / "Mario Kart World" / "updates" / "65536" / "exefs").mkdir(parents=True)
         (self.sources / "Mario Kart World" / "updates" / "65536" / "exefs" / "main").write_bytes(b"update")
         self.assertEqual(self.make_plan()[MKW].reasons, ["source"])
+
+    def test_files_a_disk_does_not_let_read_have_not_changed(self):
+        """A NAS that stops answering for a moment as the look walks a dump:
+        the files it did not show made another fingerprint, and the game was
+        built again, for an hour, though none had changed. Nor is a game that
+        failed at this commit tried again for it."""
+        course = self.sources / "Mario Kart World" / "base" / "romfs" / "Course"
+        course.mkdir()
+        (course / "course.bin").write_bytes(b"course")
+        shutil.rmtree(self.sources / "Odyssey")
+        packages = self.sources / "Super Mario Odyssey"
+        packages.mkdir()
+        (packages / f"Super Mario Odyssey [{ODYSSEY}][v0].nsp").write_bytes(b"nsp")
+        self.built_now(MKW)
+        self.built_now(ODYSSEY)
+        broken = OSError(errno.EIO, "Input/output error")
+        with silent_disk(course), mock.patch.object(library.Game, "fingerprint", side_effect=broken):
+            self.assertEqual({title_id: entry.reasons for title_id, entry in self.make_plan().items()}, {MKW: ["up_to_date"], ODYSSEY: ["up_to_date"]})
+        (self.games / f"Mario Kart World [{MKW}].ipa").unlink()
+        self.store.failed(MKW, attempt_now(self.engine.head()[:12], "failed", "boom", self.store.get(MKW).build.fingerprint, "", "/log"))
+        with silent_disk(course):
+            self.assertEqual(self.make_plan()[MKW].reasons, ["failed_here"])
 
     def test_missing_ipa(self):
         self.built_now(MKW)

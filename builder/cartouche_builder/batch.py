@@ -37,6 +37,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from functools import cached_property, partial
 from pathlib import Path
+from typing import Callable
 
 from . import build as builds
 from . import config as configs
@@ -66,6 +67,9 @@ ICON_SUFFIXES = (".jpg", ".jpeg", ".png", ".bmp")
 # (AppModel.readStatus, ten minutes).
 LOCK_WAIT = 480.0
 LOCK_POLL = 0.5
+# How long a batch goes without asking macOS again for the shares of folders
+# that are gone, in seconds.
+SHARES_ASKED_AGAIN = 300.0
 
 
 class Busy(Exception):
@@ -77,7 +81,8 @@ class Cancelled(Exception):
 
 
 class Blocked(Exception):
-    """What keeps a batch from starting, in the player's words."""
+    """What keeps a batch from starting, or from going on, in the player's
+    words."""
 
 
 class Held:
@@ -215,15 +220,13 @@ def survey(ctx: Context, update: bool = True, force: set[str] | None = None, log
     update_engine), finds the games and plans them (ONLY those, when it names some); TRUST, while
     a batch runs: a dump whose folders did not change, as its last walk found it (library.DumpWalks)."""
     log = log or (lambda message: None)
-    folders = [p for p in (ctx.config.path("sources"), ctx.config.path("games"), ctx.config.path("workspace")) if p]
+    folders = _folders(ctx.config)
     shares.reconnect(folders, ctx.config.shares, log=lambda address: log(t("batch.mounting", share=address)))
     known = shares.remember(folders, ctx.config.shares)
     if known != ctx.config.shares:
         ctx.config.shares = known
         configs.save(ctx.paths, ctx.config)
-    problems = ctx.config.problems(ctx.paths)
-    if problems:
-        raise Blocked("\n".join(problems))
+    _look_allowed(ctx)
     if update or not ctx.engine.present:
         log(t("batch.updating_engine") if ctx.engine.present else t("batch.cloning_engine"))
         before, after = update_engine(ctx, log, stay)
@@ -233,15 +236,35 @@ def survey(ctx: Context, update: bool = True, force: set[str] | None = None, log
     if not head:
         raise Blocked(t("batch.no_engine"))
     profiles = ctx.engine.profiles()
-    found = library.discover(ctx.config.path("sources"), {tid: p.name for tid, p in profiles.items()}, keys=ctx.config.path("keys"), cache=ctx.paths.identified, walks=library.DumpWalks(ctx.paths.dumps, trust=trust))
-    if not trust:
-        retitle.follow(ctx, found.games)
-    identity = toolchain.identity(toolchain.environment(ctx.paths)) if sys.platform == "darwin" else ""
-    games = [g for g in found.games if g.title_id in only] if only else found.games
-    result = plan(games, ctx.engine, head, profiles, ctx.store, ctx.config, ctx.config.path("games"), identity, force, mac=macapps.place(ctx.config),
-                  held=fallback.splits(ctx.paths), source=ctx.source_key, damaged=checks.damaged(ctx.paths, games))
+    try:
+        found = library.discover(ctx.config.path("sources"), {tid: p.name for tid, p in profiles.items()}, keys=ctx.config.path("keys"), cache=ctx.paths.identified, walks=library.DumpWalks(ctx.paths.dumps, trust=trust))
+        if not trust:
+            retitle.follow(ctx, found.games)
+        identity = toolchain.identity(toolchain.environment(ctx.paths)) if sys.platform == "darwin" else ""
+        games = [g for g in found.games if g.title_id in only] if only else found.games
+        result = plan(games, ctx.engine, head, profiles, ctx.store, ctx.config, ctx.config.path("games"), identity, force, mac=macapps.place(ctx.config),
+                      held=fallback.splits(ctx.paths), source=ctx.source_key, damaged=checks.damaged(ctx.paths, games))
+    except OSError:
+        _look_allowed(ctx)
+        raise
+    # A disk that stopped answering meanwhile showed its folders empty: a game
+    # would be missing from them, and built again for nothing.
+    _look_allowed(ctx)
     result.issues = found.issues
     return result
+
+
+def _folders(config: configs.Config) -> list[Path]:
+    """The player's folders, whose shares macOS mounts again when missing."""
+    return [p for p in (config.path("sources"), config.path("games"), config.path("workspace")) if p]
+
+
+def _look_allowed(ctx: Context) -> None:
+    """Blocked, in the player's words, while the folders do not let the
+    builder look at the games."""
+    problems = ctx.config.problems(ctx.paths)
+    if problems:
+        raise Blocked("\n".join(problems))
 
 
 def update_engine(ctx: Context, log=None, stay=None) -> tuple[str | None, str | None]:
@@ -328,6 +351,8 @@ class Runner(Trials, Room):
         self._turns = threading.Condition()
         self._ready = False
         self._started = False
+        # When macOS was last asked for the shares of folders gone (_gone).
+        self._asked = -math.inf
         # The queue's games asked for of this batch: its process's (queue.add).
         self._batch = os.getpid()
 
@@ -343,7 +368,13 @@ class Runner(Trials, Room):
         paths = self.ctx.paths
         self.on_event("engine", "", self._engine())
         while True:
-            self._build_all()
+            try:
+                self._build_all()
+            except Blocked as blocked:
+                # A folder went away between two games (_one): those built
+                # before it are in the batch's report all the same.
+                self._finish(started, str(blocked))
+                raise
             with queues.locked(paths):
                 asked = queues.take(paths, self._batch) if self.queue and not self.stop.is_set() else []
                 if not asked:
@@ -358,7 +389,9 @@ class Runner(Trials, Room):
         self._announce()
         return self.summary
 
-    def _finish(self, started: float) -> None:
+    def _finish(self, started: float, blocked: str = "") -> None:
+        """The batch's figures and its report. BLOCKED: what kept it from
+        going on, in the player's words."""
         self.summary.stopped = self.stop.is_set()
         self.summary.duration = time.monotonic() - started
         self.summary.head = self.commit
@@ -372,7 +405,7 @@ class Runner(Trials, Room):
         try:
             self.summary.report = report.write(
                 self.ctx.paths.reports, self.commit, self.summary.built, self.summary.failed, self.summary.stopped, self.plan.notes, waiting, self.summary.duration,
-                mac_built=self.summary.mac_built, mac_failed=self.summary.mac_failed,
+                mac_built=self.summary.mac_built, mac_failed=self.summary.mac_failed, blocked=blocked,
             )
         except OSError as error:
             # Every game was built, or was not: a report less, on a full disk.
@@ -532,6 +565,11 @@ class Runner(Trials, Room):
             self.log(t("batch.taken_out", name=game.display_name), title_id)
             self.on_event("removed", title_id, entry)
             return
+        if gone := self._gone():
+            # A drive unplugged or a NAS away since the batch began: none of
+            # its games can be built and kept, for hours maybe. It ends here,
+            # once, and the next one takes them.
+            raise Blocked(gone)
         self._started = True
         workspace = ctx.workspace
         workspace.root.mkdir(parents=True, exist_ok=True)
@@ -686,7 +724,8 @@ class Runner(Trials, Room):
                 name = entry.ipa_name or ipas.file_name(result.game.get("name") or game.display_name, title_id)
                 self.on_event("message", title_id, t("batch.delivering", name=name))
                 writing = games_folder
-                ipas.deliver(out, games_folder, name, stop=stop, progress=lambda done, total: self.on_event("deliver", title_id, done / total))
+                self._deliver(partial(ipas.deliver, out, games_folder, name, stop=stop, progress=lambda done, total: self.on_event("deliver", title_id, done / total)),
+                              games_folder, stop, log_path)
                 build = Build(
                     commit=info.commit or commit[:12],
                     built_at=now_iso(),
@@ -748,7 +787,7 @@ class Runner(Trials, Room):
         """Brings the game's build folder back from the NAS that keeps it,
         when it keeps a newer one than this Mac's: without it, the game
         builds all the same, from nothing."""
-        if not shelf.folder(work.name).is_dir():
+        if not os.path.isdir(shelf.folder(work.name)):
             return
         self.on_event("message", title_id, t("shelf.fetching"))
         try:
@@ -783,12 +822,46 @@ class Runner(Trials, Room):
             with self._lock:
                 workspace.forget(work)
 
+    # ---- The disks a game is built from and kept on --------------------------
+
+    def _gone(self) -> str:
+        """The folders a build needs that are not there now, in the player's
+        words, once macOS was asked for their shares again: "" when they all
+        are (config.gone)."""
+        config = self.ctx.config
+        if not config.gone():
+            return ""
+        with self._lock:
+            # Not at each step of a batch that ends: macOS takes up to a
+            # minute to say no, for each folder.
+            if time.monotonic() - self._asked > SHARES_ASKED_AGAIN:
+                shares.reconnect(_folders(config), config.shares, log=lambda address: self.log(t("batch.mounting", share=address)))
+                self._asked = time.monotonic()
+        return "\n".join(config.gone())
+
+    def _deliver(self, copy: Callable, folder: Path, stop: "_Stop", log_path: Path):
+        """What COPY answers, which copies the game just built to FOLDER:
+        tried once more when that failed and FOLDER is there again, once
+        macOS was asked for its share. A NAS that stops answering for a moment
+        would otherwise cost the whole build, an hour or more."""
+        try:
+            return copy()
+        except OSError as error:
+            if isinstance(error, InterruptedError) or stop.is_set() or disks.is_full(error):
+                raise
+            self._gone()
+            if not os.path.isdir(folder):
+                raise
+            _note(log_path, f"copied to the games folder once more, after {type(error).__name__}: {error}")
+            return copy()
+
     def _failure(self, entry: Entry, error: BaseException, stop: "_Stop", result: builds.Result | None, began: float, commit: str,
                  print_: str, identity: str, log_path: Path, writing: Path | None, mac: bool = False) -> bool:
         """ERROR kept the game's IPA from building, or its Mac app (MAC):
         recorded as failed, skipped (not the game's failure: no room, no
-        keys, a full disk, the Mac's Xcode, tried again next time) or
-        stopped. False for an error that is no build's, which goes on up."""
+        keys, a full disk or one that is gone, the Mac's Xcode, tried again
+        next time) or stopped. False for an error that is no build's, which
+        goes on up."""
         if isinstance(error, _Stopped):
             how, message, cause, details = "stopped", str(error), "stopped", {}
         elif isinstance(error, _Skipped):
@@ -803,11 +876,14 @@ class Runner(Trials, Room):
                 how, cause = "stopped", "stopped"
             elif isinstance(error, OSError) and disks.is_full(error):
                 how, message, cause = "skipped", disks.describe(error, writing), "no_space"
-            elif disks.is_failing(error):
-                # A disk that stopped reading or writing (EIO in
-                # workspace.link_sources, a NAS gone): the disk's, not
-                # the builder's own code.
-                cause = "disk"
+            elif (words := self._gone() or disks.lost(error, writing)) or disks.is_failing(error):
+                # A folder gone while the game built, or a disk that stopped
+                # reading or writing (a NAS out of reach, a drive unplugged):
+                # not the game's failure, nor the builder's own code's.
+                how, message, cause = "skipped", words or message, "disk"
+                if words and result is not None and isinstance(error, OSError):
+                    # What macOS said, beside what nxnative did.
+                    _note(log_path, f"{type(error).__name__}: {error}")
         else:
             return False
         # "failed" first: the attempt then says how it was recorded, and a
@@ -953,7 +1029,7 @@ class Runner(Trials, Room):
                 self.on_event("progress", title_id, builds.Progress(stage="mac_deliver"))
                 writing = folder
                 app = macapps.named(out, display)
-                size = macapps.pack(app, folder / name, stop=stop)
+                size = self._deliver(partial(macapps.pack, app, folder / name, stop=stop), folder, stop, log_path)
                 copied = self._mac_copy(entry, place, app, built_at, built_commit, stop)
             else:
                 name = macapps.target_name(folder, own, display, entry.mac_name)
@@ -1176,6 +1252,8 @@ def run_due(ctx: Context, update: bool = True, force: set[str] | None = None, on
     by something else than a batch is waited for WAIT seconds (batch_lock)."""
     on_wait = (lambda: log(t("batch.waiting"))) if log else None
     with batch_lock(ctx.paths, wait=wait, stop=stop, on_wait=on_wait) as held:
+        before = statuses.read(ctx.paths) or {}
+        runner: Runner | None = None
         status = Status(ctx.paths, scheduled=scheduled)
         # The games asked for are in the batch from its start, waiting their
         # turn while nxnative moves and the plan is made, as the app shows
@@ -1219,11 +1297,20 @@ def run_due(ctx: Context, update: bool = True, force: set[str] | None = None, on
             summary = runner.run(close=close)
         except BaseException as error:
             if not held.released:
+                gone = "\n".join(ctx.config.gone()) if isinstance(error, OSError) else ""
+                words = gone or disks.describe(error, ctx.paths.root) or type(error).__name__
                 # Nothing waits for a batch that is gone.
                 with queues.locked(ctx.paths):
                     queues.clear(ctx.paths)
-                    status.failed(disks.describe(error, ctx.paths.root) or type(error).__name__, failure.describe(error))
+                    status.failed(words, failure.describe(error))
                     held.release()
+                built = runner is not None and bool(runner.summary.built or runner.summary.mac_built)
+                again = before.get("state") == "failed" and before.get("error") == words
+                if ctx.config.notifications and isinstance(error, Exception) and (built or not again):
+                    # As at the end of a batch that ran (Runner._announce):
+                    # the player may be away, and count on it. A NAS away for
+                    # two weeks is told once, not every night.
+                    notify.notify(words, runner.headline() if built else "")
             raise
         return result, summary
 

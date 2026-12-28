@@ -8,6 +8,7 @@ the password the player saved in the keychain and asks nothing.
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -64,11 +65,12 @@ def remember(paths: list[Path], known: dict[str, str], mounted: dict[str, str] |
 
 
 def reconnect(paths: list[Path], known: dict[str, str], wait: float = 60.0, log=None) -> None:
-    """Mounts again the known shares of the PATHS that are missing."""
+    """Mounts again the known shares of the PATHS that are missing, or whose
+    share no longer answers."""
     if sys.platform != "darwin":
         return
     for path in paths:
-        if path.exists():
+        if os.path.exists(path):
             continue
         for point, address in sorted(known.items(), key=lambda item: len(item[0]), reverse=True):
             if str(path) == point or str(path).startswith(point.rstrip("/") + "/"):
@@ -80,6 +82,6 @@ def reconnect(paths: list[Path], known: dict[str, str], wait: float = 60.0, log=
                 except (OSError, subprocess.SubprocessError):
                     pass
                 deadline = time.monotonic() + wait
-                while not path.exists() and time.monotonic() < deadline:
+                while not os.path.exists(path) and time.monotonic() < deadline:
                     time.sleep(1)
                 break

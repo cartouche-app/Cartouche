@@ -1,5 +1,5 @@
-"""A full disk in the player's words (disks.py), and the names of why a game
-was not built (causes.py)."""
+"""A full disk, or one that stopped answering, in the player's words
+(disks.py), and the names of why a game was not built (causes.py)."""
 
 import errno
 import unittest
@@ -30,7 +30,7 @@ class Disks(unittest.TestCase):
 
     def test_what_a_failing_disk_looks_like(self):
         # A share or a drive that stops answering, or is gone: not full.
-        for number in (errno.EIO, errno.ENXIO, errno.ENODEV):
+        for number in (errno.EIO, errno.ENXIO, errno.ENODEV, errno.ENOTCONN, errno.ETIMEDOUT, errno.EHOSTDOWN, errno.EHOSTUNREACH, errno.ESTALE):
             self.assertTrue(disks.is_failing(OSError(number, "Input/output error", "/Volumes/NAS/Builds")), number)
             self.assertFalse(disks.is_full(OSError(number, "Input/output error")), number)
         self.assertFalse(disks.is_failing(OSError(errno.ENOSPC, "No space left on device")))
@@ -139,6 +139,25 @@ class Disks(unittest.TestCase):
         self.assertEqual(disks.describe(error), "The disk “NAS” is full. Free some room on it, then try again.")
         other = OSError(errno.EACCES, "Permission denied", "/Users/player/x")
         self.assertEqual(disks.describe(other), str(other))
+
+    def test_a_disk_that_stopped_answering_in_the_players_words(self):
+        """A NAS out of reach or a drive unplugged as the builder read or
+        wrote there: which one, instead of "OSError: [Errno 57] Socket is
+        not connected"."""
+        words = "The disk “NAS” stopped answering. Check that it is connected, then try again."
+        error = OSError(errno.ENOTCONN, "Socket is not connected", "/Volumes/NAS/Games/x.ipa")
+        self.assertEqual((disks.lost(error), disks.describe(error)), (words, words))
+        # The error names no file: where the builder was writing.
+        unnamed = OSError(errno.EIO, "Input/output error")
+        self.assertEqual(disks.lost(unnamed, Path("/Volumes/NAS/Games")), words)
+        self.assertEqual(disks.describe(unnamed, Path("/Volumes/NAS/Games")), words)
+        i18n.set_language("fr")
+        self.assertEqual(disks.lost(error), "Le disque « NAS » ne répond plus. Vérifiez qu'il est bien connecté, puis réessayez.")
+        # The Mac's own disk has no cable to check, and another error is not
+        # the disk's.
+        for other in (OSError(errno.EIO, "Input/output error", "/Users/player/x"), unnamed,
+                      OSError(errno.EACCES, "Permission denied", "/Volumes/NAS/Games/x.ipa"), ValueError("/Volumes/NAS/Games")):
+            self.assertEqual((disks.lost(other), disks.describe(other)), ("", str(other)))
 
 
 class Causes(unittest.TestCase):
