@@ -111,6 +111,8 @@ public final class MacGames: ObservableObject {
     /// The games paused as they lost their last controller, by title ID:
     /// their processes stopped until the game is played again (hold).
     @Published public private(set) var held: Set<String> = []
+    /// When the player quit each game that still runs, by title ID.
+    private var quits: [String: Date] = [:]
     /// What each game's saves did last, by title ID.
     @Published public private(set) var last: [String: MacSaveEvent] = [:]
     /// When each game's saves were last kept in step, a copy moving or not,
@@ -593,6 +595,7 @@ public final class MacGames: ObservableObject {
         }
         playing.removeValue(forKey: titleID)
         held.remove(titleID)
+        quits.removeValue(forKey: titleID)
         watches.removeValue(forKey: titleID)
         counters.removeValue(forKey: titleID)?.leftFront()
         let (ending, code) = MacGameEnding.read(log: logs.appendingPathComponent(titleID + ".log"), since: run.started)
@@ -701,28 +704,56 @@ public final class MacGames: ObservableObject {
         return run
     }
 
+    /// How long a game asked to quit has to end by itself. nxnative tells
+    /// a game that asks for it that it is about to end, as a Switch does,
+    /// and waits up to 15 seconds for it to write the progress it kept in
+    /// memory (its docs/frontends.md, "Starting a game"); every other game
+    /// ends at once.
+    public nonisolated static let quitPatience: TimeInterval = 16
+    /// From when on a game asked to quit again ends at once: it does not
+    /// answer, rather than write its progress.
+    public nonisolated static let quitAgain: TimeInterval = 5
+
     /// Asks TITLE_ID's game to quit, as Cartouche's console does once the
-    /// player said so: its app as macOS asks an app to quit, then, should
-    /// it still run GRACE seconds later, its processes, the game's host
-    /// first, so that its launcher can say how it ended.
-    public func quit(_ titleID: String, grace: TimeInterval = 5) {
-        guard !sample, let run = playing[titleID.uppercased()] else { return }
+    /// player said so: its app as macOS asks an app to quit. Should it
+    /// still run PATIENCE seconds later, or once the player quits it again,
+    /// AGAIN seconds later or more, its processes end.
+    public func quit(_ titleID: String, patience: TimeInterval = MacGames.quitPatience, again: TimeInterval = MacGames.quitAgain) {
+        let titleID = titleID.uppercased()
+        guard !sample, let run = playing[titleID] else { return }
         // A stopped process takes no word to quit, nor a signal, until it
         // goes on.
         release(titleID)
+        if let asked = quits[titleID] {
+            if Date().timeIntervalSince(asked) >= again { end(run.app) }
+            return
+        }
+        let asked = Date()
+        quits[titleID] = asked
         for pid in pids(of: run.app) {
             _ = NSRunningApplication(processIdentifier: pid)?.terminate()
         }
         Task { [weak self] in
-            try? await Task.sleep(nanoseconds: UInt64(max(grace, 0) * 1_000_000_000))
-            guard let self, let still = self.playing[run.app.titleID] else { return }
-            let pids = self.pids(of: still.app)
-            let launchers = Set(pids.filter { NSRunningApplication(processIdentifier: $0) != nil })
-            for pid in pids where !launchers.contains(pid) {
-                kill(pid, SIGTERM)
-            }
+            try? await Task.sleep(nanoseconds: UInt64(max(patience, 0) * 1_000_000_000))
+            // Never the game started again since.
+            guard let self, self.quits[titleID] == asked else { return }
+            self.end(run.app)
+        }
+    }
+
+    /// Ends APP's processes, the game's host first, so that its launcher
+    /// can say how it ended.
+    private func end(_ app: MacGameApp) {
+        let pids = pids(of: app)
+        let launchers = Set(pids.filter { NSRunningApplication(processIdentifier: $0) != nil })
+        for pid in pids where !launchers.contains(pid) {
+            kill(pid, SIGTERM)
+        }
+        let asked = quits[app.titleID]
+        Task { [weak self] in
             try? await Task.sleep(nanoseconds: 1_000_000_000)
-            for pid in self.pids(of: still.app) {
+            guard let self, let asked, self.quits[app.titleID] == asked else { return }
+            for pid in self.pids(of: app) {
                 kill(pid, SIGTERM)
             }
         }

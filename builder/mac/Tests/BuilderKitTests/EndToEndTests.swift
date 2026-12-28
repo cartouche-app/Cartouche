@@ -336,7 +336,13 @@ final class EndToEndTests: XCTestCase {
             XCTAssertEqual(error as? MacSavesError, .busy)
         }
         let asked = Date()
-        macGames.quit(titleID, grace: 1)
+        macGames.quit(titleID, patience: 90)
+        // Asked again too soon, it may still write its progress: it goes
+        // on. Later, it does not answer: it ends at once.
+        macGames.quit(titleID, patience: 90, again: 60)
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+        XCTAssertTrue(macGames.isPlaying(titleID))
+        macGames.quit(titleID, patience: 90, again: 1)
         try await eventually("the game ended and its saves went", timeout: 30) {
             !macGames.isPlaying(titleID) && macGames.last[titleID]?.step == "send"
         }
@@ -372,6 +378,13 @@ final class EndToEndTests: XCTestCase {
         let switchCopy = try await macGames.copies(titleID)
         let sentFromSwitch = try await unpack(gameFolder.appendingPathComponent(try XCTUnwrap(switchCopy.first).name), into: root)
         XCTAssertEqual(sentFromSwitch, ["save/progress.txt": "Switch\n"])
+        // Quit once, it ends when its time is over, and nxnative's 15
+        // seconds for a game to write its progress are within it.
+        _ = try await macGames.play(titleID)
+        try await eventually("the game playing again", timeout: 30) { macGames.isPlaying(titleID) }
+        macGames.quit(titleID, patience: 1)
+        try await eventually("the game ended by itself", timeout: 30) { !macGames.isPlaying(titleID) }
+        XCTAssertGreaterThan(MacGames.quitPatience, 15)
         // Nothing of this Mac's own nxnative folders was touched.
         XCTAssertFalse(FileManager.default.fileExists(atPath: MacSavesFolder.nxnativeFolder.appendingPathComponent(titleID).path))
     }
