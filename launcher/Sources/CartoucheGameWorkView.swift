@@ -198,53 +198,33 @@ struct CartoucheGameWorkView: View {
         ZStack {
             Color.black.opacity(0.6)
                 .ignoresSafeArea()
-            VStack(spacing: 18) {
-                Image(systemName: symbol)
-                    .font(.system(size: 30, weight: .semibold))
-                    .foregroundStyle(Color.white)
-                    .frame(width: 72, height: 72)
-                    .background(
-                        LinearGradient(colors: [CartoucheTheme.indigo, CartoucheTheme.pink],
-                                       startPoint: .topLeading, endPoint: .bottomTrailing),
-                        in: Circle())
-                    .symbolEffect(.pulse, options: .repeating, isActive: work.fraction == nil)
-                VStack(spacing: 6) {
-                    Text(work.title)
-                        .font(.system(.title3, design: .rounded, weight: .heavy))
+            CartoucheOverlayCard(symbol: symbol, pulses: work.fraction == nil, title: work.title) {
+                Text(work.step)
+                    .font(.subheadline)
+                    .foregroundStyle(CartoucheTheme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let line = work.transferLine {
+                    Label(line, systemImage: work.transferSymbol)
+                        .font(.footnote.weight(.semibold).monospacedDigit())
                         .foregroundStyle(Color.white)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(3)
-                        .minimumScaleFactor(0.8)
-                    Text(work.step)
-                        .font(.subheadline)
-                        .foregroundStyle(CartoucheTheme.secondaryText)
-                        .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
-                    if let line = work.transferLine {
-                        Label(line, systemImage: work.transferSymbol)
-                            .font(.footnote.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(Color.white)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 2)
-                    }
-                    if let advice = work.transferAdvice {
-                        Label(advice, systemImage: "exclamationmark.triangle.fill")
-                            .font(.footnote)
-                            .foregroundStyle(Color.orange)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 2)
-                    }
-                    if let advice = work.advice {
-                        Label(advice, systemImage: work.outside ? "lock.iphone" : "iphone")
-                            .font(.footnote)
-                            .foregroundStyle(work.outside ? Color.white : CartoucheTheme.secondaryText)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 4)
-                    }
+                        .padding(.top, 2)
                 }
+                if let advice = work.transferAdvice {
+                    Label(advice, systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote)
+                        .foregroundStyle(Color.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 2)
+                }
+                if let advice = work.advice {
+                    Label(advice, systemImage: work.outside ? "lock.iphone" : "iphone")
+                        .font(.footnote)
+                        .foregroundStyle(work.outside ? Color.white : CartoucheTheme.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 4)
+                }
+            } controls: {
                 if let fraction = work.fraction {
                     VStack(spacing: 6) {
                         ProgressView(value: min(max(fraction, 0), 1))
@@ -258,10 +238,6 @@ struct CartoucheGameWorkView: View {
                         .tint(Color.white)
                 }
             }
-            .padding(28)
-            .frame(maxWidth: 380)
-            .cartoucheGlass(in: RoundedRectangle(cornerRadius: 30, style: .continuous))
-            .padding(24)
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.updatesFrequently)

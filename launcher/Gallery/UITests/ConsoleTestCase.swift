@@ -218,6 +218,9 @@ struct Launch {
     /// with each time the test posts GalleryWords.anotherAppOpens
     /// (GalleryOpenedFile, GalleryImportedFile.swift).
     var opensOnPost: String?
+    /// The player's text size (-GalleryTextSize), by the end of iOS's name
+    /// for it: "XXXL", "AccessibilityXXXL"; nil: iOS's default.
+    var textSize: String?
 
     var arguments: [String] {
         let locale = ["fr": "fr_FR", "es": "es_ES", "de": "de_DE"][language] ?? "en_US"
@@ -235,6 +238,7 @@ struct Launch {
         if let siriOnPost { arguments += ["-GalleryShortcutOnPost", siriOnPost] }
         if let opensOnPost { arguments += ["-GalleryOpensOnPost", opensOnPost] }
         if let model { arguments += ["-GalleryModel", model] }
+        if let textSize { arguments += ["-GalleryTextSize", textSize] }
         return arguments
     }
 }

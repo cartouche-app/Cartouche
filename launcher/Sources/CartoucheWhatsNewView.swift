@@ -98,6 +98,7 @@ struct CartoucheWhatsNewView: View {
     @ObservedObject var whatsNew: CartoucheWhatsNew
     @ObservedObject private var gamepad = CartoucheGamepad.shared
     @Environment(\.verticalSizeClass) private var heightClass
+    @Environment(\.dynamicTypeSize) private var textSize
     /// The line the controller's D-pad scrolled to.
     @State private var scrolled = 0
 
@@ -155,11 +156,20 @@ struct CartoucheWhatsNewView: View {
     @ViewBuilder
     private func card(_ newest: CartoucheReleaseNotes, lines: [Line]) -> some View {
         if heightClass == .compact {
-            // Sideways: the title on the left, the notes beside it.
+            // Sideways: the title on the left, the notes beside it. Taller
+            // than its room over the button, the title goes without its
+            // symbol, then scrolls.
             HStack(alignment: .top, spacing: 24) {
                 VStack(alignment: .leading, spacing: 16) {
-                    header(newest, alignment: .leading)
-                    Spacer(minLength: 0)
+                    ViewThatFits(in: .vertical) {
+                        header(newest, alignment: .leading)
+                        header(newest, alignment: .leading, hasSymbol: false)
+                        ScrollView {
+                            header(newest, alignment: .leading, hasSymbol: false)
+                        }
+                        .scrollIndicatorsFlash(onAppear: true)
+                    }
+                    .frame(maxHeight: .infinity, alignment: .top)
                     continueButton
                 }
                 .frame(maxWidth: 280)
@@ -171,8 +181,15 @@ struct CartoucheWhatsNewView: View {
             .padding(12)
         } else {
             VStack(spacing: 18) {
-                header(newest, alignment: .center)
-                if !lines.isEmpty { notes(lines) }
+                if textSize.isAccessibilitySize {
+                    // As tall as the screen, the title and its summary
+                    // would leave no room for the notes, nor for the button:
+                    // they scroll with the notes.
+                    notes(lines, under: newest)
+                } else {
+                    header(newest, alignment: .center)
+                    if !lines.isEmpty { notes(lines) }
+                }
                 continueButton
             }
             .padding(28)
@@ -182,18 +199,20 @@ struct CartoucheWhatsNewView: View {
         }
     }
 
-    private func header(_ newest: CartoucheReleaseNotes, alignment: HorizontalAlignment) -> some View {
+    private func header(_ newest: CartoucheReleaseNotes, alignment: HorizontalAlignment, hasSymbol: Bool = true) -> some View {
         let textAlignment: TextAlignment = alignment == .center ? .center : .leading
         return VStack(alignment: alignment, spacing: 14) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 28, weight: .semibold))
-                .foregroundStyle(Color.white)
-                .frame(width: 64, height: 64)
-                .background(
-                    LinearGradient(colors: [CartoucheTheme.indigo, CartoucheTheme.pink],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing),
-                    in: Circle())
-                .accessibilityHidden(true)
+            if hasSymbol {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 28, weight: .semibold))
+                    .foregroundStyle(Color.white)
+                    .frame(width: 64, height: 64)
+                    .background(
+                        LinearGradient(colors: [CartoucheTheme.indigo, CartoucheTheme.pink],
+                                       startPoint: .topLeading, endPoint: .bottomTrailing),
+                        in: Circle())
+                    .accessibilityHidden(true)
+            }
             VStack(alignment: alignment, spacing: 6) {
                 Text(CartoucheText.whatsNewTitle(newest.version))
                     .font(.system(.title3, design: .rounded, weight: .heavy))
@@ -214,14 +233,15 @@ struct CartoucheWhatsNewView: View {
     }
 
     /// The lines as they are when they fit, scrolled otherwise, fading out
-    /// at the bottom.
-    private func notes(_ lines: [Line]) -> some View {
+    /// at the bottom: under the title and summary of NEWEST when they scroll
+    /// with it.
+    private func notes(_ lines: [Line], under newest: CartoucheReleaseNotes? = nil) -> some View {
         ViewThatFits(in: .vertical) {
-            list(lines)
+            list(lines, under: newest)
             ScrollViewReader { proxy in
                 ScrollView {
                     // The last line rests above the fade.
-                    list(lines)
+                    list(lines, under: newest)
                         .padding(.bottom, Self.fade)
                 }
                 .scrollIndicatorsFlash(onAppear: true)
@@ -245,8 +265,12 @@ struct CartoucheWhatsNewView: View {
         }
     }
 
-    private func list(_ lines: [Line]) -> some View {
+    private func list(_ lines: [Line], under newest: CartoucheReleaseNotes?) -> some View {
         VStack(alignment: .leading, spacing: 10) {
+            if let newest {
+                header(newest, alignment: .center, hasSymbol: false)
+                    .padding(.bottom, 8)
+            }
             ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
                 row(line)
                     .id(index)

@@ -118,7 +118,9 @@ struct CartoucheStorageView: View {
                 #endif
             }
             #if os(macOS)
-            .frame(minWidth: 480, idealWidth: 520, minHeight: 540, idealHeight: 640)
+            .frame(minWidth: 480, idealWidth: 520,
+                   minHeight: CartoucheMacScreen.height(540, under: CartoucheMacScreen.overForm),
+                   idealHeight: CartoucheMacScreen.height(640, under: CartoucheMacScreen.overForm))
             #endif
             .preferredColorScheme(.dark)
         }
@@ -150,7 +152,9 @@ struct CartoucheStorageView: View {
                 }
             }
             #if os(macOS)
-            .frame(minWidth: 480, idealWidth: 520, minHeight: 540, idealHeight: 640)
+            .frame(minWidth: 480, idealWidth: 520,
+                   minHeight: CartoucheMacScreen.height(540, under: CartoucheMacScreen.overForm),
+                   idealHeight: CartoucheMacScreen.height(640, under: CartoucheMacScreen.overForm))
             #endif
             .preferredColorScheme(.dark)
         }

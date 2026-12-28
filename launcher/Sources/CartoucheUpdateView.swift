@@ -132,29 +132,12 @@ struct CartoucheUpdateView: View {
         ZStack {
             Color.black.opacity(0.6)
                 .ignoresSafeArea()
-            VStack(spacing: 18) {
-                Image(systemName: symbol)
-                    .font(.system(size: 30, weight: .semibold))
-                    .foregroundStyle(Color.white)
-                    .frame(width: 72, height: 72)
-                    .background(
-                        LinearGradient(colors: [CartoucheTheme.indigo, CartoucheTheme.pink],
-                                       startPoint: .topLeading, endPoint: .bottomTrailing),
-                        in: Circle())
-                    .symbolEffect(.pulse, options: .repeating, isActive: updates.phase != nil)
-                VStack(spacing: 6) {
-                    Text(title)
-                        .font(.system(.title3, design: .rounded, weight: .heavy))
-                        .foregroundStyle(Color.white)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(3)
-                        .minimumScaleFactor(0.8)
-                    Text(message)
-                        .font(.subheadline)
-                        .foregroundStyle(CartoucheTheme.secondaryText)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+            CartoucheOverlayCard(symbol: symbol, pulses: updates.phase != nil, title: title) {
+                Text(message)
+                    .font(.subheadline)
+                    .foregroundStyle(CartoucheTheme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            } controls: {
                 if updates.phase == .preparing, let progress = updates.progress {
                     // SideStore reports its progress from another thread:
                     // read it twice a second instead of observing it.
@@ -167,10 +150,6 @@ struct CartoucheUpdateView: View {
                 }
                 buttons
             }
-            .padding(28)
-            .frame(maxWidth: 380)
-            .cartoucheGlass(in: RoundedRectangle(cornerRadius: 30, style: .continuous))
-            .padding(24)
         }
         .accessibilityElement(children: .contain)
         .onReceive(CartoucheGamepad.shared.inputs) { input in
