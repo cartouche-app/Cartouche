@@ -20,6 +20,9 @@ public struct EngineFailure: Codable, Error, LocalizedError, Equatable {
     /// ended without an answer.
     public var details: FailureDetails
     public var exit: Int?
+    /// What MESSAGE names of the player's own, a folder or a file, which a
+    /// report of it leaves out (BuilderProblem).
+    var named: String?
 
     private enum CodingKeys: String, CodingKey { case kind, message, exit }
 

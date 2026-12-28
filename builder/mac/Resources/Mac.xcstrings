@@ -7048,6 +7048,122 @@
         }
       }
     },
+    "engine.diskStoppedAnswering" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Festplatte „%@“ antwortet nicht mehr. Prüfe, ob sie verbunden ist, und versuche es dann erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The disk “%@” stopped answering. Check that it is connected, then try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El disco “%@” ha dejado de responder. Comprueba que está conectado e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque « %@ » ne répond plus. Vérifiez qu’il est bien connecté, puis réessayez."
+          }
+        }
+      }
+    },
+    "engine.stoppedBeforeItAnswered" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Builder wurde beendet, bevor er geantwortet hat: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Builder stopped before it answered: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Builder se ha detenido antes de responder: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Builder s’est arrêté avant de répondre : %@"
+          }
+        }
+      }
+    },
+    "engine.tookTooLongToAnswer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Builder hat zu lange nicht geantwortet, deshalb hat Cartouche ihn beendet. Versuche es noch einmal."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Builder took too long to answer, so Cartouche stopped it. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Builder ha tardado demasiado en responder, así que Cartouche lo ha detenido. Inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Builder a mis trop de temps à répondre, alors Cartouche l’a arrêté. Réessayez."
+          }
+        }
+      }
+    },
+    "engine.tookTooLongToRead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Lesen von „%@“ hat zu lange gedauert, deshalb hat Cartouche es abgebrochen. Liegt es in iCloud Drive, lade es im Finder; fragt macOS nach dem Zugriff auf seinen Ordner, erlaube ihn. Versuche es dann noch einmal."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” took too long to read, so Cartouche stopped. If it is in iCloud Drive, download it in the Finder; if macOS asks for access to its folder, allow it. Then try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lectura de “%@” ha tardado demasiado, así que Cartouche la ha detenido. Si está en iCloud Drive, descárgalo en el Finder; si macOS pide acceso a su carpeta, permítelo. Después, inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lecture de « %@ » a duré trop longtemps, alors Cartouche l’a arrêtée. Si l’élément est dans iCloud Drive, téléchargez-le dans le Finder ; si macOS demande l’accès à son dossier, autorisez-le. Puis réessayez."
+          }
+        }
+      }
+    },
     "format.justNow" : {
       "extractionState" : "manual",
       "localizations" : {

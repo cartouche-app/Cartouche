@@ -6,10 +6,10 @@
 //  their own files (cartouche_builder/causes.py): the sheet of a game that
 //  prod.keys do not open, the sheet of one nxnative builds only with its
 //  update, the end of a batch with a game for each other cause, and the end
-//  of one where no prod.keys is chosen; and the nightly run macOS does not
-//  let Cartouche set. The games are real ones; which of them is refused, and
-//  why, is made up, as are their packages. The words are the engine's own,
-//  read from the engine the app carries, in the page's language.
+//  of one where no prod.keys is chosen. The games are real ones; which of
+//  them is refused, and why, is made up, as are their packages. The words
+//  are the engine's own, read from the engine the app carries, in the
+//  page's language.
 //
 
 import BuilderKit
@@ -116,13 +116,6 @@ extension Gallery {
             "running": false, "games": games, "lines": refusals.map { "\($0.name): \($0.error)" },
         ]
         return decoded(BatchStatus.self, status)
-    }
-
-    /// The nightly run macOS refuses: its folder is another account's, or
-    /// locked (cartouche_builder/schedule.py).
-    static var nightRefused: Banner {
-        let said = engineWords("schedule.refused")
-        return Banner(kind: .error, text: said, problem: BuilderProblem(EngineFailure(kind: "error", message: said), message: said, step: "settings"))
     }
 
     /// The engine's words KEY in the page's language, with VALUES in place

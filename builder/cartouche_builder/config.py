@@ -209,7 +209,7 @@ def default_mac_apps() -> Path:
 
 def _is_there(folder: Path) -> bool:
     """Whether FOLDER is a folder on a disk that answers."""
-    news.at("config._is_there", folder.name)
+    news.at("config._is_there", folder.name, folder)
     return os.path.isdir(folder)
 
 

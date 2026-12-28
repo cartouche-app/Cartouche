@@ -53,7 +53,7 @@ def read_info(path: Path) -> IpaInfo | None:
     Only the archive's central directory and one entry are read, a few
     reads even for an IPA of several gigabytes on a network share.
     """
-    news.at("ipa.read_info", path.name)
+    news.at("ipa.read_info", path.name, path)
     try:
         with zipfile.ZipFile(path) as archive:
             entries = [i for i in archive.infolist() if INFO_PLIST.match(i.filename)]

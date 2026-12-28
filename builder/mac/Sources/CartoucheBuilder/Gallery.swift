@@ -189,9 +189,11 @@ enum Gallery {
         // and the end of one that left every game aside, no prod.keys chosen.
         case gameKeys = "game-keys", gameUpdate = "game-update"
         case activityRefused = "activity-refused", activityKeys = "activity-keys"
-        // The nightly run turned on where macOS refuses it: an error above
-        // the page, with its report.
-        case activityNight = "activity-night"
+        // An error above the page, with its report (GalleryBanners.swift):
+        // the nightly run turned on where macOS refuses it; a look at the
+        // library, then at the storage, that Cartouche stopped, waiting for
+        // a file of this Mac's own and for a NAS.
+        case activityNight = "activity-night", libraryStopped = "library-stopped", storageStopped = "storage-stopped"
 
         /// Whether the page is the console's, which is always dark.
         var isConsole: Bool {
@@ -290,7 +292,7 @@ enum Gallery {
         var inEnglish: Bool {
             [.library, .libraryUpdate, .game, .gameQueue, .setup, .menubar, .assistantWelcome, .assistantGames, .console, .consoleStorage,
              .consoleSavesOffer, .consoleUpdate, .activitySplit, .activityGone, .gameSplit, .gameHandmade, .gameCrashing, .gameKeys,
-             .activityRefused, .activityKeys].contains(self)
+             .activityRefused, .activityKeys, .libraryStopped].contains(self)
         }
 
         /// The window as the app opens it: the settings as the Settings
@@ -787,13 +789,13 @@ enum Gallery {
             }
             switch page {
             case .library, .activity, .storage, .iphone: model.section = AppSection(rawValue: page.rawValue) ?? .library
-            case .storageMac, .storageNAS: model.section = .storage
+            case .storageMac, .storageNAS, .storageStopped: model.section = .storage
             case .activitySplit, .activityGone, .activityCrashing, .activityRefused, .activityKeys, .activityNight: model.section = .activity
             case .iphoneTailscale, .iphoneGames, .iphoneCable, .iphoneSending, .iphoneRenewal, .iphoneRenewalSignIn, .iphoneRenewalInstall,
                  .iphoneRenewalTeam, .iphoneRenewalDevices, .iphoneRenewalRefused:
                 model.section = .iphone
-            case .libraryRoom, .libraryUpdate, .libraryGone, .game, .gameNarrow, .gameNewer, .gameQueue, .gameXcode, .gameUnbuilt, .gameAfterConsole,
-                 .gameSplit, .gameDamaged, .gameHandmade, .gameCrashing, .gameCrashingOlder, .gameCrashingKept, .gameKeys, .gameUpdate:
+            case .libraryRoom, .libraryUpdate, .libraryGone, .libraryStopped, .game, .gameNarrow, .gameNewer, .gameQueue, .gameXcode, .gameUnbuilt,
+                 .gameAfterConsole, .gameSplit, .gameDamaged, .gameHandmade, .gameCrashing, .gameCrashingOlder, .gameCrashingKept, .gameKeys, .gameUpdate:
                 model.section = .library
             case .setup, .setupXcode, .setupFailed: model.section = .setup
             default: break
@@ -806,7 +808,7 @@ enum Gallery {
             if page == .gameHandmade { model.selection = Gallery.handmadeTitleID }
             if [.gameCrashing, .gameCrashingOlder, .gameCrashingKept].contains(page) { model.selection = Gallery.crashingTitleID }
             if page == .gameKeys || page == .gameUpdate { model.selection = Gallery.refusals(on: page).first?.titleID }
-            if page == .activityNight { model.banner = Gallery.nightRefused }
+            model.banner = Gallery.banner(on: page)
             // A game up to date, while a batch runs: added to its queue.
             if page == .gameQueue { model.selection = "01006F8002326000" }
             if page == .setup || page == .assistantTools || page == .assistantToolsSource {

@@ -501,7 +501,7 @@ def folders(ctx: batch.Context) -> dict:
     for name in ("sources", "games", "keys", "workspace"):
         path = config.workspace_path(ctx.paths) if name == "workspace" else config.path(name)
         if path:
-            news.at("api.folders", path.name)
+            news.at("api.folders", path.name, path)
         share = shares.share_of(path, mounted) if path else None
         known = next((address for point, address in config.shares.items() if path and (str(path) == point or str(path).startswith(point.rstrip("/") + "/"))), "")
         found[name] = {
@@ -707,7 +707,7 @@ def ipa_only(ctx: batch.Context, known: set[str], plan: Plan | None = None,
     games = ctx.config.path("games")
     if games is None:
         return []
-    news.at("api.ipa_only", games.name)
+    news.at("api.ipa_only", games.name, games)
     if not os.path.isdir(games):
         return []
     try:

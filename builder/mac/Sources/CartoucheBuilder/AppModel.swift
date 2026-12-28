@@ -1225,14 +1225,14 @@ final class AppModel: ObservableObject {
     func show(_ error: Error, said: String, origin: String, background: Bool = false) {
         // A command stopped because what asked for it was cancelled: no error.
         if error is CancellationError { return }
-        tell(BuilderProblem(error, message: said, step: origin))
+        tell(BuilderProblem(error, message: said, step: origin), said: said)
         telemetry.error(error, origin: origin, background: background)
     }
 
-    /// Shows PROBLEM above the page, its report under it, and notes it
-    /// among the last steps.
-    private func tell(_ problem: BuilderProblem) {
-        banner = Banner(kind: .error, text: problem.message, problem: problem)
+    /// Shows PROBLEM above the page, in the words SAID, else its own, its
+    /// report under it, and notes it among the last steps.
+    private func tell(_ problem: BuilderProblem, said: String? = nil) {
+        banner = Banner(kind: .error, text: said ?? problem.message, problem: problem)
         ConsoleLink.note(problem)
     }
 

@@ -69,7 +69,7 @@ def disk(path: Path | None) -> dict | None:
     and its size."""
     if path is None:
         return None
-    news.at("storage.disk", path.name)
+    news.at("storage.disk", path.name, path)
     try:
         free, total = freespace.usage(freespace.existing(path))
     except OSError:
@@ -121,7 +121,7 @@ def mac_apps(config: configs.Config, paths: Paths, records: dict | None, names: 
             continue
         if path is None:
             continue
-        news.at("storage.mac_apps", path.name)
+        news.at("storage.mac_apps", path.name, path)
         if not os.path.isdir(path) or not macapps.is_games(path, title_id):
             continue
         found.append({
@@ -164,7 +164,7 @@ def survey(config: configs.Config, paths: Paths, names: dict[str, str] | None = 
         on_shelf = shelf is not None and root == shelf.root
         for folder in workspace.own_folders():
             title_id, _, kind = folder.name.partition("_")
-            news.at("storage.parts", names.get(title_id) or folder.name)
+            news.at("storage.parts", names.get(title_id) or folder.name, folder)
             sizes = _shelf_parts(shelf, folder) if on_shelf else parts(folder)
             if on_shelf:
                 kept += sum(sizes.values())

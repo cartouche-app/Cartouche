@@ -387,7 +387,7 @@ class Reader:
     def ids(self, path: Path) -> list[str]:
         """The title IDs PATH holds. Unreadable (or NeedsKeys) says why it
         tells none."""
-        news.at("identify.ids", path.name)
+        news.at("identify.ids", path.name, path)
         try:
             info = path.stat()
         except OSError as error:

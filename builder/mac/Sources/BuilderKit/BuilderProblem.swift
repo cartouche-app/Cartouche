@@ -42,8 +42,11 @@ public struct BuilderProblem: Equatable, Sendable {
         facts = fields.sorted { $0.key < $1.key }.map { Fact($0.key, $0.value.written) }
     }
 
-    /// ERROR, which the app met at STEP and shows as MESSAGE.
+    /// ERROR, which the app met at STEP and shows as MESSAGE: without the
+    /// player's folder or file it names, which no report says.
     public init(_ error: Error, message: String, step: String) {
+        var message = message
+        if let named = (error as? EngineFailure)?.named { message = message.replacingOccurrences(of: named, with: "…") }
         self.init(message, step: step, fields: BuilderTelemetry.fields(of: error))
     }
 

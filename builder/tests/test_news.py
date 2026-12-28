@@ -16,7 +16,7 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
-from cartouche_builder import api, batch, identify, library, macapps, news, state, storage, toolchain
+from cartouche_builder import api, batch, identify, ipa, library, macapps, news, state, storage, toolchain
 from cartouche_builder import config as configs
 from cartouche_builder.paths import Paths
 
@@ -79,7 +79,31 @@ class NewsTests(Home):
     def test_its_lines_are_as_the_app_reads_them(self):
         """EngineStopTests.swift reads this line."""
         self.call("library")
-        self.assertIn('{"at": "library.folder", "name": "Switch/Kart"}', self.said.splitlines())
+        self.assertIn('{"at": "library.folder", "name": "Switch/Kart", "disk": ""}', self.said.splitlines())
+
+    def test_a_place_names_the_disk_it_asks(self):
+        """The one the app names, in the player's words, once it answers no
+        more: only where the look asks one disk, since another's name would
+        send the player to the wrong one."""
+        (Paths.default().workspace / f"{MKW}_build" / "extract").mkdir(parents=True)
+        lines = []
+        for command in (["library", "--update"], ["storage"]):
+            self.call(*command)
+            lines += [json.loads(line) for line in self.said.splitlines() if line.startswith('{"at": ')]
+        self.assertEqual({line["at"] for line in lines if "disk" not in line},
+                         {"engine.git", "toolchain.identity", "planner.plan", "api.game_json", "storage.survey"})
+        self.assertEqual({line["disk"] for line in lines if "disk" in line}, {""})
+
+        kart, said = Path("/Volumes/My NAS/Switch/Kart"), io.StringIO()
+        with contextlib.redirect_stderr(said), news.told():
+            library.DumpWalks().walk(kart)
+            ipa.read_info(kart / "Kart.ipa")
+            macapps.read_info(Path.home() / "Applications" / "Kart.app")
+        self.assertEqual([json.loads(line) for line in said.getvalue().splitlines()], [
+            {"at": "library.walk", "name": "Kart", "disk": "My NAS"},
+            {"at": "ipa.read_info", "name": "Kart.ipa", "disk": "My NAS"},
+            {"at": "macapps.read_info", "name": "Kart.app", "disk": ""},
+        ])
 
     def test_each_place_is_a_function_of_the_engine(self):
         """As the measurements have of an error, and docs/privacy.md says."""
@@ -175,12 +199,14 @@ class NewsTests(Home):
         with contextlib.redirect_stderr(said), news.told():
             self.assertEqual(macapps.index(kart.parent), {MKW: kart})
             self.assertEqual(len(storage.mac_apps(configs.Config(), Paths.default(), {MKW: record}, {})), 1)
-        self.assertEqual(places(said.getvalue()), [("macapps.read_info", "Kart.app"), ("storage.mac_apps", "Kart.app"), ("macapps.read_info", "Kart.app")])
+        self.assertEqual([json.loads(line) for line in said.getvalue().splitlines()],
+                         [{"at": place, "name": "Kart.app", "disk": ""} for place in ("macapps.read_info", "storage.mac_apps", "macapps.read_info")])
 
     def test_nothing_else_says_where_it_is(self):
         """What the first setup says along the way, the app shows."""
+        self.call("library")
         said = io.StringIO()
-        with contextlib.redirect_stderr(said):
+        with contextlib.redirect_stderr(said), mock.patch.object(news, "AGAIN", 0):
             batch.survey(batch.context(), update=True)
         self.assertEqual(said.getvalue(), "")
         with mock.patch.object(toolchain, "ensure_python"), mock.patch.object(toolchain, "write_dotnet_lock"):

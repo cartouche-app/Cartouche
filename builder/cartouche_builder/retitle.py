@@ -34,7 +34,7 @@ def follow(ctx, games: list[Game]) -> None:
     batch runs: it records its games by the IDs it started with."""
     records = ctx.store.all()
     for game in games:
-        news.at("retitle.follow", game.display_name)
+        news.at("retitle.follow", game.display_name, game.source)
         files = game.walk.fingerprint if game.walk is not None else fingerprint(game)
         own = records.get(game.title_id)
         if not files or own is not None and files in _built_from(own):
