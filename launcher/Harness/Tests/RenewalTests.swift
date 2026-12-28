@@ -304,6 +304,45 @@ final class RenewalTests: HarnessCase {
         XCTAssertEqual(CartoucheSignature.current().daysLeft, 6)
     }
 
+    /// The built-in SideStore not signed in on this copy, as when its
+    /// keychain holds the Apple ID and the certificate of another one, or
+    /// when it lost its sign-in: up to 0.25.0 each renewal and each update
+    /// failed in SideStore's words, and the setup said that all was set.
+    /// Cartouche says so in its own words, the setup asks for the sign-in,
+    /// and Cartouche renews itself again once one has gone through (decision
+    /// 256).
+    func testASideStoreThatIsNotSignedInAsksForASignIn() async throws {
+        try await setUpCartouche()
+        HarnessSideStore.record(expiringIn: 5.5)
+        HarnessLC.renewal = .notSignedIn
+        renewals.renewNow()
+        try await renewalEnds()
+        let report = try XCTUnwrap(renewals.report)
+        XCTAssertEqual(report.message, CartoucheText.checkNotSignedIn)
+        XCTAssertEqual(report.failure?.cause, .notSignedIn)
+        XCTAssertNil(setup.appleID)
+        XCTAssertEqual(setup.signInStep, .notHere)
+        XCTAssertTrue(setup.needsSetup)
+        XCTAssertFalse(renewals.canRenewNow, "SideStore would answer the same")
+
+        // Nor by itself, in its last days.
+        HarnessSideStore.record(expiringIn: 1.5)
+        renewals.renewIfDue()
+        XCTAssertFalse(renewals.isRenewing)
+        XCTAssertEqual(HarnessLC.renewals.count, 1)
+
+        // Signed in, Cartouche renews itself again.
+        HarnessLC.renewal = .renews(days: 7)
+        setup.noteSignIn(here: true)
+        setup.refresh()
+        XCTAssertEqual(setup.appleID, "player@example.com")
+        renewals.renewIfDue()
+        XCTAssertTrue(renewals.isRenewing)
+        try await renewalEnds()
+        XCTAssertNil(renewals.report)
+        XCTAssertEqual(CartoucheSignature.current().daysLeft, 6)
+    }
+
     /// LiveProcess in the app, and LiveContainer's bridge could not start
     /// it ("Failed to start extension"): nothing ran, and up to 0.20.0 the
     /// renewal failed at once, with LiveContainer's words, as updates did

@@ -170,7 +170,7 @@ struct CartoucheResetView: View {
                 Button(CartoucheText.cancel, role: .cancel) {}
             } message: {
                 // The Apple ID, only when there is one to erase.
-                Text(setup.appleID == nil ? CartoucheText.resetConfirmMessage : CartoucheText.resetConfirmMessageAccount)
+                Text(setup.keptAppleID == nil ? CartoucheText.resetConfirmMessage : CartoucheText.resetConfirmMessageAccount)
             }
             .id(Self.eraseRow)
             if let report = reset.report, reset.phase == nil {

@@ -171,6 +171,9 @@ class HarnessCase: XCTestCase {
         for account in ["signingCertificate", "signingCertificatePassword", "appleIDEmailAddress", "appleIDPassword"] {
             CartoucheStoreKeychain.remove(account)
         }
+        // No sign-in on this copy yet, nor any SideStore answered for.
+        UserDefaults.standard.removeObject(forKey: CartoucheSignInHere.key)
+        UserDefaults.standard.removeObject(forKey: CartoucheLastSignIn.key)
         // No renewal tried by itself yet, no certificate Apple revoked
         // (RenewalTests), and LocalDevVPN never opened by Cartouche by
         // itself.
@@ -228,12 +231,13 @@ class HarnessCase: XCTestCase {
     }
 
     /// Cartouche as a player who signed in leaves it: SideStore's Apple ID,
-    /// the pairing file where SideStore reads it, and the certificate,
-    /// checked.
+    /// signed in on this copy, the pairing file where SideStore reads it, and
+    /// the certificate, checked.
     func setUpCartouche(file: StaticString = #filePath, line: UInt = #line) async throws {
         let setup = CartoucheSetup.shared
         XCTAssertTrue(CartoucheStoreKeychain.set(Data("player@example.com".utf8), for: "appleIDEmailAddress"),
                       "the keychain works in the harness", file: file, line: line)
+        setup.noteSignIn(here: true)
         try FileManager.default.createDirectory(at: CartouchePairing.storeDocuments, withIntermediateDirectories: true)
         try Data("pairing".utf8).write(to: CartouchePairing.storeDocuments.appendingPathComponent(CartouchePairing.importName))
         setup.refresh()

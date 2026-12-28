@@ -12,8 +12,9 @@ import XCTest
 
 final class CartoucheSetupFactsTests: XCTestCase {
     private func facts(certificate: Bool = true, works: Bool?, pairing: Bool = true,
-                       signedIn: Bool = true) -> CartoucheSetupFacts {
-        CartoucheSetupFacts(hasCertificate: certificate, certificateWorks: works, hasPairingFile: pairing, signedIn: signedIn)
+                       signedIn: Bool = true, keepsAppleID: Bool? = nil) -> CartoucheSetupFacts {
+        CartoucheSetupFacts(hasCertificate: certificate, certificateWorks: works, hasPairingFile: pairing, signedIn: signedIn,
+                            keepsAppleID: keepsAppleID ?? signedIn)
     }
 
     /// app.opened waits for the check of the certificate, which ends a few
@@ -40,6 +41,8 @@ final class CartoucheSetupFactsTests: XCTestCase {
                        ["certificate": .text("works"), "pairing": .flag(false), "signedIn": .flag(true)])
         XCTAssertEqual(facts(certificate: false, works: nil, pairing: true, signedIn: false).fields,
                        ["certificate": .text("none"), "pairing": .flag(true), "signedIn": .flag(false)])
+        // The Apple ID of another copy, in the keychain: not signed in.
+        XCTAssertEqual(facts(works: true, signedIn: false, keepsAppleID: true).fields["signedIn"], .flag(false))
     }
 
     // MARK: The sign-in
@@ -58,6 +61,36 @@ final class CartoucheSetupFactsTests: XCTestCase {
         XCTAssertEqual(facts(certificate: false, works: nil, signedIn: false).signInStep, .notSignedIn)
         // A certificate LiveContainer had before, without an Apple ID.
         XCTAssertEqual(facts(works: true, signedIn: false).signInStep, .notSignedIn)
+    }
+
+    /// Installed again after it was deleted, or on another of the player's
+    /// devices, which iCloud Keychain brings the Apple ID and the
+    /// certificate to: up to 0.25.0, the setup said "Signed in" and offered
+    /// no sign-in, and SideStore refused each renewal and each update.
+    func testAnAppleIDSideStoreOnlyKeepsIsNotSignedIn() {
+        XCTAssertEqual(facts(works: true, signedIn: false, keepsAppleID: true).signInStep, .notHere)
+        XCTAssertEqual(facts(works: nil, signedIn: false, keepsAppleID: true).signInStep, .notHere)
+
+        let last = CartoucheLastSignIn(installation: before, started: noon)
+        func here(noted: Bool?, last: CartoucheLastSignIn?, certificate: Bool = true, keepsAppleID: Bool = true) -> Bool {
+            CartoucheSignInHere.holds(keepsAppleID: keepsAppleID, hasCertificate: certificate, noted: noted, last: last)
+        }
+        // A copy that never signed in: the keychain's Apple ID is another's.
+        XCTAssertFalse(here(noted: nil, last: nil))
+        // Signed in on this copy with 0.25.0 or before, which noted when
+        // the last sign-in started, and nothing else.
+        XCTAssertTrue(here(noted: nil, last: last))
+        // What Cartouche noted since comes first: a sign-in that went
+        // through, or SideStore's answer that it is not signed in.
+        XCTAssertTrue(here(noted: true, last: nil))
+        XCTAssertFalse(here(noted: false, last: last))
+        // Without a certificate, the sign-in stopped before it, here or on
+        // the copy before this one: the setup says so, as before.
+        XCTAssertTrue(here(noted: nil, last: nil, certificate: false))
+        XCTAssertTrue(here(noted: false, last: last, certificate: false))
+        // No Apple ID in the keychain: nobody is signed in, whatever was
+        // noted before the keychain lost it.
+        XCTAssertFalse(here(noted: true, last: last, keepsAppleID: false))
     }
 
     private let here = "7A1B4C2D-0E3F-4A5B-8C6D-9E0F1A2B3C4D"
@@ -87,6 +120,13 @@ final class CartoucheSetupFactsTests: XCTestCase {
         XCTAssertFalse(again(earlier, pairing: false))
         XCTAssertFalse(again(earlier, step: .notSignedIn))
         XCTAssertFalse(again(earlier, step: .done))
+        // An Apple ID SideStore keeps without being signed in on this copy:
+        // one sign-in by itself too, then the player's.
+        XCTAssertTrue(again(nil, step: .notHere))
+        XCTAssertTrue(again(earlier, step: .notHere))
+        XCTAssertFalse(again(now, step: .notHere))
+        XCTAssertFalse(again(nil, step: .notHere, pairing: false))
+        XCTAssertFalse(again(nil, step: .notHere, vpn: false))
     }
 
     /// iOS puts each install of an app in a folder of its own.
@@ -127,5 +167,14 @@ final class CartoucheSetupFactsTests: XCTestCase {
     func testTheLastSignInIsKept() throws {
         let last = CartoucheLastSignIn(installation: here, started: noon)
         XCTAssertEqual(try JSONDecoder().decode(CartoucheLastSignIn.self, from: JSONEncoder().encode(last)), last)
+
+        let suite = "CartoucheSetupFactsTests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertNil(CartoucheLastSignIn.kept(in: defaults))
+        defaults.set(try JSONEncoder().encode(last), forKey: CartoucheLastSignIn.key)
+        XCTAssertEqual(CartoucheLastSignIn.kept(in: defaults), last)
+        defaults.set(Data("not one".utf8), forKey: CartoucheLastSignIn.key)
+        XCTAssertNil(CartoucheLastSignIn.kept(in: defaults))
     }
 }

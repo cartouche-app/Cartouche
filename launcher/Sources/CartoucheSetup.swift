@@ -39,7 +39,10 @@
 //    ID without a certificate is a sign-in that stopped before it
 //    (CartoucheSignInStep). The setup says so, and why, and SideStore signs
 //    in again by itself, once, after Cartouche is installed again
-//    (CartoucheAccount.resumeSignIn).
+//    (CartoucheAccount.resumeSignIn). It does so too on a copy whose
+//    keychain already holds the Apple ID, its password and the certificate
+//    of another, deleted since or on another device of the player's, and
+//    whose SideStore is not signed in (CartoucheSignInHere).
 //  - LocalDevVPN, from the App Store, through which SideStore reaches the
 //    iPhone's own services when it signs in and renews Cartouche.
 //
@@ -291,7 +294,11 @@ final class CartoucheSetup: ObservableObject {
     /// until Cartouche has checked, once per certificate and launch.
     @Published private(set) var certificateWorks: Bool?
     @Published private(set) var hasPairingFile = false
+    /// The Apple ID the built-in SideStore is signed in with on this copy.
     @Published private(set) var appleID: String?
+    /// The one its keychain keeps, with its password: the same, or one that
+    /// SideStore is not signed in with on this copy (CartoucheSignInHere).
+    @Published private(set) var keptAppleID: String?
     @Published private(set) var usesImportedSigning = CartoucheImportedSigning.isSelected
     @Published private(set) var isImportingSigning = false
     @Published private(set) var signingProblem: String?
@@ -331,11 +338,12 @@ final class CartoucheSetup: ObservableObject {
     /// What the measurements say of the installation (CartoucheSetupFacts.swift).
     var facts: CartoucheSetupFacts {
         CartoucheSetupFacts(hasCertificate: hasCertificate, certificateWorks: certificateWorks,
-                            hasPairingFile: hasPairingFile, signedIn: appleID != nil)
+                            hasPairingFile: hasPairingFile, signedIn: appleID != nil, keepsAppleID: keptAppleID != nil)
     }
     /// Where the sign-in stands: SideStore keeps the Apple ID of a sign-in
-    /// that stopped before the certificate. With the player's own
-    /// certificate, Cartouche signs in to no Apple ID.
+    /// that stopped before the certificate, and one it is not signed in with
+    /// on this copy. With the player's own certificate, Cartouche signs in
+    /// to no Apple ID.
     var signInStep: CartoucheSignInStep { usesImportedSigning ? .notSignedIn : facts.signInStep }
 
     private static let deviceStepKey = "CartoucheDeviceStepLeft"
@@ -410,12 +418,24 @@ final class CartoucheSetup: ObservableObject {
         hasPairingFile = CartouchePairing.exists
         #if CARTOUCHE_GALLERY
         // The gallery has no SideStore keychain.
-        appleID = GalleryState.setupDone || GalleryState.signInUnfinished ? "player@icloud.com" : nil
+        let kept: String? = GalleryState.setupDone || GalleryState.signInUnfinished ? "player@icloud.com" : nil
+        let noted: Bool? = !GalleryState.signInNotHere
         #else
-        appleID = CartoucheStoreKeychain.string("appleIDEmailAddress")
+        let kept = CartoucheStoreKeychain.string("appleIDEmailAddress")
+        let noted = UserDefaults.standard.object(forKey: CartoucheSignInHere.key) as? Bool
         #endif
+        let signedIn = CartoucheSignInHere.holds(keepsAppleID: kept != nil, hasCertificate: hasCertificate, noted: noted,
+                                                 last: CartoucheLastSignIn.kept(in: .standard))
+        keptAppleID = kept
+        appleID = signedIn ? kept : nil
         let byMac = CartoucheSignature.current().renewedByMac
         if byMac != renewedByMac { renewedByMac = byMac }
+    }
+
+    /// Notes whether the built-in SideStore is signed in on this copy
+    /// (CartoucheSignInHere), which the setup says once it is read again.
+    func noteSignIn(here: Bool) {
+        UserDefaults.standard.set(here, forKey: CartoucheSignInHere.key)
     }
 
     /// Notes whether the step that registers this iPhone is left.
@@ -574,9 +594,11 @@ final class CartoucheSetup: ObservableObject {
 /// this iPhone is left to register, looks every two seconds whether
 /// LocalDevVPN has connected: Cartouche then takes that step by itself. A
 /// sign-in that stopped before the certificate, in an earlier installation,
-/// starts again when Cartouche comes to the front. In the last days of its
-/// signature, Cartouche renews itself as it comes to the front, and once
-/// the setup is found complete after the launch (CartoucheRenewals).
+/// starts again when Cartouche comes to the front; so does one, once, with
+/// the Apple ID SideStore keeps without being signed in on this copy. In
+/// the last days of its signature, Cartouche renews itself as it comes to
+/// the front, and once the setup is found complete after the launch
+/// (CartoucheRenewals).
 @available(iOS 17.0, *)
 @MainActor
 struct CartoucheSetupRefresh: ViewModifier {

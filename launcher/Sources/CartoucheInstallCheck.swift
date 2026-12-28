@@ -302,7 +302,7 @@ enum CartoucheInstallCheck {
             return Row(link: .appleID, state: .problem, reason: .sessionExpired, fix: .setup)
         }
         switch facts.signIn {
-        case .notSignedIn: return Row(link: .appleID, state: .problem, reason: .notSignedIn, fix: .setup)
+        case .notSignedIn, .notHere: return Row(link: .appleID, state: .problem, reason: .notSignedIn, fix: .setup)
         case .unfinished: return Row(link: .appleID, state: .problem, reason: .signInUnfinished, fix: .setup)
         case .done:
             if facts.deviceLeft { return Row(link: .appleID, state: .problem, reason: .deviceLeft, fix: .setup) }

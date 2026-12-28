@@ -17,6 +17,8 @@ Sous chaque erreur, Cartouche dit pourquoi et quoi faire, et **Copier le rapport
 
 **Apple dit que la session a expiré.** Cartouche ne peut plus se renouveler ni se mettre à jour tant que vous ne vous êtes pas reconnecté : choisissez **Se reconnecter** sur la page Système, avec le même compte Apple. Vos jeux et vos sauvegardes restent.
 
+**Cartouche dit « Aucun identifiant Apple n'est connecté : Cartouche ne peut pas se renouveler. »** Vous avez supprimé Cartouche puis l'avez réinstallé, ou c'est votre deuxième iPhone ou iPad : le trousseau, qu'iCloud partage entre eux, garde votre compte Apple, mais Cartouche n'est pas connecté ici. Il se connecte alors tout seul, une fois, quand son tunnel est allumé, et Apple peut vous demander un code. S'il ne le fait pas, connectez-vous dans **Système › Mise en route**, avec le même compte Apple : d'ici là, Cartouche ne peut ni se renouveler ni se mettre à jour. Vos jeux continuent de marcher.
+
 **Apple répond « Your account information was entered incorrectly » (-20970).** Vérifiez le compte Apple et le mot de passe que vous avez saisis. Si Cartouche est antérieur à la 0.25.0 (**Version**, sur la page Système), ils ne sont pas en cause : depuis le 25 décembre 2026, Apple refuse toute connexion de ces versions, et elles ne peuvent pas se mettre à jour sans se connecter. Réinstallez Cartouche par-dessus cette copie avec le dernier [Installeur Cartouche](/fr/installer/), avec le même compte Apple : vos jeux et vos sauvegardes restent.
 
 **Apple demande un mot de passe pour application.** N'en créez pas : il ne fonctionne pas dans Cartouche. Reconnectez-vous avec le mot de passe de votre compte Apple : souvent, l'essai suivant passe. Si Apple en demande encore un, réessayez le lendemain.

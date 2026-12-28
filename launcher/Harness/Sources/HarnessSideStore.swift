@@ -29,6 +29,10 @@ enum HarnessSideStore {
         /// and leaves why, as the built-in SideStore does
         /// (CartoucheSideStoreOutcome): Cartouche not renewed.
         case revoked
+        /// SideStore stops before it asks Apple anything, not signed in on
+        /// this copy, and leaves why, as the built-in SideStore does:
+        /// Cartouche not renewed.
+        case notSignedIn
         /// SideStore no longer answers, until the test lets it
         /// (HarnessLC.endHeldRenewal), which renews Cartouche for seven
         /// days.
@@ -130,6 +134,13 @@ final class HarnessRefresh: NSObject {
                                                "family": "operation", "kind": "certificateRevoked",
                                                "codes": "SideStore.OperationError 2"], action: .refresh)
                 completion("The certificate has been revoked.")
+            case .notSignedIn:
+                // As the renewals of 24 copies, and their updates, met it
+                // from December 1 to 27.
+                HarnessSideStore.leaveFailure(["stage": "PreflightChecks", "trail": "BackgroundRefreshApps>PreflightChecks",
+                                               "family": "operation", "kind": "notAuthenticated",
+                                               "codes": "SideStore.OperationError 28"], action: .refresh)
+                completion("You are not signed in.")
             case .hangs:
                 break
             }

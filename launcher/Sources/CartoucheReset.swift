@@ -266,7 +266,7 @@ enum CartoucheResetErase {
         return Found(home: URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true), documents: documents,
                      appGroup: appGroup, appGroupID: appGroupID, playerFolders: folders,
                      dataFolders: CartoucheResetPlan.gameDataFolders(documents: documents), games: games,
-                     storages: settings.servers.count, signedIn: CartoucheSetup.shared.appleID != nil,
+                     storages: settings.servers.count, signedIn: CartoucheSetup.shared.keptAppleID != nil,
                      signInPause: CartoucheResetPlan.keepsSignInPause(pause, at: Date()) ? pause : nil)
     }
 

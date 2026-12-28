@@ -182,6 +182,14 @@ enum CartoucheRenewalTrouble: Equatable {
     /// Cartouche did not always mend it, and the one copy whose player
     /// signed in again went past that step on its next renewal.
     case sessionExpired
+    /// The built-in SideStore is not signed in on this copy
+    /// (CartoucheSignInHere): it stops before it asks Apple anything
+    /// (PreflightChecks), and a sign-in mends it. From December 1 to 27, 24
+    /// copies met it at a renewal or an update, in SideStore's words: three
+    /// in four had never signed in, and had found the Apple ID in their
+    /// keychain; the others had signed in, more than a week before. The
+    /// setup said that they were all signed in, and offered no sign-in.
+    case notSignedIn
     /// SideStore did not reach this iPhone through LocalDevVPN, as a
     /// sign-in tells it (CartoucheSignInMessage.deviceTrouble(in:)).
     case device(CartoucheSignInMessage.DeviceTrouble)
@@ -206,6 +214,7 @@ enum CartoucheRenewalTrouble: Equatable {
             || failure.details["sessionExpired"] == .flag(true) {
             return .sessionExpired
         }
+        if failure.cause == .notSignedIn { return .notSignedIn }
         return CartoucheSignInMessage.deviceTrouble(in: failure).map { .device($0) }
     }
 }

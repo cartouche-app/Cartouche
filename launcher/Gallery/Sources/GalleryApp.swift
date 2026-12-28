@@ -41,6 +41,7 @@ extension GalleryScenario {
             UserDefaults.standard.removeObject(forKey: CartoucheOwnLimitRecord.systemKey)
         }
         GalleryState.signInUnfinished = work == "sign-in-unfinished"
+        GalleryState.signInNotHere = work == "sign-in-not-here"
         GalleryState.sheetSection = screen == "sheet" ? category : nil
         // The home's filter as the scenario chooses it, never as an earlier
         // scenario or test left it in the gallery's preferences.

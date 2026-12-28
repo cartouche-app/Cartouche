@@ -322,6 +322,21 @@ final class CartoucheRenewalRulesTests: XCTestCase {
         XCTAssertEqual(CartoucheRenewalTrouble.of(knownCode), .sessionExpired)
     }
 
+    /// SideStore stops before it asks Apple anything when it is not signed
+    /// in on this copy: up to 0.25.0, the System page and the update's
+    /// notice showed it in SideStore's words, with the setup saying
+    /// "Signed in" (CartoucheSignInHere).
+    func testTellsASideStoreThatIsNotSignedIn() throws {
+        let failure = try renewalFailure(["stage": "PreflightChecks", "family": "operation", "kind": "notAuthenticated",
+                                          "codes": "SideStore.OperationError 28"])
+        XCTAssertEqual(failure.cause, .notSignedIn)
+        XCTAssertEqual(CartoucheRenewalTrouble.of(failure), .notSignedIn)
+        // Whatever the tunnel.
+        let offline = try renewalFailure(["stage": "PreflightChecks", "family": "operation", "kind": "notAuthenticated"],
+                                         vpn: false)
+        XCTAssertEqual(CartoucheRenewalTrouble.of(offline), .notSignedIn)
+    }
+
     /// SideStore did not reach this iPhone through LocalDevVPN, as a renewal
     /// or an update needs it to: what to do, as a sign-in says it.
     func testTellsWhatKeptSideStoreFromThisIPhone() throws {

@@ -138,8 +138,10 @@ struct CartoucheSetupView: View {
                             .buttonStyle(.borderedProminent)
                             .disabled(!setup.hasPairingFile || account.phase == .registeringDevice)
                         }
-                        // Why the sign-in stopped, once its screen has gone.
-                        if setup.signInStep == .unfinished, account.phase == nil, let report = account.lastProblem {
+                        // Why the sign-in stopped, once its screen has gone,
+                        // or had none, when Cartouche signed in by itself.
+                        if setup.signInStep == .unfinished || setup.signInStep == .notHere, account.phase == nil,
+                           let report = account.lastProblem {
                             Label(report.message, systemImage: "exclamationmark.triangle.fill")
                                 .font(.footnote)
                                 .foregroundStyle(.red)
@@ -397,6 +399,8 @@ struct CartoucheSetupView: View {
     private var appleIDDetail: String {
         if liveProcessLeftOut { return CartoucheText.sideStoreNoLiveProcess }
         guard let appleID = setup.appleID else {
+            // By itself, with the one SideStore keeps.
+            if account.isAutomatic { return CartoucheText.signInWorking }
             return takesFromInstaller ? CartoucheText.sideStoreAppleIDHow : CartoucheText.setupAppleIDHow
         }
         // The sign-in stopped before the certificate: signing in again
@@ -723,7 +727,9 @@ extension CartoucheSetup {
         }
         guard canPlay else { return CartoucheText.setupBannerDetail }
         guard hasPairingFile else { return CartoucheText.setupBannerRenewalDetail }
-        guard needsDevice else { return CartoucheText.setupBannerSignInDetail }
+        guard needsDevice else {
+            return signingInAgain ? CartoucheText.setupBannerCertificateRenewing : CartoucheText.setupBannerSignInDetail
+        }
         // Signed in, with this iPhone left to register.
         return registeringDevice ? CartoucheText.setupBannerDeviceWorking : CartoucheText.setupBannerDeviceDetail
     }

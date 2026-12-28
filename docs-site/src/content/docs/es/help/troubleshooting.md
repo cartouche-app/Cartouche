@@ -17,6 +17,8 @@ Bajo cada error, Cartouche dice por qué y qué hacer, y **Copiar el informe** d
 
 **Apple dice que la sesión caducó.** Cartouche ya no puede renovarse ni actualizarse hasta que vuelvas a iniciar sesión: elige **Volver a iniciar sesión** en la página Sistema, con la misma cuenta de Apple. Tus juegos y tus partidas guardadas se quedan.
 
+**Cartouche dice «No hay ningún ID de Apple conectado: Cartouche no puede renovarse».** Borraste Cartouche y volviste a instalarlo, o este es tu segundo iPhone o iPad: el llavero, que iCloud comparte entre ellos, conserva tu cuenta de Apple, pero Cartouche no tiene la sesión iniciada aquí. Entonces inicia sesión solo, una vez, cuando su túnel está activado, y Apple puede pedirte un código. Si no lo hace, inicia sesión en **Sistema › Puesta a punto**, con la misma cuenta de Apple: hasta entonces, Cartouche no puede renovarse ni actualizarse. Tus juegos siguen funcionando.
+
 **Apple responde «Your account information was entered incorrectly» (-20970).** Comprueba la cuenta de Apple y la contraseña que escribiste. Si Cartouche es anterior a la 0.25.0 (**Versión**, en la página Sistema), no son el problema: desde el 25 de diciembre de 2026, Apple rechaza todo inicio de sesión de esas versiones, y sin iniciar sesión no pueden actualizarse. Vuelve a instalar Cartouche sobre esta copia con el [Instalador de Cartouche](/es/installer/) más reciente, con la misma cuenta de Apple: tus juegos y tus partidas guardadas se quedan.
 
 **Apple pide una contraseña específica de la aplicación.** No crees ninguna: no funciona en Cartouche. Vuelve a iniciar sesión con la contraseña de tu cuenta de Apple: a menudo funciona al siguiente intento. Si Apple vuelve a pedirla, inténtalo de nuevo al día siguiente.

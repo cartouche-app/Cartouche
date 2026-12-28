@@ -291,7 +291,8 @@ enum CartoucheReports {
         case (true, false?): certificate = "refused by iOS"
         case (true, nil): certificate = "being checked"
         }
-        facts.append(.init("Setup", "pairing file \(setup.hasPairingFile ? "yes" : "no"), Apple ID \(setup.appleID == nil ? "no" : "yes"), certificate \(certificate)"))
+        let appleID = setup.appleID != nil ? "yes" : setup.keptAppleID != nil ? "kept, not signed in" : "no"
+        facts.append(.init("Setup", "pairing file \(setup.hasPairingFile ? "yes" : "no"), Apple ID \(appleID), certificate \(certificate)"))
         if let days = CartoucheSignature.current().daysLeft {
             facts.append(.init("Signature", days < 0 ? "expired" : "\(days) days left"))
         }
@@ -494,7 +495,7 @@ enum CartoucheReports {
         }
         redaction.paths = CartoucheStorageRole.allCases.compactMap { settings.place($0)?.path }
         #if os(iOS)
-        if let appleID = CartoucheSetup.shared.appleID {
+        if let appleID = CartoucheSetup.shared.keptAppleID {
             redaction.accounts.append(appleID)
         }
         if let teamName {
