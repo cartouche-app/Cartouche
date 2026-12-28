@@ -6,7 +6,8 @@
 //  comes back to it, maybe from the Finder, where they put a game in one of
 //  them: at once, so that the game shows, but at most once in ten seconds,
 //  so that going from one window to another does not read them each time.
-//  The read the app makes as it opens counts as one.
+//  The read the app makes as it opens counts as one. And whether it checks
+//  nxnative again then: when it was not reached for long.
 //
 
 import Foundation
@@ -33,5 +34,17 @@ public struct ComebackReads: Sendable {
         if let last, now.timeIntervalSince(last) < interval { return false }
         last = now
         return true
+    }
+}
+
+extension Library {
+    /// Whether nxnative was last reached more than INTERVAL before NOW, or
+    /// never, as on a Mac opened without a network: it is checked as the app
+    /// opens, or as the player comes back to it, since the app's own six
+    /// hours do not count those this Mac sleeps. A time ahead of NOW is a
+    /// clock put back since, which says nothing.
+    public func isDueForACheck(after interval: TimeInterval, at now: Date = Date()) -> Bool {
+        guard let checked = checked.flatMap(ISODate.parse) else { return true }
+        return !(0 ... interval).contains(now.timeIntervalSince(checked))
     }
 }

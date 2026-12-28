@@ -168,7 +168,7 @@ def main(argv: list[str]) -> int:
     except EngineError as error:
         if disks.is_full(error):
             return _no_space(error, Paths.default().engine)
-        return _answer({"error": {"kind": "engine", "message": str(error), **failure.describe(error)}}, 3)
+        return _answer({"error": {"kind": "engine", "message": error.words, **failure.describe(error)}}, 3)
     except modcode.NotReady as error:
         return _answer({"error": {"kind": "blocked", "message": str(error)}}, 3)
     except modcode.Failed as error:
@@ -370,7 +370,12 @@ def library(ctx: batch.Context, update: bool = False) -> dict:
     running = bool(status and status.get("running"))
     workspace = ctx.workspace
     data: dict = {
-        "checked": now_iso(),
+        # When nxnative was last reached (engine.py), and why it was not this
+        # time: its error, the games planned from the commit this Mac has.
+        # "checked", until January 2027, said when this was read: an older
+        # library.json does not say it was reached.
+        "reached": None,
+        "unreached": None,
         "updated": False,
         "language": language(),
         "folders": folders(ctx),
@@ -387,12 +392,13 @@ def library(ctx: batch.Context, update: bool = False) -> dict:
         # The games whose builds beside their files go to the games folder (handmade.py).
         "taking_in": 0,
     }
+    away: list[EngineError] = []
     try:
         if update and not running:
             try:
                 with batch.batch_lock(ctx.paths):
-                    plan = batch.survey(ctx, update=True, log=_say)
-                data["updated"] = True
+                    plan = batch.survey(ctx, update=True, log=_say, stay=away.append)
+                data["updated"] = not away
             except batch.Busy:
                 plan = batch.survey(ctx, update=False, log=_say)
         else:
@@ -403,12 +409,14 @@ def library(ctx: batch.Context, update: bool = False) -> dict:
             plan = batch.survey(ctx, update=False, log=_say, trust=running)
     except batch.Blocked as blocked:
         data["problems"] = str(blocked).splitlines()
-        data["engine"] = engine_info(ctx, ctx.engine.head())
+        data["engine"], data["reached"] = engine_info(ctx, ctx.engine.head()), ctx.engine.reached
         games = ctx.config.path("games")
         data["games"] = ipa_only(ctx, set()) if games and os.path.isdir(games) else []
         _keep(ctx, data)
         return data
-    data["engine"] = engine_info(ctx, plan.head)
+    data["engine"], data["reached"] = engine_info(ctx, plan.head), ctx.engine.reached
+    if away:
+        data["unreached"] = {"kind": "engine", "message": t("engine.meanwhile", why=away[0].words), **failure.describe(away[0])}
     # The build folders' drive, unplugged: the games are here to be looked at,
     # and no build can start.
     data["problems"] = ctx.config.gone()

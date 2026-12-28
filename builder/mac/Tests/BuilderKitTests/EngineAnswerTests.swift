@@ -628,6 +628,30 @@ final class EngineAnswerTests: XCTestCase {
         XCTAssertEqual(again, status.failure)
     }
 
+    /// A look whose git did not reach nxnative still answers the library,
+    /// and says why beside it, as an error (api.library, test_api.py): the
+    /// app shows both, and measures the error as it did when nothing else
+    /// came.
+    func testALibraryReadWithoutANetworkSaysWhy() throws {
+        let said = #"{"api": 1, "reached": "2026-12-27T08:00:00+00:00", "updated": false, "games": [{"title_id": "0400C3F00006E000", "name": "Mario Kart World", "state": "due"}], "#
+            + #""unreached": {"kind": "engine", "message": "The download of nxnative did not go through: check the Internet connection.", "#
+            + #""exception": "EngineError", "where": "engine.git", "git": "fetch", "git_ended": "failed", "git_exit": 128, "git_reason": "dns", "git_seconds": 0.1}}"#
+        let library = try Engine.decode(Library.self, from: RunResult(status: 0, output: Data((said + "\n").utf8)))
+        XCTAssertEqual(library.games.map(\.name), ["Mario Kart World"])
+        XCTAssertEqual(library.checked, "2026-12-27T08:00:00+00:00")
+        XCTAssertEqual(library.updated, false)
+        let unreached = try XCTUnwrap(library.unreached)
+        XCTAssertEqual(unreached.localizedDescription, "The download of nxnative did not go through: check the Internet connection.")
+        XCTAssertEqual(BuilderTelemetry.fields(of: unreached.details),
+                       ["exception": .text("EngineError"), "where": .text("engine.git"), "git": .text("fetch"), "gitEnded": .text("failed"),
+                        "gitExit": .count(128), "gitReason": .text("dns"), "gitSeconds": .number(0)])
+        // Reached: nothing to say. What an older version kept says when it
+        // read the library, not that it reached nxnative.
+        XCTAssertNil(try answer(Library.self, "library").unreached)
+        let older = try JSONDecoder().decode(Library.self, from: Data(#"{"checked": "2026-12-27T08:00:00+00:00", "games": []}"#.utf8))
+        XCTAssertNil(older.checked)
+    }
+
     func testTheExceptionATracebackEndsOn() {
         let chained = """
             Traceback (most recent call last):

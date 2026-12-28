@@ -1296,9 +1296,9 @@ def run_due(ctx: Context, update: bool = True, force: set[str] | None = None, on
             held.release()
 
         def stay(error: EngineError) -> None:
-            # The batch's log says why nxnative did not come, in the words
-            # the batch ended on before, and so do the app's measurements.
-            say(str(error))
+            # The batch's log says why nxnative did not come, and so do the
+            # app's measurements.
+            say(t("engine.meanwhile", why=error.words))
             status.stayed(failure.describe(error))
 
         try:

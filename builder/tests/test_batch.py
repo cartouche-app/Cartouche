@@ -12,6 +12,7 @@ from unittest import mock
 from cartouche_builder import api, batch, batch_room, config as configs, ipa, macapps, toolchain
 from cartouche_builder import status as statuses
 from cartouche_builder.engine import EngineError
+from cartouche_builder.i18n import t
 from cartouche_builder.paths import Paths
 
 from support import FAKE_BUILD, HOLLOW, MKW, NO_NETWORK, ODYSSEY, POKOPIA, ZELDA, Home, commit, listed_otherwise, make_dump, make_engine_remote, make_nup, make_romfs_image, make_xci, make_zip_dump, out_of_reach, write_keys
@@ -210,17 +211,19 @@ class Batches(BatchHome):
         self.settings(mac=False)
         with out_of_reach(), self.assertRaises(EngineError):
             self.run_due(only={MKW})  # a Mac that never had nxnative: nothing to build from
+        self.assertEqual(json.loads(Paths.default().status.read_text())["error"], t("engine.unreached"))
         self.run_due(only={MKW})
         head = batch.context().engine.head()
         commit(self.remote, "Mario Kart World's menus (PR #3)", {"dm/host/menu.c": "x"})
-        for said, reason in ((NO_NETWORK, "dns"), ("remote: Repository not found.\nfatal: repository 'https://github.com/seedds/nxnative.git/' not found", "refused")):
+        for said, reason, words in ((NO_NETWORK, "dns", "engine.unreached"),
+                                    ("remote: Repository not found.\nfatal: repository 'https://github.com/seedds/nxnative.git/' not found", "refused", "engine.refused")):
             with out_of_reach(said):
                 plan, summary = self.run_due(only={ODYSSEY}, force={ODYSSEY})
             self.assertEqual((plan.head, [e.title_id for e, _ in summary.built], summary.failed), (head, [ODYSSEY], []), reason)
             status = json.loads(Paths.default().status.read_text())
             self.assertEqual((status["state"], status["error"], status["head"]), ("done", "", head))
             # Why, in its log and for the app's measurements.
-            self.assertIn(f" failed: {said.splitlines()[-1]}\n", "\n".join(status["lines"]))
+            self.assertIn(t("engine.meanwhile", why=t(words)), status["lines"])
             self.assertEqual({k: status["failure"][k] for k in ("git", "git_ended", "git_exit", "git_reason")},
                              {"git": "fetch", "git_ended": "failed", "git_exit": 128, "git_reason": reason})
         # This Mac's own trouble still stops it: its disk, or a lock.

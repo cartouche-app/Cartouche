@@ -192,8 +192,10 @@ enum Gallery {
         // An error above the page, with its report (GalleryBanners.swift):
         // the nightly run turned on where macOS refuses it; a look at the
         // library, then at the storage, that Cartouche stopped, waiting for
-        // a file of this Mac's own and for a NAS.
+        // a file of this Mac's own and for a NAS; the library read without a
+        // network.
         case activityNight = "activity-night", libraryStopped = "library-stopped", storageStopped = "storage-stopped"
+        case libraryUnreached = "library-unreached"
 
         /// Whether the page is the console's, which is always dark.
         var isConsole: Bool {
@@ -292,7 +294,7 @@ enum Gallery {
         var inEnglish: Bool {
             [.library, .libraryUpdate, .game, .gameQueue, .setup, .menubar, .assistantWelcome, .assistantGames, .console, .consoleStorage,
              .consoleSavesOffer, .consoleUpdate, .activitySplit, .activityGone, .gameSplit, .gameHandmade, .gameCrashing, .gameKeys,
-             .activityRefused, .activityKeys, .libraryStopped].contains(self)
+             .activityRefused, .activityKeys, .libraryStopped, .libraryUnreached].contains(self)
         }
 
         /// The window as the app opens it: the settings as the Settings
@@ -794,8 +796,8 @@ enum Gallery {
             case .iphoneTailscale, .iphoneGames, .iphoneCable, .iphoneSending, .iphoneRenewal, .iphoneRenewalSignIn, .iphoneRenewalInstall,
                  .iphoneRenewalTeam, .iphoneRenewalDevices, .iphoneRenewalRefused:
                 model.section = .iphone
-            case .libraryRoom, .libraryUpdate, .libraryGone, .libraryStopped, .game, .gameNarrow, .gameNewer, .gameQueue, .gameXcode, .gameUnbuilt,
-                 .gameAfterConsole, .gameSplit, .gameDamaged, .gameHandmade, .gameCrashing, .gameCrashingOlder, .gameCrashingKept, .gameKeys, .gameUpdate:
+            case .libraryRoom, .libraryUpdate, .libraryGone, .libraryStopped, .libraryUnreached, .game, .gameNarrow, .gameNewer, .gameQueue, .gameXcode,
+                 .gameUnbuilt, .gameAfterConsole, .gameSplit, .gameDamaged, .gameHandmade, .gameCrashing, .gameCrashingOlder, .gameCrashingKept, .gameKeys, .gameUpdate:
                 model.section = .library
             case .setup, .setupXcode, .setupFailed: model.section = .setup
             default: break
@@ -1173,7 +1175,7 @@ enum Gallery {
 
     static let libraryJSON = """
     {
-      "checked": "@-5400",
+      "reached": "@-5400",
       "language": "fr",
       "folders": {
         "sources": {"path": "/Volumes/Jeux/Switch", "present": true, "share": "smb://nas.local/Jeux", "mounted": true},

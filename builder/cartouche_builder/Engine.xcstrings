@@ -4741,6 +4741,36 @@
         }
       }
     },
+    "engine.meanwhile" : {
+      "comment" : "After why nxnative is out of reach (engine.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{why} Bis dahin werden deine Spiele mit der Version erstellt, die dieser Mac schon hat."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{why} Until then, your games are built with the version this Mac already has."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{why} Mientras tanto, tus juegos se compilan con la versión que este Mac ya tiene."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{why} D'ici là, vos jeux se construisent avec la version que ce Mac a déjà."
+          }
+        }
+      }
+    },
     "engine.no_git" : {
       "comment" : "nxnative's checkout (engine.py)",
       "extractionState" : "manual",
@@ -4797,6 +4827,96 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "{path} n'est pas la copie de nxnative ; déplace-le ailleurs et réessaie."
+          }
+        }
+      }
+    },
+    "engine.refused" : {
+      "comment" : "nxnative's repository, closed or gone, or a fork's address that is none (engine.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Repository von nxnative konnte nicht geöffnet werden: Prüfe seine Adresse in den Einstellungen unter „Erweitert“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative's repository could not be opened: check its address in the settings, under Advanced."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo abrir el repositorio de nxnative: comprueba su dirección en los ajustes, en Avanzado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dépôt de nxnative n'a pas pu être ouvert : vérifiez son adresse dans les réglages, sous Avancé."
+          }
+        }
+      }
+    },
+    "engine.unanswered" : {
+      "comment" : "nxnative's repository, which does not answer or limits this Mac (engine.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Repository von nxnative antwortet gerade nicht: Versuche es später noch einmal."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative's repository does not answer for now: try again later."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El repositorio de nxnative no responde por ahora: inténtalo de nuevo más tarde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dépôt de nxnative ne répond pas pour l'instant : réessayez plus tard."
+          }
+        }
+      }
+    },
+    "engine.unreached" : {
+      "comment" : "nxnative out of reach (engine.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Download von nxnative ist nicht durchgegangen: Prüfe die Internetverbindung."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The download of nxnative did not go through: check the Internet connection."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La descarga de nxnative no se completó: comprueba la conexión a Internet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le téléchargement de nxnative n'a pas abouti : vérifiez la connexion à Internet."
           }
         }
       }

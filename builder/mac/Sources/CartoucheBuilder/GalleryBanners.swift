@@ -3,10 +3,11 @@
 //  Cartouche Builder
 //
 //  The gallery's errors above a page, each with its report under it: the
-//  nightly run turned on where macOS refuses it; and a look that Cartouche
+//  nightly run turned on where macOS refuses it; a look that Cartouche
 //  stopped, as Engine.swift says it: the library's, at a game's file in
 //  iCloud Drive that this Mac does not have, and the storage's, on a NAS that
-//  answers no more. The file is made up.
+//  answers no more; and the library read without a network, where nxnative
+//  was not reached. The file is made up.
 //
 
 import BuilderKit
@@ -22,6 +23,9 @@ extension Gallery {
             banner(EngineFailure(kind: "error", message: engineWords("schedule.refused")), step: "settings")
         case .libraryStopped:
             banner(stopped(at: #"{"at": "identify.ids", "name": "Kirby and the Forgotten Land [01004D300C5AE000].nsp", "disk": ""}"#), step: "library")
+        case .libraryUnreached:
+            // cartouche_builder/api.py, library.
+            banner(EngineFailure(kind: "engine", message: engineWords("engine.meanwhile", ["why": engineWords("engine.unreached")])), step: "check")
         case .storageStopped:
             banner(stopped(at: #"{"at": "storage.disk", "name": "Builds", "disk": "Jeux"}"#), step: "storage")
         default: nil

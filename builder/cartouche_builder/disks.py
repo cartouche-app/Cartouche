@@ -171,10 +171,10 @@ def lost(error: BaseException, fallback: Path | None = None) -> str:
 
 def describe(error: BaseException, fallback: Path | None = None) -> str:
     """ERROR's words for the player: a full disk's, those of one that stopped
-    answering, else the error's own. FALLBACK is where the builder was
-    writing, when the error names no file."""
+    answering, else the error's own (EngineError.words). FALLBACK is where the
+    builder was writing, when the error names no file."""
     if not is_full(error):
-        return lost(error, fallback) or str(error)
+        return lost(error, fallback) or getattr(error, "words", None) or str(error)
     return message(_named(error, fallback), str(error))
 
 

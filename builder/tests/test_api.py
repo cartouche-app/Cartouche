@@ -9,12 +9,12 @@ import sys
 from pathlib import Path
 from unittest import mock
 
-from cartouche_builder import api, batch, config as configs, macapps, schedule
+from cartouche_builder import api, batch, config as configs, engine, macapps, schedule
 from cartouche_builder.i18n import t
 from cartouche_builder.paths import Paths
 
-from support import (HOLLOW, MKW, ODYSSEY, UNREADABLE_INFO_PLIST, Home, commit, make_dump, make_engine_remote, make_ipa, refused_agent, silent_disk,
-                     unplugged_drive)
+from support import (HOLLOW, MKW, ODYSSEY, UNREADABLE_INFO_PLIST, Home, commit, make_dump, make_engine_remote, make_ipa, out_of_reach, refused_agent,
+                     silent_disk, unplugged_drive)
 
 NAMES = {MKW: "Mario Kart World", ODYSSEY: "Super Mario Odyssey", HOLLOW: "Hollow Knight"}
 PYTHON = Path(sys.executable)
@@ -54,6 +54,42 @@ class Api(Home):
                          {"exception": "EngineError", "where": "engine.git", "git": "checkout", "git_ended": "failed", "git_exit": 128, "git_reason": "lock"})
         self.assertGreaterEqual(error["git_seconds"], 0)
         self.assertNotIn(str(Paths.default().engine), json.dumps({k: v for k, v in error.items() if k != "message"}))
+
+    def test_a_look_without_a_network_reads_the_library_all_the_same(self):
+        """It ended there, on git's words, and the library stayed as it was, a
+        game just added missing from it: one Mac in five met it in December
+        2026."""
+        with out_of_reach():
+            code, data = self.call("library", "--update")
+        # A Mac that never had nxnative: no game can be told from it.
+        self.assertEqual((code, data["error"]["kind"], data["error"]["message"]), (3, "engine", t("engine.unreached")), data)
+        reached = "2026-12-27T08:00:00+00:00"
+        with mock.patch.object(engine, "now_iso", return_value=reached):
+            code, data = self.call("library", "--update")
+        self.assertEqual((code, data["updated"], data["unreached"], data["reached"], len(data["games"])), (0, True, None, reached, 1), data)
+        head = data["engine"]["head"]
+        make_dump(self.sources / "Super Mario Odyssey", ODYSSEY)
+        commit(self.remote, "Mario Kart World: the menus (PR #3)", {"dm/host/menu.c": "x"})
+        with out_of_reach():
+            code, data = self.call("library", "--update")
+        self.assertEqual((code, data["updated"], data["reached"], data["engine"]["head"]), (0, False, reached, head), data)
+        self.assertEqual({game["title_id"]: game["state"] for game in data["games"]}, {MKW: "due", ODYSSEY: "due"})
+        # As an error is said, in the player's words, for the app to show them
+        # and to measure it: BuilderKitTests (EngineAnswerTests.swift) reads one.
+        self.assertEqual(data["unreached"] | {"git_seconds": 0.1}, {
+            "kind": "engine", "message": t("engine.meanwhile", why=t("engine.unreached")), "exception": "EngineError", "where": "engine.git",
+            "git": "fetch", "git_ended": "failed", "git_exit": 128, "git_reason": "dns", "git_seconds": 0.1})
+        # A read alone says nothing of it, and did not reach nxnative.
+        code, data = self.call("library")
+        self.assertEqual((code, data["updated"], data["unreached"], data["reached"]), (0, False, None, reached), data)
+        # Nor does one whose folder is gone, which plans nothing.
+        self.sources.rename(self.sources.with_name("Elsewhere"))
+        code, data = self.call("library")
+        self.assertEqual((code, len(data["problems"]), data["reached"]), (0, 1, reached), data)
+        self.sources.with_name("Elsewhere").rename(self.sources)
+        code, data = self.call("library", "--update")
+        self.assertEqual((data["updated"], data["unreached"]), (True, None), data)
+        self.assertNotEqual((data["engine"]["head"], data["reached"]), (head, reached))
 
     def build(self, *ids):
         ctx = batch.context()
