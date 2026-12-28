@@ -77,6 +77,43 @@ public enum CartoucheBridge {
     public static let savesFolder = "Saves"
     /// How long the Mac waits for the player to allow a new iPhone.
     public static let pairingTimeout: TimeInterval = 120
+    /// How long the Mac has to open a session once it took the connection,
+    /// in seconds: it only looks the iPhone up.
+    public static let openingPatience: TimeInterval = 15
+
+    /// How long REQUEST, with SENDING bytes after it, waits for the Mac's
+    /// answer once its turn comes, in seconds. A Mac can stop answering
+    /// without closing the connection: gone from the network, its lid
+    /// closed, or waiting itself for a NAS that no longer answers. A game's
+    /// start waits for its saves, and would wait as long.
+    public static func patience(for request: CartoucheBridgeRequest, sending: Int = 0) -> TimeInterval {
+        let own: TimeInterval
+        switch request.op {
+        case .read where request.path?.hasPrefix(savesFolder + "/") == true:
+            // The Mac may bring the copy from iCloud Drive first, which it
+            // gives five minutes (MacICloudFiles): a game that starts on
+            // the saves it has would put them over a newer copy after it.
+            own = 330
+        case .read:
+            // A game may come whole from there, and nothing but its install
+            // waits for it: as long as the Mac leaves a session idle.
+            own = 15 * 60
+        case .finish, .delete, .follow:
+            // A big file goes whole to the Mac's disk, a folder is emptied,
+            // the library is read again.
+            own = 330
+        case .relayStat, .relayRead:
+            // The Mac asks a NAS, which has a minute (CartoucheSMB).
+            own = 90
+        default:
+            own = 60
+        }
+        // The bytes on their way are no silence, however slow the network.
+        return own + Double(sending + (request.count ?? 0)) / slowest
+    }
+
+    /// The slowest network a request is given time for, in bytes a second.
+    static let slowest: Double = 64 * 1024
 
     /// Six digits as both screens show them: "482 913".
     public static func spaced(_ code: String) -> String {
@@ -145,6 +182,19 @@ public protocol CartoucheBridgeTransport: AnyObject {
     func sendFrame(_ data: Data) async throws
     func receiveFrame() async throws -> Data
     func close()
+}
+
+extension CartoucheBridge {
+    /// WORK's result, unless the other side of TRANSPORT leaves it without
+    /// one for PATIENCE, in seconds: the connection is then closed, which
+    /// ends WORK, and this throws timeout.
+    static func within<T>(_ patience: TimeInterval, of transport: CartoucheBridgeTransport, _ work: () async throws -> T) async throws -> T {
+        do {
+            return try await CartoucheDeadline.within(UInt64(patience * 1_000_000_000), cut: { transport.close() }, work)
+        } catch let passed as CartoucheDeadline.Passed {
+            throw CartoucheBridgeError(.timeout, passed.localizedDescription)
+        }
+    }
 }
 
 /// Frames over a TCP connection of Network.framework. Its connection and
@@ -706,8 +756,17 @@ public enum CartoucheBridgeHandshake {
     // MARK: The iPhone's side
 
     /// Opens a session with the paired KEY; MAC, when known, must be the
-    /// Mac's ID.
-    public static func client(_ transport: CartoucheBridgeTransport, device: String, key: Data, mac expected: String?) async throws -> CartoucheBridgeSecureChannel {
+    /// Mac's ID. A Mac that says nothing for PATIENCE, in seconds, is given
+    /// up, and TRANSPORT closed: its app can stop while macOS still takes
+    /// connections for it.
+    public static func client(_ transport: CartoucheBridgeTransport, device: String, key: Data, mac expected: String?,
+                              patience: TimeInterval = CartoucheBridge.openingPatience) async throws -> CartoucheBridgeSecureChannel {
+        try await CartoucheBridge.within(patience, of: transport) {
+            try await open(transport, device: device, key: key, mac: expected)
+        }
+    }
+
+    private static func open(_ transport: CartoucheBridgeTransport, device: String, key: Data, mac expected: String?) async throws -> CartoucheBridgeSecureChannel {
         let paired = SymmetricKey(data: key)
         let ephemeral = Curve25519.KeyAgreement.PrivateKey()
         let nonce = CartoucheBridgeBytes.random(32)
@@ -852,11 +911,16 @@ public final class CartoucheBridgeClient {
     /// The address and the port the connection reached, for the next time.
     public let address: String?
     public let port: Int?
+    /// How long a request, with the bytes it sends, waits for the Mac's
+    /// answer, in seconds. The tests give their own.
+    private let patience: (CartoucheBridgeRequest, Int) -> TimeInterval
 
-    public init(channel: CartoucheBridgeSecureChannel, address: String?, port: Int? = nil) {
+    public init(channel: CartoucheBridgeSecureChannel, address: String?, port: Int? = nil,
+                patience: @escaping (CartoucheBridgeRequest, Int) -> TimeInterval = CartoucheBridge.patience) {
         self.channel = channel
         self.address = address
         self.port = port
+        self.patience = patience
     }
 
     public var macID: String { channel.peer }
@@ -964,13 +1028,17 @@ public final class CartoucheBridgeClient {
 
     /// Sends REQUEST with BODY and waits for the answer and its body. The
     /// gate is left once, whatever the answer: the next request goes only
-    /// once this one is answered.
+    /// once this one is answered. A Mac that does not answer within the
+    /// request's patience is given up (timeout), with the connection: the
+    /// requests waiting behind it fail at once, and so do the next.
     public func call(_ request: CartoucheBridgeRequest, body: Data = Data()) async throws -> (CartoucheBridgeResponse, Data) {
         await gate.enter()
         let answer: (CartoucheBridgeResponse, Data)
         do {
-            try await channel.send(request, body: body)
-            answer = try await channel.receive(CartoucheBridgeResponse.self)
+            answer = try await CartoucheBridge.within(patience(request, body.count), of: channel.transport) {
+                try await channel.send(request, body: body)
+                return try await channel.receive(CartoucheBridgeResponse.self)
+            }
         } catch {
             await gate.leave()
             throw error

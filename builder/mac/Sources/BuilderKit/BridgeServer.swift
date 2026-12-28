@@ -57,6 +57,10 @@
 //  (BridgeRelay.swift, decision 162); its info says so to a session of the
 //  cable (relays).
 //
+//  The two folders are asked off the threads the app's work shares, and one
+//  whose disk no longer answers, a NAS's, ends the session that waited for
+//  it rather than keep it waiting (BridgeDisk.swift).
+//
 
 import CartoucheCore
 import Foundation
@@ -189,6 +193,9 @@ public final class BridgeServer: @unchecked Sendable {
     /// comes to this Mac before an iPhone reads it (MacCloudFiles). The
     /// tests give their own.
     var cloud: any MacCloudFiles = MacICloudFiles()
+    /// How the sessions ask the disks of the two folders. The tests give
+    /// their own.
+    var disk = BridgeDisk()
 
     /// USBMUXD: where usbmuxd listens, for the iPhones plugged in; nil
     /// for none. CABLE_PORT: where Cartouche listens on them.
@@ -540,7 +547,7 @@ public final class BridgeServer: @unchecked Sendable {
         watchIdle(idle, channel: channel)
         defer {
             Task { await relayed.closeAll() }
-            session.discardUploads()
+            session.end()
             channel.close()
             idle.clear()
             lock.withLock {
@@ -583,6 +590,7 @@ public final class BridgeServer: @unchecked Sendable {
             } catch {
                 return
             }
+            if session.isOver { return }
         }
     }
 
@@ -729,8 +737,12 @@ final class BridgeReads: @unchecked Sendable {
 // MARK: A session's requests
 
 /// What one connected iPhone asks: its uploads under way, and the answers.
-final class Session {
+/// One request at a time: what it keeps is touched by the one being
+/// answered alone, on its queue.
+final class Session: @unchecked Sendable {
     struct Upload {
+        /// The one of the two folders it goes to.
+        var root: URL
         var handle: FileHandle
         var partial: URL
         var final: URL
@@ -747,6 +759,11 @@ final class Session {
     /// Puts a file the iPhone deletes in this Mac's Trash. The tests give
     /// their own.
     var trash: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
+    /// Where the disks are asked, one request after the other (BridgeDisk).
+    let queue = DispatchQueue(label: "io.github.clabeuhtegrite.cartouche-builder.bridge.session", qos: .userInitiated)
+    /// Whether a folder did not answer: what was asked of it may still be
+    /// done later, and the session ends there.
+    private(set) var isOver = false
     private var uploads: [String: Upload] = [:]
 
     init(server: BridgeServer, peer: String, reads: BridgeReads = BridgeReads(), cable: Bool = false) {
@@ -761,15 +778,50 @@ final class Session {
     /// may still be in iCloud alone, and comes first (MacCloudFiles); one
     /// iCloud cannot bring fails the read. The games folder's files are
     /// left to the read: a game takes longer to come than a copy of saves.
+    /// A folder whose disk does not answer fails the request (timeout), and
+    /// ends the session (isOver).
     func bringing(_ request: CartoucheBridgeRequest, body: Data) async -> (CartoucheBridgeResponse, Data) {
-        if request.op == .read, let server, let place = try? resolve(request.path), place.root == server.roots.saves {
+        guard let server else { return (.failure(.closed, ""), Data()) }
+        let folder = self.folder(of: request)
+        if request.op == .read, let folder, folder == server.roots.saves {
+            guard let place = await server.disk.ask(folder, on: queue, { try? self.resolve(request.path) }) else { return silent() }
             do {
-                try await server.cloud.bring(place.url)
+                if let place { try await server.cloud.bring(place.url) }
             } catch {
                 return (.failure(.failed, error.localizedDescription), Data())
             }
         }
-        return handle(request, body: body)
+        guard let answer = await server.disk.ask(folder, on: queue, { self.handle(request, body: body) }) else { return silent() }
+        return answer
+    }
+
+    /// The one of the two folders REQUEST is about, told without asking its
+    /// disk: none for what this Mac answers by itself.
+    private func folder(of request: CartoucheBridgeRequest) -> URL? {
+        switch request.op {
+        case .write, .finish, .cancel:
+            return request.upload.flatMap { uploads[$0]?.root }
+        default:
+            let roots = server?.roots ?? BridgeRoots()
+            switch CartoucheBridgePath.parts(request.path ?? "")?.first {
+            case CartoucheBridge.gamesFolder: return roots.games
+            case CartoucheBridge.savesFolder: return roots.saves
+            default: return request.op == .free ? roots.games : nil
+            }
+        }
+    }
+
+    /// What the iPhone hears of a folder whose disk does not answer: as of a
+    /// Mac that does not.
+    private func silent() -> (CartoucheBridgeResponse, Data) {
+        isOver = true
+        return (.failure(.timeout, "the folder's disk does not answer"), Data())
+    }
+
+    /// Removes what it leaves half written, once its disk has done what it
+    /// was asked.
+    func end() {
+        queue.async { self.discardUploads() }
     }
 
     func handle(_ request: CartoucheBridgeRequest, body: Data) -> (CartoucheBridgeResponse, Data) {
@@ -797,7 +849,6 @@ final class Session {
             let roots = server?.roots ?? BridgeRoots()
             response.name = server?.name
             response.items = rootItems(roots)
-            response.free = roots.games.flatMap(Session.free)
             response.readOnly = false
             response.hasBuilds = server?.builds != nil
             response.hasBuildsControl = server?.builds != nil
@@ -854,7 +905,7 @@ final class Session {
             let partial = folder.appendingPathComponent(".\(place.url.lastPathComponent).\(upload.prefix(8)).cartouche-upload")
             guard manager.createFile(atPath: partial.path, contents: nil) else { throw CartoucheBridgeError(.denied, folder.lastPathComponent) }
             let handle = try FileHandle(forWritingTo: partial)
-            uploads[upload] = Upload(handle: handle, partial: partial, final: place.url, written: 0)
+            uploads[upload] = Upload(root: place.root, handle: handle, partial: partial, final: place.url, written: 0)
             response.upload = upload
         case .write:
             guard let key = request.upload, var upload = uploads[key] else { throw CartoucheBridgeError(.notFound, "upload") }
