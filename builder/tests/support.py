@@ -248,6 +248,11 @@ def ev(**fields):
     fields.setdefault("t", round(time.time(), 3))
     print(json.dumps(fields), flush=True)
 
+def full():
+    """The disk of a game FAKE_NO_SPACE or FAKE_MAC_NO_SPACE names is full:
+    always, or while what FAKE_NO_SPACE_WHILE names is there."""
+    return not os.environ.get("FAKE_NO_SPACE_WHILE") or Path(os.environ["FAKE_NO_SPACE_WHILE"]).exists()
+
 source = Path(a.nsp_dir)
 npdm = source / "base/exefs/main.npdm"
 if npdm.is_file():
@@ -394,7 +399,7 @@ if mac:
         ev(ev="stage", k=2, n=3, name="Mac host", step="building")
         ev(ev="say", msg="[RED] the Mac host did not build (exit 1): see mac_host.log")
         sys.exit(1)
-    if os.environ.get("FAKE_MAC_NO_SPACE") == title_id:
+    if os.environ.get("FAKE_MAC_NO_SPACE") == title_id and full():
         ev(ev="stage", k=3, n=3, name="Mac app", step="starting")
         ev(ev="say", msg=f"---- last lines of mac_app.log ----\nthe app needs 12.3 GB on the volume of {Path(a.out).parent} (no APFS clones from the build there) and 0.1 GB are free")
         ev(ev="say", msg="[RED] pack_app.py failed (exit 1): see mac_app.log")
@@ -433,8 +438,8 @@ if mac:
 if os.environ.get("FAKE_FAIL") == title_id:
     ev(ev="say", msg="[RED] the fake build failed on purpose")
     sys.exit(1)
-if os.environ.get("FAKE_NO_SPACE") == title_id:
-    ev(ev="say", msg=f"[RED] less than 32 GB free on the volume of {work}")
+if os.environ.get("FAKE_NO_SPACE") == title_id and full():
+    ev(ev="say", msg="[RED] " + (os.environ.get("FAKE_NO_SPACE_SAYS") or f"less than 32 GB free on the volume of {work}"))
     sys.exit(1)
 if os.environ.get("FAKE_DAMAGED") == title_id:
     ev(ev="stage", k=2, n=2, name="unpack v131072", step="")
@@ -581,8 +586,9 @@ def out_of_reach(said: str = NO_NETWORK):
 
 # What makes the fake nxnative fail, sleep, wait for the test (FAKE_HOLD) or
 # end without an IPA (or a Mac app), for a game, or build an OpenGL one.
-FAKES = ("FAKE_FAIL", "FAKE_SLEEP", "FAKE_SLEEP_ONLY", "FAKE_HOLD", "FAKE_NO_IPA", "FAKE_NO_SPACE", "FAKE_DAMAGED", "FAKE_METAL", "FAKE_XCODE", "FAKE_CRASH",
-         "FAKE_APP_BUILD", "FAKE_BROKEN_ONLY", "FAKE_MAC_FAIL", "FAKE_MAC_NO_SPACE", "FAKE_MAC_SLEEP", "FAKE_MAC_NO_APP", "FAKE_METAL_TT", "FAKE_GL")
+FAKES = ("FAKE_FAIL", "FAKE_SLEEP", "FAKE_SLEEP_ONLY", "FAKE_HOLD", "FAKE_NO_IPA", "FAKE_NO_SPACE", "FAKE_NO_SPACE_WHILE", "FAKE_NO_SPACE_SAYS",
+         "FAKE_DAMAGED", "FAKE_METAL", "FAKE_XCODE", "FAKE_CRASH", "FAKE_APP_BUILD", "FAKE_BROKEN_ONLY", "FAKE_MAC_FAIL", "FAKE_MAC_NO_SPACE",
+         "FAKE_MAC_SLEEP", "FAKE_MAC_NO_APP", "FAKE_METAL_TT", "FAKE_GL")
 
 
 class _ListedOtherwise:

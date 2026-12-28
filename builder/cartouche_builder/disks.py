@@ -16,9 +16,9 @@ from __future__ import annotations
 import errno
 import math
 import re
-import shutil
 from pathlib import Path
 
+from . import freespace
 from .i18n import language, t
 
 # What tools say of a full disk: the C library's words, Python's errno, the
@@ -90,8 +90,10 @@ def volume(path: Path | None) -> str:
     return ""
 
 
-def free_bytes(path: Path | None) -> int | None:
-    """What is left on PATH's disk, None when no folder of it can be read."""
+def free_bytes(path: Path | None, usable: bool = False) -> int | None:
+    """What is left on PATH's disk, None when no folder of it can be read:
+    what is free there now, or (USABLE) what a program may write there, with
+    what macOS frees by itself (freespace.py)."""
     if path is None:
         return None
     current = Path(path).expanduser().absolute()
@@ -103,7 +105,7 @@ def free_bytes(path: Path | None) -> int | None:
             break
         try:
             if candidate.exists():
-                return shutil.disk_usage(candidate).free
+                return freespace.usage(candidate)[0] if usable else freespace.blocks(candidate)
         except OSError:
             return None
     return None
@@ -125,11 +127,11 @@ def message(path: Path | None, text: str = "") -> str:
     """The player's words for a full disk: the one TEXT names, else PATH's
     (where the builder was writing), else the Mac's. nxnative's check of the
     room says what it needs ("less than 32 GB free"), which the player reads
-    beside what is left."""
+    beside what is left, counted as nxnative counts it."""
     where = path_in(text) or path
     name = volume(where)
-    left = free_bytes(where)
     needed = NEEDED.search(text or "")
+    left = free_bytes(where, usable=needed is not None)
     if needed and left is not None:
         wanted = amount(int(float(needed.group(1)) * 10**9))
         if name:
@@ -174,7 +176,7 @@ def room(path: Path, keep_gb: int, folders: int) -> dict | None:
     free, in whole gigabytes, and when it falls short, the player's words.
     FOLDERS is how many build folders the builder may remove first. None
     when the disk cannot be read (a share not connected)."""
-    left = free_bytes(path)
+    left = free_bytes(path, usable=True)
     if left is None:
         return None
     free = math.floor(left / 2**30)

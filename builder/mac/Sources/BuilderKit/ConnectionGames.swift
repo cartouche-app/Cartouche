@@ -592,7 +592,7 @@ public final class ConnectionGamesSender: @unchecked Sendable {
     public func fetch(_ app: ConnectionMacApp, into folder: URL,
                       progress: @escaping @Sendable (UInt64) -> Void = { _ in }) async throws -> URL {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        if let free = Self.room(at: folder), free < app.file.size + ConnectionGames.margin {
+        if let free = Session.free(folder), free < app.file.size + ConnectionGames.margin {
             throw ConnectionGamesError.noRoom(needed: app.file.size + ConnectionGames.margin, free: free)
         }
         let file = folder.appendingPathComponent(app.file.name)
@@ -614,9 +614,5 @@ public final class ConnectionGamesSender: @unchecked Sendable {
 
     static func size(of file: URL) -> UInt64? {
         (try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? NSNumber)?.uint64Value
-    }
-
-    static func room(at folder: URL) -> UInt64? {
-        (try? FileManager.default.attributesOfFileSystem(forPath: folder.path)[.systemFreeSize] as? NSNumber)?.uint64Value
     }
 }
