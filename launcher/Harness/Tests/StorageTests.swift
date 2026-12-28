@@ -151,6 +151,25 @@ final class StorageTests: HarnessCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: unpackingFolder.path))
     }
 
+    /// As for an IPA picked in Files (InstallTests), in the words of an
+    /// install from the games folder; iOS's own were what the player read.
+    func testADiskThatFillsUpOnTheWaySaysTheRoomTheGameTakes() async throws {
+        let (_, folder) = try await HarnessStorage.folder("Jeux", for: [.games])
+        let game = HarnessGame.plain()
+        try put(game, in: folder, at: "\(game.name) [\(game.titleId)].ipa")
+        await stored.reload()
+        HarnessLC.diskRoom = 1 << 14
+        HarnessLC.patience = 0.5
+
+        let installedApp = try await install(stored: try XCTUnwrap(stored.games.first))
+        XCTAssertNil(installedApp)
+        XCTAssertEqual(actions.notice?.title, CartoucheText.installFailed)
+        let size = Int64(game.files.reduce(0) { $0 + $1.data.count })
+        XCTAssertEqual(actions.notice?.message, CartoucheText.installFromStorageNoSpace(
+            needed: CartoucheText.storageAmount(bytes: size + 512 << 20), free: CartoucheText.storageAmount(bytes: 0)))
+        assertNothingInstalled()
+    }
+
     func testOnAGPUNxnativeRefusesAGameFromTheGamesFolderAsksFirstToo() async throws {
         HarnessLC.readsBCTextures = false
         let (_, folder) = try await HarnessStorage.folder("Jeux", for: [.games])

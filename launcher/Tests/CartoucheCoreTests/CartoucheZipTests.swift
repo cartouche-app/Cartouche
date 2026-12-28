@@ -277,16 +277,40 @@ final class CartoucheZipTests: XCTestCase {
     }
 
     func testLinksThatLeaveTheFolderFail() async throws {
-        let sink = MemorySink()
-        let writer = CartoucheZipWriter(sink: sink)
-        try await writer.addSymlink("Payload/out", target: "../../outside")
-        try await writer.finish()
-        let source = MemorySource(sink.data)
-        let entries = try await CartoucheZip.entries(of: source)
-        do {
-            try await CartoucheZip.extract(source, entries: entries, into: folder.appendingPathComponent("out"))
-            XCTFail("a link outside the folder was made")
-        } catch is CartoucheZipError {}
+        for (target, path) in [("A", "Versions/Current"), ("Versions/Current/Engine", "Engine"), ("../../A", "x/y/z"), ("./../b", "a/c"), (".", "a")] {
+            XCTAssertTrue(CartoucheZip.linkStays(target, at: path), "\(path) to \(target)")
+        }
+        for (target, path) in [("..", "a"), ("../../outside", "Payload/out"), ("/etc", "a"), ("", "a"), ("a/..", "b"), ("x/../../y", "a/b/c")] {
+            XCTAssertFalse(CartoucheZip.linkStays(target, at: path), "\(path) to \(target)")
+        }
+
+        let archives: [[(name: String, target: String?)]] = [
+            [("Payload/out", "../../outside")],
+            // The first link is the folder itself: up from it is outside,
+            // though each of the two seems to stay.
+            [("a", "."), ("b", "a/..")],
+            // A file behind a link, before it or after.
+            [("Payload/in", "."), ("Payload/in/evil", nil)],
+            [("Payload/in/evil", nil), ("Payload/in", ".")],
+        ]
+        for (index, archive) in archives.enumerated() {
+            let sink = MemorySink()
+            let writer = CartoucheZipWriter(sink: sink)
+            for (name, target) in archive {
+                if let target {
+                    try await writer.addSymlink(name, target: target)
+                } else {
+                    try await writer.addData(name, Data("x".utf8))
+                }
+            }
+            try await writer.finish()
+            let source = MemorySource(sink.data)
+            let entries = try await CartoucheZip.entries(of: source)
+            do {
+                try await CartoucheZip.extract(source, entries: entries, into: folder.appendingPathComponent("out \(index)"))
+                XCTFail("a link outside the folder was made: \(archive)")
+            } catch is CartoucheZipError {}
+        }
     }
 
     func testNotAnArchive() async throws {

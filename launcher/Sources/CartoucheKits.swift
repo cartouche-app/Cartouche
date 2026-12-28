@@ -245,6 +245,12 @@ public enum CartoucheKits {
         name.hasPrefix(".") || name == "__MACOSX"
     }
 
+    /// Whether NAME, an entry's in the list there, names a file or a folder
+    /// of the kit's folder here (entries): not a path to another.
+    static func isName(_ name: String) -> Bool {
+        !name.isEmpty && !name.contains("/") && !isLeftOut(Substring(name))
+    }
+
     /// The entries of KIT in its FOLDER here, by name.
     static func entries(of kit: CartoucheKit, in folder: URL) -> [String: CartoucheKitEntry] {
         let fileManager = FileManager.default
@@ -425,8 +431,9 @@ public enum CartoucheKits {
         var base = manifest == nil ? [:] : bases.places[place] ?? [:]
         var there = manifest?.entries ?? [:]
         // An entry whose file is gone from there is as if never sent, and
-        // goes again.
-        for (name, entry) in there where entry.file.map({ listed?[$0] == nil }) ?? true {
+        // goes again; one whose name is a path is no kit's, and would come
+        // outside the folder.
+        for (name, entry) in there where !isName(name) || entry.file.map({ listed?[$0] == nil }) ?? true {
             there[name] = nil
             base[name] = nil
         }

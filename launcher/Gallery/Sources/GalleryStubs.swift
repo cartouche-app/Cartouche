@@ -257,6 +257,8 @@ final class CartoucheGameActions: ObservableObject {
     /// Nor any folder to measure: the scenario gives each game its size and
     /// play time (CartoucheGameStats.showForGallery).
     func folders(of app: LCAppModel) -> CartoucheGameFolders? { nil }
+    /// Nor anything an install left as Cartouche was closed in its midst.
+    static let leftoverGone = Task {}
     /// Nor any game to leave out of the iPhone's backups (CartoucheBackup).
     @discardableResult
     static func leaveGamesOutOfBackups(of model: SharedModel) async -> [URL] { [] }

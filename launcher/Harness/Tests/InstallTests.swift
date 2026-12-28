@@ -493,6 +493,89 @@ final class InstallTests: HarnessCase {
         XCTAssertTrue(model.apps.contains(app))
     }
 
+    // MARK: An iPhone without the room
+
+    /// Why the last step that failed did, among the reports REPORTED.
+    private func failure(in reported: [Notification]) throws -> CartoucheFailure {
+        try XCTUnwrap(reported.compactMap { $0.userInfo?["failure"] as? CartoucheFailure }.last)
+    }
+
+    /// An IPA takes the room of its files, more than its own size, which
+    /// is counted before any of them is unpacked. What an install left as
+    /// Cartouche was closed in its midst is not in the way, and the copy
+    /// iOS made of a file from another app goes with the install: each try
+    /// left one more, as large as the game.
+    func testAGameLargerThanTheRoomLeftUnpacksNothing() async throws {
+        let game = HarnessGame.plain()
+        let inbox = LCPath.docPath.appendingPathComponent("Inbox", isDirectory: true)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        let ipa = inbox.appendingPathComponent("Too Large.ipa")
+        // A petabyte, more than the Mac of the test has.
+        try FileManager.default.moveItem(at: try HarnessIPA.claiming(1 << 50, for: "romfs.img", of: game, named: "Too Large.ipa"), to: ipa)
+
+        let reported = try await notifications(CartoucheReports.reported) {
+            XCTAssertTrue(CartouchePairing.openedFile(ipa))
+            try await waitUntil("the install is over") { actions.work == nil }
+        }
+        XCTAssertEqual(actions.notice?.title, CartoucheText.installFailed)
+        let size = Int64(1 << 50) + Int64(game.files.filter { !$0.name.hasSuffix("/romfs.img") }.reduce(0) { $0 + $1.data.count })
+        let needed = CartoucheText.storageAmount(bytes: size + 512 << 20)
+        let message = actions.notice?.message ?? ""
+        XCTAssertTrue(message.contains(needed), "\(needed): \(message)")
+        let failure = try failure(in: reported)
+        XCTAssertEqual(failure.cause, .noSpace)
+        XCTAssertEqual(failure.stage, "checking")
+        assertNothingInstalled()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: ipa.path), "the copy iOS made in Inbox goes")
+    }
+
+    func testWhatAnInstallLeftAsCartoucheWasClosedGoes() async throws {
+        try write("half a game", in: unpackingFolder, at: "Payload/Half.app/romfs.img")
+        // As Cartouche opens again.
+        await CartoucheGameActions.removeLeftover().value
+        XCTAssertFalse(FileManager.default.fileExists(atPath: unpackingFolder.path))
+    }
+
+    /// iOS counts as free what it could purge, and may not purge it: the
+    /// disk is full on the way. Cartouche said that the IPA was damaged,
+    /// and the player copied it again, in vain.
+    func testADiskThatFillsUpOnTheWayIsNoDamagedIPA() async throws {
+        let game = HarnessGame.plain()
+        let ipa = try HarnessIPA.game(game)
+        HarnessLC.diskRoom = 1 << 14
+        HarnessLC.patience = 0.5
+        let reported = try await notifications(CartoucheReports.reported) {
+            let result = try await install(ipa)
+            XCTAssertNil(result)
+        }
+        XCTAssertEqual(actions.notice?.title, CartoucheText.installFailed)
+        let size = Int64(game.files.reduce(0) { $0 + $1.data.count })
+        XCTAssertEqual(actions.notice?.message, CartoucheText.installNoSpace(
+            needed: CartoucheText.storageAmount(bytes: size + 512 << 20), free: CartoucheText.storageAmount(bytes: 0)))
+        let failure = try failure(in: reported)
+        XCTAssertEqual(failure.cause, .noSpace)
+        XCTAssertEqual(failure.stage, "unpacking")
+        XCTAssertEqual(failure.details["kind"], .text("noSpaceHere"))
+        assertNothingInstalled()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: ipa.path), "the player's IPA stays")
+    }
+
+    /// iOS purges what it counted as free only once the disk is nearly
+    /// full, in a few seconds, and a game unpacks faster.
+    func testAnInstallWaitsForTheRoomIOSFrees() async throws {
+        let game = HarnessGame.plain()
+        HarnessLC.diskRoom = 1 << 14
+        actions.install(try HarnessIPA.game(game))
+        try await pause(0.8)
+        XCTAssertEqual(actions.work?.stage, "unpacking", "it waits")
+        HarnessLC.diskRoom = nil
+        try await waitUntil("the install is over") { actions.work == nil }
+        XCTAssertNil(actions.notice)
+        let app = try XCTUnwrap(app(game.bundleIdentifier))
+        XCTAssertEqual(try Data(contentsOf: try bundle(of: app).appendingPathComponent("romfs.img")),
+                       HarnessRomFS.image(bytes: game.romfsBytes, seed: game.titleId), "whole all the same")
+    }
+
     // MARK: Damaged IPAs
 
     func testBytesThatAreNoIPAAreRefused() async throws {
