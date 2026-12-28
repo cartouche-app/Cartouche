@@ -33,10 +33,12 @@ final class CartoucheCableListener: @unchecked Sendable {
     private let queue = DispatchQueue(label: "Cartouche cable")
     private let lock = NSLock()
     private var listener: NWListener?
-    /// Whether the listener listened once: one that never did was not cut.
+    /// Whether the listener said that it listens.
     private var ready = false
     /// Whether it should listen: from start until stop.
     private var wanted = false
+    /// Whether it is about to listen again (listenLater).
+    private var later = false
     /// What to call with each connection that reaches the listener, while
     /// Cartouche tries its own port (hears).
     private var reached: (@Sendable () -> Void)?
@@ -79,10 +81,7 @@ final class CartoucheCableListener: @unchecked Sendable {
         var listens = false
         if let current = locked({ listener }) {
             listens = await hears()
-            if !listens {
-                if locked({ ready }) { links.wasCut() }
-                await end(current)
-            }
+            if !listens { await end(current) }
         }
         if !listens, isWanted {
             listens = await listen()
@@ -124,11 +123,11 @@ final class CartoucheCableListener: @unchecked Sendable {
         return heard
     }
 
-    /// Ends LISTENER, and waits until it let its port go, for the next one.
-    /// What it left waiting goes with it: a Mac that took itself for linked
-    /// links again.
+    /// Ends LISTENER, which hears nothing, and waits until it let its port
+    /// go, for the next one. What it left waiting goes with it: a Mac that
+    /// took itself for linked links again.
     private func end(_ listener: NWListener) async {
-        forget(listener)
+        forget(listener, cut: true)
         let once = CartoucheBridgeOnce()
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             listener.stateUpdateHandler = { state in
@@ -185,7 +184,7 @@ final class CartoucheCableListener: @unchecked Sendable {
                     // was away, even once it is back: listens again a moment
                     // later, until stopped.
                     made?.cancel()
-                    self?.forget(made)
+                    self?.forget(made, cut: true)
                     self?.listenLater()
                     tell(false)
                 case .cancelled:
@@ -214,22 +213,31 @@ final class CartoucheCableListener: @unchecked Sendable {
         if current { links.listening(true) }
     }
 
-    /// LISTENER listens no more.
-    private func forget(_ listener: NWListener?) {
-        let current = locked { () -> Bool in
-            guard let listener, self.listener === listener else { return false }
+    /// LISTENER listens no more: iOS CUT it, or Cartouche ends it.
+    private func forget(_ listener: NWListener?, cut: Bool = false) {
+        let was = locked { () -> (current: Bool, ready: Bool) in
+            guard let listener, self.listener === listener else { return (false, false) }
+            defer { ready = false }
             self.listener = nil
-            ready = false
-            return true
+            return (true, ready)
         }
-        if current { links.listening(false) }
+        if was.current { links.listening(false) }
+        // One that never listened was not cut.
+        if cut, was.ready { links.wasCut() }
     }
 
     /// Listens again a moment later, unless it does by then or is stopped.
     private func listenLater() {
+        let first = locked { () -> Bool in
+            defer { later = true }
+            return !later
+        }
+        guard first else { return }
         Task { [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(Self.retry * 1_000_000_000))
-            guard let self, self.isWanted else { return }
+            guard let self else { return }
+            self.locked { self.later = false }
+            guard self.isWanted else { return }
             _ = await self.listenUnlessItDoes()
         }
     }
