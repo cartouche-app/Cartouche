@@ -31,7 +31,7 @@ Bajo cada error, Cartouche dice por qué y qué hacer, y **Copiar el informe** d
 
 **AltStore instaló Cartouche.** AltStore no le da a Cartouche ni el archivo de emparejamiento ni su certificado. Vuelve a instalar Cartouche sobre esta copia con el [Instalador de Cartouche](/es/installer/), con la cuenta de Apple que usa AltStore: tus juegos y tus partidas guardadas se quedan.
 
-**La renovación no salió.** Comprueba que WireGuard está conectado, con el túnel de Cartouche activado, o que LocalDevVPN puede conectarse si lo tienes, y luego **Renovar ahora** en la página Sistema, que dice por qué falló.
+**La renovación no salió bien.** Comprueba que WireGuard está conectado, con el túnel de Cartouche activado, o que LocalDevVPN puede conectarse si lo tienes, y luego **Renovar ahora** en la página Sistema, que dice por qué falló.
 
 ![Una renovación que falló, en la página Sistema](../../../../assets/screens/es-iphone-system-renewal-failed.webp)
 
