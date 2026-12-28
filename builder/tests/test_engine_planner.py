@@ -48,8 +48,9 @@ class EngineTests(Home):
 
     def test_a_move_cut_on_the_way_leaves_the_checkout_as_it_was(self):
         """nxnative's checkout is a partial clone, which asks for the files of
-        a new commit as it moves there, once git took out those the commit no
-        longer has: a network lost by then left the checkout without them."""
+        a new commit it still lacks as it moves there, once git took out those
+        the commit no longer has: a network lost by then left the checkout
+        without them."""
         for setting in ("uploadpack.allowFilter", "uploadpack.allowAnySHA1InWant"):
             subprocess.run(["git", "config", setting, "true"], cwd=self.remote, check=True)
         self.engine = Engine(self.tmp / "partial", f"file://{self.remote}", "main")
@@ -63,7 +64,7 @@ class EngineTests(Home):
                 self.remote.rename(self.tmp / "gone")
             return git(engine, *args, **options)
 
-        with mock.patch.object(Engine, "git", cut), self.assertRaises(EngineError) as raised:
+        with mock.patch.object(Engine, "git", cut), mock.patch.object(Engine, "bring"), self.assertRaises(EngineError) as raised:
             self.engine.update()
         self.assertEqual((raised.exception.git, raised.exception.reason, raised.exception.out_of_reach), ("checkout", "promisor", True))
         self.assertEqual((self.engine.head(), self.engine.git("status", "--porcelain")), (first, ""))
