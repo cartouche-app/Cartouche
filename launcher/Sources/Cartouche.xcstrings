@@ -233,6 +233,35 @@
         }
       }
     },
+    "action.install" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instalar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installer"
+          }
+        }
+      }
+    },
     "action.installFrom" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6416,25 +6445,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Code von der Seite deines Accounts"
+            "value" : "Code von der Website"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Code from your account’s page"
+            "value" : "Code from the site"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Código de la página de tu cuenta"
+            "value" : "Código del sitio"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Code de la page de votre compte"
+            "value" : "Code du site"
           }
         }
       }
@@ -27076,7 +27105,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Partidas guardadas"
+            "value" : "Partidas"
           }
         },
         "fr" : {
@@ -31733,25 +31762,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple-ID (E-Mail oder Telefonnummer)"
+            "value" : "E-Mail oder Telefonnummer"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple ID (email or phone number)"
+            "value" : "Email or phone number"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ID de Apple (correo o número de teléfono)"
+            "value" : "Correo o número de teléfono"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Identifiant Apple (e-mail ou numéro de téléphone)"
+            "value" : "E-mail ou numéro de téléphone"
           }
         }
       }
@@ -41699,6 +41728,93 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stockage"
+          }
+        }
+      }
+    },
+    "storage.title.s3" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S3-Speicher"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S3 storage"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Almacenamiento S3"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stockage S3"
+          }
+        }
+      }
+    },
+    "storage.title.server" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@-Server"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servidor %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serveur %@"
+          }
+        }
+      }
+    },
+    "storage.title.smb" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SMB-Freigabe"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shared folder"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpeta compartida"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossier partagé"
           }
         }
       }

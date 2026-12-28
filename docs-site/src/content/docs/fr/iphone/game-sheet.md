@@ -101,4 +101,4 @@ Un jeu construit avec un nxnative d'avant le 23 novembre 2026 n'enregistre aucun
 
 ## Les jeux hors de la liste de nxnative
 
-Un jeu pour lequel Cartouche n'a pas de fiche s'affiche quand même, avec *Pas encore de fiche*, et démarre : Cartouche ne peut simplement pas vérifier ce qu'il demande. Sa jaquette vient d'IGDB, par son identifiant de titre ou son nom.
+Un jeu pour lequel Cartouche n'a pas de fiche s'affiche quand même, avec *Pas encore de fiche*, et démarre : Cartouche ne peut simplement pas vérifier ce qu'il demande. Sa jaquette vient d'IGDB, par son ID du titre ou son nom.

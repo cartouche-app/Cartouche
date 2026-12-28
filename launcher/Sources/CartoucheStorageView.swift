@@ -741,7 +741,7 @@ struct CartoucheStorageServerForm: View {
         // in a column of their own otherwise.
         .formStyle(.grouped)
         .cartoucheStageBackground()
-        .navigationTitle(isNew ? CartoucheText.storageAddSMB : server.name)
+        .navigationTitle(isNew ? CartoucheText.storageTitleSMB : server.name)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -884,7 +884,7 @@ struct CartoucheStorageS3Form: View {
         // in a column of their own otherwise.
         .formStyle(.grouped)
         .cartoucheStageBackground()
-        .navigationTitle(isNew ? CartoucheText.storageAddS3 : server.name)
+        .navigationTitle(isNew ? CartoucheText.storageTitleS3 : server.name)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -1030,7 +1030,7 @@ struct CartoucheStorageFTPForm: View {
         // in a column of their own otherwise.
         .formStyle(.grouped)
         .cartoucheStageBackground()
-        .navigationTitle(isNew ? (isSFTP ? CartoucheText.storageAddSFTP : CartoucheText.storageAddFTP) : server.name)
+        .navigationTitle(isNew ? CartoucheText.storageTitleServer(isSFTP ? "SFTP" : "FTP") : server.name)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif

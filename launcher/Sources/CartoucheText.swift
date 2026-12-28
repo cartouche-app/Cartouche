@@ -272,7 +272,7 @@ enum CartoucheText {
 
     static var signInTitle: String { s("signIn.title", "Sign in with your Apple ID") }
     static var signInIntro: String { s("signIn.intro", "Once on this iPhone: Cartouche registers it with your account, takes its certificate and renews itself every week, without asking you again.") }
-    static var signInAppleID: String { s("signIn.appleID", "Apple ID (email or phone number)") }
+    static var signInAppleID: String { s("signIn.appleID", "Email or phone number") }
     static var signInPassword: String { s("signIn.password", "Password") }
     static var signInFreeAccount: String { s("signIn.freeAccount", "A free Apple ID will do. Your password goes to Apple only, and stays in this iPhone’s keychain.") }
     static var signInButton: String { s("signIn.button", "Sign In") }
@@ -642,6 +642,8 @@ enum CartoucheText {
     static func uninstallCopyFirst(_ server: String) -> String { f("uninstall.copyFirst", "Copy to %@, then uninstall", server) }
     static func uninstallMessageStored(_ server: String) -> String { f("uninstall.message.stored", "The game stays in %@, ready to install again. Your saves can stay on this iPhone: the game finds them again.", server) }
     static func installFrom(_ server: String) -> String { f("action.installFrom", "Install from %@", server) }
+    /// Where a button has no room to say where from.
+    static var install: String { s("action.install", "Install") }
     static func updateFrom(_ server: String) -> String { f("action.updateFrom", "Update from %@", server) }
     static var updateGame: String { s("action.updateGame", "Update") }
     static var importOtherCopy: String { s("action.importOther", "Import another copy") }
@@ -849,6 +851,11 @@ enum CartoucheText {
     static var storageServers: String { s("storage.servers", "Places") }
     static var storageServersFooter: String { s("storage.servers.footer", "Only storage of your own, with your own account: Cartouche keeps the password, the secret key or the Google sign-in in this iPhone’s keychain. The Mac you pair keeps the same connections, passwords included, over the bridge’s encryption.") }
     static var storageAddSMB: String { s("storage.addSMB", "Add a shared folder (SMB)") }
+    /// The titles of the forms these open, between Cancel and Save, which
+    /// leave them the width of a word or two.
+    static var storageTitleSMB: String { s("storage.title.smb", "Shared folder") }
+    static var storageTitleS3: String { s("storage.title.s3", "S3 storage") }
+    static func storageTitleServer(_ kind: String) -> String { f("storage.title.server", "%@ server", kind) }
     static var storageAddFolder: String { s("storage.addFolder", "Add a folder in Files") }
     static var storageAddS3: String { s("storage.addS3", "Add S3 storage") }
     static var storageS3Server: String { s("storage.s3.server", "Bucket") }

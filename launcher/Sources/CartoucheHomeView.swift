@@ -132,7 +132,7 @@ struct CartoucheHomeView: View {
     /// the top bar, so that the D-pad goes up to the dock.
     @State private var isWide = false
     /// The height of the banner over the shelf, the guide's card or the
-    /// setup banner, as last laid out: its detail can take one line or two,
+    /// setup banner, as last laid out: its detail can take one line to three,
     /// as the guide's does on an iPhone upright (Metrics).
     @State private var bannerHeight: CGFloat?
     /// Which of the player's games the shelf shows, as they chose last, and
@@ -708,11 +708,14 @@ struct CartoucheHomeView: View {
                 }
             }
             // With an update besides, the other buttons show only their
-            // symbols when their names do not fit.
+            // symbols when their names do not fit. In the narrow column
+            // beside the shelf of an iPhone sideways, Install says no longer
+            // where from: its badge does.
             ViewThatFits(in: .horizontal) {
                 gameActions(entry, compact: 0)
                 gameActions(entry, compact: 1)
                 gameActions(entry, compact: 2)
+                if metrics.isWide { gameActions(entry, compact: 3) }
             }
         }
     }
@@ -747,7 +750,8 @@ struct CartoucheHomeView: View {
     }
 
     /// The buttons of the game in focus; with COMPACT, its last ones show
-    /// only their symbols: Details at 1, Update or Quit and Details at 2.
+    /// only their symbols: Details at 1, Update or Quit and Details at 2;
+    /// and Install its name alone at 3.
     /// Quit's symbol is a stop sign: a cross would read as a controller's
     /// button, the X that opens Details or a PlayStation's ✕ that resumes.
     private func gameActions(_ entry: CartoucheEntry, compact: Int) -> some View {
@@ -763,10 +767,11 @@ struct CartoucheHomeView: View {
                                  iconOnly: compact >= 2) { onInstall(update) }
                 }
             } else if let stored = entry.stored {
-                actionButton(installTitle(stored), systemImage: "arrow.down.circle.fill", primary: true, input: .a) { onInstall(stored) }
+                actionButton(installTitle(stored), short: compact >= 3 ? CartoucheText.install : nil,
+                             systemImage: "arrow.down.circle.fill", primary: true, input: .a) { onInstall(stored) }
             } else if let cloud = entry.cloud {
-                actionButton(CartoucheText.cloudInstall, systemImage: "icloud.and.arrow.down.fill", primary: true,
-                             input: .a) { onInstallCloud(cloud) }
+                actionButton(CartoucheText.cloudInstall, short: compact >= 3 ? CartoucheText.install : nil,
+                             systemImage: "icloud.and.arrow.down.fill", primary: true, input: .a) { onInstallCloud(cloud) }
             } else {
                 actionButton(CartoucheText.importCopy, systemImage: "square.and.arrow.down", primary: true,
                              input: .a, action: onImport)
@@ -789,9 +794,10 @@ struct CartoucheHomeView: View {
 
     /// A button of the game in focus. While a controller is connected, it
     /// shows the controller's button that does the same, in place of its
-    /// symbol. With its symbol alone (ICONONLY), it is round.
+    /// symbol. With its symbol alone (ICONONLY), it is round. With SHORT, it
+    /// shows that for its name, which VoiceOver still says whole.
     @ViewBuilder
-    private func actionButton(_ title: String, systemImage: String, primary: Bool, iconOnly: Bool = false,
+    private func actionButton(_ title: String, short: String? = nil, systemImage: String, primary: Bool, iconOnly: Bool = false,
                               input: CartoucheGamepad.Input? = nil, action: @escaping () -> Void) -> some View {
         let symbol = gamepad.isConnected ? (input.map { gamepad.symbol(for: $0) } ?? systemImage) : systemImage
         let button = Button(action: action) {
@@ -801,7 +807,8 @@ struct CartoucheHomeView: View {
                     .font(.headline)
                     .frame(minWidth: 30, minHeight: 30)
             } else {
-                Label(title, systemImage: symbol)
+                Label(short ?? title, systemImage: symbol)
+                    .accessibilityLabel(Text(title))
                     .font(.headline)
                     .lineLimit(1)
                     // A long name, such as the server's of Install from,

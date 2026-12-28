@@ -17,7 +17,7 @@ sidebar:
 
 ## Secciones
 
-Los ajustes vienen en secciones, **Juego**, **Rendimiento**, **Controles** y **Partidas guardadas**, una a la vez: toca una sección, o pulsa <kbd>L</kbd> y <kbd>R</kbd> en un mando. Lo que ofrece un juego depende del juego; los más comunes son:
+Los ajustes vienen en secciones, **Juego**, **Rendimiento**, **Controles** y **Partidas**, una a la vez: toca una sección, o pulsa <kbd>L</kbd> y <kbd>R</kbd> en un mando. Lo que ofrece un juego depende del juego; los más comunes son:
 
 - **Fotogramas por segundo** y **Escala de renderizado**, con el tamaño en píxeles que da la escala.
 - **Modo de la consola:** **Portátil** o **En la base**.
@@ -49,7 +49,7 @@ Un juego cuyos datos de control no listan ningún idioma, como suele pasar con u
 
 ## Partidas en la nube
 
-Las partidas en la nube propias de nxnative, a través de una carpeta de iCloud Drive, están en la sección **Partidas guardadas**. Cartouche mantiene tus partidas guardadas al día por su cuenta, con la carpeta de partidas guardadas de tu [almacenamiento](/es/iphone/saves/): solo necesitas una de las dos.
+Las partidas en la nube propias de nxnative, a través de una carpeta de iCloud Drive, están en la sección **Partidas**. Cartouche mantiene tus partidas guardadas al día por su cuenta, con la carpeta de partidas guardadas de tu [almacenamiento](/es/iphone/saves/): solo necesitas una de las dos.
 
 ## La propia pantalla de nxnative
 

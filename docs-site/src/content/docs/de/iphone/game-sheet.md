@@ -101,4 +101,4 @@ Ein Spiel, das mit einem nxnative von vor dem 23. November 2026 gebaut wurde, si
 
 ## Spiele außerhalb der Liste von nxnative
 
-Ein Spiel, für das Cartouche keine Infoseite hat, erscheint trotzdem, als *Noch keine Infoseite*, und startet: Cartouche kann nur nicht prüfen, was es braucht. Sein Cover kommt von IGDB über seine Titel-ID oder seinen Namen.
+Ein Spiel, für das Cartouche keine Infoseite hat, erscheint trotzdem, als *Noch keine Infoseite*, und startet: Cartouche kann nur nicht prüfen, was es braucht. Sein Cover kommt von IGDB über seine Title-ID oder seinen Namen.

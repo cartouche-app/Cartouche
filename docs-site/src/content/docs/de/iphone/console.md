@@ -22,7 +22,7 @@ Eine Zeile unter dem Status des Spiels sagt, was noch zu tun ist, etwa eine Einr
 
 ## Alle Spiele
 
-**Alle Spiele** listet jedes Spiel mit einem Profil in nxnative, deine zuerst, jedes mit seinem Status unter dem Cover. Suche nach Name oder Titel-ID und filtere nach **Alle**, **Meine Bibliothek**, **Auf iPhone**, **Auf Mac**, **In Arbeit** oder Plattform.
+**Alle Spiele** listet jedes Spiel mit einem Profil in nxnative, deine zuerst, jedes mit seinem Status unter dem Cover. Suche nach Name oder Title-ID und filtere nach **Alle**, **Meine Bibliothek**, **Auf iPhone**, **Auf Mac**, **In Arbeit** oder Plattform.
 
 ![Alle Spiele, mit ihren Filtern](../../../../assets/screens/de-iphone-library.webp)
 
