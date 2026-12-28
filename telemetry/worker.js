@@ -336,7 +336,7 @@ const event = object(
     ...common,
     name: text(EVENT),
     game: text(TITLE),
-    fields: dictionary(WORD, eventValue, 24),
+    fields: dictionary(WORD, eventValue, 32),
   },
   [...required, "name"],
 );
