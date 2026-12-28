@@ -380,12 +380,13 @@ extension GalleryScenario {
             if work == "erasing" {
                 CartoucheReset.shared.showForGallery(.erasing)
             }
-            if ["mac", "mac-offline", "mac-builds", "mac-too-old", "mac-tailscale", "mac-tailscale-off",
+            if ["mac", "mac-offline", "mac-builds", "mac-crashing", "mac-too-old", "mac-tailscale", "mac-tailscale-off",
                 "mac-gpu-no-bc", "mac-gpu-no-bc-converted"].contains(work) {
                 // The player's Mac, paired, with the games Cartouche Builder
                 // built in its Games folder; offline, away from home, the
                 // saves of two games wait for it; builds, Cartouche Builder
-                // at work, which the games' sheets and System show; too
+                // at work, which the games' sheets and System show;
+                // crashing, a game it built that nxnative crashes; too
                 // old, a Cartouche Builder 0.5.0, which shares no builds;
                 // Tailscale, its addresses in the tailnet known.
                 var mac = GalleryMac.paired()
@@ -401,6 +402,9 @@ extension GalleryScenario {
                 }
                 if work == "mac-builds" {
                     CartoucheMacBuildsWatch.gallery = (mac: mac.name, builds: GalleryMac.builds())
+                }
+                if work == "mac-crashing" {
+                    CartoucheMacBuildsWatch.gallery = (mac: mac.name, builds: GalleryMac.crashing())
                 }
                 if work == "mac-too-old" {
                     CartoucheMacBuildsWatch.galleryTooOld = mac.name
@@ -1188,6 +1192,25 @@ enum GalleryMac {
                   built: now.addingTimeInterval(-2 * 24 * hour), followed: true, platforms: both, mac: CartoucheBridgeBuilds.MacApp(due: true)),
             .init(id: "0400380020056000", name: "Splatoon Raiders", state: "up_to_date",
                   built: now.addingTimeInterval(-4 * 24 * hour), followed: true, platforms: ["mac"]),
+        ], due: 2, nightly: CartoucheBridgeBuilds.Nightly(on: true, hour: 3, minute: 30))
+    }
+
+    /// Cartouche Builder with nothing building (work: mac-crashing): Kirby
+    /// and the Forgotten Land, which crashes as it starts by the nxnative
+    /// it was built from, and runs built again (decision 255); Hollow
+    /// Knight: Silksong, which nxnative has not mended yet; and two games
+    /// that run, one that nxnative improved since.
+    static func crashing(now: Date = Date()) -> CartoucheBridgeBuilds {
+        let day: TimeInterval = 86_400
+        return CartoucheBridgeBuilds(games: [
+            .init(id: "01004D300C5AE000", name: "Kirby and the Forgotten Land", state: "due", reasons: ["crashing"],
+                  built: now.addingTimeInterval(-5 * day), followed: true, platforms: ["ios"], crashing: "rebuild"),
+            .init(id: "010013C00E930000", name: "Hollow Knight: Silksong", state: "up_to_date", built: now.addingTimeInterval(-2 * day),
+                  followed: true, platforms: ["ios"], crashing: "wait"),
+            .init(id: "0400C3F00006E000", name: "Mario Kart World", state: "up_to_date", built: now.addingTimeInterval(-3 * day),
+                  followed: true, platforms: ["ios"]),
+            .init(id: "0100B7C00933A000", name: "Pikmin 4", state: "due", reasons: ["changes"], built: now.addingTimeInterval(-12 * day),
+                  followed: true, platforms: ["ios"]),
         ], due: 2, nightly: CartoucheBridgeBuilds.Nightly(on: true, hour: 3, minute: 30))
     }
 

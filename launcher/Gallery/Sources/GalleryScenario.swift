@@ -55,8 +55,8 @@
 //                                        game under
 //        library                         every game, open over the home
 //        mac-builds                      all the Mac's builds, as System
-//                                        opens them (work: mac-builds, or
-//                                        mac-too-old)
+//                                        opens them (work: mac-builds,
+//                                        mac-crashing, or mac-too-old)
 //        mods                            the mods of the sheet's game, from
 //                                        its sheet: with work: mods, a ZIP
 //                                        of a mod that changes the game's
@@ -76,7 +76,8 @@
 //        sheet                           the sheet of -GallerySheet's game
 //        sheet-mac                       the sheet, scrolled to the game's
 //                                        build on the player's Mac (work:
-//                                        mac-builds, or mac-too-old)
+//                                        mac-builds, mac-crashing, or
+//                                        mac-too-old)
 //        sheet-saves                     the sheet, further down, at its
 //                                        saves
 //        shortcuts                       Siri and Home Screen, from the
@@ -359,6 +360,10 @@
 //                                        games' sheets, System and the
 //                                        Mac's builds show them
 //                                        (GalleryMac.builds)
+//        mac-crashing                    that Mac with nothing building, a
+//                                        game it built that crashes as it
+//                                        starts, by the nxnative it was
+//                                        built from (GalleryMac.crashing)
 //        mac-cable                       two Macs nearby: the MacBook Air
 //                                        through the cable this iPhone is
 //                                        plugged into it by, the Mac mini

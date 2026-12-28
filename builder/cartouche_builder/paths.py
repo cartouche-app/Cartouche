@@ -115,3 +115,8 @@ class Paths:
         """The games no Mac built, as the app last fetched them (Unbuilt.swift):
         a nightly run leaves aside those this Mac never built either."""
         return self.root / "unbuilt.json"
+
+    @property
+    def crashing(self) -> Path:
+        """The commits of nxnative that crash a game, as last read (crashing.py)."""
+        return self.root / "crashing.json"

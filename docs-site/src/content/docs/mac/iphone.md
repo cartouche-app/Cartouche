@@ -53,7 +53,7 @@ The Mac never revokes a certificate. If your account already has as many as Appl
 
 ![The Mac's builds, on the iPhone](../../../assets/screens/iphone-mac-builds.webp)
 
-- Each game's sheet shows **Builds on** your Mac: building, with how far and the time left, waiting its turn, up to date, improved by nxnative, or failed and why. Its button asks the Mac to build it, now or after the batch running, or stops its build.
+- Each game's sheet shows **Builds on** your Mac: building, with how far and the time left, waiting its turn, up to date, improved by nxnative, crashing as it starts, or failed and why. Its button asks the Mac to build it, now or after the batch running, or stops its build.
 - **System › Builds on** your Mac shows all its builds, as its own window has them: **Build what is due**, **Stop all**, the queue with **Remove**, the builds that failed, **Follow** for each game, and **Build what is due every night** with its time.
 
 ![A game building on the Mac, from its sheet on the iPhone](../../../assets/screens/iphone-sheet-mac-building.webp)

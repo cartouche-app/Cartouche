@@ -679,7 +679,8 @@ class Home(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.tmp = Path(self._tmp.name)
-        self._env = {k: os.environ.get(k) for k in ("HOME", "CARTOUCHE_BUILDER_HOME", "CARTOUCHE_BUILDER_AGENTS", "CARTOUCHE_BUILDER_LANG", "CARTOUCHE_BUILDER_QUIET", *FAKES)}
+        self._env = {k: os.environ.get(k) for k in ("HOME", "CARTOUCHE_BUILDER_HOME", "CARTOUCHE_BUILDER_AGENTS", "CARTOUCHE_BUILDER_LANG", "CARTOUCHE_BUILDER_QUIET",
+                                                  "CARTOUCHE_BUILDER_CRASHING", *FAKES)}
         # A home folder of the test's own: what another app left in the
         # player's Library is never read, and the tests show it.
         os.environ["HOME"] = str(self.tmp / "user")
@@ -687,6 +688,9 @@ class Home(unittest.TestCase):
         os.environ["CARTOUCHE_BUILDER_AGENTS"] = str(self.tmp / "agents")
         os.environ["CARTOUCHE_BUILDER_LANG"] = "en"
         os.environ["CARTOUCHE_BUILDER_QUIET"] = "1"
+        # The project's list of the commits that crash a game is not read:
+        # a test that wants one gives its own (crashing.py).
+        os.environ["CARTOUCHE_BUILDER_CRASHING"] = ""
         for fake in FAKES:
             os.environ.pop(fake, None)
         from cartouche_builder import i18n, macapps, shares

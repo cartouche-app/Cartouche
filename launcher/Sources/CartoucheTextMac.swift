@@ -68,6 +68,9 @@ extension CartoucheText {
     static func macBuildWaitingAfter(_ count: Int) -> String { f("mac.build.waiting.after", "Waiting its turn on the Mac, after %lld games", count) }
     static var macBuildNew: String { s("mac.build.new", "Never built on the Mac") }
     static var macBuildImproved: String { s("mac.build.improved", "nxnative improved it since its last build on the Mac") }
+    static var macBuildCrashing: String { s("mac.build.crashing", "Its last build on the Mac crashes as it starts") }
+    static var macBuildCrashingRebuild: String { s("mac.build.crashing.rebuild", "The sessions of Cartouche’s players show it: the nxnative it was built from does that. Rebuilt on the Mac, it runs.") }
+    static var macBuildCrashingWait: String { s("mac.build.crashing.wait", "The sessions of Cartouche’s players show it: the nxnative it was built from does that, and nxnative has not fixed it yet. Your Mac offers to rebuild it once it has.") }
     static var macBuildUpToDate: String { s("mac.build.upToDate", "Up to date on the Mac") }
     static func macBuildUpToDateBuilt(_ date: String) -> String { f("mac.build.upToDate.built", "Up to date on the Mac, built %@", date) }
     static var macBuildFailed: String { s("mac.build.failed", "Its last build on the Mac failed") }
@@ -111,8 +114,8 @@ extension CartoucheText {
     static var macBuildsDue: String { s("mac.builds.due", "Build what is due") }
     static var macBuildsAddDue: String { s("mac.builds.due.add", "Add what is due") }
     static var macBuildsDueNone: String { s("mac.builds.due.none", "Nothing is due on the Mac.") }
-    static var macBuildsDueOne: String { s("mac.builds.due.one", "1 game is due: nxnative improved it, it was never built, or only its app for the Mac is left to build.") }
-    static func macBuildsDueMany(_ count: Int) -> String { f("mac.builds.due.many", "%lld games are due: nxnative improved them, they were never built, or only their app for the Mac is left to build.", count) }
+    static var macBuildsDueOne: String { s("mac.builds.due.one", "1 game is due: it crashes as it starts, nxnative improved it, it was never built, or only its app for the Mac is left to build.") }
+    static func macBuildsDueMany(_ count: Int) -> String { f("mac.builds.due.many", "%lld games are due: they crash as they start, nxnative improved them, they were never built, or only their app for the Mac is left to build.", count) }
     static var macBuildsStopAll: String { s("mac.builds.stopAll", "Stop all") }
     static var macBuildsBuilding: String { s("mac.builds.building", "Building") }
     static var macBuildsWaiting: String { s("mac.builds.waiting", "Waiting their turn") }
@@ -132,6 +135,7 @@ extension CartoucheText {
     static var macGameWaiting: String { s("mac.game.waiting", "Waiting its turn") }
     static var macGameNew: String { s("mac.game.new", "Never built") }
     static var macGameImproved: String { s("mac.game.improved", "Improved by nxnative") }
+    static var macGameCrashing: String { s("mac.game.crashing", "Crashes as it starts") }
     static var macGameUpToDate: String { s("mac.game.upToDate", "Up to date") }
     static func macGameUpToDateBuilt(_ date: String) -> String { f("mac.game.upToDate.built", "Up to date, built %@", date) }
     static var macGameFailed: String { s("mac.game.failed", "Its last build failed") }

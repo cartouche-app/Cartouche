@@ -11,7 +11,7 @@ sidebar:
 
 ## La bibliothèque
 
-**Bibliothèque** montre vos jeux avec leurs jaquettes : ceux de votre dossier des dumps, et ceux dont seule l'IPA est dans votre dossier des jeux. Chacun dit s'il est à jour, à reconstruire et pourquoi, construit la nuit, ou en échec et ce qui a échoué. Filtrez-les par **Tous**, **À reconstruire**, **À jour** ou **À regarder**.
+**Bibliothèque** montre vos jeux avec leurs jaquettes : ceux de votre dossier des dumps, et ceux dont seule l'IPA est dans votre dossier des jeux. Chacun dit s'il est à jour, à reconstruire et pourquoi, construit la nuit, en échec et ce qui a échoué, ou s'il plante au démarrage. Filtrez-les par **Tous**, **À reconstruire**, **À jour** ou **À regarder**.
 
 La fiche d'un jeu montre ce que nxnative a changé pour lui depuis sa construction, son IPA et son app pour ce Mac, **Construire**, **Reconstruire** ou **Construire à nouveau**, s'il est suivi, et pour quoi il est construit.
 
@@ -46,9 +46,12 @@ nxnative reçoit des dizaines de changements par jour. Le Builder lit ce qui a c
 | son dossier contient de nouveaux fichiers | une nouvelle mise à jour, un DLC ou un dump |
 | un changement de nxnative est fait pour lui | son profil, ou un correctif qui le nomme |
 | le code commun de nxnative a changé | chaque semaine par défaut ; ou aussitôt, ou jamais, dans les réglages |
+| le nxnative de sa construction le fait planter au démarrage | dès qu'un autre nxnative le fait tourner |
 | Xcode a changé | |
 
 **nxnative a amélioré** quelques-uns de vos jeux ? **Tout reconstruire** les construit. Cartouche sur l'iPhone propose ensuite chaque mise à jour sur la fiche du jeu, sauvegardes gardées.
+
+**Plante au démarrage** ? Un changement de nxnative peut casser un jeu qui se construit pourtant sans erreur, et les parties des joueurs de Cartouche disent lequel. **Reconstruire**, ou la construction de la nuit, refait alors le jeu à partir d'un nxnative qui le fait tourner. La fiche du jeu dit si nxnative l'a corrigé, et avec quoi il est construit en attendant.
 
 Un jeu dont la construction a échoué attend que nxnative, ses fichiers ou vos `prod.keys` changent au lieu d'échouer de nouveau chaque nuit ; **Construire à nouveau** le construit aussitôt.
 

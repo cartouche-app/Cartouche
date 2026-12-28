@@ -1,10 +1,11 @@
 """The engine's answers as the Mac app's tests decode them
 (mac/Tests/BuilderKitTests/Fixtures): each fixture is what a command of
 api.py answered on fake games, built for the iPhone and for this Mac: a game
-due (whose Mac app failed before), one that failed (its Mac app built
-before), one with only its IPA, then one building. These tests run the same commands again and check
-that the fixtures still have every key the engine writes, with the same JSON
-type, so that the app's models (mac/Sources/BuilderKit/Models.swift), which
+due, since the nxnative it was built from crashes it as it starts (its Mac
+app failed before), one that failed (its Mac app built before), one with
+only its IPA, then one building. These tests run the same commands again and
+check that the fixtures still have every key the engine writes, with the
+same JSON type, so that the app's models (mac/Sources/BuilderKit/Models.swift), which
 the app's tests check on the fixtures, decode what the engine says.
 
     CARTOUCHE_BUILDER_FIXTURES=write python3 -m unittest test_app_contract
@@ -22,10 +23,10 @@ import time
 from pathlib import Path
 from unittest import mock
 
-from cartouche_builder import api, batch, config as configs, macapps
+from cartouche_builder import api, batch, build_for, config as configs, macapps
 from cartouche_builder.paths import Paths
 
-from support import HOLLOW, MKW, ODYSSEY, Home, commit, make_dump, make_engine_remote, make_ipa
+from support import HOLLOW, MKW, ODYSSEY, Home, commit, git, make_dump, make_engine_remote, make_ipa
 
 FIXTURES = Path(__file__).resolve().parents[1] / "mac" / "Tests" / "BuilderKitTests" / "Fixtures"
 NAMES = {MKW: "Mario Kart World", ODYSSEY: "Super Mario Odyssey", HOLLOW: "Hollow Knight"}
@@ -58,6 +59,9 @@ class AppContract(Home):
     def setUp(self):
         super().setUp()
         self.remote = make_engine_remote(self.tmp / "remote", NAMES)
+        # It stands in for nxnative's own repository, the only one with a list
+        # of the commits that crash a game (crashing.py).
+        self.enterContext(mock.patch.object(build_for, "ENGINE_URL", str(self.remote)))
         self.sources = self.tmp / "sources"
         make_dump(self.sources / "Mario Kart World", MKW)
         make_dump(self.sources / "Super Mario Odyssey", ODYSSEY)
@@ -89,8 +93,11 @@ class AppContract(Home):
         self.build(MKW, ODYSSEY)
         os.environ.pop("FAKE_MAC_FAIL")
         make_ipa(self.games / f"Hollow Knight [{HOLLOW}].ipa", {"DMTitleID": HOLLOW, "DMCommit": "0" * 12, "CFBundleDisplayName": "Hollow Knight", "CFBundleShortVersionString": "1.5"})
-        commit(self.remote, "Mario Kart World: the menus (PR #3)", {"dm/host/menu.c": "x"})
+        crashing = git(self.remote, "rev-parse", "HEAD")
+        mended = commit(self.remote, "Mario Kart World: the menus (PR #3)", {"dm/host/menu.c": "x"})
         commit(self.remote, "Super Mario Odyssey: the cap (PR #4)", {"dm/host/cap.c": "x"})
+        Paths.default().crashing.write_text(json.dumps({"schema": 1, "spans": [
+            {"games": [{"titleId": MKW, "name": "Mario Kart World"}], "since": crashing, "mended": mended, "good": {}}]}))
         self.call(None, "library", "--update")
         os.environ["FAKE_FAIL"] = ODYSSEY
         self.build(ODYSSEY)
@@ -99,6 +106,8 @@ class AppContract(Home):
         library = self.call("library", "library")
         states = {game["title_id"]: game["state"] for game in library["games"]}
         self.assertEqual(states, {MKW: "due", ODYSSEY: "failed", HOLLOW: "no_source"})
+        self.assertEqual({game["title_id"]: game["crashing"] for game in library["games"]},
+                         {MKW: {"ipa": True, "mac": False, "newest": False, "older": ""}, ODYSSEY: None, HOLLOW: None})
         macs = {game["title_id"]: (game["mac"]["reason"], bool(game["mac"]["app"]), bool(game["mac"]["attempt"])) for game in library["games"]}
         self.assertEqual(macs, {MKW: ("with_ipa", False, True), ODYSSEY: ("after_ipa", True, False), HOLLOW: ("", False, False)})
         self.call("status", "status")

@@ -25,11 +25,12 @@ from pathlib import Path
 
 from cartouche_builder import causes, i18n
 from cartouche_builder.build import Result
+from cartouche_builder.crashing import Crashing, Span
 from cartouche_builder.i18n import t
 from cartouche_builder.planner import fingerprint, keys_print
 from cartouche_builder.state import attempt_now
 
-from support import MKW, ODYSSEY, make_nsp
+from support import MKW, ODYSSEY, commit, make_nsp
 from test_end_to_end import EndToEnd
 from test_engine_planner import NAMES as PROFILES, PlanHome
 from world import DRIFT, LANTERN, NAMES, update_id
@@ -253,6 +254,35 @@ class HeldForTheKeys(PlanHome):
         self.assertEqual((held.build, held.mac_reason, held.mac_detail), (False, "failed_here", t("plan.mac_failed_here_keys", error="no keys")))
         self.keys.write_text("header_key = 00\nmaster_key_14 = 00\n")
         self.assertEqual(self.make_plan()[MKW].reasons, ["mac_new"])
+
+    def test_from_the_older_commit_that_runs_a_game_too(self):
+        # The newest commit crashes the game as it starts (crashing.py): it
+        # was refused as it was built from the last one known to run it.
+        good = self.engine.head()
+        since = commit(self.remote, "Pools again", {"dm/pools.c": "x"})
+        self.engine.update()
+        crashing = Crashing(self.engine, {MKW: [Span(since, None, {"nxnative": good})]})
+        game = self.make_plan()[MKW].game
+
+        def attempt():
+            return attempt_now(good[:12], "failed", "no keys", fingerprint(game), "", "/log", "old_keys", keys_print(self.config, game))
+
+        self.built_now(MKW, commit_sha=since)
+        self.store.failed(MKW, attempt())
+        held = self.make_plan(crashing=crashing)[MKW]
+        self.assertEqual((held.build, held.detail), (False, t("plan.failed_here_keys", error="no keys")))
+        self.keys.write_text("header_key = 00\nmaster_key_14 = 00\n")
+        again = self.make_plan(crashing=crashing)[MKW]
+        self.assertEqual((again.build, again.reasons, again.older), (True, ["crashing"], good))
+        # Its app for this Mac alone, its IPA built since.
+        self.config.mac = True
+        self.built_now(MKW, commit_sha=good)
+        self.store.mac_failed(MKW, attempt())
+        held = self.make_plan(crashing=crashing)[MKW]
+        self.assertEqual((held.build, held.mac_reason, held.mac_detail), (False, "failed_here", t("plan.mac_failed_here_keys", error="no keys")))
+        self.keys.write_text("header_key = 00\nmaster_key_14 = 00\nmaster_key_15 = 00\n")
+        again = self.make_plan(crashing=crashing)[MKW]
+        self.assertEqual((again.build, again.reasons, again.older), (True, ["mac_new"], good))
 
     def test_a_game_that_needs_no_keys_has_no_mark_of_them(self):
         self.assertEqual(keys_print(self.config, self.make_plan()[ODYSSEY].game), "")

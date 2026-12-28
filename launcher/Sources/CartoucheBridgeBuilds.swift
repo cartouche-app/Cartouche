@@ -83,11 +83,17 @@ public struct CartoucheBridgeBuilds: Codable, Equatable, Sendable {
         /// not say, and for a game it builds for one of the two alone, whose
         /// dates are of that one.
         public var mac: MacApp?
+        /// Its last build, of the IPA or, for a game the Mac builds for
+        /// itself alone, of the app, crashes as it starts, by the nxnative
+        /// it was built from: "rebuild" when a new one runs, "wait" while
+        /// nxnative has not fixed it. Nil when it runs, and from a Mac that
+        /// does not say.
+        public var crashing: String?
 
         public init(id: String, name: String, state: String, reasons: [String] = [], progress: Double? = nil, step: String? = nil,
                     left: Double? = nil, turn: Int? = nil, built: Date? = nil, failed: Date? = nil, error: String? = nil, buildable: Bool = true,
                     followed: Bool? = nil, stoppable: Bool? = nil, stopping: Bool? = nil, platforms: [String]? = nil, makes: [String]? = nil,
-                    now: String? = nil, mac: MacApp? = nil) {
+                    now: String? = nil, mac: MacApp? = nil, crashing: String? = nil) {
             self.id = id
             self.name = name
             self.state = state
@@ -107,11 +113,12 @@ public struct CartoucheBridgeBuilds: Codable, Equatable, Sendable {
             self.makes = makes
             self.now = now
             self.mac = mac
+            self.crashing = crashing
         }
 
         private enum CodingKeys: String, CodingKey {
             case id, name, state, reasons, progress, step, left, turn, built, failed, error, buildable, followed, stoppable, stopping
-            case platforms, makes, now, mac
+            case platforms, makes, now, mac, crashing
         }
 
         public init(from decoder: Decoder) throws {
@@ -135,6 +142,7 @@ public struct CartoucheBridgeBuilds: Codable, Equatable, Sendable {
             makes = try? c.decodeIfPresent([String].self, forKey: .makes)
             now = try? c.decodeIfPresent(String.self, forKey: .now)
             mac = try? c.decodeIfPresent(MacApp.self, forKey: .mac)
+            crashing = try? c.decodeIfPresent(String.self, forKey: .crashing)
         }
 
         public var builtDate: Date? { built.map { Date(timeIntervalSince1970: $0) } }
@@ -395,6 +403,10 @@ struct CartoucheMacBuild: Equatable {
         case new
         /// nxnative improved it since its last build: a build is due.
         case improved(built: Date?)
+        /// Its last build crashes as it starts, by the nxnative it was built
+        /// from: a new one runs (MENDED), or none does until nxnative has
+        /// fixed it.
+        case crashing(built: Date?, mended: Bool)
         /// Built, with nothing due since.
         case upToDate(built: Date?)
         /// Its last build failed, and why, in the Mac's words.
@@ -425,7 +437,8 @@ struct CartoucheMacBuild: Equatable {
     enum Action: Equatable {
         /// A first build.
         case build
-        /// A build nxnative's changes call for.
+        /// A build nxnative's changes call for, or that mends a game that
+        /// crashes as it starts.
         case rebuild
         /// A build of a game up to date, or whose last one failed.
         case buildAgain
@@ -485,6 +498,7 @@ struct CartoucheMacBuild: Equatable {
         self.why = ready ? nil : why
         targets = game.targets
         let failedLast = (game.failed ?? -.infinity) > (game.built ?? -.infinity)
+        let crashing = game.crashing.map { Status.crashing(built: game.builtDate, mended: $0 == "rebuild") }
         switch game.state {
         case "building":
             status = .building(progress: game.progress.map { min(max($0, 0), 1) }, step: game.step, left: game.left)
@@ -497,17 +511,19 @@ struct CartoucheMacBuild: Equatable {
         case "failed":
             status = .failed(at: game.failedDate, error: game.error)
         case "not_followed":
-            status = failedLast ? .failed(at: game.failedDate, error: game.error) : .notFollowed(built: game.builtDate)
+            status = failedLast ? .failed(at: game.failedDate, error: game.error) : crashing ?? .notFollowed(built: game.builtDate)
         case "due":
-            // As the Mac says it: never built, else improved.
+            // As the Mac says it: never built, else crashing or improved.
             if game.reasons == ["new"] {
                 status = failedLast ? .failed(at: game.failedDate, error: game.error) : .new
             } else {
-                status = .improved(built: game.builtDate)
+                status = crashing ?? .improved(built: game.builtDate)
             }
         default:
             if failedLast {
                 status = .failed(at: game.failedDate, error: game.error)
+            } else if let crashing {
+                status = crashing
             } else if game.mac?.due == true {
                 // Its IPA up to date, as the Mac says it, its app not.
                 status = .macDue(built: game.builtDate)
@@ -538,6 +554,8 @@ struct CartoucheMacBuild: Equatable {
             } else if case .macDue = status {
                 action = .buildMac
             } else if case .improved = status {
+                action = .rebuild
+            } else if case .crashing(_, mended: true) = status {
                 action = .rebuild
             } else if game.built == nil {
                 action = .build

@@ -15313,6 +15313,93 @@
         }
       }
     },
+    "mac.build.crashing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sein letzter Build auf dem Mac stürzt beim Start ab"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its last build on the Mac crashes as it starts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su última compilación en el Mac se cierra al iniciarse"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sa dernière construction sur le Mac plante au démarrage"
+          }
+        }
+      }
+    },
+    "mac.build.crashing.rebuild" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das zeigen die Spielsitzungen der Cartouche-Spieler: Es liegt am nxnative, mit dem es erstellt wurde. Auf dem Mac neu erstellt, läuft es."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The sessions of Cartouche’s players show it: the nxnative it was built from does that. Rebuilt on the Mac, it runs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo muestran las partidas de los jugadores de Cartouche: es el nxnative con el que se compiló. Recompilado en el Mac, funciona."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les parties des joueurs de Cartouche le montrent : c’est le nxnative de sa construction. Reconstruit sur le Mac, il tourne."
+          }
+        }
+      }
+    },
+    "mac.build.crashing.wait" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das zeigen die Spielsitzungen der Cartouche-Spieler: Es liegt am nxnative, mit dem es erstellt wurde, und nxnative hat es noch nicht behoben. Dein Mac bietet an, es neu zu erstellen, sobald es behoben ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The sessions of Cartouche’s players show it: the nxnative it was built from does that, and nxnative has not fixed it yet. Your Mac offers to rebuild it once it has."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo muestran las partidas de los jugadores de Cartouche: es el nxnative con el que se compiló, y nxnative aún no lo ha corregido. Tu Mac propondrá recompilarlo en cuanto lo haga."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les parties des joueurs de Cartouche le montrent : c’est le nxnative de sa construction, et nxnative ne l’a pas encore corrigé. Votre Mac proposera de le reconstruire dès que ce sera fait."
+          }
+        }
+      }
+    },
     "mac.build.failed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16247,25 +16334,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld Spiele sind fällig: nxnative hat sie verbessert, sie wurden nie erstellt, oder nur ihre App für den Mac fehlt noch."
+            "value" : "%lld Spiele sind fällig: Sie stürzen beim Start ab, nxnative hat sie verbessert, sie wurden nie erstellt, oder nur ihre App für den Mac fehlt noch."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld games are due: nxnative improved them, they were never built, or only their app for the Mac is left to build."
+            "value" : "%lld games are due: they crash as they start, nxnative improved them, they were never built, or only their app for the Mac is left to build."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld juegos están pendientes: nxnative los mejoró, nunca se compilaron o solo falta compilar su app para el Mac."
+            "value" : "%lld juegos están pendientes: se cierran al iniciarse, nxnative los mejoró, nunca se compilaron o solo falta compilar su app para el Mac."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld jeux sont à construire : nxnative les a améliorés, ils n’ont jamais été construits, ou seule leur app pour le Mac reste à construire."
+            "value" : "%lld jeux sont à construire : ils plantent au démarrage, nxnative les a améliorés, ils n’ont jamais été construits, ou seule leur app pour le Mac reste à construire."
           }
         }
       }
@@ -16305,25 +16392,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 Spiel ist fällig: nxnative hat es verbessert, es wurde nie erstellt, oder nur seine App für den Mac fehlt noch."
+            "value" : "1 Spiel ist fällig: Es stürzt beim Start ab, nxnative hat es verbessert, es wurde nie erstellt, oder nur seine App für den Mac fehlt noch."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 game is due: nxnative improved it, it was never built, or only its app for the Mac is left to build."
+            "value" : "1 game is due: it crashes as it starts, nxnative improved it, it was never built, or only its app for the Mac is left to build."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 juego está pendiente: nxnative lo mejoró, nunca se compiló o solo falta compilar su app para el Mac."
+            "value" : "1 juego está pendiente: se cierra al iniciarse, nxnative lo mejoró, nunca se compiló o solo falta compilar su app para el Mac."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 jeu est à construire : nxnative l’a amélioré, il n’a jamais été construit, ou seule son app pour le Mac reste à construire."
+            "value" : "1 jeu est à construire : il plante au démarrage, nxnative l’a amélioré, il n’a jamais été construit, ou seule son app pour le Mac reste à construire."
           }
         }
       }
@@ -17107,6 +17194,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En construction, %@"
+          }
+        }
+      }
+    },
+    "mac.game.crashing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stürzt beim Start ab"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crashes as it starts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se cierra al iniciarse"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plante au démarrage"
           }
         }
       }
