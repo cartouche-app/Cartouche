@@ -682,6 +682,8 @@ final class CartoucheTelemetry: ObservableObject {
         // Wi-Fi: how many installs a 2.4 GHz Wi-Fi slows (decision 151).
         if let speed = CartoucheGameActions.shared.installedSpeed { fields["speed"] = .number(speed) }
         if let band = CartoucheGameActions.shared.installedMacBand { fields["macBand"] = .text(band) }
+        // Why a game of the player's Mac did not come through the cable.
+        fields.merge(CartoucheGameActions.shared.installedCable) { said, _ in said }
         event("game.installed", game: found.isEmpty ? catalog.titleId(matchingName: app.displayName) : found, fields: fields)
     }
 

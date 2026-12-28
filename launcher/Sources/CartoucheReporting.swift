@@ -297,6 +297,11 @@ enum CartoucheReports {
             facts.append(.init("Signature", days < 0 ? "expired" : "\(days) days left"))
         }
         facts.append(storage())
+        // The cable, for a player who has a Mac: what a game that came from
+        // it on the Wi-Fi all the same needs said.
+        if CartoucheStorageSettings.shared.servers.contains(where: { $0.kind == .mac }) {
+            facts.append(.init("Cable", CartoucheCableListener.summary))
+        }
         // The tunnel up: LocalDevVPN, which the built-in SideStore needs,
         // or Tailscale, which reaches the player's servers away from home;
         // iOS keeps one at a time.

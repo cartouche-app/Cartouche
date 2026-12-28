@@ -50,6 +50,11 @@ public enum CartoucheBridgeCable {
     /// How long Cartouche waits for the connection a ticket asked for, in
     /// seconds, before it looks for the Mac on the network.
     public static let ticketPatience: TimeInterval = 3
+    /// How long a Mac plugged in may take to link once Cartouche opens or
+    /// comes back to the front, in seconds: Cartouche may have to listen
+    /// again first, and the Mac tries every two seconds. An install started
+    /// meanwhile waits for it (CartoucheCableLinks.settle).
+    public static let settling: TimeInterval = 4
 
     /// The first frame of each connection the Mac opens through the cable,
     /// in the clear: which Mac, with its ID in Cartouche Builder and its
@@ -129,6 +134,24 @@ public enum CartoucheBridgeCable {
     }
 }
 
+/// Why a session with the player's Mac did not go through the cable, for the
+/// reports and the measurements (game.installed's cable): Cartouche's own
+/// words, never a Mac's name nor its ID.
+public enum CartoucheCableMiss: String, Error, CaseIterable, Sendable {
+    /// Cartouche does not listen: iOS gave it no port, or another app has it.
+    case notListening
+    /// This Mac has not linked since Cartouche opened: the iPhone is not
+    /// plugged into it, or Cartouche is closed there.
+    case notLinked
+    /// This Mac was linked since Cartouche opened, and no longer is:
+    /// unplugged, or its link lost.
+    case linkLost
+    /// This Mac, linked, did not open the connection asked in time.
+    case noAnswer
+    /// The connection this Mac opened broke before the session began.
+    case broken
+}
+
 /// A Mac linked through the cable now.
 public struct CartoucheCableMac: Hashable, Identifiable, Sendable {
     /// The Mac's ID in Cartouche Builder.
@@ -179,15 +202,27 @@ public final class CartoucheCableLinks: @unchecked Sendable {
         }
     }
 
+    /// What asking a Mac for a session gives: a connection it opened, or why
+    /// none.
+    public typealias Answer = Result<CartoucheBridgeTransport, CartoucheCableMiss>
+
     private struct Waiting {
         let mac: String
-        let continuation: CheckedContinuation<CartoucheBridgeTransport?, Never>
+        let continuation: CheckedContinuation<Answer, Never>
     }
 
     private let lock = NSLock()
     /// The links, oldest first: a Mac linked twice is asked on its newest.
     private var links: [Link] = []
     private var tickets: [String: Waiting] = [:]
+    /// When the last link of each Mac went, since Cartouche opened.
+    private var left: [String: Date] = [:]
+    /// Whether the listener listens, once it said (listening).
+    private var listens: Bool?
+    /// How many times iOS had cut the listener (cut).
+    private var cutCount = 0
+    /// Until when a Mac plugged in may be about to link (expect).
+    private var expected = Date.distantPast
     private let silence: TimeInterval
     private let helloPatience: TimeInterval
 
@@ -249,19 +284,28 @@ public final class CartoucheCableLinks: @unchecked Sendable {
     }
 
     /// A connection to the Mac MAC_ID through the cable, to open a session
-    /// or a pairing on: nil when it is not linked, or when it does not open
-    /// the connection within PATIENCE, in seconds. Cancelling the task gives
-    /// nil at once.
+    /// or a pairing on: nil when there is none, whatever the reason (ask).
     public func session(with macID: String, patience: TimeInterval = CartoucheBridgeCable.ticketPatience) async -> CartoucheBridgeTransport? {
-        guard let link = link(of: macID) else { return nil }
+        try? await ask(macID, patience: patience).get()
+    }
+
+    /// As above, or why there is none: Cartouche does not listen, the Mac is
+    /// not linked, or it does not open the connection within PATIENCE, in
+    /// seconds. Cancelling the task gives none at once.
+    public func ask(_ macID: String, patience: TimeInterval = CartoucheBridgeCable.ticketPatience) async -> Answer {
+        let link: Link
+        switch self.link(of: macID) {
+        case let .success(found): link = found
+        case let .failure(miss): return .failure(miss)
+        }
         let ticket = UUID().uuidString
         return await withTaskCancellationHandler {
-            await withCheckedContinuation { (continuation: CheckedContinuation<CartoucheBridgeTransport?, Never>) in
+            await withCheckedContinuation { (continuation: CheckedContinuation<Answer, Never>) in
                 lock.lock()
                 tickets[ticket] = Waiting(mac: macID, continuation: continuation)
                 lock.unlock()
                 if Task.isCancelled {
-                    resolve(ticket, with: nil)
+                    resolve(ticket, with: .noAnswer)
                     return
                 }
                 Task {
@@ -271,18 +315,94 @@ public final class CartoucheCableLinks: @unchecked Sendable {
                     } catch {
                         // The link is gone: closing it ends its reads.
                         link.transport.close()
-                        self.resolve(ticket, with: nil)
+                        self.resolve(ticket, with: .linkLost)
                     }
                     await link.gate.leave()
                 }
                 Task {
                     try? await Task.sleep(nanoseconds: UInt64(patience * 1_000_000_000))
-                    self.resolve(ticket, with: nil)
+                    self.resolve(ticket, with: .noAnswer)
                 }
             }
         } onCancel: {
-            resolve(ticket, with: nil)
+            resolve(ticket, with: .noAnswer)
         }
+    }
+
+    // MARK: What the listener says
+
+    /// Cartouche opened, or came back to the front: a Mac plugged in may
+    /// take WITHIN, in seconds, to link from now (settle).
+    public func expect(within seconds: TimeInterval = CartoucheBridgeCable.settling) {
+        lock.lock()
+        expected = Date().addingTimeInterval(seconds)
+        lock.unlock()
+    }
+
+    /// Whether Cartouche listens from now on.
+    public func listening(_ on: Bool) {
+        lock.lock()
+        listens = on
+        lock.unlock()
+    }
+
+    /// iOS had cut the listener, as it does while Cartouche is suspended:
+    /// Cartouche found it out, and listens again.
+    public func wasCut() {
+        lock.lock()
+        cutCount += 1
+        lock.unlock()
+    }
+
+    /// How many times since Cartouche opened iOS had cut what it listens to
+    /// the cable with, and Cartouche listened again: for the measurements
+    /// (game.installed's cableCut).
+    public var cuts: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return cutCount
+    }
+
+    /// Leaves the Macs MAC_IDS the time to link, when Cartouche opened or
+    /// came back to the front only just now (expect): returns once one of
+    /// them is linked, or once one plugged in would be. A game takes
+    /// minutes to come, and the cable saves most of them.
+    public func settle(for macIDs: [String]) async {
+        guard !macIDs.isEmpty else { return }
+        let end = expectedUntil
+        while !Task.isCancelled, Date() < end, !macIDs.contains(where: isLinked) {
+            try? await Task.sleep(nanoseconds: 50_000_000)
+        }
+    }
+
+    private var expectedUntil: Date {
+        lock.lock()
+        defer { lock.unlock() }
+        return expected
+    }
+
+    /// Where the cable stands, for a report (CartoucheReports.environment):
+    /// "a Mac linked", "no Mac linked, the last one 12 min ago, listening
+    /// again after iOS cut it 2 times". Cartouche's own words and numbers.
+    public func summary(at now: Date = Date()) -> String {
+        let count = macs.count
+        lock.lock()
+        let listens = self.listens, last = left.values.max(), cuts = cutCount
+        lock.unlock()
+        var said: [String]
+        if count > 0 {
+            said = [count == 1 ? "a Mac linked" : "\(count) Macs linked"]
+        } else {
+            said = [last.map { "no Mac linked, the last one \(max(Int(now.timeIntervalSince($0) / 60), 0)) min ago" }
+                        ?? "no Mac linked since Cartouche opened"]
+        }
+        if listens != true {
+            said.append("not listening")
+        }
+        if cuts > 0 {
+            said.append("listening again after iOS cut it \(cuts == 1 ? "once" : "\(cuts) times")")
+        }
+        return said.joined(separator: ", ")
     }
 
     // MARK: Inside
@@ -320,10 +440,13 @@ public final class CartoucheCableLinks: @unchecked Sendable {
     // The links, under the lock, from synchronous code alone: an NSLock is
     // not to be held across a suspension.
 
-    private func link(of macID: String) -> Link? {
+    /// The newest link of the Mac MAC_ID, or why it has none.
+    private func link(of macID: String) -> Result<Link, CartoucheCableMiss> {
         lock.lock()
         defer { lock.unlock() }
-        return links.last { $0.mac == macID }
+        if let link = links.last(where: { $0.mac == macID }) { return .success(link) }
+        if listens == false { return .failure(.notListening) }
+        return .failure(left[macID] == nil ? .notLinked : .linkLost)
     }
 
     private func add(_ link: Link) {
@@ -335,6 +458,7 @@ public final class CartoucheCableLinks: @unchecked Sendable {
     private func remove(_ link: Link) {
         lock.lock()
         links.removeAll { $0 === link }
+        left[link.mac] = Date()
         lock.unlock()
     }
 
@@ -350,23 +474,20 @@ public final class CartoucheCableLinks: @unchecked Sendable {
             return
         }
         if waiting.mac == mac {
-            waiting.continuation.resume(returning: transport)
+            waiting.continuation.resume(returning: .success(transport))
         } else {
             transport.close()
-            waiting.continuation.resume(returning: nil)
+            waiting.continuation.resume(returning: .failure(.noAnswer))
         }
     }
 
-    /// Gives the session waiting for TICKET what it waits for, once.
-    private func resolve(_ ticket: String, with transport: CartoucheBridgeTransport?) {
+    /// Tells the session waiting for TICKET that it gets none, and why,
+    /// unless it has its connection already.
+    private func resolve(_ ticket: String, with miss: CartoucheCableMiss) {
         lock.lock()
         let waiting = tickets.removeValue(forKey: ticket)
         lock.unlock()
-        if let waiting {
-            waiting.continuation.resume(returning: transport)
-        } else {
-            transport?.close()
-        }
+        waiting?.continuation.resume(returning: .failure(miss))
     }
 
     private func announce() {

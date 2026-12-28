@@ -6,9 +6,11 @@
 //  connections in memory: a Mac linked once it says which it is, listed
 //  until it goes, closed or silent; a session asked with a ticket on the
 //  link, the Mac opening another connection for it, and the bridge's own
-//  handshake with the paired key on that one; and what gives none: no
-//  link, a Mac that does not open it in time, another Mac answering the
-//  ticket, a task cancelled, a connection that never says which Mac it is.
+//  handshake with the paired key on that one; and what gives none, with
+//  why: no link, a Mac that does not open it in time, another Mac answering
+//  the ticket, a task cancelled, a connection that never says which Mac it
+//  is. Then the time a Mac plugged in has to link, just after Cartouche
+//  opens or comes back to the front, and what a report says of the cable.
 //
 
 import Foundation
@@ -194,6 +196,110 @@ final class CartoucheBridgeCableTests: XCTestCase {
         }
         await taken.value
         XCTAssertEqual(links.macs, [])
+    }
+
+    /// Why ask gives no connection to the Mac MAC_ID; nil when it gives one.
+    private func miss(_ links: CartoucheCableLinks, _ macID: String, patience: TimeInterval = 0.3) async -> CartoucheCableMiss? {
+        switch await links.ask(macID, patience: patience) {
+        case .success: return nil
+        case let .failure(miss): return miss
+        }
+    }
+
+    /// Each way a session has not to go through the cable is told apart: a
+    /// game that came on the Wi-Fi with the cable in said nothing of it.
+    func testNoSessionSaysWhy() async {
+        let links = CartoucheCableLinks()
+        var said = await miss(links, mac)
+        XCTAssertEqual(said, .notLinked, "the listener said nothing yet")
+        links.listening(false)
+        said = await miss(links, mac)
+        XCTAssertEqual(said, .notListening)
+        links.listening(true)
+        said = await miss(links, mac)
+        XCTAssertEqual(said, .notLinked)
+
+        let mac = self.mac
+        let answers = CableCounter()
+        let (macSide, _) = link(links) { ticket, connection in
+            // The first ticket alone gets no connection.
+            answers.add()
+            if answers.value > 1 { try? await CartoucheBridgeCable.sayTicket(ticket, on: connection, mac: mac, name: "MacBook Air") }
+        }
+        await eventually("linked") { links.isLinked(self.mac) }
+        said = await miss(links, mac)
+        XCTAssertEqual(said, .noAnswer)
+        said = await miss(links, mac, patience: 2)
+        XCTAssertNil(said, "through the cable")
+        said = await miss(links, UUID().uuidString)
+        XCTAssertEqual(said, .notLinked, "another Mac than the one linked")
+
+        macSide.close()
+        await eventually("gone") { !links.isLinked(self.mac) }
+        said = await miss(links, mac)
+        XCTAssertEqual(said, .linkLost)
+    }
+
+    /// An install started as Cartouche opens, or just as it comes back to
+    /// the front, waits for the Mac plugged in, which tries every two
+    /// seconds: without it, it asks the cable too early, and the whole game
+    /// comes on the Wi-Fi.
+    func testAnInstallWaitsForTheMacToLinkJustAfterCartoucheOpens() async {
+        let links = CartoucheCableLinks()
+        links.expect(within: 5)
+        let started = Date()
+        let plugged = Task { () -> MemoryTransport in
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            return self.link(links) { _, connection in connection.close() }.mac
+        }
+        await links.settle(for: [UUID().uuidString, mac])
+        let waited = Date().timeIntervalSince(started)
+        XCTAssertTrue(links.isLinked(mac))
+        XCTAssertGreaterThan(waited, 0.2)
+        XCTAssertLessThan(waited, 3, "it went on waiting once the Mac was linked")
+        let macSide = await plugged.value
+        macSide.close()
+    }
+
+    func testAnInstallWaitsForNoMacOnceItWouldHaveLinked() async {
+        let links = CartoucheCableLinks()
+        // Cartouche open for a while: nothing to wait for.
+        var started = Date()
+        await links.settle(for: [mac])
+        XCTAssertLessThan(Date().timeIntervalSince(started), 0.2)
+        // Just back, with no cable in: no longer than a Mac takes to link.
+        links.expect(within: 0.4)
+        started = Date()
+        await links.settle(for: [mac])
+        let waited = Date().timeIntervalSince(started)
+        XCTAssertGreaterThan(waited, 0.3)
+        XCTAssertLessThan(waited, 2)
+        // Nor for a player with no Mac.
+        links.expect(within: 5)
+        started = Date()
+        await links.settle(for: [])
+        XCTAssertLessThan(Date().timeIntervalSince(started), 0.2)
+    }
+
+    /// "Cable" of a report, in Cartouche's own words: never the Mac's name
+    /// nor its ID.
+    func testAReportSaysWhereTheCableStands() async {
+        let links = CartoucheCableLinks()
+        XCTAssertEqual(links.summary(), "no Mac linked since Cartouche opened, not listening")
+        links.listening(true)
+        XCTAssertEqual(links.summary(), "no Mac linked since Cartouche opened")
+        let (macSide, _) = link(links, name: "MacBook Air de Jeanne") { _, connection in connection.close() }
+        await eventually("linked") { links.isLinked(self.mac) }
+        XCTAssertEqual(links.summary(), "a Mac linked")
+        macSide.close()
+        await eventually("gone") { !links.isLinked(self.mac) }
+        links.wasCut()
+        XCTAssertEqual(links.cuts, 1)
+        XCTAssertEqual(links.summary(at: Date().addingTimeInterval(12 * 60 + 5)),
+                       "no Mac linked, the last one 12 min ago, listening again after iOS cut it once")
+        links.wasCut()
+        links.listening(false)
+        XCTAssertEqual(links.summary(), "no Mac linked, the last one 0 min ago, not listening, listening again after iOS cut it 2 times")
     }
 
     func testAConnectionInAnotherVersionIsLeftOut() async throws {
