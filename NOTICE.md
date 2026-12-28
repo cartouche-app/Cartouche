@@ -12,8 +12,9 @@ Cartouche is built from these projects. Each keeps its own licence; their licenc
 | [minimuxer](https://github.com/SideStore/minimuxer) (inside SideStore) | SideStore's link to the device's services | AGPL-3.0 |
 | [litehook](https://github.com/LiveContainer/litehook) (inside LiveContainer) | Function hooking | MIT |
 | [fishhook](https://github.com/LiveContainer/fishhook) (inside LiveContainer) | Symbol rebinding | BSD-3-Clause |
+| [ElleKit](https://github.com/tealbathingsuit/ellekit) (`CydiaSubstrate.framework`, ready-built in LiveContainer's tree with its licence) | Hooks functions for LiveContainer's tweaks | BSD-3-Clause |
 | [OpenSSL](https://www.openssl.org), packaged by [krzyzanowskim/OpenSSL](https://github.com/krzyzanowskim/OpenSSL) (the xcframework of its release that LiveContainer's build downloads) | Cryptography for on-device signing | Apache-2.0 |
-| ZSign (inside LiveContainer's tree) | On-device code signing | see LiveContainer |
+| [zsign](https://github.com/zhlynn/zsign), as LiveContainer carries it (`ZSign`, inside its tree) | On-device code signing | MIT, and LiveContainer's own for what it adds |
 | [SMBClient](https://github.com/kishikawakatsumi/SMBClient) (`app/SMBClient`, pinned at `66eafaa`) | Reads and writes the player's shared folders (SMB 2 and 3) for their games and saves | MIT |
 | [swift-nio-ssh](https://github.com/apple/swift-nio-ssh) 0.15.2, by Apple (linked by `app/patches/livecontainer/0007`) | Speaks SSH to the player's SFTP servers for their games and saves | Apache-2.0 |
 | [swift-nio](https://github.com/apple/swift-nio), [swift-crypto](https://github.com/apple/swift-crypto), [swift-asn1](https://github.com/apple/swift-asn1), [swift-atomics](https://github.com/apple/swift-atomics), [swift-collections](https://github.com/apple/swift-collections) and [swift-system](https://github.com/apple/swift-system), by Apple (what swift-nio-ssh needs, pinned in the `Package.resolved` of 0007) | Networking and cryptography under swift-nio-ssh | Apache-2.0 |
@@ -30,6 +31,7 @@ The Mac app that builds the player's games with nxnative and shows Cartouche's c
 | [swift-nio-ssh](https://github.com/apple/swift-nio-ssh) 0.15.2 and [swift-nio](https://github.com/apple/swift-nio) 2.105.2, by Apple, with swift-crypto, swift-asn1, swift-atomics, swift-collections and swift-system (pinned in [`builder/mac/Package.resolved`](builder/mac/Package.resolved)) | The console's connections to the player's SFTP servers | Apache-2.0 |
 | [isideload](https://crates.io/crates/isideload) 0.6.0, in its helper `cartouche-signer` ([`builder/mac/signer`](builder/mac/signer/README.md)) | Signs in to the Apple account once, keeps its session, and asks Apple for Cartouche's new provisioning profile | MIT |
 | [idevice](https://crates.io/crates/idevice) 0.1.68, in the same helper | Talks to the iPhone: the apps installed, its profiles through `misagent`, Cartouche's Documents for the renewal's date | MIT |
+| [apple-codesign-quick](https://crates.io/crates/apple-codesign-quick) 0.1.0, by Dadoum, which isideload brings to the same helper | Signs Cartouche as the Mac installs it over the one of the iPhone | LGPL-2.1-or-later |
 
 The crates the helper brings are listed in [`builder/mac/signer/Cargo.lock`](builder/mac/signer/Cargo.lock).
 
@@ -44,6 +46,7 @@ The computer app that installs Cartouche the first time ([`installer/`](installe
 | [iloader](https://github.com/nab138/iloader) 2.4.1, by nab138 | The installer is a fork of it: the app, its backend and its window. iloader's name and logos are not used | MIT |
 | [isideload](https://crates.io/crates/isideload) | Signs in to the Apple account, signs and installs Cartouche, writes its certificate | MIT |
 | [idevice](https://crates.io/crates/idevice) | Talks to the iPhone: pairing, the apps installed, house arrest for the pairing file | MIT |
+| [apple-codesign-quick](https://crates.io/crates/apple-codesign-quick) 0.1.0, by Dadoum | Signs Cartouche as the installer installs it, for isideload and with a certificate of the player's own | LGPL-2.1-or-later |
 | [Tauri](https://tauri.app) 2 and its dialog, opener and store plugins | The app around the window | Apache-2.0 or MIT |
 | [React](https://react.dev), [i18next](https://www.i18next.com), [sonner](https://sonner.emilkowal.ski), [react-virtuoso](https://virtuoso.dev) | The window | MIT |
 | [Font Awesome Free](https://fontawesome.com) 6 icons, through [react-icons](https://react-icons.github.io/react-icons/) (MIT) | The icons of each step of an install | CC BY 4.0 |
