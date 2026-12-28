@@ -11,7 +11,7 @@ sidebar:
 
 ## Die Bibliothek
 
-**Bibliothek** zeigt deine Spiele mit ihren Covern: die deines Dump-Ordners und die, deren IPA allein in deinem Spieleordner liegt. Jedes sagt, ob es aktuell ist, ob ein Neubau fällig ist und warum, ob es nachts erstellt wurde oder fehlgeschlagen ist und was fehlschlug. Filtere sie nach **Alle**, **Neu zu erstellen**, **Aktuell** oder **Anzusehen**.
+**Bibliothek** zeigt deine Spiele mit ihren Covern: die deines Dump-Ordners und die, deren IPA allein in deinem Spieleordner liegt. Jedes sagt, ob es aktuell ist, ob ein Neubau fällig ist und warum, ob es nachts erstellt wurde, ob es fehlgeschlagen ist und was fehlschlug, oder ob es beim Start abstürzt. Filtere sie nach **Alle**, **Neu zu erstellen**, **Aktuell** oder **Anzusehen**.
 
 Die Infoseite eines Spiels zeigt, was nxnative seit seinem Build dafür geändert hat, seine IPA und seine App für diesen Mac, **Erstellen**, **Neu erstellen** oder **Erneut erstellen**, ob ihm gefolgt wird und wofür es erstellt wird.
 
@@ -46,9 +46,12 @@ nxnative bekommt Dutzende Änderungen am Tag. Der Builder liest, was sich seit d
 | sein Ordner neue Dateien enthält | ein neues Update, ein DLC oder ein Dump |
 | eine Änderung von nxnative dafür gemacht ist | sein Profil oder eine Korrektur, die es nennt |
 | sich der gemeinsame Code von nxnative geändert hat | standardmäßig jede Woche; oder sofort oder nie, in den Einstellungen |
+| das nxnative, mit dem es erstellt wurde, es beim Start abstürzen lässt | sobald es mit einem anderen nxnative läuft |
 | sich Xcode geändert hat | |
 
 **nxnative hat** einige deiner Spiele **verbessert**? **Alle neu erstellen** erstellt sie. Cartouche auf dem iPhone bietet dann jedes Update auf der Infoseite des Spiels an, die Spielstände bleiben.
+
+**Stürzt beim Start ab**? Eine Änderung von nxnative kann ein Spiel kaputt machen, das sich trotzdem fehlerfrei erstellen lässt, und die Spielsitzungen der Cartouche-Spieler zeigen, welche. **Neu erstellen** oder der nächtliche Build erstellt das Spiel dann mit einem nxnative, mit dem es läuft. Die Infoseite des Spiels sagt, ob nxnative es behoben hat und womit es bis dahin erstellt wird.
 
 Ein Spiel, dessen Build fehlgeschlagen ist, wartet, bis sich nxnative, seine Dateien oder deine `prod.keys` ändern, statt jede Nacht wieder zu scheitern; **Erneut erstellen** erstellt es sofort.
 

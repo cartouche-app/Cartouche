@@ -123,6 +123,13 @@ struct GameLook {
             }
             return
         }
+        // Of no use as it is, whatever else its state says (Crashing.swift).
+        if game.crashes, [GameState.due, .upToDate, .notFollowed, .noSource].contains(game.state) {
+            text = reasonText(game.onlyMacAppCrashes ? "mac_crashing" : "crashing")
+            color = game.onlyMacAppCrashes ? .orange : .red
+            symbol = "exclamationmark.triangle.fill"
+            return
+        }
         switch game.state {
         case .due:
             let own = game.changeCounts?.own ?? 0
@@ -198,6 +205,8 @@ func reasonText(_ reason: String) -> String {
     case "shared": return tr("theme.nxnativesSharedCodeChanged", "nxnative’s shared code changed")
     case "toolchain": return tr("theme.xcodeChanged", "Xcode changed")
     case "unknown_base": return tr("theme.builtFromACommitMain", "Built from a commit main no longer has")
+    case "crashing": return tr("theme.crashesAsItStarts", "Crashes as it starts")
+    case "mac_crashing": return tr("theme.macAppCrashes", "Mac app crashes")
     case "engine": return tr("theme.builtFromAnotherNxnativeThan", "Built from another nxnative than the one for this iPhone")
     case "damaged": return tr("theme.damagedFileCopyTheGame", "Damaged file: copy the game again or make its NUP again")
     case "failed_here": return tr("theme.failedAtThisCommitOf", "Failed at this commit of nxnative")

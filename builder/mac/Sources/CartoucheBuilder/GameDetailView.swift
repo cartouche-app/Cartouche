@@ -32,9 +32,14 @@ struct GameDetailView: View {
                 if let check = game.check, check.state == .damaged {
                     NupCheckCard(game: game, check: check)
                 }
-                // Before its Build button: no Mac built it (Unbuilt.swift).
+                // Before its Build button: it crashes as it starts, or
+                // would (Crashing.swift); no Mac built it (Unbuilt.swift).
+                if let title = game.crashingTitle, let text = game.crashingText {
+                    WarningCard(title: title, text: text, color: game.crashes ? .red : .orange)
+                }
                 if game.canBuild, game.build == nil, let never = model.unbuilt[game.titleID] {
-                    UnbuiltCard(game: never)
+                    WarningCard(title: tr("gameDetail.noMacHasBuiltThis", "No Mac has built this game yet"),
+                                text: UnbuiltGames.words(never, named: { stageText($0) }))
                 }
                 actions
                 if model.canPlay(game) {
@@ -248,12 +253,14 @@ struct GameDetailView: View {
     /// reasons in the player's words: the engine's sentence quotes nxnative's
     /// commits, in English and cut short, which the list below shows whole.
     /// For a game up to date, the engine's sentence, which quotes none and
-    /// says when nxnative's shared changes are due.
+    /// says when nxnative's shared changes are due. That it crashes as it
+    /// starts, or would, its card says above.
     private var whyLines: [String] {
-        let reasons = game.reasons.filter { $0 != "up_to_date" }
+        let reasons = game.reasons.filter { $0 != "up_to_date" && !Game.crashReasons.contains($0) }
         // Built with nxnative's commands from a profile of the player's own: the engine's words.
         if reasons == ["no_profile"], game.build?.handmadeSource != nil, !game.detail.isEmpty { return [game.detail] }
         if reasons.isEmpty {
+            guard game.crashing == nil else { return [] }
             return game.detail.split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         }
         return reasons.map { whyText($0, counts: game.changeCounts) }
@@ -797,22 +804,25 @@ struct PlatformToggle: View {
     }
 }
 
-/// A game no Mac built yet, and this one neither: how many Macs tried it,
-/// how long, and that building it may keep the Mac busy for nothing.
-struct UnbuiltCard: View {
-    let game: UnbuiltGame
+/// What to know of a game before it is built: that it crashes as it starts,
+/// and what a build of it changes; or that no Mac built it yet, and that
+/// building it may keep the Mac busy for nothing.
+struct WarningCard: View {
+    let title: String
+    let text: String
+    var color: Color = .orange
 
     var body: some View {
         Card(padding: 14) {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.title3)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(color)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(tr("gameDetail.noMacHasBuiltThis", "No Mac has built this game yet"))
+                    Text(title)
                         .font(.callout.weight(.semibold))
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(UnbuiltGames.words(game, named: { stageText($0) }))
+                    Text(text)
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

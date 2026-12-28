@@ -300,6 +300,9 @@ class World:
         self.keys = self.user / "Switch" / "prod.keys"
         self.agents = self.root / "LaunchAgents"
         self.scenario_file = self.root / "scenario.json"
+        # The address of the list of the commits that crash a game as it starts
+        # (crashing.py): none, but in a test of its own.
+        self.crashing = ""
         for folder in (self.sources, self.games, self.keys.parent, self.home):
             folder.mkdir(parents=True, exist_ok=True)
         write_keys(self.keys)
@@ -489,7 +492,7 @@ class World:
             "nxnative": str(self.nxnative.folder),
             "head": self.nxnative.head,
             # Beside what the app gives the engine itself (Engine.environment).
-            "environment": {k: v for k, v in self.app.extra.items() if k.startswith(("NXSIM_", "GIT_CONFIG")) or k in ("CARTOUCHE_BUILDER_AGENTS", "CARTOUCHE_BUILDER_QUIET")},
+            "environment": {k: v for k, v in self.app.extra.items() if k.startswith(("NXSIM_", "GIT_CONFIG")) or k in ("CARTOUCHE_BUILDER_AGENTS", "CARTOUCHE_BUILDER_QUIET", "CARTOUCHE_BUILDER_CRASHING")},
             "titles": {},
         }
 
@@ -554,6 +557,7 @@ class App:
             "CARTOUCHE_BUILDER_LANG": self.world.language,
             "CARTOUCHE_BUILDER_AGENTS": str(self.world.agents),
             "CARTOUCHE_BUILDER_QUIET": "1",
+            "CARTOUCHE_BUILDER_CRASHING": self.world.crashing,
             "NXSIM_SCENARIO": str(self.world.scenario_file),
             "NXSIM_BUILDER": str(self.world.package),
             "HOME": str(self.world.user),

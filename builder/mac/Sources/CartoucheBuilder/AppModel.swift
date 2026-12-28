@@ -423,7 +423,7 @@ final class AppModel: ObservableObject {
             let mark = switches.mark
             let fresh = try await engine.library(update: update)
             show(read: fresh, since: mark)
-            if update { announceImproved(fresh) }
+            if update { announceDue(fresh) }
             // What goes to the iPhone's games folder, on a connection.
             iPhoneGames.libraryRead(library?.games ?? [])
         } catch {
@@ -836,21 +836,16 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Tells the player of the games nxnative improved since the last time.
-    private func announceImproved(_ library: Library) {
-        let due = library.due.filter { $0.reasons != ["new"] }
-        let ids = Set(due.map(\.titleID))
+    /// Tells the player of the games that crash as they start and of those
+    /// nxnative improved, since the last time (DueNews.swift).
+    private func announceDue(_ library: Library) {
         let told = Set(UserDefaults.standard.stringArray(forKey: AppSettings.notifiedKey) ?? [])
-        UserDefaults.standard.set(Array(ids).sorted(), forKey: AppSettings.notifiedKey)
-        let news = due.filter { !told.contains($0.titleID) }
-        guard !news.isEmpty, config?.notifications ?? true else { return }
-        let title = news.count == 1
-            ? trf("appModel.nxnativeImproved", "nxnative improved %@", "\(news[0].name)")
-            : trf("common.nxnativeImprovedOfYourGames", "nxnative improved %@ of your games", "\(news.count)")
-        let body = news.count == 1
-            ? tr("appModel.rebuildIsReadyToStart", "A rebuild is ready to start.")
-            : news.prefix(4).map(\.name).joined(separator: ", ") + (news.count > 4 ? "…" : "")
-        notify(title: title, body: body, section: .library, game: news.count == 1 ? news[0].titleID : nil)
+        let due = DueNews.of(library.due, told: told)
+        UserDefaults.standard.set(due.told, forKey: AppSettings.notifiedKey)
+        guard config?.notifications ?? true else { return }
+        for news in due.news {
+            notify(title: news.title, body: news.body, section: .library, game: news.game)
+        }
     }
 
     /// A notification that opens SECTION; without a SOUND for one that

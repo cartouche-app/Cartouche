@@ -281,7 +281,7 @@ struct CartoucheMacBuildsPage: View {
                     .lineLimit(2)
                 Label(Self.line(build), systemImage: Self.symbol(build.status))
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Self.tint(build.status))
                     .lineLimit(2)
             }
             Spacer(minLength: 8)
@@ -409,6 +409,8 @@ struct CartoucheMacBuildsPage: View {
             return CartoucheText.macGameNew
         case .improved:
             return CartoucheText.macGameImproved
+        case .crashing:
+            return CartoucheText.macGameCrashing
         case let .upToDate(built):
             return built.map { CartoucheText.macGameUpToDateBuilt(CartoucheMacBuildsSection.when($0)) } ?? CartoucheText.macGameUpToDate
         case let .failed(at, _):
@@ -432,6 +434,7 @@ struct CartoucheMacBuildsPage: View {
         case .waiting: return "clock"
         case .new: return "hammer"
         case .improved: return "sparkles"
+        case .crashing: return "exclamationmark.triangle"
         case .upToDate: return "checkmark.circle"
         case .failed: return "exclamationmark.triangle"
         case .notFollowed: return "bell.slash"
@@ -440,5 +443,12 @@ struct CartoucheMacBuildsPage: View {
         case .macDue: return "laptopcomputer"
         case .macFailed: return "exclamationmark.triangle"
         }
+    }
+
+    /// The colour of a game's line: orange for a game that crashes, which
+    /// this page says nowhere else, as it does for the builds that failed.
+    static func tint(_ status: CartoucheMacBuild.Status) -> Color {
+        if case .crashing = status { return .orange }
+        return .secondary
     }
 }

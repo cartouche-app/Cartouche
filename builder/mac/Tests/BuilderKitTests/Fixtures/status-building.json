@@ -8,7 +8,8 @@
       {
         "cause": "",
         "commit": "04354859e955",
-        "detail": "An nxnative commit names it: Mario Kart World: the menus (PR #3)",
+        "crashing": false,
+        "detail": "Crashes as it starts with the nxnative it was built from: built again from one that runs it; An nxnative commit names it: Mario Kart World: the menus (PR #3)",
         "duration": 0.0,
         "ended": "",
         "error": "",
@@ -44,6 +45,7 @@
         "overall": 0.5,
         "platform": "ios",
         "reasons": [
+          "crashing",
           "named"
         ],
         "room": {},

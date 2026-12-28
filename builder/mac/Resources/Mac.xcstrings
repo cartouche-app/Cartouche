@@ -610,6 +610,35 @@
         }
       }
     },
+    "activity.fromNxnativeTheLastCommitKnown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit nxnative %@, dem letzten Commit, mit dem es bekanntlich läuft: Der neueste lässt es vorerst beim Start abstürzen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From nxnative %@, the last commit known to run it: the newest crashes it as it starts for now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con nxnative %@, el último commit con el que se sabe que funciona: con el más reciente se cierra al iniciarse por ahora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec nxnative %@, le dernier commit connu pour le faire tourner : le plus récent le fait planter au démarrage pour l’instant"
+          }
+        }
+      }
+    },
     "activity.gamesNxnativeImprovedThatThis" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1915,35 +1944,6 @@
         }
       }
     },
-    "appModel.nxnativeImproved" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "nxnative hat %@ verbessert"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "nxnative improved %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "nxnative mejoró %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "nxnative a amélioré %@"
-          }
-        }
-      }
-    },
     "appModel.progressSinceTheGameLast" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2056,35 +2056,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quitter le jeu"
-          }
-        }
-      }
-    },
-    "appModel.rebuildIsReadyToStart" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ein neuer Build ist startbereit."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A rebuild is ready to start."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Una nueva compilación está lista para empezar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une reconstruction est prête à lancer."
           }
         }
       }
@@ -5627,6 +5598,35 @@
         }
       }
     },
+    "common.ofYourGamesCrash" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ deiner Spiele stürzen beim Start ab"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ of your games crash as they start"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ de tus juegos se cierran al iniciarse"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ de vos jeux plantent au démarrage"
+          }
+        }
+      }
+    },
     "common.onThisMac" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6584,6 +6584,296 @@
         }
       }
     },
+    "crashing.betterWaitToBuildIt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das zeigen die Spielsitzungen der Cartouche-Spieler. Warte besser, bis nxnative das behebt, bevor du es erstellst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The sessions of Cartouche’s players show it. Better wait until nxnative fixes that before you build it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo muestran las partidas de los jugadores de Cartouche. Mejor esperar a que nxnative lo corrija antes de compilarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les parties des joueurs de Cartouche le montrent. Mieux vaut attendre que nxnative le corrige avant de le construire."
+          }
+        }
+      }
+    },
+    "crashing.builtFromAnOlderOne" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das zeigen die Spielsitzungen der Cartouche-Spieler. Bis nxnative das behebt, wird es von %@ erstellt, dem letzten Commit, mit dem es bekanntlich läuft."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The sessions of Cartouche’s players show it. Until nxnative fixes that, it is built from %@, the last commit known to run it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo muestran las partidas de los jugadores de Cartouche. Hasta que nxnative lo corrija, se compila con %@, el último commit con el que se sabe que funciona."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les parties des joueurs de Cartouche le montrent. Tant que nxnative ne l’a pas corrigé, il est construit avec %@, le dernier commit connu pour le faire tourner."
+          }
+        }
+      }
+    },
+    "crashing.fixedSince" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das nxnative, mit dem es erstellt wurde, lässt es beim Start abstürzen, wie die Spielsitzungen der Cartouche-Spieler zeigen. nxnative hat das inzwischen behoben: Erstelle es neu."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The nxnative it was built from crashes it as it starts, as the sessions of Cartouche’s players show. nxnative has fixed that since: rebuild it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El nxnative con el que se compiló hace que se cierre al iniciarse, como muestran las partidas de los jugadores de Cartouche. nxnative ya lo ha corregido: recompílalo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nxnative de sa construction le fait planter au démarrage, comme le montrent les parties des joueurs de Cartouche. nxnative l’a corrigé depuis : reconstruisez-le."
+          }
+        }
+      }
+    },
+    "crashing.itStaysAsItIs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das zeigen die Spielsitzungen der Cartouche-Spieler. Dein jetziger Build läuft: Das Spiel bleibt, wie es ist, bis nxnative das behebt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The sessions of Cartouche’s players show it. The build you have runs: the game stays as it is until nxnative fixes that."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo muestran las partidas de los jugadores de Cartouche. La compilación que tienes funciona: el juego se queda como está hasta que nxnative lo corrija."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les parties des joueurs de Cartouche le montrent. La construction que vous avez fonctionne : le jeu reste tel quel jusqu’à ce que nxnative corrige cela."
+          }
+        }
+      }
+    },
+    "crashing.itsIpaCrashesAsIt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seine IPA stürzt beim Start ab"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its IPA crashes as it starts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su IPA se cierra al iniciarse"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son IPA plante au démarrage"
+          }
+        }
+      }
+    },
+    "crashing.itsMacAppCrashesAsIt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seine Mac-App stürzt beim Start ab"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its Mac app crashes as it starts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su app de Mac se cierra al iniciarse"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son app Mac plante au démarrage"
+          }
+        }
+      }
+    },
+    "crashing.notFixedYet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das nxnative, mit dem es erstellt wurde, lässt es beim Start abstürzen, wie die Spielsitzungen der Cartouche-Spieler zeigen. nxnative hat das noch nicht behoben: Cartouche bietet an, es neu zu erstellen, sobald es behoben ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The nxnative it was built from crashes it as it starts, as the sessions of Cartouche’s players show. nxnative has not fixed that yet: Cartouche offers to rebuild it once it has."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El nxnative con el que se compiló hace que se cierre al iniciarse, como muestran las partidas de los jugadores de Cartouche. nxnative aún no lo ha corregido: Cartouche propondrá recompilarlo en cuanto lo haga."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nxnative de sa construction le fait planter au démarrage, comme le montrent les parties des joueurs de Cartouche. nxnative ne l’a pas encore corrigé : Cartouche proposera de le reconstruire dès que ce sera fait."
+          }
+        }
+      }
+    },
+    "crashing.rebuiltFromAnOlderOne" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das nxnative, mit dem es erstellt wurde, lässt es beim Start abstürzen, wie die Spielsitzungen der Cartouche-Spieler zeigen. nxnative hat das noch nicht behoben: Neu erstellt kommt es von %@, dem letzten Commit, mit dem es bekanntlich läuft."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The nxnative it was built from crashes it as it starts, as the sessions of Cartouche’s players show. nxnative has not fixed that yet: rebuilt, it comes from %@, the last commit known to run it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El nxnative con el que se compiló hace que se cierre al iniciarse, como muestran las partidas de los jugadores de Cartouche. nxnative aún no lo ha corregido: recompilado, saldrá de %@, el último commit con el que se sabe que funciona."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nxnative de sa construction le fait planter au démarrage, comme le montrent les parties des joueurs de Cartouche. nxnative ne l’a pas encore corrigé : reconstruit, il viendra de %@, le dernier commit connu pour le faire tourner."
+          }
+        }
+      }
+    },
+    "crashing.theNewestNxnativeCrashesIt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das neueste nxnative lässt es beim Start abstürzen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The newest nxnative crashes it as it starts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con el nxnative más reciente se cierra al iniciarse"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nxnative le plus récent le fait planter au démarrage"
+          }
+        }
+      }
+    },
+    "crashing.thisGameCrashesAsIt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Spiel stürzt beim Start ab"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This game crashes as it starts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este juego se cierra al iniciarse"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce jeu plante au démarrage"
+          }
+        }
+      }
+    },
     "diskSpace.yourMacsDiskIsFull" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6638,6 +6928,122 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le disque du Mac est plein (il reste %@). Libérez de la place, par exemple dans Stockage, puis réessayez."
+          }
+        }
+      }
+    },
+    "dueNews.aRebuildFixesIt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein neuer Build behebt das und ist startbereit."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A rebuild fixes it, and is ready to start."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una nueva compilación lo corrige y está lista para empezar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une reconstruction le corrige : elle est prête à lancer."
+          }
+        }
+      }
+    },
+    "dueNews.crashesAsItStarts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ stürzt beim Start ab"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ crashes as it starts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ se cierra al iniciarse"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ plante au démarrage"
+          }
+        }
+      }
+    },
+    "dueNews.nxnativeImproved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative hat %@ verbessert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative improved %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative mejoró %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative a amélioré %@"
+          }
+        }
+      }
+    },
+    "dueNews.rebuildIsReadyToStart" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein neuer Build ist startbereit."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A rebuild is ready to start."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una nueva compilación está lista para empezar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une reconstruction est prête à lancer."
           }
         }
       }
@@ -10064,6 +10470,64 @@
         }
       }
     },
+    "library.1MoreToRebuild" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 weiteres neu zu erstellen: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 more to rebuild: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 más por recompilar: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 autre à reconstruire : %@"
+          }
+        }
+      }
+    },
+    "library.1OfYourGamesCrashes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 deiner Spiele stürzt beim Start ab"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 of your games crashes as it starts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 de tus juegos se cierra al iniciarse"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 de vos jeux plante au démarrage"
+          }
+        }
+      }
+    },
     "library.aboveWhatCartoucheLeftAside" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10582,6 +11046,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Importer IPA + ROMFS…"
+          }
+        }
+      }
+    },
+    "library.moreToRebuild" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ weitere neu zu erstellen: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ more to rebuild: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ más por recompilar: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ autres à reconstruire : %@"
           }
         }
       }
@@ -22534,6 +23027,35 @@
         }
       }
     },
+    "theme.crashesAsItStarts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stürzt beim Start ab"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crashes as it starts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se cierra al iniciarse"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plante au démarrage"
+          }
+        }
+      }
+    },
     "theme.damagedFile" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23110,6 +23632,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Son app Mac est plus ancienne que son IPA"
+          }
+        }
+      }
+    },
+    "theme.macAppCrashes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac-App stürzt ab"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac app crashes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La app de Mac se cierra"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’app Mac plante"
           }
         }
       }

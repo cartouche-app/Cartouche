@@ -53,7 +53,7 @@ Der Mac widerruft nie ein Zertifikat. Hat dein Account schon so viele, wie Apple
 
 ![Die Builds des Mac, auf dem iPhone](../../../../assets/screens/de-iphone-mac-builds.webp)
 
-- Die Infoseite jedes Spiels zeigt **Builds auf** deinem Mac: wird erstellt, mit Fortschritt und verbleibender Zeit, wartet, bis es dran ist, aktuell, von nxnative verbessert oder fehlgeschlagen und warum. Ihre Taste bittet den Mac, es zu erstellen, jetzt oder nach dem laufenden Durchlauf, oder stoppt seinen Build.
+- Die Infoseite jedes Spiels zeigt **Builds auf** deinem Mac: wird erstellt, mit Fortschritt und verbleibender Zeit, wartet, bis es dran ist, aktuell, von nxnative verbessert, stürzt beim Start ab oder fehlgeschlagen und warum. Ihre Taste bittet den Mac, es zu erstellen, jetzt oder nach dem laufenden Durchlauf, oder stoppt seinen Build.
 - **System › Builds auf** deinem Mac zeigt alle seine Builds, wie sein eigenes Fenster sie hat: **Fälliges erstellen**, **Alle stoppen**, die Warteschlange mit **Entfernen**, die fehlgeschlagenen Builds, **Folgen** für jedes Spiel und **Fälliges jede Nacht erstellen** mit seiner Uhrzeit.
 
 ![Ein Spiel wird auf dem Mac erstellt, von seiner Infoseite auf dem iPhone aus](../../../../assets/screens/de-iphone-sheet-mac-building.webp)

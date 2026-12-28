@@ -259,6 +259,13 @@ class Engine:
             return False
         return done.returncode == 0
 
+    def history(self, commit: str) -> frozenset[str]:
+        """The full SHAs of COMMIT, one this checkout has, and of every commit
+        before it. Whether another is among them is known here without the
+        network: is_ancestor, asked of a commit this partial clone does not
+        have, makes git fetch it with all that comes before it."""
+        return frozenset(self.git("rev-list", commit, check=False).split())
+
     def commits(self, older: str, newer: str) -> list[Commit]:
         """The commits after OLDER up to NEWER, oldest first, with the paths each changes."""
         if older == newer:

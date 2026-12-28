@@ -7,13 +7,13 @@
 //  Cartouche Builder its builds (CartoucheBridgeBuilds), every few seconds
 //  while it builds. When the Mac knows the game, from the player's dump or
 //  its IPA, the sheet shows where its build is (building, waiting its turn,
-//  up to date, improved by nxnative, failed), what it is for, the iPhone,
-//  the Mac or both, and of a game built for both, its app for the Mac apart
-//  when that alone is to build or failed (decision 127); the button that
-//  asks the Mac to build it, at once or after the games of the batch
-//  running, as the game's Build button on the Mac does, the one that stops
-//  its build or
-//  takes it out of the queue, and the way to all the Mac's builds
+//  up to date, improved by nxnative, crashing as it starts by the nxnative
+//  it was built from, failed), what it is for, the iPhone, the Mac or both,
+//  and of a game built for both, its app for the Mac apart when that alone
+//  is to build or failed (decision 127); the button that asks the Mac to
+//  build it, at once or after the games of the batch running, as the game's
+//  Build button on the Mac does, the one that stops its build or takes it
+//  out of the queue, and the way to all the Mac's builds
 //  (CartoucheMacBuildsPage.swift), which System opens too. Nothing shows
 //  away from the Mac, nor without one. A Cartouche Builder too old to share
 //  its builds, 0.5.0 or older, no longer finds its updates by itself: the
@@ -518,6 +518,13 @@ struct CartoucheMacBuildsSection: View {
             Label(CartoucheText.macBuildNew, systemImage: "hammer")
         case .improved:
             Label(CartoucheText.macBuildImproved, systemImage: "sparkles")
+        case let .crashing(_, mended):
+            VStack(alignment: .leading, spacing: 4) {
+                Label(CartoucheText.macBuildCrashing, systemImage: "exclamationmark.triangle.fill")
+                Text(mended ? CartoucheText.macBuildCrashingRebuild : CartoucheText.macBuildCrashingWait)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
         case let .upToDate(built):
             Label(built.map { CartoucheText.macBuildUpToDateBuilt(Self.when($0)) } ?? CartoucheText.macBuildUpToDate,
                   systemImage: "checkmark.circle.fill")

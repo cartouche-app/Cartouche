@@ -8,6 +8,7 @@
       {
         "cause": "nxnative",
         "commit": "04354859e955",
+        "crashing": false,
         "detail": "An nxnative commit names it: Super Mario Odyssey: the cap (PR #4)",
         "duration": 0.0,
         "ended": "2026-11-13T21:49:05+00:00",

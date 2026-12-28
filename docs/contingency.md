@@ -32,7 +32,7 @@ Already happened, twice in December 2026: Kirby and the Forgotten Land crashed a
 
 1. The Crashing versions workflow finds it in the players' sessions, once at least three copies crashed at the same place, and lists the games, the commit since which they crash and the last they ran from ([decision 251](decisions/251.md)).
 2. The project reads nxnative's history between the two, and writes the exact commits, and the one that mended them once there is one, in [`crashing-known.json`](../telemetry/crashing-known.json). It writes there, too, a crash that too few copies met for the workflow to tell.
-3. The games built from those commits are built again once nxnative has mended them: a player who reports one is told so.
+3. Cartouche for Mac reads the list each time it looks at nxnative: it builds again the games built from those commits, from the newest once nxnative has mended them, else from the last they ran from, and builds none of these games from them ([decision 255](decisions/255.md)). A player who reports one is told so.
 
 ### nxnative's repository gone, closed or taken down
 

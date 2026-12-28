@@ -53,7 +53,7 @@ El Mac nunca revoca un certificado. Si tu cuenta ya tiene tantos como Apple perm
 
 ![Las compilaciones del Mac, en el iPhone](../../../../assets/screens/es-iphone-mac-builds.webp)
 
-- La ficha de cada juego muestra **Compilaciones en** tu Mac: compilándose, con cuánto lleva y el tiempo restante, esperando su turno, al día, mejorado por nxnative, o fallido y por qué. Su botón pide al Mac que lo compile, ahora o después de la tanda en curso, o detiene su compilación.
+- La ficha de cada juego muestra **Compilaciones en** tu Mac: compilándose, con cuánto lleva y el tiempo restante, esperando su turno, al día, mejorado por nxnative, que se cierra al iniciarse, o fallido y por qué. Su botón pide al Mac que lo compile, ahora o después de la tanda en curso, o detiene su compilación.
 - **Sistema › Compilaciones en** tu Mac muestra todas sus compilaciones, como las tiene su propia ventana: **Compilar lo pendiente**, **Detener todo**, la cola con **Quitar**, las compilaciones que fallaron, **Seguir** para cada juego, y **Compilar lo pendiente cada noche** con su hora.
 
 ![Un juego compilándose en el Mac, desde su ficha en el iPhone](../../../../assets/screens/es-iphone-sheet-mac-building.webp)
