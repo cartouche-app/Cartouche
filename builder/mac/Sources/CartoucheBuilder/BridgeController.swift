@@ -185,6 +185,12 @@ final class BridgeController: ObservableObject, BridgeServerDelegate {
         state = .running(port: CartoucheBridge.port)
     }
 
+    /// Why it could not start, for its report.
+    var problem: BuilderProblem? {
+        guard case let .failed(said) = state else { return nil }
+        return BuilderProblem(said, step: "bridge")
+    }
+
     var address: String? {
         guard case let .running(port) = state else { return nil }
         let host = ProcessInfo.processInfo.hostName
@@ -194,7 +200,9 @@ final class BridgeController: ObservableObject, BridgeServerDelegate {
     // MARK: BridgeServerDelegate
 
     func bridgeServerChanged(_ server: BridgeServer) {
+        let known = problem
         state = server.state
+        if let problem, problem != known { ConsoleLink.note(problem) }
         let before = devices.map { BuildFor.readsBC($0) }
         devices = server.devices.all
         if devices.map({ BuildFor.readsBC($0) }) != before {

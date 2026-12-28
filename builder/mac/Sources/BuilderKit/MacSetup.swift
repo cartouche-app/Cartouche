@@ -342,6 +342,13 @@ public class MacSetup: ObservableObject {
         return done
     }
 
+    /// Why ITEM could not be made ready, for its report; nil for one that
+    /// did not fail.
+    public func problem(_ item: SetupItem) -> BuilderProblem? {
+        guard case let .failed(said) = state(item) else { return nil }
+        return BuilderProblem(said, title: item.title, step: "setup", fields: ["item": .text(item.rawValue)])
+    }
+
     public func cancel() {
         work?.cancel()
     }
@@ -492,14 +499,21 @@ public class MacSetup: ObservableObject {
         let applications = (try? FileManager.default.contentsOfDirectory(atPath: "/Applications")) ?? []
         for name in applications where name.hasPrefix("Xcode") && name.hasSuffix(".app") {
             let path = "/Applications/\(name)"
-            guard let info = NSDictionary(contentsOfFile: path + "/Contents/Info.plist"),
-                  let version = info["CFBundleShortVersionString"] as? String,
+            guard let version = version(ofXcode: path),
                   FileManager.default.fileExists(atPath: path + "/Contents/Developer") else { continue }
             found.append((path, version))
         }
         let link = (try? FileManager.default.destinationOfSymbolicLink(atPath: "/var/db/xcode_select_link")) ?? ""
         return pick(found, chosen: link, wanted: wanted)
     }
+
+    /// The version of the Xcode at PATH: "27.2".
+    nonisolated static func version(ofXcode path: String) -> String? {
+        NSDictionary(contentsOfFile: path + "/Contents/Info.plist")?["CFBundleShortVersionString"] as? String
+    }
+
+    /// The version of the Xcode found, for the measurements and the reports.
+    public var foundVersion: String? { xcode.flatMap { MacSetup.version(ofXcode: $0) } }
 
     /// Of FOUND, the Xcode to build with (findXcode): CHOSEN is where
     /// xcode-select points.

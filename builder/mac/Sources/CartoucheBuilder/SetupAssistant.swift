@@ -85,7 +85,7 @@ struct SetupAssistant: View {
     /// Whether the dumps folder, with no game in it, holds what nxnative
     /// built already: IPAs, or images of game files (romfs.img).
     @State private var sourcesBuilt = false
-    @State private var problem: String?
+    @State private var problem: BuilderProblem?
 
     nonisolated static let size = CGSize(width: 820, height: 580)
 
@@ -114,13 +114,19 @@ struct SetupAssistant: View {
                 // What went wrong, which the window shows above its page,
                 // under the assistant.
                 if let banner = model.banner, banner.kind == .error {
-                    Label(banner.text, systemImage: "exclamationmark.triangle.fill")
-                        .font(.callout)
-                        .foregroundStyle(.orange)
-                        .lineLimit(2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 32)
-                        .padding(.bottom, 10)
+                    HStack(spacing: 12) {
+                        Label(banner.text, systemImage: "exclamationmark.triangle.fill")
+                            .font(.callout)
+                            .foregroundStyle(.orange)
+                            .lineLimit(2)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if let problem = banner.problem {
+                            ReportButton { problem }
+                                .controlSize(.small)
+                        }
+                    }
+                    .padding(.horizontal, 32)
+                    .padding(.bottom, 10)
                 }
                 Divider()
                 footer
@@ -312,10 +318,14 @@ struct SetupAssistant: View {
                 chooseFolder(.games, from: nil)
             }
             NamingHelpButton(title: NamingHelpButton.games, link: true)
-            if let text = gamesProblem ?? problem {
+            if let text = gamesProblem ?? problem?.message {
                 Label(text, systemImage: "exclamationmark.triangle.fill")
                     .font(.callout)
                     .foregroundStyle(.orange)
+                if gamesProblem == nil, let problem {
+                    ReportButton { problem }
+                        .controlSize(.small)
+                }
             }
         }
     }
@@ -511,7 +521,7 @@ struct SetupAssistant: View {
             try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
             model.update { $0.games = url.path }
         } catch {
-            problem = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            problem = BuilderProblem(error, message: error.localizedDescription, step: "setup")
         }
     }
 

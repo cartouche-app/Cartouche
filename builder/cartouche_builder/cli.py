@@ -97,6 +97,11 @@ def main(argv: list[str] | None = None) -> int:
     except (batch.Busy, batch.Blocked, EngineError) as error:
         print(str(error), file=sys.stderr)
         return 3
+    except OSError as error:
+        if not (said := schedule.refused(error)):
+            raise
+        print(said, file=sys.stderr)
+        return 3
     except KeyboardInterrupt:
         return 130
     return 0

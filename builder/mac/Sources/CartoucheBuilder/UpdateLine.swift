@@ -74,7 +74,7 @@ struct UpdateLine: View {
     private func restart() {
         Task {
             guard await !updater.install(relaunch: true), case let .failed(reason) = updater.state else { return }
-            model.banner = Banner(kind: .error, text: reason)
+            model.banner = Banner(kind: .error, text: reason, problem: updater.problem)
         }
     }
 }

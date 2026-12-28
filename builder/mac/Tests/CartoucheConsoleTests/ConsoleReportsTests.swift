@@ -6,10 +6,11 @@
 //  (CartoucheReporting.swift): the journal and the last reports kept in
 //  Cartouche Builder's folder from one start to the next; what a report says
 //  of this Mac and of Cartouche Builder, without the iPhone's setup or
-//  signature, nor the names of the Mac's account; System › Report a problem
-//  without an entry for devices.json; and a game's logs, where nxnative's
-//  app for the Mac writes them, for Share the log on its sheet. Each test
-//  has a folder of its own.
+//  signature, nor the names of the Mac's account; the builder's problems,
+//  among the last steps and in a report of their own (ConsoleReports.swift);
+//  System › Report a problem without an entry for devices.json; and a
+//  game's logs, where nxnative's app for the Mac writes them, for Share the
+//  log on its sheet. Each test has a folder of its own.
 //
 
 import Foundation
@@ -100,6 +101,28 @@ final class ConsoleReportsTests: XCTestCase {
         let text = CartoucheReports.text(of: report)
         XCTAssertFalse(text.contains("/Users/\(user)/"), text)
         XCTAssertTrue(text.contains("Message: Pas d’accès à /Users/<account>/Games\n"), text)
+    }
+
+    /// A problem of the builder's is among the last steps, and has a report
+    /// as the console's do, without the player's folders nor their disks;
+    /// the measurements, which the builder told, hear nothing of it.
+    func testAProblemOfTheBuildersIsReportedAsTheConsolesAre() {
+        let told = expectation(forNotification: CartoucheReports.reported, object: nil)
+        told.isInverted = true
+        CartoucheMacConsole.keepOutOfReports(["/Volumes/Lou’s Drive/Switch", "Lou’s Drive"])
+        CartoucheMacConsole.noteProblem("Problem (builder, library): Builder: The disk “Lou’s Drive” stopped answering. {errno 5}")
+        XCTAssertTrue(CartoucheReports.journal(last: 1)[0].hasSuffix(" Problem (builder, library): Builder: The disk “<name>” stopped answering. {errno 5}"),
+                      CartoucheReports.journal(last: 1)[0])
+
+        let problem = CartoucheMacProblem(title: "Celeste · Failed for the iPhone", message: "Could not read /Volumes/Lou’s Drive/Switch/Celeste.nsp.",
+                                          step: "build", facts: [("cause", "damaged"), ("exit", "2"), ("Xcode", "27.2")])
+        let text = CartoucheReports.text(of: problem.report)
+        XCTAssertTrue(text.contains("\nProblem: Celeste · Failed for the iPhone\nMessage: Could not read <name>/Celeste.nsp.\nStep: Builder, build\n"
+                                    + "cause: damaged\nexit: 2\nXcode: 27.2\nCartouche for Mac: "), text)
+        XCTAssertTrue(text.contains("\nLast steps:\n"), text)
+        XCTAssertTrue(text.contains("The disk “<name>” stopped answering."), text)
+        XCTAssertFalse(text.contains("Lou"), text)
+        wait(for: [told], timeout: 0)
     }
 
     func testAGamesLogsAreWhereNxnativesAppForTheMacWritesThem() throws {

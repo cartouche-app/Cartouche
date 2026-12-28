@@ -10,12 +10,14 @@ app's signature.
 
 macOS may refuse the agent: a LaunchAgents folder another account owns, as
 some apps' installers leave it. The settings then never say that a run is on
-that is not there (save), and are read all the same (follow_app).
+that is not there (save), are read all the same (follow_app), and the player
+reads why (refused).
 """
 
 from __future__ import annotations
 
 import contextlib
+import errno
 import os
 import plistlib
 import subprocess
@@ -23,6 +25,7 @@ import sys
 from pathlib import Path
 
 from . import config as configs, disks, plists
+from .i18n import t
 from .paths import Paths
 
 LABEL = "io.github.clabeuhtegrite.cartouche-builder"
@@ -101,6 +104,14 @@ def installed() -> dict | None:
     except OSError:
         return None
     return data if isinstance(data, dict) else None
+
+
+def refused(error: BaseException) -> str:
+    """Words for ERROR when macOS refused the agent its folder, "" for any
+    other error: a folder of the player's that macOS keeps from the builder
+    is another matter."""
+    named = error.filename2 or error.filename if isinstance(error, OSError) and error.errno in (errno.EACCES, errno.EPERM) else None
+    return t("schedule.refused") if isinstance(named, str) and Path(named).is_relative_to(agent_path().parent) else ""
 
 
 def sync(paths: Paths, enabled: bool, hour: int, minute: int) -> None:

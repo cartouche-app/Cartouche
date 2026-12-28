@@ -27,12 +27,28 @@ public struct SignerAttempt: Codable, Equatable, Sendable {
     public var expires: Date?
     /// Absent from the tries kept before installs over Cartouche.
     public var install: Bool?
+    /// Where a failed one stopped, and its code, for its report: absent from
+    /// the tries kept before reports.
+    public var stage: String?
+    public var code: Int?
 
     public init(at: Date, kind: String?, expires: Date?, install: Bool = false) {
         self.at = at
         self.kind = kind
         self.expires = expires
         self.install = install ? true : nil
+    }
+
+    /// A try of COPY that FAILURE stopped.
+    public init(at: Date, failure: SignerFailure, copy: SignerCartouche, install: Bool = false) {
+        self.init(at: at, kind: failure.kind, expires: copy.expires, install: install)
+        stage = failure.stage
+        code = failure.code
+    }
+
+    /// What stopped it, without the helper's message, which is not kept.
+    public var failure: SignerFailure? {
+        kind.map { SignerFailure(kind: $0, stage: stage ?? "", code: code, message: "") }
     }
 
     public var failed: Bool { kind != nil }

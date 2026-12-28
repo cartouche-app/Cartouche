@@ -52,15 +52,26 @@ struct HandmadeTakeIn: View {
                 Image(systemName: waits ? "exclamationmark.triangle.fill" : "clock")
                     .foregroundStyle(waits ? Color.orange : Color.secondary)
             }
-            Text(text)
-                .font(.callout)
-                .foregroundStyle(waits ? Color.primary : Color.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(text)
+                    .font(.callout)
+                    .foregroundStyle(waits ? Color.primary : Color.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if failed {
+                    ReportButton { BuilderProblem(text, title: tr("handmade.madeWithNxnativesCommands", "Made with nxnative’s commands, in Terminal"),
+                                                  step: app ? "copy of a Mac app" : "copy of an IPA") }
+                        .controlSize(.small)
+                }
+            }
         }
     }
 
     /// The last copy did not end there.
     private var waits: Bool { !copying && made.last != nil }
+
+    /// It failed, not for want of room nor because the game is open, which
+    /// the player settles.
+    private var failed: Bool { !copying && made.last?.result == "failed" }
 
     private var text: String {
         if copying {

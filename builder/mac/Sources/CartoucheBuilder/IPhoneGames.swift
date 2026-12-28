@@ -88,7 +88,12 @@ final class IPhoneGames: ObservableObject {
     @Published private(set) var progress: ConnectionGamesProgress?
     /// Why the last round stopped before its end, if it did.
     @Published private(set) var stopped: ConnectionGamesError?
-    @Published private(set) var failure: String?
+    @Published private(set) var failure: String? {
+        // Noted once for the rounds that stop alike, every half hour.
+        didSet { if let problem, failure != oldValue { ConsoleLink.note(problem) } }
+    }
+    /// The same, for its report.
+    var problem: BuilderProblem? { failure.map { BuilderProblem($0, step: "send") } }
     @Published private(set) var lastRound: Date?
     /// How many of the Builder's files went, as the last round found, of
     /// how many it has.

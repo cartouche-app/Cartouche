@@ -359,4 +359,27 @@ final class UpdaterTests: XCTestCase {
         let fromTerminal = Updater(app: URL(fileURLWithPath: "/Volumes/x/python3"), version: "0.2.0", identifier: "", folder: folder, enabled: false)
         XCTAssertFalse(fromTerminal.runsFromDiskImage)
     }
+
+    /// The app to move out of its disk image, a build to wait for: said
+    /// where an error is, without a report.
+    @MainActor
+    func testWhatThePlayerDoesFirstHasNoReport() async {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let release = BuilderRelease(version: "0.2.1", tag: "builder-v0.2.1", notes: "", page: URL(string: "https://github.com/")!,
+                                     image: URL(string: "https://github.com/a.dmg")!, checksum: URL(string: "https://github.com/a.dmg.sha256")!, size: 1)
+        let fromImage = Updater(app: URL(fileURLWithPath: "/Volumes/Cartouche Builder/Cartouche Builder.app"), version: "0.2.0",
+                                identifier: Updater.identifier, folder: folder, enabled: true)
+        await fromImage.download(release)
+        XCTAssertEqual(fromImage.state, .failed(Updater.moveFirst))
+        XCTAssertNil(fromImage.problem)
+
+        let building = Updater(app: folder.appendingPathComponent("Cartouche Builder.app"), version: "0.2.0", identifier: Updater.identifier,
+                               folder: folder, enabled: true)
+        building.isBuilding = { true }
+        building.preview(.ready(release))
+        let installed = await building.install(relaunch: false)
+        XCTAssertFalse(installed)
+        guard case .failed = building.state else { return XCTFail("\(building.state)") }
+        XCTAssertNil(building.problem)
+    }
 }

@@ -134,6 +134,24 @@ final class SignerPlanTests: XCTestCase {
         XCTAssertEqual(try decoder.decode(SignerAttempt.self, from: encoder.encode(install)), install)
     }
 
+    /// A failed try keeps where it stopped and its code, for its report,
+    /// never the helper's message, which can name the account; one kept
+    /// before says its kind alone.
+    func testAFailedTryKeepsWhatItsReportSays() throws {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        let failure = SignerFailure(kind: "apple", stage: "apple", code: 3_250, message: "lou@example.com: no")
+        let kept = try decoder.decode(SignerAttempt.self, from: encoder.encode(SignerAttempt(at: now, failure: failure, copy: copy(due: "now"), install: true)))
+        XCTAssertEqual(kept.failure, SignerFailure(kind: "apple", stage: "apple", code: 3_250, message: ""))
+        XCTAssertEqual(kept.expires, expires)
+        XCTAssertTrue(kept.wasInstall)
+        let old = try decoder.decode(SignerAttempt.self, from: Data(#"{"at":"2026-11-30T10:00:00Z","kind":"certificate-gone"}"#.utf8))
+        XCTAssertEqual(old.failure, SignerFailure(kind: "certificate-gone", stage: "", message: ""))
+        XCTAssertNil(SignerAttempt(at: now, kind: nil, expires: expires).failure)
+    }
+
     func testAnInstallSaysHowFarItIs() {
         XCTAssertEqual(SignerProgress(step: "download", fraction: 0.5).overall, 0.2, accuracy: 0.001)
         XCTAssertEqual(SignerProgress(step: "sign", fraction: 0.5).overall, 0.5, accuracy: 0.001)

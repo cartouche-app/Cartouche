@@ -133,6 +133,10 @@ struct BridgeView: View {
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                    if bridge.enabled, let problem = bridge.problem {
+                        ReportButton { problem }
+                            .controlSize(.small)
+                    }
                 }
                 Spacer()
                 Toggle("", isOn: Binding(get: { bridge.enabled }, set: { bridge.setEnabled($0) }))
@@ -378,7 +382,12 @@ private struct IPhoneGamesSection: View {
                      trf("bridge.notEnoughRoomThereFor", "Not enough room there for the next game: %@ needed, %@ left.", "\(Format.size(needed))", "\(Format.size(free))"), warning: true)
             }
         } else if let failure = games.failure {
-            line(symbol: "exclamationmark.triangle", trf("bridge.lastSendingStoppedAndStarts", "The last sending stopped, and starts again at the next look: %@", "\(failure)"), warning: true)
+            VStack(alignment: .leading, spacing: 8) {
+                line(symbol: "exclamationmark.triangle", trf("bridge.lastSendingStoppedAndStarts", "The last sending stopped, and starts again at the next look: %@", "\(failure)"), warning: true)
+                ReportButton { games.problem }
+                    .controlSize(.small)
+                    .padding(.leading, 38)
+            }
         } else if let checked = games.lastRound {
             line(symbol: games.sentCount == games.total ? "checkmark.circle" : "arrow.up.circle",
                  games.total == 0

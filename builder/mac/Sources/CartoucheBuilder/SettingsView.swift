@@ -195,6 +195,10 @@ struct UpdateStateText: View {
             Text(text)
                 .foregroundStyle(.orange)
                 .lineLimit(2)
+            if let problem = updater.problem {
+                ReportButton { problem }
+                    .controlSize(.small)
+            }
         }
     }
 }

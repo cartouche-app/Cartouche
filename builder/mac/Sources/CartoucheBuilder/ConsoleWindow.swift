@@ -245,6 +245,7 @@ enum ConsoleLink {
         startUpdates(model.updater)
         startIPhoneGames(model.iPhoneGames)
         startCheats(model)
+        startReports(model)
         speak()
     }
 
@@ -336,8 +337,9 @@ enum ConsoleLink {
         updates.onAutomatic = { [weak updater] on in updater?.automatic = on }
         updatesWatch = updater.$state.combineLatest(updater.$checked, updater.$automatic)
             .receive(on: DispatchQueue.main)
-            .sink { state, checked, automatic in
+            .sink { [weak updater] state, checked, automatic in
                 updates.phase = ConsoleLink.phase(of: state)
+                updates.problem = updater?.problem.map { ConsoleLink.problem($0) }
                 updates.notes = ConsoleLink.release(of: state)?.page
                 updates.checked = checked
                 updates.automatic = automatic

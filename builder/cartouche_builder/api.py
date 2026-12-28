@@ -174,7 +174,8 @@ def main(argv: list[str]) -> int:
     except (OSError, ValueError, RuntimeError, zipfile.BadZipFile) as error:
         if disks.is_full(error):
             return _no_space(error, Paths.default().root)
-        return _answer({"error": {"kind": "failed", "message": disks.lost(error) or f"{type(error).__name__}: {error}", **failure.describe(error)}}, 3)
+        said = disks.lost(error) or schedule.refused(error) or f"{type(error).__name__}: {error}"
+        return _answer({"error": {"kind": "failed", "message": said, **failure.describe(error)}}, 3)
     except Exception as error:  # noqa: BLE001 - the app reads an answer whatever went wrong
         # Its traceback goes where the app keeps what the engine says.
         traceback.print_exc(file=sys.stderr)

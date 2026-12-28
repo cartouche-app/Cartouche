@@ -56,7 +56,7 @@ final class RenewalController: ObservableObject {
     @Published private(set) var attempts: [String: SignerAttempt] = [:]
     /// The step of the sign-in, while the page shows it.
     @Published var step: RenewalSignIn?
-    @Published private(set) var signInFailure: String?
+    @Published private(set) var signInFailure: BuilderProblem?
     weak var model: AppModel?
     private var loop: Task<Void, Never>?
     private var looking = false
@@ -93,8 +93,8 @@ final class RenewalController: ObservableObject {
         attempts[Self.key(iphone.udid, copy.bundleId)]
     }
 
-    func isWorking(_ iphone: SignerIphone, _ copy: SignerCartouche) -> Bool {
-        working.contains(Self.key(iphone.udid, copy.bundleId))
+    func isWorking(_ iphone: SignerIphone, _ copy: SignerCartouche?) -> Bool {
+        copy.map { working.contains(Self.key(iphone.udid, $0.bundleId)) } ?? false
     }
 
     func progress(_ iphone: SignerIphone, _ copy: SignerCartouche) -> SignerProgress? {
@@ -169,10 +169,7 @@ final class RenewalController: ObservableObject {
             keep(SignerAttempt(at: Date(), kind: nil, expires: renewal.expires), for: key)
             model?.telemetry.event("builder.renewed", fields: SignerMeasures.renewed(renewal, asked: asked))
         } catch {
-            let failure = error as? SignerFailure ?? SignerFailure(kind: "internal", stage: "session", message: "\(error)")
-            keep(SignerAttempt(at: Date(), kind: failure.kind, expires: copy.expires), for: key)
-            model?.telemetry.event("builder.renewFailed", fields: SignerMeasures.failed(failure, copy: copy, asked: asked))
-            note(failure)
+            failed(error, for: key, copy: copy, asked: asked)
         }
         // Until when it opens now, as the iPhone says.
         if let found = try? await signer.devices() { iphones = found }
@@ -204,13 +201,35 @@ final class RenewalController: ObservableObject {
                 model.notify(title: notice.title, body: notice.body, section: .iphone, sound: false)
             }
         } catch {
-            let failure = error as? SignerFailure ?? SignerFailure(kind: "internal", stage: "session", message: "\(error)")
-            keep(SignerAttempt(at: Date(), kind: failure.kind, expires: copy.expires, install: true), for: key)
-            model?.telemetry.event("builder.renewFailed", fields: SignerMeasures.failed(failure, copy: copy, asked: asked, install: true))
-            note(failure)
+            failed(error, for: key, copy: copy, asked: asked, install: true)
         }
         // Until when it opens now, and its version, as the iPhone says.
         if let found = try? await signer.devices() { iphones = found }
+    }
+
+    /// A renewal of COPY that did not go through, or an INSTALL over it:
+    /// kept, counted, and noted in the helper's log; among the last steps of
+    /// a report too, but once for those this Mac tries by itself, which fail
+    /// alike each hour while the iPhone is away.
+    private func failed(_ error: Error, for key: String, copy: SignerCartouche, asked: Bool, install: Bool = false) {
+        let failure = error as? SignerFailure ?? SignerFailure(kind: "internal", stage: "session", message: "\(error)")
+        let again = attempts[key]?.kind == failure.kind
+        keep(SignerAttempt(at: Date(), failure: failure, copy: copy, install: install), for: key)
+        let fields = SignerMeasures.failed(failure, copy: copy, asked: asked, install: install)
+        model?.telemetry.event("builder.renewFailed", fields: fields)
+        if asked || !again { ConsoleLink.note(BuilderProblem(failure, step: install ? "reinstall" : "renew", fields: fields)) }
+        note(failure)
+    }
+
+    /// Why this Mac does not renew COPY on IPHONE, for its report: the last
+    /// try that failed for the copy as it is, or IPHONE that did not answer.
+    func problem(_ iphone: SignerIphone, _ copy: SignerCartouche?) -> BuilderProblem? {
+        if let failure = iphone.error { return BuilderProblem(failure, step: "iphone") }
+        guard let copy, let last = last(iphone, copy), let failure = last.failure, last.expires == copy.expires else { return nil }
+        var fields: [String: TelemetryValue] = ["tried": .text(ISO8601DateFormatter().string(from: last.at))]
+        if let due = copy.due { fields["due"] = .text(due) }
+        if let days = SignerMeasures.daysLeft(copy.expires) { fields["daysLeft"] = .count(days) }
+        return BuilderProblem(failure, step: last.wasInstall ? "reinstall" : "renew", fields: fields)
     }
 
     private func keep(_ attempt: SignerAttempt, for key: String) {
@@ -267,8 +286,10 @@ final class RenewalController: ObservableObject {
                 let failure = error as? SignerFailure ?? SignerFailure(kind: "internal", stage: "session", message: "\(error)")
                 code = nil
                 step = failure.kind == "cancelled" ? nil : .form
-                signInFailure = failure.kind == "cancelled" ? nil : SignerWords.failure(kind: failure.kind)
-                model?.telemetry.event("builder.appleSignIn", fields: SignerMeasures.signIn(failure, seconds: Date().timeIntervalSince(started)))
+                let fields = SignerMeasures.signIn(failure, seconds: Date().timeIntervalSince(started))
+                signInFailure = failure.kind == "cancelled" ? nil : BuilderProblem(failure, step: "sign-in", fields: fields)
+                if let signInFailure { ConsoleLink.note(signInFailure) }
+                model?.telemetry.event("builder.appleSignIn", fields: fields)
                 note(failure)
             }
         }
@@ -327,7 +348,7 @@ final class RenewalController: ObservableObject {
     /// Shows a sample session, iPhones, what came of their tries, and the
     /// installs going on.
     func preview(session: SignerSession?, iphones: [SignerIphone], attempts: [String: SignerAttempt] = [:],
-                 installing: [String: SignerProgress] = [:], signIn: RenewalSignIn? = nil, failure: String? = nil) {
+                 installing: [String: SignerProgress] = [:], signIn: RenewalSignIn? = nil, failure: SignerFailure? = nil) {
         guard sample else { return }
         self.session = session
         self.iphones = iphones
@@ -335,7 +356,7 @@ final class RenewalController: ObservableObject {
         self.installing = installing
         working = Set(installing.keys)
         step = signIn
-        signInFailure = failure
+        signInFailure = failure.map { BuilderProblem($0, step: "sign-in") }
         looked = Date()
     }
 

@@ -126,6 +126,9 @@ final class UpdaterSignatureTests: XCTestCase {
         guard case .failed = updater.state else { return XCTFail("the update went on: \(updater.state)") }
         XCTAssertEqual((reported as? UpdateSignatureError)?.refusal, .wrong)
         XCTAssertEqual((reported as NSError?)?.domain, "BuilderKit.UpdateSignature")
+        // Its report: what the player reads, and the refusal's code.
+        XCTAssertEqual(updater.problem?.message, reported?.localizedDescription)
+        XCTAssertEqual(updater.problem?.facts, [BuilderProblem.Fact("error", BuilderTelemetry.codes(of: UpdateSignatureError(.wrong)))])
         XCTAssertFalse(FakeGitHub.addresses.contains(release.image.absoluteString), "the disk image downloaded: \(FakeGitHub.addresses)")
     }
 

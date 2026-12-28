@@ -11,7 +11,7 @@ struct BundleIPAView: View {
     @State private var ipa: URL?
     @State private var image: URL?
     @State private var result: String?
-    @State private var problem: String?
+    @State private var problem: BuilderProblem?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -28,7 +28,11 @@ struct BundleIPAView: View {
                     Text(model.bundleMessage).font(.callout)
                 }
             }
-            if let problem { Text(problem).foregroundStyle(.red).textSelection(.enabled) }
+            if let problem {
+                Text(problem.message).foregroundStyle(.red).textSelection(.enabled)
+                ReportButton { problem }
+                    .controlSize(.small)
+            }
             if let result {
                 Text(tr("bundleIPA.completeIpaIsInYour", "The complete IPA is in your games folder. Refresh Cartouche on the iPhone to install it."))
                 Button(tr("bundleIPA.showInFinder", "Show in Finder")) {
@@ -82,7 +86,7 @@ struct BundleIPAView: View {
         problem = nil
         Task {
             do { result = try await model.bundleIPA(ipa, image: image) }
-            catch { problem = error.localizedDescription }
+            catch { problem = BuilderProblem(error, message: error.localizedDescription, step: "import") }
         }
     }
 }
