@@ -17,8 +17,28 @@ from cartouche_builder import handmade
 from cartouche_builder.i18n import t
 from cartouche_builder.paths import Paths
 
+from support import Home, make_ipa
 from test_end_to_end import EndToEnd, sha256, snapshot
 from world import DRIFT, LANTERN, NAMES, STRAY, packages
+
+
+class Finding(Home):
+    def test_never_in_the_games_folder_whatever_link_leads_there(self):
+        """The builder's own IPAs are no builds made by hand, wherever the
+        sources lead to them. Each folder's links are followed once: a NAS
+        was asked for them again for each game."""
+        games, sources = self.tmp / "games", self.tmp / "sources"
+        folders = [sources / "Lantern", games / "Lantern", sources / "Linked"]
+        for folder in folders[:2]:
+            make_ipa(folder / "Lantern.ipa", {"DMTitleID": LANTERN, "DMCommit": "0123456789ab"})
+        folders[2].symlink_to(games / "Lantern")
+        links = self.tmp / "links"
+        links.symlink_to(games)
+        with mock.patch.object(Path, "resolve", autospec=True, side_effect=Path.resolve) as resolved:
+            finder = handmade.Finder([links, links, None, self.tmp / "Applications"])
+            found = [bool(finder.find(folder, LANTERN)) for folder in folders + folders]
+        self.assertEqual(found, [True, False, False] * 2)
+        self.assertEqual(resolved.call_count, 3 + 3)
 
 
 class Handmade(EndToEnd):

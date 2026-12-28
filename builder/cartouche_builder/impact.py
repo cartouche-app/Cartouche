@@ -68,6 +68,17 @@ def derived_names(name: str) -> set[str]:
     return {n for n in out if len(normalize(n)) >= MIN_ALIAS}
 
 
+@dataclass(frozen=True)
+class Reach:
+    """What one commit touches, whichever the game."""
+
+    profiles: frozenset[str]  # the games whose profile it changes
+    shared: bool  # it changes code all games share
+    named: frozenset[str]  # the games its message names, when it does
+    chain: bool  # it moves the shader chain
+    notes: tuple[tuple[str, str], ...]  # its Front-ends lines: (kind, text)
+
+
 class Matcher:
     """Finds the games a commit message names.
 
@@ -105,6 +116,21 @@ class Matcher:
             if alternatives
             else None
         )
+        self._reaches: dict[str, Reach] = {}
+
+    def reach(self, commit: Commit) -> Reach:
+        """What COMMIT touches, found once however many games ask."""
+        if commit.sha not in self._reaches:
+            kinds = {classify(path) for path in commit.files}
+            shared = ("shared", None) in kinds
+            self._reaches[commit.sha] = Reach(
+                profiles=frozenset(title_id for kind, title_id in kinds if kind == "profile"),
+                shared=shared,
+                named=frozenset(self.named(commit.message)) if shared else frozenset(),
+                chain=shared and commit.changes_chain,
+                notes=tuple(commit.front_end_notes()),
+            )
+        return self._reaches[commit.sha]
 
     def named(self, message: str) -> set[str]:
         text = normalize(message)
@@ -169,25 +195,15 @@ def analyze(commits: list[Commit], title_ids: list[str], matcher: Matcher) -> di
     """The impact of COMMITS on each game of TITLE_IDS."""
     impacts = {title_id: Impact() for title_id in title_ids}
     for commit in commits:
-        profiles: set[str] = set()
-        shared = False
-        for path in commit.files:
-            kind, title_id = classify(path)
-            if kind == "profile":
-                profiles.add(title_id)
-            elif kind == "shared":
-                shared = True
-        named = matcher.named(commit.message) if shared else set()
-        notes = commit.front_end_notes()
-        chain = shared and commit.changes_chain
+        reach = matcher.reach(commit)
         for title_id, impact in impacts.items():
-            if title_id in profiles:
+            if title_id in reach.profiles:
                 impact.profile.append(commit)
-            elif shared and title_id in named:
+            elif reach.shared and title_id in reach.named:
                 impact.named.append(commit)
-            elif shared:
+            elif reach.shared:
                 impact.shared.append(commit)
-            if chain:
+            if reach.chain:
                 impact.chain.append(commit)
-            impact.notes.extend((commit.short, kind, text) for kind, text in notes)
+            impact.notes.extend((commit.short, kind, text) for kind, text in reach.notes)
     return impacts

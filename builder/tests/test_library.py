@@ -86,6 +86,21 @@ class Discovery(Home):
         self.assertIn("Empty", issues)
         self.assertNotIn(".hidden", issues)
 
+    def test_a_folders_listing_says_what_each_entry_is(self):
+        """Each file asked of the disk once, for its size, and a link for
+        what it leads to: a NAS answers each of these in its own time."""
+        root = self.tmp / "sources"
+        folder = root / "Super Mario Odyssey"
+        base = make_nsp(folder / "Super Mario Odyssey [0100000000010000][v0].nsp", [("a.nca", b"nca")])
+        update = make_nsp(self.tmp / "elsewhere" / "update.nsp", [("b.nca", b"update")])
+        linked = folder / "Super Mario Odyssey [0100000000010800][v262144].nsp"
+        linked.symlink_to(update)
+        (folder / "Gone [0100000000010800][v327680].nsp").symlink_to(self.tmp / "nowhere")
+        with files_looked_at(root, ".nsp") as looked:
+            [odyssey] = library.discover(root).games
+        self.assertEqual((odyssey.inputs, odyssey.size), ([base, linked], base.stat().st_size + update.stat().st_size))
+        self.assertEqual(sorted(looked), [str(base), str(linked)])
+
     def test_a_zipped_dump_loose_beside_other_games_packages(self):
         # All of them loose in one folder: the ZIP is a game too, and one that
         # holds no dump beside a game's packages is no issue.

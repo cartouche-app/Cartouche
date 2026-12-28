@@ -137,7 +137,8 @@ class Finder:
     from (the games folder, the Mac apps folder)."""
 
     def __init__(self, outside: list[Path | None] | None = None):
-        self.outside = [p for p in (outside or []) if p is not None]
+        # Their links followed once, not again for each game's folder.
+        self.outside = {real for p in (outside or []) if p is not None and (real := _real(p)) is not None}
         self._folders: dict[Path, list[tuple[str, Made]]] = {}
 
     def find(self, folder: Path, title_id: str) -> Handmade:
@@ -155,7 +156,8 @@ class Finder:
             return self._folders[folder]
         made: list[tuple[str, Made]] = []
         self._folders[folder] = made
-        if any(_within(folder, outside) for outside in self.outside):
+        real = _real(folder)
+        if real is not None and any(real.is_relative_to(outside) for outside in self.outside):
             return made
         try:
             entries = sorted(folder.iterdir(), key=lambda p: p.name.casefold())
@@ -198,11 +200,12 @@ def _app(path: Path) -> Made | None:
     return Made(path, info.title_id, built, info.commit, info.dirty, info.chain or "", info.version or "", info.name or "")
 
 
-def _within(path: Path, folder: Path) -> bool:
+def _real(path: Path) -> Path | None:
+    """PATH with its links followed; None where they cannot be."""
     try:
-        return path.resolve() == folder.resolve() or path.resolve().is_relative_to(folder.resolve())
+        return path.resolve()
     except OSError:
-        return False
+        return None
 
 
 def _size(path: Path) -> int:
