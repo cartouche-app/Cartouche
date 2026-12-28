@@ -55,7 +55,7 @@ Tu copia, mientras se compila: se borra en cuanto el juego está compilado, y co
 
 ## ¿Cartouche envía datos?
 
-Mediciones de tus sesiones de juego, como los fotogramas por segundo y la memoria, para que los juegos funcionen mejor; nunca tus archivos, tus partidas guardadas ni tus cuentas. Puedes desactivarlas en **Sistema › Mediciones de juego**, en el iPhone como en el Mac. Mira [Privacidad](/es/about/privacy/).
+Mediciones de tus sesiones de juego, como los fotogramas por segundo y la memoria, y, en el Mac, de sus compilaciones, para que los juegos funcionen mejor; nunca tus archivos, tus partidas guardadas ni tus cuentas. Puedes desactivarlas en **Sistema › Mediciones de juego**, en el iPhone como en el Mac. Mira [Privacidad](/es/about/privacy/).
 
 ## ¿Qué idiomas habla Cartouche?
 

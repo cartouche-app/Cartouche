@@ -55,7 +55,7 @@ Deine Kopie, während sie erstellt wird: Sie wird gelöscht, sobald das Spiel er
 
 ## Sendet Cartouche Daten?
 
-Messungen deiner Spielsitzungen, etwa Bildrate und Arbeitsspeicher, damit Spiele besser laufen; nie deine Dateien, Spielstände oder Accounts. Du kannst sie unter **System › Spielmessungen** ausschalten, auf dem iPhone wie auf dem Mac. Siehe [Datenschutz](/de/about/privacy/).
+Messungen deiner Spielsitzungen, etwa Bildrate und Arbeitsspeicher, und auf dem Mac seiner Builds, damit Spiele besser laufen; nie deine Dateien, Spielstände oder Accounts. Du kannst sie unter **System › Spielmessungen** ausschalten, auf dem iPhone wie auf dem Mac. Siehe [Datenschutz](/de/about/privacy/).
 
 ## Welche Sprachen spricht Cartouche?
 
