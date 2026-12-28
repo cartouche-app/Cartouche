@@ -27,7 +27,8 @@ struct CartoucheSignInView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
 
-    @State private var appleID = CartoucheSetup.shared.appleID ?? ""
+    /// Typed already when SideStore keeps one.
+    @State private var appleID = CartoucheSetup.shared.keptAppleID ?? ""
     @State private var password = ""
     @State private var code = ""
     /// The player chose to sign in again, rather than to register this

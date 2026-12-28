@@ -499,6 +499,10 @@
 //        sign-in-no-liveprocess          a sign-in whose built-in SideStore
 //                                        could not start, LiveProcess missing
 //                                        from the app, LocalDevVPN connected
+//        sign-in-not-here                the setup, or the home, of a copy
+//                                        whose keychain holds the Apple ID and
+//                                        the certificate of another, and whose
+//                                        built-in SideStore is not signed in
 //        sign-in-unfinished              the setup after a sign-in that
 //                                        stopped before the certificate,
 //                                        the Apple ID having one made

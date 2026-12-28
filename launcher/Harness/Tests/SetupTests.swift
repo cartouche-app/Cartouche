@@ -112,12 +112,41 @@ final class SetupTests: HarnessCase {
     // MARK: The Apple ID
 
     func testTheAppleIDIsTheOneSideStoreSignedInWith() {
+        let setup = CartoucheSetup.shared
         XCTAssertTrue(CartoucheStoreKeychain.set(Data("player@example.com".utf8), for: "appleIDEmailAddress"))
-        CartoucheSetup.shared.refresh()
-        XCTAssertEqual(CartoucheSetup.shared.appleID, "player@example.com")
+        setup.noteSignIn(here: true)
+        setup.refresh()
+        XCTAssertEqual(setup.appleID, "player@example.com")
+        XCTAssertEqual(setup.signInStep, .done)
         CartoucheStoreKeychain.remove("appleIDEmailAddress")
-        CartoucheSetup.shared.refresh()
-        XCTAssertNil(CartoucheSetup.shared.appleID)
+        setup.refresh()
+        XCTAssertNil(setup.appleID)
+        XCTAssertEqual(setup.signInStep, .notSignedIn)
+    }
+
+    /// The Apple ID and the certificate of another copy of Cartouche, which
+    /// SideStore's keychain hands to one that never signed in: up to 0.25.0
+    /// the setup said that it was signed in, and that all was set (decision
+    /// 256).
+    func testAnAppleIDFoundInTheKeychainIsNoSignIn() async throws {
+        let setup = CartoucheSetup.shared
+        XCTAssertTrue(CartoucheStoreKeychain.set(Data("player@example.com".utf8), for: "appleIDEmailAddress"))
+        try FileManager.default.createDirectory(at: CartouchePairing.storeDocuments, withIntermediateDirectories: true)
+        try pairingFile().write(to: storePairingFile)
+        setup.refresh()
+        try await waitUntil("Cartouche knows whether the certificate works") { setup.certificateWorks != nil }
+        XCTAssertTrue(setup.canPlay, "its games are signed with that certificate")
+        XCTAssertTrue(setup.hasPairingFile)
+        XCTAssertNil(setup.appleID)
+        XCTAssertEqual(setup.keptAppleID, "player@example.com", "the sign-in types it")
+        XCTAssertEqual(setup.signInStep, .notHere)
+        XCTAssertTrue(setup.needsSetup)
+        XCTAssertFalse(setup.isComplete, "nor does Cartouche renew itself")
+
+        setup.noteSignIn(here: true)
+        setup.refresh()
+        XCTAssertEqual(setup.appleID, "player@example.com")
+        XCTAssertTrue(setup.isComplete)
     }
 
     // MARK: The pairing file

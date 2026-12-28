@@ -189,6 +189,7 @@ final class ResetTests: HarnessCase {
             XCTAssertTrue(CartoucheStoreKeychain.set(Data(text.utf8), for: account), account)
         }
         let synced = storeSyncedItem("harness-token", for: "appleIDXcodeToken")
+        CartoucheSetup.shared.noteSignIn(here: true)
         CartoucheSetup.shared.refresh()
         XCTAssertEqual(CartoucheSetup.shared.appleID, "player@example.com")
         let pairing = CartouchePairing.storeDocuments.appendingPathComponent(CartouchePairing.importName)
@@ -294,6 +295,7 @@ final class ResetTests: HarnessCase {
         // among them, and Cartouche's own go, with its folder there.
         XCTAssertNil(defaults.object(forKey: "CartoucheHarnessSetting"))
         XCTAssertNil(defaults.string(forKey: "selected"))
+        XCTAssertNil(defaults.object(forKey: CartoucheSignInHere.key), "nor is SideStore signed in any more")
         let keptPause = try XCTUnwrap(defaults.data(forKey: CartoucheAccount.pauseKey))
         XCTAssertEqual(try JSONDecoder().decode(CartoucheSignInPause.self, from: keptPause), pause)
         XCTAssertEqual(shared.data(forKey: "LCCertificateData"), certificate.data)

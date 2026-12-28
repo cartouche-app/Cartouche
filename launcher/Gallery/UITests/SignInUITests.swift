@@ -52,6 +52,37 @@ final class SignInUITests: ConsoleTestCase {
         expectMainThreadAnswered(app)
     }
 
+    /// A copy whose keychain holds the Apple ID and the certificate of
+    /// another, deleted since or on another of the player's devices, as one
+    /// new copy in ten opened from November 15 to December 27: its built-in
+    /// SideStore is not signed in, and the setup asks for that sign-in, the
+    /// Apple ID typed already, where it said that all was set, until a
+    /// renewal failed. Signed in, it says so.
+    @MainActor
+    func testACopyThatFoundTheAppleIDOfAnotherAsksForItsSignIn() {
+        let app = openConsole(Launch(work: "sign-in-not-here", typing: true))
+        tap(app.buttons[Words.system], "System in the dock", in: app)
+        tap(element(in: app.buttons, beginningWith: Words.setup), "Setup on the System page", in: app)
+        let signIn = app.buttons[Words.signIn].firstMatch
+        expect(signIn.waitForExistence(timeout: 15), "The setup does not offer the sign-in", in: app)
+        let signedIn = element(in: app.staticTexts, beginningWith: Words.signedIn)
+        expect(!signedIn.exists, "The setup says that the Apple ID is signed in", in: app)
+        expect(!app.staticTexts[Words.setupAllSet].exists, "The setup's title says all is set", in: app)
+
+        tap(signIn, "Sign In of the setup's Apple ID step", in: app)
+        let appleID = app.textFields[Words.appleID]
+        expect(appleID.waitForExistence(timeout: 15), "The sign-in did not open", in: app)
+        expect(appleID.value as? String == GalleryWords.signedInAs,
+               "The sign-in does not hold the Apple ID SideStore keeps: \(String(describing: appleID.value))", in: app)
+        type("not-a-password\n", into: app.secureTextFields[Words.password], "the password field", in: app)
+        turnDownSavingThePassword(in: app)
+        expect(waitForGone(app.staticTexts[Words.signInTitle], timeout: 30), "The sign-in stayed open once signed in", in: app)
+        expect(signedIn.waitForExistence(timeout: 15), "The setup does not say the Apple ID is signed in", in: app)
+        expect(app.staticTexts[Words.setupAllSet].exists, "The setup done does not say that all is set", in: app)
+        closeSetup(in: app)
+        expectMainThreadAnswered(app)
+    }
+
     /// Apple said that the session the built-in SideStore renews with has
     /// expired, as 54 renewals and updates of 7 copies found it from
     /// November 19 to 24: the System page says so in Cartouche's words, with

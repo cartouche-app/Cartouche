@@ -44,6 +44,13 @@
 //  brings no sign-in of its own, so Cartouche signs in again by itself,
 //  once per installation (resumeSignIn).
 //
+//  That keychain also hands them, and the certificate, to a copy of
+//  Cartouche that never signed in: installed again after the last one was
+//  deleted, or on another of the player's devices, which iCloud Keychain
+//  brings them to. The account SideStore renews with is in its database,
+//  which that copy does not have: Cartouche signs in there by itself too,
+//  once per installation (CartoucheSignInHere).
+//
 //  However the sign-in ends, SideStore leaves the step it reached and its
 //  error as names and numbers (CartoucheSideStoreOutcome, patch 0014):
 //  Cartouche's measurements send them, never the error's words.
@@ -129,13 +136,11 @@ final class CartoucheAccount: ObservableObject {
     /// Where the pause is kept, which a reset of Cartouche keeps while it
     /// counts (CartoucheReset).
     static let pauseKey = "CartoucheSignInPause"
-    private static let lastSignInKey = "CartoucheLastSignIn"
 
     private init() {
         pause = UserDefaults.standard.data(forKey: Self.pauseKey)
             .flatMap { try? JSONDecoder().decode(CartoucheSignInPause.self, from: $0) }
-        lastSignIn = UserDefaults.standard.data(forKey: Self.lastSignInKey)
-            .flatMap { try? JSONDecoder().decode(CartoucheLastSignIn.self, from: $0) }
+        lastSignIn = CartoucheLastSignIn.kept(in: .standard)
     }
 
     private func keep(_ pause: CartoucheSignInPause?) {
@@ -337,6 +342,7 @@ final class CartoucheAccount: ObservableObject {
                 fields["limitedBefore"] = .number(Double(pause.inARow))
             }
             keep(nil)
+            CartoucheSetup.shared.noteSignIn(here: true)
             CartoucheSetup.shared.noteDeviceStep(left: false)
             CartoucheTelemetry.shared.event("account.signedIn", fields: fields)
         }
@@ -378,6 +384,7 @@ final class CartoucheAccount: ObservableObject {
             // Apple accepted the account, and SideStore kept it: only the
             // step that registers this iPhone is left.
             CartoucheReports.note("Sign-in: only this iPhone is left to register")
+            CartoucheSetup.shared.noteSignIn(here: true)
             CartoucheSetup.shared.noteDeviceStep(left: true)
         }
         failed(CartoucheText.sideStoreMessage(message, failure: failure, signIn: true), fraction: fraction, failure: failure)
@@ -410,19 +417,21 @@ final class CartoucheAccount: ObservableObject {
                                       : "Sign-in: Apple refuses a new machine for now, \(limit.seconds / 60) min to wait")
     }
 
-    // MARK: A sign-in that stopped before the certificate
+    // MARK: A sign-in that stopped before the certificate, or is not here
 
     /// This installation of Cartouche (CartoucheLastSignIn.installation(of:)).
     private static var installation: String { CartoucheLastSignIn.installation(of: Bundle.main.bundleURL) }
 
     /// Keeps where and when this sign-in started: in this installation,
     /// Cartouche signs in again by itself no more, and the setup takes a
-    /// report from before as the reason no more.
+    /// report from before as the reason no more. On a copy SideStore is not
+    /// signed in on, a sign-in that has only started changes nothing yet.
     private func noteStart() {
+        if CartoucheSetup.shared.signInStep == .notHere { CartoucheSetup.shared.noteSignIn(here: false) }
         let last = CartoucheLastSignIn(installation: Self.installation, started: Date())
         lastSignIn = last
         if let data = try? JSONEncoder().encode(last) {
-            UserDefaults.standard.set(data, forKey: Self.lastSignInKey)
+            UserDefaults.standard.set(data, forKey: CartoucheLastSignIn.key)
         }
     }
 
@@ -430,24 +439,33 @@ final class CartoucheAccount: ObservableObject {
     /// last sign-in stopped before the certificate in an earlier one: the
     /// player installed Cartouche again, as the error on a certificate the
     /// account has already asks, or as the setup said up to 0.11.2, and a
-    /// reinstall brings no sign-in of its own. With the Apple ID and password
-    /// SideStore keeps, the pairing file and LocalDevVPN connected
-    /// (CartoucheLastSignIn.signsInAgain); called each time Cartouche comes to
-    /// the front. Apple asks for a code at most, which the setup shows.
+    /// reinstall brings no sign-in of its own; or when SideStore is not
+    /// signed in on this copy (CartoucheSignInHere). With the Apple ID and
+    /// password SideStore keeps, the pairing file and LocalDevVPN connected
+    /// (CartoucheLastSignIn.signsInAgain), and LiveProcess, which SideStore
+    /// runs in; called each time Cartouche comes to the front. Apple asks
+    /// for a code at most, which the setup shows.
     func resumeSignIn() {
         #if !CARTOUCHE_GALLERY
         let setup = CartoucheSetup.shared
-        guard phase == nil,
-              CartoucheLastSignIn.signsInAgain(after: lastSignIn, at: setup.signInStep, installation: Self.installation,
+        let step = setup.signInStep
+        guard phase == nil, CartoucheLiveProcess.isInApp,
+              CartoucheLastSignIn.signsInAgain(after: lastSignIn, at: step, installation: Self.installation,
                                                hasPairingFile: setup.hasPairingFile, vpnConnected: true)
         else { return }
+        let notHere = step == .notHere
         // Without LocalDevVPN, Cartouche has it connect by itself first.
         guard Self.vpnConnected else {
-            connectByItself(for: "Sign-in that stopped before the certificate") { [weak self] in self?.resumeSignIn() }
+            connectByItself(for: notHere ? "Sign-in with the Apple ID SideStore keeps" : "Sign-in that stopped before the certificate") {
+                [weak self] in self?.resumeSignIn()
+            }
             return
         }
-        signInAgain()
-        if isAutomatic { CartoucheReports.note("Sign-in: the last one stopped before the certificate, signing in again by itself") }
+        signInAgain(for: notHere ? "with the Apple ID SideStore keeps" : "for a new certificate")
+        if isAutomatic {
+            CartoucheReports.note(notHere ? "Sign-in: SideStore keeps an Apple ID and is not signed in on this copy, signing in by itself"
+                                  : "Sign-in: the last one stopped before the certificate, signing in again by itself")
+        }
         #endif
     }
 
@@ -645,6 +663,7 @@ final class CartoucheAccount: ObservableObject {
             }
             if CartoucheSignInMessage.needsSignIn(afterDeviceStep: failure) {
                 // SideStore kept no account: the whole sign-in is left.
+                CartoucheSetup.shared.noteSignIn(here: false)
                 CartoucheSetup.shared.noteDeviceStep(left: false)
             }
             if liveProcessRetries > 0 {

@@ -119,7 +119,8 @@ final class CartoucheInstallCheckTests: XCTestCase {
         var facts = setUp
         facts.hasPairingFile = false
         XCTAssertEqual(row(.pairing, facts), Check.Row(link: .pairing, state: .problem, reason: .pairingMissing, fix: .setup))
-        for (step, reason) in [(CartoucheSignInStep.notSignedIn, Check.Reason.notSignedIn), (.unfinished, .signInUnfinished)] {
+        for (step, reason) in [(CartoucheSignInStep.notSignedIn, Check.Reason.notSignedIn), (.notHere, .notSignedIn),
+                               (.unfinished, .signInUnfinished)] {
             facts = setUp
             facts.signIn = step
             XCTAssertEqual(row(.appleID, facts), Check.Row(link: .appleID, state: .problem, reason: reason, fix: .setup))

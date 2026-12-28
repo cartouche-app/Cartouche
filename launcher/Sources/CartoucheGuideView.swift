@@ -471,6 +471,20 @@ struct CartoucheGuideView: View {
         }
     }
 
+    /// Why the last sign-in stopped, once its screen has gone.
+    @ViewBuilder
+    private var accountProblem: some View {
+        if let report = account.lastProblem {
+            Label(report.message, systemImage: "exclamationmark.triangle.fill")
+                .font(.footnote)
+                .foregroundStyle(CartoucheTheme.danger)
+                .fixedSize(horizontal: false, vertical: true)
+            CartoucheReportButton(report: report)
+                .font(.footnote)
+                .cartoucheSecondaryButton()
+        }
+    }
+
     @ViewBuilder
     private func accountContent(_ progress: CartoucheGuide.Progress) -> some View {
         if !progress.signedIn && !progress.hasPairingFile && CartoucheSideStoreInstall.takesFromInstaller {
@@ -503,8 +517,13 @@ struct CartoucheGuideView: View {
             action(CartoucheText.guideOpenSetup, systemImage: "checklist", primary: true) {
                 page = .setup
             }
-        } else if !progress.signedIn {
+        } else if !progress.signedIn && !account.isAutomatic {
             detail(CartoucheText.guideAccountHow)
+            if setup.signInStep == .notHere {
+                // Cartouche signed in by itself, with the Apple ID SideStore
+                // keeps, and stopped.
+                accountProblem
+            }
             action(CartoucheText.setupSignIn, systemImage: "person.crop.circle.badge.checkmark", primary: true) {
                 signingIn = true
             }
@@ -512,15 +531,7 @@ struct CartoucheGuideView: View {
             // Apple accepted the account, and the sign-in stopped before the
             // certificate: signing in again brings it.
             detail(setup.appleID.map(CartoucheText.setupAppleIDUnfinished) ?? CartoucheText.guideAccountHow)
-            if let report = account.lastProblem {
-                Label(report.message, systemImage: "exclamationmark.triangle.fill")
-                    .font(.footnote)
-                    .foregroundStyle(CartoucheTheme.danger)
-                    .fixedSize(horizontal: false, vertical: true)
-                CartoucheReportButton(report: report)
-                    .font(.footnote)
-                    .cartoucheSecondaryButton()
-            }
+            accountProblem
             action(CartoucheText.signInAgain, systemImage: "person.crop.circle.badge.checkmark", primary: true) {
                 signingIn = true
             }

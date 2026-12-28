@@ -49,6 +49,7 @@ LC_BOOTSTRAP = ROOT / "app" / "LiveContainer" / "LiveContainer" / "LCBootstrap.m
 TUNNEL_WAIT = ROOT / "launcher" / "SideStoreSupport" / "CartoucheTunnelWait.swift"
 SHORTCUT_RUN = ROOT / "launcher" / "SideStoreSupport" / "CartoucheShortcutRun.swift"
 RENEWAL_RULES = ROOT / "launcher" / "Sources" / "CartoucheRenewalRules.swift"
+SETUP_FACTS = ROOT / "launcher" / "Sources" / "CartoucheSetupFacts.swift"
 LAUNCHER_VPN = ROOT / "launcher" / "Sources" / "CartoucheVPN.swift"
 
 
@@ -255,6 +256,20 @@ class RenewalTest(unittest.TestCase):
         read_names = set(re.findall(r'record\["(\w+)"\] as\? (\w+)', braced(reader, 0)))
         self.assertEqual(written, {name for name, _ in read_names})
         self.assertEqual(dict(read_names), {"started": "Date", "tunnel": "Bool", "ended": "Date", "message": "String"})
+
+    def test_a_night_that_renewed_it_shows_that_sidestore_is_signed_in(self):
+        # The setup asks for a sign-in on a copy whose SideStore said it is
+        # not signed in: a run that renews Cartouche since shows that it is,
+        # and one that fails shows nothing.
+        noted = read(SHORTCUT_RUN)
+        key = re.search(r'static let signedInKey = "([^"]+)"', noted)
+        self.assertIsNotNone(key)
+        facts = read(SETUP_FACTS)
+        here = braced(facts, facts.index("enum CartoucheSignInHere"))
+        self.assertIn(f'static let key = "{key.group(1)}"', here)
+        ended = braced(noted, noted.index("static func ended("))
+        self.assertIn("if error == nil { UserDefaults.standard.set(true, forKey: signedInKey) }", ended)
+        self.assertEqual(noted.count("forKey: signedInKey"), 1)
 
     def test_refresh_all_apps_reads_the_tunnel_as_the_launcher_does(self):
         # SideStoreSupport cannot import the launcher: CartoucheTunnelWait

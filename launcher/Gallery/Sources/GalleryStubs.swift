@@ -21,6 +21,10 @@ enum GalleryState {
     /// SideStore keeps the Apple ID of a sign-in that stopped before the
     /// certificate (work: sign-in-unfinished).
     static var signInUnfinished = false
+    /// SideStore's keychain holds the Apple ID and the certificate of another
+    /// copy of Cartouche, and SideStore is not signed in on this one (work:
+    /// sign-in-not-here), until a sign-in.
+    static var signInNotHere = false
     /// The part of a game's sheet the sheet opens on: results, the
     /// testers' results (category: results).
     static var sheetSection: String?

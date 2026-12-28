@@ -2702,6 +2702,23 @@
       ]
     },
     {
+      "name": "iphone-setup-sign-in-not-here",
+      "comment": "The setup of a copy whose keychain holds the Apple ID and the certificate of another copy of Cartouche, deleted since or on another of the player's devices (work: sign-in-not-here, decision 256): the Apple ID's step to do, with Sign In, since the built-in SideStore is not signed in on this one.",
+      "screen": "setup",
+      "work": "sign-in-not-here",
+      "owned": [],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-setup-done",
       "comment": "The setup once set up: each step done, and no Sign in again, which only an expired Apple session brings back.",
       "screen": "setup",
@@ -3283,6 +3300,27 @@
       "comment": "The home of the same player once a game is installed: its banner brings the player back to the tunnel, before Renew every night (decision 239).",
       "screen": "games",
       "work": "tunnel-never",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": true,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-home-sign-in-not-here",
+      "comment": "The home of a copy whose built-in SideStore is not signed in, its keychain holding the Apple ID and the certificate of another copy (work: sign-in-not-here, decision 256): its banner asks for the sign-in Cartouche renews and updates itself with.",
+      "screen": "games",
+      "work": "sign-in-not-here",
       "owned": [
         "0400C3F00006E000",
         "040074A01BF12000",

@@ -17,6 +17,8 @@ Unter jedem Fehler sagt Cartouche, warum und was zu tun ist, und **Bericht kopie
 
 **Apple sagt, die Sitzung sei abgelaufen.** Cartouche kann sich nicht mehr erneuern oder aktualisieren, bis du dich erneut anmeldest: Wähle **Erneut anmelden** auf der Seite „System“, mit demselben Apple Account. Deine Spiele und Spielstände bleiben.
 
+**Cartouche sagt „Keine Apple-ID ist angemeldet: Cartouche kann sich nicht erneuern“.** Du hast Cartouche gelöscht und neu installiert, oder das ist dein zweites iPhone oder iPad: Der Schlüsselbund, den iCloud zwischen ihnen teilt, enthält noch deinen Apple Account, aber Cartouche ist hier nicht angemeldet. Es meldet sich dann einmal von selbst an, sobald sein Tunnel an ist, und Apple fragt dich vielleicht nach einem Code. Geschieht das nicht, melde dich unter **System › Einrichtung** an, mit demselben Apple Account: Bis dahin kann Cartouche sich weder erneuern noch aktualisieren. Deine Spiele laufen weiter.
+
 **Apple antwortet „Your account information was entered incorrectly“ (-20970).** Prüfe den Apple Account und das Passwort, die du eingegeben hast. Ist Cartouche älter als 0.25.0 (**Version**, auf der Seite „System“), liegt es nicht daran: Seit dem 25. Dezember 2026 lehnt Apple jede Anmeldung dieser Versionen ab, und ohne Anmeldung können sie sich nicht aktualisieren. Installiere Cartouche mit dem neuesten [Cartouche-Installer](/de/installer/) erneut über diese Kopie, mit demselben Apple Account: Deine Spiele und Spielstände bleiben.
 
 **Apple verlangt ein anwendungsspezifisches Passwort.** Erstelle keines: Es funktioniert in Cartouche nicht. Melde dich erneut mit dem Passwort deines Apple Accounts an: Oft klappt es beim nächsten Versuch. Verlangt Apple wieder eines, versuche es am nächsten Tag noch einmal.

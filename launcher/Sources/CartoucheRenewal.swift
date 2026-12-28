@@ -135,10 +135,11 @@ enum CartoucheRenewal {
     /// What Cartouche tells the player when a renewal or an update of
     /// Cartouche ended with the built-in SideStore's MESSAGE, FAILURE being
     /// why: what to do, in its own words, when Apple revoked the certificate,
-    /// SideStore did not reach this iPhone, or LiveProcess, which SideStore
-    /// runs in, is missing from the app (CartoucheRenewalTrouble); otherwise
-    /// SideStore's words, never Apple's page for an error, as they would show
-    /// it (CartoucheText.sideStoreMessage).
+    /// SideStore is not signed in or did not reach this iPhone, or
+    /// LiveProcess, which SideStore runs in, is missing from the app
+    /// (CartoucheRenewalTrouble); otherwise SideStore's words, never Apple's
+    /// page for an error, as they would show it
+    /// (CartoucheText.sideStoreMessage).
     static func playerMessage(_ message: String, failure: CartoucheFailure) -> String {
         CartoucheRenewalTrouble.of(failure).map(advice) ?? CartoucheText.sideStoreMessage(message, failure: failure)
     }
@@ -147,6 +148,7 @@ enum CartoucheRenewal {
     static func advice(_ trouble: CartoucheRenewalTrouble) -> String {
         switch trouble {
         case .sessionExpired: return CartoucheText.renewSessionExpired
+        case .notSignedIn: return CartoucheText.checkNotSignedIn
         case .certificateRevoked: return CartoucheText.renewRevoked
         case .device(let device): return CartoucheText.deviceMessage(device)
         case .liveProcessMissing: return CartoucheText.noLiveProcess
@@ -400,6 +402,18 @@ final class CartoucheRenewals: ObservableObject {
         objectWillChange.send()
     }
 
+    /// Notes that the built-in SideStore is not signed in on this copy when
+    /// FAILURE, why a renewal or an update failed, says so
+    /// (CartoucheSignInHere): the setup then asks for the sign-in, which
+    /// Cartouche first makes by itself, once per installation
+    /// (CartoucheAccount.resumeSignIn).
+    func noteIfNotSignedIn(_ failure: CartoucheFailure?) {
+        guard let failure, CartoucheRenewalTrouble.of(failure) == .notSignedIn else { return }
+        CartoucheReports.note("SideStore says it is not signed in on this copy: Cartouche no longer renews itself until a sign-in")
+        CartoucheSetup.shared.noteSignIn(here: false)
+        CartoucheSetup.shared.refresh()
+    }
+
     /// Signs the built-in SideStore in again by itself, with the Apple ID
     /// and password it keeps, once for the signature with which Apple said
     /// that the session expired (CartoucheExpiredSession.signsInAgain): after
@@ -549,13 +563,17 @@ final class CartoucheRenewals: ObservableObject {
                 let failure = (error as? CartoucheRenewal.Failure)?.failure
                 noteIfRevoked(failure)
                 noteIfSessionExpired(failure)
+                noteIfNotSignedIn(failure)
                 fail(error, automatic: automatic, fraction: progress.fractionCompleted, vpn: vpn)
             }
             self.progress = nil
             isAutomatic = false
             // The player who renewed from the System page signs in again
             // there, as it says.
-            if automatic { signInAgainForTheSession() }
+            if automatic {
+                signInAgainForTheSession()
+                CartoucheAccount.shared.resumeSignIn()
+            }
             // SideStore scheduled its own warnings, in English and about
             // SideStore: Cartouche's take their place.
             CartoucheRenewal.scheduleWarnings()

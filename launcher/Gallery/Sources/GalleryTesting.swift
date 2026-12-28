@@ -1045,7 +1045,10 @@ final class GallerySideStore: NSObject {
         }
         progress.completedUnitCount = 80
         Thread.sleep(forTimeInterval: 0.6)
-        DispatchQueue.main.sync { GalleryState.setupDone = true }
+        DispatchQueue.main.sync {
+            GalleryState.setupDone = true
+            GalleryState.signInNotHere = false
+        }
         progress.completedUnitCount = 100
         return nil
     }

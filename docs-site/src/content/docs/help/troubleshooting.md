@@ -17,6 +17,8 @@ Under each error, Cartouche says why and what to do, and **Copy the report** giv
 
 **Apple says the session expired.** Cartouche can no longer renew or update itself until you sign in again: choose **Sign in again** on the System page, with the same Apple account. Your games and saves stay.
 
+**Cartouche says "No Apple ID is signed in: Cartouche cannot renew itself."** You deleted Cartouche and installed it again, or this is your second iPhone or iPad: the keychain, which iCloud shares between them, still holds your Apple account, but Cartouche is not signed in here. It then signs in by itself, once, when its tunnel is on, and Apple may ask you for a code. If it does not, sign in from **System › Setup**, with the same Apple account: until then, Cartouche cannot renew or update itself. Your games keep playing.
+
 **Apple answers "Your account information was entered incorrectly" (-20970).** Check the Apple account and the password you typed. If Cartouche is older than 0.25.0 (**Version**, on the System page), they are not the problem: Apple has refused every sign-in from these versions since 25 December 2026, and they cannot update themselves without signing in. Install Cartouche again over this copy with the newest [Cartouche Installer](/installer/), with the same Apple account: your games and saves stay.
 
 **Apple asks for an app-specific password.** Do not create one: it does not work in Cartouche. Sign in again with your Apple account's own password, which often goes through at the next try. If Apple asks for one again, try again the next day.
