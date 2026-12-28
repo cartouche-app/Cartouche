@@ -6,7 +6,7 @@
     const M = window.CartoucheModel;
     const {
         ABORT_WHY, ARRIVAL_MODES, ARRIVAL_PATHS, ARRIVAL_STEPS, BUILD_CAUSES, CAUSES, CAUSE_TONES, CHECK_FIXES, CHECK_LINKS,
-        CHECK_REASONS, CLOUD_CHOSEN, CLOUD_REFUSALS, CLOUD_STEPS, DASH, ENDS, END_CAUSES, END_TONES, ERROR_STATES, EVENTS,
+        CHECK_REASONS, CHOSEN_FILES, CLOUD_CHOSEN, CLOUD_REFUSALS, CLOUD_STEPS, DASH, ENDS, END_CAUSES, END_TONES, ERROR_STATES, EVENTS,
         FAILURE_CAUSES, IMPORT_OUTCOMES, JOURNEY, LINKS, MAC_RENEWAL_KINDS, MEASURED_BASE, MEASURED_STEPS, MEASURED_TAKEN, OFFERS,
         ORIGINS, REBUILD, RENEWAL_STAGES, RENEWAL_VIA, RENEWAL_VIA_TONES, SAVE_STEPS, SAVE_TONES, SETUP, SIGNALS,
         SIGN_IN_STAGES, SOURCES, STATUS, STATUS_NOTES, STATUS_TONES, STORAGE, SWITCHES, TAKEN_KINDS, THERMAL, THERMAL_TONES, TONES,
@@ -263,18 +263,19 @@
             a.paths.some((path) => path.copies > 0 && path.copies < M.LEAST) ? h("p", { class: "foot", text: "Une origine de moins de " + M.LEAST + " copies n'est pas montrée." }) : null);
 
         // What they did at the steps the app measures on the way, and the
-        // ways a button's share sheet or what a step asked said, each from
-        // three copies; a way named null goes without saying.
-        const kindsText = (offer, kinds) => {
-            const names = offer === "folderChoose" ? STORAGE : TAKEN_KINDS[offer] || {};
+        // ways a button's share sheet or what a step asked said, or what the
+        // files chosen were, each from three copies; a way named null goes
+        // without saying.
+        const waysOf = (offer) => (offer === "folderChoose" ? STORAGE : TAKEN_KINDS[offer] || {});
+        const kindsText = (names, kinds) => {
             const said = (kinds || []).filter((kind) => kind.copies >= M.LEAST && names[kind.key] !== null);
             return said.length ? h("small", { class: "block", text: said.map((kind) => (names[kind.key] || kind.key) + " : " + count(kind.copies)).join(", ") }) : null;
         };
         const measured = h("article", { class: "card span" },
             h("h3", { text: "Aux étapes mesurées" }),
-            h("p", { class: "sub", text: "Les nouvelles copies de la période, chacune une fois, d'une version qui mesure ces étapes (décisions 231, 239, 241 et 242) : celles à qui l'étape est venue à l'écran, celles qui ont touché chacun de ses boutons, avec où la feuille de partage d'un bouton a envoyé ce qu'il partage, et celles qui ont fait ce que l'étape demandait : le tunnel de WireGuard ouvert, après son étape ou le bandeau de l'accueil, un dossier des jeux choisi, avec la durée en médiane, l'iPhone lié à Cartouche Cloud, puis un premier jeu envoyé sur son compte, compté sur les copies liées. Une part se lit sur celles qui ont vu l'étape." }),
+            h("p", { class: "sub", text: "Les nouvelles copies de la période, chacune une fois, d'une version qui mesure ces étapes (décisions 231, 239, 241, 242 et 260) : celles à qui l'étape est venue à l'écran, celles qui ont touché chacun de ses boutons, avec où la feuille de partage d'un bouton a envoyé ce qu'il partage, et celles qui ont fait ce que l'étape demandait : le tunnel de WireGuard ouvert, après son étape ou le bandeau de l'accueil, un dossier des jeux choisi, avec la durée en médiane, l'iPhone lié à Cartouche Cloud, puis un premier jeu envoyé sur son compte, compté sur les copies liées. Un fichier choisi pour un jeu qui n'est pas une IPA : ce qu'il était, d'après le message de Cartouche, et les copies qui ont installé un jeu ensuite, d'où qu'il vienne ; la page ne le compte pas parmi les erreurs. Une part se lit sur celles qui ont vu l'étape." }),
             table([
-                { label: "Étape", cell: (row) => MEASURED_STEPS[row.key] || row.key },
+                { label: "Étape", cell: (row) => [MEASURED_STEPS[row.key] || row.key, kindsText(CHOSEN_FILES, row.files)] },
                 { label: "Vue", numeric: true, cell: (row) => (row.shown === null ? DASH : [copiesText(row.shown), MEASURED_BASE[row.key] ? h("small", { text: " " + MEASURED_BASE[row.key] }) : null]) },
                 {
                     label: "Boutons touchés",
@@ -284,7 +285,7 @@
                         if (!row.tapped.length) return DASH;
                         return row.tapped.map((button) => h("div", {}, OFFERS[button.offer] || button.offer, " ", h("b", { text: copiesText(button.copies) }),
                             row.shown >= M.LEAST && button.copies >= M.LEAST ? h("small", { text: " " + percent(button.copies / row.shown) }) : null,
-                            kindsText(button.offer, button.sent)));
+                            kindsText(waysOf(button.offer), button.sent)));
                     },
                 },
                 {
@@ -296,7 +297,7 @@
                             MEASURED_TAKEN[row.key] + " ", h("b", { text: copiesText(row.taken) }),
                             row.shown >= M.LEAST && row.taken >= M.LEAST ? h("small", { text: " " + percent(row.taken / row.shown) }) : null,
                             has(row.minutes) && row.taken >= M.LEAST ? h("small", { class: "block", text: "en " + duration(row.minutes) + ", en médiane" }) : null,
-                            kindsText(row.offer, row.kinds),
+                            kindsText(waysOf(row.offer), row.kinds),
                         ];
                     },
                 },

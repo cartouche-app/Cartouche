@@ -10,6 +10,7 @@
         THERMAL, UNCOUNTED_MINUTES, arrivals, cadence, countBy, countedErrors, countedSyncs, drewFrames, endOf, endsOf, errorCode,
         expand, fromCloud, fromMac, gameOf, groupBy, highest, histogram, installChecks, lastOf, latestBy, latestSessions,
         measuredMedian, median, mode, newestFirst, num, originOf, publishedIn, share, shownDays, slowest, sum, text, verdict,
+        wentWrong,
     } = root.CartoucheModel;
 
     /** Everything the page shows, for FILTERS: { game, device, version }. */
@@ -47,7 +48,7 @@
         const iphones = latestBy(reports, (report) => report.install);
         const named = (name) => events.filter((event) => event.name === name);
         const opened = latestBy(named("app.opened"), (event) => event.install);
-        const errors = named("error");
+        const errors = events.filter(wentWrong);
 
         // MARK: Days
         const byDay = new Map(days.map((day) => [day, { day, iphones: new Set(), players: new Set(), sessions: 0, minutes: 0, opens: 0, errors: 0, counted: 0, bad: 0, signedIn: 0, signInFailed: 0, cadences: [] }]));
@@ -65,7 +66,7 @@
             const day = byDay.get(event.day);
             if (!day) continue;
             if (event.name === "app.opened") day.opens += 1;
-            if (event.name === "error") day.errors += 1;
+            if (wentWrong(event)) day.errors += 1;
             if (counted.has(event)) day.counted += 1;
             if (event.name === "account.signedIn") day.signedIn += 1;
             if (event.name === "error" && event.fields.origin === "signIn") day.signInFailed += 1;
@@ -547,11 +548,11 @@
                 }))
                 .sort((a, b) => (STATE_ORDER[a.state] ?? 1) - (STATE_ORDER[b.state] ?? 1) || b.iphones - a.iphones || b.count - a.count)
                 .slice(0, 60),
-            byVersion: [...groupBy(events.filter((event) => event.name === "error" || event.name === "app.opened"), (event) => event.cartouche)]
+            byVersion: [...groupBy(events.filter((event) => wentWrong(event) || event.name === "app.opened"), (event) => event.cartouche)]
                 .map(([version, list]) => ({
                     version,
                     published: published(version),
-                    errors: list.filter((event) => event.name === "error").length,
+                    errors: list.filter(wentWrong).length,
                     counted: list.filter((event) => counted.has(event)).length,
                     opens: list.filter((event) => event.name === "app.opened").length,
                 }))
@@ -872,7 +873,7 @@
                 const opens = vEvents.filter((event) => event.name === "app.opened");
                 const ok = vEvents.filter((event) => event.name === "account.signedIn");
                 const failedSignIns = vEvents.filter((event) => event.name === "error" && event.fields.origin === "signIn");
-                const vErrors = vEvents.filter((event) => event.name === "error");
+                const vErrors = vEvents.filter(wentWrong);
                 const openedCopies = groupBy(opens, (event) => event.install);
                 const errorKey = (event) => (text(event.fields.origin) ?? "?") + "|" + (text(event.fields.cause) ?? "unknown");
                 const topError = countBy(vErrors, errorKey).sort((a, b) => b.installs - a.installs || b.count - a.count)[0];

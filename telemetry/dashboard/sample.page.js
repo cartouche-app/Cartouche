@@ -352,6 +352,9 @@
         // they did before, stay as they were.
         const stepRand = random(20261221);
         const maybe = (odds) => stepRand() < odds;
+        // A file chosen for a game that is no IPA (decision 260), from a
+        // generator of its own too.
+        const fileRand = random(20261228);
         const stepWeighted = (list) => {
             let at = stepRand() * list.reduce((all, item) => all + item[1], 0);
             for (const item of list) if ((at -= item[1]) <= 0) return item[0];
@@ -500,6 +503,13 @@
                             }
                         }
                     }
+                }
+                // A file chosen for a game that is no IPA, the player's copy of
+                // it most often, and How to get a game in its message.
+                if (fileRand() < 0.35) {
+                    const kind = ["gameCopy", "gameCopy", "gameCopy", "notAnIPA", "packedIPA"][Math.floor(fileRand() * 5)];
+                    event("error", { origin: "install", cause: "notAnIPA", kind, error: "LiveContainerSwiftUI.CartoucheInstallError 1", background: false });
+                    if (kind !== "packedIPA" && fileRand() < 0.6) event("offer.tapped", { offer: "howToGetGame", place: "message" });
                 }
                 if (!installed) {
                     if (chance(0.4)) event("offer.tapped", { offer: "howToGetGame", place: "home" });

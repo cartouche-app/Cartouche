@@ -323,6 +323,21 @@ test("each reason of Check my installation to set a link right is counted, and s
   }
 });
 
+test("each kind of file chosen for a game that is no IPA is said in French", async () => {
+  // The kinds, as the app names them.
+  const source = readFileSync(new URL("../../launcher/Sources/CartoucheImportedFile.swift", import.meta.url), "utf8");
+  const kinds = [...source.matchAll(/^    case (\w+)$/gm)].map(([, kind]) => kind);
+  assert.ok(kinds.length > 0);
+  const reports = kinds.flatMap((kind) => [1, 2, 3].map((n) => eventOf(n, "error", { origin: "install", cause: "notAnIPA", kind }, { seq: 1 })));
+  const page = await runPage({ answer: answer(reports.map(asRow)) });
+  const card = [...page.main.descendants()].find((node) => node.tagName === "ARTICLE" && node.textContent.startsWith("Aux étapes mesurées"));
+  const line = [...card.descendants()].find((node) => node.tagName === "TR" && node.textContent.startsWith("Fichier choisi qui n'est pas une IPA"));
+  const said = [...line.descendants()].find((node) => node.tagName === "SMALL").textContent.split(", ");
+  assert.equal(said.length, kinds.length);
+  // Without words, the page shows the app's own names.
+  assert.deepEqual(said.filter((words) => kinds.some((kind) => words.startsWith(kind))), [], "without words in CHOSEN_FILES (blocks.page.js)");
+});
+
 test("two games of the same name are told apart wherever the page names them", async () => {
   const [first, second] = ["0100F7E00C70E000", "04009570209F8000"];
   const catalog = { ...CATALOG, games: { ...CATALOG.games, [first]: ["Hogwarts Legacy", "co1"], [second]: ["Hogwarts Legacy", null] } };

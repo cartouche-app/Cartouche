@@ -94,6 +94,7 @@
         gamesFolder: "Étape du dossier des jeux du guide", cloudPage: "Page de Cartouche Cloud", cloudGame: "Un jeu sur Cartouche Cloud",
         signedElsewhere: "Copie signée par une app", sideStorePairing: "SideStore du joueur sans jumelage",
         sideStoreReinstall: "SideStore du joueur sans LiveProcess", howToGetGame: "Accueil sans jeu",
+        fileChosen: "Fichier choisi qui n'est pas une IPA",
     };
     const OFFERS = {
         wireGuardGet: "Obtenir WireGuard", wireGuardAdd: "Ajouter le tunnel de Cartouche", tunnelBanner: "Le bandeau « Configurez WireGuard »",
@@ -106,8 +107,10 @@
     };
     // What a step asked, once done; the copies a step counts on when they
     // are not those it came on screen to.
-    const MEASURED_TAKEN = { wireGuard: "Tunnel ouvert", tunnelBanner: "Tunnel qui a marché", gamesFolder: "Dossier choisi", cloudPage: "iPhone lié", cloudGame: "Un jeu envoyé" };
+    const MEASURED_TAKEN = { wireGuard: "Tunnel ouvert", tunnelBanner: "Tunnel qui a marché", gamesFolder: "Dossier choisi", cloudPage: "iPhone lié", cloudGame: "Un jeu envoyé", fileChosen: "Un jeu installé ensuite" };
     const MEASURED_BASE = { cloudGame: "liées" };
+    // What a file chosen for a game was, no IPA (decision 260).
+    const CHOSEN_FILES = { gameCopy: "copie du jeu", packedIPA: "archive d'une IPA", notAnIPA: "autre fichier" };
     // The ways an offer was taken, or where its share sheet sent what it
     // shares; a games folder's, the kind of its storage (STORAGE). A game
     // sent to Cartouche Cloud goes without saying: it is what was done.
@@ -177,7 +180,7 @@
         storageCredentials: "Identifiants du stockage", storagePermission: "Droits sur le stockage", storageNotFound: "Introuvable sur le stockage",
         storageFull: "Stockage plein", storageReadOnly: "Stockage en lecture seule", storageAddress: "Adresse du stockage", storageHostKey: "Clé du serveur SFTP",
         storageAnswer: "Réponse du stockage", storageServer: "Serveur de stockage", storageSetup: "Réglages du stockage", noSpace: "Plus de place sur l'iPhone",
-        fileMissing: "Fichier introuvable", fileUnreadable: "Fichier illisible", notAnApp: "Pas une app", notSigned: "Signature impossible",
+        fileMissing: "Fichier introuvable", fileUnreadable: "Fichier illisible", notAnApp: "Pas une app", notAnIPA: "Fichier choisi qui n'est pas une IPA", notSigned: "Signature impossible",
         gameEndedOnError: "Jeu arrêté sur une erreur",
         notPrimary: "Pas le Cartouche principal", gameRunning: "Un jeu tourne", cancelled: "Annulé", other: "Autre", unknown: "Non dite (avant la 0.11.1)",
     };
@@ -716,7 +719,7 @@
     // What the sections are drawn with.
     window.CartoucheBlocks = {
         ABORT_WHY, ARRIVAL_MODES, ARRIVAL_PATHS, ARRIVAL_STEPS, BUILD_CAUSES, CAUSES, CAUSE_TONES, CHECK_FIXES, CHECK_LINKS,
-        CHECK_REASONS, CLOUD_CHOSEN, CLOUD_REFUSALS, CLOUD_STEPS, DASH, ENDS, END_CAUSES, END_TONES, ERROR_STATES, EVENTS,
+        CHECK_REASONS, CHOSEN_FILES, CLOUD_CHOSEN, CLOUD_REFUSALS, CLOUD_STEPS, DASH, ENDS, END_CAUSES, END_TONES, ERROR_STATES, EVENTS,
         FAILURE_CAUSES, IMPORT_OUTCOMES, JOURNEY, LINKS, MAC_RENEWAL_KINDS, MEASURED_BASE, MEASURED_STEPS, MEASURED_TAKEN, OFFERS,
         ORIGINS, REBUILD, RENEWAL_STAGES, RENEWAL_VIA, RENEWAL_VIA_TONES, SAVE_STEPS, SAVE_TONES, SETUP, SIGNALS,
         SIGN_IN_STAGES, SOURCES, STATUS, STATUS_NOTES, STATUS_TONES, STORAGE, SWITCHES, TAKEN_KINDS, THERMAL, THERMAL_TONES, TONES,
