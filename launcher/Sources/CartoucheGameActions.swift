@@ -397,7 +397,7 @@ final class CartoucheGameActions: ObservableObject {
                 let network = await mac.network()
                 await MainActor.run {
                     CartoucheMacStorage.note(link, network: network, of: server.id)
-                    CartoucheGameActions.shared.cable = CartoucheCableListener.noteInstall(missed: missed)
+                    CartoucheGameActions.shared.cable[server.id] = CartoucheCableListener.noteInstall(missed: missed)
                 }
             }
             do {
@@ -525,20 +525,20 @@ final class CartoucheGameActions: ObservableObject {
     /// The band of the Mac's Wi-Fi the game installed last came over
     /// (game.installed's `macBand`): "2.4", "5" or "6"; nil otherwise.
     private(set) var installedMacBand: String?
-    /// What the measurements say of the cable for the game installed last,
-    /// from the player's Mac (cable); empty for another place.
+    /// What the measurements say of the cable for the game installed last;
+    /// empty for one from anywhere but the player's Mac.
     private(set) var installedCable: [String: CartoucheTelemetryValue] = [:]
     /// Where the install under way comes from, as installedFrom says it,
     /// and its server, for the measurements of an install that fails.
     var installing: (from: String, server: UUID?)?
-    /// What they say of the cable for the install under way, from the
-    /// player's Mac, as its connection was made.
-    private var cable: [String: CartoucheTelemetryValue] = [:]
+    /// What they say of the cable for that install, by the server of the
+    /// player's Mac it connected to (CartoucheCableListener.noteInstall).
+    private var cable: [UUID: [String: CartoucheTelemetryValue]] = [:]
 
     func finishInstall(_ app: LCAppModel, signing: CartoucheSigningError?, from: String, link: String? = nil) {
         installedFrom = from
         installedLink = link
-        installedCable = link == nil ? [:] : cable
+        installedCable = installing?.server.flatMap { cable[$0] } ?? [:]
         installedSpeed = measuredSpeed
         installedMacBand = Self.macBand(of: work?.way)
         installed = app
@@ -1324,8 +1324,7 @@ final class CartoucheGameActions: ObservableObject {
         var measures: [String: CartoucheTelemetryValue] = ["from": .text(installing.from)]
         if let id = installing.server, let server = CartoucheStorageSettings.shared.server(id), let link = Self.link(to: server) {
             measures["link"] = .text(link)
-            // From the player's Mac, why it did not come through the cable.
-            measures.merge(cable) { said, _ in said }
+            measures.merge(cable[id] ?? [:]) { said, _ in said }
         }
         // How fast it came until then, and over which band of the Mac's
         // Wi-Fi: a slow Wi-Fi is the first suspect of a connection lost.
