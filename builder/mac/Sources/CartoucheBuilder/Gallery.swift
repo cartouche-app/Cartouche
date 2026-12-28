@@ -29,6 +29,8 @@ enum Gallery {
         // What stops a build before it starts: too little room on the Mac,
         // an Xcode older than nxnative's, a game no Mac built yet.
         case libraryRoom = "library-room", gameXcode = "game-xcode", gameUnbuilt = "game-unbuilt", setupXcode = "setup-xcode"
+        // A download that failed, whose row goes on saying why.
+        case setupFailed = "setup-failed"
         // The app's own update once it is ready, on the line at the bottom
         // of the window, under the builder's library (UpdateLine.swift,
         // decision 252).
@@ -790,7 +792,7 @@ enum Gallery {
             case .libraryRoom, .libraryUpdate, .libraryGone, .game, .gameNarrow, .gameNewer, .gameQueue, .gameXcode, .gameUnbuilt, .gameAfterConsole,
                  .gameSplit, .gameDamaged, .gameHandmade, .gameCrashing, .gameCrashingOlder, .gameCrashingKept, .gameKeys, .gameUpdate:
                 model.section = .library
-            case .setup, .setupXcode: model.section = .setup
+            case .setup, .setupXcode, .setupFailed: model.section = .setup
             default: break
             }
             if page == .game || page == .gameNarrow || page == .gameNewer || page == .gameAfterConsole { model.selection = "0100152000022000" }
@@ -826,10 +828,13 @@ enum Gallery {
                     .nxnative: .ready("6c3aeb3"),
                 ], xcode: "/Applications/Xcode.app", outdated: "27.1")
             } else {
+                // On setup-failed, what xcodebuild said of the download that
+                // did not come to its end.
                 model.setup.preview([
                     .mac: .ready("macOS 26.1"),
                     .xcode: .ready("Xcode 27.2"),
                     .iosPlatform: .ready("iOS 27.2"),
+                    .metal: page == .setupFailed ? .failed("xcodebuild: error: The Internet connection appears to be offline.") : .ready(""),
                     .homebrew: .ready("Homebrew 5.0.4"),
                     .tools: .ready("Python 3.13, XcodeGen, zstd, glslang"),
                     .nxnative: .ready("6c3aeb3"),
