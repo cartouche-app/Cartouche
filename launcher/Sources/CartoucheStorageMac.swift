@@ -240,6 +240,20 @@ enum CartoucheMacStorage {
         networks[server] = network
     }
 
+    /// Leaves the player's Mac the time to link through the cable, before an
+    /// install reads its game on SERVER, that Mac or a NAS a Mac may pass
+    /// on, when Cartouche has only just opened or come back to the front
+    /// (CartoucheCableLinks.settle).
+    static func settleCable(for server: CartoucheStorageServer, settings: CartoucheStorageSettings = .shared,
+                            cable: CartoucheCableLinks = .shared) async {
+        var macs = [server]
+        if server.kind != .mac {
+            guard CartoucheCableRelay.kinds.contains(server.kind.rawValue) else { return }
+            macs = await MainActor.run { settings.servers.filter { $0.kind == .mac } }
+        }
+        await cable.settle(for: macs.compactMap(\.macID))
+    }
+
     /// The iPhone's ID for the Mac of SERVER.
     static func deviceID(of server: CartoucheStorageServer) -> String {
         server.id.uuidString.lowercased()
@@ -280,8 +294,10 @@ enum CartoucheMacStorage {
                                                              gpu: CartoucheDevice.gpuArchitecture, iOS: CartoucheDevice.iOSMajorVersion)
         // The cable first: plugged into the Mac, the iPhone reaches it there
         // whatever its network.
-        if let remote = try await throughCable(server, macID: macID, device: device, key: key, settings: settings) {
-            return remote
+        let missed: CartoucheCableMiss
+        switch try await throughCable(server, macID: macID, device: device, key: key, settings: settings) {
+        case let .success(remote): return remote
+        case let .failure(miss): missed = miss
         }
         // Where it was last, and where Tailscale reaches it: the Mac rarely
         // moves, and Bonjour crosses neither a VPN nor Tailscale.
@@ -292,7 +308,7 @@ enum CartoucheMacStorage {
             do {
                 let client = try await CartoucheBridgeClient.connect(firstOf: endpoints, device: device, key: key, mac: macID,
                                                                     headStart: tailnetHeadStart, timeout: lastAddressPatience)
-                return await remember(client, server: server, settings: settings)
+                return await remember(client, server: server, settings: settings, missed: missed)
             } catch let error as CartoucheBridgeError where [.notPaired, .protocolError].contains(error.kind) {
                 // The Mac itself answered: it forgot this iPhone, or speaks
                 // another version of the bridge.
@@ -310,19 +326,24 @@ enum CartoucheMacStorage {
         }
         do {
             let client = try await CartoucheBridgeClient.connect(endpoint, device: device, key: key, mac: macID)
-            return await remember(client, server: server, settings: settings)
+            return await remember(client, server: server, settings: settings, missed: missed)
         } catch let error as CartoucheBridgeError {
             throw explained(error, mac: server.name, path: "")
         }
     }
 
     /// Signs in to the Mac of SERVER, MAC_ID, through the cable, when the
-    /// iPhone is plugged into it: nil when it is not, or when the cable
-    /// went meanwhile, for the network to be tried. The Mac's own refusal
-    /// is thrown: its other ways would say the same.
+    /// iPhone is plugged into it; or why not, when it is not or when the
+    /// cable went meanwhile, for the network to be tried. The Mac's own
+    /// refusal is thrown: its other ways would say the same.
     private static func throughCable(_ server: CartoucheStorageServer, macID: String, device: String, key: Data,
-                                     settings: CartoucheStorageSettings, cable: CartoucheCableLinks = .shared) async throws -> CartoucheRemote? {
-        guard let transport = await cable.session(with: macID) else { return nil }
+                                     settings: CartoucheStorageSettings,
+                                     cable: CartoucheCableLinks = .shared) async throws -> Result<CartoucheMacRemote, CartoucheCableMiss> {
+        let transport: CartoucheBridgeTransport
+        switch await cable.ask(macID) {
+        case let .success(opened): transport = opened
+        case let .failure(miss): return .failure(miss)
+        }
         do {
             let channel = try await withTaskCancellationHandler {
                 try await CartoucheBridgeHandshake.client(transport, device: device, key: key, mac: macID)
@@ -331,15 +352,15 @@ enum CartoucheMacStorage {
             }
             try Task.checkCancellation()
             // No address to keep: the cable has none.
-            return await remember(CartoucheBridgeClient(channel: channel, address: nil), server: server, settings: settings,
-                                  cable: true)
+            return .success(await remember(CartoucheBridgeClient(channel: channel, address: nil), server: server, settings: settings,
+                                           missed: nil))
         } catch let error as CartoucheBridgeError where [.notPaired, .protocolError].contains(error.kind) {
             transport.close()
             throw explained(error, mac: server.name, path: "")
         } catch {
             transport.close()
             if Task.isCancelled { throw CancellationError() }
-            return nil
+            return .failure(.broken)
         }
     }
 
@@ -389,15 +410,16 @@ enum CartoucheMacStorage {
 
     /// CLIENT as SERVER's remote, with the way it reached the Mac, keeping
     /// where it reached it for the next time, and the Mac's addresses in the
-    /// tailnet, as its Cartouche Builder tells them now and then.
+    /// tailnet, as its Cartouche Builder tells them now and then. MISSED:
+    /// why it did not go through the cable; nil when it did.
     private static func remember(_ client: CartoucheBridgeClient, server: CartoucheStorageServer,
-                                 settings: CartoucheStorageSettings, cable: Bool = false) async -> CartoucheRemote {
+                                 settings: CartoucheStorageSettings, missed: CartoucheCableMiss?) async -> CartoucheMacRemote {
         // An older Cartouche Builder says nothing of them.
         let told = asksTailnet(of: server.id, at: Date()) ? (try? await client.info())?.tailscale : nil
         let known = CartoucheMacAddresses(host: server.host, port: server.port, tailnet: server.tailnet ?? [])
         let now = known.reached(usable(client.address), port: client.port, told: told)
         // This connection's own: the install that made it says so (links).
-        let link = CartoucheMacLink.of(cable: cable, address: client.address, tailnet: now.tailnet)
+        let link = CartoucheMacLink.of(cable: missed == nil, address: client.address, tailnet: now.tailnet)
         if now != known {
             await MainActor.run {
                 // As the player has it now, unless they removed it meanwhile.
@@ -408,7 +430,7 @@ enum CartoucheMacStorage {
                 settings.save(moved, secret: nil)
             }
         }
-        return CartoucheMacRemote(client, mac: server.name, link: link)
+        return CartoucheMacRemote(client, mac: server.name, link: link, missed: missed)
     }
 
     /// ADDRESS, unless it is an IPv6 address of the link only, which
@@ -469,8 +491,8 @@ enum CartoucheMacStorage {
             // NAS itself.
             let remote: CartoucheMacRemote
             do {
-                guard let made = try await throughCable(mac, macID: macID, device: deviceID(of: mac), key: key,
-                                                        settings: settings, cable: cable) as? CartoucheMacRemote else { continue }
+                guard case let .success(made) = try await throughCable(mac, macID: macID, device: deviceID(of: mac), key: key,
+                                                                       settings: settings, cable: cable) else { continue }
                 remote = made
             } catch {
                 if error is CancellationError { return nil }
@@ -733,11 +755,14 @@ final class CartoucheMacRemote: CartoucheRemote {
     /// How this connection reaches the Mac, on the iPhone's side: through
     /// the cable, the tailnet or the network, for good. Never an address.
     let link: CartoucheMacLink
+    /// Why it does not go through the cable; nil when it does.
+    let missed: CartoucheCableMiss?
 
-    init(_ client: CartoucheBridgeClient, mac: String, link: CartoucheMacLink) {
+    init(_ client: CartoucheBridgeClient, mac: String, link: CartoucheMacLink, missed: CartoucheCableMiss?) {
         self.client = client
         self.mac = mac
         self.link = link
+        self.missed = missed
     }
 
     /// The Mac says folder by folder where Cartouche may write (canWrite).

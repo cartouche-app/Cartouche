@@ -10,9 +10,10 @@
 //  files through the cable alone, with no network to find the Mac on; the
 //  cable first when both reach it; the network again once unplugged; an
 //  install that says the way of its own connection, whatever another
-//  sign-in goes through; and offline, saying to plug it in, when neither
-//  does. The Mac's side of the cable is in builder/mac's tests
-//  (BridgeCableTests).
+//  sign-in goes through; offline, saying to plug it in, when neither
+//  does; and the cable again once Cartouche is back from a suspension,
+//  its sockets cut as iOS cuts them (decision 258). The Mac's side of the
+//  cable is in builder/mac's tests (BridgeCableTests).
 //
 
 import Foundation
@@ -66,6 +67,18 @@ final class MacCableTests: XCTestCase {
         await eventually("linked through the cable") { CartoucheCableLinks.shared.isLinked(macID) }
     }
 
+    /// What iOS does to an app it suspends: it cuts every socket of its
+    /// process, and its listeners are told nothing. The kernel does it here
+    /// too, asked the same way, for this process; 2 is for every socket. The
+    /// fake Mac's are cut with them, as they are in this process.
+    private func suspend() throws {
+        typealias ShutDownSockets = @convention(c) (Int32, Int32) -> Int32
+        let found = try XCTUnwrap(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "pid_shutdown_sockets"),
+                                  "macOS no longer cuts a process's sockets this way")
+        let shutDown = unsafeBitCast(found, to: ShutDownSockets.self)
+        XCTAssertEqual(shutDown(getpid(), 2), 0, "the sockets were not cut: errno \(errno)")
+    }
+
     /// The Mac as the Storage page lists it once the iPhone is plugged in.
     private var nearby: CartoucheNearbyMac {
         CartoucheMacBrowser.merged(bonjour: [], cable: CartoucheCableLinks.shared.macs).first { $0.macID == mac.macID }
@@ -114,6 +127,7 @@ final class MacCableTests: XCTestCase {
         try await plugIn()
         let remote = try await CartoucheMacStorage.connect(paired.server, secret: paired.secret, settings: settings())
         _ = try await remote.list("")
+        XCTAssertNil((remote as? CartoucheMacRemote)?.missed)
         await remote.disconnect()
         XCTAssertEqual(mac.connectionsThroughCable, 1, "signed in through the cable, not at the last address")
 
@@ -123,6 +137,7 @@ final class MacCableTests: XCTestCase {
         await eventually("unlinked") { !CartoucheCableLinks.shared.isLinked(macID) }
         let again = try await CartoucheMacStorage.connect(paired.server, secret: paired.secret, settings: settings())
         _ = try await again.list("")
+        XCTAssertEqual((again as? CartoucheMacRemote)?.missed, .linkLost, "what game.installed says of the cable")
         await again.disconnect()
         XCTAssertEqual(mac.connectionsThroughCable, 1, "nothing more through the cable once unplugged")
     }
@@ -153,6 +168,7 @@ final class MacCableTests: XCTestCase {
         let install = try XCTUnwrap(signedIn as? CartoucheMacRemote)
         let link = install.link
         XCTAssertEqual(link, .network)
+        XCTAssertEqual(install.missed, .notLinked, "why it does not come through the cable")
         // What CartoucheGameActions.openStored does with it.
         let network = await install.network()
         await MainActor.run { CartoucheMacStorage.note(link, network: network, of: id) }
@@ -189,6 +205,78 @@ final class MacCableTests: XCTestCase {
         let cabled = await MainActor.run { CartoucheMacStorage.links[id] }
         XCTAssertEqual(cabled, .cable)
         await again.disconnect()
+    }
+
+    /// The iPhone or the iPad plugged in, Cartouche left for another app,
+    /// then opened again: iOS cut what it listens to the cable with, and
+    /// said nothing. Up to 0.25.0, Cartouche took itself for listening
+    /// still, the Mac was refused each time it tried, and every game came
+    /// on the Wi-Fi, the cable in, until Cartouche was closed.
+    func testTheCableWorksAgainOnceCartoucheIsBackFromASuspension() async throws {
+        try await plugIn()
+        let paired = try await CartoucheMacStorage.pair(CartoucheStorageServer(kind: .mac, name: ""), with: nearby, deviceName: "iPhone de test") { _ in }
+        let macID = mac.macID, links = CartoucheCableLinks.shared
+        for time in 1 ... 2 {
+            let cuts = links.cuts
+            try suspend()
+            await eventually("unlinked, its link cut, time \(time)") { !links.isLinked(macID) }
+
+            // Back at the front, as the root view does it; then the Mac
+            // tries this iPhone again, as it does every two seconds.
+            let listens = await listener.start()
+            XCTAssertTrue(listens)
+            try await plugIn()
+            let remote = try await CartoucheMacStorage.connect(paired.server, secret: paired.secret, settings: settings())
+            XCTAssertEqual((remote as? CartoucheMacRemote)?.link, .cable)
+            let top = try await remote.list("")
+            XCTAssertEqual(top.map(\.name), ["Games", "Saves"])
+            await remote.disconnect()
+            XCTAssertEqual(links.cuts, cuts + 1, "a report and game.installed say that iOS had cut it, time \(time)")
+        }
+    }
+
+    /// Nothing cut, Cartouche coming back to the front leaves the cable as
+    /// it is, and what goes through it.
+    func testComingBackToTheFrontKeepsTheLink() async throws {
+        try await plugIn()
+        let macID = mac.macID, links = CartoucheCableLinks.shared
+        let paired = try await CartoucheMacStorage.pair(CartoucheStorageServer(kind: .mac, name: ""), with: nearby, deviceName: "iPhone de test") { _ in }
+        let remote = try await CartoucheMacStorage.connect(paired.server, secret: paired.secret, settings: settings())
+        let cuts = links.cuts
+        for _ in 1 ... 3 {
+            // Both at once, as when Cartouche opens.
+            async let shown = listener.start()
+            async let active = listener.start()
+            let both = await [shown, active]
+            XCTAssertEqual(both, [true, true])
+        }
+        XCTAssertEqual(links.cuts, cuts)
+        XCTAssertTrue(links.isLinked(macID))
+        let top = try await remote.list("")
+        XCTAssertEqual(top.map(\.name), ["Games", "Saves"])
+        await remote.disconnect()
+    }
+
+    /// The player taps Install as soon as Cartouche is back: the Mac, which
+    /// tries every two seconds, has not linked yet, and the network reaches
+    /// it. The install waits for the cable (CartoucheGameActions.openStored).
+    func testAnInstallStartedAsCartoucheComesBackGoesThroughTheCable() async throws {
+        try await mac.start()
+        let paired = try await CartoucheMacStorage.pair(CartoucheStorageServer(kind: .mac, name: ""),
+                                                        at: .hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: UInt16(mac.port))!),
+                                                        name: "Mac par câble", deviceName: "iPhone de test") { _ in }
+        let listens = await listener.start()
+        XCTAssertTrue(listens)
+        let plugged = Task {
+            try await Task.sleep(nanoseconds: 700_000_000)
+            try await self.plugIn()
+        }
+        await CartoucheMacStorage.settleCable(for: paired.server, settings: settings())
+        let remote = try await CartoucheMacStorage.connect(paired.server, secret: paired.secret, settings: settings())
+        XCTAssertEqual((remote as? CartoucheMacRemote)?.link, .cable)
+        XCTAssertNil((remote as? CartoucheMacRemote)?.missed)
+        await remote.disconnect()
+        try await plugged.value
     }
 
     func testUnpluggedAndOffTheNetworkTheMacIsOfflineAndSaysToPlugItIn() async throws {
