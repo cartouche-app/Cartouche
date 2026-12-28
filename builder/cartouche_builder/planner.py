@@ -62,6 +62,7 @@ from . import build_for, handmade, macapps
 from .config import Config
 from .crashing import Crashing
 from .engine import Commit, Engine, Profile
+from .history import History
 from .i18n import t
 from .impact import Impact, Matcher, analyze
 from .library import Game
@@ -112,6 +113,10 @@ class Plan:
     issues: list[str] = field(default_factory=list)
     profiles: dict[str, Profile] = field(default_factory=dict)  # nxnative's games, by title ID
     crashing: Crashing | None = None  # the commits that crash a game, for the batch (batch.py)
+    # nxnative's history up to the head, and the games its commits touch, as
+    # the plan read them.
+    history: History | None = None
+    matcher: Matcher | None = None
 
     @property
     def to_build(self) -> list[Entry]:
@@ -146,16 +151,17 @@ def plan(
     crashing = crashing or Crashing(engine)
     prints: dict[str, str] = {}
     matcher = Matcher({tid: p.name for tid, p in profiles.items()}, config.aliases)
-    commits_since: dict[str, list[Commit]] = {}
+    history = History(engine, head)
     entries: list[Entry] = []
     notes: dict[tuple[str, str, str], None] = {}
     kept = mac.index() if mac else {}
     finder = handmade.Finder([games_folder] + ([mac.library, mac.installs] if mac else []))
+    delivered = ipas.Finder(games_folder) if games_folder is not None else None
     for game in games:
         record = store.get(game.title_id)
         entry = Entry(game=game, build=False, record=record, selected=config.selected(game.title_id))
         entries.append(entry)
-        _locate(entry, games_folder, profiles)
+        _locate(entry, delivered, profiles)
         made = entry.handmade = finder.find(game.folder, game.title_id)
         if made:
             app_kept = mac.find(game.title_id, record.mac.app if record.mac else "", kept) if mac else None
@@ -230,14 +236,14 @@ def plan(
             reasons.append("engine")
             details.append(t("plan.engine", old=build_for.label(made_from), new=build_for.label(source)))
 
-        base = engine.resolve(build.commit)
-        if base is not None and base != head and engine.is_ancestor(head, base):
+        base = history.resolve(build.commit)
+        if base is not None and base not in history and engine.is_ancestor(head, base):
             # Built from a newer commit than the checkout's, which stays on
             # the last one that built while the branch's newest does not
             # (fallback.py): nothing of the commits since is missing from it.
             if not reasons:
                 entry.reasons, entry.detail = ["up_to_date"], t("plan.newer", commit=build.commit[:12])
-        elif base is None or not engine.is_ancestor(base, head):
+        elif base is None or base not in history:
             reasons.append("unknown_base")
             details.append(t("plan.unknown_base", commit=build.commit[:12]))
         elif fallback.held_split(held.get(game.title_id), head, base, _cached(game, prints)):
@@ -247,9 +253,7 @@ def plan(
             if not reasons:
                 entry.reasons, entry.detail = ["up_to_date"], t("plan.split_held", old=build.commit[:12], new=head[:12])
         else:
-            if base not in commits_since:
-                commits_since[base] = engine.commits(base, head)
-            impact = analyze(commits_since[base], [game.title_id], matcher)[game.title_id]
+            impact = analyze(history.since(base), [game.title_id], matcher)[game.title_id]
             entry.impact = impact
             for note in impact.notes:
                 notes[note] = None
@@ -273,10 +277,10 @@ def plan(
         _spare(entry, crashing, head, base, reasons, details)
         _finish(entry, reasons, details, head, prints, config, attempt, build)
     for entry in entries:
-        _mac(entry, config, mac, kept, head, prints, engine, crashing)
+        _mac(entry, config, mac, kept, head, prints, history, crashing)
         ipa, app = _builds(entry, config)
         entry.crashing = crashing.told(entry.title_id, ipa and ipa.commit, app and app.commit, head, entry.older)
-    return Plan(head=head, entries=entries, notes=list(notes), profiles=profiles, crashing=crashing)
+    return Plan(head=head, entries=entries, notes=list(notes), profiles=profiles, crashing=crashing, history=history, matcher=matcher)
 
 
 # What nxnative's newer commits bring a game that has its build: it waits for
@@ -353,7 +357,7 @@ def _failed_here(attempt: Attempt | None, game: Game, head: str, prints: dict[st
     )
 
 
-def _mac(entry: Entry, config: Config, mac: macapps.Place | None, kept: dict[str, Path], head: str, prints: dict[str, str], engine: Engine,
+def _mac(entry: Entry, config: Config, mac: macapps.Place | None, kept: dict[str, Path], head: str, prints: dict[str, str], history: History,
          crashing: Crashing) -> None:
     """The game's Mac app: where the games folder keeps it, and whether this
     batch builds it, after the IPA or alone (macapps.py). KEPT: the apps the
@@ -391,15 +395,15 @@ def _mac(entry: Entry, config: Config, mac: macapps.Place | None, kept: dict[str
         reason, detail = "mac_missing", t("plan.mac_missing", name=built.app, folder=folder)
     elif crashing.crashes(entry.title_id, built.commit) and not crashing.crashes(entry.title_id, ipa.commit):
         reason, detail = "mac_crashing", t("plan.mac_crashing")
-    elif _older(built, ipa, engine):
+    elif _older(built, ipa, history):
         reason, detail = "mac_behind", t("plan.mac_behind")
     else:
         entry.mac_reason, entry.mac_detail = "up_to_date", t("plan.mac_up_to_date", commit=built.commit[:12])
         return
     if crashing.crashes(entry.title_id, head):
         # From its IPA's commit, which runs it, or else the last known to.
-        ran = None if crashing.crashes(entry.title_id, ipa.commit) else engine.resolve(ipa.commit)
-        entry.older = ran if ran and engine.is_ancestor(ran, head) else crashing.older(entry.title_id, head)
+        ran = None if crashing.crashes(entry.title_id, ipa.commit) else history.resolve(ipa.commit)
+        entry.older = ran if ran and ran in history else crashing.older(entry.title_id, head)
         if entry.older:
             detail += "; " + t("plan.crashing_from", new=head[:12], old=entry.older[:12])
     attempt = record.mac_attempt if record else None
@@ -412,7 +416,7 @@ def _mac(entry: Entry, config: Config, mac: macapps.Place | None, kept: dict[str
     entry.mac_reason, entry.mac_detail = reason, detail
 
 
-def _older(app: MacBuild, ipa: Build, engine: Engine) -> bool:
+def _older(app: MacBuild, ipa: Build, history: History) -> bool:
     """Whether the game's Mac APP is older than its IPA: made before it, of
     other files, or of a commit that is not the IPA's nor comes after it. An
     app built alone after its IPA, from the newer commit the batch had, is
@@ -423,8 +427,8 @@ def _older(app: MacBuild, ipa: Build, engine: Engine) -> bool:
         return True
     if app.commit[:12] == ipa.commit[:12]:
         return False
-    made, of = engine.resolve(app.commit), engine.resolve(ipa.commit)
-    return made is None or of is None or not engine.is_ancestor(of, made)
+    made, of = history.resolve(app.commit), history.resolve(ipa.commit)
+    return made is None or of is None or not history.is_ancestor(of, made)
 
 
 def _shared_due(config: Config, build: Build, now: float | None):
@@ -476,17 +480,20 @@ def _cached(game: Game, prints: dict[str, str]) -> str:
     return prints[game.title_id]
 
 
-def _locate(entry: Entry, games_folder: Path | None, profiles: dict[str, Profile]) -> None:
-    """The game's IPA in the games folder, and the name its next one gets."""
+def _locate(entry: Entry, delivered: ipas.Finder | None, profiles: dict[str, Profile]) -> None:
+    """The game's IPA in the games folder (DELIVERED: its IPAs), and the name
+    its next one gets."""
     game, record = entry.game, entry.record
     recorded = record.build.ipa if record and record.build and record.build.ipa else ""
-    if games_folder is None:
+    if delivered is None:
         entry.ipa_name = recorded or ipas.file_name(game.display_name, game.title_id)
         return
-    if recorded and (games_folder / recorded).is_file():
-        entry.ipa, entry.ipa_name = games_folder / recorded, recorded
+    if recorded and (delivered.folder / recorded).is_file():
+        entry.ipa, entry.ipa_name = delivered.folder / recorded, recorded
         return
-    found = ipas.find_in_folder(games_folder, game.title_id, read=not recorded)
+    # A game built before, whose IPA is not where it was, is looked for again:
+    # a disk that stopped answering since the first look must not say it is gone.
+    found = ipas.find_in_folder(delivered.folder, game.title_id, read=False) if recorded else delivered.find(game.title_id)
     if found:
         tagged = [p for p in found if game.title_id in p.name.upper()]
         chosen = (tagged or sorted(found, key=lambda p: p.stat().st_mtime, reverse=True))[0]

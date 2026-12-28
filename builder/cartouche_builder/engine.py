@@ -141,7 +141,8 @@ class Engine:
 
     # ---- git -------------------------------------------------------------
 
-    def git(self, *args: str, timeout: float = 600, check: bool = True, cwd: Path | None = None) -> str:
+    def git(self, *args: str, timeout: float = 600, check: bool = True, cwd: Path | None = None, given: str | None = None) -> str:
+        """What git says of ARGS; GIVEN is what it reads (--stdin)."""
         env = dict(os.environ, GIT_TERMINAL_PROMPT="0", LC_ALL="C")
         command = args[0] if args and args[0] in GIT_COMMANDS else "other"
         started = time.monotonic()
@@ -153,6 +154,7 @@ class Engine:
             done = subprocess.run(
                 ["git", *args],
                 cwd=cwd or self.root,
+                input=given,
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
@@ -266,11 +268,18 @@ class Engine:
         have, makes git fetch it with all that comes before it."""
         return frozenset(self.git("rev-list", commit, check=False).split())
 
-    def commits(self, older: str, newer: str) -> list[Commit]:
-        """The commits after OLDER up to NEWER, oldest first, with the paths each changes."""
-        if older == newer:
+    def parents(self, commit: str) -> dict[str, list[str]]:
+        """COMMIT and every commit before it, newest first as git lists them,
+        each with its parents: their full SHAs."""
+        listed = (line.split() for line in self.git("rev-list", "--parents", commit, timeout=600).splitlines())
+        return {sha: parents for sha, *parents in listed}
+
+    def commits(self, shas: list[str]) -> list[Commit]:
+        """The commits SHAS, in that order, with the paths each changes."""
+        if not shas:
             return []
-        out = self.git("log", "--reverse", "--format=%x1e%H%x1f%ct%x1f%B%x1f", "--name-only", "--no-renames", f"{older}..{newer}", timeout=600)
+        out = self.git("log", "--no-walk=unsorted", "--stdin", "--format=%x1e%H%x1f%ct%x1f%B%x1f", "--name-only", "--no-renames", given="\n".join(shas) + "\n",
+                       timeout=600)
         found = []
         for record in out.split("\x1e")[1:]:
             parts = record.split("\x1f")

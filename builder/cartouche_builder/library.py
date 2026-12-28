@@ -194,7 +194,10 @@ class _Look:
             if (info.st_dev, info.st_ino) in self._visited:
                 return  # a link back to a folder already looked at
             self._visited.add((info.st_dev, info.st_ino))
-            entries = sorted(folder.iterdir(), key=lambda p: p.name.casefold())
+            # A listing says what each entry is, a link aside: the disk, a NAS
+            # often, is not asked again for each.
+            with os.scandir(folder) as listing:
+                entries = sorted(listing, key=lambda e: e.name.casefold())
         except OSError as error:
             self.issues.append(t("library.unreadable", name=self.shown(folder), error=error))
             return
@@ -205,13 +208,14 @@ class _Look:
         for entry in entries:
             if entry.name.startswith("."):
                 continue
+            path = folder / entry.name
             try:
                 if entry.is_file():
-                    files.append(entry)
+                    files.append(path)
                 elif entry.is_dir() and not NOT_GAMES.fullmatch(entry.name):
-                    folders.append(entry)
+                    folders.append(path)
                 elif entry.is_dir() and entry.name.lower().endswith("_build"):
-                    builds.append(entry)
+                    builds.append(path)
             except OSError:
                 continue
         packages = [p for p in files if p.suffix.lower() in PACKAGE_SUFFIXES]

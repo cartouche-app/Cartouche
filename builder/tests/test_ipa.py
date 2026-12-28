@@ -10,7 +10,7 @@ from unittest import mock
 
 from cartouche_builder import ipa
 
-from support import MKW, UNREADABLE_INFO_PLIST, Home, make_ipa, silent_disk
+from support import HOLLOW, MKW, ODYSSEY, UNREADABLE_INFO_PLIST, Home, files_looked_at, make_ipa, silent_disk
 
 
 class Info(Home):
@@ -75,6 +75,21 @@ class Folder(Home):
         found = ipa.find_in_folder(games, MKW)
         self.assertEqual([p.name for p in found], [f"Mario Kart World [{MKW}].ipa", "MarioKartWorld-v2.ipa"])
         self.assertEqual([p.name for p in ipa.find_in_folder(games, MKW, read=False)], [f"Mario Kart World [{MKW}].ipa"])
+
+    def test_a_folder_is_looked_at_once_for_all_the_games(self):
+        """A plan looks there for each game that was never built: each look
+        listed the folder again, and read again in each IPA whose name gives
+        no title ID."""
+        games = self.tmp / "games"
+        for name, title_id in ((f"Mario Kart World [{MKW}].ipa", MKW), ("SMO.ipa", ODYSSEY), ("Other.ipa", None)):
+            make_ipa(games / name, {"DMTitleID": title_id} if title_id else {})
+        finder = ipa.Finder(games)
+        with files_looked_at(games, ".ipa") as looked, mock.patch.object(ipa, "read_info", side_effect=ipa.read_info) as read:
+            for _ in range(3):
+                self.assertEqual([[p.name for p in finder.find(title_id)] for title_id in (MKW, ODYSSEY, HOLLOW)],
+                                 [[f"Mario Kart World [{MKW}].ipa"], ["SMO.ipa"], []])
+            self.assertEqual(finder.find(ODYSSEY, read=False), [])
+        self.assertEqual((len(looked), len(set(looked)), [call.args[0].name for call in read.call_args_list]), (3, 3, ["Other.ipa", "SMO.ipa"]))
 
     def test_a_disk_that_stopped_answering_is_no_empty_folder(self):
         """Taken for an empty one, it had the game built again."""

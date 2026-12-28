@@ -21,6 +21,7 @@ import unicodedata
 import zipfile
 from dataclasses import dataclass
 from datetime import datetime
+from functools import cached_property
 from pathlib import Path
 
 from . import disks, plists, titles
@@ -114,26 +115,42 @@ def file_name(game: str, title_id: str) -> str:
     return f"{clean_name(game)} [{title_id.upper()}].ipa"
 
 
+class Finder:
+    """The IPAs of FOLDER, for the games looked for there one after the
+    other: listed once, and the Info.plist of each that names no title ID
+    read once."""
+
+    def __init__(self, folder: Path):
+        self.folder = folder
+
+    @cached_property
+    def _listed(self) -> list[tuple[Path, list[str]]]:
+        """Each IPA, with the title IDs its name gives."""
+        try:
+            return [(p, titles.ids_in_name(p.name)) for p in
+                    sorted(p for p in self.folder.iterdir() if p.suffix.lower() == ".ipa" and p.is_file() and not p.name.startswith("."))]
+        except OSError as error:
+            if disks.is_failing(error):
+                raise
+            return []
+
+    @cached_property
+    def _unnamed(self) -> list[tuple[Path, str | None]]:
+        """Each that names no title ID, with the one its Info.plist gives."""
+        return [(path, info.title_id if (info := read_info(path)) else None) for path, ids in self._listed if not ids]
+
+    def find(self, title_id: str, read: bool = True) -> list[Path]:
+        """The game's: by the [title ID] in their names, and (READ) by the
+        Info.plist of the others. Raises the OSError of a disk that stopped
+        answering, which says nothing of what the folder holds: taken for an
+        empty one, the game would be built again."""
+        wanted = title_id.upper()
+        return [path for path, ids in self._listed if wanted in ids] + ([path for path, own in self._unnamed if own == wanted] if read else [])
+
+
 def find_in_folder(folder: Path, title_id: str, read: bool = True) -> list[Path]:
-    """The IPAs of the game in FOLDER: by the [title ID] in their names, and
-    (READ) by the Info.plist of the others. Raises the OSError of a disk that
-    stopped answering, which says nothing of what the folder holds: taken for
-    an empty one, the game would be built again."""
-    try:
-        candidates = sorted(p for p in folder.iterdir() if p.suffix.lower() == ".ipa" and p.is_file() and not p.name.startswith("."))
-    except OSError as error:
-        if disks.is_failing(error):
-            raise
-        return []
-    found = [p for p in candidates if title_id.upper() in titles.ids_in_name(p.name)]
-    if read:
-        for path in candidates:
-            if path in found or titles.ids_in_name(path.name):
-                continue
-            info = read_info(path)
-            if info and info.title_id == title_id.upper():
-                found.append(path)
-    return found
+    """The IPAs of the game in FOLDER, as Finder finds them, looked at now."""
+    return Finder(folder).find(title_id, read)
 
 
 # ---- Delivery ----------------------------------------------------------------

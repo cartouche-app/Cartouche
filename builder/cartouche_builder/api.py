@@ -69,8 +69,9 @@ from . import queue as queues
 from . import status as statuses
 from .engine import Commit, EngineError
 from .i18n import language, t
-from .impact import Matcher, analyze
+from .impact import analyze
 from .paths import Paths
+from .planner import Plan
 from .state import MacCopy, now_iso
 from .workspace import free_gb
 
@@ -401,7 +402,7 @@ def library(ctx: batch.Context, update: bool = False) -> dict:
         data["problems"] = str(blocked).splitlines()
         data["engine"] = engine_info(ctx, ctx.engine.head())
         games = ctx.config.path("games")
-        data["games"] = ipa_only(ctx, set(), {}) if games and os.path.isdir(games) else []
+        data["games"] = ipa_only(ctx, set()) if games and os.path.isdir(games) else []
         _keep(ctx, data)
         return data
     data["engine"] = engine_info(ctx, plan.head)
@@ -438,7 +439,7 @@ def library(ctx: batch.Context, update: bool = False) -> dict:
     data["nup_checks"] = sum(1 for c in checked.values() if c["state"] in ("waiting", "checking"))
     if data["nup_checks"] and not running:
         checks.start(ctx.paths)
-    data["games"] += ipa_only(ctx, {e.title_id for e in plan.entries}, plan.profiles, plan.head, place, copies)
+    data["games"] += ipa_only(ctx, {e.title_id for e in plan.entries}, plan, place, copies)
     data["games"].sort(key=lambda g: g["name"].casefold())
     _keep(ctx, data)
     return data
@@ -691,11 +692,12 @@ def _build(build) -> dict | None:
     }
 
 
-def ipa_only(ctx: batch.Context, known: set[str], profiles: dict, head: str | None = None,
+def ipa_only(ctx: batch.Context, known: set[str], plan: Plan | None = None,
              place: macapps.Place | None = None, copies: dict | None = None) -> list[dict]:
     """The games of the games folder whose sources are not in the sources
     folder (moved, or never there): shown, never built, with what nxnative
-    changed since their IPA."""
+    changed since their IPA. KNOWN: the games of PLAN, which there is none of
+    while the builder cannot look at the sources."""
     games = ctx.config.path("games")
     if games is None or not os.path.isdir(games):
         return []
@@ -704,11 +706,10 @@ def ipa_only(ctx: batch.Context, known: set[str], profiles: dict, head: str | No
     except OSError:
         return []
     found: dict[str, dict] = {}
-    matcher = Matcher({tid: p.name for tid, p in profiles.items()}, ctx.config.aliases)
+    head, profiles, crashing = (plan.head, plan.profiles, plan.crashing) if plan else (None, {}, ctx.crashing)
     place = place or macapps.place(ctx.config)
     copies = place.copies() if copies is None else copies
     kept = place.index()
-    crashing = ctx.crashing
     for path in candidates:
         ids = [i for i in titles.ids_in_name(path.name) if titles.is_title_id(i)]
         if ids and (ids[0] in known or ids[0] in found):
@@ -721,10 +722,10 @@ def ipa_only(ctx: batch.Context, known: set[str], profiles: dict, head: str | No
         build = record.build
         commit = (info.commit if info else None) or (build.commit if build else "")
         shown, counts = [], {"profile": 0, "named": 0, "shared": 0}
-        if head and commit:
-            base = ctx.engine.resolve(commit)
-            if base and ctx.engine.is_ancestor(base, head):
-                impact = analyze(ctx.engine.commits(base, head), [title_id], matcher)[title_id]
+        if plan and commit:
+            base = plan.history.resolve(commit)
+            if base in plan.history:
+                impact = analyze(plan.history.since(base), [title_id], plan.matcher)[title_id]
                 shown, counts = changes(impact)
         name = (profiles[title_id].name if title_id in profiles and profiles[title_id].name else "") or (info.name if info and info.name else titles.label(path.name))
         built_at = build.built_at if build else (info.built.astimezone().isoformat() if info and info.built else "")
