@@ -17,6 +17,10 @@ Unter jedem Fehler sagt Cartouche, warum und was zu tun ist, und **Bericht kopie
 
 **Apple sagt, die Sitzung sei abgelaufen.** Cartouche kann sich nicht mehr erneuern oder aktualisieren, bis du dich erneut anmeldest: Wähle **Erneut anmelden** auf der Seite „System“, mit demselben Apple Account. Deine Spiele und Spielstände bleiben.
 
+**Apple antwortet „Your account information was entered incorrectly“ (-20970).** Prüfe den Apple Account und das Passwort, die du eingegeben hast. Ist Cartouche älter als 0.25.0 (**Version**, auf der Seite „System“), liegt es nicht daran: Seit dem 25. Dezember 2026 lehnt Apple jede Anmeldung dieser Versionen ab, und ohne Anmeldung können sie sich nicht aktualisieren. Installiere Cartouche mit dem neuesten [Cartouche-Installer](/de/installer/) erneut über diese Kopie, mit demselben Apple Account: Deine Spiele und Spielstände bleiben.
+
+**Apple verlangt ein anwendungsspezifisches Passwort.** Erstelle keines: Es funktioniert in Cartouche nicht. Melde dich erneut mit dem Passwort deines Apple Accounts an: Oft klappt es beim nächsten Versuch. Verlangt Apple wieder eines, versuche es am nächsten Tag noch einmal.
+
 **Apple hat das Zertifikat widerrufen.** Höchstwahrscheinlich hat eine andere App oder ein anderer Computer mit demselben Apple Account ein neues geholt. Cartouche kann sich damit nicht mehr erneuern: Installiere Cartouche mit dem Cartouche-Installer erneut über diese Kopie, mit demselben Apple Account.
 
 **Ein Teil der App fehlt.** Cartouche sagt es, wenn es sich anmeldet, erneuert oder aktualisiert. Installiere es mit dem Cartouche-Installer erneut über diese Kopie, der ihn wieder einsetzt. Hat dein eigener SideStore Cartouche installiert, tippe stattdessen auf **Erneut aus SideStore installieren** und wähle **Keep App Extensions (Use Main Profile)**, wenn SideStore fragt.
@@ -27,7 +31,7 @@ Unter jedem Fehler sagt Cartouche, warum und was zu tun ist, und **Bericht kopie
 
 **AltStore hat Cartouche installiert.** AltStore gibt Cartouche weder die Kopplungsdatei noch sein Zertifikat. Installiere Cartouche mit dem [Cartouche-Installer](/de/installer/) erneut über diese Kopie, mit dem Apple Account, den AltStore verwendet: Deine Spiele und Spielstände bleiben.
 
-**Die Erneuerung ist nicht durchgegangen.** Prüfe, dass WireGuard verbunden ist, mit eingeschaltetem Tunnel von Cartouche, oder dass LocalDevVPN sich verbinden kann, wenn du es hast, dann **Jetzt erneuern** auf der Seite „System“, die sagt, warum es fehlschlug.
+**Die Erneuerung hat nicht geklappt.** Prüfe, dass WireGuard verbunden ist, mit eingeschaltetem Tunnel von Cartouche, oder dass LocalDevVPN sich verbinden kann, wenn du es hast, dann **Jetzt erneuern** auf der Seite „System“, die sagt, warum es fehlschlug.
 
 ![Eine fehlgeschlagene Erneuerung, auf der Seite „System“](../../../../assets/screens/de-iphone-system-renewal-failed.webp)
 

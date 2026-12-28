@@ -4,9 +4,9 @@
 //
 //  LiveContainer as the harness stands it in under the launcher's own code
 //  (launcher/Sources), and under the files of LiveContainer it builds as
-//  they are, with Cartouche's patches: LCAppModel.swift, LCContainer.swift,
-//  unarchive.m and the texts of Localizable.xcstrings (harness.sh copies
-//  them from app/LiveContainer). What stands in here follows LiveContainer
+//  they are, with Cartouche's patches: LCAppModel.swift, LCContainer.swift
+//  and the texts of Localizable.xcstrings (harness.sh copies them from
+//  app/LiveContainer). What stands in here follows LiveContainer
 //  line for line where the launcher reads or writes what it leaves: its
 //  folders (Shared.swift), an app's Info.plist and LCAppInfo.plist
 //  (LCAppInfo.m, in HarnessAppInfo.swift), its preferences, the app list it
@@ -79,6 +79,12 @@ enum HarnessLC {
     /// Whether the iPhone's GPU reads BC-compressed textures, which nxnative
     /// needs: the A17 Pro's and later do (CartoucheDevice).
     static var readsBCTextures = true
+    /// How much the iPhone's disk still takes of what Cartouche unpacks,
+    /// in bytes, nil for as much as comes, and how long an install waits
+    /// for iOS to free more once it is full (CartouchePatientFile,
+    /// CartoucheInstallRoom): a test cannot fill its Mac's disk.
+    static var diskRoom: Int?
+    static var patience: TimeInterval = 10
     /// The bundles zsign signed, in order.
     static var signed: [String] = []
     /// The files LiveContainer handed zsign, in order, by their whole path:
@@ -252,6 +258,8 @@ enum HarnessLC {
         signingTime = 0.05
         iOSRefusesCertificate = false
         readsBCTextures = true
+        diskRoom = nil
+        patience = 10
         signed = []
         signedFiles = []
         launches = []
@@ -284,6 +292,17 @@ enum HarnessLC {
         let model = DataManager.shared.model
         model.updateMultiLCStatus()
         loadApps()
+    }
+
+    /// COUNT more bytes for the disk, which answers as iOS does once it is
+    /// full.
+    static func write(_ count: Int) throws {
+        guard let room = diskRoom else { return }
+        guard count <= room else {
+            let full = NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC))
+            throw NSError(domain: NSCocoaErrorDomain, code: NSFileWriteOutOfSpaceError, userInfo: [NSUnderlyingErrorKey: full])
+        }
+        diskRoom = room - count
     }
 
     /// The certificate LiveContainer signs with, as "Import Certificate from
@@ -450,16 +469,6 @@ enum HarnessLC {
     private static func fingerprint(of certificate: Data?) -> String? {
         guard let certificate else { return nil }
         return certificate.base64EncodedString()
-    }
-}
-
-/// LiveContainer's unpacker (unarchive.m), for the tests, which do not see
-/// the harness's bridging header: what Cartouche's install calls.
-enum HarnessUnarchive {
-    /// Unpacks the IPA at IPA into FOLDER as LiveContainer does, with its
-    /// PROGRESS. 0 if it went well, as extract returns.
-    static func unpack(_ ipa: String, into folder: String, progress: Progress) -> Int32 {
-        extract(ipa, folder, progress)
     }
 }
 

@@ -71,12 +71,13 @@ public struct BuilderHome: Equatable, Sendable {
 
 /// The engine's settings (config.json), while the engine cannot run yet:
 /// its Python comes with the Mac's tools, after the setup assistant's
-/// first steps. The app reads them as they are saved, and saves a change
-/// as the engine would, keeping every key it does not know; the engine
-/// reads them when it starts (config.py). They are brought up to date as
-/// the engine does it (config.migrate): settings an older builder took
-/// over from another tool ("imported") count as none, and an older
-/// builder's settings with both folders chosen as set up.
+/// first steps. The app reads them as they are saved, as it does when an
+/// engine that runs could not say them, and saves a change as the engine
+/// would, keeping every key it does not know; the engine reads them when
+/// it starts (config.py). They are brought up to date as the engine does
+/// it (config.migrate): settings an older builder took over from another
+/// tool ("imported") count as none, and an older builder's settings with
+/// both folders chosen as set up.
 public enum SettingsFile {
     /// The settings' version, as config.py's VERSION: a file the app starts
     /// is not one of an older builder's (test_app_contract.py checks it).

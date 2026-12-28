@@ -17,6 +17,10 @@ Under each error, Cartouche says why and what to do, and **Copy the report** giv
 
 **Apple says the session expired.** Cartouche can no longer renew or update itself until you sign in again: choose **Sign in again** on the System page, with the same Apple account. Your games and saves stay.
 
+**Apple answers "Your account information was entered incorrectly" (-20970).** Check the Apple account and the password you typed. If Cartouche is older than 0.25.0 (**Version**, on the System page), they are not the problem: Apple has refused every sign-in from these versions since 25 December 2026, and they cannot update themselves without signing in. Install Cartouche again over this copy with the newest [Cartouche Installer](/installer/), with the same Apple account: your games and saves stay.
+
+**Apple asks for an app-specific password.** Do not create one: it does not work in Cartouche. Sign in again with your Apple account's own password, which often goes through at the next try. If Apple asks for one again, try again the next day.
+
 **Apple revoked the certificate.** Most likely another app or computer took a new one with the same Apple account. Cartouche can no longer renew itself with it: install Cartouche again over this copy with the Cartouche Installer, with the same Apple account.
 
 **A part of the app is missing.** Cartouche says so as it signs in, renews or updates itself. Install it again over this copy with the Cartouche Installer, which puts it back. If your own SideStore installed Cartouche, tap **Install again from SideStore** instead, and choose **Keep App Extensions (Use Main Profile)** when SideStore asks.

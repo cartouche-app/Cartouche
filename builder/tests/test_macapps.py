@@ -19,7 +19,7 @@ from unittest import mock
 
 from cartouche_builder import macapps
 
-from support import MKW, ODYSSEY, UNREADABLE_INFO_PLIST, Home, listed_otherwise
+from support import MKW, ODYSSEY, UNREADABLE_INFO_PLIST, Home, listed_otherwise, silent_disk
 
 # The Mac's own, which Home keeps from the tests.
 TMUTIL = macapps.TMUTIL
@@ -112,6 +112,25 @@ class MacApps(Home):
         self.assertEqual(macapps.find(self.folder, MKW.lower()), self.folder / "A.app")
         self.assertIsNone(macapps.find(self.folder, "0100A0000E2F0000"))
         self.assertIsNone(macapps.find(None, MKW))
+
+    def test_a_disk_that_stopped_answering_is_no_empty_folder(self):
+        """Taken for an empty one, it had the games' apps built again; and
+        the file it keeps an app in is as good as it was."""
+        nas = self.tmp / "nas"
+        packed = nas / f"Mario Kart World [{MKW}].app.zip"
+        macapps.pack(make_app(self.folder / "Mario Kart World.app", MKW), packed)
+        self.assertEqual(macapps.index_packed(nas), {MKW: packed})
+        size = macapps.unpacked_size(packed)
+        self.assertGreater(size, 0)
+        broken = OSError(errno.EIO, "Input/output error", str(packed))
+        with silent_disk(nas), mock.patch.object(zipfile, "ZipFile", side_effect=broken):
+            for look in (lambda: macapps.index_packed(nas), lambda: macapps.index(nas), lambda: macapps.unpacked_size(packed)):
+                with self.assertRaises(OSError):
+                    look()
+        # Another file than an app's is refused as before, in the player's words.
+        packed.write_bytes(b"no app")
+        with self.assertRaises(ValueError):
+            macapps.unpacked_size(packed)
 
     def built(self, commit: str = "0123456789ab") -> Path:
         """What nxnative leaves in the workspace: the app, and its packer's files beside it."""

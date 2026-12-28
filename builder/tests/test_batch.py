@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from cartouche_builder import api, batch, config as configs, ipa, macapps, toolchain
+from cartouche_builder import api, batch, batch_room, config as configs, ipa, macapps, toolchain
 from cartouche_builder import status as statuses
 from cartouche_builder.engine import EngineError
 from cartouche_builder.paths import Paths
@@ -140,7 +140,7 @@ class Batches(BatchHome):
         (old / "cache").write_bytes(b"x" * 100)
         ctx.workspace.use(old)
         rooms = iter([1.0, 50.0])
-        with mock.patch.object(batch, "free_gb", side_effect=lambda path: next(rooms, 50.0)):
+        with mock.patch.object(batch_room, "free_gb", side_effect=lambda path: next(rooms, 50.0)):
             paths = Paths.default()
             config = configs.load(paths)
             config.min_free_gb = 20
@@ -163,7 +163,7 @@ class Batches(BatchHome):
         first, then = [e.title_id for e in batch.survey(ctx, update=True).to_build if e.title_id in (MKW, ODYSSEY)]
         os.environ["FAKE_FAIL"] = first
         failed = ctx.workspace.build_folder(first)
-        with mock.patch.object(batch, "free_gb", side_effect=lambda path: 1.0 if failed.exists() else 50.0):
+        with mock.patch.object(batch_room, "free_gb", side_effect=lambda path: 1.0 if failed.exists() else 50.0):
             plan, summary = self.run_due(only={MKW, ODYSSEY})
         self.assertEqual([entry.title_id for entry, _ in summary.built], [then])
         self.assertEqual([entry.title_id for entry, _, _ in summary.failed], [first])
@@ -174,7 +174,7 @@ class Batches(BatchHome):
         config = configs.load(paths)
         config.min_free_gb = 20
         configs.save(paths, config)
-        with mock.patch.object(batch, "free_gb", return_value=13.7):
+        with mock.patch.object(batch_room, "free_gb", return_value=13.7):
             plan, summary = self.run_due(only={MKW})
         self.assertTrue(summary.failed[0][1].startswith("7 GB missing to build this game: Cartouche starts a build only with 20 GB free on "),
                         summary.failed[0][1])
@@ -188,15 +188,20 @@ class Batches(BatchHome):
         packages, a NAS or a drive that stops answering, is the disk's: its
         attempt says "disk", never "builder", the cause of the builder's own
         code (telemetry of 28 November 2026: OSError errno 5 at
-        workspace.link_sources, counted "builder")."""
+        workspace.link_sources, counted "builder"). It is no failure of the
+        game's, and the player reads which disk."""
         broken = OSError(errno.EIO, "Input/output error", "/Volumes/NAS/Builds/.cartouche-builder/sources/X")
         with mock.patch("cartouche_builder.workspace.Workspace.build_folder", side_effect=broken):
             plan, summary = self.run_due(only={MKW})
-        self.assertEqual([entry.title_id for entry, _, _ in summary.failed], [MKW])
+        words = "The disk “NAS” stopped answering. Check that it is connected, then try again."
+        self.assertEqual([(entry.title_id, said) for entry, said, _ in summary.failed], [(MKW, words)])
         status = json.loads(Paths.default().status.read_text())
         game = next(g for g in status["games"] if g["title_id"] == MKW)
-        self.assertEqual((game["state"], game["cause"]), ("failed", "disk"), game)
+        self.assertEqual((game["state"], game["cause"], game["error"]), ("skipped", "disk", words), game)
         self.assertEqual((game["failure"]["exception"], game["failure"]["errno"]), ("OSError", errno.EIO), game)
+        # Due again at the next batch, without being asked for.
+        plan, summary = self.run_due(only={MKW})
+        self.assertEqual([entry.title_id for entry, _ in summary.built], [MKW])
 
     def test_nxnative_out_of_reach_builds_from_the_commit_this_mac_has(self):
         """No network, or nxnative's repository closed or gone: the batch
@@ -673,7 +678,7 @@ class MacApps(BatchHome):
         ctx.workspace.use(old)
         # 50 GB free until the IPA is in the games folder, then 1 GB.
         room = lambda path: 1.0 if any(self.games.glob("*.ipa")) else 50.0  # noqa: E731
-        with mock.patch.object(batch, "free_gb", side_effect=room):
+        with mock.patch.object(batch_room, "free_gb", side_effect=room):
             plan, summary = self.run_due(only={MKW})
         self.assertEqual((summary.failed, summary.mac_built), ([], []))
         self.assertFalse(old.exists())
@@ -692,7 +697,7 @@ class MacApps(BatchHome):
         # games folder, both are built again.)
         for ipa in self.games.glob("*.ipa"):
             ipa.unlink()
-        with mock.patch.object(batch, "free_gb", side_effect=room), mock.patch.object(batch, "same_volume", return_value=False):
+        with mock.patch.object(batch_room, "free_gb", side_effect=room), mock.patch.object(batch, "same_volume", return_value=False):
             plan, summary = self.run_due(only={MKW})
         self.assertEqual([e.title_id for e, _ in summary.mac_built], [MKW])
         self.assertTrue(self.app("Mario Kart World").is_dir())

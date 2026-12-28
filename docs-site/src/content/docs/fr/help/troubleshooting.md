@@ -17,6 +17,10 @@ Sous chaque erreur, Cartouche dit pourquoi et quoi faire, et **Copier le rapport
 
 **Apple dit que la session a expiré.** Cartouche ne peut plus se renouveler ni se mettre à jour tant que vous ne vous êtes pas reconnecté : choisissez **Se reconnecter** sur la page Système, avec le même compte Apple. Vos jeux et vos sauvegardes restent.
 
+**Apple répond « Your account information was entered incorrectly » (-20970).** Vérifiez le compte Apple et le mot de passe que vous avez saisis. Si Cartouche est antérieur à la 0.25.0 (**Version**, sur la page Système), ils ne sont pas en cause : depuis le 25 décembre 2026, Apple refuse toute connexion de ces versions, et elles ne peuvent pas se mettre à jour sans se connecter. Réinstallez Cartouche par-dessus cette copie avec le dernier [Installeur Cartouche](/fr/installer/), avec le même compte Apple : vos jeux et vos sauvegardes restent.
+
+**Apple demande un mot de passe pour application.** N'en créez pas : il ne fonctionne pas dans Cartouche. Reconnectez-vous avec le mot de passe de votre compte Apple : souvent, l'essai suivant passe. Si Apple en demande encore un, réessayez le lendemain.
+
 **Apple a révoqué le certificat.** Le plus souvent, une autre app ou un autre ordinateur en a pris un nouveau avec le même compte Apple. Cartouche ne peut plus se renouveler avec : réinstallez Cartouche par-dessus cette copie avec l'Installeur Cartouche, avec le même compte Apple.
 
 **Une partie de l'app manque.** Cartouche le dit quand il se connecte, se renouvelle ou se met à jour. Réinstallez-le par-dessus cette copie avec l'Installeur Cartouche, qui la remet. Si votre propre SideStore a installé Cartouche, touchez plutôt **Réinstaller depuis SideStore**, et choisissez **Keep App Extensions (Use Main Profile)** quand SideStore le demande.

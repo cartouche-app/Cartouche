@@ -1,3 +1,4 @@
+import errno
 import shutil
 import subprocess
 import threading
@@ -9,7 +10,7 @@ from unittest import mock
 
 from cartouche_builder import ipa
 
-from support import MKW, UNREADABLE_INFO_PLIST, Home, make_ipa
+from support import MKW, UNREADABLE_INFO_PLIST, Home, make_ipa, silent_disk
 
 
 class Info(Home):
@@ -74,6 +75,14 @@ class Folder(Home):
         found = ipa.find_in_folder(games, MKW)
         self.assertEqual([p.name for p in found], [f"Mario Kart World [{MKW}].ipa", "MarioKartWorld-v2.ipa"])
         self.assertEqual([p.name for p in ipa.find_in_folder(games, MKW, read=False)], [f"Mario Kart World [{MKW}].ipa"])
+
+    def test_a_disk_that_stopped_answering_is_no_empty_folder(self):
+        """Taken for an empty one, it had the game built again."""
+        make_ipa(self.tmp / "games" / f"Mario Kart World [{MKW}].ipa", {"CFBundleName": "Mario Kart World"})
+        with silent_disk(self.tmp / "games"), self.assertRaises(OSError) as caught:
+            ipa.find_in_folder(self.tmp / "games", MKW)
+        self.assertEqual(caught.exception.errno, errno.ENOTCONN)
+        self.assertEqual(ipa.find_in_folder(self.tmp / "no games", MKW), [])
 
     def test_delivery_replaces_whole(self):
         games = self.tmp / "games"

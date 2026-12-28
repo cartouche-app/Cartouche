@@ -49,4 +49,4 @@ Les sauvegardes dans le nuage de nxnative, par un dossier d'iCloud Drive, sont d
 
 ## L'écran de nxnative
 
-**Démarrer sur l'écran de nxnative** lance le jeu une fois sur l'écran de réglages de nxnative, en anglais, avec ces choix : son bouton **Play** lance ensuite le jeu.
+**Lancer sur l'écran de nxnative** démarre le jeu une fois sur l'écran de réglages de nxnative, en anglais, avec ces choix : son bouton **Play** lance ensuite le jeu.

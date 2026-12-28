@@ -208,36 +208,30 @@ enum CartoucheRomfs {
 
     /// Copies the image in SOURCE to the file at URL, in large reads, as the
     /// storage serves best, then checks the copy against NEEDED. PROGRESS
-    /// counts the bytes written; cancelling the task stops it.
+    /// counts the bytes written; cancelling the task stops it. A full disk
+    /// ends it once it has had no room to give for PATIENCE.
     static func copy(_ source: CartoucheByteSource, to url: URL, needed: CartoucheRomfsIdentity,
-                     progress: Progress? = nil) async throws {
-        let fileManager = FileManager.default
-        try? fileManager.removeItem(at: url)
-        guard fileManager.createFile(atPath: url.path, contents: nil) else {
-            throw CartoucheZipError("cannot write \(url.lastPathComponent)")
-        }
+                     progress: Progress? = nil, patience: TimeInterval = 0) async throws {
         do {
-            let handle = try FileHandle(forWritingTo: url)
-            defer { try? handle.close() }
+            let file = try CartouchePatientFile(url, patience: patience)
+            defer { try? file.close() }
             progress?.totalUnitCount = Int64(clamping: source.size)
             var at: UInt64 = 0
             while at < source.size {
                 try Task.checkCancellation()
                 let block = try await source.read(at: at, count: Int(min(UInt64(chunk), source.size - at)))
                 guard !block.isEmpty else { throw CartoucheZipError("\(url.lastPathComponent) ended early") }
-                // Each block goes at once, so that a large image does not
-                // keep them all in memory (FileHandle.cartoucheRead).
-                try autoreleasepool { try handle.write(contentsOf: block) }
+                try file.write(block)
                 at += UInt64(block.count)
                 progress?.completedUnitCount = Int64(clamping: at)
             }
-            try handle.synchronize()
+            try file.synchronize()
             let copied = try CartoucheFileSource(url)
             guard let identity = try await identity(ofImage: copied), needed.isMet(by: identity) else {
                 throw CartoucheZipError("\(url.lastPathComponent) is not whole once copied")
             }
         } catch {
-            try? fileManager.removeItem(at: url)
+            try? FileManager.default.removeItem(at: url)
             throw error
         }
     }

@@ -15,7 +15,7 @@ import tempfile
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
-from . import titles
+from . import disks, shares, titles
 from .i18n import LANGUAGES, t
 from .paths import Paths
 
@@ -87,16 +87,18 @@ class Config:
     # ---- Checks ----------------------------------------------------------
 
     def problems(self, paths: Paths) -> list[str]:
-        """What keeps a batch from starting, in the player's words."""
+        """What keeps the builder from looking at the games, in the player's
+        words. A disk that does not answer counts as one that is not there
+        (os.path.isdir, disks.is_failing)."""
         found = []
         sources, games = self.path("sources"), self.path("games")
         if not sources:
             found.append(t("config.no_sources"))
-        elif not sources.is_dir():
+        elif not os.path.isdir(sources):
             found.append(t("config.sources_missing", path=sources))
         if not games:
             found.append(t("config.no_games"))
-        elif not games.is_dir():
+        elif not os.path.isdir(games):
             found.append(t("config.games_missing", path=games))
         workspace = self.workspace_path(paths)
         resolved = {name: _resolved(p) for name, p in (("sources", sources), ("games", games), ("workspace", workspace)) if p}
@@ -106,6 +108,24 @@ class Config:
             for name in ("games", "workspace"):
                 if name in resolved and resolved["sources"] in resolved[name].parents:
                     found.append(t("config.inside_sources", what=t(f"config.field.{name}")))
+        return found
+
+    def gone(self) -> list[str]:
+        """The folders a build needs that are not there now, in the player's
+        words: one moved or removed, a drive unplugged, a NAS that does not
+        answer. The build folders are gone with their drive alone: a build
+        makes them where they are missing, and those kept on a NAS only wait
+        there for the next one (shelf.py)."""
+        found = []
+        sources, games, workspace = self.path("sources"), self.path("games"), self.path("workspace")
+        if sources and not os.path.isdir(sources):
+            found.append(t("config.sources_missing", path=sources))
+        if games and not os.path.isdir(games):
+            found.append(t("config.games_missing", path=games))
+        drive = disks.volume(workspace)
+        # The startup disk is in /Volumes too, as a link to /.
+        if drive and not os.path.isdir(workspace) and not os.path.ismount(os.path.realpath(f"/Volumes/{drive}")) and not shares.share_of(workspace, self.shares):
+            found.append(t("config.workspace_missing", path=workspace))
         return found
 
     def validate(self) -> None:

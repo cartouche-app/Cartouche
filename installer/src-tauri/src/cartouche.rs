@@ -130,6 +130,12 @@ fn latest_signed_in(source: &str, settings: &Settings) -> Result<Release, AppErr
     Ok(release)
 }
 
+/// What stopped a request to GitHub. Of a server that went quiet, reqwest
+/// says only that the request or its body had an error.
+fn github_failed(error: reqwest::Error) -> AppError {
+    AppError::Download(if error.is_timeout() { "GitHub did not answer in time".into() } else { error.to_string() })
+}
+
 /// The newest Cartouche its source lists, read on main of the project's
 /// repository (repository.rs): the source Cartouche's built-in SideStore
 /// reads for its updates, every release of Cartouche with its IPA's
@@ -140,7 +146,7 @@ pub async fn latest_release(env: &Environment) -> Result<Release, AppError> {
         .get(repository::repositories().source_url())
         .send()
         .await
-        .map_err(|e| AppError::Download(e.to_string()))?;
+        .map_err(github_failed)?;
     if !response.status().is_success() {
         return Err(AppError::Download(format!(
             "Cartouche's source answered HTTP {}",
@@ -150,7 +156,7 @@ pub async fn latest_release(env: &Environment) -> Result<Release, AppError> {
     let text = response
         .text()
         .await
-        .map_err(|e| AppError::Download(e.to_string()))?;
+        .map_err(github_failed)?;
     latest_signed_in(&text, &env.update_signing)
 }
 
@@ -173,7 +179,7 @@ async fn download(
         .get(&release.download_url)
         .send()
         .await
-        .map_err(|e| AppError::Download(e.to_string()))?;
+        .map_err(github_failed)?;
     if !response.status().is_success() {
         return Err(AppError::Download(format!(
             "The download of Cartouche {} answered HTTP {}",
@@ -189,7 +195,7 @@ async fn download(
     while let Some(chunk) = response
         .chunk()
         .await
-        .map_err(|e| AppError::Download(e.to_string()))?
+        .map_err(github_failed)?
     {
         received += chunk.len() as u64;
         if received > release.size {

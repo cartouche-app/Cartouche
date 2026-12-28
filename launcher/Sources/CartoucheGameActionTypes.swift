@@ -3,10 +3,11 @@
 //  Cartouche
 //
 //  What the game actions (CartoucheGameActions.swift) work with: why an
-//  install or a signing failed, the mark of a game to sign again whole,
-//  the game files an install brings, the items of the IPA a copy writes,
-//  nxnative's switch for its settings screen, a game's preferences, and a
-//  progress let through to the screen once per thousandth.
+//  install or a signing failed, the room an install takes, the mark of a
+//  game to sign again whole, the game files an install brings, the items of
+//  the IPA a copy writes, nxnative's switch for its settings screen, a
+//  game's preferences, and a progress let through to the screen once per
+//  thousandth.
 //
 
 import Foundation
@@ -16,8 +17,11 @@ import Foundation
 struct CartoucheInstallError: LocalizedError, CartoucheDescribedError {
     enum Kind: String {
         case notAnIPA, noAppBundle, infoPlistUnreadable, appUnreadable, gameRunning
-        /// An IPA that ends early, or whose file changed since it was packed,
-        /// which LiveContainer's unpacker returns 2 for (livecontainer/0011).
+        /// An IPA picked in Files or opened from another app that Cartouche
+        /// may not read.
+        case ipaUnreadable
+        /// An IPA that ends early, or whose file changed since it was packed
+        /// (CartoucheZipError).
         case damagedIPA
         /// An IPA built without its game files, whose image Cartouche did not
         /// find, or found another than the one it was built with.
@@ -45,10 +49,17 @@ struct CartoucheInstallError: LocalizedError, CartoucheDescribedError {
         self.underlying = underlying
     }
 
+    /// What CartoucheZip said of an IPA it could not unpack, in the player's
+    /// words: ZIP's own are for the report.
+    init(_ zip: CartoucheZipError) {
+        self.init(zip.kind == .damaged ? .damagedIPA : .notAnIPA, underlying: zip)
+    }
+
     var errorDescription: String? {
         if let message { return message }
         switch kind {
         case .notAnIPA: return "lc.appList.urlFileIsNotIpaError".loc
+        case .ipaUnreadable: return "lc.appList.ipaAccessError".loc
         case .damagedIPA: return CartoucheText.installDamagedIPA
         case .noAppBundle: return "lc.appList.bundleNotFondError".loc
         case .infoPlistUnreadable: return "lc.appList.infoPlistCannotReadError".loc
@@ -62,11 +73,55 @@ struct CartoucheInstallError: LocalizedError, CartoucheDescribedError {
         switch kind {
         case .gameRunning: return .gameRunning
         case .gameFilesMissing, .gameFilesMismatch, .chosenGameFilesMismatch: return .fileMissing
-        case .damagedIPA, .chosenGameFilesUnreadable: return .fileUnreadable
+        case .ipaUnreadable, .damagedIPA, .chosenGameFilesUnreadable: return .fileUnreadable
         default: return .notAnApp
         }
     }
     var underlyingError: Error? { underlying }
+}
+
+/// The room an install takes on this iPhone.
+struct CartoucheInstallRoom {
+    /// What the game's signature and iOS take meanwhile, besides.
+    private static let margin: UInt64 = 512 << 20
+    /// How long an install waits, each time the disk is full, for iOS to
+    /// free what it counted as free (CartouchePatientFile).
+    #if CARTOUCHE_HARNESS
+    /// In the launcher's harness, as a test sets it.
+    static var patience: TimeInterval { HarnessLC.patience }
+    #else
+    static let patience: TimeInterval = 10
+    #endif
+
+    /// What it writes: the files of the IPA, which take more than the IPA
+    /// itself, and the image of the game files, when one comes.
+    let bytes: UInt64
+    /// The IPA was picked in Files or opened from another app, rather than
+    /// taken from the player's storage or from Cartouche Cloud.
+    let isImport: Bool
+
+    init(for entries: [CartoucheZipEntry], gameFiles: UInt64 = 0, isImport: Bool = false) {
+        let (sum, overflow) = CartoucheZip.unpackedSize(of: entries).addingReportingOverflow(gameFiles)
+        bytes = overflow ? .max : sum
+        self.isImport = isImport
+    }
+
+    var needed: Int64 { Int64(clamping: min(bytes, .max - Self.margin) + Self.margin) }
+
+    /// This iPhone has FREE bytes, fewer than the install takes.
+    func shortage(free: Int64, underlying error: Error? = nil) -> CartoucheStorageError {
+        let needed = CartoucheText.storageAmount(bytes: needed)
+        let free = CartoucheText.storageAmount(bytes: free)
+        return CartoucheStorageError(.noSpaceHere, isImport ? CartoucheText.installNoSpace(needed: needed, free: free)
+            : CartoucheText.installFromStorageNoSpace(needed: needed, free: free), underlying: error)
+    }
+
+    /// The disk was full, with ERROR, once the install had written FRACTION
+    /// of its files: this iPhone has that much room, and no more, whatever
+    /// iOS counted as free.
+    func shortage(written fraction: Double, underlying error: Error) -> CartoucheStorageError {
+        shortage(free: Int64(min(max(fraction, 0), 1) * Double(min(bytes, 1 << 60))), underlying: error)
+    }
 }
 
 /// LiveContainer did not sign a game whole: its words, as it said them in

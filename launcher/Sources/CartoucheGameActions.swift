@@ -311,20 +311,18 @@ final class CartoucheGameActions: ObservableObject {
                         CartoucheGameActions.shared.work?.stage = "gameFiles"
                     }
                 }
-                let needed = Int64(clamping: entries.reduce(UInt64(0)) { $0 + $1.size } + gameFiles.copiedSize) + 512 * 1_048_576
-                if let free = await Self.freeSpace(), free < needed {
-                    throw CartoucheStorageError(.noSpaceHere, CartoucheText.installFromStorageNoSpace(
-                        needed: CartoucheText.storageAmount(bytes: needed), free: CartoucheText.storageAmount(bytes: free)))
-                }
+                let room = CartoucheInstallRoom(for: entries, gameFiles: gameFiles.copiedSize)
+                try await check(room)
                 work?.fraction = 0
                 work?.stage = "unpacking"
                 let builtAt = CartoucheBuildTime(of: CartoucheStoredGames.infoPlistEntry(in: entries))
-                let (app, signing) = try await installUnpacked(into: model, builtAt: builtAt,
+                let (app, signing) = try await installUnpacked(into: model, builtAt: builtAt, room: room,
                                                                keeping: gameFiles.kept) { folder, whole in
                     // The IPA's part of the progress, and the image's.
-                    let (progress, copying) = Self.split(whole, ipa: entries.reduce(UInt64(0)) { $0 + $1.size },
+                    let (progress, copying) = Self.split(whole, ipa: CartoucheZip.unpackedSize(of: entries),
                                                          gameFiles: gameFiles.copiedSize)
-                    try await CartoucheZip.extract(source, entries: entries, into: folder, progress: progress)
+                    try await CartoucheZip.extract(source, entries: entries, into: folder, progress: progress,
+                                                   patience: CartoucheInstallRoom.patience)
                     if let copied = gameFiles.copied, let copying {
                         // The IPA is read: its connection goes before the
                         // image's work, and the image is measured anew.
@@ -591,12 +589,38 @@ final class CartoucheGameActions: ObservableObject {
         return failure.reason == .other ? nil : CartoucheSigningError(said, failure: failure)
     }
 
-    /// Unpacks an IPA with UNPACK into a folder of Cartouche's, then installs
-    /// the app it holds, and notes which build of the game it is, BUILTAT
-    /// being when the IPA was built (CartoucheInstalledBuilds). KEEPING: the
-    /// image of the game's files in the installed copy's app, which goes
-    /// over to the new one.
-    func installUnpacked(into model: SharedModel, builtAt: CartoucheBuildTime, keeping kept: URL? = nil,
+    /// The folder an install unpacks into, its own, apart from the one the
+    /// Apps tab unpacks into.
+    nonisolated static var unpackingFolder: URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("CartoucheInstall", isDirectory: true)
+    }
+
+    /// What an install left there as Cartouche was closed in its midst, up
+    /// to a whole game, goes once as Cartouche opens. It stayed until the
+    /// next install, which found that much less room.
+    nonisolated static let leftoverGone = removeLeftover()
+
+    /// Removes it off the main thread.
+    nonisolated static func removeLeftover() -> Task<Void, Never> {
+        Task.detached(priority: .utility) {
+            try? FileManager.default.removeItem(at: unpackingFolder)
+        }
+    }
+
+    /// Goes on only if this iPhone has ROOM for an install.
+    func check(_ room: CartoucheInstallRoom) async throws {
+        await Self.leftoverGone.value
+        guard let free = await Self.freeSpace(), free < room.needed else { return }
+        facts.append(.init("Needed", CartoucheReport.bytes(room.needed)))
+        throw room.shortage(free: free)
+    }
+
+    /// Unpacks an IPA with UNPACK, which takes ROOM, into a folder of
+    /// Cartouche's, then installs the app it holds, and notes which build of
+    /// the game it is, BUILTAT being when the IPA was built
+    /// (CartoucheInstalledBuilds). KEEPING: the image of the game's files in
+    /// the installed copy's app, which goes over to the new one.
+    func installUnpacked(into model: SharedModel, builtAt: CartoucheBuildTime, room: CartoucheInstallRoom, keeping kept: URL? = nil,
                          unpack: (URL, Progress) async throws -> Void) async throws -> (LCAppModel, CartoucheSigningError?) {
         let fileManager = FileManager.default
         let progress = Progress.discreteProgress(totalUnitCount: 100)
@@ -610,15 +634,20 @@ final class CartoucheGameActions: ObservableObject {
             }
         }
 
-        // Its own folder, apart from the one the Apps tab unpacks into.
-        let folder = fileManager.temporaryDirectory.appendingPathComponent("CartoucheInstall", isDirectory: true)
+        let folder = Self.unpackingFolder
         try? fileManager.removeItem(at: folder)
         try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? fileManager.removeItem(at: folder) }
 
         let unpacking = Progress.discreteProgress(totalUnitCount: 100)
         progress.addChild(unpacking, withPendingUnitCount: 80)
-        try await unpack(folder, unpacking)
+        do {
+            try await unpack(folder, unpacking)
+        } catch where CartouchePatientFile.isDiskFull(error) {
+            // iOS counted as free what it could purge, and did not purge it.
+            facts.append(.init("Needed", CartoucheReport.bytes(room.needed)))
+            throw room.shortage(written: unpacking.fractionCompleted, underlying: error)
+        }
         let payload = folder.appendingPathComponent("Payload", isDirectory: true)
         // An IPA holds its app in Payload: a zip without that folder holds
         // no app either, rather than a folder iOS says it cannot find.

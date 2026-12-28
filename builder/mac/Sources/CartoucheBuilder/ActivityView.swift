@@ -242,25 +242,21 @@ struct StartingCard: View {
     }
 }
 
-/// What the last batch did, in one line; when a game of it still waits for
-/// other prod.keys, the way to choose them (Refusals.swift).
+/// What the last batch did, in one line, and why it ended before its last
+/// game when it could not go on (BatchOutcome.swift); when a game of it still
+/// waits for other prod.keys, the way to choose them (Refusals.swift).
 struct LastBatchCard: View {
     @EnvironmentObject private var model: AppModel
     let status: BatchStatus
 
     var body: some View {
-        let built = status.games.filter { $0.state == "built" }.count
-        let failed = status.games.filter { $0.state == "failed" }.count
-        let skipped = status.leftAside.count
-        // A batch whose games were all stopped one by one stopped too.
-        let stopped = status.state == "stopped" || (built == 0 && failed == 0 && status.games.contains { $0.state == "stopped" })
         Card {
             HStack(spacing: 14) {
-                Image(systemName: status.wentWrong ? "exclamationmark.triangle.fill" : stopped ? "stop.circle.fill" : "checkmark.circle.fill")
+                Image(systemName: mark.symbol)
                     .font(.largeTitle)
-                    .foregroundStyle(status.wentWrong ? Color.orange : stopped ? Color.secondary : Color.green)
+                    .foregroundStyle(mark.color)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(headline(built: built, failed: failed, skipped: skipped, stopped: stopped))
+                    Text(status.headline)
                         .font(.headline)
                     if let error = status.error, !error.isEmpty {
                         Text(error)
@@ -282,15 +278,12 @@ struct LastBatchCard: View {
         }
     }
 
-    private func headline(built: Int, failed: Int, skipped: Int, stopped: Bool) -> String {
-        if status.state == "failed" { return tr("activity.batchCouldNotRun", "The batch could not run") }
-        if stopped { return tr("activity.stopped", "Stopped") + (built > 0 ? (built == 1 ? trf("activity.afterGames.one", " after %@ game", "\(built)") : trf("activity.afterGames", " after %@ games", "\(built)")) : "") }
-        if built == 0 && failed == 0 && skipped == 0 { return tr("activity.nothingWasDue", "Nothing was due") }
-        var parts: [String] = []
-        if built > 0 { parts.append((built == 1 ? trf("activity.built.one", "%@ built", "\(built)") : trf("activity.built", "%@ built", "\(built)"))) }
-        if failed > 0 { parts.append((failed == 1 ? trf("activity.failed.one", "%@ failed", "\(failed)") : trf("activity.failed", "%@ failed", "\(failed)"))) }
-        if skipped > 0 { parts.append((skipped == 1 ? trf("activity.leftAside.one", "%@ skipped", "\(skipped)") : trf("activity.leftAside", "%@ skipped", "\(skipped)"))) }
-        return parts.joined(separator: ", ")
+    private var mark: (symbol: String, color: Color) {
+        switch status.outcome {
+        case .done: return ("checkmark.circle.fill", .green)
+        case .stopped: return ("stop.circle.fill", .secondary)
+        case .trouble: return ("exclamationmark.triangle.fill", .orange)
+        }
     }
 }
 
@@ -374,7 +367,8 @@ struct GameList: View {
             Text(stateText(game))
                 .font(.callout)
                 .foregroundStyle(stateColor(game))
-            if let log = game.log, !log.isEmpty, game.state == "failed" {
+            // Not built: what nxnative said, when it ran.
+            if let log = game.log, !log.isEmpty, game.state == "failed" || game.state == "skipped" {
                 Button {
                     model.open(log)
                 } label: {
@@ -382,7 +376,7 @@ struct GameList: View {
                 }
                 .buttonStyle(.borderless)
                 .help(tr("common.openItsLog", "Open its log"))
-            } else if let log = game.macLog, !log.isEmpty, game.mac == "failed" {
+            } else if let log = game.macLog, !log.isEmpty, game.mac == "failed" || game.mac == "skipped" {
                 Button {
                     model.open(log)
                 } label: {

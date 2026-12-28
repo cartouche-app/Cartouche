@@ -803,7 +803,7 @@ class Causes(Base):
         self.assertEqual(summary.failed[0][1], "The disk “NAS” is full. Free some room on it, then try again.")
         game = self.game(MKW)
         self.assertEqual((game["state"], game["cause"]), ("skipped", "no_space"))
-        self.assertEqual(game["failure"], {"exception": "OSError", "where": "batch._one", "errno": 28})
+        self.assertEqual(game["failure"], {"exception": "OSError", "where": "batch._deliver", "errno": 28})
 
     def test_damaged_files_are_said(self):
         os.environ["FAKE_DAMAGED"] = MKW

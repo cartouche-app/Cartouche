@@ -20,6 +20,7 @@ import {
 } from "../errors";
 import { useStore } from "../StoreContext";
 import { usePlatform } from "../PlatformContext";
+import { copyForReport } from "../clipboard";
 
 export default ({
   operationState,
@@ -254,13 +255,11 @@ export default ({
             style={{ width: "100%" }}
             className="action-button primary"
             onClick={() => {
-              navigator.clipboard.writeText(
-                "```\n" +
-                  (operationState.failed[0]?.extraDetails?.message.replace(
-                    /^\n+/,
-                    "",
-                  ) ?? t("common.no_error")) +
-                  "\n```",
+              copyForReport(
+                operationState.failed[0]?.extraDetails?.message.replace(
+                  /^\n+/,
+                  "",
+                ) ?? t("common.no_error"),
               );
               toast.success(t("common.copied_success"));
             }}

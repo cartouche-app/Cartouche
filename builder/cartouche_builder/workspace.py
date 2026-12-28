@@ -17,6 +17,7 @@ import shutil
 import time
 from pathlib import Path
 
+from . import freespace
 from .library import walk_size
 
 NOTES = ".cartouche-builder"
@@ -82,7 +83,7 @@ class Workspace:
     def noted(self) -> list[tuple[float, Path]]:
         found = []
         notes = self.root / NOTES
-        if not notes.is_dir():
+        if not os.path.isdir(notes):
             return found
         for note in notes.glob("*.json"):
             try:
@@ -97,12 +98,6 @@ class Workspace:
             if folder.is_dir() and not folder.is_symlink():
                 found.append((used, folder))
         return sorted(found)
-
-    def free_bytes(self) -> int:
-        path = self.root
-        while not path.exists() and path != path.parent:
-            path = path.parent
-        return shutil.disk_usage(path).free
 
     def size(self) -> int:
         return sum(walk_size(folder) for _, folder in self.noted())
@@ -189,9 +184,9 @@ def drop_extracted(folder: Path) -> list[tuple[Path, int]]:
 
 
 def free_gb(path: Path) -> float:
-    while not path.exists() and path != path.parent:
-        path = path.parent
-    return shutil.disk_usage(path).free / 2**30
+    """The room a program may write on PATH's disk, with what macOS frees by
+    itself (freespace.py), in GB; PATH may not exist yet."""
+    return freespace.usage(freespace.existing(path))[0] / 2**30
 
 
 def same_volume(a: Path, b: Path) -> bool:

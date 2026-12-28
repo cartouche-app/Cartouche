@@ -24,6 +24,10 @@ words (Discovery.issues), and the app shows it: also what nxnative built
 already, an IPA, the image of a game's files (romfs.img) or the folder it
 builds in, which are no dumps and go in the games folder, where Cartouche
 installs them from. The sources are only read, never written.
+
+A game's title ID is the one nxnative gives it, its IPA and its Mac app: a
+NUP's packages, then nxnative itself as it builds it, tell a Switch 2 Edition
+from the Switch game whose ID its name may carry (_nup_id).
 """
 
 from __future__ import annotations
@@ -38,7 +42,7 @@ import zipfile
 from dataclasses import asdict, dataclass, field
 from pathlib import Path, PurePosixPath
 
-from . import identify, romfs, titles
+from . import disks, identify, romfs, titles
 from .config import write_json
 from .i18n import t
 
@@ -130,7 +134,7 @@ def discover(sources: Path, profiles: dict[str, str] | None = None, keys: Path |
     kept, each dump walked, without it).
     """
     profiles = profiles or {}
-    if not sources.is_dir():
+    if not os.path.isdir(sources):
         raise FileNotFoundError(t("library.no_sources", path=sources))
     look = _Look(sources, profiles, identify.Reader(keys, cache), walks or DumpWalks())
     look.folder(sources, 0)
@@ -298,13 +302,27 @@ class _Look:
                 shared=top or len(files) < len(packages), base=_holds_base(raw),
             ))
 
+    def _nup_id(self, nup: Path, named: str | None) -> str | None:
+        """The title ID of NUP's game: the one that NAMED, its name's, and its
+        packages say together, or the one nxnative gave it when it built it.
+        A Switch 2 Edition's NUP is often named after the Switch game, and
+        nxnative builds it under its Switch 2 program's ID. A name that says
+        another game than the packages is taken at its word. None, and an
+        issue, when none tells."""
+        try:
+            held = self.reader.ids(nup)
+            found = identify.nup_game(held if named is None else [named, *held])
+        except identify.Unreadable as error:
+            if named is None:
+                self.issues.append(t("library.not_a_game", name=self.shown(nup), error=error))
+                return None
+            found = named
+        return self.reader.built_as(found)
+
     def _nup(self, folder: Path, nup: Path, alone: bool, aoc: Path | None = None) -> None:
-        title_id = self._name_id([folder.name, nup.name] if alone else [nup.name])
+        title_id = self._nup_id(nup, self._name_id([folder.name, nup.name] if alone else [nup.name]))
         if title_id is None:
-            read = self._file_ids(nup)
-            if read is None:
-                return
-            title_id = identify.game_of(read)
+            return
         try:
             size = nup.stat().st_size
         except OSError as error:
@@ -403,11 +421,14 @@ def walk_dump(folder: Path) -> DumpWalk:
     """The files of the dump in FOLDER, each looked at once: those under it,
     the hidden ones too, without what nxnative made there, the AppleDouble
     "._" files and a link's folder. A file gone between its folder's listing
-    and its look counts for nothing, as a folder that cannot be read."""
+    and its look counts for nothing, as a folder that cannot be read; but no
+    fingerprint is told of a dump whose disk stopped answering meanwhile,
+    whose files would look changed."""
     began = time.time_ns()
     found: list[tuple[list[str], int, int]] = []
     folders: dict[str, list[int]] = {}
     waiting: list[tuple[str, list[str]]] = [(str(folder), [])]
+    failing = False
     while waiting:
         here, parts = waiting.pop()
         try:
@@ -416,7 +437,8 @@ def walk_dump(folder: Path) -> DumpWalk:
             folders["/".join(parts)] = [info.st_mtime_ns, info.st_ino]
             with os.scandir(here) as listing:
                 entries = list(listing)
-        except OSError:
+        except OSError as error:
+            failing = failing or disks.is_failing(error)
             continue
         for entry in entries:
             path = parts + [entry.name]
@@ -432,7 +454,8 @@ def walk_dump(folder: Path) -> DumpWalk:
                 continue
             try:
                 info = os.stat(entry.path)
-            except OSError:
+            except OSError as error:
+                failing = failing or disks.is_failing(error)
                 continue
             if stat.S_ISREG(info.st_mode):
                 found.append((path, info.st_size, info.st_mtime_ns))
@@ -441,7 +464,7 @@ def walk_dump(folder: Path) -> DumpWalk:
     digest = hashlib.sha256(b"dump")
     for path, size, mtime in found:
         digest.update(f"\0{'/'.join(path)}\0{size}\0{mtime}".encode(errors="surrogateescape"))
-    return DumpWalk(digest.hexdigest()[:24], sum(size for _, size, _ in found), folders, began)
+    return DumpWalk("" if failing else digest.hexdigest()[:24], sum(size for _, size, _ in found), folders, began)
 
 
 class DumpWalks:
@@ -476,8 +499,9 @@ class DumpWalks:
             if kept is not None:
                 return kept
         walk = walk_dump(folder)
-        entries[name] = asdict(walk)
-        self._changed = True
+        if walk.fingerprint:
+            entries[name] = asdict(walk)
+            self._changed = True
         return walk
 
     def _load(self) -> dict[str, dict]:
@@ -574,7 +598,7 @@ def _title_id_from_names(names: list[str], profiles: dict[str, str]) -> str | No
     for name in names:
         ids = titles.ids_in_name(name)
         if ids:
-            return titles.base_title_id(ids[0])
+            return titles.game_title_id(ids[0])
         for short in titles.SHORT_BRACKETED.findall(name):
             candidate = short.upper() + "0"
             if candidate in profiles:

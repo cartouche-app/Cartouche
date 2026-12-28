@@ -4,7 +4,7 @@ from unittest import mock
 
 from cartouche_builder import identify
 
-from support import HEADER_KEY, MKW, ODYSSEY, ZELDA, Home, make_nsp, make_nup, make_xci, nca, write_keys
+from support import HEADER_KEY, MKW, ODYSSEY, WONDER, WONDER_2, ZELDA, Home, make_nsp, make_nup, make_xci, nca, write_keys
 
 
 class Cipher(unittest.TestCase):
@@ -53,6 +53,18 @@ class Files(Home):
         (self.tmp / "cut.nup").write_bytes(path.read_bytes()[:0x90])
         with self.assertRaises(identify.Unreadable):
             identify.nup_title_ids(self.tmp / "cut.nup")
+
+    def test_the_game_of_a_nup(self):
+        # A game of its own, its update and its DLC.
+        self.assertEqual(identify.nup_game([MKW, "0400C3F00006E800", "0400C3F00006F001"]), MKW)
+        # A Switch 2 Edition: the Switch game's program and DLC, and its own.
+        self.assertEqual(identify.nup_game([WONDER, "010015100B514800", "010015100B515001", "040015100B514801", WONDER_2]), WONDER_2)
+        # An application of several programs goes by its first.
+        self.assertEqual(identify.nup_game(["0400C3F00006E001", "0400C3F00006E002", MKW]), MKW)
+        with self.assertRaisesRegex(identify.Unreadable, f"{ODYSSEY}, {MKW}"):
+            identify.nup_game([MKW, ODYSSEY])
+        with self.assertRaises(identify.Unreadable):
+            identify.nup_game([])
 
     def test_whether_a_nup_holds_dlc_of_its_own(self):
         # As nxnative's pack_nup.scan counts DLC: the add-on packages, not
@@ -114,6 +126,26 @@ class Files(Home):
         self.assertTrue(json.loads(cache.read_text())["files"][str(other)]["needs_keys"])
         self.assertNotIn(str(path), json.loads(cache.read_text())["files"])  # not looked at: forgotten
         self.assertEqual(identify.Reader(keys, cache).ids(other), [ODYSSEY])
+
+    def test_cache_keeps_what_nxnative_named_a_game(self):
+        cache = self.tmp / "identified.json"
+        path = make_nup(self.tmp / "wonder.nup", [(WONDER, 0)])
+        reader = identify.Reader(cache=cache)
+        self.assertEqual((reader.ids(path), reader.built_as(WONDER)), ([WONDER], WONDER))
+        reader.save()
+        # What was read of the files stays with it.
+        identify.Reader(cache=cache).remember([WONDER_2])
+        with mock.patch.object(identify, "nup_title_ids", side_effect=AssertionError("read again")):
+            self.assertEqual(identify.Reader(cache=cache).ids(path), [WONDER])
+        # Kept once the file is gone, and for that game alone.
+        reader = identify.Reader(cache=cache)
+        self.assertEqual([reader.built_as(i) for i in (WONDER, WONDER_2, MKW)], [WONDER_2, WONDER_2, MKW])
+        reader.save()
+        self.assertEqual(json.loads(cache.read_text())["files"], {})
+        self.assertEqual(identify.Reader(cache=cache).built_as(WONDER), WONDER_2)
+        # What nxnative says last is what counts.
+        identify.Reader(cache=cache).remember([WONDER])
+        self.assertEqual(identify.Reader(cache=cache).built_as(WONDER), WONDER)
 
 
 if __name__ == "__main__":

@@ -147,9 +147,9 @@ class Discovery(EndToEnd):
         self.assertTrue(checks["venv"]["ok"], checks["venv"])
         if sys.platform == "darwin":
             self.assertTrue(doctor["ready"], [c for c in doctor["checks"] if not c["ok"]])
-        self.assertEqual(self.app.api("config")["builder"]["problems"], [])
 
         library = self.app.library(update=True)
+        self.assertEqual(library["problems"], [])
         self.assertEqual(library["engine"]["head"], world.nxnative.head)
         self.assertEqual(library["engine"]["short"], world.nxnative.head[:12])
         self.assertTrue(all(library["folders"][name]["present"] for name in ("sources", "games", "keys")))

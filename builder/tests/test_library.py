@@ -1,3 +1,4 @@
+import errno
 import hashlib
 import json
 import os
@@ -11,8 +12,8 @@ from unittest import mock
 
 from cartouche_builder import identify, library, titles
 
-from support import (HOLLOW, MKW, ODYSSEY, ZELDA, Home, copied_long_ago, files_looked_at, make_dump, make_nsp, make_nup, make_romfs_image, make_xci,
-                     make_zip_dump, npdm, write_keys)
+from support import (HOLLOW, MKW, ODYSSEY, WONDER, WONDER_2, ZELDA, Home, copied_long_ago, files_looked_at, make_dump, make_nsp, make_nup, make_romfs_image,
+                     make_xci, make_zip_dump, npdm, silent_disk, write_keys)
 
 
 class TitleIds(unittest.TestCase):
@@ -20,6 +21,20 @@ class TitleIds(unittest.TestCase):
         self.assertEqual(titles.base_title_id("010015100B514800"), "010015100B514000")
         self.assertEqual(titles.base_title_id("010015100B514000"), "010015100B514000")
         self.assertEqual(titles.base_title_id("010015100B515001"), "010015100B514000")
+
+    def test_the_game_of_a_switch_2_program(self):
+        # Its own program's, with the index of its upgrade pack for a
+        # Nintendo Switch 2 Edition; its update's is that of what it updates.
+        self.assertEqual([titles.game_title_id(i) for i in (WONDER_2, "040015100B514801", MKW, "0400C3F00006E800")], [WONDER_2, WONDER_2, MKW, MKW])
+        # Its DLC keep the ID of their application, as a Switch game's do.
+        self.assertEqual(titles.game_title_id("0400C3F00006F001"), MKW)
+        self.assertEqual([titles.game_title_id(i) for i in (WONDER, "010015100B514800", "010015100B514801", "010015100B515001")], [WONDER] * 4)
+
+    def test_one_game_on_both_consoles(self):
+        for package in (WONDER, WONDER_2, "040015100B514801", "010015100B514800", "010015100B515001"):
+            self.assertEqual(titles.application_id(package), WONDER, package)
+        for other in (ODYSSEY, MKW, "010015100B516000", "040015100B512000"):
+            self.assertNotEqual(titles.application_id(other), WONDER, other)
 
     def test_ids_in_names(self):
         name = "Super Mario Bros. Wonder [010015100B514800][v327680].nsp"
@@ -35,6 +50,8 @@ class TitleIds(unittest.TestCase):
         self.assertEqual(titles.npdm_title_id(npdm(MKW)), MKW)
         self.assertIsNone(titles.npdm_title_id(b"META" + bytes(10)))
         self.assertIsNone(titles.npdm_title_id(npdm("0400C3F00006E800")))  # not an application's ID
+        self.assertIsNone(titles.npdm_title_id(npdm("010015100B514001")))
+        self.assertEqual(titles.npdm_title_id(npdm(WONDER_2)), WONDER_2)
 
 
 class Discovery(Home):
@@ -292,6 +309,23 @@ class DumpWalks(Home):
         self.assertEqual(after.size, before.size)  # five bytes for five bytes
         self.assertNotEqual(after.walk.fingerprint, before.walk.fingerprint)
 
+    def test_a_disk_that_stops_answering_during_the_walk_changes_nothing(self):
+        """The files the walk could not look at made another fingerprint, and
+        the game was built again though no file of it had changed."""
+        copied_long_ago(self.dump)
+        before = self.look(trust=False)
+        with silent_disk(self.romfs / "Course" / "2"):
+            self.assertEqual(self.look(trust=False).walk.fingerprint, "")
+        # The walk kept is still the whole one, for the looks while a batch runs.
+        with files_looked_at(self.dump) as looked:
+            self.assertEqual(self.look(trust=True).walk.fingerprint, before.walk.fingerprint)
+        self.assertEqual(looked, [])
+        # A folder the player may not read is no disk's silence: the files
+        # left are the dump's.
+        with silent_disk(self.romfs / "Course" / "2", errno.EACCES):
+            after = self.look(trust=False)
+        self.assertNotIn(after.walk.fingerprint, ("", before.walk.fingerprint))
+
     def test_the_walks_kept_are_the_dumps_still_there(self):
         copied_long_ago(self.dump)
         self.look(trust=False)
@@ -426,6 +460,67 @@ class NamedWithoutTheirId(Home):
         self.assertEqual(found.games, [])
         self.assertEqual(len(found.issues), 1)
         self.assertIn("Zelda/zelda.xci: not a game Cartouche can read", found.issues[0])
+
+
+class SwitchTwoEditions(Home):
+    """The NUP of a Switch game's Nintendo Switch 2 Edition holds the Switch
+    game's program and the Switch 2's, or says the Switch game's ID alone:
+    nxnative builds the Switch 2's, under its title ID, and the game goes by
+    that one, whatever its file is named after."""
+
+    # Both programs, and the DLC of the upgrade pack.
+    BOTH = [(WONDER, 0), (WONDER_2, 0), ("010015100B515001", 2)]
+
+    def setUp(self):
+        super().setUp()
+        self.root = self.tmp / "sources"
+        self.cache = self.tmp / "identified.json"
+
+    def ids(self) -> list[str]:
+        found = library.discover(self.root, cache=self.cache)
+        self.assertEqual(found.issues, [])
+        return [g.title_id for g in found.games]
+
+    def test_named_after_the_switch_game(self):
+        make_nup(self.root / f"Wonder [{WONDER}].nup", self.BOTH)
+        self.assertEqual(self.ids(), [WONDER_2])
+
+    def test_named_without_an_id(self):
+        make_nup(self.root / "Wonder" / "wonder.nup", self.BOTH)
+        self.assertEqual(self.ids(), [WONDER_2])
+
+    def test_named_after_itself(self):
+        # Its name alone says it.
+        nup = make_nup(self.root / f"Wonder [{WONDER_2}].nup", [(WONDER, 0)])
+        self.assertEqual(self.ids(), [WONDER_2])
+        nup.write_bytes(b"cut short")
+        self.assertEqual(self.ids(), [WONDER_2])
+
+    def test_named_after_another_game(self):
+        # The name's, as before: a table is not asked about another game.
+        make_nup(self.root / f"Odyssey [{ODYSSEY}].nup", [(MKW, 0)])
+        self.assertEqual(self.ids(), [ODYSSEY])
+
+    def test_as_nxnative_built_it(self):
+        # Its name and its table say the Switch game's: only the code in it,
+        # which nxnative reads, says otherwise.
+        nup = make_nup(self.root / f"Wonder [{WONDER}].nup", [(WONDER, 0), ("010015100B515001", 2)])
+        self.assertEqual(self.ids(), [WONDER])
+        identify.Reader(cache=self.cache).remember([WONDER_2])
+        self.assertEqual(self.ids(), [WONDER_2])
+        # A newer version of it too, in a file of another name.
+        nup.unlink()
+        make_nup(self.root / "Wonder 1.1.nup", [(WONDER, 0), ("010015100B514800", 1)])
+        self.assertEqual(self.ids(), [WONDER_2])
+        # The Switch game's own packages are the Switch game's.
+        make_nsp(self.root / "Wonder" / f"Wonder [{WONDER}][v0].nsp", [("x.nca", b"")])
+        self.assertEqual(sorted(self.ids()), [WONDER, WONDER_2])
+
+    def test_beside_the_switch_game(self):
+        # Two games, each with its own files.
+        make_nsp(self.root / "Wonder" / f"Wonder [{WONDER}][v0].nsp", [("x.nca", b"")])
+        make_nup(self.root / "Wonder for Switch 2" / f"Wonder [{WONDER}].nup", self.BOTH)
+        self.assertEqual(sorted(self.ids()), [WONDER, WONDER_2])
 
 
 class DlcImagesBesideANup(Home):

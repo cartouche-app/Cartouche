@@ -1333,23 +1333,17 @@ public struct BuilderInfo: Codable, Equatable {
     public var defaultWorkspace: String?
     public var python: String?
     public var scheduled: Bool?
-    public var problems: [String]?
     /// Where this Mac installs the Mac apps the games folder keeps in one
     /// file, and the folder it is when none is chosen: the Applications
     /// folder of the player's session.
     public var macApps: String?
     public var defaultMacApps: String?
-    /// The games folder keeps the Mac apps in one file (a NAS's): they are
-    /// installed in macApps to be played. False when it keeps them as
-    /// they are, played from there.
-    public var macPacked: Bool?
 
     enum CodingKeys: String, CodingKey {
-        case version, home, workspace, python, scheduled, problems
+        case version, home, workspace, python, scheduled
         case defaultWorkspace = "default_workspace"
         case macApps = "mac_apps"
         case defaultMacApps = "default_mac_apps"
-        case macPacked = "mac_packed"
     }
 }
 

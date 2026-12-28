@@ -10,9 +10,10 @@ from .i18n import t
 
 
 def write(folder: Path, head: str, built: list, failed: list, stopped: bool, notes: list, waiting: int, duration: float,
-          mac_built: list | None = None, mac_failed: list | None = None) -> Path:
+          mac_built: list | None = None, mac_failed: list | None = None, blocked: str = "") -> Path:
     """BUILT: (entry, build); FAILED: (entry, error, log path); MAC_BUILT and
-    MAC_FAILED the same of the games' Mac apps (macapps.py)."""
+    MAC_FAILED the same of the games' Mac apps (macapps.py); BLOCKED: what
+    ended the batch before its last game, in the player's words."""
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / time.strftime("%Y-%m-%d_%H-%M-%S.md")
     lines = [f"# {t('report.title', date=time.strftime('%Y-%m-%d %H:%M'))}", ""]
@@ -20,6 +21,8 @@ def write(folder: Path, head: str, built: list, failed: list, stopped: bool, not
     lines.append(t("report.duration", minutes=int(duration // 60)))
     if stopped:
         lines.append(t("report.stopped"))
+    if blocked:
+        lines.append(blocked)
     lines.append("")
     lines.append(f"## {t('report.built', count=len(built))}")
     lines.append("")

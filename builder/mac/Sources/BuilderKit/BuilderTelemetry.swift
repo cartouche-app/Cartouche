@@ -77,7 +77,9 @@ public struct TelemetryContext: Codable, Equatable, Sendable {
 /// Something the app did or met: a build, an update, an error.
 public struct TelemetryEvent: Codable, Equatable, Sendable {
     public static let kind = "event"
-    public static let maximumFields = 24
+    /// As many as the server keeps (telemetry/worker.js). An event with more
+    /// loses the last of its keys, in their order.
+    public static let maximumFields = 32
     public static let maximumText = 160
 
     public var schema = TelemetryFormat.schema
@@ -91,7 +93,7 @@ public struct TelemetryEvent: Codable, Equatable, Sendable {
     public var fields: [String: TelemetryValue]?
 
     /// Nil when NAME is not an event's name. A game that is not a title ID
-    /// is left out, and so are the fields beyond the first 24 and those
+    /// is left out, and so are the fields beyond maximumFields and those
     /// whose key is not a word; text is cut to 160 characters.
     public init?(id: String, seq: Int, context: TelemetryContext, name: String, game: String? = nil,
                  fields: [String: TelemetryValue] = [:]) {

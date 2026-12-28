@@ -5,7 +5,7 @@ sidebar:
   order: 7
 ---
 
-**System**, on the console's dock or the controller's <kbd>Menu</kbd> button, opens over the console. **OK**, or <kbd>Menu</kbd> again, closes it.
+**System**, on the console's dock or the controller's <kbd>Menu</kbd> button, opens over the console. **Done**, or <kbd>Menu</kbd> again, closes it.
 
 ![The System page](../../../assets/screens/iphone-system.webp)
 

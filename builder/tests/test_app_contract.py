@@ -156,7 +156,6 @@ class AppContract(Home):
             self.call("mac-install", "mac-install", MKW)
             library = self.call("library-nas", "library")
             self.call("storage-nas", "storage")
-            self.call("config-nas", "config")
         mac = next(game["mac"] for game in library["games"] if game["title_id"] == MKW)
         self.assertEqual((mac["packed"], mac["library"]["name"], mac["app"]["name"], mac["behind"]),
                          (True, f"Mario Kart World [{MKW}].app.zip", "Mario Kart World.app", False))
@@ -187,3 +186,16 @@ class AppContract(Home):
         found = re.search(r"public static let version = (\d+)", source)
         self.assertIsNotNone(found, "Engine.swift has no SettingsFile.version")
         self.assertEqual(int(found.group(1)), configs.VERSION)
+
+    def test_the_app_says_no_more_as_it_opens_than_an_event_keeps(self):
+        """The app's opening says what the Mac is and how it is set up
+        (openedFields in AppModel.swift). Past the fields an event keeps,
+        the last of them go without a word: from version 0.8.0 on, the
+        Mac's Xcode was never told, nor most often the nightly run."""
+        sources = Path(__file__).resolve().parents[1] / "mac" / "Sources"
+        opening = (sources / "CartoucheBuilder" / "AppModel.swift").read_text(encoding="utf-8").partition("func openedFields()")[2].partition("\n    }\n")[0]
+        said = re.findall(r'^\s+"(\w+)": \.', opening, re.MULTILINE) + re.findall(r'fields\["(\w+)"\] = ', opening)
+        self.assertEqual(len(said), len(set(said)))
+        self.assertLessEqual({"memoryGB", "schedule", "xcode", "nxnative"}, set(said))
+        kept = re.search(r"public static let maximumFields = (\d+)", (sources / "BuilderKit" / "BuilderTelemetry.swift").read_text(encoding="utf-8"))
+        self.assertLessEqual(len(said), int(kept.group(1)), sorted(said))

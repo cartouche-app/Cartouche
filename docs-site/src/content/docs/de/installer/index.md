@@ -28,6 +28,7 @@ Eine erneute Installation über Cartouche behält seine Spiele und ihre Spielst�
 
 - die Signatur von Cartouche abgelaufen ist, nach einer Woche, ohne es zu öffnen;
 - Apple das Zertifikat widerrufen hat, mit dem Cartouche signiert ist, wie es die Seite „System“ dann sagt;
+- Cartouche älter als 0.25.0 ist und sich erneut anmelden muss, was Apple ihm seit dem 25. Dezember 2026 verweigert;
 - ein Teil der App fehlt, wie Cartouche es sagt, wenn es sich anmeldet, erneuert oder aktualisiert.
 
 Nutze denselben Apple Account wie vorher und den neuesten Installer, der die letzten Fehlerbehebungen hat: Ist ein neuerer als deiner erschienen, sagt es das Fenster über seinen Schritten, mit **Laden**.

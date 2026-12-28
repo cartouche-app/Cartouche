@@ -1,11 +1,11 @@
 # The launcher's harness: the launcher's own code (launcher/Sources), all of
 # it but the root view, in a small app of the iOS Simulator, on top of
 # LiveContainer as the harness stands it in (Sources/), with LiveContainer's
-# own LCAppModel.swift, LCContainer.swift, unpacker and texts, which
-# harness.sh copies from app/LiveContainer with Cartouche's patches into
-# Build/LiveContainer. Its tests (Tests/) run in that app: they install,
-# start, pause, quit and uninstall test games built as nxnative builds them,
-# and check what the launcher and LiveContainer leave.
+# own LCAppModel.swift, LCContainer.swift and texts, which harness.sh copies
+# from app/LiveContainer with Cartouche's patches into Build/LiveContainer.
+# Its tests (Tests/) run in that app: they install, start, pause, quit and
+# uninstall test games built as nxnative builds them, and check what the
+# launcher and LiveContainer leave.
 #
 #     launcher/Harness/harness.sh OUT     # XcodeGen and Xcode, on a Mac
 #
@@ -70,15 +70,11 @@ targets:
       - path: ../Guest/CartoucheStretchedPictureView.m
       - path: Build/LiveContainer/LiveContainerSwiftUI/Models/LCAppModel.swift
       - path: Build/LiveContainer/LiveContainerSwiftUI/Models/LCContainer.swift
-      - path: Build/LiveContainer/LiveContainerSwiftUI/Utilities
       - path: Build/LiveContainer/Resources/Localizable.xcstrings
         buildPhase: resources
       - path: Build/CartoucheCatalog
         type: folder
         buildPhase: resources
-    dependencies:
-      # LiveContainer's unpacker (unarchive.m).
-      - sdk: libarchive.tbd
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.clabeuhtegrite.cartouche.harness
@@ -98,7 +94,6 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         SWIFT_OBJC_BRIDGING_HEADER: Sources/Harness-Bridging-Header.h
-        HEADER_SEARCH_PATHS: $(SRCROOT)/Build/LiveContainer/LiveContainerSwiftUI/Utilities
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG CARTOUCHE_HARNESS"
         CLANG_ENABLE_OBJC_ARC: "YES"
         ENABLE_TESTABILITY: "YES"

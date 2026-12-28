@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
-from cartouche_builder import api, batch, build_for, crashing, fallback, macapps
+from cartouche_builder import api, batch, batch_room, build_for, crashing, fallback, macapps
 from cartouche_builder import queue as queues
 from cartouche_builder import status as statuses
 from cartouche_builder.crashing import Crashing, Span
@@ -589,6 +589,46 @@ class Batches(BatchHome):
         # Not every night: once its files, the list or nxnative changes.
         plan, summary = self.run_due()
         self.assertEqual((plan.to_build, next(e for e in plan.entries if e.title_id == MKW).reasons), ([], ["failed_here"]))
+
+    def test_a_disk_that_fills_up_there(self):
+        """Built once more as the disk has room again (batch_room.py), from the
+        same older commit."""
+        since = commit(self.remote, "Pools again", {"dm/pools.c": "x"})
+        self.publish(span(MKW, since, nxnative=self.good))
+        full = self.tmp / "full"
+        full.touch()
+        os.environ["FAKE_NO_SPACE"], os.environ["FAKE_NO_SPACE_WHILE"] = MKW, str(full)
+
+        def freed(path):
+            full.unlink(missing_ok=True)
+            return 90.0
+
+        with mock.patch.object(batch_room, "free_gb", lambda path: 90.0), mock.patch.object(batch_room, "_free_now_gb", freed):
+            plan, summary = self.run_due(only={MKW})
+        self.assertEqual((summary.failed, self.commits()), ([], {MKW: self.good[:12]}))
+        self.assertEqual((batch.context().workspace.build_folder(MKW) / "runs.txt").read_text().count("run"), 2)
+        self.assertEqual(self.said(), [("engine", since[:12]), (MKW, self.good[:12]), ("engine", self.good[:12]), (MKW, "built"), ("engine", since[:12])])
+
+    def test_a_games_folder_gone_as_it_builds_there(self):
+        """The batch ends before the next game, this one not failed, and
+        nxnative's checkout is back at the newest."""
+        since = commit(self.remote, "Pools again", {"dm/pools.c": "x"})
+        self.run_due()
+        self.publish(span(MKW, since, nxnative=self.good))
+        away = self.tmp / "unplugged"
+
+        def follow(kind, title_id, value):
+            if (kind, title_id) == ("progress", MKW) and not away.exists():
+                self.games.rename(away)
+
+        with self.assertRaises(batch.Blocked):
+            batch.run_due(batch.context(), python=PYTHON, check_tools=False, on_event=follow, force={ODYSSEY})
+        attempt = batch.context().store.get(MKW).attempt
+        self.assertEqual((attempt.result, attempt.cause, attempt.commit), ("skipped", "disk", self.good[:12]))
+        self.assertEqual(batch.context().engine.head(), since)
+        away.rename(self.games)
+        plan, summary = self.run_due()
+        self.assertEqual((summary.failed, [entry.title_id for entry, _ in summary.built], self.commits()[MKW]), ([], [MKW], self.good[:12]))
 
     def test_the_older_commit_out_of_reach(self):
         since = commit(self.remote, "Pools again", {"dm/pools.c": "x"})

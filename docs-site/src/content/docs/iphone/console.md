@@ -50,7 +50,7 @@ Touch and a game controller both drive every screen, and each button shows the c
 | All games | **All games** | <kbd>Y</kbd> |
 | Change the filter | Tap a filter | <kbd>L</kbd> <kbd>R</kbd> |
 | System | **System** | <kbd>Menu</kbd> |
-| Back, or close a page | **OK** | <kbd>B</kbd> |
+| Back, or close a page | **Done** | <kbd>B</kbd> |
 
 A long press on one of your games offers **Play**, **Details**, **Uninstall**, and **Update from** your games folder when it holds a newer build.
 

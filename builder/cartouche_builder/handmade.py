@@ -373,7 +373,7 @@ def run(ctx, log=None) -> int:
             log(t("handmade.running"))
             return 0
         sources, games_folder = config.path("sources"), config.path("games")
-        if sources is None or not sources.is_dir():
+        if sources is None or not os.path.isdir(sources):
             return 0
         place = macapps.place(config)
         found = library.discover(sources, {}, keys=config.path("keys"), cache=paths.identified)

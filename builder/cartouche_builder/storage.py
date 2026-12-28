@@ -23,12 +23,11 @@ folder's extracted files, sharing their blocks while those are kept
 from __future__ import annotations
 
 import os
-import shutil
 import time
 from pathlib import Path
 
 from . import config as configs
-from . import macapps
+from . import freespace, macapps
 from . import shelf as shelves
 from .library import walk_size
 from .paths import Paths
@@ -58,7 +57,7 @@ def workspaces(config: configs.Config, paths: Paths) -> list[Path]:
             key = str(root.expanduser().resolve())
         except OSError:
             key = str(root)
-        if key in seen or not root.is_dir():
+        if key in seen or not os.path.isdir(root):
             continue
         seen.add(key)
         found.append(root)
@@ -66,17 +65,15 @@ def workspaces(config: configs.Config, paths: Paths) -> list[Path]:
 
 
 def disk(path: Path | None) -> dict | None:
-    """The disk PATH is on: its room and its size."""
+    """The disk PATH is on: its room, as the Finder counts it (freespace.py),
+    and its size."""
     if path is None:
         return None
-    probe = path
-    while not probe.exists() and probe != probe.parent:
-        probe = probe.parent
     try:
-        usage = shutil.disk_usage(probe)
+        free, total = freespace.usage(freespace.existing(path))
     except OSError:
         return None
-    return {"path": str(path), "free": usage.free, "total": usage.total, "present": path.exists()}
+    return {"path": str(path), "free": free, "total": total, "present": os.path.exists(path)}
 
 
 def parts(folder: Path) -> dict[str, int]:
@@ -121,7 +118,7 @@ def mac_apps(config: configs.Config, paths: Paths, records: dict | None, names: 
             path, packed, built_at = copied.path, True, copied.built_at
         else:
             continue
-        if path is None or not path.is_dir() or not macapps.is_games(path, title_id):
+        if path is None or not os.path.isdir(path) or not macapps.is_games(path, title_id):
             continue
         found.append({
             "path": str(path),
@@ -134,7 +131,7 @@ def mac_apps(config: configs.Config, paths: Paths, records: dict | None, names: 
             # On the build folders' disk its large files are clones of its
             # build folder's extracted files, which share their blocks while
             # they are kept.
-            "shares_build": workspace.exists() and same_volume(path, workspace) and _extracted(Workspace(workspace).build_folder(title_id)),
+            "shares_build": os.path.exists(workspace) and same_volume(path, workspace) and _extracted(Workspace(workspace).build_folder(title_id)),
         })
     found.sort(key=lambda a: a["size"], reverse=True)
     return found
@@ -191,7 +188,7 @@ def survey(config: configs.Config, paths: Paths, names: dict[str, str] | None = 
                 "size": size,
                 # On the games folder's disk the copy shares its blocks with the
                 # delivered IPA (an APFS clone): removing it frees little.
-                "same_disk": bool(games and games.exists() and same_volume(ipa, games)),
+                "same_disk": bool(games and os.path.exists(games) and same_volume(ipa, games)),
                 "used": _mtime(ipa),
             })
     folders.sort(key=lambda f: f["size"], reverse=True)

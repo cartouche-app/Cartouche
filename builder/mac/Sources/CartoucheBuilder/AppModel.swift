@@ -132,6 +132,9 @@ final class AppModel: ObservableObject {
     private var switches = GameSwitches()
     private var readLibrary: Library?
     @Published private(set) var status: BatchStatus?
+    /// The batch before the one of `status`, as it ended: the player was
+    /// told of it (BatchStatus.notice).
+    private var previousBatch: BatchStatus?
     /// The games asked for while a batch runs, not taken by it yet, and those
     /// taken out of it.
     @Published private(set) var queue = BuildQueue()
@@ -256,7 +259,8 @@ final class AppModel: ObservableObject {
 
     /// What the app says of this Mac and its setup as it opens: counts and
     /// yes or no, never a name or a path.
-    /// At most 24 fields, as the server keeps (TelemetryEvent).
+    /// At most TelemetryEvent.maximumFields of them, as the server keeps
+    /// (test_app_contract.py counts them).
     private func openedFields() -> [String: TelemetryValue] {
         let games = library?.games ?? []
         var fields: [String: TelemetryValue] = [
@@ -376,6 +380,9 @@ final class AppModel: ObservableObject {
             let answer = try await engine.config()
             apply(answer)
         } catch {
+            // Without them the app would open on its setup assistant, with no
+            // folder and no setting to change, whatever the player had chosen.
+            if config == nil { use(SettingsFile.read(home)) }
             show(error, origin: "config")
         }
     }
@@ -728,15 +735,21 @@ final class AppModel: ObservableObject {
     private func readStatus() {
         let fresh = Engine.readStatus(home)
         let before = status
-        if fresh != before { status = fresh }
+        if fresh != before {
+            if let before, before.running == false, before.started != fresh?.started { previousBatch = before }
+            status = fresh
+        }
         let asked = Engine.readQueue(home)
         if asked != queue { queue = asked }
+        // The batch asked for ended before this look saw it run: told below.
+        var told = false
         if let starting {
             if let fresh, fresh.running == true, (fresh.startedDate ?? .distantPast) >= starting.addingTimeInterval(-5) {
                 startingDone()
             } else if let fresh, fresh.running == false, let ended = fresh.endedDate, ended >= starting.addingTimeInterval(-5) {
                 startingDone()
                 batchEnded(fresh)
+                told = true
             } else if fresh?.running == true, let process = startingProcess, !process.isRunning, process.terminationStatus == 0 {
                 // Another batch began first, the nightly one: the games asked
                 // for went to its queue (cli._build).
@@ -760,7 +773,7 @@ final class AppModel: ObservableObject {
                 telemetry.event("builder.error", fields: fields)
             }
         }
-        if before?.running == true, fresh?.running == false, let fresh {
+        if !told, let before, let fresh, fresh.ended(since: before) {
             batchEnded(fresh)
         } else if before?.running == true, let fresh, fresh.running == true {
             // A game of the batch ended: its sheet says so, as the batch goes on.
@@ -784,26 +797,9 @@ final class AppModel: ObservableObject {
     }
 
     private func batchEnded(_ status: BatchStatus) {
-        let built = status.games.filter { $0.state == "built" }
-        let failed = status.games.filter { $0.state == "failed" }
-        // Built, but not for this Mac: its Mac app failed after its IPA.
-        let macFailed = status.games.filter { $0.shownMacError != nil && $0.mac == "failed" }
         report(status)
-        if config?.notifications ?? true, !built.isEmpty || !failed.isEmpty {
-            var lines: [String] = []
-            if !built.isEmpty {
-                lines.append(tr("appModel.built", "Built: ") + built.map(\.name).joined(separator: ", "))
-            }
-            if !failed.isEmpty {
-                lines.append(tr("appModel.failed", "Failed: ") + failed.map(\.name).joined(separator: ", "))
-            }
-            if !macFailed.isEmpty {
-                lines.append(tr("appModel.macAppFailed", "Mac app failed: ") + macFailed.map(\.name).joined(separator: ", "))
-            }
-            let title = failed.isEmpty && macFailed.isEmpty
-                ? tr("appModel.yourGamesAreReady", "Your games are ready")
-                : tr("appModel.buildsEndedWithFailures", "Builds ended, with failures")
-            notify(title: title, body: lines.joined(separator: "\n"), section: .activity)
+        if config?.notifications ?? true, let notice = status.notice(after: previousBatch) {
+            notify(title: notice.title, body: notice.body, section: .activity)
         }
         Task {
             await refreshLibrary(update: false)
@@ -1048,9 +1044,14 @@ final class AppModel: ObservableObject {
         }
         macGames.start()
         adoptSharedSaves()
-        // A NAS mounted later: its saves folder is looked for then.
+        // A NAS mounted later, or a drive plugged in: its saves folder is
+        // looked for then, and the games are read again if a folder of
+        // theirs was missing.
         mounts = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didMountNotification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.adoptSharedSaves() }
+            Task { @MainActor in
+                self?.adoptSharedSaves()
+                if self?.library?.problems.isEmpty == false { await self?.refreshLibrary(update: false, quietly: true) }
+            }
         }
     }
 

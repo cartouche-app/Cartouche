@@ -3017,6 +3017,35 @@
         }
       }
     },
+    "error.explanations.no_code" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurde nicht rechtzeitig ein Bestätigungscode eingegeben, deshalb wurde die Anmeldung beendet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No verification code was typed in time, so the sign-in stopped."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se escribió ningún código de verificación a tiempo, así que el inicio de sesión se detuvo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun code de validation n’a été saisi à temps : la connexion s’est arrêtée."
+          }
+        }
+      }
+    },
     "error.suggestions.account_locked.0" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3680,6 +3709,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réessayez. Redémarrer l’installeur, l’ordinateur ou l’iPhone peut aider."
+          }
+        }
+      }
+    },
+    "error.suggestions.no_code.0" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich erneut an und halte deine Apple-Geräte bereit: Der Code erscheint dort, sobald du auf „Erlauben“ tippst, oder kommt per SMS."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in again with your Apple devices at hand: the code shows there once you tap Allow, or comes by text message."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve a iniciar sesión con tus dispositivos Apple a mano: el código aparece en ellos al tocar Permitir, o llega por SMS."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnectez-vous avec vos appareils Apple à portée de main : le code s’y affiche quand vous touchez Autoriser, ou arrive par SMS."
+          }
+        }
+      }
+    },
+    "error.suggestions.no_code.1" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Code? Wenn dein iPhone diesen Apple Account verwendet, fordere dort einen an: Einstellungen, dein Name, Anmeldung & Sicherheit, Zwei-Faktor-Authentifizierung, Bestätigungscode anfordern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No code? If your iPhone uses this Apple Account, get one there: Settings, your name, Sign-In & Security, Two-Factor Authentication, Get Verification Code."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿No aparece ningún código? Si tu iPhone usa esta cuenta de Apple, pide uno en él: Ajustes, tu nombre, Inicio de sesión y seguridad, Autenticación de doble factor, Obtener un código de verificación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas de code ? Si votre iPhone utilise ce compte Apple, demandez-en un dessus : Réglages, votre nom, Connexion et sécurité, Identification à deux facteurs, Obtenir un code de validation."
           }
         }
       }

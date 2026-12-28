@@ -11,9 +11,11 @@ import plistlib
 import struct
 import subprocess
 import tempfile
+import threading
 import time
 import unicodedata
 import unittest
+import uuid
 import zipfile
 from pathlib import Path
 from unittest import mock
@@ -108,6 +110,38 @@ def files_looked_at(folder: Path, suffix: str = ".bin"):
         yield looked
 
 
+def unplugged_drive() -> Path:
+    """The place in /Volumes of a drive that is not plugged in: a name no
+    disk has, another at each call. macOS lets no app make a folder there."""
+    return Path("/Volumes") / f"A drive of the builder's tests {uuid.uuid4().hex[:8]}"
+
+
+@contextlib.contextmanager
+def silent_disk(folder: Path, number: int = errno.ENOTCONN):
+    """FOLDER is on a NAS that stopped answering, while the event it yields
+    is set, as it is at first: each look at FOLDER, or under it, fails with
+    errno NUMBER (ENOTCONN is 57 on a Mac, as its SMB client says it). Under
+    a Python up to 3.13 the error goes out of Path.is_dir() and its like;
+    from 3.14 on they answer False."""
+    silent = threading.Event()
+    silent.set()
+    top = str(folder)
+
+    def failing(real):
+        def look(path=".", *args, **kwargs):
+            name = os.fspath(path) if isinstance(path, (str, os.PathLike)) else ""
+            if silent.is_set() and isinstance(name, str) and (name == top or name.startswith(top + os.sep)):
+                raise OSError(number, os.strerror(number), name)
+            return real(path, *args, **kwargs)
+
+        return look
+
+    with contextlib.ExitStack() as patches:
+        for call in ("stat", "lstat", "scandir", "listdir", "mkdir"):
+            patches.enter_context(mock.patch(f"os.{call}", failing(getattr(os, call))))
+        yield silent
+
+
 def make_zip_dump(path: Path, title_id: str, root: str = "Game") -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     prefix = root + "/" if root else ""
@@ -127,6 +161,9 @@ ZELDA = "01007EF00011E000"
 # A Switch 2 game nxnative builds from a NUP, with a DLC it took from an
 # image of its own (--aoc-dir, nxnative PR #2905).
 POKOPIA = "0400A3A01EE4C000"
+# A Switch game, and the program of its Nintendo Switch 2 Edition.
+WONDER = "010015100B514000"
+WONDER_2 = "040015100B514001"
 
 
 def write_keys(path: Path) -> Path:
@@ -248,9 +285,19 @@ def ev(**fields):
     fields.setdefault("t", round(time.time(), 3))
     print(json.dumps(fields), flush=True)
 
+def full():
+    """The disk of a game FAKE_NO_SPACE or FAKE_MAC_NO_SPACE names is full:
+    always, or while what FAKE_NO_SPACE_WHILE names is there."""
+    return not os.environ.get("FAKE_NO_SPACE_WHILE") or Path(os.environ["FAKE_NO_SPACE_WHILE"]).exists()
+
 source = Path(a.nsp_dir)
 npdm = source / "base/exefs/main.npdm"
-if npdm.is_file():
+program = json.loads(os.environ.get("FAKE_PROGRAMS") or "{}").get(source.name)
+if program:
+    # A NUP, by its name in FAKE_PROGRAMS (JSON): the title ID of the code it
+    # holds, whatever its name and its table say.
+    title_id = program
+elif npdm.is_file():
     data = npdm.read_bytes()
     offset = struct.unpack_from("<I", data, 0x70)[0]
     title_id = "%016X" % struct.unpack_from("<Q", data, offset + 0x10)[0]
@@ -394,7 +441,7 @@ if mac:
         ev(ev="stage", k=2, n=3, name="Mac host", step="building")
         ev(ev="say", msg="[RED] the Mac host did not build (exit 1): see mac_host.log")
         sys.exit(1)
-    if os.environ.get("FAKE_MAC_NO_SPACE") == title_id:
+    if os.environ.get("FAKE_MAC_NO_SPACE") == title_id and full():
         ev(ev="stage", k=3, n=3, name="Mac app", step="starting")
         ev(ev="say", msg=f"---- last lines of mac_app.log ----\nthe app needs 12.3 GB on the volume of {Path(a.out).parent} (no APFS clones from the build there) and 0.1 GB are free")
         ev(ev="say", msg="[RED] pack_app.py failed (exit 1): see mac_app.log")
@@ -433,8 +480,8 @@ if mac:
 if os.environ.get("FAKE_FAIL") == title_id:
     ev(ev="say", msg="[RED] the fake build failed on purpose")
     sys.exit(1)
-if os.environ.get("FAKE_NO_SPACE") == title_id:
-    ev(ev="say", msg=f"[RED] less than 32 GB free on the volume of {work}")
+if os.environ.get("FAKE_NO_SPACE") == title_id and full():
+    ev(ev="say", msg="[RED] " + (os.environ.get("FAKE_NO_SPACE_SAYS") or f"less than 32 GB free on the volume of {work}"))
     sys.exit(1)
 if os.environ.get("FAKE_DAMAGED") == title_id:
     ev(ev="stage", k=2, n=2, name="unpack v131072", step="")
@@ -580,9 +627,11 @@ def out_of_reach(said: str = NO_NETWORK):
 
 
 # What makes the fake nxnative fail, sleep, wait for the test (FAKE_HOLD) or
-# end without an IPA (or a Mac app), for a game, or build an OpenGL one.
-FAKES = ("FAKE_FAIL", "FAKE_SLEEP", "FAKE_SLEEP_ONLY", "FAKE_HOLD", "FAKE_NO_IPA", "FAKE_NO_SPACE", "FAKE_DAMAGED", "FAKE_METAL", "FAKE_XCODE", "FAKE_CRASH",
-         "FAKE_APP_BUILD", "FAKE_BROKEN_ONLY", "FAKE_MAC_FAIL", "FAKE_MAC_NO_SPACE", "FAKE_MAC_SLEEP", "FAKE_MAC_NO_APP", "FAKE_METAL_TT", "FAKE_GL")
+# end without an IPA (or a Mac app), for a game, or build an OpenGL one, or
+# another program than the one a NUP is named after.
+FAKES = ("FAKE_FAIL", "FAKE_SLEEP", "FAKE_SLEEP_ONLY", "FAKE_HOLD", "FAKE_NO_IPA", "FAKE_NO_SPACE", "FAKE_NO_SPACE_WHILE", "FAKE_NO_SPACE_SAYS",
+         "FAKE_DAMAGED", "FAKE_METAL", "FAKE_XCODE", "FAKE_CRASH", "FAKE_APP_BUILD", "FAKE_BROKEN_ONLY", "FAKE_MAC_FAIL", "FAKE_MAC_NO_SPACE",
+         "FAKE_MAC_SLEEP", "FAKE_MAC_NO_APP", "FAKE_METAL_TT", "FAKE_GL", "FAKE_PROGRAMS")
 
 
 class _ListedOtherwise:
@@ -615,6 +664,13 @@ def listed_otherwise():
 
     with mock.patch.object(os, "scandir", lambda folder=".": listed(folder) if isinstance(folder, int) else scandir(folder)):
         yield
+
+
+def refused_agent():
+    """macOS refusing the nightly run's agent: the LaunchAgents folder of the
+    player's session is another account's, as an app's installer may leave
+    it. (The tests may run as root, which writes everywhere.)"""
+    return mock.patch.object(Path, "write_bytes", side_effect=PermissionError(errno.EACCES, "Permission denied"))
 
 
 class Home(unittest.TestCase):

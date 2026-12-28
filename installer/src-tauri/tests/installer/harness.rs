@@ -23,8 +23,9 @@ pub use cartouche_installer_fakes::{
 };
 pub use cartouche_installer_lib::anisette::{MACHINES, PAUSES};
 use cartouche_installer_lib::{
-    Environment,
+    Environment, SILENCE,
     anisette::SERVERS,
+    http_client,
     update_signature::{self, Rule, Settings},
 };
 use idevice::usbmuxd::UsbmuxdAddr;
@@ -54,8 +55,8 @@ pub const PAIRING_FILE: &str = "Documents/SideStore/Documents/ALTPairingFile.mob
 /// machine.
 pub const OLD_ANISETTE_STATE_KEY: &str = "anisette_state";
 /// How long one command may take before the test fails: far more than any
-/// takes against the fakes, far less than the installer's own waits (two
-/// minutes for a code, five for the certificates).
+/// takes against the fakes, far less than the installer's own waits (five
+/// minutes for a code, as for the certificates).
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(100);
 
 static COUNTER: AtomicU32 = AtomicU32::new(0);
@@ -78,6 +79,12 @@ pub struct Setup {
     /// What the installer does with a release without a signature: the rule
     /// app/update-signing.env gives this build, unless a test checks another.
     pub update_rule: Rule,
+    /// How long GitHub may stay quiet before the installer gives up on it:
+    /// as in the app, unless a test waits for that.
+    pub github_silence: Duration,
+    /// How long a sign-in waits for the code before it stops: as in the
+    /// app, unless a test waits for that.
+    pub code_wait: Option<Duration>,
 }
 
 impl Default for Setup {
@@ -88,6 +95,8 @@ impl Default for Setup {
             keychain_works: true,
             usbmuxd_running: true,
             update_rule: update_signature::settings().rule,
+            github_silence: SILENCE,
+            code_wait: None,
         }
     }
 }
@@ -126,6 +135,8 @@ pub struct Harness {
     identifier: String,
     usbmuxd_addr: std::net::SocketAddr,
     update_rule: Rule,
+    github_silence: Duration,
+    code_wait: Option<Duration>,
     events: Arc<Mutex<Vec<(String, Value)>>>,
     answers: Arc<Mutex<Answers>>,
     versions: Mutex<Vec<String>>,
@@ -245,8 +256,19 @@ impl Harness {
             "io.github.clabeuhtegrite.cartouche.installer.tests.p{}n{n}",
             std::process::id()
         );
-        let (app, window) =
-            build(&identifier, environment(&github, &apple, anisettes, usbmuxd_addr, &keyring_service, setup.update_rule));
+        let (app, window) = build(
+            &identifier,
+            environment(
+                &github,
+                &apple,
+                anisettes,
+                usbmuxd_addr,
+                &keyring_service,
+                setup.update_rule,
+                setup.github_silence,
+                setup.code_wait,
+            ),
+        );
 
         let dir = std::env::temp_dir().join(format!("cartouche-installer-tests-{}-{n}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("test folder");
@@ -268,6 +290,8 @@ impl Harness {
             identifier,
             usbmuxd_addr,
             update_rule: setup.update_rule,
+            github_silence: setup.github_silence,
+            code_wait: setup.code_wait,
             events: Arc::default(),
             answers: Arc::default(),
             versions: Mutex::default(),
@@ -294,6 +318,8 @@ impl Harness {
                 self.usbmuxd_addr,
                 &self.keyring_service,
                 self.update_rule,
+                self.github_silence,
+                self.code_wait,
             ),
         );
         let old = std::mem::replace(&mut self.app, app);
@@ -386,6 +412,12 @@ impl Harness {
     /// waiting for one.
     pub fn type_code_now(&self, code: &str) -> bool {
         self.invoke("answer_two_factor_code", json!({ "code": code })) == Ok(json!(true))
+    }
+
+    /// The window's Cancel in place of a code: whether the installer was
+    /// waiting for one.
+    pub fn cancel_code_now(&self) -> bool {
+        self.invoke("answer_two_factor_code", json!({ "code": null })) == Ok(json!(true))
     }
 
     /// The window's Continue under "Too many certificates", with these to
@@ -731,6 +763,8 @@ fn anisette_urls(chosen: &FakeAnisette, others: &[FakeAnisette]) -> Vec<String> 
 
 /// The installer's environment in the tests: the fakes, and nothing else,
 /// and the key their GitHub signs Cartouche's releases with, under RULE.
+/// The installer gives up on a GitHub quiet for SILENCE, and on a code after
+/// CODE_WAIT when a test gives one.
 fn environment(
     github: &FakeGithub,
     apple: &FakeApple,
@@ -738,22 +772,27 @@ fn environment(
     usbmuxd: std::net::SocketAddr,
     keyring_service: &str,
     rule: Rule,
+    silence: Duration,
+    code_wait: Option<Duration>,
 ) -> Environment {
     // GitHub through the fake, with the tests' authority only: nothing
     // leaves the computer.
     let http = reqwest::Client::builder()
         .proxy(reqwest::Proxy::all(github.proxy_url()).expect("proxy"))
-        .tls_certs_only([reqwest::Certificate::from_der(&github.ca_der()).expect("certificate")])
-        .build()
-        .expect("HTTP client");
-    Environment::new(
+        .tls_certs_only([reqwest::Certificate::from_der(&github.ca_der()).expect("certificate")]);
+    let http = http_client(http, silence).expect("HTTP client");
+    let mut environment = Environment::new(
         UsbmuxdAddr::TcpSocket(usbmuxd),
         http,
         Some(apple.proxy_url()),
         anisette_servers,
         keyring_service.to_string(),
         Settings { keys: vec![UPDATE_KEY.to_string()], rule },
-    )
+    );
+    if let Some(wait) = code_wait {
+        environment.code_wait = wait;
+    }
+    environment
 }
 
 fn build(identifier: &str, environment: Environment) -> (tauri::App<MockRuntime>, WebviewWindow<MockRuntime>) {

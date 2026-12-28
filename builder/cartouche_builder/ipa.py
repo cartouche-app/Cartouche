@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from . import plists, titles
+from . import disks, plists, titles
 from .i18n import t
 
 INFO_PLIST = re.compile(r"^Payload/[^/]+\.app/Info\.plist$")
@@ -116,10 +116,14 @@ def file_name(game: str, title_id: str) -> str:
 
 def find_in_folder(folder: Path, title_id: str, read: bool = True) -> list[Path]:
     """The IPAs of the game in FOLDER: by the [title ID] in their names, and
-    (READ) by the Info.plist of the others."""
+    (READ) by the Info.plist of the others. Raises the OSError of a disk that
+    stopped answering, which says nothing of what the folder holds: taken for
+    an empty one, the game would be built again."""
     try:
         candidates = sorted(p for p in folder.iterdir() if p.suffix.lower() == ".ipa" and p.is_file() and not p.name.startswith("."))
-    except OSError:
+    except OSError as error:
+        if disks.is_failing(error):
+            raise
         return []
     found = [p for p in candidates if title_id.upper() in titles.ids_in_name(p.name)]
     if read:

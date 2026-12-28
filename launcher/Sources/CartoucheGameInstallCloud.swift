@@ -72,17 +72,15 @@ extension CartoucheGameActions {
                 }
                 let entries = try await CartoucheZip.entries(of: source)
                 let gameFiles = try await planGameFiles(ofIPA: source, entries: entries, model: model) { _ in nil }
-                let needed = Int64(clamping: entries.reduce(UInt64(0)) { $0 + $1.size }) + 512 * 1_048_576
-                if let free = await Self.freeSpace(), free < needed {
-                    throw CartoucheStorageError(.noSpaceHere, CartoucheText.installFromStorageNoSpace(
-                        needed: CartoucheText.storageAmount(bytes: needed), free: CartoucheText.storageAmount(bytes: free)))
-                }
+                let room = CartoucheInstallRoom(for: entries)
+                try await check(room)
                 work?.fraction = 0
                 work?.stage = "unpacking"
                 let builtAt = CartoucheGameBuild.built(cloud: game.builtAt, ipa: CartoucheBuildTime(of: CartoucheStoredGames.infoPlistEntry(in: entries)))
-                let (app, signing) = try await installUnpacked(into: model, builtAt: builtAt,
+                let (app, signing) = try await installUnpacked(into: model, builtAt: builtAt, room: room,
                                                                keeping: gameFiles.kept) { folder, progress in
-                    try await CartoucheZip.extract(source, entries: entries, into: folder, progress: progress)
+                    try await CartoucheZip.extract(source, entries: entries, into: folder, progress: progress,
+                                                   patience: CartoucheInstallRoom.patience)
                 }
                 await fetchSaves(of: app)
                 finishInstall(app, signing: signing, from: "cloud")

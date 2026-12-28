@@ -20,11 +20,11 @@ final class TelemetryTests: XCTestCase {
     /// One event of each kind the app makes, as telemetry/test/builder-reports.json holds them.
     private func madeEvents() throws -> [TelemetryEvent] {
         let opened: [String: TelemetryValue] = [
-            "atLogin": .flag(true), "automaticUpdates": .flag(true), "bridge": .flag(true), "cores": .count(10),
-            "due": .count(2), "failed": .count(1), "followed": .count(9), "forkOfNxnative": .flag(false),
+            "atLogin": .flag(true), "automaticUpdates": .flag(true), "bridge": .flag(true), "buildFor": .text("paired"),
+            "cores": .count(10), "due": .count(2), "failed": .count(1), "followed": .count(9), "forkOfNxnative": .flag(false),
             "fromDiskImage": .flag(false), "gameLanguage": .text("default"), "games": .count(10), "ipaOnly": .count(1),
             "jobs": .count(1), "keepExtracted": .flag(false), "memoryGB": .number(16), "menuBar": .flag(true),
-            "missing": .count(0), "nxnative": .text(head), "paired": .count(2), "policy": .text("weekly"),
+            "missing": .count(0), "noBC": .flag(false), "nxnative": .text(head), "paired": .count(2), "policy": .text("weekly"),
             "ready": .flag(true), "remote": .flag(true), "schedule": .flag(true), "xcode": .text("27.2"),
         ]
         let setup: [String: TelemetryValue] = ["item": .text("metal"), "result": .text("ready"), "seconds": .number(312)]
@@ -521,7 +521,7 @@ final class TelemetryTests: XCTestCase {
         XCTAssertNil(TelemetryEvent(id: "a", seq: 1, context: context, name: "builder." + String(repeating: "a", count: 48)))
 
         var many: [String: TelemetryValue] = ["not a word": .text("x"), "nan": .number(.nan), "long": .text(String(repeating: "s", count: 400))]
-        for index in 0..<30 { many["field\(String(format: "%02ld", index))"] = .count(index) }
+        for index in 0..<40 { many["field\(String(format: "%02ld", index))"] = .count(index) }
         let event = try XCTUnwrap(TelemetryEvent(id: "a", seq: 1, context: context, name: "builder.built", game: "0100152000022000".lowercased(), fields: many))
         XCTAssertEqual(event.game, "0100152000022000")
         let fields = try XCTUnwrap(event.fields)
@@ -529,7 +529,7 @@ final class TelemetryTests: XCTestCase {
         XCTAssertNil(fields["not a word"])
         XCTAssertNil(fields["nan"])
         XCTAssertEqual(fields["field00"], .count(0))
-        XCTAssertNil(fields["long"], "the 24 first keys in order: field00 to field23")
+        XCTAssertNil(fields["long"], "the first keys in order, up to field31")
 
         let short = try XCTUnwrap(TelemetryEvent(id: "a", seq: 1, context: context, name: "builder.error", game: "/Users/player/Games",
                                                  fields: ["long": .text(String(repeating: "s", count: 400))]))

@@ -20,7 +20,7 @@ from cartouche_builder import batch, config as configs, storage
 from cartouche_builder import shelf as shelves
 from cartouche_builder.paths import Paths
 
-from support import MKW, ODYSSEY, Home
+from support import MKW, ODYSSEY, Home, silent_disk
 
 from test_batch import BatchHome
 
@@ -218,6 +218,20 @@ class BuildsOnTheMac(BatchHome):
         self.assertEqual([entry.title_id for entry, *_ in summary.failed], [ODYSSEY])
         self.assertEqual((kept / "runs.txt").read_text(), "run\nrun\n")
         self.assertFalse(batch.context().workspace.build_folder(ODYSSEY).exists())
+
+    def test_a_nas_that_does_not_answer_keeps_no_game_from_building(self):
+        self.run_due(only={ODYSSEY})
+        kept = self.chosen / f"{ODYSSEY}_build"
+        work = batch.context().workspace.build_folder(ODYSSEY)
+        with silent_disk(self.nas):
+            plan, summary = self.run_due(only={ODYSSEY}, force={ODYSSEY})
+        self.assertEqual(([said for _, said, _ in summary.failed], [entry.title_id for entry, _ in summary.built]), ([], [ODYSSEY]))
+        # Built from nothing, and its folder waits on this Mac: the next build
+        # goes on from it, and the NAS keeps it again.
+        self.assertEqual(((kept / "runs.txt").read_text(), (work / "runs.txt").read_text()), ("run\n", "run\n"))
+        self.run_due(only={ODYSSEY}, force={ODYSSEY})
+        self.assertEqual((kept / "runs.txt").read_text(), "run\nrun\n")
+        self.assertFalse(work.exists())
 
     def test_a_build_stopped_leaves_its_folder_on_this_mac_for_the_next(self):
         self.run_due(only={ODYSSEY})

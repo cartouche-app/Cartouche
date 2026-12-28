@@ -216,7 +216,7 @@ def plan(
         elif not ios and entry.mac_app is None and mac is not None and "app" not in made.due:
             reasons.append("mac_missing")
             details.append(t("plan.mac_missing", name=build.app, folder=mac.library))
-        if build.fingerprint and build.fingerprint != _cached(game, prints):
+        if _changed(build.fingerprint, game, prints):
             reasons.append("source")
             details.append(t("plan.source"))
         if build.toolchain and toolchain and build.toolchain != toolchain:
@@ -348,7 +348,7 @@ def _failed_here(attempt: Attempt | None, game: Game, head: str, prints: dict[st
         attempt is not None
         and attempt.result == "failed"
         and attempt.commit[:12] == head[:12]
-        and (not attempt.fingerprint or attempt.fingerprint == _cached(game, prints))
+        and not _changed(attempt.fingerprint, game, prints)
         and (not attempt.keys or attempt.keys == keys_print(config, game))
     )
 
@@ -459,6 +459,14 @@ def keys_print(config: Config, game: Game) -> str:
     except OSError:
         return ""
     return hashlib.sha256(f"{keys}\0{info.st_size}\0{info.st_mtime_ns}".encode()).hexdigest()[:24]
+
+
+def _changed(kept: str, game: Game, prints: dict[str, str]) -> bool:
+    """Whether the game's files are no longer those of KEPT, the fingerprint
+    of a build or of a try. Files a disk does not let read now are not
+    known to have changed: no reason to build the game again."""
+    now = _cached(game, prints) if kept else ""
+    return bool(now) and now != kept
 
 
 def _cached(game: Game, prints: dict[str, str]) -> str:
