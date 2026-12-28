@@ -269,6 +269,10 @@ struct GameDetailView: View {
                 if game.wantsKeys(after: attempt, mac: mac, haveKeys: model.haveKeys) {
                     Button(tr("gameDetail.chooseProdKeys", "Choose prod.keys…")) { model.chooseKeys() }
                 }
+                // On a line of its own: beside the log's button, in a sheet
+                // this narrow (Columns), the words of both are cut.
+                ReportButton { [game] in game.problem(after: attempt, mac: mac, in: model.status, library: model.library) }
+                    .controlSize(.small)
                 HStack {
                     if let date = attempt.date {
                         Text(Format.relative(date))
@@ -276,8 +280,6 @@ struct GameDetailView: View {
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
-                    ReportButton { [game] in game.problem(after: attempt, mac: mac, in: model.status, library: model.library) }
-                        .controlSize(.small)
                     if let log = attempt.log, !log.isEmpty {
                         Button(tr("common.openItsLog", "Open its log")) { model.open(log) }
                             .controlSize(.small)
