@@ -41,9 +41,9 @@ from pathlib import Path
 from . import build as builds
 from . import config as configs
 from . import ipa as ipas
-from . import causes, checks, disks, failure, fallback, freespace, glcapture, library, macapps, notify, pipelines, report, schedule, shares, build_for, toolchain
+from . import causes, checks, disks, failure, fallback, freespace, glcapture, identify, library, macapps, notify, pipelines, report, retitle, schedule, shares, build_for, toolchain
 from . import shelf as shelves
-from . import storage
+from . import storage, titles
 from . import queue as queues
 from . import status as statuses
 from .batch_room import Room
@@ -212,8 +212,8 @@ def known_names(ctx: Context) -> dict[str, str]:
 
 def survey(ctx: Context, update: bool = True, force: set[str] | None = None, log=None, only: set[str] | None = None, trust: bool = False, stay=None) -> Plan:
     """Moves nxnative forward (UPDATE), or leaves it where it is when it is out of reach (STAY,
-    update_engine), finds the games and plans them (ONLY those, when it names some); TRUST: a
-    dump whose folders did not change, as its last walk found it (library.DumpWalks)."""
+    update_engine), finds the games and plans them (ONLY those, when it names some); TRUST, while
+    a batch runs: a dump whose folders did not change, as its last walk found it (library.DumpWalks)."""
     log = log or (lambda message: None)
     folders = [p for p in (ctx.config.path("sources"), ctx.config.path("games"), ctx.config.path("workspace")) if p]
     shares.reconnect(folders, ctx.config.shares, log=lambda address: log(t("batch.mounting", share=address)))
@@ -234,6 +234,8 @@ def survey(ctx: Context, update: bool = True, force: set[str] | None = None, log
         raise Blocked(t("batch.no_engine"))
     profiles = ctx.engine.profiles()
     found = library.discover(ctx.config.path("sources"), {tid: p.name for tid, p in profiles.items()}, keys=ctx.config.path("keys"), cache=ctx.paths.identified, walks=library.DumpWalks(ctx.paths.dumps, trust=trust))
+    if not trust:
+        retitle.follow(ctx, found.games)
     identity = toolchain.identity(toolchain.environment(ctx.paths)) if sys.platform == "darwin" else ""
     games = [g for g in found.games if g.title_id in only] if only else found.games
     result = plan(games, ctx.engine, head, profiles, ctx.store, ctx.config, ctx.config.path("games"), identity, force, mac=macapps.place(ctx.config),
@@ -320,6 +322,9 @@ class Runner(Trials, Room):
         self._building: set[str] = set()
         # The prod.keys each game was tried with (planner.keys_print).
         self._keys: dict[str, str] = {}
+        # The title ID nxnative gave the game of a NUP it built, when it is
+        # not the batch's: that of the program it holds (_heard).
+        self._given: dict[str, str] = {}
         self._turns = threading.Condition()
         self._ready = False
         self._started = False
@@ -357,6 +362,10 @@ class Runner(Trials, Room):
         self.summary.stopped = self.stop.is_set()
         self.summary.duration = time.monotonic() - started
         self.summary.head = self.commit
+        if self._given:
+            # Theirs from the next look on, what was kept of them with it
+            # (retitle.py): this batch records them by the IDs it began with.
+            identify.Reader(cache=self.ctx.paths.identified).remember(self._given.values())
         if not self._started:
             return
         waiting = sum(1 for e in self.plan.entries if e.reasons and e.reasons[0] in ("failed_here",))
@@ -623,7 +632,7 @@ class Runner(Trials, Room):
                             on_progress=follow,
                             on_message=on_message,
                             stop=stop,
-                            on_game=lambda event: keep_icon(ctx.paths, title_id, event.get("icon")),
+                            on_game=lambda event: self._heard(game, event),
                         )
 
                     # Twice for an OpenGL game without a profile, when nxnative
@@ -828,6 +837,16 @@ class Runner(Trials, Room):
         self.on_event("mac_failed" if mac else "failed", title_id, message)
         self._record(title_id, attempt_now(commit[:12], how, message, print_, identity, log, cause, self._keys.get(title_id, "")), mac=mac)
 
+    def _heard(self, game: library.Game, event: dict) -> None:
+        """nxnative's "game" event: the icon it found, and the title ID it
+        gives the game, which a NUP's name and table may not say."""
+        keep_icon(self.ctx.paths, game.title_id, event.get("icon"))
+        given = str(event.get("title_id") or "").upper()
+        if game.kind != "nup" or given == game.title_id or not titles.is_title_id(given):
+            return
+        if titles.application_id(given) == titles.application_id(game.title_id):
+            self._given[game.title_id] = given
+
     # ---- The game's Mac app (macapps.py) -----------------------------------
 
     def _aoc(self, title_id: str, aoc: Path | None) -> Path | None:
@@ -890,7 +909,7 @@ class Runner(Trials, Room):
                     on_progress=lambda progress: self.on_event("progress", title_id, progress),
                     on_message=on_message,
                     stop=stop,
-                    on_game=lambda event: keep_icon(ctx.paths, title_id, event.get("icon")),
+                    on_game=lambda event: self._heard(entry.game, event),
                 )
 
             def build_app() -> builds.Result:
@@ -918,7 +937,9 @@ class Runner(Trials, Room):
                     raise _Skipped(words or result.error, result.cause)
                 raise _Failed(words or result.error, result.cause)
             info = macapps.read_info(out)
-            if info is None or info.title_id != title_id:
+            # The app's own title ID, which its place in the folder goes by.
+            own = self._given.get(title_id, title_id)
+            if info is None or info.title_id != own:
                 raise _Failed(t("mac.no_app", path=out), "no_app")
             display = str(result.game.get("name") or info.name or entry.game.display_name)
             built_at, built_commit = now_iso(), info.commit or commit[:12]
@@ -926,8 +947,8 @@ class Runner(Trials, Room):
             if place.packed:
                 # In one file beside the IPA, the name it had kept; then this
                 # Mac's copy, when it has one, made of this build too.
-                recorded = entry.mac_name if entry.mac_name.endswith(macapps.PACKED_SUFFIX) and title_id in entry.mac_name.upper() else ""
-                name = recorded or macapps.packed_name(display, title_id)
+                recorded = entry.mac_name if entry.mac_name.endswith(macapps.PACKED_SUFFIX) and own in entry.mac_name.upper() else ""
+                name = recorded or macapps.packed_name(display, own)
                 self.on_event("message", title_id, t("mac.packing", name=name, folder=folder))
                 self.on_event("progress", title_id, builds.Progress(stage="mac_deliver"))
                 writing = folder
@@ -935,7 +956,7 @@ class Runner(Trials, Room):
                 size = macapps.pack(app, folder / name, stop=stop)
                 copied = self._mac_copy(entry, place, app, built_at, built_commit, stop)
             else:
-                name = macapps.target_name(folder, title_id, display, entry.mac_name)
+                name = macapps.target_name(folder, own, display, entry.mac_name)
                 target = folder / name
                 if macapps.running(target):
                     # Its files stay as they are while it runs: the next batch

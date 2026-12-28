@@ -42,6 +42,16 @@ public enum CoverSource {
         }
         return found
     }
+
+    /// The cover of the game of TITLE_ID in LIST: its own, else the Switch
+    /// game's for its Switch 2 program (040015100B514001 for
+    /// 010015100B514000, titles.py), which IGDB may have no game for.
+    public static func cover(_ titleID: String, in list: [String: String]) -> String? {
+        let key = titleID.uppercased()
+        if let cover = list[key] { return cover }
+        guard key.count == 16, key.hasPrefix("04") else { return nil }
+        return list["01\(key.dropFirst(2).dropLast(3))000"]
+    }
 }
 
 /// The covers the app has shown, kept in memory, loaded once each.
@@ -68,7 +78,7 @@ public final class CoverStore: ObservableObject {
         loading.insert(key)
         defer { loading.remove(key) }
         await loadList()
-        if let cover = list[key], let data = await CoverStore.fetch(cover), let image = NSImage(data: data) {
+        if let cover = CoverSource.cover(key, in: list), let data = await CoverStore.fetch(cover), let image = NSImage(data: data) {
             images[key] = image
             return
         }

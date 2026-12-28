@@ -7,7 +7,9 @@ build:
 
 - a NUP (a Switch 2 game in one container, https://github.com/a55uka/nup,
   SPEC v1): its table of contents lists each package with its title ID, in
-  the clear;
+  the clear. nxnative goes by the code of each package instead: the title ID
+  it gave the game as it built it is kept too, and is the game's from then
+  on, whatever the file's name and its table say (Reader.remember);
 - an NSP or an NSZ: a ticket's name is its rights ID, which starts with the
   title ID; without a ticket, the header of its content meta NCA;
 - an XCI or an XCZ (a cartridge dump): the header of the content meta NCAs
@@ -32,6 +34,7 @@ import os
 import re
 import struct
 import tempfile
+from collections.abc import Iterable
 from pathlib import Path
 
 from . import titles
@@ -334,6 +337,21 @@ def game_of(ids: list[str]) -> str:
     return bases.pop()
 
 
+def nup_game(ids: list[str]) -> str:
+    """The game of a NUP that holds the title IDs IDS, by the program nxnative
+    builds of it (pack_nup.scan): the Switch 2 program of a Nintendo Switch 2
+    Edition, whose NUP holds the Switch game's too, or DLC under the Switch
+    game's ID; the first of an application of several. nxnative has the last
+    word (Reader.built_as)."""
+    found = sorted({titles.game_title_id(i) for i in ids if titles.is_title_id(i)})
+    if not found:
+        raise Unreadable(t("identify.no_game"))
+    if len({titles.application_id(i) for i in found}) > 1:
+        raise Unreadable(t("identify.several_games", ids=", ".join(found)))
+    programs = [i for i in found if i.startswith(titles.SWITCH_2)] or found
+    return programs[0] if programs[0].endswith("000") else programs[-1]
+
+
 # ---- The cache -----------------------------------------------------------------
 
 
@@ -345,6 +363,9 @@ class Reader:
         self.key = header_key(keys)
         self.cache = cache
         self._entries: dict[str, dict] | None = None
+        # The title ID nxnative gave the game of an application's NUP, by the
+        # application's (remember).
+        self._programs: dict[str, str] = {}
         self._changed = False
         self._seen: set[str] = set()
 
@@ -356,6 +377,9 @@ class Reader:
                     data = json.loads(self.cache.read_text(encoding="utf-8"))
                     if isinstance(data, dict) and data.get("version") == 1 and isinstance(data.get("files"), dict):
                         self._entries = {k: v for k, v in data["files"].items() if isinstance(v, dict)}
+                        programs = data.get("programs")
+                        if isinstance(programs, dict):
+                            self._programs = {k: str(v) for k, v in programs.items() if titles.is_title_id(str(v))}
                 except (OSError, ValueError):
                     pass
         return self._entries
@@ -394,6 +418,21 @@ class Reader:
         self._keep(name, {"size": info.st_size, "mtime": info.st_mtime_ns, "ids": found})
         return found
 
+    def built_as(self, title_id: str) -> str:
+        """The title ID nxnative gave the game of TITLE_ID's NUP as it built
+        it (remember), else TITLE_ID."""
+        self._load()
+        return self._programs.get(titles.application_id(title_id), title_id)
+
+    def remember(self, given: Iterable[str]) -> None:
+        """Keeps the title IDs nxnative gave the games of NUPs as it built
+        them (built_as): each its application's, whatever its file is called
+        and whichever version of the game it holds from then on."""
+        self._seen.update(self._load())
+        self._programs.update((titles.application_id(title_id), title_id) for title_id in given)
+        self._changed = True
+        self.save()
+
     def _keep(self, name: str, entry: dict | None) -> None:
         entries = self._load()
         if entry is None:
@@ -417,7 +456,7 @@ class Reader:
             self.cache.parent.mkdir(parents=True, exist_ok=True)
             fd, temporary = tempfile.mkstemp(dir=self.cache.parent, prefix=f".{self.cache.name}.", suffix=".tmp")
             with os.fdopen(fd, "w", encoding="utf-8") as out:
-                json.dump({"version": 1, "files": self._entries}, out)
+                json.dump({"version": 1, "files": self._entries, "programs": self._programs}, out)
             os.replace(temporary, self.cache)
         except OSError:
             # Only a cache: the next look reads the files again.
