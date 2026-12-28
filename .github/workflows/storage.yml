@@ -1,70 +1,50 @@
 name: Storage
 
-# Runs the launcher's storage code, as the app does, against real servers on
-# a Mac: Samba (SMB), MinIO (S3), pyftpdlib (FTP, with and without MLSD),
-# OpenSSH (SFTP) and a stand-in for Google's (Google Drive), on the runner
-# itself, with made-up apps for IPAs, one past 4 GiB
-# (launcher/StorageTests/README.md). For a pull request that changes that
-# code, its tests or the servers, from main after one, and in the Full test
-# pass (full-pass.yml).
+# To take out: the cable's tests on a Mac, with the fix, then with main's
+# listener, which must fail them.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "launcher/StorageTests/**"
-      - "launcher/Sources/Cartouche*.swift"
-      - "app/SMBClient"
-      - "app/patches/livecontainer/0007-*"
-      - "catalog/nxnative.commit"
-      - ".github/workflows/storage.yml"
-  pull_request:
   workflow_dispatch:
-  # The Full test pass (full-pass.yml): the tests, whatever the paths.
-  workflow_call:
-    inputs:
-      full:
-        description: "Run the tests, as the Full test pass does, whatever the paths"
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
-# The Full test pass's run is its own: neither a push to main nor a pull
-# request cancels it.
-concurrency:
-  group: ${{ inputs.full && format('storage-full-{0}', github.run_id) || format('storage-{0}', github.ref) }}
-  cancel-in-progress: true
-
 jobs:
-  # A probe for this branch alone, taken out before its pull request: what a
-  # listener on the loopback does once its socket is cut as iOS cuts those of
-  # an app it suspends (launcher/Sources/CartoucheCableListener.swift).
   probe:
-    name: Probe of the cable's listener
-    if: ${{ github.event_name == 'workflow_dispatch' }}
+    name: The cable's tests, with the fix and without it
     runs-on: xcode-27
-    timeout-minutes: 15
-    env:
-      XCODE_VERSION: "27.2"
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Main's listener
+        run: |
+          git fetch --depth 1 origin main
+          git show FETCH_HEAD:launcher/Sources/CartoucheCableListener.swift > "$RUNNER_TEMP/main-listener.swift"
+          if grep -q "func hears" "$RUNNER_TEMP/main-listener.swift"; then echo "main has the fix"; exit 1; fi
+      - name: Check out SMBClient
+        run: git submodule update --init app/SMBClient
       - name: Select Xcode
         run: |
-          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+          sudo xcode-select -s /Applications/Xcode_27.2.app
           sw_vers
-          xcrun simctl list runtimes
-      - name: On macOS
+      - name: With the fix
         run: |
-          swiftc -swift-version 5 .github/probe/cable-listener.swift -o /tmp/probe-mac
-          /tmp/probe-mac
-      - name: On the iOS simulator
+          set -o pipefail
+          swift test --package-path launcher/StorageTests --filter "MacCableTests|MacRelayTests|MacBridgeTests" 2>&1 | grep -v "^\[" | tail -150
+      - name: Without it
         if: ${{ !cancelled() }}
         run: |
-          xcrun -sdk iphonesimulator swiftc -swift-version 5 -target arm64-apple-ios27.0-simulator .github/probe/cable-listener.swift -o /tmp/probe-ios
-          UDID="$(xcrun simctl list devices available -j | python3 -c 'import json, sys; print(next(d["udid"] for r, l in json.load(sys.stdin)["devices"].items() if "iOS" in r for d in l if "iPad" in d["name"]))')"
-          xcrun simctl bootstatus "$UDID" -b | tail -n 3
-          xcrun simctl spawn "$UDID" /tmp/probe-ios
+          cp launcher/Sources/CartoucheCableListener.swift "$RUNNER_TEMP/new-listener.swift"
+          cp "$RUNNER_TEMP/main-listener.swift" launcher/Sources/CartoucheCableListener.swift
+          swift test --package-path launcher/StorageTests --filter MacCableTests > "$RUNNER_TEMP/without.log" 2>&1 && FAILED=no || FAILED=yes
+          grep -v "^\[" "$RUNNER_TEMP/without.log" | tail -80
+          cp "$RUNNER_TEMP/new-listener.swift" launcher/Sources/CartoucheCableListener.swift
+          echo "failed without the fix: $FAILED"
+          [ "$FAILED" = yes ]
+      - name: The shared rules
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          swift test --package-path launcher --filter CartoucheBridgeCableTests 2>&1 | grep -v "^\[" | tail -50
