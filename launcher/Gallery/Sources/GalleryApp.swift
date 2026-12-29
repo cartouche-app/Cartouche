@@ -485,6 +485,12 @@ extension GalleryScenario {
             title = CartoucheText.notSignedTitle(name)
             message = CartoucheText.notSignedFiles + " " + CartoucheText.notSignedAtStart
             failure = CartoucheFailure(.notSigned, stage: "signing", details: unsigned.details)
+        case "start-not-installed":
+            // Deleted in Files since Cartouche opened (isStillThere).
+            title = CartoucheText.startFailed
+            message = CartoucheText.shortcutNotInstalled(name)
+            failure = CartoucheFailure(.fileMissing)
+            signAgain = false
         case "signature-refused":
             let stopped = CartoucheGameSigning.StartFailure(kind: .codeSignature)
             title = CartoucheText.gameStoppedTitle(name)

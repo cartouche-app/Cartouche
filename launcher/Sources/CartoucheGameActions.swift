@@ -832,6 +832,7 @@ final class CartoucheGameActions: ObservableObject {
         facts = Self.buildFacts(CartoucheInstalledBuilds.shared.build(of: app))
             + [.init("nxnative's settings screen", showingSettings ? "shown" : "skipped")]
         let isGame = CartoucheCatalog.shared.gameTitle(of: app) != nil
+        guard isStillThere(app, orElse: isGame ? CartoucheText.startFailed : CartoucheText.openFailed) else { return }
         let soon = showingSettings ? CartoucheText.startSettings : isGame ? CartoucheText.startSoon : CartoucheText.openSoon
         work = CartoucheGameWork(kind: .starting, name: app.displayName, step: soon, fraction: nil, stage: "preparing")
         signing = app.$signProgress

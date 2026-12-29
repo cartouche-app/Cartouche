@@ -361,6 +361,62 @@ final class InstallTests: HarnessCase {
         XCTAssertTrue(second.uiContainers.isEmpty)
     }
 
+    // MARK: Deleted in Files
+
+    /// The player deleted the game in Files, to make room, then uninstalls
+    /// it: what is left goes too, and nothing says it failed.
+    func testAGameDeletedInFilesUninstallsAllTheSame() async throws {
+        let game = HarnessGame.plain()
+        let deleted = try await installed(game)
+        _ = actions.settings(for: deleted, tileKey: "")
+        let folder = try dataFolder(of: deleted)
+        try write("level 3", in: folder, at: "Documents/save/slot1.bin")
+        try FileManager.default.removeItem(at: try bundle(of: deleted))
+
+        actions.uninstall(deleted, erasingData: true)
+        try await waitUntil("the game is uninstalled") { actions.work == nil }
+        XCTAssertNil(actions.notice)
+        XCTAssertNil(app(game.bundleIdentifier))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
+        XCTAssertEqual(HarnessLC.removedKeychains, [folder.lastPathComponent])
+    }
+
+    /// The other way round: only the folder of its saves is gone.
+    func testAGameWhoseDataFolderIsGoneUninstallsAllTheSame() async throws {
+        let game = HarnessGame.plain()
+        let listed = try await installed(game)
+        _ = actions.settings(for: listed, tileKey: "")
+        try FileManager.default.removeItem(at: try dataFolder(of: listed))
+
+        actions.uninstall(listed, erasingData: true)
+        try await waitUntil("the game is uninstalled") { actions.work == nil }
+        XCTAssertNil(actions.notice)
+        XCTAssertNil(app(game.bundleIdentifier))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: try bundle(of: listed).path))
+    }
+
+    /// Back from Files, where the player deleted a game: it leaves the
+    /// list, the others stay, and its next install takes its saves back.
+    func testAGameDeletedInFilesLeavesTheList() async throws {
+        let game = HarnessGame.plain(0)
+        let deleted = try await installed(game)
+        let kept = try await installed(.plain(1))
+        _ = actions.settings(for: deleted, tileKey: "")
+        let folder = try dataFolder(of: deleted)
+        try write("level 3", in: folder, at: "Documents/save/slot1.bin")
+
+        actions.forgetGamesGone()
+        XCTAssertEqual(model.apps, [deleted, kept], "both are there")
+        try FileManager.default.removeItem(at: try bundle(of: deleted))
+        actions.forgetGamesGone()
+        XCTAssertEqual(model.apps, [kept])
+        XCTAssertNil(actions.notice)
+
+        let again = try await installed(game)
+        XCTAssertEqual(again.appInfo.dataUUID, folder.lastPathComponent)
+        XCTAssertTrue(exists(folder, "Documents/save/slot1.bin"))
+    }
+
     // MARK: An app that is no game
 
     func testAnAppThatIsNoGameInstallsAndCartoucheSaysSo() async throws {

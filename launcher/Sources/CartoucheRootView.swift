@@ -47,6 +47,8 @@ struct CartoucheRootView: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
                 CartoucheRenewal.clearBadge()
+                // Back from Files, where a game may have been deleted.
+                CartoucheGameActions.shared.forgetGamesGone()
                 CartoucheConnectionsExchange.shared.cameForward()
                 // iOS may have closed it while Cartouche was away.
                 CartoucheCableListener.shared.startWithApp()

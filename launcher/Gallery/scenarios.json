@@ -5746,6 +5746,21 @@
       "controller": false
     },
     {
+      "name": "duo-sim-game-not-installed",
+      "comment": "Play on a game the player deleted in Files since Cartouche opened (work: start-not-installed): it says so, where it blamed the certificate and signed in to Apple again.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "sheet": "01007EF00011E000",
+      "work": "start-not-installed",
+      "owned": [
+        "01007EF00011E000",
+        "0400C3F00006E000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
       "name": "duo-sim-game-stopped-space",
       "comment": "A game nxnative stopped for lack of room on the iPhone for its memory kept in files (work: stopped-space, decision 169): what was free, and that iOS frees what it counts as available too late for the game. Made-up figures.",
       "device": "iPhone Duo",

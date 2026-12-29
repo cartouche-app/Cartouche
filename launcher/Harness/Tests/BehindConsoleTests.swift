@@ -230,6 +230,20 @@ final class BehindConsoleTests: HarnessCase {
         XCTAssertFalse(UIApplication.shared.isIdleTimerDisabled)
     }
 
+    /// Deleted in Files while it plays: the console still shows it, to go
+    /// back to it and quit it, and forgets it once it has ended.
+    func testAGameDeletedInFilesStaysInTheListWhileItPlays() async throws {
+        let (app, _) = try await started(.plain())
+        try FileManager.default.removeItem(at: try bundle(of: app))
+        actions.forgetGamesGone()
+        XCTAssertEqual(model.apps, [app])
+        actions.quitRunningGame()
+        try await waitUntil("the game has ended") { actions.running == nil }
+        actions.forgetGamesGone()
+        XCTAssertTrue(model.apps.isEmpty)
+        XCTAssertNil(actions.notice)
+    }
+
     func testAGameThatTakesThreeSecondsToEndEndsAllTheSame() async throws {
         HarnessLC.gameEndsOnTerminate = false
         let (_, scene) = try await started(.plain())

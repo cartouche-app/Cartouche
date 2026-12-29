@@ -280,6 +280,8 @@ final class CartoucheGameActions: ObservableObject {
     /// (work: album, GalleryAlbum).
     func album(of app: LCAppModel) -> URL? { GalleryAlbum.folder(of: app) }
     func copySaves(of apps: [LCAppModel]) {}
+    /// Nor any app folder a player could delete in Files.
+    func forgetGamesGone() {}
     /// Nor any folder to measure: the scenario gives each game its size and
     /// play time (CartoucheGameStats.showForGallery).
     func folders(of app: LCAppModel) -> CartoucheGameFolders? { nil }

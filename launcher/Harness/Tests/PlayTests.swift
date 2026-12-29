@@ -308,6 +308,30 @@ final class PlayTests: HarnessCase {
         XCTAssertNil(CartoucheInPlaceStart.take(), "no game took Cartouche's place")
     }
 
+    /// Deleted in Files, where the player made room: LiveContainer would
+    /// sign what is not there, and the certificate, which works, would be
+    /// blamed.
+    func testAGameDeletedInFilesSaysItIsNoLongerInstalled() async throws {
+        let game = HarnessGame.plain()
+        let deleted = try await installed(game)
+        // As Cartouche knows it by then: a certificate that works.
+        let setup = CartoucheSetup.shared
+        setup.refresh()
+        try await waitUntil("Cartouche knows whether the certificate works") { setup.certificateWorks != nil }
+        XCTAssertEqual(setup.certificateWorks, true)
+
+        try FileManager.default.removeItem(at: try bundle(of: deleted))
+        actions.play(deleted)
+        XCTAssertNil(actions.work, "nothing starts")
+        XCTAssertEqual(actions.notice?.title, CartoucheText.startFailed)
+        XCTAssertEqual(actions.notice?.message, CartoucheText.shortcutNotInstalled(deleted.displayName))
+        XCTAssertNotNil(actions.notice?.report)
+        XCTAssertNil(app(game.bundleIdentifier), "it leaves the list")
+        XCTAssertTrue(HarnessLC.launches.isEmpty)
+        XCTAssertEqual(HarnessLC.signed.count, 1, "signed at its install, not again")
+        XCTAssertEqual(setup.certificateWorks, true, "the certificate, which works, is not blamed")
+    }
+
     func testAGameSignedWithAnOldCertificateIsSignedAgainAtItsStart() async throws {
         let app = try await installed(.plain())
         HarnessLC.installCertificate(HarnessCertificate(team: "HARNESS001", password: "harness", serial: 77))

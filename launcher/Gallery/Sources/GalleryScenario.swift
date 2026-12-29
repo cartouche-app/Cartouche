@@ -578,6 +578,9 @@
 //                                        storage-smb), the NAS refusing the
 //                                        user name or the password the
 //                                        player signed in with
+//        start-not-installed             Play on the sheet's game, which the
+//                                        player deleted in Files
+//                                        (CartoucheGameActions isStillThere)
 //        starting                        on the TV (screen tv), the game
 //                                        starting
 //        tailscale                       Tailscale connected on this iPhone,
