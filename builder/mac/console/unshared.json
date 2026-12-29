@@ -157,7 +157,7 @@
     },
     "CartoucheGoneFolderQuestion.swift": {
       "kind": "iphone",
-      "why": "The question about a games folder of Files that iOS no longer finds, over the iPhone's console (decision 234): the Mac has no folder of Files, and its console never reads a games folder itself, the Builder does (CartoucheStoredGames.showForMac)."
+      "why": "The question about a folder of Files, a games folder or the saves folder, that iOS no longer opens, over the iPhone's console, and the Files picker that chooses it again, on the Storage page too (decisions 234 and 266): the Mac has no folder of Files, and its console never reads a games folder nor syncs the saves itself, the Builder does (CartoucheStoredGames.showForMac, Mac/ConsoleSaves.swift)."
     },
     "CartoucheGuide.swift": {
       "kind": "mac",

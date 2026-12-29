@@ -22,6 +22,8 @@ Avec un dossier des sauvegardes choisi dans **Système › Stockage**, Cartouche
 
 Un dossier des sauvegardes qui ne répond pas, un NAS pendant que vous êtes ailleurs, garde vos sauvegardes en attente : Cartouche les copie dès qu'il répond de nouveau.
 
+Un dossier des sauvegardes choisi dans Fichiers est différent : après avoir réinstallé Cartouche, ou quand iOS ne l'ouvre plus, vous le choisissez une nouvelle fois. Voir [Votre stockage](/fr/iphone/storage/).
+
 ## Sur la fiche d'un jeu
 
 **Sauvegardes**, sur la fiche, dit quand elles ont été mises à jour pour la dernière fois et ce qu'a fait la dernière synchronisation.

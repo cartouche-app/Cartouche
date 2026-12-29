@@ -39,6 +39,9 @@ struct CartoucheStorageView: View {
     @State private var editing: CartoucheStorageServer?
     @State private var browsing: Browsing?
     @State private var choosingFolder = false
+    /// The games folder or the saves folder whose folder of Files, which
+    /// iOS no longer opens, the player chooses again.
+    @State private var choosingAgain: CartoucheStoragePlace?
 
     /// A server whose folders the player is looking through, for a role:
     /// ADDING, another games folder, beside those there are.
@@ -166,6 +169,7 @@ struct CartoucheStorageView: View {
             }
             .ignoresSafeArea()
         }
+        .modifier(CartoucheFolderChosenAgain(choosing: $choosingAgain))
         #endif
     }
 
@@ -280,6 +284,7 @@ struct CartoucheStorageView: View {
             Text(problem.message)
                 .font(.footnote)
                 .foregroundStyle(Color.orange)
+            chooseAgain(place, on: server)
             CartoucheReportButton(report: problem)
         } else if isFirst && settings.isReadOnly(.games) {
             Text(CartoucheText.storageReadOnlyGames)
@@ -299,6 +304,18 @@ struct CartoucheStorageView: View {
         } label: {
             Label(isFirst ? CartoucheText.storageStopUsing : CartoucheText.storageStopReading, systemImage: "xmark.circle")
         }
+    }
+
+    /// Under what keeps the folder at PLACE from being read: when it is in
+    /// a folder of Files, on SERVER, the player chooses that one again, and
+    /// the games and the saves there come back (CartoucheGoneFolderQuestion).
+    @ViewBuilder
+    private func chooseAgain(_ place: CartoucheStoragePlace, on server: CartoucheStorageServer) -> some View {
+        #if os(iOS)
+        if server.kind == .folder {
+            Button(CartoucheText.goneFolderChoose, systemImage: "folder.badge.questionmark") { choosingAgain = place }
+        }
+        #endif
     }
 
     /// The saves folder: where it is, and whether its server answers, with
@@ -346,6 +363,7 @@ struct CartoucheStorageView: View {
                     Text(problem.message)
                         .font(.footnote)
                         .foregroundStyle(Color.orange)
+                    chooseAgain(place, on: server)
                     CartoucheReportButton(report: problem)
                 }
                 Menu {

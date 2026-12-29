@@ -11,6 +11,7 @@ does not know, and the screenshot would pass for the size asked for.
 """
 
 import json
+import re
 import unittest
 
 from test_heartbeat import HERE, ROOT
@@ -40,6 +41,17 @@ class Scenarios(unittest.TestCase):
                 self.assertIn(title, known)
                 self.assertFalse((ROOT / "catalog/games" / f"{title}.json").exists(),
                                  f"{title} has a sheet now: show a game without one")
+
+    def test_capture_sh_opens_each_scenario(self):
+        # With capture.sh's own arguments(): a scenario without a key it reads
+        # of every one stops it there, on the CI's Mac, and the screens after
+        # that one are not taken.
+        python = (HERE / "capture.sh").read_text().split("<<'PY'\n", 1)[1].split("\nPY\n", 1)[0]
+        script = {"document": json.loads((HERE / "scenarios.json").read_text())}
+        exec(re.search(r"(?ms)^def arguments\(scenario\):\n.*?(?=^def )", python).group(0), script)
+        for scenario in script["document"]["scenarios"]:
+            with self.subTest(scenario["name"]):
+                self.assertIn(scenario["name"], script["arguments"](scenario))
 
 
 if __name__ == "__main__":

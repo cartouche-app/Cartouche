@@ -447,6 +447,12 @@ extension GalleryScenario {
             if work == "folder-gone" {
                 GalleryGamesFolders.prepareGone(owned: ownedTitles.compactMap { CartoucheCatalog.shared.game(titleId: $0) })
             }
+            if work == "folder-gone-both" {
+                GalleryGamesFolders.prepareBothGone()
+            }
+            if work == "saves-folder-gone" {
+                GalleryGamesFolders.prepareSavesGone(owned: ownedTitles.compactMap { CartoucheCatalog.shared.game(titleId: $0) })
+            }
             if work == "drive-signed-out" {
                 // The player's Google Drive, seven days after the sign-in:
                 // Google ended it, and the saves of two games wait for it.

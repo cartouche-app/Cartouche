@@ -256,11 +256,14 @@
 //        erasing                         on Reset Cartouche's page, the reset
 //                                        under way
 //        folder-gone                     a folder of Files, the games folder,
-//                                        which iOS no longer finds, and a
+//                                        which iOS no longer opens, and a
 //                                        NAS's after it, the player's games
 //                                        there: Cartouche asks about it once,
 //                                        over the console
 //                                        (GalleryGamesFolders)
+//        folder-gone-both                the same of a folder of Files that
+//                                        holds the games and the saves, as
+//                                        after Cartouche was installed again
 //        frame-generation                the game's settings with 30 fps
 //                                        chosen, and Frame generation with
 //                                        it (GallerySettings)
@@ -524,6 +527,11 @@
 //                                        version 1.2.0 of the game having
 //                                        written it, and this iPhone's being
 //                                        1.0.0
+//        saves-folder-gone               the saves folder alone in a folder of
+//                                        Files that iOS no longer opens, the
+//                                        games on a NAS: Cartouche asks about
+//                                        it once, over the console
+//                                        (GalleryGamesFolders)
 //        saves-offer                     no saves folder once the first game
 //                                        is over: the home offers one
 //                                        (decision 178), the only work it

@@ -22,6 +22,8 @@ With a saves folder chosen in **System › Storage**, Cartouche keeps each game'
 
 A saves folder that does not answer, a NAS while you are away, keeps your saves waiting: Cartouche copies them as soon as it answers again.
 
+A saves folder in Files is different: after you install Cartouche again, or once iOS no longer opens it, you choose it once more. See [Your storage](/iphone/storage/).
+
 ## On a game's sheet
 
 The sheet's **Saves** says when they were last in step and what the last sync did.

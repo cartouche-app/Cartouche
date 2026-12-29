@@ -55,6 +55,8 @@ iOS ne garde qu'un VPN à la fois : tant que Tailscale est allumé, WireGuard es
 
 Un serveur qui ne répond pas depuis là où se trouve l'iPhone, un NAS chez vous pendant que vous êtes ailleurs, est *hors ligne*. Vos jeux installés se jouent comme toujours, votre dossier de jeux garde sa dernière liste, et vos sauvegardes attendent : Cartouche les copie dès que le serveur répond de nouveau. Il réessaie à chaque changement de réseau de l'iPhone, chaque minute tant que Cartouche est ouvert, et quand vous le demandez.
 
+Un **dossier de Fichiers** ne s'ouvre plus tant que son disque est débranché ou que son serveur n'est pas connecté dans Fichiers, ni après que vous avez supprimé puis réinstallé Cartouche : iOS veut alors que vous le choisissiez une nouvelle fois. Connectez le disque ou le serveur ; si cela ne suffit pas, touchez **Le choisir à nouveau**, dans le message de Cartouche ou sous le dossier, sur la page Stockage, et Cartouche y retrouve ses jeux et vos sauvegardes. Pour un NAS ou un ordinateur, préférez **Dossier partagé (SMB)**, auquel Cartouche se connecte lui-même.
+
 ## Google Drive
 
 Cartouche n'a pas de clé Google à lui : il atteint votre Drive par un client OAuth à vous, de type iOS, créé une fois gratuitement dans Google Cloud.

@@ -337,23 +337,45 @@ final class CartoucheStorageSettings: ObservableObject {
         useGamesFolders(folders)
     }
 
-    /// The folder of Files at BOOKMARK, named NAME, as the games folder at
-    /// PLACE, which iOS no longer found: the player chose it again
+    /// The folder of Files at BOOKMARK, named NAME, in the place of the one
+    /// PLACE is on, which iOS no longer opened: the player chose it again
     /// (CartoucheGoneFolderQuestion). It is added as a folder of its own,
-    /// read in PLACE's place among the games folders, and the folder gone
-    /// goes, unless another of Cartouche's places is there too. The games
-    /// folder it is now; nil once PLACE is no longer one.
+    /// so that the saves are compared anew with what it holds, and all of
+    /// Cartouche's places on the other go to it, each to its path there
+    /// when it is one of HOLDING, the folders of the one picked: the games
+    /// and the saves come back at once. PLACE goes to the folder picked
+    /// itself when its path is not there: the player picked that very
+    /// folder, not the one above it. The folder gone goes, unless a place
+    /// is left there. Where PLACE is now; nil once it is no longer one.
     @discardableResult
-    func chooseAgain(_ place: CartoucheStoragePlace, bookmark: Data, name: String) -> CartoucheStoragePlace? {
-        guard gamesFolders.all.contains(place) else { return nil }
+    func chooseAgain(_ place: CartoucheStoragePlace, bookmark: Data, name: String,
+                     holding: Set<String> = []) -> CartoucheStoragePlace? {
+        guard gamesFolders.all.contains(place) || places[.saves] == place else { return nil }
         let server = CartoucheStorageServer(kind: .folder, name: name, bookmark: bookmark)
+        // PLACE is where it was in the folder picked: it is the one
+        // Cartouche had, and a place at its root is at the new one's.
+        let isWhole = holding.contains(place.path)
+        func moved(_ there: CartoucheStoragePlace) -> CartoucheStoragePlace {
+            guard there.server == place.server else { return there }
+            if holding.contains(there.path) { return CartoucheStoragePlace(server: server.id, path: there.path) }
+            guard there == place || (isWhole && there.path.isEmpty) else { return there }
+            return CartoucheStoragePlace(server: server.id, path: "")
+        }
         save(server, secret: nil)
-        let chosen = CartoucheStoragePlace(server: server.id, path: "")
         var folders = gamesFolders
-        folders.move { $0 == place ? chosen : $0 }
-        useGamesFolders(folders)
+        folders.move { moved($0) }
+        if folders.all != gamesFolders.all { useGamesFolders(folders) }
+        if let saves = places[.saves], moved(saves) != saves { setPlace(moved(saves), for: .saves) }
         forgetGone(place.server)
-        return chosen
+        return moved(place)
+    }
+
+    /// The paths of Cartouche's places on the server with ID, the games
+    /// folders and the saves folder, but for its root: the folders one of
+    /// Files chosen again is looked through for (chooseAgain).
+    func paths(on id: UUID) -> Set<String> {
+        let there = (gamesFolders.all + [places[.saves]].compactMap { $0 }).filter { $0.server == id }
+        return Set(there.map(\.path)).subtracting([""])
     }
 
     /// Stops reading the games folder at PLACE, of Files, which iOS no

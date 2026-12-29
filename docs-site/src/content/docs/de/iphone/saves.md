@@ -22,6 +22,8 @@ Mit einem unter **System › Speicher** gewählten Spielstandordner hält Cartou
 
 Ein Spielstandordner, der nicht antwortet, etwa ein NAS, während du unterwegs bist, lässt deine Spielstände warten: Cartouche kopiert sie, sobald er wieder antwortet.
 
+Ein Spielstandordner in „Dateien“ ist anders: Nachdem du Cartouche neu installiert hast, oder wenn iOS ihn nicht mehr öffnet, wählst du ihn noch einmal aus. Siehe [Dein Speicher](/de/iphone/storage/).
+
 ## Auf der Infoseite eines Spiels
 
 **Spielstände** auf der Infoseite sagt, wann sie zuletzt synchron waren und was die letzte Synchronisierung getan hat.

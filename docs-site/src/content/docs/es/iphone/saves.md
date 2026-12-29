@@ -22,6 +22,8 @@ Con una carpeta de partidas guardadas elegida en **Sistema › Almacenamiento**,
 
 Una carpeta de partidas guardadas que no responde, un NAS mientras estás fuera, deja tus partidas en espera: Cartouche las copia en cuanto vuelve a responder.
 
+Una carpeta de partidas guardadas en Archivos es distinta: después de volver a instalar Cartouche, o cuando iOS ya no la abre, la eliges otra vez. Consulta [Tu almacenamiento](/es/iphone/storage/).
+
 ## En la ficha de un juego
 
 **Partidas guardadas**, en la ficha, dice cuándo se sincronizaron por última vez y qué hizo la última sincronización.

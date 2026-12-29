@@ -922,7 +922,7 @@ enum CartoucheText {
     static var storageNoFolders: String { s("storage.noFolders", "No folder here.") }
     static var storageNewFolder: String { s("storage.newFolder", "New folder") }
     static var storageCreate: String { s("storage.create", "Create") }
-    static var storageFolderGone: String { s("storage.folderGone", "Cartouche can no longer open this folder. Remove it, then add it again.") }
+    static var storageFolderGone: String { s("storage.folderGone", "Cartouche can no longer open this folder. If its drive or its server is not connected, connect it. Otherwise, choose the folder again in System › Storage: iOS requires this after Cartouche was installed again, or after the folder was moved.") }
     static var storageNotAnApp: String { s("storage.notAnApp", "This file is not an app’s IPA.") }
     static var storageReadOnlyGames: String { s("storage.readOnly.games", "Read-only for your account: Cartouche installs the games in this folder, but cannot copy any there.") }
     static var storageReadOnlySaves: String { s("storage.readOnly.saves", "Read-only for your account: Cartouche cannot copy your saves here. Choose a folder you can write to.") }
