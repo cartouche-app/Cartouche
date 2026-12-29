@@ -33,6 +33,7 @@ on:
       - "launcher/Guest/CartoucheControllerPauseScreen.*"
       - "launcher/Guest/CartoucheInPlace*"
       - "launcher/Guest/CartoucheStretchedPictureView.*"
+      - "launcher/SideStoreSupport/CartoucheSideStoreHome.*"
       - "app/LiveContainer"
       - "app/patches/livecontainer/**"
       - "catalog/devices.json"
@@ -87,7 +88,7 @@ jobs:
             'launcher/LiveProcessSupport/CartoucheGuestControllers.*' 'launcher/Guest/CartoucheOtherAudioSession.*'
             'launcher/Guest/CartoucheGameTextsEnvironment.*' 'launcher/Guest/CartoucheControllerPauseScreen.*'
             'launcher/Guest/CartoucheInPlace*' 'launcher/Guest/CartoucheStretchedPictureView.*'
-            app/LiveContainer
+            'launcher/SideStoreSupport/CartoucheSideStoreHome.*' app/LiveContainer
             app/patches/livecontainer catalog/devices.json catalog/nxnative.json catalog/covers.json catalog/games
             .github/workflows/harness.yml)
           if git diff --quiet HEAD^1 HEAD -- "${FILES[@]}"; then

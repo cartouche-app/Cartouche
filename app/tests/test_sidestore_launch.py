@@ -1,13 +1,19 @@
-"""Checks that the wait for the built-in SideStore to launch in LiveProcess
-always ends (app/patches/livecontainer/0016):
+"""Checks that the built-in SideStore launches in LiveProcess on a new copy of
+Cartouche too (app/patches/livecontainer/0023), and that the wait for it to
+launch always ends (app/patches/livecontainer/0016):
 
 - LiveContainer's bridge (SideStoreSupport/SideStore.swift, RefreshHandler)
-  waits through CartoucheSideStoreLaunch (launcher/SideStoreSupport), and
-  keeps no continuation of its own that its interruption block could drop:
-  a process that quits as it launches ends the wait, with words Cartouche
-  reads as SideStore quitting at the stage `launch`; SideStore saying it
-  has launched ends it; the five minutes' limit ends its own launch's wait
-  alone, and kills that launch's extension only when it did;
+  takes the bookmark of SideStore's folder from CartoucheSideStoreHome
+  (launcher/SideStoreSupport), and never takes for granted one that iOS did
+  not make, which closed Cartouche; CartoucheSideStoreHome itself, built and
+  run with Swift where there is one: the folder is made before its bookmark,
+  keeps what it holds, and a bookmark that iOS does not make is an error;
+- the bridge waits through CartoucheSideStoreLaunch, and keeps no
+  continuation of its own that its interruption block could drop: a process
+  that quits as it launches ends the wait, with words Cartouche reads as
+  SideStore quitting at the stage `launch`; SideStore saying it has launched
+  ends it; the five minutes' limit ends its own launch's wait alone, and
+  kills that launch's extension only when it did;
 - CartoucheSideStoreLaunch itself, built and run with Swift where there is
   one: each launch's wait ends once, whether its end comes before or after
   the wait starts, and the late end of an earlier launch never ends a
@@ -32,6 +38,7 @@ ROOT = Path(__file__).resolve().parents[2]
 LIVECONTAINER = ROOT / "app" / "LiveContainer"
 LIVECONTAINER_PATCHES = ROOT / "app" / "patches" / "livecontainer"
 LAUNCH = ROOT / "launcher" / "SideStoreSupport" / "CartoucheSideStoreLaunch.swift"
+HOME = ROOT / "launcher" / "SideStoreSupport" / "CartoucheSideStoreHome.swift"
 FAILURE = ROOT / "launcher" / "Sources" / "CartoucheFailure.swift"
 BRIDGE = "SideStoreSupport/SideStore.swift"
 
@@ -53,6 +60,14 @@ class SideStoreLaunchTest(unittest.TestCase):
         cls.bridge = patched(BRIDGE, LIVECONTAINER, LIVECONTAINER_PATCHES)
         cls.handler = block(cls.bridge, "class RefreshHandler", "RefreshHandler")
         cls.start = block(cls.handler, "func startRefresh(", "RefreshHandler.startRefresh")
+
+    def test_sidestores_folder_is_made_before_its_bookmark(self):
+        self.assertNotRegex(self.bridge, r"bookmarkForURL\([^()]*\)!")
+        bookmark = "let bookmarkData = try CartoucheSideStoreHome.bookmark(of: sideStoreHomeURL) { bookmarkForURL($0) }"
+        self.assertIn(bookmark, self.start)
+        # The folder SideStore's process gets for its home.
+        self.assertLess(self.start.index('.appendingPathComponent("Documents/SideStore")'), self.start.index(bookmark))
+        self.assertLess(self.start.index(bookmark), self.start.index('"bookmarks": [bookmarkData]'))
 
     def test_the_bridge_keeps_no_wait_of_its_own(self):
         self.assertNotIn("launchContinuation", self.bridge)
@@ -164,19 +179,68 @@ struct Checks {
     }
 }
 '''
+        self.assertIn("CartoucheSideStoreLaunch checks passed", self.run_checks(LAUNCH, checks))
+
+    @unittest.skipUnless(shutil.which("swiftc"), "Needs Swift")
+    def test_the_folder_is_made_and_kept(self):
+        checks = r'''
+import Foundation
+
+@main
+struct Checks {
+    /// A bookmark, as iOS makes them: of a folder that is there alone.
+    static func bookmark(of folder: URL) -> Data? {
+        var isFolder: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: folder.path, isDirectory: &isFolder), isFolder.boolValue else { return nil }
+        return Data(folder.path.utf8)
+    }
+
+    static func main() throws {
+        let documents = URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent("Documents")
+        let home = documents.appendingPathComponent("SideStore")
+
+        // A new copy of Cartouche: no folder yet.
+        precondition(bookmark(of: home) == nil)
+        let first = try CartoucheSideStoreHome.bookmark(of: home, make: bookmark)
+        precondition(first == Data(home.path.utf8))
+
+        // The next launches find what SideStore keeps there.
+        let kept = home.appendingPathComponent("kept")
+        try Data("kept".utf8).write(to: kept)
+        let next = try CartoucheSideStoreHome.bookmark(of: home, make: bookmark)
+        precondition(next == first)
+        precondition(FileManager.default.contents(atPath: kept.path) == Data("kept".utf8))
+
+        // A bookmark iOS does not make, and a folder it does not: an error.
+        for (folder, make) in [(home, { _ in nil }), (kept.appendingPathComponent("SideStore"), bookmark)]
+            as [(URL, (URL) -> Data?)] {
+            do {
+                _ = try CartoucheSideStoreHome.bookmark(of: folder, make: make)
+                fatalError("\(folder.lastPathComponent): went on without a bookmark")
+            } catch {
+            }
+        }
+        print("CartoucheSideStoreHome checks passed")
+    }
+}
+'''
+        self.assertIn("CartoucheSideStoreHome checks passed", self.run_checks(HOME, checks))
+
+    def run_checks(self, source: Path, checks: str) -> str:
+        """What CHECKS say, built with SOURCE alone and run in a new folder."""
         with tempfile.TemporaryDirectory() as temporary:
             folder = Path(temporary)
             (folder / "Checks.swift").write_text(checks, encoding="utf-8")
             built = subprocess.run([
                 "swiftc", "-parse-as-library", "-module-name", "LaunchChecks",
-                str(LAUNCH), str(folder / "Checks.swift"),
+                str(source), str(folder / "Checks.swift"),
                 "-o", str(folder / "checks"), "-module-cache-path", str(folder / "cache"),
             ], capture_output=True, text=True)
             self.assertEqual(built.returncode, 0, built.stderr)
             # A wait that never ends fails here rather than hanging the tests.
-            run = subprocess.run([str(folder / "checks")], capture_output=True, text=True, timeout=60)
+            run = subprocess.run([str(folder / "checks"), str(folder)], capture_output=True, text=True, timeout=60)
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-            self.assertIn("CartoucheSideStoreLaunch checks passed", run.stdout)
+            return run.stdout
 
 
 if __name__ == "__main__":

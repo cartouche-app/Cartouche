@@ -1,0 +1,47 @@
+From 20972995cf59c7e21ae8376750a41c9fb9dfbae0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 07:04:41 +0000
+Subject: [PATCH] Make the built-in SideStore's folder before its first launch
+
+RefreshHandler.startRefresh starts the built-in SideStore in LiveProcess
+with the folder Documents/SideStore for its home, through a bookmark
+which it took for granted. iOS makes no bookmark of a folder that is not
+there, and on a new copy of Cartouche nothing makes this one before the
+pairing file goes into it: Cartouche closed at once, with no error.
+
+It did so each time it was opened, on a copy installed again after the
+one before it was deleted: when iOS refuses the certificate that copy
+left in the keychain, Cartouche signs in again by itself, with the Apple
+ID left there too. Refresh All Apps, run by Shortcuts, went the same way.
+
+The bookmark now comes from Cartouche's CartoucheSideStoreHome
+(Cartouche/CartoucheSideStoreHome.swift, from the launcher's
+SideStoreSupport folder): it makes the folder first when it is not
+there, and a bookmark that iOS does not make ends the action with an
+error.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01MzPJouY3asMi8mFYdGhwwt
+---
+ SideStoreSupport/SideStore.swift | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/SideStoreSupport/SideStore.swift b/SideStoreSupport/SideStore.swift
+index aea0aa8..ec06fe5 100644
+--- a/SideStoreSupport/SideStore.swift
++++ b/SideStoreSupport/SideStore.swift
+@@ -146,7 +146,10 @@ class RefreshHandler: NSObject, RefreshServer {
+         if (sideStorePid <= 0 || getpgid(sideStorePid) <= 0) && !launch.isWaiting {
+             let lcHome = String(cString:getenv("LC_HOME_PATH"))
+             let sideStoreHomeURL = URL(fileURLWithPath: lcHome).appendingPathComponent("Documents/SideStore")
+-            let bookmarkData = bookmarkForURL(sideStoreHomeURL)!
++            // Cartouche: the folder is made first when it is not there, as on
++            // a new copy of Cartouche, which closed here
++            // (Cartouche/CartoucheSideStoreHome.swift).
++            let bookmarkData = try CartoucheSideStoreHome.bookmark(of: sideStoreHomeURL) { bookmarkForURL($0) }
+ 
+             // start LiveProcess
+             let extensionItem = NSExtensionItem()
+-- 
+2.43.0
+
