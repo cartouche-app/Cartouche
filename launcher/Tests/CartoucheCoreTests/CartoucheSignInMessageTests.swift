@@ -197,6 +197,14 @@ final class CartoucheSignInMessageTests: XCTestCase {
         let machine = CartoucheSignInMessage.trouble(in: mismatch, failure: machines)
         XCTAssertEqual(machine, .machineRefused)
         XCTAssertFalse(CartoucheSignInMessage.pausesSignIns(machine))
+        // An app-specific password asked for: SideStore's words send the
+        // player to create one, which no sign-in here takes. No countdown.
+        let create = "An app-specific password is required. You can create one at appleid.apple.com."
+        let asked = sideStoreFailure(["stage": "account", "family": "portal", "kind": "appSpecificPasswordRequired",
+                                      "codes": "SideSign.DeveloperPortalError 3"], message: create)
+        let appPassword = CartoucheSignInMessage.trouble(in: create, failure: asked)
+        XCTAssertEqual(appPassword, .appSpecificPassword)
+        XCTAssertFalse(CartoucheSignInMessage.pausesSignIns(appPassword))
         // Apple's limit still waits.
         let limit = sideStoreFailure(["stage": "account", "family": "server", "kind": "underlyingError",
                                       "codes": "SideSign.ServerError 3", "apple": -22411],

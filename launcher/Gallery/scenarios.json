@@ -3290,6 +3290,23 @@
       ]
     },
     {
+      "name": "iphone-sign-in-app-password",
+      "comment": "A sign-in for which Apple asked for an app-specific password, before any code, LocalDevVPN connected: none to create, and what to do, in Cartouche's words, where SideStore's English words, which send the player to create one, showed up to 0.25.0.",
+      "screen": "signin",
+      "work": "app-password",
+      "owned": [],
+      "setup": false,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-guide-first-launch",
       "screen": "guide",
       "owned": [],

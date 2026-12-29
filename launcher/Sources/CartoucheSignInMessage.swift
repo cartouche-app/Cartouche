@@ -164,6 +164,12 @@ enum CartoucheSignInMessage {
         /// English: SideStore had made several by itself
         /// (app/patches/sidestore/0031).
         case machineRefused
+        /// Apple asked for an app-specific password: SideStore's words, in
+        /// English, send the player to make one, which no sign-in here
+        /// takes. Signing in again with the Apple ID's own password, the
+        /// one Apple had just answered so, has gone through since for most
+        /// of the copies Cartouche's measurements saw it on.
+        case appSpecificPassword
     }
 
     /// Apple's codes for a sign-in whose session has expired, for one it
@@ -198,6 +204,7 @@ enum CartoucheSignInMessage {
     /// its words say it well enough.
     static func trouble(in message: String, failure: CartoucheFailure) -> Trouble? {
         if failure.cause == .tooManyAttempts { return .tooManyRequests }
+        if failure.cause == .appSpecificPassword { return .appSpecificPassword }
         if failure.cause == .sideStoreQuit { return .sideStoreQuit }
         if failure.cause == .liveProcessMissing { return .noLiveProcess }
         if failure.cause == .certificateRefused { return .otherCertificate }

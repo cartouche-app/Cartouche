@@ -167,6 +167,10 @@
 //        amiibo-running                  the same, the game paused behind
 //                                        the console, started with its
 //                                        reader (GalleryAmiibo)
+//        app-password                    a sign-in for which Apple asked for
+//                                        an app-specific password, before
+//                                        any code, LocalDevVPN connected
+//                                        (GalleryAppleAnswer)
 //        build-skipped                   No thanks said to the guide's Mac
 //                                        step
 //        cannot-complete                 a sign-in Apple refused without
