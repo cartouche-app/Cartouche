@@ -113,11 +113,14 @@ LEFT_OUT = re.compile(r"(?:\[RED\] )?skipping (?:an empty file: .|.+?: )")
 TAGS = re.compile(r"(?:\[[^\[\]]*\]\s*)*(?:\.\w+)?$")  # a package's title ID and version, as its name ends with them
 UNREADABLE = re.compile(r"^(?:\[RED\] )?skipping (?:an empty file: (.+)|(.+?): (?:neither an NSP|its content meta could not be read))", re.MULTILINE)
 WRONG_KEYS = re.compile(r"Unable to decrypt NCA header|header key is incorrect", re.IGNORECASE)
-# The same of a NUP (scripts/pack_nup.py): "<nup>: no base game: pack the base
-# game and its update into one NUP, ...", and of a dump that has not both the
-# game's code and its files (scripts/pack_dump.py).
-NO_BASE_NUP = re.compile(r": no base game: pack the base game and its update into one NUP")
+# The same of a NUP (scripts/pack_nup.py): "<nup>: no base game: add the NUP
+# with the base game, ..." since it builds a game from several (its commit
+# a4a3c237, 28 December 2026), "pack the base game and its update into one
+# NUP, ..." before; and of a dump that has not both the game's code and its
+# files (scripts/pack_dump.py).
+NO_BASE_NUP = re.compile(r": no base game: (?:add the NUP with the base game|pack the base game and its update into one NUP)")
 NO_DUMP = re.compile(r"no base/exefs/main\.npdm with a RomFS in base/")
+# "more than one NUP in <folder>" up to that commit too.
 SEVERAL_GAMES = re.compile(r"more than one game in the folder: |more than one NUP in |: packages of different applications: ")
 
 # A version of the game nxnative does not build, said once its files are

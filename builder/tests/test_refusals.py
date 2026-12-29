@@ -103,9 +103,10 @@ class Refusals(unittest.TestCase):
 
     def test_an_update_or_dlc_without_the_game(self):
         self.assertEqual(self.refused(NO_BASE), ("no_base", t("cause.no_base")))
-        nup = ("/dumps/Ocarina of Time.nup: no base game: pack the base game and its update into one NUP, or use updates marked standalone_update with complete "
-               "exefs/ and romfs/")
-        self.assertEqual(self.refused(nup), ("no_base", t("cause.no_base")))
+        # Of a NUP, as nxnative said it up to 27 December 2026, and since.
+        for advice in ("pack the base game and its update into one NUP", "add the NUP with the base game"):
+            nup = f"/dumps/Ocarina of Time.nup: no base game: {advice}, or use updates marked standalone_update with complete exefs/ and romfs/"
+            self.assertEqual(self.refused(nup), ("no_base", t("cause.no_base")), advice)
         # What it says of a NUP whose update is the whole game is no refusal.
         self.assertEqual(self.refused("no base game in this NUP: its update is taken as the whole game", "KeyError: 'icon'")[0], "nxnative")
 
