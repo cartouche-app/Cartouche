@@ -29494,6 +29494,35 @@
         }
       }
     },
+    "sheet.inPlace.microphone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinter Cartouche lässt iOS ein Spiel dich nicht hören: Mit „Mikrofon“ in seinen Einstellungen eingeschaltet, startet dieses anstelle von Cartouche, und die Konsole schließt sich, während es läuft."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behind Cartouche, iOS does not let a game hear you: with “Microphone” on in its settings, this one starts in Cartouche’s place, and the console closes while it runs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detrás de Cartouche, iOS no deja que un juego te oiga: con «Micrófono» activado en sus ajustes, este se inicia en lugar de Cartouche, y la consola se cierra mientras funciona."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Derrière Cartouche, iOS ne laisse pas un jeu vous entendre : avec « Micro » activé dans ses réglages, celui-ci démarre à la place de Cartouche, et la console se ferme pendant qu’il tourne."
+          }
+        }
+      }
+    },
     "sheet.inPlace.retry" : {
       "extractionState" : "manual",
       "localizations" : {

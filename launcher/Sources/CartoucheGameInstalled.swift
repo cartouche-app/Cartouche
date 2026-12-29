@@ -135,6 +135,20 @@ extension CartoucheGameActions {
             choices: choices)
     }
 
+    /// Whether the player lets the game hear them, with nxnative's setting
+    /// Microphone, among its choices in the data folder it plays with:
+    /// Cartouche's place is where iOS lets it (CartoucheGamePlace.inPlace).
+    func hearsPlayer(_ app: LCAppModel) -> Bool {
+        let container = app.uiSelectedContainer ?? app.uiContainers.first
+        let choices = container.flatMap { container in
+            app.appInfo.bundleIdentifier().flatMap { CartoucheGamePreferences(domain: $0, home: Self.guestHome(of: container)) }
+        }
+        let fixed = app.appInfo.bundlePath().map {
+            CartoucheGameSetting.fixedValues(home: container?.containerURL, bundle: URL(fileURLWithPath: $0, isDirectory: true))
+        }
+        return CartoucheGamePlace.hearsPlayer(choices: choices, fixed: fixed ?? [:])
+    }
+
     // MARK: Uninstall
 
     /// Removes the game. Its data folder stays, with the saves, unless

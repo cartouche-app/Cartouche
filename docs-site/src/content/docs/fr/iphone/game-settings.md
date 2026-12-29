@@ -35,6 +35,10 @@ Le **ⓘ** à côté d'un réglage dit ce qu'il fait. Un réglage que les fichie
 
 **Étirer l'image**, dans la section **Jeu**, est un réglage de Cartouche, désactivé tant que vous ne l'activez pas. En paysage, l'image du jeu remplit alors tout l'écran, ou toute la fenêtre d'un iPad, étirée, sans bandes noires, et un doigt posé sur le jeu tombe là où l'image le montre. Le réglage vaut dès le prochain lancement du jeu. En portrait, avec **Cadrage personnalisé** activé et sur une TV, l'image garde sa forme. **Revenir aux réglages testés** le désactive. Cartouche pour Mac n'a pas ce réglage : la fenêtre du jeu y garde la forme de l'image.
 
+## Le micro
+
+Un jeu qui vous écoute a le réglage **Micro**, dans la section **Commandes**, désactivé tant que vous ne l'activez pas. Au lancement suivant du jeu, iOS demande si Cartouche peut utiliser le micro. Derrière la console, iOS ne laisse aucun jeu vous entendre : avec **Micro** activé, le jeu démarre [à la place de Cartouche](/fr/iphone/playing/#un-jeu-qui-demande-plus-de-mémoire), et sa fiche le dit. Désactivez-le, et le jeu démarre de nouveau derrière la console. Il faut pour cela un jeu construit depuis le 27 décembre 2026.
+
 ## La langue du jeu
 
 Un jeu parle la langue de votre iPhone quand il l'a. Avant chaque lancement, Cartouche prend la première des langues de votre iPhone, dans l'ordre de **Réglages › Général › Langue et région**, que le jeu propose. **Langue de l'iPhone**, le premier choix du réglage, dit laquelle c'est.

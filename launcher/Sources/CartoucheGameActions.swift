@@ -987,10 +987,11 @@ final class CartoucheGameActions: ObservableObject {
               // LiveContainer runs these only in its own place.
               info.defaultClassicMode == 0, !info.isJITNeeded, !info.is32bit else { return false }
         // Unless it needs more memory than it has there, and Cartouche's
-        // place has more, which its sheet says.
+        // place has more, or hears the player, which its sheet says.
         let needs = sheetNeeds(of: app)
         return keeping.whyInPlace(bundleId: info.bundleIdentifier(), needsIML: needs.iml, peakMiB: needs.peakMiB,
-                                  ownLimitMiB: keeping.measuredOwn(CartoucheMemoryReading.now())) == nil
+                                  ownLimitMiB: keeping.measuredOwn(CartoucheMemoryReading.now()),
+                                  hearsPlayer: hearsPlayer(app)) == nil
     }
 
     /// What the game's sheet says it needs: Increased Memory Limit, and its

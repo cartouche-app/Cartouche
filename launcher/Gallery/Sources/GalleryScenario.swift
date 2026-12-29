@@ -408,6 +408,11 @@
 //                                        every anisette machine, before the
 //                                        password, LocalDevVPN connected
 //                                        (GalleryAppleAnswer)
+//        microphone                      the player lets the sheet's game
+//                                        hear them, by nxnative's setting
+//                                        Microphone: it starts in
+//                                        Cartouche's place, and its sheet
+//                                        says so (decision 264)
 //        mods                            the saves of the sheet's game, as
 //                                        for saves, and its mods: two on, one
 //                                        off made for version 1.0.0, and one

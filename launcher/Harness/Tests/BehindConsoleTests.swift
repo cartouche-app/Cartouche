@@ -484,6 +484,49 @@ final class BehindConsoleTests: HarnessCase {
         XCTAssertEqual(HarnessLC.launches.count, 1)
     }
 
+    // MARK: Microphone
+
+    /// Behind the console, the game's process is an app extension, and iOS
+    /// lets none record (docs/decisions/264.md): with nxnative's Microphone
+    /// on, a game that has the memory it needs there starts in Cartouche's
+    /// place; off again, behind the console.
+    func testAGameThatHearsThePlayerStartsInCartouchesPlace() async throws {
+        let app = try await installed(.plain())
+        XCTAssertFalse(actions.hearsPlayer(app), "off until the player turns it on")
+        // The game's settings page makes its data folder, as the player who
+        // opens it before a first start.
+        _ = actions.settings(for: app, tileKey: "")
+        let choices = try XCTUnwrap(CartoucheGamePreferences(domain: try XCTUnwrap(app.appInfo.bundleIdentifier()),
+                                                             home: try gameHome(of: app)))
+        choices.set("1", forKey: "launcher.DM_MIC")
+        XCTAssertTrue(actions.hearsPlayer(app))
+        actions.play(app)
+        try await waitUntil("the start is over") { actions.work == nil }
+        XCTAssertNil(actions.running)
+        XCTAssertTrue(HarnessScenes.all.isEmpty)
+        XCTAssertEqual(HarnessLC.launches.count, 1, "in Cartouche's place, where iOS lets it record")
+
+        choices.set(nil, forKey: "launcher.DM_MIC")
+        XCTAssertFalse(actions.hearsPlayer(app))
+        actions.play(app)
+        try await waitUntil("the start is over") { actions.work == nil }
+        XCTAssertTrue(actions.running?.app === app, "behind the console again")
+        XCTAssertEqual(HarnessLC.launches.count, 1)
+    }
+
+    /// An env.txt in the game's Documents, which nxnative keeps over the
+    /// player's choices, counts too.
+    func testAGameWhoseEnvFileTurnsItsMicrophoneOnStartsInCartouchesPlace() async throws {
+        let app = try await installed(.plain())
+        _ = actions.settings(for: app, tileKey: "")
+        try write("DM_MIC=1\n", in: try dataFolder(of: app), at: "Documents/env.txt")
+        XCTAssertTrue(actions.hearsPlayer(app))
+        actions.play(app)
+        try await waitUntil("the start is over") { actions.work == nil }
+        XCTAssertNil(actions.running)
+        XCTAssertEqual(HarnessLC.launches.count, 1)
+    }
+
     // MARK: A game's process without Increased Memory Limit
 
     func testAGameIOSStopsAtOnceWithoutIncreasedMemoryLimitStartsAgainInCartouchesPlace() async throws {

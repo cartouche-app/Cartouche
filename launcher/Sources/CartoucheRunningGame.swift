@@ -284,11 +284,14 @@ final class CartoucheGameKeeping: ObservableObject {
     /// most, by its sheet, starts in Cartouche's place, nil when it starts
     /// behind the console: by the limit last measured there, the capability
     /// of the process there and whether iOS stopped the game there, against
-    /// Cartouche's own limit, OWNLIMITMIB. What Play does, and what the
-    /// game's sheet says of it.
-    func whyInPlace(bundleId: String?, needsIML: Bool, peakMiB: Int?, ownLimitMiB: Int?) -> CartoucheGamePlace.InPlace? {
+    /// Cartouche's own limit, OWNLIMITMIB, and by whether the player lets it
+    /// hear them, HEARSPLAYER. What Play does, and what the game's sheet
+    /// says of it.
+    func whyInPlace(bundleId: String?, needsIML: Bool, peakMiB: Int?, ownLimitMiB: Int?,
+                    hearsPlayer: Bool) -> CartoucheGamePlace.InPlace? {
         CartoucheGamePlace.inPlace(marked: bundleId.map { inPlace.contains($0) } ?? false, needsIML: needsIML, peakMiB: peakMiB,
-                                   behindMiB: limitMiB, behindLacksIML: behindLacksIML, ownMiB: placeLimitMiB(ownLimitMiB))
+                                   behindMiB: limitMiB, behindLacksIML: behindLacksIML, ownMiB: placeLimitMiB(ownLimitMiB),
+                                   hearsPlayer: hearsPlayer)
     }
 
     /// The most memory Play can give a game here, against Cartouche's own,

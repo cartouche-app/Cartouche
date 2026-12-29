@@ -35,6 +35,10 @@ Das **ⓘ** neben einer Einstellung sagt, was sie tut. Eine Einstellung, die die
 
 **Bild strecken** im Abschnitt **Spiel** ist eine eigene Einstellung von Cartouche, aus, bis du sie einschaltest. Im Querformat füllt das Bild des Spiels dann den ganzen Bildschirm oder das ganze Fenster eines iPads, gestreckt und ohne schwarze Balken, und ein Finger auf dem Spiel trifft dort, wo das Bild es zeigt. Sie gilt ab dem nächsten Start des Spiels. Im Hochformat, mit eingeschaltetem **Eigener Bildausschnitt** und auf einem Fernseher behält das Bild seine Form. **Auf getestete Einstellungen zurücksetzen** schaltet sie aus. Cartouche für Mac hat diese Einstellung nicht: Dort behält das Fenster des Spiels die Form des Bildes.
 
+## Mikrofon
+
+Ein Spiel, das dir zuhört, hat die Einstellung **Mikrofon** im Abschnitt **Steuerung**, aus, bis du sie einschaltest. Beim nächsten Start des Spiels fragt iOS, ob Cartouche das Mikrofon verwenden darf. Hinter der Konsole lässt iOS kein Spiel dich hören: Mit eingeschaltetem **Mikrofon** startet das Spiel [anstelle von Cartouche](/de/iphone/playing/#ein-spiel-das-mehr-arbeitsspeicher-braucht), und seine Infoseite sagt es. Schalte es aus, und das Spiel startet wieder hinter der Konsole. Dafür muss das Spiel seit dem 27. Dezember 2026 gebaut worden sein.
+
 ## Sprache des Spiels
 
 Ein Spiel spricht die Sprache deines iPhones, wenn es sie hat. Vor jedem Start wählt Cartouche die erste der Sprachen deines iPhones, in der Reihenfolge von **Einstellungen › Allgemein › Sprache & Region**, die das Spiel anbietet. **Sprache des iPhones**, die erste Auswahl der Einstellung, sagt, welche das ist.

@@ -32,7 +32,7 @@ When the last controller disconnects during a game, because its battery ran out 
 
 ## A game that needs more memory
 
-A game that needs more memory than it has behind the console starts in Cartouche's place instead, with all of Cartouche's memory: its sheet says so, under **Play**. The console closes while it runs.
+A game that needs more memory than it has behind the console starts in Cartouche's place instead, with all of Cartouche's memory: its sheet says so, under **Play**. The console closes while it runs. A game whose [**Microphone**](/iphone/game-settings/#microphone) is on starts there too: behind the console, iOS lets no game hear you.
 
 Its **Home** button works there too, as do the controller's and both sticks held in for a second. The game pauses under a screen of Cartouche's, which gives you the choice:
 

@@ -280,6 +280,11 @@ final class CartoucheGameActions: ObservableObject {
                                    settings: GalleryLanguages.rows ?? CartoucheGameSetting.rows(in: Data(GallerySettings.list.utf8)) ?? [],
                                    fixed: [:], choices: GallerySettings.choices)
     }
+
+    /// Whether Microphone is on among those choices (CartoucheGamePlace).
+    func hearsPlayer(_ app: LCAppModel) -> Bool {
+        CartoucheGamePlace.hearsPlayer(choices: GallerySettings.choices, fixed: [:])
+    }
 }
 
 /// CartoucheTelemetry.swift, which reads LiveContainer's apps for the games'
@@ -334,6 +339,12 @@ enum GallerySettings {
     static func generateFrames() {
         choices.set("30", forKey: "launcher.DM_FPS_TARGET")
         choices.set("1", forKey: "launcher.DM_FRAMEGEN")
+    }
+
+    /// The player lets the game hear them (nxnative's 384f7c91, 27 December
+    /// 2026).
+    static func hearPlayer() {
+        choices.set("1", forKey: "launcher." + CartoucheGamePlace.microphone)
     }
 
     /// The player stretches the game's picture to fill the screen in

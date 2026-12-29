@@ -32,7 +32,7 @@ Quand la dernière manette se déconnecte en pleine partie, parce que sa batteri
 
 ## Un jeu qui demande plus de mémoire
 
-Un jeu qui demande plus de mémoire qu'il n'en a derrière la console démarre à la place de Cartouche, avec toute la mémoire de Cartouche : sa fiche le dit, sous **Jouer**. La console se ferme pendant qu'il tourne.
+Un jeu qui demande plus de mémoire qu'il n'en a derrière la console démarre à la place de Cartouche, avec toute la mémoire de Cartouche : sa fiche le dit, sous **Jouer**. La console se ferme pendant qu'il tourne. Un jeu dont le [**Micro**](/fr/iphone/game-settings/#le-micro) est activé y démarre aussi : derrière la console, iOS ne laisse aucun jeu vous entendre.
 
 Son bouton **Home** y marche aussi, comme celui de la manette et les deux sticks enfoncés pendant une seconde. Le jeu se met en pause sous un écran de Cartouche, qui vous donne le choix :
 

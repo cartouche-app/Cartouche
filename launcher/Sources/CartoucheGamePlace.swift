@@ -21,6 +21,10 @@
 //  raises it a moment after Cartouche comes to the front, so Cartouche
 //  keeps the highest it measured (CartoucheOwnLimitRecord).
 //
+//  A game that hears the player, whatever its memory, starts in Cartouche's
+//  place too (docs/decisions/264.md): behind the console, its process is an
+//  app extension, and iOS lets none record.
+//
 //  Platform-independent: tested on its own by launcher/Package.swift.
 //
 
@@ -106,24 +110,45 @@ enum CartoucheGamePlace {
         /// (CartoucheGameKeeping.tryBehindAgain); not one whose sheet says
         /// that it needs more than that limit anyway.
         case withoutIML(limitMiB: Int, canTry: Bool)
+        /// The player turned the game's Microphone on, and iOS lets it hear
+        /// them there only (hearsPlayer), though it fits behind the console:
+        /// off, it can start there again.
+        case hearsPlayer
+    }
+
+    /// nxnative's setting that lets a game hear the player, Microphone: "1"
+    /// once they turn it on, in a game that listens, on the iPhone and the
+    /// iPad since its commit 384f7c91 (27 December 2026).
+    static let microphone = "DM_MIC"
+
+    /// Whether the player lets a game hear them: by their CHOICES, in the
+    /// game's preferences, or by what its env files set, FIXED, which
+    /// nxnative keeps over them (CartoucheGameSetting.fixedValues).
+    static func hearsPlayer(choices: CartoucheGameChoices?, fixed: [String: String]) -> Bool {
+        (fixed[microphone] ?? choices?.string(forKey: "launcher." + microphone)) == "1"
     }
 
     /// Why Play starts a game in Cartouche's place, nil when it starts it
     /// behind the console: MARKED, whether it starts there since iOS stopped
-    /// it behind the console near its limit, and the rest as for
-    /// startsBehind. Play and the game's sheet both go by this answer
+    /// it behind the console near its limit, HEARSPLAYER, whether the player
+    /// lets it hear them, and the rest as for startsBehind. Play and the
+    /// game's sheet both go by this answer
     /// (CartoucheGameKeeping.whyInPlace): the sheet had a rule of its own,
     /// which said nothing of a game that needs more by its sheet, as Mario
     /// Kart World, and its players looked for the Home button.
     static func inPlace(marked: Bool, needsIML: Bool, peakMiB: Int?, behindMiB: Int?, behindLacksIML: Bool,
-                        ownMiB: Int?) -> InPlace? {
+                        ownMiB: Int?, hearsPlayer: Bool) -> InPlace? {
+        // With the capability there: what a new try is for.
+        let fits = startsBehind(needsIML: needsIML, peakMiB: peakMiB, behindMiB: behindMiB, ownMiB: ownMiB)
+        // Otherwise it would start here with its microphone off all the
+        // same, and its memory is what to say.
+        if hearsPlayer, fits { return .hearsPlayer }
         if startsBehind(needsIML: needsIML, peakMiB: peakMiB, behindMiB: behindMiB, behindLacksIML: behindLacksIML,
                         ownMiB: ownMiB) {
             return marked && staysInPlace(behindMiB: behindMiB, ownMiB: ownMiB) ? .stoppedBehind : nil
         }
         guard behindLacksIML, let behindMiB else { return .needsMore }
-        let canTry = startsBehind(needsIML: needsIML, peakMiB: peakMiB, behindMiB: behindMiB, ownMiB: ownMiB)
-        return .withoutIML(limitMiB: behindMiB, canTry: canTry)
+        return .withoutIML(limitMiB: behindMiB, canTry: fits)
     }
 
     /// What follows the first measurement of a game behind the console,

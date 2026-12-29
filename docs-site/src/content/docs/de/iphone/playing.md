@@ -32,7 +32,7 @@ Wird der letzte Controller während eines Spiels getrennt, weil sein Akku leer i
 
 ## Ein Spiel, das mehr Arbeitsspeicher braucht
 
-Ein Spiel, das mehr Arbeitsspeicher braucht, als es hinter der Konsole hat, startet stattdessen anstelle von Cartouche, mit dem ganzen Arbeitsspeicher von Cartouche: Seine Infoseite sagt es, unter **Spielen**. Die Konsole schließt sich, solange es läuft.
+Ein Spiel, das mehr Arbeitsspeicher braucht, als es hinter der Konsole hat, startet stattdessen anstelle von Cartouche, mit dem ganzen Arbeitsspeicher von Cartouche: Seine Infoseite sagt es, unter **Spielen**. Die Konsole schließt sich, solange es läuft. Ein Spiel, dessen [**Mikrofon**](/de/iphone/game-settings/#mikrofon) eingeschaltet ist, startet auch dort: Hinter der Konsole lässt iOS kein Spiel dich hören.
 
 Seine **Home**-Taste funktioniert auch dort, ebenso die des Controllers und beide Sticks, wenn du sie eine Sekunde lang hineindrückst. Das Spiel pausiert unter einem Bildschirm von Cartouche, der dir die Wahl lässt:
 

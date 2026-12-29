@@ -738,6 +738,7 @@ enum CartoucheText {
     static func startsInPlaceWithoutIML(_ limit: String) -> String {
         f("sheet.inPlace.iml", "Behind Cartouche, games have only %@ here, without Increased Memory Limit: this game starts in Cartouche’s place, and the console closes while it runs.", limit)
     }
+    static var startsInPlaceToHear: String { s("sheet.inPlace.microphone", "Behind Cartouche, iOS does not let a game hear you: with “Microphone” on in its settings, this one starts in Cartouche’s place, and the console closes while it runs.") }
     static var tryBehindAgain: String { s("sheet.inPlace.retry", "Try behind Cartouche again") }
     static var playingTitle: String { s("system.playing", "While a game runs") }
     static var keepConsoleOpen: String { s("system.playing.keep", "Keep Cartouche open behind the game") }

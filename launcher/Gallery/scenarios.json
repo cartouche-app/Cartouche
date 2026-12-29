@@ -2545,6 +2545,22 @@
       "category": "manage"
     },
     {
+      "name": "iphone-sim-sheet-microphone",
+      "comment": "Ocarina of Time's sheet opened on its management, once the player turned its Microphone on, to play the ocarina by humming (work: microphone): why the game starts in Cartouche's place, the only one where iOS lets it hear them, without Try behind Cartouche again, which would change nothing (decision 264). On the iPhone 17 Pro's own screen.",
+      "device": "iPhone 17 Pro",
+      "screen": "sheet",
+      "sheet": "0400486024DEC000",
+      "work": "microphone",
+      "owned": [
+        "0400486024DEC000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "category": "manage"
+    },
+    {
       "name": "iphone-gamelog",
       "comment": "The page that shares those logs (screen: gamelog): the last session and the one before, Send the log… as the game wrote them, and Send to Cartouche, cleaned.",
       "screen": "gamelog",

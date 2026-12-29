@@ -373,6 +373,9 @@ extension GalleryScenario {
             if work == "frame-generation" {
                 GallerySettings.generateFrames()
             }
+            if work == "microphone" {
+                GallerySettings.hearPlayer()
+            }
             if work == "stretch" {
                 GallerySettings.stretchPicture()
             }

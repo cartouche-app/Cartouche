@@ -32,7 +32,7 @@ Cuando el último mando se desconecta durante una partida, porque se le acabó l
 
 ## Un juego que necesita más memoria
 
-Un juego que necesita más memoria de la que tiene detrás de la consola se abre en lugar de Cartouche, con toda la memoria de Cartouche: su ficha lo dice, debajo de **Jugar**. La consola se cierra mientras funciona.
+Un juego que necesita más memoria de la que tiene detrás de la consola se abre en lugar de Cartouche, con toda la memoria de Cartouche: su ficha lo dice, debajo de **Jugar**. La consola se cierra mientras funciona. Un juego con el [**Micrófono**](/es/iphone/game-settings/#micrófono) activado también se abre allí: detrás de la consola, iOS no deja que ningún juego te oiga.
 
 Su botón de **inicio** también funciona allí, como el del mando y los dos joysticks presionados durante un segundo. El juego se pone en pausa bajo una pantalla de Cartouche, que te da a elegir:
 
