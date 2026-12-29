@@ -138,8 +138,9 @@
       "mac": "CartoucheConsole/Mac/ConsoleStandIns.swift"
     },
     "CartoucheGameStop.swift": {
-      "kind": "iphone",
-      "why": "The install or the copy of a game LiveContainer makes on the iPhone, stopped from its card or outside Cartouche (CartoucheGameActions.swift): on the Mac, the app installs the game nxnative built for it, and its card covers the console alone, never the Builder."
+      "kind": "mac",
+      "why": "The install or the copy of a game LiveContainer makes on the iPhone, stopped from its card or outside Cartouche: on the Mac, the app installs the game nxnative built for it, and its card's Stop asks the app to end it.",
+      "mac": "CartoucheConsole/Mac/ConsoleInstall.swift"
     },
     "CartoucheGameUnfinished.swift": {
       "kind": "iphone",

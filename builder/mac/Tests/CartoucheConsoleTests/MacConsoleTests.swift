@@ -158,6 +158,55 @@ final class MacConsoleTests: XCTestCase {
         XCTAssertTrue(after.owned.allSatisfy { $0.app != nil && $0.stored == nil })
     }
 
+    /// Stop, on the card of a game the app installs: the card asks first,
+    /// and the app hears of it once, when the player says it again.
+    @MainActor
+    func testAnInstallStopsOnceThePlayerSaysItTwice() throws {
+        let console = CartoucheMacConsole.shared
+        let actions = CartoucheGameActions.shared
+        var stops = 0
+        console.onStopInstall = { stops += 1 }
+        defer {
+            console.onStopInstall = {}
+            console.showInstall(nil, step: "")
+        }
+
+        // Nothing to stop yet, nor once the app is in its place.
+        console.showInstall("Kirby Air Riders", step: "Installing…")
+        XCTAssertEqual(actions.work?.canStop, false)
+        actions.stop()
+        XCTAssertEqual(actions.work?.asksToStop, false)
+
+        console.showInstall("Kirby Air Riders", step: "1.2 of 8 GB", canStop: true)
+        XCTAssertEqual(actions.work?.canStop, true)
+        actions.stop()
+        XCTAssertEqual(actions.work?.asksToStop, true)
+        // It goes on meanwhile, the question still there; then Go on.
+        console.showInstall("Kirby Air Riders", step: "1.3 of 8 GB", canStop: true)
+        XCTAssertEqual(actions.work?.asksToStop, true)
+        XCTAssertEqual(actions.work?.step, "1.3 of 8 GB")
+        actions.goOn()
+        XCTAssertEqual(actions.work?.asksToStop, false)
+        XCTAssertEqual(stops, 0)
+
+        actions.stop()
+        actions.stop()
+        actions.stop()
+        XCTAssertEqual(stops, 1)
+        XCTAssertEqual(actions.work?.stopping, true)
+        console.showInstall("Kirby Air Riders", step: "1.3 of 8 GB", canStop: true, stopping: true)
+        XCTAssertEqual(actions.work?.stopping, true)
+        XCTAssertEqual(actions.work?.canStop, false)
+        console.showInstall(nil, step: "")
+        XCTAssertNil(actions.work)
+
+        // Over while the card asked: it asks nothing more.
+        console.showInstall("Kirby Air Riders", step: "7.9 of 8 GB", canStop: true)
+        actions.stop()
+        console.showInstall("Kirby Air Riders", step: "8 of 8 GB")
+        XCTAssertEqual(actions.work?.asksToStop, false)
+    }
+
     /// A game the NAS keeps wakes the console's storage settings, which keep
     /// nothing in the Mac's keychain: an item one build of the app wrote
     /// there, the next build, signed again, reads only once the player

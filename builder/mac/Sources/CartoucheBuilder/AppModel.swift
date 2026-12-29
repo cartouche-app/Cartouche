@@ -158,13 +158,12 @@ final class AppModel: ObservableObject {
     @Published private(set) var cleaning = false
     @Published private(set) var bundling = false
     @Published private(set) var bundleMessage = ""
-    /// The game whose app the games folder keeps in one file (a NAS's) is
-    /// being installed on this Mac, and how far it is, in the engine's words.
-    @Published private(set) var installing: String?
-    /// The name of the game being installed, when it is not the library's:
-    /// a Mac app another Mac sent to the iPhone's games folder.
-    @Published private(set) var installingName: String?
-    @Published private(set) var installMessage = ""
+    /// The game whose app is being installed on this Mac, what ends that
+    /// install while the player can stop it, and the games whose newer app
+    /// they stopped since Cartouche opened (AppModelInstall.swift).
+    @Published var macInstall: MacInstall?
+    var endInstall: (() -> Void)?
+    @Published var installsStopped: Set<String> = []
     /// A batch asked for, until status.json shows it: a few seconds, or as
     /// long as the engine's look at nxnative holds the batch lock, which the
     /// batch waits for (batch.LOCK_WAIT).
@@ -1119,34 +1118,6 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Installs on this Mac GAME's app the games folder keeps in one file (a
-    /// NAS's), or makes this Mac's copy of it again of the newest build; how
-    /// far it is shows on the game (installMessage). One at a time.
-    func installMac(_ game: Game) async throws {
-        guard let engine, !sample else { return }
-        guard installing == nil else {
-            throw EngineFailure(kind: "busy", message: tr("appModel.waitForTheInstallationUnder", "Wait for the installation under way to finish."))
-        }
-        installing = game.titleID
-        installMessage = trf("appModel.installingOnThisMac", "Installing %@ on this Mac…", "\(game.name)")
-        defer {
-            installing = nil
-            installMessage = ""
-        }
-        let titleID = game.titleID
-        let again = game.mac?.hasApp ?? false
-        let started = Date()
-        let answer = try await engine.installMac(titleID) { [weak self] line in
-            Task { @MainActor in
-                if self?.installing == titleID { self?.installMessage = line }
-            }
-        }
-        telemetry.event("builder.macInstalled", game: answer.titleID,
-                        fields: BuilderTelemetry.installedFields(bytes: answer.bytes, seconds: Date().timeIntervalSince(started), again: again))
-        await refreshLibrary(update: false)
-        if storage != nil { await loadStorage() }
-    }
-
     // MARK: Cartouche's console (and AppModelConsole.swift)
 
     /// Shows INTERFACE, which the window opens on from then on.
@@ -1162,27 +1133,6 @@ final class AppModel: ObservableObject {
     func showBuilder(_ section: AppSection?) {
         if let section { self.section = section }
         show(.builder)
-    }
-
-    /// Runs WORK as the install of TITLE_ID's game, NAME, on this Mac: one at
-    /// a time, what it says shown on the console and on the game's page.
-    func runInstall(of titleID: String, name: String, _ work: (@escaping @Sendable (String) -> Void) async throws -> Void) async throws {
-        guard installing == nil else {
-            throw EngineFailure(kind: "busy", message: tr("appModel.waitForTheInstallationUnder", "Wait for the installation under way to finish."))
-        }
-        installing = titleID
-        installingName = name
-        installMessage = trf("appModel.installingOnThisMac", "Installing %@ on this Mac…", "\(name)")
-        defer {
-            installing = nil
-            installingName = nil
-            installMessage = ""
-        }
-        try await work { [weak self] line in
-            Task { @MainActor in
-                if self?.installing == titleID { self?.installMessage = line }
-            }
-        }
     }
 
     private func heard(_ news: MacGamesNews) {

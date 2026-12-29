@@ -143,13 +143,7 @@ struct MainView: View {
         }
         // A game installed from the NAS, or from the iPhone's games folder,
         // how far it is, over the console.
-        .onChange(of: model.installing) { _, _ in showInstall() }
-        .onChange(of: model.installMessage) { _, _ in showInstall() }
-    }
-
-    private func showInstall() {
-        let name = model.installing.map { model.installingName ?? model.game($0)?.name ?? $0 }
-        ConsoleLink.showInstall(name, step: model.installMessage)
+        .onChange(of: model.macInstall) { _, install in ConsoleLink.showInstall(install) }
     }
 
     /// Light or dark, as APPEARANCE is.
@@ -224,6 +218,7 @@ enum ConsoleLink {
         console.onFolders = { [weak model] in model?.showBuilder(.iphone) }
         console.onUninstall = { [weak model] game in model?.askToRemove(app: game) }
         console.onInstall = { [weak model] titleID in model?.install(titleID: titleID) }
+        console.onStopInstall = { [weak model] in model?.stopInstall() }
         // The iPhone's games folder, on the Storage page: Send now.
         console.onSendGames = { [weak model] in model?.iPhoneGames.round() }
         // The games folders or the saves folder, chosen on the Storage page
@@ -636,9 +631,11 @@ enum ConsoleLink {
         CartoucheMacConsole.shared.show(games: games, kept: keptGames, keptIn: place)
     }
 
-    /// The game NAME being installed on this Mac, at STEP; nil once it is.
-    static func showInstall(_ name: String?, step: String) {
-        CartoucheMacConsole.shared.showInstall(name, step: step)
+    /// The game being installed on this Mac, and how far it is; nil once it
+    /// is over.
+    static func showInstall(_ install: MacInstall?) {
+        CartoucheMacConsole.shared.showInstall(install?.name, step: install?.message ?? "",
+                                               canStop: install?.canStop ?? false, stopping: install?.stopping ?? false)
     }
 
     /// Of the games PLAYING, the one started last, and whether its app is

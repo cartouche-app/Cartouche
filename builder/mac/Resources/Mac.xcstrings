@@ -9368,6 +9368,35 @@
         }
       }
     },
+    "gameDetail.ofAnOlderBuildUntil" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von einem älteren Build, den „Spielen“ startet: „Aktualisieren“ setzt den neuesten an seine Stelle."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Of an older build, which Play starts: Update puts the newest in its place."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De una compilación más antigua, la que inicia Jugar: Actualizar pone la más reciente en su lugar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D’une construction plus ancienne, que Jouer lance : Mettre à jour met la dernière à sa place."
+          }
+        }
+      }
+    },
     "gameDetail.ofTheNewestBuild" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9741,6 +9770,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Démarre le jeu avec d’abord la fenêtre de nxnative : graphismes, commandes, performances."
+          }
+        }
+      }
+    },
+    "gameDetail.stopsTheInstall" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stoppt die Installation: Was schon kopiert ist, wird gelöscht. Die Version, die schon auf diesem Mac ist, falls es eine gibt, bleibt spielbar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stops the installation: what is copied so far is erased. The version already on this Mac, if there is one, stays playable."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detiene la instalación: se borra lo que ya se ha copiado. La versión que ya está en este Mac, si la hay, se puede seguir jugando."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrête l’installation : ce qui est déjà copié est effacé. La version déjà sur ce Mac, s’il y en a une, reste jouable."
           }
         }
       }

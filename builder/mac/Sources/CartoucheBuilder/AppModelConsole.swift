@@ -114,17 +114,19 @@ extension AppModel {
     /// into the game, or with nxnative's own settings window (SETTINGS).
     /// An app the games folder keeps in one file (a NAS's) is installed on
     /// this Mac first, or its copy here made again of a newer build; when
-    /// that cannot be done, the copy already here plays.
+    /// that cannot be done, the copy already here plays, as it does at the
+    /// next Play once the player stopped the newer one (stopInstall).
     func play(_ game: Game, settings: Bool = false) {
         guard !sample else { return }
         macGames.language = L10n.code
         Task {
             do {
-                if let mac = game.mac, mac.needsInstall, !macGames.isPlaying(game.titleID) {
+                if let mac = game.mac, mac.needsInstall, !macGames.isPlaying(game.titleID),
+                   !(mac.hasApp && stoppedInstall(of: game.titleID)) {
                     do {
                         try await installMac(game)
                     } catch {
-                        guard mac.hasApp else { throw error }
+                        guard mac.hasApp, !(error is CancellationError) else { throw error }
                         show(error, said: trf("appModel.couldNotBeUpdatedOn", "%@ could not be updated on this Mac (%@): the version already here starts.", "\(game.name)", "\(DiskSpace.words(for: error))"),
                              origin: "install")
                     }

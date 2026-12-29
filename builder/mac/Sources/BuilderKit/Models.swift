@@ -416,7 +416,7 @@ public struct ChangeCounts: Codable, Equatable {
     public var own: Int { profile + named }
 }
 
-public struct GameIPA: Codable, Equatable {
+public struct GameIPA: Codable, Equatable, Sendable {
     public var name: String
     public var path: String
     public var size: UInt64
@@ -556,7 +556,7 @@ public struct GameMac: Codable, Equatable {
 /// What `api mac-install` answers: this Mac's copy of the game's app, made
 /// of the file the games folder keeps; for the measurements, its bytes and
 /// the time it took.
-public struct MacInstallAnswer: Decodable, Equatable {
+public struct MacInstallAnswer: Decodable, Equatable, Sendable {
     public var app: GameIPA
     public var titleID: String
     public var bytes: Int64?

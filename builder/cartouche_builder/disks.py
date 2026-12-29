@@ -120,16 +120,19 @@ def free_bytes(path: Path | None, usable: bool = False) -> int | None:
     return None
 
 
+def decimal(number: float) -> str:
+    """"3.1": with a decimal comma in French, Spanish and German."""
+    text = f"{number:.1f}"
+    return text if language() == "en" else text.replace(".", ",")
+
+
 def amount(size: int | None) -> str:
     """"0.4 GB", "12 GB": with a decimal comma in French, Spanish and German,
     and Go in French."""
     if size is None:
         return ""
     gb = size / 1e9
-    text = f"{gb:.1f}" if gb < 10 else f"{gb:.0f}"
-    if language() != "en":
-        text = text.replace(".", ",")
-    return text + (" Go" if language() == "fr" else " GB")
+    return (decimal(gb) if gb < 10 else f"{gb:.0f}") + (" Go" if language() == "fr" else " GB")
 
 
 def message(path: Path | None, text: str = "") -> str:
