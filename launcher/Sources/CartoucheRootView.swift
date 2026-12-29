@@ -34,6 +34,8 @@ struct CartoucheRootView: View {
                 // And what an install it did not end left, which it tells.
                 _ = CartoucheGameActions.leftoverGone
                 CartoucheGameActions.tellUnfinished()
+                // How the game that took its place ended, if it says.
+                CartoucheGameActions.tellEndInPlace(among: sharedModel.apps)
                 // The player's connections, the same on the paired Mac.
                 CartoucheConnectionsExchange.shared.cameForward()
                 // The player's Mac through the cable, once plugged into it.

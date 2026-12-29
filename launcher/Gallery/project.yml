@@ -52,6 +52,7 @@ targets:
           - "CartoucheGameActionTypes.swift"
           - "CartoucheGameActions.swift"
           - "CartoucheGameCrashNotice.swift"
+          - "CartoucheGameEndedInPlace.swift"
           - "CartoucheGameInstallFile.swift"
           - "CartoucheGameInstallCloud.swift"
           - "CartoucheGameExport.swift"

@@ -290,6 +290,9 @@ final class CartoucheGameActions: ObservableObject {
     /// Nor any game to leave out of the iPhone's backups (CartoucheBackup).
     @discardableResult
     static func leaveGamesOutOfBackups(of model: SharedModel) async -> [URL] { [] }
+    /// Nor any game that ended in Cartouche's place
+    /// (CartoucheGameEndedInPlace.swift).
+    static func tellEndInPlace(among apps: [LCAppModel]) {}
 
     func settings(for app: LCAppModel, tileKey: String) -> CartoucheGameSettingsModel {
         CartoucheGameSettingsModel(name: app.displayName, tileKey: tileKey,

@@ -878,6 +878,7 @@ final class CartoucheGameActions: ObservableObject {
                 // The questions runApp may ask come to Cartouche.
                 app.delegate = self
                 if let container = Self.dataFolder(of: app) {
+                    if isGame { CartoucheInPlaceStart(dataFolder: container.folderName).write() }
                     NotificationCenter.default.post(name: .cartoucheGameStarts, object: app, userInfo: [
                         "dataFolder": container.folderName, "started": Date(), "behind": false,
                     ])
@@ -887,6 +888,7 @@ final class CartoucheGameActions: ObservableObject {
                 if isGame { UserDefaults.standard.set(true, forKey: CartoucheHomeInPlace.fadesToldKey) }
                 try await app.runApp(multitask: false, forceJIT: false)
             } catch {
+                _ = CartoucheInPlaceStart.take()
                 // LiveContainer's signing, which the start runs first, says
                 // why it failed in its own words.
                 if let signing = Self.signingError(error, of: app) {
@@ -1106,7 +1108,7 @@ final class CartoucheGameActions: ObservableObject {
         if let reading { info["reading"] = reading }
         NotificationCenter.default.post(name: .cartoucheGameDidEnd, object: app, userInfo: info)
         if !quit, let error {
-            stoppedOnError(app, error: error, started: ended.started)
+            stoppedOnError(app, error: error, after: Date().timeIntervalSince(ended.started))
         } else if !quit, let stop = Self.roomStop(of: app, dataFolder: ended.dataFolder) {
             // nxnative stopped it for lack of room on the disk for its
             // memory in files: memory is not what it lacked, nothing to
@@ -1146,7 +1148,8 @@ final class CartoucheGameActions: ObservableObject {
                     notice = stopped
                 }
             case .stopped:
-                notice = crashNotice(of: app, ended: ended, reading: reading) ?? stopped
+                notice = crashNotice(of: app, dataFolder: ended.dataFolder, started: ended.started,
+                                     after: Date().timeIntervalSince(ended.started), reading: reading) ?? stopped
             }
         }
         // The saves it made since they last went go now, in place of the
@@ -1187,7 +1190,7 @@ final class CartoucheGameActions: ObservableObject {
     /// nxnative stopped the game: the room left on the iPhone for its
     /// memory in files ran out. The notice says what was free, and why what
     /// iOS counts as available did not help when it counts much more.
-    private func stoppedForRoom(_ app: LCAppModel, _ stop: CartoucheGameRoom.Stop) {
+    func stoppedForRoom(_ app: LCAppModel, _ stop: CartoucheGameRoom.Stop) {
         let free = CartoucheText.storageAmount(bytes: stop.freeBytes)
         let available = CartoucheGameRoom.countsPurgeable(free: stop.freeBytes, available: stop.availableBytes)
             ? stop.availableBytes.map(CartoucheText.storageAmount(bytes:)) : nil
@@ -1204,8 +1207,10 @@ final class CartoucheGameActions: ObservableObject {
     /// and may sign the game again when iOS refused its signature, which
     /// marks it to be signed again whole, or updates iOS when it is iOS that
     /// lacks what the game needs; the measurements get the kind
-    /// (CartoucheGameSigning.startFailure).
-    private func stoppedOnError(_ app: LCAppModel, error: Error, started: Date) {
+    /// (CartoucheGameSigning.startFailure). The same for a game that took
+    /// Cartouche's place (tellEnd): LiveContainer kept its error, and not
+    /// how long after its start it came.
+    func stoppedOnError(_ app: LCAppModel, error: Error, after seconds: TimeInterval?, by who: String = "LiveProcess") {
         let said = error.localizedDescription
         let stopped = CartoucheGameSigning.startFailure(said)
         if stopped.signingAgainHelps {
@@ -1214,10 +1219,9 @@ final class CartoucheGameActions: ObservableObject {
         let title = CartoucheText.gameStoppedTitle(app.displayName)
         let message = stopped.signingAgainHelps ? CartoucheText.gameSignatureRefused
             : stopped.needsNewerSystem ? CartoucheText.gameNeedsNewerIOS(CartoucheDevice.iOSVersion) : CartoucheText.gameStoppedOnError
-        let failure = CartoucheFailure(stopped.cause, stage: "gameProcess", seconds: Date().timeIntervalSince(started),
-                                       details: stopped.details)
+        let failure = CartoucheFailure(stopped.cause, stage: "gameProcess", seconds: seconds, details: stopped.details)
         let facts = Self.buildFacts(CartoucheInstalledBuilds.shared.build(of: app))
-            + [.init("LiveProcess said", said.count > 4_000 ? String(said.prefix(4_000)) + "…" : said)]
+            + [.init(who + " said", said.count > 4_000 ? String(said.prefix(4_000)) + "…" : said)]
         let report = CartoucheReports.make(.start, title, message: message, error: error, failure: failure, facts: facts)
         notice = CartoucheGameNotice(title: title, message: message, report: report,
                                      signAgain: stopped.signingAgainHelps ? app.appInfo.bundleIdentifier() : nil)

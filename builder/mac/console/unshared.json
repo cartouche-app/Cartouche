@@ -71,7 +71,11 @@
     },
     "CartoucheGameCrashNotice.swift": {
       "kind": "iphone",
-      "why": "What the iPhone's console says of a game that crashed behind it, as a step of LiveContainer's games ends (CartoucheGameActions.swift): on the Mac, the app says it above its own page, with its report (AppModel)."
+      "why": "What the iPhone's console says of a game that crashed, behind it or in its place, as a step of LiveContainer's games ends (CartoucheGameActions.swift): on the Mac, the app says it above its own page, with its report (AppModel)."
+    },
+    "CartoucheGameEndedInPlace.swift": {
+      "kind": "iphone",
+      "why": "How a game that took Cartouche's place on the iPhone ended, told as Cartouche opens again: on the Mac, a game is an app of its own, which Cartouche for Mac sees end beside it."
     },
     "CartoucheGameExit.swift": {
       "kind": "iphone",

@@ -41,6 +41,8 @@ Son bouton **Home** y marche aussi, comme celui de la manette et les deux sticks
 - **Reprendre**, ou de nouveau le bouton Home de la manette, retourne au jeu ;
 - **Revenir à Cartouche** ferme le jeu, puis ouvre Cartouche. Sauvegardez d'abord votre partie : la progression depuis la dernière sauvegarde du jeu est perdue. Un jeu qui sauvegarde en se fermant a ici aussi ses 15 secondes.
 
+Un jeu qui y plante, ou qui manque de place sur votre iPhone, ferme Cartouche avec lui. Cartouche dit pourquoi quand vous le rouvrez.
+
 Si iOS ferme un jeu près de sa limite de mémoire derrière la console, Cartouche le dit, et le jeu démarre ensuite à la place de Cartouche. Sa fiche propose alors **Réessayer derrière Cartouche**, quand il peut y tenir. **Système › Pendant une partie › Garder Cartouche ouvert derrière le jeu** désactive la console derrière le jeu pour tous les jeux.
 
 ## Sur une TV

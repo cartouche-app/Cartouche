@@ -261,7 +261,7 @@ enum HarnessLC {
             }
         }
         UserDefaults.standard.removePersistentDomain(forName: appGroupID)
-        for key in ["selected", "selectedContainer", "launchAppUrlScheme", "SigningInProgress", "LCDontSignApp",
+        for key in ["selected", "selectedContainer", "launchAppUrlScheme", "error", "SigningInProgress", "LCDontSignApp",
                     "LCLaunchInMultitaskMode", "LCCertificatePassword"] {
             UserDefaults.standard.removeObject(forKey: key)
         }

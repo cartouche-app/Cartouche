@@ -369,6 +369,32 @@ class HarnessCase: XCTestCase {
                    isDirectory: true)
     }
 
+    /// What nxnative leaves of the session of APP, started a moment ago, as
+    /// it quits by itself for WHY: the reason in the log (hle_lifecycle.c),
+    /// and its session events.
+    func recordQuit(of app: LCAppModel, why: String) throws {
+        try recordEnd(of: app, "\"outcome\":\"quit\"", log: "[dm] received \(why): graceful exit\n[dm] graceful exit done (0.031 s)\n")
+    }
+
+    /// The same for any end: END, what nxnative tells of it in the
+    /// session's events, and LOG, its last lines.
+    func recordEnd(of app: LCAppModel, _ end: String, log: String) throws {
+        let folder = try dataFolder(of: app)
+        let events = folder.appendingPathComponent(CartoucheSessionEvents.file)
+        try FileManager.default.createDirectory(at: events.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let now = Date().timeIntervalSince1970
+        try Data("""
+            {"schema":1,"ev":"start","t":\(now),"pid":4021}
+            {"schema":1,"ev":"end","t":\(now),"pid":4021,\(end)}
+
+            """.utf8).write(to: events)
+        try Data(log.utf8).write(to: folder.appendingPathComponent("Documents/log.txt"))
+    }
+
+    /// nxnative's crash line, and what it tells of that crash.
+    static let crashLine = "[dm] CRASH sig=11 addr=0x10 pc=main+0x1a2b3c lr=main+0x1a2b10 sp=0x16f0a2b40\n"
+    static let crashEvent = "\"outcome\":\"crash\",\"sig\":11"
+
     /// What the game's preferences hold under KEY, as nxnative reads them.
     func preference(_ key: String, of app: LCAppModel) throws -> String? {
         let preferences = try XCTUnwrap(CartoucheGamePreferences(domain: try XCTUnwrap(app.appInfo.bundleIdentifier()),

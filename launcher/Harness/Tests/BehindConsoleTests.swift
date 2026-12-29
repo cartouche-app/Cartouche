@@ -334,28 +334,6 @@ final class BehindConsoleTests: HarnessCase {
     // told the player who had just quit it that it had closed on its own
     // (CartoucheGameExit). The harness's game ends as above.
 
-    /// What nxnative leaves of the session of APP, started a moment ago, as
-    /// it quits by itself for WHY: the reason in the log (hle_lifecycle.c),
-    /// and its session events.
-    private func recordQuit(of app: LCAppModel, why: String) throws {
-        try recordEnd(of: app, "\"outcome\":\"quit\"", log: "[dm] received \(why): graceful exit\n[dm] graceful exit done (0.031 s)\n")
-    }
-
-    /// The same for any end: END, what nxnative tells of it in the
-    /// session's events, and LOG, its last lines.
-    private func recordEnd(of app: LCAppModel, _ end: String, log: String) throws {
-        let folder = try dataFolder(of: app)
-        let events = folder.appendingPathComponent(CartoucheSessionEvents.file)
-        try FileManager.default.createDirectory(at: events.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let now = Date().timeIntervalSince1970
-        try Data("""
-            {"schema":1,"ev":"start","t":\(now),"pid":4021}
-            {"schema":1,"ev":"end","t":\(now),"pid":4021,\(end)}
-
-            """.utf8).write(to: events)
-        try Data(log.utf8).write(to: folder.appendingPathComponent("Documents/log.txt"))
-    }
-
     func testAGameThePlayerQuitsByItsOwnButtonEndsWithoutAWord() async throws {
         let game = HarnessGame.plain()
         let (app, scene) = try await started(game)
@@ -390,10 +368,6 @@ final class BehindConsoleTests: HarnessCase {
 
     // A game that crashes ends its process too: the console said only that
     // it had closed on its own, without a report (CartoucheGameCrash).
-
-    /// nxnative's crash line, and what it tells of that crash.
-    private static let crashLine = "[dm] CRASH sig=11 addr=0x10 pc=main+0x1a2b3c lr=main+0x1a2b10 sp=0x16f0a2b40\n"
-    private static let crashEvent = "\"outcome\":\"crash\",\"sig\":11"
 
     func testAGameThatCrashesSaysSoWithItsReport() async throws {
         let (app, scene) = try await started(.plain())
