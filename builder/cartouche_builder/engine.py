@@ -6,7 +6,8 @@ one commit. The checkout is the builder's alone (paths.py): it is never one
 the player works in, so moving it forward may discard what a build left
 changed in it. It is a partial clone (no file contents of old commits), which
 keeps it small while the whole history of commits and changed paths stays
-readable.
+readable. The files of a commit come a part at a time, each kept once it is
+here: a download cut on the way goes on from there (Engine.bring).
 """
 
 from __future__ import annotations
@@ -66,6 +67,18 @@ GIT_REASONS = (
 # has: its network, or nxnative's repository, which does not answer, limits
 # this Mac, or is closed or gone.
 OUT_OF_REACH = frozenset({"limited", "server", "refused", "dns", "connect", "transfer", "promisor"})
+# Those that say the network went while git was at it: the next try may get
+# past them. The others would only be met again.
+CUT = frozenset({"transfer", "server", "dns", "connect"})
+# The seconds before each next try. A Mac that just woke has its network back
+# within them.
+PAUSES = (2, 5, 10)
+# What the next tries change: some networks cut the streams of HTTP/2, git's
+# own choice.
+ANOTHER_WAY = {"http.version": "HTTP/1.1"}
+# How many files of a commit git asks for in one transfer, at first and at the
+# least; twice as many after one that took less than FAST seconds.
+PART, SMALLEST_PART, FAST = 512, 32, 10
 # In the checkout's own git settings, the repository and the branch its commit
 # came from, once a move there went through (Engine.update).
 FOLLOWED = "cartouche.followed"
@@ -141,10 +154,15 @@ class Engine:
 
     # ---- git -------------------------------------------------------------
 
-    def git(self, *args: str, timeout: float = 600, check: bool = True, cwd: Path | None = None, given: str | None = None) -> str:
-        """What git says of ARGS; GIVEN is what it reads (--stdin)."""
-        env = dict(os.environ, GIT_TERMINAL_PROMPT="0", LC_ALL="C")
+    def git(self, *args: str, timeout: float = 600, check: bool = True, cwd: Path | None = None, given: str | None = None,
+            settings: dict[str, str] | None = None) -> str:
+        """What git says of ARGS; GIVEN is what it reads (--stdin), SETTINGS
+        its settings for this command alone (-c). A transfer that brings next
+        to nothing for a minute is given up: its connection went, as this Mac
+        slept or changed Wi-Fi, and git would take nine minutes to see it."""
+        env = dict(os.environ, GIT_TERMINAL_PROMPT="0", LC_ALL="C", GIT_HTTP_LOW_SPEED_LIMIT="1000", GIT_HTTP_LOW_SPEED_TIME="60")
         command = args[0] if args and args[0] in GIT_COMMANDS else "other"
+        setting = [word for name, value in (settings or {}).items() for word in ("-c", f"{name}={value}")]
         started = time.monotonic()
 
         def ran() -> float:
@@ -152,7 +170,7 @@ class Engine:
 
         try:
             done = subprocess.run(
-                ["git", *args],
+                ["git", *setting, *args],
                 cwd=cwd or self.root,
                 input=given,
                 capture_output=True,
@@ -172,18 +190,34 @@ class Engine:
                               git=command, ended="failed", exit=done.returncode, reason=git_reason(done.stderr or done.stdout), seconds=ran())
         return done.stdout
 
+    def _ask(self, *args: str, **options) -> str:
+        """git ARGS, which asks nxnative's repository for something: again
+        after a pause, a few times, when the answer is cut on the way."""
+        for pause in PAUSES:
+            try:
+                return self.git(*args, **options)
+            except EngineError as error:
+                if error.reason != "transfer":
+                    raise
+            time.sleep(pause)
+            options["settings"] = ANOTHER_WAY
+        return self.git(*args, **options)
+
     @property
     def present(self) -> bool:
-        return (self.root / ".git").exists()
+        """Whether nxnative's files are here, and not its history alone, all
+        a first download cut on the way may have brought (ensure)."""
+        return (self.root / ".git" / "index").exists()
 
     def ensure(self) -> None:
-        """Clones nxnative the first time."""
-        if self.present:
+        """Clones nxnative the first time: its history, whose newest commit's
+        files come as the checkout first moves there (bring)."""
+        if (self.root / ".git").exists():
             return
         if self.root.exists() and any(self.root.iterdir()):
             raise EngineError(t("engine.not_a_checkout", path=self.root))
         self.root.parent.mkdir(parents=True, exist_ok=True)
-        self.git("clone", "--filter=blob:none", "--branch", self.branch, self.url, str(self.root), cwd=self.root.parent, timeout=3600)
+        self._ask("clone", "--no-checkout", "--filter=blob:none", "--branch", self.branch, self.url, str(self.root), cwd=self.root.parent, timeout=3600)
 
     def update(self, hold=None) -> tuple[str | None, str]:
         """Moves the checkout to the newest commit of the branch: (before,
@@ -193,7 +227,8 @@ class Engine:
         self.ensure()
         if self.git("remote", "get-url", "origin").strip() != self.url:
             self.git("remote", "set-url", "origin", self.url)
-        self.git("fetch", "--prune", "origin", f"+refs/heads/{self.branch}:refs/remotes/origin/{self.branch}", timeout=3600)
+        self._sweep()
+        self._ask("fetch", "--prune", "origin", f"+refs/heads/{self.branch}:refs/remotes/origin/{self.branch}", timeout=3600)
         newest = self.latest()
         target = (hold(newest) if hold and newest else None) or f"origin/{self.branch}"
         self.move(target)
@@ -211,13 +246,63 @@ class Engine:
         iPhone they paired, chose another (build_for.py)."""
         return self.present and self.git("config", "--get", FOLLOWED, check=False).strip() == self._follows
 
+    def bring(self, commit: str) -> None:
+        """Brings the files of COMMIT this partial clone lacks, a part of them
+        at a time, each kept once it is here. Left to itself, git asks for
+        them all in one transfer as it moves there, 100 MB the first time and
+        after two weeks, and keeps nothing of one cut on the way: on a network
+        that never holds that long, each try starts from the first byte again.
+        The parts grow while they come fast; after one cut on the way, the
+        next ones stay smaller than it."""
+        lacking = self.lacking(commit)
+        part, most, cuts = PART, len(lacking), 0
+        while lacking:
+            settings = {"fetch.negotiationAlgorithm": "noop"} | (ANOTHER_WAY if cuts else {})
+            started = time.monotonic()
+            try:
+                # What git runs itself for the files it lacks (promisor-remote.c).
+                self.git("fetch", "origin", "--no-tags", "--no-write-fetch-head", "--no-auto-maintenance", "--recurse-submodules=no", "--filter=blob:none", "--stdin",
+                         given="\n".join(lacking[:part]) + "\n", settings=settings, timeout=3600)
+            except EngineError as error:
+                if error.reason not in CUT or cuts == len(PAUSES):
+                    # Told as the checkout's, which asks for them: the
+                    # measurements tell it from the branch's own fetch.
+                    error.git = "checkout"
+                    if error.reason == "other":
+                        error.reason = "promisor"
+                    raise
+                time.sleep(PAUSES[cuts])
+                cuts += 1
+                part, most = max(part // 4, SMALLEST_PART), max(part // 2, SMALLEST_PART)
+                continue
+            del lacking[:part]
+            cuts = 0
+            if time.monotonic() - started < FAST:
+                part = min(part * 2, most)
+
+    def lacking(self, commit: str) -> list[str]:
+        """The files of COMMIT this partial clone does not have yet, by their
+        blobs. git asks the network for none of them."""
+        listed = self.git("rev-list", "--objects", "--no-walk", "--missing=print", commit).splitlines()
+        return [line[1:] for line in listed if line.startswith("?")]
+
+    def _sweep(self) -> None:
+        """Takes out what the transfers cut on the way left in the checkout:
+        git keeps the part of each that came, which nothing reads, for weeks.
+        One still being written was not left an hour ago."""
+        for left in (self.root / ".git" / "objects" / "pack").glob("tmp_*"):
+            with contextlib.suppress(OSError):
+                if time.time() - left.stat().st_mtime > 3600:
+                    left.unlink()
+
     def move(self, commit: str) -> str | None:
-        """Moves the checkout to COMMIT, the branch with it. --force: what an
-        earlier build left changed in tracked files (the chain header it may
-        write) does not hold the checkout back. A commit whose files this
-        partial clone lacks gets them from the remote: git takes out those
-        COMMIT no longer has before it asks for them, so a move that does not
-        go through puts them back, which needs no network."""
+        """Moves the checkout to COMMIT, the branch with it, once its files
+        are here (bring). --force: what an earlier build left changed in
+        tracked files (the chain header it may write) does not hold the
+        checkout back. git takes out the files COMMIT no longer has before it
+        writes its own: a move that does not go through, on a full disk, puts
+        them back, which needs no network."""
+        self.bring(commit)
         try:
             self.git("checkout", "--force", "-B", self.branch, commit, timeout=3600)
         except EngineError:
