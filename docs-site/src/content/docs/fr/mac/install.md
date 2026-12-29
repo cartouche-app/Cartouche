@@ -48,7 +48,7 @@ Le Builder lit vos jeux en paquets de votre console (`.nsp`, `.xci`, `.nsz`, `.x
 
 ## Les mises à jour
 
-Cartouche pour Mac cherche ses nouvelles versions à son ouverture et toutes les six heures. Une nouvelle version est téléchargée, vérifiée, et mise en place quand vous quittez l'app. Une fois prête, une ligne en bas de la fenêtre le dit, avec **Redémarrer Cartouche** pour la mettre en place aussitôt. **Installer les mises à jour toute seule**, dans les réglages, peut être désactivé : l'app propose alors chaque mise à jour.
+Cartouche pour Mac cherche ses nouvelles versions à son ouverture et toutes les six heures. Une nouvelle version est téléchargée, vérifiée, et mise en place quand vous quittez l'app. Une fois prête, une ligne en bas de la fenêtre le dit, avec **Redémarrer Cartouche** pour la mettre en place aussitôt. **Installer les mises à jour tout seul**, dans les réglages, peut être désactivé : l'app propose alors chaque mise à jour.
 
 ## Ensuite
 
