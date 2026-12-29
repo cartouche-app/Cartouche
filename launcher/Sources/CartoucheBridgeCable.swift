@@ -217,6 +217,10 @@ public final class CartoucheCableLinks: @unchecked Sendable {
     private var tickets: [String: Waiting] = [:]
     /// When the last link of each Mac went, since Cartouche opened.
     private var left: [String: Date] = [:]
+    /// How many links Macs made since Cartouche opened (linksMade), and who
+    /// is told of each (followLinks).
+    private var madeCount = 0
+    private var followers: [UUID: AsyncStream<Int>.Continuation] = [:]
     /// Whether the listener listens, once it said (listening).
     private var listens: Bool?
     /// How many times iOS had cut the listener (cut).
@@ -250,6 +254,25 @@ public final class CartoucheCableLinks: @unchecked Sendable {
         return links.contains { $0.mac == macID }
     }
 
+    /// How many links Macs made since Cartouche opened.
+    public var linksMade: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return madeCount
+    }
+
+    /// linksMade now, then at each link a Mac makes, until the task that goes
+    /// through it is cancelled: a game that comes on the network asks the
+    /// cable again then (CartoucheMacStorage.openForInstall). Only the last
+    /// number waits for a task that is busy meanwhile.
+    public func followLinks() -> AsyncStream<Int> {
+        AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
+            let id = UUID()
+            continuation.onTermination = { [weak self] _ in self?.unfollow(id) }
+            follow(id, with: continuation)
+        }
+    }
+
     /// A connection the Mac opened through the cable, on TRANSPORT: its
     /// link, kept until it goes, or the connection a ticket asked for,
     /// handed to the session waiting for it. Returns once it is handed or
@@ -271,8 +294,12 @@ public final class CartoucheCableLinks: @unchecked Sendable {
             transport.close()
             return
         }
+        // Claimed before the deadline is cancelled: its sleep, cut short,
+        // ends at once, and would claim first, now and then, and close the
+        // connection of a Mac that has just said which it is.
+        let inTime = said.claim()
         deadline.cancel()
-        guard said.claim(), hello.v == CartoucheBridgeCable.version, !hello.mac.isEmpty else {
+        guard inTime, hello.v == CartoucheBridgeCable.version, !hello.mac.isEmpty else {
             transport.close()
             return
         }
@@ -452,6 +479,24 @@ public final class CartoucheCableLinks: @unchecked Sendable {
     private func add(_ link: Link) {
         lock.lock()
         links.append(link)
+        madeCount += 1
+        for follower in followers.values { follower.yield(madeCount) }
+        lock.unlock()
+    }
+
+    // The number goes out under the lock, so that an older one never comes
+    // after a newer.
+
+    private func follow(_ id: UUID, with continuation: AsyncStream<Int>.Continuation) {
+        lock.lock()
+        followers[id] = continuation
+        continuation.yield(madeCount)
+        lock.unlock()
+    }
+
+    private func unfollow(_ id: UUID) {
+        lock.lock()
+        followers[id] = nil
         lock.unlock()
     }
 

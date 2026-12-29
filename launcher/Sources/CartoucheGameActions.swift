@@ -217,7 +217,7 @@ final class CartoucheGameActions: ObservableObject {
         let copies: [(game: CartoucheStoredGame, server: CartoucheStorageServer)] = storedGames.copies(of: offered)
             .compactMap { copy in storedGames.server(of: copy).map { (copy, $0) } }
         installing = (first.kind.rawValue, first.id)
-        cable = [:]
+        (cable, cableLate) = ([:], 0)
         let model = DataManager.shared.model
         facts = Self.storedFacts(offered, on: first)
         guard model.multiLCStatus != 2 else {
@@ -366,48 +366,24 @@ final class CartoucheGameActions: ObservableObject {
          .init("From", CartoucheReports.place(.games, on: server), own: true)] + buildFacts(game.build)
     }
 
-    /// The file at PATH of the games folder on SERVER, read where it sits,
-    /// and opened again when its connection drops (CartoucheResumingSource).
-    /// A NAS's comes through the player's Mac first, when this iPhone is
-    /// plugged into it and the Mac reaches the NAS on its Ethernet: the Mac
-    /// reads it there and passes it on through the cable (decision 162).
-    /// Unplugged meanwhile, it is opened again on the NAS itself. A Mac
-    /// plugged in has the time to link first, as Cartouche opens or comes
-    /// back to the front.
+    /// The file at PATH of the games folder on SERVER, for the install under
+    /// way (CartoucheMacStorage.openForInstall).
     nonisolated private static func openStored(_ path: String,
                                                on server: CartoucheStorageServer) async throws -> CartoucheResumingSource {
-        try await CartoucheResumingSource.open {
-            // The server as the settings hold it now: an SFTP server keeps
-            // the key it gave the first time.
-            let current = await MainActor.run { CartoucheStorageSettings.shared.server(server.id) } ?? server
-            await CartoucheMacStorage.settleCable(for: current)
-            let relayed = await CartoucheMacStorage.relayed(path, on: current)
-            // The install's screen says which way it comes now.
-            await MainActor.run { CartoucheMacStorage.note(relay: relayed?.mac, of: server.id) }
-            if let relayed {
-                return CartoucheResumingSource.Opened(source: relayed.source, close: relayed.close)
-            }
-            let remote = try await CartoucheStorage.connect(current)
-            if let mac = remote as? CartoucheMacRemote {
-                // How this connection reaches the Mac, the cable or not, and
-                // on the Mac's side, its Wi-Fi's band: the install's screen
-                // says it, as the game comes through this connection, whatever
-                // another sign-in to the Mac goes through meanwhile.
-                let link = mac.link, missed = mac.missed
-                let network = await mac.network()
-                await MainActor.run {
-                    CartoucheMacStorage.note(link, network: network, of: server.id)
-                    CartoucheGameActions.shared.cable[server.id] = CartoucheCableListener.noteInstall(missed: missed)
-                }
-            }
-            do {
-                let opened = try await remote.open(path)
-                return CartoucheResumingSource.Opened(source: opened, close: { await remote.disconnect() })
-            } catch {
-                await remote.disconnect()
-                throw error
-            }
+        try await CartoucheMacStorage.openForInstall(path, on: server) { missed, moved in
+            CartoucheGameActions.shared.noteCable(of: server.id, missed: missed, moved: moved)
         }
+    }
+
+    /// The install's game comes from the Mac of SERVER through the cable, or
+    /// not and why, MISSED; or it MOVED there from the network, a NAS's too:
+    /// for the journal, a report and the measurements.
+    private func noteCable(of server: UUID, missed: CartoucheCableMiss?, moved: Bool) {
+        if moved {
+            cableLate += 1
+            facts.append(.init("Through", "the cable, which came once the install had begun", own: true))
+        }
+        cable[server] = CartoucheCableListener.noteInstall(missed: missed, moved: moved, late: cableLate)
     }
 
     /// An image of game files of SIZE in the folder of the IPA at PATH on
@@ -526,14 +502,17 @@ final class CartoucheGameActions: ObservableObject {
     /// (game.installed's `macBand`): "2.4", "5" or "6"; nil otherwise.
     private(set) var installedMacBand: String?
     /// What the measurements say of the cable for the game installed last;
-    /// empty for one from anywhere but the player's Mac.
+    /// empty for one that came neither from the player's Mac nor, a NAS's,
+    /// went over to its cable.
     private(set) var installedCable: [String: CartoucheTelemetryValue] = [:]
     /// Where the install under way comes from, as installedFrom says it,
     /// and its server, for the measurements of an install that fails.
     var installing: (from: String, server: UUID?)?
-    /// What they say of the cable for that install, by the server of the
-    /// player's Mac it connected to (CartoucheCableListener.noteInstall).
+    /// What they say of the cable for that install, by the server its game
+    /// comes from (CartoucheCableListener.noteInstall).
     private var cable: [UUID: [String: CartoucheTelemetryValue]] = [:]
+    /// How many times that install moved to the cable, from the network.
+    private var cableLate = 0
 
     func finishInstall(_ app: LCAppModel, signing: CartoucheSigningError?, from: String, link: String? = nil) {
         installedFrom = from

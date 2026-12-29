@@ -10,7 +10,8 @@
 //  why: no link, a Mac that does not open it in time, another Mac answering
 //  the ticket, a task cancelled, a connection that never says which Mac it
 //  is. Then the time a Mac plugged in has to link, just after Cartouche
-//  opens or comes back to the front, and what a report says of the cable.
+//  opens or comes back to the front, the links told as Macs make them, for
+//  an install that came on the network, and what a report says of the cable.
 //
 
 import Foundation
@@ -198,6 +199,36 @@ final class CartoucheBridgeCableTests: XCTestCase {
         XCTAssertEqual(links.macs, [])
     }
 
+    /// The time a connection has to say which Mac it comes from ends as the
+    /// Mac says it, and must not close the connection then: closed there, a
+    /// link just made was dropped, and a game whose connection it was came
+    /// on the network, the cable in. It took two threads to meet, on a busy
+    /// iPhone above all: hence busy threads, and one Mac after the other.
+    func testAMacThatSaidWhichItIsIsNotHungUpOn() async throws {
+        let links = CartoucheCableLinks()
+        let hello = try JSONEncoder().encode(CartoucheBridgeCable.Hello(mac: mac, name: "MacBook Air"))
+        let busy = (0 ..< 2 * ProcessInfo.processInfo.activeProcessorCount).map { _ in
+            Thread { while !Thread.current.isCancelled {} }
+        }
+        for thread in busy { thread.start() }
+        defer { for thread in busy { thread.cancel() } }
+        let end = Date().addingTimeInterval(60)
+        for count in 1 ... 1500 {
+            let (phone, macSide) = MemoryTransport.pair()
+            let gone = CableCounter()
+            Task {
+                await links.take(phone)
+                gone.add()
+            }
+            try await macSide.sendFrame(hello)
+            while links.linksMade < count, gone.value == 0, Date() < end { try? await Task.sleep(nanoseconds: 100_000) }
+            macSide.close()
+            guard links.linksMade == count else {
+                return XCTFail("the iPhone dropped the link of Mac \(count) as it made it")
+            }
+        }
+    }
+
     /// Why ask gives no connection to the Mac MAC_ID; nil when it gives one.
     private func miss(_ links: CartoucheCableLinks, _ macID: String, patience: TimeInterval = 0.3) async -> CartoucheCableMiss? {
         switch await links.ask(macID, patience: patience) {
@@ -281,6 +312,58 @@ final class CartoucheBridgeCableTests: XCTestCase {
         XCTAssertLessThan(Date().timeIntervalSince(started), 0.2)
     }
 
+    /// An install whose game comes on the network asks the cable again at
+    /// each link a Mac makes, the iPhone plugged in meanwhile.
+    func testEachLinkAMacMakesIsTold() async throws {
+        let links = CartoucheCableLinks()
+        let told = CableNumbers()
+        let following = Task { for await made in links.followLinks() { told.add(made) } }
+        await eventually("told what there is") { told.all == [0] }
+        XCTAssertEqual(links.linksMade, 0)
+
+        let (macSide, _) = link(links) { _, connection in connection.close() }
+        await eventually("told of the link") { told.all == [0, 1] }
+        XCTAssertEqual(links.linksMade, 1)
+        XCTAssertTrue(links.isLinked(mac), "linked by the time it is told")
+        macSide.close()
+        await eventually("gone") { !links.isLinked(self.mac) }
+        XCTAssertEqual(told.all, [0, 1], "a link that goes is no way to ask")
+
+        // Plugged in again; and what follows from here on is told as much.
+        let (again, _) = link(links) { _, connection in connection.close() }
+        defer { again.close() }
+        await eventually("told of the next") { told.all == [0, 1, 2] }
+        XCTAssertEqual(links.linksMade, 2)
+        let since = CableNumbers()
+        let late = Task { for await made in links.followLinks() { since.add(made) } }
+        await eventually("told what there is") { since.all == [2] }
+
+        // The install over, nothing is told any more, and its task ends.
+        following.cancel()
+        await following.value
+        let (another, _) = link(links) { _, connection in connection.close() }
+        defer { another.close() }
+        await eventually("told the other") { since.all == [2, 3] }
+        XCTAssertEqual(told.all, [0, 1, 2])
+        late.cancel()
+        await late.value
+    }
+
+    /// Busy while Macs link, as an install that opens its game by the cable
+    /// is, it is told the last number alone.
+    func testOnlyTheLastNumberOfLinksWaits() async {
+        let links = CartoucheCableLinks()
+        var numbers = links.followLinks().makeAsyncIterator()
+        var macs: [MemoryTransport] = []
+        for count in 1 ... 3 {
+            macs.append(link(links) { _, connection in connection.close() }.mac)
+            await eventually("linked, \(count)") { links.linksMade == count }
+        }
+        let told = await numbers.next()
+        XCTAssertEqual(told, 3)
+        for mac in macs { mac.close() }
+    }
+
     /// "Cable" of a report, in Cartouche's own words: never the Mac's name
     /// nor its ID.
     func testAReportSaysWhereTheCableStands() async {
@@ -315,6 +398,24 @@ final class CartoucheBridgeCableTests: XCTestCase {
         await eventually("left out", within: 2) { left.value == 1 }
         XCTAssertFalse(links.isLinked(mac))
         macSide.close()
+    }
+}
+
+/// The numbers a task was told, in order.
+final class CableNumbers: @unchecked Sendable {
+    private let lock = NSLock()
+    private var told: [Int] = []
+
+    func add(_ number: Int) {
+        lock.lock()
+        told.append(number)
+        lock.unlock()
+    }
+
+    var all: [Int] {
+        lock.lock()
+        defer { lock.unlock() }
+        return told
     }
 }
 

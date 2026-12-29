@@ -287,15 +287,18 @@ extension CartoucheCableListener {
     /// An install's connection to the player's Mac is made, through the
     /// cable, or not and why, MISSED: a line of the journal, and what
     /// game.installed says of it, `cable`, the reason, with whether the
-    /// iPhone was on power then (`onPower`), and `cableCut`, how many times
-    /// iOS had cut the cable since Cartouche opened.
+    /// iPhone was on power then (`onPower`), `cableCut`, how many times iOS
+    /// had cut the cable since Cartouche opened, and `cableLate`, LATE, how
+    /// many times the install MOVED to the cable from the network, as now.
     @MainActor
-    static func noteInstall(missed: CartoucheCableMiss?) -> [String: CartoucheTelemetryValue] {
+    static func noteInstall(missed: CartoucheCableMiss?, moved: Bool, late: Int) -> [String: CartoucheTelemetryValue] {
         let cuts = CartoucheCableLinks.shared.cuts
         var fields: [String: CartoucheTelemetryValue] = [:]
         if cuts > 0 { fields["cableCut"] = .number(Double(cuts)) }
+        if late > 0 { fields["cableLate"] = .number(Double(late)) }
         guard let missed else {
-            CartoucheReports.note("Install: from the Mac, through the cable", own: true)
+            CartoucheReports.note(moved ? "Install: a Mac linked, the game goes on through the cable"
+                                      : "Install: from the Mac, through the cable", own: true)
             return fields
         }
         fields["cable"] = .text(missed.rawValue)

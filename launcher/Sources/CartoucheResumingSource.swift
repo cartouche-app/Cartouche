@@ -9,6 +9,10 @@
 //  can take the connection of a Cartouche that left the screen; the install
 //  then goes on instead of failing.
 //
+//  A better way to the file may come while it is read, with nothing that
+//  failed: the player's Mac by its cable, plugged in once the game came on
+//  the Wi-Fi. The reads move there and go on from where they are (move).
+//
 //  CartoucheDeadline gives a request that waits for an answer a time limit,
 //  for a connection that stopped answering without closing: its read would
 //  otherwise wait for good, with nothing that fails and so nothing to retry.
@@ -22,7 +26,7 @@
 
 import Foundation
 
-final class CartoucheResumingSource: CartoucheByteSource {
+final class CartoucheResumingSource: CartoucheByteSource, @unchecked Sendable {
     /// A connection to the server with the file open on it, and how to close
     /// that connection.
     struct Opened {
@@ -64,10 +68,19 @@ final class CartoucheResumingSource: CartoucheByteSource {
     /// install's screen shows (CartoucheTransferMeter). Called on the
     /// reading task.
     var onRead: ((Int) -> Void)?
+    /// What looks for a better way to the file (move) while it is read, and
+    /// ends with it.
+    var looking: Task<Void, Never>?
 
     private let reopen: () async throws -> Opened
     private let pauses: [UInt64]
+    /// What follows is the reading task's and move's, under the lock.
+    private let lock = NSLock()
     private var opened: Opened?
+    /// The better way the reads move to, until the next one goes there, and
+    /// what to call then.
+    private var better: (way: Opened, taken: () async -> Void)?
+    private var isClosed = false
 
     private init(size: UInt64, first: Opened, pauses: [UInt64], reopen: @escaping () async throws -> Opened) {
         self.size = size
@@ -82,6 +95,10 @@ final class CartoucheResumingSource: CartoucheByteSource {
                      _ connect: @escaping () async throws -> Opened) async throws -> CartoucheResumingSource {
         let first = try await connect()
         return CartoucheResumingSource(size: first.source.size, first: first, pauses: pauses, reopen: connect)
+    }
+
+    deinit {
+        looking?.cancel()
     }
 
     func read(at offset: UInt64, count: Int) async throws -> Data {
@@ -99,39 +116,114 @@ final class CartoucheResumingSource: CartoucheByteSource {
                 // The connection is given up, whatever failed on it.
                 drop()
                 if error is Changed { throw error }
+                // Closed for a better way: the read starts again there.
+                if isMoving { continue }
                 guard failures < pauses.count else { throw Lost(attempts: failures, last: error) }
                 failures += 1
                 onRetry?(failures, error)
-                try await Task.sleep(nanoseconds: pauses[failures - 1])
+                try await pause(pauses[failures - 1])
             }
         }
     }
 
+    /// Moves the reads to BETTER, the same file open another way, which came
+    /// while it is read: the connection it came by is closed, and the read
+    /// under way on it starts again on BETTER, as the ones after it, without
+    /// a pause. One that waits on a network that went, or for its next
+    /// attempt, waits no more either. TAKEN is called on the reading task as
+    /// the first read goes there. False when they do not move, and BETTER
+    /// stays the caller's to close: the file has another size there, or it
+    /// is read already. From any task.
+    func move(to better: Opened, taken: @escaping () async -> Void = {}) -> Bool {
+        guard better.source.size == size else { return false }
+        let left = locked { () -> [Opened]? in
+            guard !isClosed else { return nil }
+            let left = [opened, self.better?.way].compactMap { $0 }
+            opened = nil
+            self.better = (better, taken)
+            return left
+        }
+        guard let left else { return false }
+        for way in left { letGo(way) }
+        return true
+    }
+
     /// Closes the connection, once the file is read.
     func close() async {
-        let closing = opened
-        opened = nil
-        await closing?.close()
+        looking?.cancel()
+        let left = locked { () -> [Opened] in
+            isClosed = true
+            defer { (opened, better) = (nil, nil) }
+            return [opened, better?.way].compactMap { $0 }
+        }
+        for way in left { await way.close() }
     }
 
     private func connected() async throws -> CartoucheByteSource {
-        if let opened { return opened.source }
-        let again = try await reopen()
-        guard again.source.size == size else {
-            Task { await again.close() }
-            throw Changed(size: size, now: again.source.size)
+        while true {
+            if let (way, taken) = takeBetter() {
+                await taken()
+                return way.source
+            }
+            if let opened = locked({ opened }) { return opened.source }
+            let again = try await reopen()
+            guard again.source.size == size else {
+                letGo(again)
+                throw Changed(size: size, now: again.source.size)
+            }
+            locked { opened = again }
+            reopened += 1
         }
-        opened = again
-        reopened += 1
-        return again.source
     }
 
-    /// Lets the connection go without waiting: one that stopped answering
-    /// could keep a polite goodbye waiting for good.
+    /// The better way there is, which the reads go on from now on.
+    private func takeBetter() -> (way: Opened, taken: () async -> Void)? {
+        let (found, before) = locked { () -> ((way: Opened, taken: () async -> Void)?, Opened?) in
+            guard let found = better else { return (nil, nil) }
+            let before = opened
+            (opened, better) = (found.way, nil)
+            return (found, before)
+        }
+        // The file, opened again meanwhile the way it came before.
+        if let before { letGo(before) }
+        return found
+    }
+
+    /// Whether a better way waits for the next read.
+    private var isMoving: Bool { locked { better != nil } }
+
+    /// Waits NANOSECONDS before another attempt, less when a better way
+    /// comes.
+    private func pause(_ nanoseconds: UInt64) async throws {
+        var left = nanoseconds
+        while left > 0, !isMoving {
+            let step = min(left, 200_000_000)
+            try await Task.sleep(nanoseconds: step)
+            left -= step
+        }
+    }
+
+    /// Lets the connection go.
     private func drop() {
-        guard let closing = opened else { return }
-        opened = nil
-        Task { await closing.close() }
+        let closing = locked { () -> Opened? in
+            defer { opened = nil }
+            return opened
+        }
+        if let closing { letGo(closing) }
+    }
+
+    /// Closes WAY without waiting: one that stopped answering could keep a
+    /// polite goodbye waiting for good.
+    private func letGo(_ way: Opened) {
+        Task { await way.close() }
+    }
+
+    /// BODY under the lock, from synchronous code: an NSLock is not to be
+    /// held across a suspension.
+    private func locked<T>(_ body: () -> T) -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        return body()
     }
 }
 

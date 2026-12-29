@@ -60,9 +60,14 @@ final class FakeMac: @unchecked Sendable {
     private var listener: NWListener?
     private let queue = DispatchQueue(label: "Fake Mac")
     private(set) var port = 0
-    /// Its link through the cable, while the iPhone is plugged into it.
-    private var cableLink: CartoucheBridgeConnection?
+    /// What it opened through the cable, while the iPhone is plugged into
+    /// it: its link, and a connection for each ticket.
+    private var cabled: [CartoucheBridgeConnection] = []
     private var throughCable = 0
+    /// The sessions open now, and the pieces of its games read, through the
+    /// cable (true) and on the network.
+    private var sessionsOpen: [Bool: Int] = [:]
+    private var gameReads: [Bool: Int] = [:]
 
     init(name: String = "Mac de test") {
         macID = UUID().uuidString
@@ -106,7 +111,7 @@ final class FakeMac: @unchecked Sendable {
     func plug(into port: UInt16) async throws {
         let endpoint = NWEndpoint.hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: port)!)
         let link = try await CartoucheBridgeConnection.open(endpoint, timeout: 5)
-        locked { cableLink = link }
+        locked { cabled.append(link) }
         let macID = self.macID, name = self.name
         Task {
             await CartoucheBridgeCable.serveLink(link, mac: macID, name: name) { [weak self] ticket in
@@ -117,25 +122,23 @@ final class FakeMac: @unchecked Sendable {
                     return connection.close()
                 }
                 guard let self else { return connection.close() }
-                self.countThroughCable()
+                self.locked {
+                    self.throughCable += 1
+                    self.cabled.append(connection)
+                }
                 await self.handshake(connection, cable: true)
             }
         }
     }
 
-    /// The iPhone unplugged: its link ends.
+    /// The iPhone unplugged: its link ends, with what goes through the
+    /// cable, as usbmuxd ends them.
     func unplug() {
         lock.lock()
-        let link = cableLink
-        cableLink = nil
+        let ended = cabled
+        cabled = []
         lock.unlock()
-        link?.close()
-    }
-
-    private func countThroughCable() {
-        lock.lock()
-        throughCable += 1
-        lock.unlock()
+        for connection in ended { connection.close() }
     }
 
     private func locked(_ body: () -> Void) {
@@ -151,7 +154,28 @@ final class FakeMac: @unchecked Sendable {
         return throughCable
     }
 
+    /// How many sessions are open with it, through the CABLE or on the
+    /// network.
+    func sessions(cable: Bool) -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return sessionsOpen[cable, default: 0]
+    }
+
+    /// How many pieces of its games it gave, through the CABLE or on the
+    /// network.
+    func reads(cable: Bool) -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return gameReads[cable, default: 0]
+    }
+
     // MARK: What the test sets and reads
+
+    /// Puts a file of DATA at PATH, in its Games or its Saves folder.
+    func put(_ data: Data, at path: String) {
+        locked { entries[path] = .file(data) }
+    }
 
     func allow(_ allowing: Bool) {
         lock.lock()
@@ -322,6 +346,8 @@ final class FakeMac: @unchecked Sendable {
                                                                      keep: { [weak self] device, _, key in await self?.write(key, of: device) })
             switch opening {
             case let .session(channel):
+                locked { sessionsOpen[cable, default: 0] += 1 }
+                defer { locked { sessionsOpen[cable, default: 0] -= 1 } }
                 while let (request, body) = try? await channel.receive(CartoucheBridgeRequest.self) {
                     let (response, data) = answer(request, body: body, cable: cable)
                     guard (try? await channel.send(response, body: data)) != nil else { break }
@@ -373,6 +399,7 @@ final class FakeMac: @unchecked Sendable {
             }
         case .read:
             guard case let .file(data)? = entries[path] else { return (.failure(.notFound, path), Data()) }
+            gameReads[cable, default: 0] += 1
             let start = Int(min(request.offset ?? 0, UInt64(data.count)))
             let end = min(start + min(request.count ?? 0, CartoucheBridge.maxRead), data.count)
             response.size = UInt64(data.count)
