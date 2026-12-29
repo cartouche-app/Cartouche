@@ -580,8 +580,12 @@ final class CartoucheSetup: ObservableObject {
         // SideStore signs in again with the Apple ID it keeps, and takes the
         // certificate that signs Cartouche: the player only steps in should
         // Apple ask for a code, or the sign-in fail. Once per certificate;
-        // until LocalDevVPN is connected, each time Cartouche comes back.
-        if !works, !CartoucheImportedSigning.accountSigningDisabled, !replacing.contains(certificate) {
+        // until the pairing file is there, which the sign-in needs, and
+        // LocalDevVPN is connected, each time Cartouche comes back. A copy
+        // installed again after deleting the one before it finds the Apple
+        // ID and a certificate in the keychain, and has no pairing file yet.
+        if !works, !CartoucheImportedSigning.accountSigningDisabled, !replacing.contains(certificate),
+           CartouchePairing.exists {
             if #available(iOS 17.0, *), CartoucheAccount.shared.signInAgain() {
                 replacing.insert(certificate)
             }

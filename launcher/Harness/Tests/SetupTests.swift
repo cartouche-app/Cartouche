@@ -149,6 +149,53 @@ final class SetupTests: HarnessCase {
         XCTAssertTrue(setup.isComplete)
     }
 
+    /// A copy installed again after deleting the one before it finds the
+    /// Apple ID, its password and a certificate in the keychain. When iOS
+    /// refuses that one, Cartouche signs in by itself for a new one, once it
+    /// has the pairing file, which the sign-in needs: up to 0.25.0 it did at
+    /// once, and closed as SideStore started, each time it was opened.
+    func testARefusedCertificateWaitsForThePairingFileToSignInAgain() async throws {
+        HarnessLC.iOSRefusesCertificate = true
+        XCTAssertTrue(CartoucheStoreKeychain.set(Data("player@example.com".utf8), for: "appleIDEmailAddress"))
+        XCTAssertTrue(CartoucheStoreKeychain.set(Data("password".utf8), for: "appleIDPassword"))
+        let setup = CartoucheSetup.shared
+        setup.refresh()
+        try await waitUntil("Cartouche knows whether the certificate works") { setup.certificateWorks != nil }
+        XCTAssertTrue(setup.certificateRefused)
+        XCTAssertFalse(setup.hasPairingFile)
+        XCTAssertNil(CartoucheLastSignIn.kept(in: .standard), "no sign-in before the pairing file")
+        // Cartouche comes back to the front: still none.
+        setup.refresh()
+        XCTAssertNil(CartoucheLastSignIn.kept(in: .standard))
+
+        try CartouchePairing.importFile(data: pairingFile())
+        setup.refresh()
+        XCTAssertNotNil(CartoucheLastSignIn.kept(in: .standard), "it signs in by itself once the file is there")
+    }
+
+    // MARK: The built-in SideStore's folder
+
+    /// LiveContainer's bridge hands SideStore's process its home as a
+    /// bookmark, and iOS makes none of a folder that is not there: on a new
+    /// copy of Cartouche, nothing has made this one yet
+    /// (CartoucheSideStoreHome.swift).
+    func testSideStoresFolderIsMadeBeforeItsFirstLaunch() throws {
+        let home = CartouchePairing.storeDocuments.deletingLastPathComponent()
+        try? FileManager.default.removeItem(at: home)
+        let bookmark = { (url: URL) in try? url.bookmarkData() }
+        XCTAssertNil(bookmark(home), "iOS makes no bookmark of a folder that is not there")
+        let made = try CartoucheSideStoreHome.bookmark(of: home, make: bookmark)
+        var isStale = false
+        let resolved = try URL(resolvingBookmarkData: made, bookmarkDataIsStale: &isStale)
+        XCTAssertEqual(resolved.resolvingSymlinksInPath().path, home.resolvingSymlinksInPath().path)
+
+        // What SideStore keeps there stays, at its next launch.
+        let kept = home.appendingPathComponent("kept")
+        try Data("kept".utf8).write(to: kept)
+        XCTAssertNoThrow(try CartoucheSideStoreHome.bookmark(of: home, make: bookmark))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: kept.path))
+    }
+
     // MARK: The pairing file
 
     /// A pairing file as iloader exports one: lockdown's keys, made up.
