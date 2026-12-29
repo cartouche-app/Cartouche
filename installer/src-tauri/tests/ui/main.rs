@@ -32,6 +32,7 @@ use idevice::usbmuxd::UsbmuxdAddr;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Listener, Manager, Wry};
 
+mod cables;
 mod page;
 
 const EMAIL: &str = "camille.testeur@example.com";
@@ -74,6 +75,7 @@ const SCENARIOS: &[Scenario] = &[
     Scenario { name: "newer_installer_es", language: "es", prepare: newer_out, run: newer_installer, file_dialogs: false },
     Scenario { name: "newer_installer_de", language: "de", prepare: newer_out, run: newer_installer, file_dialogs: false },
     Scenario { name: "no_code_fr", language: "fr", prepare: code_never_typed, run: no_code, file_dialogs: false },
+    Scenario { name: "cables_fr", language: "fr", prepare: publish, run: cables::plugged_and_unplugged, file_dialogs: false },
 ];
 
 /// The version every scenario installs.
@@ -159,6 +161,9 @@ fn run_child(name: &str) -> bool {
     let started = Instant::now();
     loop {
         if let Some(status) = child.try_wait().expect("scenario status") {
+            if !status.success() {
+                eprintln!("ui scenario {name}: ended with {status}");
+            }
             return status.success();
         }
         if started.elapsed() > SCENARIO_TIMEOUT {
@@ -872,13 +877,28 @@ fn run_in_window(scenario: &Scenario) -> ! {
             eprintln!("iPhone: {:#?}\nApple: {:#?}", fakes.iphone.log(), fakes.apple.log());
         }
         let _ = std::fs::remove_dir_all(&data_dir);
-        let _ = std::io::stderr().flush();
-        let _ = std::io::stdout().flush();
         // Not handle.exit(code): the event loop ends the process with 0.
-        std::process::exit(if outcome.is_ok() { 0 } else { 1 });
+        end_now(if outcome.is_ok() { 0 } else { 1 });
     });
     app.run(|_, _| {});
     unreachable!("the window's event loop returned");
+}
+
+/// Ends the process as it is. `exit` would first undo what the window, on
+/// the main thread, still uses: a scenario that had passed then crashed, now
+/// and again, under Linux.
+fn end_now(code: i32) -> ! {
+    let _ = std::io::stderr().flush();
+    let _ = std::io::stdout().flush();
+    #[cfg(unix)]
+    {
+        unsafe extern "C" {
+            fn _exit(code: i32) -> !;
+        }
+        unsafe { _exit(code) }
+    }
+    #[cfg(not(unix))]
+    std::process::exit(code)
 }
 
 /// The person's first time: picks the iPhone, taps Trust, signs in with a
