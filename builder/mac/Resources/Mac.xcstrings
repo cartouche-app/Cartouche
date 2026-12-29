@@ -15458,6 +15458,35 @@
         }
       }
     },
+    "settings.forgetThisFolder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Ordner vergessen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forget this folder"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olvidar esta carpeta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oublier ce dossier"
+          }
+        }
+      }
+    },
     "settings.gameSources" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21747,6 +21776,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 copie sur un autre disque que le dossier des jeux."
+          }
+        }
+      }
+    },
+    "storage.deleteTheBuildFolderOf" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den Build-Ordner von %@ löschen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete the build folder of %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrar la carpeta de compilación de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le dossier de construction de %@"
           }
         }
       }

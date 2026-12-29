@@ -179,6 +179,8 @@ struct StorageView: View {
                             }
                             .buttonStyle(.borderless)
                             .disabled(model.isBuilding)
+                            .accessibilityLabel(trf("storage.deleteTheBuildFolderOf", "Delete the build folder of %@",
+                                                    "\(folder.name.isEmpty ? folder.titleID : folder.name)"))
                         }
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)

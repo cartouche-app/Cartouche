@@ -75,9 +75,16 @@ struct LibraryView: View {
                     } else {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 190), spacing: 22, alignment: .top)], alignment: .leading, spacing: 26) {
                             ForEach(games) { game in
-                                GameCard(game: game, selected: model.selection == game.titleID)
-                                    .onTapGesture { model.selection = model.selection == game.titleID ? nil : game.titleID }
-                                    .contextMenu { GameMenu(game: game) }
+                                // A button, so that VoiceOver and the
+                                // keyboard open its sheet as a click does.
+                                Button {
+                                    model.selection = model.selection == game.titleID ? nil : game.titleID
+                                } label: {
+                                    GameCard(game: game, selected: model.selection == game.titleID)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityAddTraits(model.selection == game.titleID ? .isSelected : [])
+                                .contextMenu { GameMenu(game: game) }
                             }
                         }
                     }
@@ -195,6 +202,8 @@ struct GameCard: View {
                 )
                 .shadow(color: .black.opacity(hovering ? 0.28 : 0.16), radius: hovering ? 12 : 6, y: hovering ? 6 : 3)
                 .scaleEffect(hovering ? 1.025 : 1)
+                // The words under it say the same.
+                .accessibilityHidden(true)
             Text(game.name)
                 .font(.callout.weight(.semibold))
                 .lineLimit(2)
