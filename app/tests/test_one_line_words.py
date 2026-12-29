@@ -4,7 +4,7 @@ than its place, a text is cut with an ellipsis in its own language alone,
 which only the gallery's pictures in that language would show.
 
 Each key of PLACES has the most characters its place shows whole, counted on
-the gallery's pictures.
+the gallery's pictures; and so has what the home says of a game, on two lines.
 
 Run from the repository root: python3 -m unittest discover -s app/tests -v
 """
@@ -35,6 +35,16 @@ PLACES = {
     },
 }
 
+# What the home says of the game in focus, under its name: two lines, each of
+# some 50 characters where they are the shortest, beside the bars of an iPhone
+# Duo folded. A server's long name shrinks them a little.
+UNDER_A_GAME = 100
+SAID_OF_A_GAME = (
+    "status.update.long", "status.update.offline", "status.update.signedOut", "status.stored.long",
+    "status.stored.offline", "status.stored.signedOut", "status.cloud.long", "status.mac.long",
+    "status.bringup.long", "status.unknown.long", "running.paused", "running.paused.controller",
+)
+
 
 class OneLineWordsTest(unittest.TestCase):
     def test_no_language_is_cut(self):
@@ -46,6 +56,14 @@ class OneLineWordsTest(unittest.TestCase):
                     words = found["stringUnit"]["value"]
                     with self.subTest(key=key, language=language, words=words):
                         self.assertLessEqual(len(words), most, "too long for its place")
+
+    def test_what_the_home_says_of_a_game_takes_two_lines(self):
+        texts = json.loads((ROOT / "launcher/Sources/Cartouche.xcstrings").read_text(encoding="utf-8"))["strings"]
+        for key in SAID_OF_A_GAME:
+            for language, found in texts[key]["localizations"].items():
+                words = found["stringUnit"]["value"]
+                with self.subTest(key=key, language=language, words=words):
+                    self.assertLessEqual(len(words), UNDER_A_GAME, "cut under the game's name")
 
 
 if __name__ == "__main__":

@@ -28880,7 +28880,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le fichier d’appairage a été refusé"
+            "value" : "Le fichier de jumelage a été refusé"
           }
         }
       }
@@ -35822,7 +35822,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ ist offline: Installiere dieses Spiel, sobald das iPhone wieder in seinem Netzwerk oder in deinem VPN ist."
+            "value" : "%@ ist offline: Installiere das Spiel, sobald das iPhone wieder in seinem Netz oder deinem VPN ist."
           }
         },
         "en" : {
@@ -36054,7 +36054,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ ist offline: Aktualisiere dieses Spiel, sobald das iPhone wieder in seinem Netzwerk oder in deinem VPN ist."
+            "value" : "%@ ist offline: Aktualisiere das Spiel, sobald das iPhone wieder in seinem Netz oder deinem VPN ist."
           }
         },
         "en" : {
