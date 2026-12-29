@@ -892,6 +892,8 @@ enum GalleryAppleAnswer: String, CaseIterable {
     /// Apple refused every anisette machine the sign-in came from, before
     /// the password (app/patches/sidestore/0031).
     case machineRefused = "machine-refused"
+    /// Apple asked for an app-specific password.
+    case appPassword = "app-password"
 
     /// What SideStore leaves Cartouche of the sign-in, LocalDevVPN
     /// connected and the pairing file in place.
@@ -914,18 +916,23 @@ enum GalleryAppleAnswer: String, CaseIterable {
         case .machineRefused:
             left.merge(["seconds": 21, "family": "server", "kind": "underlyingError", "codes": "SideSign.ServerError 3",
                         "apple": -29004, "refusedMachines": 8]) { _, new in new }
+        case .appPassword:
+            left.merge(["seconds": 2, "family": "portal", "kind": "appSpecificPasswordRequired",
+                        "codes": "SideSign.DeveloperPortalError 3"]) { _, new in new }
         }
         return left
     }
 
-    /// SideStore's words for it: AnisetteKit's for the new machine, Apple's
-    /// own and its code for the others.
+    /// SideStore's words for it: AnisetteKit's for the new machine,
+    /// SideSign's for the app-specific password, Apple's own and its code
+    /// for the others.
     var message: String {
         switch self {
         case .provisioningRefused: return "HTTP error (401): Apple PTM/TK endpoint returned HTTP 401"
         case .sessionExpired: return "Your session has expired. Please log in. (1100)"
         case .cannotComplete: return "This Action Cannot Be Completed (-22405)"
         case .machineRefused: return "This action could not be completed due to possible environment mismatch. (-29004)"
+        case .appPassword: return "An app-specific password is required. You can create one at appleid.apple.com."
         }
     }
 }
