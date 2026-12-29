@@ -274,6 +274,36 @@ final class InstallTests: HarnessCase {
         XCTAssertEqual(CartoucheInstalledBuilds.installedBuild(of: second).commit, game.commit)
     }
 
+    /// iOS may end Cartouche, or the player close it, while it signs the new
+    /// copy of a game, in place already: opened again, Cartouche lists that
+    /// copy as its folder describes it. It has the settings and the saves of
+    /// the former one by then, and Play signs it again, whole.
+    func testAnUpdateCutShortAsItIsSignedKeepsTheSavesAndSettings() async throws {
+        var game = HarnessGame.plain()
+        let first = try await installed(game)
+        _ = actions.settings(for: first, tileKey: "")
+        let folder = try dataFolder(of: first)
+        first.appInfo.selectedLanguage = "fr"
+        let place = try bundle(of: first)
+
+        game.version = "1.1.0"
+        HarnessLC.signingTime = 2
+        actions.install(try HarnessIPA.game(game))
+        try await waitUntil("the new copy is signed") { actions.work?.stage == "signing" }
+        let cut = try XCTUnwrap(LCAppInfo(bundlePath: place.path))
+        XCTAssertEqual(cut.version(), "1.1.0")
+        XCTAssertEqual(cut.dataUUID, folder.lastPathComponent)
+        XCTAssertEqual(LCAppModel(appInfo: cut).uiContainers.map(\.folderName), [folder.lastPathComponent])
+        XCTAssertEqual(cut.selectedLanguage, "fr")
+        XCTAssertNotNil(cut.installationDate)
+        XCTAssertEqual(cut.cartoucheSigningFailure, "crashDuringSign", "Play signs it again, whole")
+
+        try await waitUntil("the install is over") { actions.work == nil }
+        let second = try XCTUnwrap(app(game.bundleIdentifier))
+        XCTAssertNil(second.appInfo.cartoucheSigningFailure)
+        XCTAssertEqual(try dataFolder(of: second), folder)
+    }
+
     // MARK: Uninstall
 
     func testAnUninstalledGameLeavesItsSavesForItsNextInstall() async throws {

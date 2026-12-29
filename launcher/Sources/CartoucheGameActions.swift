@@ -665,6 +665,22 @@ final class CartoucheGameActions: ObservableObject {
         if let previous, previous === running?.app {
             throw CartoucheInstallError(.gameRunning, message: CartoucheText.quitFirst(previous.displayName))
         }
+        // Its settings, and the folder its saves are in, stand in the app
+        // itself (LCAppInfo.plist): written before it takes its place, or a
+        // Cartouche that ended while it signs the game would open again on
+        // a game without its saves. Marked as not signed whole, until it is.
+        if let previous {
+            Self.carry(previous.appInfo, to: newInfo)
+        } else {
+            newInfo.spoofSDKVersion = true
+            // The saves an uninstalled copy of this game left.
+            if let left = Self.leftData(of: bundleId, model: model) {
+                newInfo.containers = [left]
+                newInfo.dataUUID = left.folderName
+            }
+        }
+        newInfo.installationDate = Date.now
+        newInfo.cartoucheSigningFailure = CartoucheGameSigning.Reason.interrupted.rawValue
         // Moved, not copied: the image is as large as the game, and the
         // installed copy goes next.
         if let kept {
@@ -672,12 +688,11 @@ final class CartoucheGameActions: ObservableObject {
         }
         var relativePath = "\(bundleId.sanitizeNonACSII()).app"
         var destination = LCPath.bundlePath.appendingPathComponent(relativePath)
+        var takesPlace = false
         if let previous, let previousPath = previous.appInfo.relativeBundlePath {
             relativePath = previousPath
             destination = (previous.uiIsShared ? LCPath.lcGroupBundlePath : LCPath.bundlePath).appendingPathComponent(relativePath)
-            if fileManager.fileExists(atPath: destination.path) {
-                try fileManager.removeItem(at: destination)
-            }
+            takesPlace = fileManager.fileExists(atPath: destination.path)
         } else if fileManager.fileExists(atPath: destination.path)
                     || model.hiddenApps.contains(where: { $0.appInfo.bundleIdentifier() == bundleId }) {
             // A folder of that name that no app of the list uses, or a
@@ -685,7 +700,13 @@ final class CartoucheGameActions: ObservableObject {
             relativePath = "\(bundleId)_\(Int(CFAbsoluteTimeGetCurrent())).app"
             destination = LCPath.bundlePath.appendingPathComponent(relativePath)
         }
-        try fileManager.moveItem(at: unpacked, to: destination)
+        if takesPlace, renamex_np(unpacked.path, destination.path, UInt32(RENAME_SWAP)) == 0 {
+            // In one go, and the former copy goes: zsign needs its room.
+            try? fileManager.removeItem(at: unpacked)
+        } else {
+            if takesPlace { try fileManager.removeItem(at: destination) }
+            try fileManager.moveItem(at: unpacked, to: destination)
+        }
         // Out of the iPhone's backups, iCloud's among them: it installs
         // again from the player's storage (CartoucheBackup). Its saves, in
         // its data folder, stay in them.
@@ -694,6 +715,7 @@ final class CartoucheGameActions: ObservableObject {
             throw CartoucheInstallError(.appUnreadable)
         }
         info.relativeBundlePath = relativePath
+        info.isShared = previous?.appInfo.isShared ?? false
 
         work?.step = CartoucheText.installSigning
         work?.stage = "signing"
@@ -720,20 +742,8 @@ final class CartoucheGameActions: ObservableObject {
             let said = signSuccess ? "\("lc.appList.signSuccessWithError".loc)\n\n\(signError.loc)" : signError.loc
             signing = CartoucheSigningError(said, failure: CartoucheGameSigning.failure(
                 signError, signed: signSuccess, executable: plist["CFBundleExecutable"] as? String, localized: { $0.loc }))
-            info.cartoucheSigningFailure = signing?.failure.reason.rawValue
         }
-
-        if let previous {
-            Self.carry(previous.appInfo, to: info)
-        } else {
-            info.spoofSDKVersion = true
-            // The saves an uninstalled copy of this game left.
-            if let left = Self.leftData(of: bundleId, model: model) {
-                info.containers = [left]
-                info.dataUUID = left.folderName
-            }
-        }
-        info.installationDate = Date.now
+        info.cartoucheSigningFailure = signing?.failure.reason.rawValue
 
         // No delegate: Play gives runApp Cartouche's own while the game starts.
         let app = LCAppModel(appInfo: info)
@@ -756,7 +766,6 @@ final class CartoucheGameActions: ObservableObject {
         info.isLocked = old.isLocked
         info.isHidden = old.isHidden
         info.isJITNeeded = old.isJITNeeded
-        info.isShared = old.isShared
         info.spoofSDKVersion = old.spoofSDKVersion
         info.doSymlinkInbox = old.doSymlinkInbox
         info.containerInfo = old.containerInfo
