@@ -1054,9 +1054,6 @@ final class Session: @unchecked Sendable {
     /// for each question: the games folder's URL, kept since the settings
     /// named it, keeps what it read (CartoucheFreeSpace).
     static func free(_ url: URL) -> UInt64? {
-        if let capacity = CartoucheFreeSpace.forImportantUsage(at: url), capacity > 0 {
-            return UInt64(capacity)
-        }
-        return CartoucheFreeSpace.available(at: url).map { UInt64(max(0, $0)) }
+        CartoucheFreeSpace.forImportantUsage(at: url).map { UInt64(max(0, $0)) }
     }
 }

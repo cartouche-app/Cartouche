@@ -10,8 +10,9 @@
 //  and the report of that second, read through a URL of its own, counted
 //  73.43 GB (cartouche-reports #10, 15 November 2026). Here, each reading
 //  goes through a URL of the same place made for it, which has read nothing
-//  yet: the iPhone's installs and its reports, and the room a Mac tells an
-//  iPhone over the bridge (builder/mac, BridgeServer.swift). Foundation
+//  yet: the iPhone's installs and its reports, the folder the player keeps
+//  their games in (CartoucheStorageFolder.swift), and the room a Mac tells
+//  an iPhone over the bridge (builder/mac, BridgeServer.swift). Foundation
 //  only, so that swift test checks it on a Mac (launcher/Package.swift).
 //
 
@@ -20,16 +21,16 @@ import Foundation
 public enum CartoucheFreeSpace {
     /// The room on the disk that holds URL for what the player asks for,
     /// such as a game: what is free there, with what iOS or macOS would
-    /// purge for it, as Settings and the Finder count it. nil when the
-    /// system cannot say.
+    /// purge for it, as Settings and the Finder count it. A disk the
+    /// system purges nothing from, such as a USB drive in exFAT, has what is
+    /// free there. nil when the system cannot say.
     public static func forImportantUsage(at url: URL) -> Int64? {
         #if canImport(Darwin)
+        // For such a disk the system answers 0, whatever is free there.
         let values = try? unread(url).resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
-        return values?.volumeAvailableCapacityForImportantUsage
-        #else
-        // Only Apple's systems purge for an app.
-        return available(at: url)
+        if let counted = values?.volumeAvailableCapacityForImportantUsage, counted > 0 { return counted }
         #endif
+        return available(at: url)
     }
 
     /// What is free on the disk that holds URL, without what the system
