@@ -282,7 +282,11 @@ final class ResetTests: HarnessCase {
         XCTAssertFalse(exists(storeHome, "Library/Application Support"))
         // SideStore's preferences go, but the protocol it reads the pairing
         // file by: before iOS 26.4, it reads a Lockdown one by it alone.
-        try await waitUntil("SideStore's preferences written again without what went") {
+        // cfprefsd writes them in its own time: some 10 seconds after they
+        // changed, once it has written those that wait before them, each held
+        // up to 10 seconds more by the disk of the CI's Macs. They came 21
+        // and 22 seconds after the reset there (29 December 2026).
+        try await waitUntil("SideStore's preferences written again without what went", timeout: 60) {
             CartoucheResetPlan.keys(ofPreferences: storeFile) == ["activePairingProtocol"]
         }
         XCTAssertEqual(CartoucheResetPlan.keys(ofPreferences: groupFile), [])
