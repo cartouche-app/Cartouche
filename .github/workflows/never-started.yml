@@ -1,0 +1,91 @@
+name: Jobs never started
+
+# Asks GitHub again for the jobs it never started. When GitHub has no Mac to
+# give, it cancels a job 15 minutes or more after the job asked for one: no
+# test ran, and the run is red (decision 263). Each time a run of a workflow
+# that asks for Macs ends red, the first job reads it, and gives its number
+# when every job that did not pass is one of those; the second one has GitHub
+# run them again, which ends here once more, until they have run. From the
+# Actions tab, it looks at the run it is given. Which runs it leaves, and why:
+# .github/never-started/README.md.
+
+on:
+  # Whatever started the run it follows, a pull request from a fork included,
+  # this workflow is main's, and runs main's files: it takes the run's number
+  # and how it ended, nothing else.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [App, Builder, Full test pass, Installer, Launcher harness, Launcher screens, Storage]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run:
+        description: "The run to look at: the number its address ends with"
+        type: string
+        required: true
+      dry-run:
+        description: "Only say, in the run's summary, whether its jobs would be asked for again"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: never-started-${{ github.event.workflow_run.id || inputs.run }}
+  cancel-in-progress: false
+
+jobs:
+  read:
+    name: Look at what did not pass
+    if: ${{ github.event_name == 'workflow_dispatch' || contains(fromJSON('["failure", "cancelled"]'), github.event.workflow_run.conclusion) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read # the run, its jobs and the other runs of its workflow
+      checks: read # what GitHub wrote on a job it cancelled
+      pull-requests: read # whether the run's pull request is still open
+    outputs:
+      run: ${{ steps.read.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the run
+        id: read
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id || inputs.run }}
+        run: |
+          again="$(python3 .github/never-started/ask_again.py "$RUN" --summary "$GITHUB_STEP_SUMMARY")"
+          echo "run=$again" >> "$GITHUB_OUTPUT"
+
+  # The only job that can write runs nothing from the repository.
+  again:
+    name: Have GitHub run it again
+    needs: read
+    if: ${{ needs.read.outputs.run != '' && github.ref == 'refs/heads/main' && !inputs.dry-run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write # runs again the jobs of that run that did not pass
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ needs.read.outputs.run }}
+    steps:
+      - name: Run again the jobs that did not pass
+        run: |
+          for wait in 5 20 60 0; do
+            if said="$(gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/rerun-failed-jobs" 2>&1)"; then
+              exit 0
+            fi
+            echo "$said"
+            status="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq .status)"
+            if [ "$status" != completed ]; then
+              echo "::notice::Someone asked before this: $RUN is running again"
+              exit 0
+            fi
+            sleep "$wait"
+          done
+          echo "::error::GitHub does not run $RUN again"
+          exit 1

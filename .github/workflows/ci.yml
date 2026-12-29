@@ -183,6 +183,13 @@ jobs:
       # (.github/ci-failures/README.md).
       - name: The CI's failures, test by test
         run: .venv/bin/python -m unittest discover -s .github/ci-failures -v
+      # Which runs the Jobs never started workflow has GitHub run again
+      # (.github/never-started/README.md), and that the checks main requires
+      # wait for every job on a Mac (.github/verdicts/verdict.py).
+      - name: The jobs GitHub never started
+        run: .venv/bin/python -m unittest discover -s .github/never-started -v
+      - name: The verdicts main requires
+        run: .venv/bin/python -m unittest discover -s .github/verdicts -v
       # A test job that ran no test fails (.github/test-counts/count_tests.py).
       - name: The tests ran
         run: .venv/bin/python -m unittest discover -s .github/test-counts -v
