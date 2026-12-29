@@ -348,14 +348,25 @@ public final class MacSavesFolder: MacSavesPlace {
             if here?.look == base.look { here?.content = content }
             if newest?.name == base.copy { newest?.content = content }
         }
-        let baseIsThere = base.map { names.contains($0.copy) } ?? false
+        var baseIsThere = base.map { names.contains($0.copy) } ?? false
         var step = CartoucheSaveSync.step(here: here, newest: newest, base: base, baseIsThere: baseIsThere, fetching: fetching)
         if step == .compare {
             if here != nil, here?.content == nil {
                 here?.content = try CartoucheSaveSync.content(ofSavesIn: documents)
             }
             if let copy = newest, copy.content == nil {
-                newest?.content = CartoucheSaveSync.content(of: try await entries(of: folder.appendingPathComponent(copy.name)))
+                let archive = try await archive(of: folder.appendingPathComponent(copy.name))
+                newest?.content = CartoucheSaveSync.content(of: archive.entries)
+                newest?.comment = archive.comment
+            }
+            // The copy the saves of the Mac are those of is gone: they are
+            // kept there first, unless the game that sent it only went on,
+            // on the iPhone, its next copy in the place of that one, as
+            // happens at each round while it plays.
+            if fetching, !baseIsThere, let base, let here, CartoucheSaveSync.unchanged(here, since: base) {
+                baseIsThere = await CartoucheSaveSync.wentOn(base, newest: newest, names: names) { name in
+                    try? await archive(of: folder.appendingPathComponent(name)).comment
+                }
             }
             step = CartoucheSaveSync.step(here: here, newest: newest, base: base, baseIsThere: baseIsThere, fetching: fetching)
         }
@@ -379,9 +390,13 @@ public final class MacSavesFolder: MacSavesPlace {
             if let base, base.copy == copy.name {
                 newest?.gameVersion = base.gameVersion
             } else {
-                let archive = try await archive(of: folder.appendingPathComponent(copy.name))
-                newest?.gameVersion = CartoucheSaveSync.gameVersion(inComment: archive.comment)
-                if newest?.content == nil { newest?.content = CartoucheSaveSync.content(of: archive.entries) }
+                var comment = copy.comment
+                if comment == nil {
+                    let archive = try await archive(of: folder.appendingPathComponent(copy.name))
+                    comment = archive.comment
+                    if newest?.content == nil { newest?.content = CartoucheSaveSync.content(of: archive.entries) }
+                }
+                newest?.gameVersion = comment.flatMap(CartoucheSaveSync.gameVersion(inComment:))
             }
             let checked = CartoucheSaveSync.heldBack(step, copy: newest?.gameVersion, game: game.version)
             if checked != step {
@@ -410,7 +425,7 @@ public final class MacSavesFolder: MacSavesPlace {
             if let here {
                 let name = CartoucheSaveSync.sendName(written: here.written, after: newest?.date)
                 outcome.base = try await send(documents, here, as: name, to: folder, version: game.version,
-                                              replacing: replacing != nil && replacing == newest?.name ? replacing : nil)
+                                              replacing: replacing != nil && replacing == newest?.name ? replacing : nil, base: base)
                 outcome.sent = name
             }
         case .keep:
@@ -549,11 +564,6 @@ public final class MacSavesFolder: MacSavesPlace {
         return try cloud.names(in: folder).filter { CartoucheSaveSync.date(inName: $0) != nil && !Self.isFolder(folder.appendingPathComponent($0)) }.sorted()
     }
 
-    /// The zip's entries of the copy at URL, from its end.
-    private func entries(of url: URL) async throws -> [CartoucheZipEntry] {
-        try await archive(of: url).entries
-    }
-
     /// The zip's entries and comment of the copy at URL, from its end, once
     /// it is on this Mac.
     private func archive(of url: URL) async throws -> CartoucheZipArchive {
@@ -567,18 +577,20 @@ public final class MacSavesFolder: MacSavesPlace {
 
     /// Writes the saves HERE in DOCUMENTS to NAME in FOLDER, whole before it
     /// takes its name, naming VERSION, the game's, then removes REPLACING,
-    /// the copy it takes the place of, and the copies past the newest ones,
+    /// the copy it takes the place of, which it names with those that one
+    /// took the place of, as BASE says, and the copies past the newest ones,
     /// but for this one and SPARING; the base it makes.
     private func send(_ documents: URL, _ here: CartoucheLocalSaves, as name: String, to folder: URL, version: String?,
-                      sparing: String? = nil, replacing: String? = nil) async throws -> CartoucheSaveBase {
+                      sparing: String? = nil, replacing: String? = nil, base: CartoucheSaveBase? = nil) async throws -> CartoucheSaveBase {
         let fileManager = FileManager.default
         let content = try here.content ?? CartoucheSaveSync.content(ofSavesIn: documents)
+        let replaced = replacing.map { CartoucheSaveSync.replaced($0, base: base) }
         try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
         let target = folder.appendingPathComponent(name)
         let partial = folder.appendingPathComponent(name + ".partial")
         let sink = try CartoucheFileSink(partial)
         do {
-            try await CartoucheSaveSync.writeZip(ofSavesIn: documents, to: sink, gameVersion: version)
+            try await CartoucheSaveSync.writeZip(ofSavesIn: documents, to: sink, gameVersion: version, replaced: replaced ?? [])
             try sink.close()
         } catch {
             try? sink.close()
@@ -593,7 +605,7 @@ public final class MacSavesFolder: MacSavesPlace {
             try? fileManager.removeItem(at: folder.appendingPathComponent(replacing))
         }
         prune(folder, made: name, sparing: sparing)
-        return CartoucheSaveBase(place: place, copy: name, content: content, look: here.look, gameVersion: version)
+        return CartoucheSaveBase(place: place, copy: name, content: content, look: here.look, gameVersion: version, replaced: replaced)
     }
 
     /// Keeps the saves HERE in FOLDER as a copy of their own date, under

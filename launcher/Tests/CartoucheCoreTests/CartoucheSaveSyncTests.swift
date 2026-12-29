@@ -280,6 +280,63 @@ final class CartoucheSaveSyncTests: XCTestCase {
         XCTAssertEqual(CartoucheSaveSync.gameVersion(inComment: long)?.count, 64)
     }
 
+    func testACopyNamesThoseItTookThePlaceOfInTheSameGame() async throws {
+        let sink = MemorySink()
+        try await CartoucheSaveSync.writeZip(ofSavesIn: try documents(), to: sink, gameVersion: "1.2.0", replaced: ["a.zip", "b.zip"])
+        let comment = try await CartoucheZip.archive(of: MemorySource(sink.data)).comment
+        XCTAssertEqual(String(decoding: comment, as: UTF8.self), #"{"gameVersion":"1.2.0","replaced":["a.zip","b.zip"]}"#)
+        XCTAssertEqual(CartoucheSaveSync.replaced(inComment: comment), ["a.zip", "b.zip"])
+        XCTAssertEqual(CartoucheSaveSync.gameVersion(inComment: comment), "1.2.0")
+        // A game of no version, a copy that took no place, one of an older
+        // Cartouche, another tool's comment.
+        let alone = CartoucheSaveSync.comment(gameVersion: nil, replaced: ["a.zip"])
+        XCTAssertEqual(CartoucheSaveSync.replaced(inComment: alone), ["a.zip"])
+        XCTAssertNil(CartoucheSaveSync.gameVersion(inComment: alone))
+        XCTAssertEqual(CartoucheSaveSync.comment(gameVersion: nil, replaced: []), Data())
+        for other in [nil, Data(), Data(#"{"gameVersion":"1.2.0"}"#.utf8), Data("Archive Utility".utf8), Data(#"{"replaced":"a.zip"}"#.utf8)] {
+            XCTAssertEqual(CartoucheSaveSync.replaced(inComment: other), [])
+        }
+        // Each one names those of the one before too, as its base says, but
+        // for a game that never stops saving: the last hundred.
+        var base: CartoucheSaveBase?
+        var names: [String] = []
+        for number in 0 ..< 250 {
+            let name = "\(1000 + number).zip"
+            let replaced = names.last.map { CartoucheSaveSync.replaced($0, base: base) }
+            XCTAssertEqual(replaced ?? [], names.suffix(100))
+            base = CartoucheSaveBase(place: "here", copy: name, content: nil, look: "", replaced: replaced)
+            names.append(name)
+        }
+        XCTAssertEqual(CartoucheSaveSync.replaced("other.zip", base: base), ["other.zip"], "another copy's base says nothing of it")
+        let most = CartoucheSaveSync.comment(gameVersion: "1.2.0", replaced: names)
+        XCTAssertEqual(CartoucheSaveSync.replaced(inComment: most), names.suffix(100))
+        XCTAssertLessThan(most.count, 65_535, "a zip's comment holds no more")
+    }
+
+    func testACopyWhoseGameWentOnIsNotMissed() async {
+        let base = CartoucheSaveBase(place: "here", copy: "b.zip", content: "mine", look: "")
+        func wentOn(_ newest: [String], next: [String]? = nil, names: [String]) async -> Bool {
+            var copy = CartoucheSaveCopy(name: names.last ?? "", date: Date())
+            copy.comment = CartoucheSaveSync.comment(gameVersion: "1.2.0", replaced: newest)
+            return await CartoucheSaveSync.wentOn(base, newest: copy, names: names) { name in
+                XCTAssertEqual(name, "c.zip", "the first copy after it, when the newest says nothing of it")
+                return next.map { CartoucheSaveSync.comment(gameVersion: nil, replaced: $0) }
+            }
+        }
+        let itself = await wentOn(["b.zip", "c.zip"], names: ["a.zip", "d.zip"])
+        XCTAssertTrue(itself)
+        let another = await wentOn(["x.zip"], names: ["a.zip", "d.zip"])
+        XCTAssertFalse(another)
+        // A game played since: the first copy after it is its own game's.
+        let since = await wentOn(["e.zip"], next: ["b.zip"], names: ["a.zip", "c.zip", "f.zip"])
+        XCTAssertTrue(since)
+        let neither = await wentOn(["e.zip"], next: ["x.zip"], names: ["a.zip", "c.zip", "f.zip"])
+        XCTAssertFalse(neither)
+        // One that does not read says nothing.
+        let unread = await wentOn(["e.zip"], names: ["a.zip", "c.zip", "f.zip"])
+        XCTAssertFalse(unread)
+    }
+
     // MARK: The copies' names
 
     func testTheNamesSortByDate() {
