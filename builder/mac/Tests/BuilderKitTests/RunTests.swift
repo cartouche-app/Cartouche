@@ -88,6 +88,36 @@ final class RunTests: XCTestCase {
         XCTAssertEqual(result.status, SIGTERM)
     }
 
+    /// One that goes on writing, on either output, runs as long as it has to;
+    /// one that writes no more is stopped that long after its last word.
+    func testASilenceEndsOnlyOneThatWritesNothing() async throws {
+        let talks = "for i in 1 2 3 4 5; do sleep 1; echo $i; done; for i in 1 2 3 4 5; do sleep 1; echo $i >&2; done"
+        async let talking = Run.program("/bin/sh", ["-c", talks], silence: 4)
+        let began = Date()
+        let silent = try await Run.program("/bin/sh", ["-c", "sleep 1; echo last >&2; exec sleep 30"], silence: 4)
+        let took = Date().timeIntervalSince(began)
+        XCTAssertTrue(silent.timedOut)
+        XCTAssertFalse(silent.stopped)
+        XCTAssertEqual(silent.status, SIGTERM)
+        XCTAssertEqual(silent.errorText, "last\n")
+        XCTAssertGreaterThan(took, 4.9)
+        XCTAssertLessThan(took, 20)
+        let result = try await talking
+        XCTAssertFalse(result.timedOut)
+        XCTAssertEqual(result.status, 0)
+        XCTAssertEqual(result.text, "1\n2\n3\n4\n5\n")
+        XCTAssertEqual(result.errorText, "1\n2\n3\n4\n5\n")
+    }
+
+    func testASilentOneThatNothingEndsIsWaitedForNoLonger() async throws {
+        let began = Date()
+        let result = try await Run.program("/bin/sh", ["-c", "trap '' TERM; echo begun; sleep 12"], silence: 1, patience: 1)
+        XCTAssertLessThan(Date().timeIntervalSince(began), 10)
+        XCTAssertTrue(result.timedOut)
+        XCTAssertEqual(result.text, "begun\n")
+        XCTAssertEqual(result.status, SIGTERM)
+    }
+
     func testAStopEndsIt() async throws {
         let running = Task { try await Run.program("/bin/sleep", ["30"]) }
         try await Task.sleep(nanoseconds: 500_000_000)

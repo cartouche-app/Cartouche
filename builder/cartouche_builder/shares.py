@@ -15,6 +15,8 @@ import sys
 import time
 from pathlib import Path
 
+from . import news
+
 # "//player@nas.local/Games on /Volumes/Games (smbfs, nodev, nosuid, mounted by player)"
 MOUNT_LINE = re.compile(r"^//(?:(?P<user>[^@/]+)@)?(?P<host>[^/]+)/(?P<share>.+?) on (?P<point>/.+?) \(smbfs\b")
 
@@ -70,6 +72,7 @@ def reconnect(paths: list[Path], known: dict[str, str], wait: float = 60.0, log=
     if sys.platform != "darwin":
         return
     for path in paths:
+        news.at("shares.reconnect", path.name)
         if os.path.exists(path):
             continue
         for point, address in sorted(known.items(), key=lambda item: len(item[0]), reverse=True):

@@ -217,7 +217,7 @@ class DumpWalks(Home):
     """A dump's files, walked once each look, and while a batch runs (TRUST)
     not at all when none of its folders changed: on a disk the batch's builds
     used, a look at each of a dump's tens of thousands of files took longer
-    than the 15 minutes the app waits for the library, again and again
+    than the 15 minutes the app gave the library, again and again
     (builder.error origin library, kind timeout)."""
 
     def setUp(self):

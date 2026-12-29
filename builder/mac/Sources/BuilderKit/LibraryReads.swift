@@ -8,7 +8,7 @@
 //  of them had the engine read it at once, whatever reading was under way.
 //  Where a reading lasts, of many games or of a disk slow to answer, they
 //  ran over one another, each slowing the others, and could reach the 15
-//  minutes the app gives a reading (players' Macs, December 2026).
+//  minutes the app then gave a reading (players' Macs, December 2026).
 //
 //  What asks during a reading waits for the next one, which begins as that
 //  one ends and serves all that asked meanwhile. The one under way is no

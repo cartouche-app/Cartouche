@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import re
 
-from . import checks, titles
+from . import checks, news, titles
 from . import config as configs
 from .library import Game
 from .planner import fingerprint
@@ -34,6 +34,7 @@ def follow(ctx, games: list[Game]) -> None:
     batch runs: it records its games by the IDs it started with."""
     records = ctx.store.all()
     for game in games:
+        news.at("retitle.follow", game.display_name)
         files = game.walk.fingerprint if game.walk is not None else fingerprint(game)
         own = records.get(game.title_id)
         if not files or own is not None and files in _built_from(own):

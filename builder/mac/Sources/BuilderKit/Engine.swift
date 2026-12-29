@@ -205,6 +205,26 @@ private struct Envelope: Decodable {
     var error: EngineFailure?
 }
 
+/// Where a look of the engine is, a line of its error output each time
+/// (cartouche_builder/news.py).
+struct EngineNews: Decodable, Equatable {
+    /// The module and the function at work ("library.folder").
+    var at: String
+    /// What the player knows the place by, a folder, a file or a game, or "".
+    var name: String
+
+    private static let mark = Data(#"{"at": "#.utf8)
+
+    /// Takes these lines out of ERRORS, what the engine wrote there: the last
+    /// of them, which says where it ended.
+    static func take(from errors: inout Data) -> EngineNews? {
+        let lines = errors.split(separator: 10, omittingEmptySubsequences: false)
+        guard let last = lines.last(where: { $0.starts(with: mark) }) else { return nil }
+        errors = Data(lines.filter { !$0.starts(with: mark) }.joined(separator: [10]))
+        return try? JSONDecoder().decode(EngineNews.self, from: Data(last))
+    }
+}
+
 public final class Engine: @unchecked Sendable {
     /// The folder that holds cartouche_builder/.
     public let package: URL
@@ -212,6 +232,8 @@ public final class Engine: @unchecked Sendable {
     public let home: BuilderHome
     /// The engine's language, "en", "fr", "es" or "de": the app's.
     public var language: String
+    /// How long a look may say nothing (look).
+    var silence: TimeInterval = 900
 
     public init(package: URL, python: URL, home: BuilderHome = .default, language: String = "") {
         self.package = package
@@ -253,12 +275,21 @@ public final class Engine: @unchecked Sendable {
     }
 
     /// Runs `api ARGUMENTS` and decodes its answer; LINE gets what it says
-    /// along the way.
-    public func api<T: Decodable>(_ type: T.Type, _ arguments: [String], timeout: TimeInterval = 1800,
+    /// along the way. It is stopped after TIMEOUT, or once it has said nothing
+    /// for SILENCE.
+    public func api<T: Decodable>(_ type: T.Type, _ arguments: [String], timeout: TimeInterval? = 1800, silence: TimeInterval? = nil,
                                   line: (@Sendable (String) -> Void)? = nil) async throws -> T {
         let result = try await Run.program(python.path, ["-m", "cartouche_builder", "api"] + arguments, environment: environment,
-                                           directory: package, timeout: timeout, line: line)
+                                           directory: package, timeout: timeout, silence: silence, line: line)
         return try Engine.decode(type, from: result)
+    }
+
+    /// Runs `api ARGUMENTS`, a look that says where it is as it goes
+    /// (cartouche_builder/news.py). It takes what it takes, for a few hundred
+    /// games on a NAS: only one that has said nothing for 15 minutes is
+    /// stopped, its disk answering no longer.
+    private func look<T: Decodable>(_ type: T.Type, _ arguments: [String]) async throws -> T {
+        try await api(type, arguments, timeout: nil, silence: silence)
     }
 
     /// The answer of RESULT: the last line of its output that is a JSON object.
@@ -270,10 +301,12 @@ public final class Engine: @unchecked Sendable {
         let lines = result.output.split(separator: 10)
         guard let last = lines.last(where: { $0.first == UInt8(ascii: "{") }) else {
             if result.stopped { throw CancellationError() }
+            var result = result
+            let news = EngineNews.take(from: &result.errors)
             let tail = result.tail()
             let exception = FailureDetails.exception(in: result.errorText) ?? FailureDetails.exception(in: result.text)
             throw EngineFailure(kind: result.timedOut ? "timeout" : "crashed", message: tail.isEmpty ? "exit \(result.status)" : tail,
-                                details: FailureDetails(exception: exception), exit: Int(result.status))
+                                details: FailureDetails(exception: exception, place: news?.at), exit: Int(result.status))
         }
         let data = Data(last)
         if let envelope = try? JSONDecoder().decode(Envelope.self, from: data), let error = envelope.error {
@@ -289,11 +322,11 @@ public final class Engine: @unchecked Sendable {
     // MARK: The commands
 
     public func library(update: Bool) async throws -> Library {
-        try await api(Library.self, update ? ["library", "--update"] : ["library"], timeout: 900)
+        try await look(Library.self, update ? ["library", "--update"] : ["library"])
     }
 
     public func storage() async throws -> StorageReport {
-        try await api(StorageAnswer.self, ["storage"], timeout: 600).storage
+        try await look(StorageAnswer.self, ["storage"]).storage
     }
 
     public func clean(_ what: String, paths: [String] = []) async throws -> Cleaned {

@@ -226,7 +226,7 @@ class Queue(Home):
         # each time a game of the batch ends, and the batch plans each game
         # asked for meanwhile: each of these looks went through each file of
         # the dump again, on a disk the batch's builds used, and took longer
-        # than the 15 minutes the app waits (builder.error origin library,
+        # than the 15 minutes the app gave it (builder.error origin library,
         # kind timeout), each time.
         dump = self.sources / "Mario Kart World"
         romfs = dump / "base" / "romfs"

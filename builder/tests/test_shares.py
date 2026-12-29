@@ -1,3 +1,6 @@
+import contextlib
+import io
+import json
 import subprocess
 import sys
 import tempfile
@@ -5,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from cartouche_builder import macapps, shares
+from cartouche_builder import macapps, news, shares
 
 from support import Home, silent_disk
 
@@ -114,6 +117,14 @@ class Reconnect(unittest.TestCase):
 
         self.reconnect(self.games, osascript=missing)
         self.assertEqual(self.clock.now, 300)
+
+    def test_a_look_says_which_folder_it_waits_for(self):
+        """To the app, which stops one that says nothing for long (news.py)."""
+        said = io.StringIO()
+        with contextlib.redirect_stderr(said), news.told():
+            self.reconnect(self.games / "Sources", self.builds)
+        self.assertEqual([json.loads(line) for line in said.getvalue().splitlines()],
+                         [{"at": "shares.reconnect", "name": "Sources"}, {"at": "shares.reconnect", "name": "Builds"}])
 
     def test_what_is_never_asked_for(self):
         self.games.mkdir()

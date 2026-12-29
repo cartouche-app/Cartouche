@@ -37,7 +37,7 @@ import tempfile
 from collections.abc import Iterable
 from pathlib import Path
 
-from . import titles
+from . import news, titles
 from .i18n import t
 
 PACKAGE_SUFFIXES = (".nsp", ".xci", ".nsz", ".xcz")
@@ -387,6 +387,7 @@ class Reader:
     def ids(self, path: Path) -> list[str]:
         """The title IDs PATH holds. Unreadable (or NeedsKeys) says why it
         tells none."""
+        news.at("identify.ids", path.name)
         try:
             info = path.stat()
         except OSError as error:

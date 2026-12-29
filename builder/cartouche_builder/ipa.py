@@ -24,7 +24,7 @@ from datetime import datetime
 from functools import cached_property
 from pathlib import Path
 
-from . import disks, plists, titles
+from . import disks, news, plists, titles
 from .i18n import t
 
 INFO_PLIST = re.compile(r"^Payload/[^/]+\.app/Info\.plist$")
@@ -53,6 +53,7 @@ def read_info(path: Path) -> IpaInfo | None:
     Only the archive's central directory and one entry are read, a few
     reads even for an IPA of several gigabytes on a network share.
     """
+    news.at("ipa.read_info", path.name)
     try:
         with zipfile.ZipFile(path) as archive:
             entries = [i for i in archive.infolist() if INFO_PLIST.match(i.filename)]
