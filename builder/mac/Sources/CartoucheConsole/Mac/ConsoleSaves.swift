@@ -216,6 +216,9 @@ final class CartoucheSaveBackups: ObservableObject {
     /// Whether the saves are on this Mac alone, in the folder the Builder
     /// took by itself, the player having chosen none (isBuilders).
     @Published private(set) var keepsOnThisMacAlone = false
+    /// Since when the saves folder has been away, for the home to say so
+    /// after days, as the iPhone's says of saves that wait (decision 267).
+    let waits = CartoucheSavesWaiting()
     /// What went wrong with each game's last sync, and the report on it.
     @Published private(set) var problems: [String: CartoucheReport] = [:]
     private var failures: [String: String] = [:]
@@ -284,6 +287,15 @@ final class CartoucheSaveBackups: ObservableObject {
         if news != self.news { self.news = news }
         if newer != self.newer { self.newer = newer }
         if waiting != self.waiting { self.waiting = waiting }
+        if let folder {
+            // Once it is there again, those of a game no longer on this Mac
+            // wait for nothing.
+            let left = folder.isAway ? waiting : []
+            waits.note(left: left, went: Set(games.keys.map(Self.key)).subtracting(left),
+                       at: [folder.connection?.uuidString, folder.path].compactMap { $0 }.joined(separator: "|"), named: folder.name)
+        } else {
+            waits.forget()
+        }
         if inCloud != self.inCloud { self.inCloud = inCloud }
         guard failures != self.failures else { return }
         // A report of each failure, made once: its journal line too.

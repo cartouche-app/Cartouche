@@ -541,6 +541,11 @@
 //                                        is over: the home offers one
 //                                        (decision 178), the only work it
 //                                        shows with
+//        saves-waiting                   the player's Mac out of reach, as
+//                                        with mac-offline, two games' saves
+//                                        waiting for it for five days, which
+//                                        the home says (decision 267), the
+//                                        only work it does with
 //        session-expired                 a sign-in whose session Apple says
 //                                        has expired, before any code,
 //                                        LocalDevVPN connected

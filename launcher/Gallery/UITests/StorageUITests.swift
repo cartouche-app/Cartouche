@@ -34,6 +34,13 @@ extension Words {
     static let hideSavesOffer = "Hide this suggestion"      // home.savesOffer.hide
 }
 
+/// The home's words on saves that have waited for days
+/// (CartoucheTextSavesWait.swift).
+extension Words {
+    static let savesWaitTitle = "Saves are waiting"         // home.savesWait.title
+    static let hideReminder = "Hide this reminder"          // setup.banner.nightly.hide
+}
+
 /// The words of the question about a folder of Files gone, a games folder
 /// or the saves folder (CartoucheTextGoneFolder.swift), and the Storage
 /// page's of that folder (CartoucheText.swift).
@@ -282,6 +289,34 @@ final class StorageUITests: ConsoleTestCase {
 
         tap(app.buttons[Words.hideSavesOffer], "the × of the offer of a saves folder", in: app)
         expect(waitForGone(banner), "The offer of a saves folder stayed on the home once taken off", in: app)
+        expectMainThreadAnswered(app)
+    }
+
+    /// Two games' saves have waited five days for the player's Mac, out of
+    /// reach: the home says so, with the Mac's name; a tap opens the Storage
+    /// page, which says why; Done brings the console back, the saves still
+    /// waiting; its × takes it off the home. Before decision 267, only the
+    /// Storage page and the games' sheets said that saves waited.
+    @MainActor
+    func testTheHomeSaysThatSavesHaveWaitedForDays() {
+        let app = openConsole(Launch(work: "saves-waiting"))
+        let banner = element(in: app.buttons, beginningWith: Words.savesWaitTitle)
+        expect(banner.waitForExistence(timeout: 15), "The home does not say that saves have waited for days", in: app)
+        expect(banner.label.contains("MacBook Air"), "The home does not say which place the saves wait for: \(banner.label)", in: app)
+        tap(banner, "the saves that wait, on the home", in: app)
+        let bar = app.navigationBars[Words.storage]
+        expect(bar.waitForExistence(timeout: 15), "The saves that wait did not open the Storage page", in: app)
+        let offline = String(format: Words.offline, "MacBook Air")
+        expect(element(beginningWith: offline, in: app).waitForExistence(timeout: 10),
+               "The Storage page does not say \(offline)", in: app)
+        let waiting = String(format: Words.savesWaiting, 2)
+        scrollTo(element(beginningWith: waiting, in: app), "\(waiting) on the Storage page", in: app)
+        tap(bar.buttons[Words.done], "Done of the Storage page", in: app)
+        expect(waitUntil(10) { isOnConsole(app) }, "Done did not bring the console back", in: app)
+        expect(banner.waitForExistence(timeout: 10), "The home no longer says so, the saves still waiting", in: app)
+
+        tap(app.buttons[Words.hideReminder], "the × of the saves that wait, on the home", in: app)
+        expect(waitForGone(banner), "The saves that wait stayed on the home once taken off", in: app)
         expectMainThreadAnswered(app)
     }
 

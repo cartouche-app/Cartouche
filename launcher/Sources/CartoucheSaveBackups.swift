@@ -51,7 +51,9 @@
 //  wait: Cartouche finds the server offline within a few seconds
 //  (CartoucheStorageReach), leaves it alone while it stays so, and sends the
 //  saves waiting as soon as it answers again. Being offline is not a
-//  problem: no report is made of it.
+//  problem: no report is made of it. Once some have waited for three days,
+//  for that or for another reason, the home says so (CartoucheSavesWaiting,
+//  decision 267).
 //
 
 import Combine
@@ -90,6 +92,9 @@ final class CartoucheSaveBackups: ObservableObject {
     /// The games whose newest copy a newer version of the game wrote, which
     /// waits for the game's update, by target key.
     @Published private(set) var newer: [String: CartoucheSaveNewer]
+    /// Since when saves have waited for the saves folder, whatever keeps
+    /// them from it, for the home to say so after days.
+    let waits: CartoucheSavesWaiting
 
     private let settings: CartoucheStorageSettings
     private let defaults: UserDefaults
@@ -138,6 +143,7 @@ final class CartoucheSaveBackups: ObservableObject {
     init(settings: CartoucheStorageSettings = .shared, defaults: UserDefaults = .standard) {
         self.settings = settings
         self.defaults = defaults
+        waits = CartoucheSavesWaiting(defaults: defaults)
         let decoder = JSONDecoder()
         bases = defaults.data(forKey: Self.basesKey).flatMap { try? decoder.decode([String: CartoucheSaveBase].self, from: $0) } ?? [:]
         news = defaults.data(forKey: Self.newsKey).flatMap { try? decoder.decode([String: CartoucheSaveNews].self, from: $0) } ?? [:]
@@ -153,6 +159,7 @@ final class CartoucheSaveBackups: ObservableObject {
             self?.problemReport = nil
             self?.goneToAsk = nil
             self?.gone = CartoucheFolderRetry()
+            self?.waits.forget()
         }
     }
 
@@ -301,6 +308,8 @@ final class CartoucheSaveBackups: ObservableObject {
         }
         let place = Self.place(location)
         var due: [(target: CartoucheSaveTarget, base: CartoucheSaveBase?)] = []
+        // The games whose saves changed since they were last in step.
+        var changedHere: Set<String> = []
         // The player's amiibo changed since they were last in step, which go
         // with the first game whose kits go.
         var amiiboChanged = false
@@ -314,6 +323,7 @@ final class CartoucheSaveBackups: ObservableObject {
                 // (CartoucheKits), or the player's amiibo, with the first.
                 let look = await Self.look(of: target.documents)
                 var changed = look != nil && look != base?.look
+                if changed { changedHere.insert(target.key) }
                 if !changed && !playing {
                     changed = await Self.kitsChanged(in: target.documents, place: place)
                 }
@@ -329,6 +339,11 @@ final class CartoucheSaveBackups: ObservableObject {
         }
         defer {
             if let moment { tell(result, of: played == nil ? due.map { $0.target } : targets, at: moment, played: played) }
+            // Of a round of the saves that changed, those that did not go
+            // wait, and the others have nothing to send.
+            waits.note(left: changedHere.subtracting(result.outcomes.keys),
+                       went: Set(result.outcomes.keys).union(onlyChanged ? targets.map(\.key) : []),
+                       at: place, named: location.server.name)
         }
         guard !due.isEmpty else { return result }
         // The server was found offline from here: the saves to send wait for
@@ -590,7 +605,7 @@ final class CartoucheSaveBackups: ObservableObject {
     }
 
     /// The saves folder, as a base names it: "<server ID>|<path>".
-    private static func place(_ location: (server: CartoucheStorageServer, path: String)) -> String {
+    static func place(_ location: (server: CartoucheStorageServer, path: String)) -> String {
         location.server.id.uuidString + "|" + location.path
     }
 
@@ -899,6 +914,7 @@ final class CartoucheSaveBackups: ObservableObject {
             let outcome = try await folder.putBack(CartoucheStoragePath.name(backup.path), of: target,
                                                    base: savedBase(of: target, place: place))
             record(outcome, of: target)
+            waits.note(left: [], went: [target.key], at: place, named: location.server.name)
             // The player put it back: no news to tell of it.
             news[target.key] = nil
             defaults.set(try? JSONEncoder().encode(news), forKey: Self.newsKey)

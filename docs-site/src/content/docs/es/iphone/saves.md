@@ -20,7 +20,7 @@ Con una carpeta de partidas guardadas elegida en **Sistema › Almacenamiento**,
 - **Los shaders ya preparados vuelven.** La lista de lo que el juego preparó mientras jugabas se va junto a sus copias, con lo que prepararon tus otros iPhone, iPad y Mac: un juego instalado de nuevo, o en otro dispositivo, los prepara antes de empezar, y da menos tirones en sus primeras partidas. No hace ninguna copia por sí sola.
 - **Los mods y los trucos te acompañan.** Los mods de un juego, en su orden y cada uno activado o no, y sus trucos, marcados como los dejaste, se van junto a sus copias, y llegan antes de jugar. Nunca llegan mientras el juego está en marcha, y un mod para el que tu dispositivo no tiene espacio espera a que lo haya. No hacen ninguna copia por sí solos.
 
-Una carpeta de partidas guardadas que no responde, un NAS mientras estás fuera, deja tus partidas en espera: Cartouche las copia en cuanto vuelve a responder.
+Una carpeta de partidas guardadas que no responde, un NAS mientras estás fuera, deja tus partidas en espera: Cartouche las copia en cuanto vuelve a responder. Cuando algunas llevan tres días esperando, el inicio lo dice: toca **Hay partidas guardadas en espera** para abrir la página Almacenamiento, que dice por qué. Tu Mac responde mientras Cartouche está abierto en él.
 
 Una carpeta de partidas guardadas en Archivos es distinta: después de volver a instalar Cartouche, o cuando iOS ya no la abre, la eliges otra vez. Consulta [Tu almacenamiento](/es/iphone/storage/).
 

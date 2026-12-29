@@ -104,6 +104,7 @@ let package = Package(
                 "CartoucheS3.swift",
                 "CartoucheSFTP.swift",
                 "CartoucheSaveSync.swift",
+                "CartoucheSavesWait.swift",
                 "CartoucheSessionEvents.swift",
                 "CartoucheSettingNumber.swift",
                 "CartoucheSetupFacts.swift",

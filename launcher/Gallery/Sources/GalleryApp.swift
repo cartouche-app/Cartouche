@@ -129,6 +129,9 @@ extension GalleryScenario {
                 CartoucheStorageSettings.shared.showForGallery([], games: [], saves: nil)
             }
             CartoucheSavesOffer.shared.showForGallery(shows: work == "saves-offer")
+            // Saves that have waited for days, on their own work only too.
+            CartoucheSaveBackups.shared.waits.showForGallery(
+                work == "saves-waiting" ? .init(folder: GalleryMac.paired().name, days: 5) : nil)
             CartoucheSetup.shared.refresh()
             if let trial = signingTrial {
                 // The import the setup refused, as the player tried it.
@@ -410,10 +413,11 @@ extension GalleryScenario {
                 CartoucheReset.shared.showForGallery(.erasing)
             }
             if ["mac", "mac-offline", "mac-builds", "mac-crashing", "mac-too-old", "mac-tailscale", "mac-tailscale-off",
-                "mac-gpu-no-bc", "mac-gpu-no-bc-converted", "mac-folder-away"].contains(work) {
+                "mac-gpu-no-bc", "mac-gpu-no-bc-converted", "mac-folder-away", "saves-waiting"].contains(work) {
                 // The player's Mac, paired, with the games Cartouche Builder
                 // built in its Games folder; offline, away from home, the
-                // saves of two games wait for it; builds, Cartouche Builder
+                // saves of two games wait for it, and for days with
+                // saves-waiting; builds, Cartouche Builder
                 // at work, which the games' sheets and System show;
                 // crashing, a game it built that nxnative crashes; too
                 // old, a Cartouche Builder 0.5.0, which shares no builds;
@@ -426,7 +430,7 @@ extension GalleryScenario {
                 CartoucheStorageSettings.shared.showForGallery(mac, games: CartoucheBridge.gamesFolder,
                                                                saves: CartoucheBridge.savesFolder)
                 CartoucheStoredGames.shared.showForGallery(storedGames(in: CartoucheBridge.gamesFolder), server: mac.name)
-                if work == "mac-offline" || work == "mac-tailscale-off" {
+                if ["mac-offline", "mac-tailscale-off", "saves-waiting"].contains(work) {
                     CartoucheStorageReach.shared.showOfflineForGallery([mac.id])
                     CartoucheSaveBackups.shared.showWaitingForGallery(2)
                 }

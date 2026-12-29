@@ -88,7 +88,7 @@ enum Gallery {
         case consoleAlbum = "console-album"
         case consoleSystem = "console-system", consoleStorage = "console-storage", consoleMeasures = "console-measures"
         case consoleReport = "console-report", consoleGuide = "console-guide", consoleFirstGame = "console-first-game"
-        case consoleSavesOffer = "console-saves-offer"
+        case consoleSavesOffer = "console-saves-offer", consoleSavesWaiting = "console-saves-waiting"
         // The System page's files of the player's console: the Mii heads
         // of the Switch and 12 Miis in nxnative's own folder of them
         // (decision 182).
@@ -202,7 +202,7 @@ enum Gallery {
              .consoleSettingsControls, .consoleInfo, .consoleSheet, .consoleSheetNewer, .consoleSaves,
              .consoleSwitchSave, .consoleGameLog, .consoleMods, .consoleCheats, .consoleCheatsCarry, .consoleAmiibo, .consoleAlbum,
              .consoleSystem, .consoleStorage, .consoleMeasures,
-             .consoleReport, .consoleGuide, .consoleFirstGame, .consoleSavesOffer,
+             .consoleReport, .consoleGuide, .consoleFirstGame, .consoleSavesOffer, .consoleSavesWaiting,
              .consoleFiles, .consoleUpdate, .consoleLow, .consoleInstall].contains(self)
         }
 
@@ -293,8 +293,8 @@ enum Gallery {
 
         var inEnglish: Bool {
             [.library, .libraryUpdate, .game, .gameQueue, .setup, .menubar, .assistantWelcome, .assistantGames, .console, .consoleStorage,
-             .consoleSavesOffer, .consoleUpdate, .activitySplit, .activityGone, .gameSplit, .gameHandmade, .gameCrashing, .gameKeys,
-             .activityRefused, .activityKeys, .libraryStopped, .libraryUnreached, .libraryNew, .gameInstall, .consoleInstall].contains(self)
+             .consoleSavesOffer, .consoleUpdate, .activitySplit, .activityGone, .gameSplit, .gameHandmade, .gameCrashing, .gameKeys, .activityRefused,
+             .activityKeys, .libraryStopped, .libraryUnreached, .libraryNew, .gameInstall, .consoleInstall, .consoleSavesWaiting].contains(self)
         }
 
         /// The window as the app opens it: the settings as the Settings
@@ -476,10 +476,10 @@ enum Gallery {
              .consoleSettingsControls, .consoleInfo, .consoleSheet, .consoleSheetNewer, .consoleSaves, .consoleSwitchSave,
              .consoleGameLog, .consoleMods, .consoleCheats, .consoleCheatsCarry, .consoleAmiibo, .consoleAlbum, .consoleSystem,
              .consoleStorage, .consoleMeasures, .consoleReport,
-             .consoleGuide, .consoleFirstGame, .consoleSavesOffer, .consoleFiles, .consoleUpdate, .consoleLow, .consoleInstall:
+             .consoleGuide, .consoleFirstGame, .consoleSavesOffer, .consoleSavesWaiting, .consoleFiles, .consoleUpdate, .consoleLow, .consoleInstall:
             ConsoleGallery.prepare(language: L10n.code, newer: page == .consoleSheetNewer,
                                    firstGame: page == .consoleGuide || page == .consoleFirstGame,
-                                   savesOffer: page == .consoleSavesOffer,
+                                   savesOffer: page == .consoleSavesOffer, savesAway: page == .consoleSavesWaiting,
                                    languages: page == .consoleSettingsLanguages ? .fromFiles
                                        : page == .consoleSettingsUnlisted ? .unlisted : nil,
                                    olderCheats: page == .consoleCheatsCarry)

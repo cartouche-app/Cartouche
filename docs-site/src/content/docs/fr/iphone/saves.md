@@ -20,7 +20,7 @@ Avec un dossier des sauvegardes choisi dans **Système › Stockage**, Cartouche
 - **Les shaders déjà préparés reviennent.** La liste de ce que le jeu a préparé pendant que vous jouiez part à côté de ses copies, avec ce qu'ont préparé vos autres iPhone, iPad et Mac : un jeu réinstallé, ou sur un autre appareil, les prépare avant de démarrer, et saccade moins à ses premières parties. Elle ne fait aucune copie à elle seule.
 - **Les mods et les triches suivent.** Les mods d'un jeu, dans leur ordre et chacun activé ou non, et ses triches, cochées comme vous les avez laissées, partent à côté de ses copies, et arrivent avant de jouer. Ils n'arrivent jamais pendant que le jeu tourne, et un mod sans place sur votre appareil attend qu'il y en ait. Ils ne font aucune copie à eux seuls.
 
-Un dossier des sauvegardes qui ne répond pas, un NAS pendant que vous êtes ailleurs, garde vos sauvegardes en attente : Cartouche les copie dès qu'il répond de nouveau.
+Un dossier des sauvegardes qui ne répond pas, un NAS pendant que vous êtes ailleurs, garde vos sauvegardes en attente : Cartouche les copie dès qu'il répond de nouveau. Quand certaines attendent depuis trois jours, l'accueil le dit : touchez **Des sauvegardes attendent** pour ouvrir la page Stockage, qui dit pourquoi. Votre Mac répond tant que Cartouche y est ouvert.
 
 Un dossier des sauvegardes choisi dans Fichiers est différent : après avoir réinstallé Cartouche, ou quand iOS ne l'ouvre plus, vous le choisissez une nouvelle fois. Voir [Votre stockage](/fr/iphone/storage/).
 

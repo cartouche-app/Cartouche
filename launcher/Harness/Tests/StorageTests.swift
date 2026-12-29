@@ -697,6 +697,44 @@ final class StorageTests: HarnessCase {
         XCTAssertNil(backups.goneToAsk)
     }
 
+    /// The saves folder lets nothing in, as a server that does not answer:
+    /// the saves wait, and once they have for days, the home says so, until
+    /// they went (decision 267).
+    func testSavesThatHaveWaitedForDaysAreToldOnTheHomeUntilTheyWent() async throws {
+        let backups = CartoucheSaveBackups.shared
+        let (server, saves) = try await HarnessStorage.folder("Sauvegardes", for: [.saves])
+        let game = HarnessGame.plain(5)
+        let app = try await installed(game)
+        let progress = try dataFolder(of: app).appendingPathComponent("Documents/save/0000000000000001/progress.bin")
+        try FileManager.default.createDirectory(at: progress.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data((0..<4096).map { UInt8(truncatingIfNeeded: $0 &* 19) }).write(to: progress)
+        XCTAssertNil(backups.waits.notice, "nothing has waited yet")
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: saves.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: saves.path) }
+        actions.copySaves(of: [app])
+        await backups.finish()
+        XCTAssertNotNil(backups.problemReport, "the saves did not go")
+        XCTAssertNil(backups.waits.notice, "they have waited for a moment")
+
+        // As if that round had been five days ago.
+        let target = try XCTUnwrap(actions.saves(of: app))
+        let location = try XCTUnwrap(CartoucheStorageSettings.shared.location(.saves))
+        backups.waits.note(left: [target.key], went: [], at: CartoucheSaveBackups.place(location), named: server.name,
+                           now: Date(timeIntervalSinceNow: -5 * 86_400 - 60))
+        actions.copySaves(of: [app])
+        await backups.finish()
+        XCTAssertEqual(backups.waits.notice, CartoucheSavesWaiting.Notice(folder: "Sauvegardes", days: 5))
+
+        // The folder lets them in again.
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: saves.path)
+        actions.copySaves(of: [app])
+        await backups.finish()
+        XCTAssertEqual(copies(of: game, in: saves).count, 1)
+        XCTAssertNil(backups.waits.notice, "nothing waits")
+        XCTAssertNil(backups.problemReport)
+    }
+
     func testWithoutASavesFolderNoSaveGoesAnywhere() async throws {
         let game = HarnessGame.plain(6)
         let app = try await installed(game)

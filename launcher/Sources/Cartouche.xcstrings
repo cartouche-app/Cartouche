@@ -15052,6 +15052,64 @@
         }
       }
     },
+    "home.savesWait.detail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seit %2$lld Tagen hat %1$@ sie nicht bekommen, und bei einer Neuinstallation gehen sie verloren. Tippe hier, um zu sehen, warum."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For %2$lld days, %1$@ has not received them, and a reinstall would lose them. Tap to see why."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde hace %2$lld días, %1$@ no las recibe, y al reinstalar se perderían. Toca para ver por qué."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depuis %2$lld jours, %1$@ ne les reçoit pas, et une réinstallation les perdrait. Touchez pour voir pourquoi."
+          }
+        }
+      }
+    },
+    "home.savesWait.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielstände warten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saves are waiting"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hay partidas guardadas en espera"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des sauvegardes attendent"
+          }
+        }
+      }
+    },
     "library.filter.all" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -104,8 +104,9 @@ struct CartoucheGamesView: View {
     /// WireGuard's tunnel never having worked (decision 239).
     @State private var setupOnTunnel = false
     @State private var showingGuide = false
-    /// The Storage page over the console, from the home's offer of a saves
-    /// folder (CartoucheSavesOffer).
+    /// The Storage page over the console, from the home's banners on the
+    /// saves: the offer of a saves folder (CartoucheSavesOffer), and those
+    /// that wait for it (CartoucheSavesWaiting).
     @State private var showingStorage = false
     /// The game whose uninstall the player is asked about, from the home or
     /// from the sheet, over the console or beside it.
