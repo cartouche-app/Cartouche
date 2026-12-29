@@ -7298,25 +7298,83 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{built} Spiele erstellt, {failed} fehlgeschlagen: Sieh dir den Bericht an."
+            "value" : "{count} Spiele erstellt, {failed} fehlgeschlagen: Sieh dir den Bericht an."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{built} games built, {failed} failed: see the report."
+            "value" : "{count} games built, {failed} failed: see the report."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{built} juegos compilados, {failed} fallidos: mira el informe."
+            "value" : "{count} juegos compilados, {failed} con error: mira el informe."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{built} jeux construits, {failed} en échec : voir le rapport."
+            "value" : "{count} jeux construits, {failed} en échec : voir le rapport."
+          }
+        }
+      }
+    },
+    "notify.some_failed.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Spiel erstellt, {failed} fehlgeschlagen: Sieh dir den Bericht an."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No game built, {failed} failed: see the report."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ningún juego compilado, {failed} con error: mira el informe."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun jeu construit, {failed} en échec : voir le rapport."
+          }
+        }
+      }
+    },
+    "notify.some_failed.one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Spiel erstellt, {failed} fehlgeschlagen: Sieh dir den Bericht an."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 game built, {failed} failed: see the report."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 juego compilado, {failed} con error: mira el informe."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 jeu construit, {failed} en échec : voir le rapport."
           }
         }
       }
@@ -7328,25 +7386,83 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nach {built} Spielen gestoppt."
+            "value" : "Nach {count} Spielen gestoppt."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stopped after {built} games."
+            "value" : "Stopped after {count} games."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Detenido después de {built} juegos."
+            "value" : "Detenido después de {count} juegos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arrêté après {built} jeux."
+            "value" : "Arrêté après {count} jeux."
+          }
+        }
+      }
+    },
+    "notify.stopped.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestoppt, bevor ein Spiel erstellt war."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped before a game was built."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detenido antes de compilar un juego."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêté avant qu'un jeu soit construit."
+          }
+        }
+      }
+    },
+    "notify.stopped.one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach 1 Spiel gestoppt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped after 1 game."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detenido después de 1 juego."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêté après 1 jeu."
           }
         }
       }
@@ -7437,6 +7553,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "{name} : son NUP est abîmé ({count} fichiers abîmés sur {files}) ; il n'est plus construit tant que son NUP ne change pas."
+          }
+        }
+      }
+    },
+    "nupcheck.damaged.one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{name}: Seine NUP ist beschädigt (1 beschädigte Datei von {files}); es wird nicht mehr erstellt, bis sich seine NUP ändert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{name}: its NUP is damaged (1 damaged file of {files}); it is built no longer until its NUP changes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{name}: su NUP está dañado (1 archivo dañado de {files}); ya no se compila hasta que cambie su NUP."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{name} : son NUP est abîmé (1 fichier abîmé sur {files}) ; il n'est plus construit tant que son NUP ne change pas."
           }
         }
       }
@@ -7677,6 +7822,93 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "lu dans l'IPA"
+          }
+        }
+      }
+    },
+    "plan.age" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{count} Tage"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{count} days"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{count} días"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{count} jours"
+          }
+        }
+      }
+    },
+    "plan.age.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "weniger als einen Tag"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "less than a day"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "menos de un día"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "moins d'un jour"
+          }
+        }
+      }
+    },
+    "plan.age.one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Tag"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 day"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 día"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 jour"
           }
         }
       }
@@ -8648,25 +8880,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der gemeinsame Code von nxnative hat sich geändert ({count} Commits), und sein Build ist {days} Tage alt"
+            "value" : "Der gemeinsame Code von nxnative hat sich geändert ({count} Commits), und sein Build ist {age} alt"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "nxnative's shared code changed ({count} commits) and its build is {days} days old"
+            "value" : "nxnative's shared code changed ({count} commits) and its build is {age} old"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El código compartido de nxnative cambió ({count} commits) y su compilación tiene {days} días"
+            "value" : "El código compartido de nxnative cambió ({count} commits) y su compilación tiene {age}"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le code commun de nxnative a changé ({count} commits) et sa construction date de {days} jours"
+            "value" : "Le code commun de nxnative a changé ({count} commits) et sa construction date de {age}"
           }
         }
       }
@@ -8678,25 +8910,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der gemeinsame Code von nxnative hat sich geändert (1 Commit), und sein Build ist {days} Tage alt"
+            "value" : "Der gemeinsame Code von nxnative hat sich geändert (1 Commit), und sein Build ist {age} alt"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "nxnative's shared code changed (1 commit) and its build is {days} days old"
+            "value" : "nxnative's shared code changed (1 commit) and its build is {age} old"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El código compartido de nxnative cambió (1 commit) y su compilación tiene {days} días"
+            "value" : "El código compartido de nxnative cambió (1 commit) y su compilación tiene {age}"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le code commun de nxnative a changé (1 commit) et sa construction date de {days} jours"
+            "value" : "Le code commun de nxnative a changé (1 commit) et sa construction date de {age}"
           }
         }
       }

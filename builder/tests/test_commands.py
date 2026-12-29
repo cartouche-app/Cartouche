@@ -30,6 +30,19 @@ class Texts(unittest.TestCase):
                 # translations.
                 self.assertEqual(english.startswith(" "), other.startswith(" "), key)
 
+    def test_one_and_none_have_words_of_their_own(self):
+        """"1 games built, 1 failed", "0 games built": a text that counts has
+        another for one, and may have one for none."""
+        self.assertEqual([t("plan.age", count=days) for days in (2, 1, 0)], ["2 days", "1 day", "less than a day"])
+        self.assertEqual(t("notify.built", count=0), "0 games built.")
+        # Only a value named count finds it. The others are never one.
+        never = {"minutes", "files"}
+        for key, (english, *_) in TEXTS.items():
+            for name in re.findall(r"\{(\w+)\} (?:other |more )?(?:games?|days?|files?|minutes?|hours?|folders?|commits?|times?)\b", english):
+                self.assertTrue(name == "count" or name in never, f"{key}: {name}")
+                if name == "count":
+                    self.assertIn(f"{key}.one", TEXTS)
+
     def test_every_key_used_exists(self):
         used = set()
         for path in PACKAGE.glob("*.py"):

@@ -332,7 +332,9 @@ struct BuildSettings: View {
                 }
                 if model.config?.enginePolicy == "weekly" {
                     Stepper(value: setting(model, \.refreshDays, 7), in: 1...60) {
-                        Text(trf("settings.atMostEveryDays", "At most every %@ days", "\(model.config?.refreshDays ?? 7)"))
+                        let days = model.config?.refreshDays ?? 7
+                        Text(days == 1 ? tr("settings.atMostEveryDays.one", "At most once a day")
+                             : trf("settings.atMostEveryDays", "At most every %@ days", "\(days)"))
                     }
                 }
             } header: {

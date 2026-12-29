@@ -152,8 +152,9 @@ struct MenuBarView: View {
     }
 
     private func improved(_ due: [Game]) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ForEach(due.prefix(3)) { game in
+        let first = FirstFew.shown(of: due.count, most: 3)
+        return VStack(alignment: .leading, spacing: 8) {
+            ForEach(due.prefix(first)) { game in
                 Button {
                     model.section = .library
                     model.selection = game.titleID
@@ -176,8 +177,8 @@ struct MenuBarView: View {
                 }
                 .buttonStyle(.plain)
             }
-            if due.count > 3 {
-                Text(trf("menuBar.andMore", "and %@ more", "\(due.count - 3)"))
+            if due.count > first {
+                Text(trf("menuBar.andMore", "and %@ more", "\(due.count - first)"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

@@ -477,15 +477,16 @@ struct IssuesCard: View {
                         }
                     }
                     if open || expanded {
-                        ForEach(all ? issues : Array(issues.prefix(IssuesCard.shown)), id: \.self) { issue in
+                        let first = FirstFew.shown(of: issues.count, most: IssuesCard.shown)
+                        ForEach(all ? issues : Array(issues.prefix(first)), id: \.self) { issue in
                             Text(issue)
                                 .font(.callout)
                                 .foregroundStyle(.secondary)
                                 .textSelection(.enabled)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                        if !all && issues.count > IssuesCard.shown {
-                            Button(trf("library.showTheOthers", "Show the %@ others", "\(issues.count - IssuesCard.shown)")) { all = true }
+                        if !all && issues.count > first {
+                            Button(trf("library.showTheOthers", "Show the %@ others", "\(issues.count - first)")) { all = true }
                                 .buttonStyle(.link)
                         }
                         ViewThatFits(in: .horizontal) {

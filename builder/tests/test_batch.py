@@ -639,6 +639,23 @@ class MacApps(BatchHome):
         runner.summary = summary
         self.assertEqual(runner.headline(), "1 game built.")
 
+    def test_the_notification_says_one_and_none_as_such(self):
+        """A night that built one of its two games said "1 games built, 1
+        failed", and one whose only game failed "0 games built, 1 failed"."""
+        runner = batch.Runner.__new__(batch.Runner)
+
+        def said(built, failed=0, stopped=False):
+            runner.summary = batch.Summary("", built=[(None, None)] * built, failed=[(None, "", None)] * failed, stopped=stopped)
+            return runner.headline()
+
+        self.assertEqual([said(2), said(1)], ["2 games built.", "1 game built."])
+        self.assertEqual([said(2, 1), said(1, 1), said(0, 1)], [
+            "2 games built, 1 failed: see the report.", "1 game built, 1 failed: see the report.", "No game built, 1 failed: see the report.",
+        ])
+        self.assertEqual([said(count, stopped=True) for count in (2, 1, 0)], [
+            "Stopped after 2 games.", "Stopped after 1 game.", "Stopped before a game was built.",
+        ])
+
     def test_alone_its_failure_is_the_games(self):
         self.run_due(only={MKW})
         shutil_rmtree(self.app("Mario Kart World"))

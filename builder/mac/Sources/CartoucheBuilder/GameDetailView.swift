@@ -470,13 +470,14 @@ struct ChangeList: View {
     @State private var all = false
 
     var body: some View {
+        let first = FirstFew.shown(of: changes.count, most: ChangeList.shown)
         VStack(alignment: .leading, spacing: 12) {
-            ForEach(all ? changes : Array(changes.prefix(ChangeList.shown))) { change in
+            ForEach(all ? changes : Array(changes.prefix(first))) { change in
                 ChangeRow(change: change, link: engine?.page(of: change.sha))
             }
-            if changes.count > ChangeList.shown {
+            if changes.count > first {
                 Button(all ? tr("gameDetail.showFewer", "Show fewer")
-                           : trf("gameDetail.showTheOthers", "Show the %@ others", "\(changes.count - ChangeList.shown)")) {
+                           : trf("gameDetail.showTheOthers", "Show the %@ others", "\(changes.count - first)")) {
                     withAnimation(.snappy) { all.toggle() }
                 }
                 .buttonStyle(.link)

@@ -561,9 +561,9 @@ class Runner(Trials, Room):
         alone = sum(1 for entry, _ in self.summary.mac_built if entry.mac_only)
         built, failed = len(self.summary.built) + alone, len(self.summary.failed) + len(self.summary.mac_failed)
         if self.summary.stopped:
-            return t("notify.stopped", built=built)
+            return t("notify.stopped", count=built)
         if failed:
-            return t("notify.some_failed", built=built, failed=failed)
+            return t("notify.some_failed", count=built, failed=failed)
         return t("notify.built", count=built)
 
     # ---- One game ---------------------------------------------------------

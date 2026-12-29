@@ -715,7 +715,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quedan %@ juego"
+            "value" : "Queda %@ juego"
           }
         },
         "fr" : {
@@ -14240,6 +14240,35 @@
         }
       }
     },
+    "nupCheckCard.ofItsFilesAreNot.one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 seiner %@ Dateien ist nicht die, die sie angibt, und nxnative würde daran abbrechen. "
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 of its %@ files is not the one it says it holds, and nxnative would stop on it. "
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 de sus %@ archivos no es el que dice contener, y nxnative se detendría en él. "
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 de ses %@ fichiers n’est pas celui qu’il annonce, et nxnative s’arrêterait dessus. "
+          }
+        }
+      }
+    },
     "nupCheckCard.readBeforeItIsBuilt" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14700,6 +14729,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Au plus tous les %@ jours"
+          }
+        }
+      }
+    },
+    "settings.atMostEveryDays.one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höchstens einmal am Tag"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At most once a day"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como mucho una vez al día"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Au plus une fois par jour"
           }
         }
       }
@@ -21660,6 +21718,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ copies sur un autre disque que le dossier des jeux."
+          }
+        }
+      }
+    },
+    "storage.copiesOnAnotherDiskThan.one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Kopie auf einer anderen Festplatte als der Spieleordner."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 copy on another disk than the games folder."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 copia en otro disco que el de la carpeta de juegos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 copie sur un autre disque que le dossier des jeux."
           }
         }
       }
