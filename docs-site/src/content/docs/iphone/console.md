@@ -28,11 +28,22 @@ A line under the game's status says what is left to do, such as a setup to finis
 
 A game you do not have shows only **Import my copy**: Cartouche never offers a download. A game in your games folder that is not installed yet shows **Install from** that place.
 
-| Status | What it means |
+| Under its cover | What it means |
 | --- | --- |
 | **Ready** | Your game, installed, with nothing in the way. |
-| **In storage** | Its IPA is in your games folder: install it to play. |
+| **Paused** | It waits behind Cartouche, where you left it. |
 | **Update** | A newer IPA of it is in your games folder: updating keeps your saves. |
+| **In storage** | Its IPA is in your games folder: install it to play. |
+| **In Cartouche Cloud** | Cartouche Cloud built it for you: install it to play. |
+| **On iPhone** | nxnative plays it on the iPhone and the Mac. |
+| **On Mac** | nxnative plays it on the Mac, and nobody has reported it on an iPhone yet. |
+| **In bring-up** | nxnative is still bringing it up: it may not start yet. |
+| **Not tried** | nxnative's profile does not say where it plays yet. |
+
+A game's sheet says how it should run on your model:
+
+| On its sheet | What it means |
+| --- | --- |
 | **Runs on this iPhone** | Other players' results on your model say it is playable. |
 | **Not tried on this iPhone yet** | No result on your model yet. |
 | **Not recommended on this iPhone** | It needs more memory than Cartouche has here, or players found it does not run. |

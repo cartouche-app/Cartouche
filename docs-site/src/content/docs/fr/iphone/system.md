@@ -96,7 +96,7 @@ Une IPA que vous avez installée et qui n'est pas un jeu nxnative apparaît ici,
 
 ## Réinitialiser Cartouche
 
-**Réinitialiser Cartouche** efface tout ce que vous avez mis dans Cartouche, vos jeux et leurs sauvegardes ici, vos réglages et votre stockage, puis le relance comme à sa première ouverture, sans ordinateur. Les sauvegardes qui ne sont pas dans votre dossier des sauvegardes sont d'abord nommées, avec **Les envoyer maintenant dans le dossier des sauvegardes**. Ce que contient votre stockage, le certificat et le fichier de jumelage restent.
+**Réinitialiser Cartouche** efface tout ce que vous avez mis dans Cartouche, vos jeux et leurs sauvegardes ici, vos réglages et votre stockage, vous déconnecte d'Apple et de Cartouche Cloud, puis le relance comme à sa première ouverture, sans ordinateur. Les sauvegardes qui ne sont pas dans votre dossier des sauvegardes sont d'abord nommées, avec **Les envoyer maintenant dans le dossier des sauvegardes**. Ce que contient votre stockage, le certificat et le fichier de jumelage restent.
 
 ## Langue
 

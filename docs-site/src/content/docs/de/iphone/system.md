@@ -96,7 +96,7 @@ Eine IPA, die du installiert hast und die kein Spiel von nxnative ist, erscheint
 
 ## Cartouche zurücksetzen
 
-**Cartouche zurücksetzen** löscht alles, was du in Cartouche abgelegt hast, deine Spiele und ihre Spielstände hier, deine Einstellungen und deinen Speicher, und startet es dann wieder wie beim ersten Öffnen, ohne Computer. Spielstände, die nicht in deinem Spielstandordner sind, werden vorher genannt, mit **Jetzt in den Spielstandordner senden**. Was dein Speicher enthält, das Zertifikat und die Kopplungsdatei bleiben.
+**Cartouche zurücksetzen** löscht alles, was du in Cartouche abgelegt hast, deine Spiele und ihre Spielstände hier, deine Einstellungen und deinen Speicher, meldet dich bei Apple und bei Cartouche Cloud ab und startet es dann wieder wie beim ersten Öffnen, ohne Computer. Spielstände, die nicht in deinem Spielstandordner sind, werden vorher genannt, mit **Jetzt in den Spielstandordner senden**. Was dein Speicher enthält, das Zertifikat und die Kopplungsdatei bleiben.
 
 ## Sprache
 
