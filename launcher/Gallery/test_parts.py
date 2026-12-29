@@ -339,16 +339,20 @@ class UITests(unittest.TestCase):
         # xcodebuild took four minutes more to the first test); each job
         # built the gallery itself before, and took up to 1316 s (run
         # 48499594632, part 1 of 3). Then its tests 1.58 times as long as
-        # uitests-seconds.json has them, on the Macs of macOS 27.2.1 (image
+        # uitests-seconds.json had them, on the Macs of macOS 27.2.1 (image
         # 20261207.0423 of xcode-27, from 10 December), whose memory a
         # booted iPhone left 30 % free rather than 63 % (part 1 of 3 of run
-        # 48499594632's second attempt: 2145 s for 1360), and 82 s after
-        # the last for what the log tells of them (run 47976923645, part 1
-        # of 3). In three parts, a part took 58 of its job's 60 minutes
-        # there (run 48499594632), and in two, of 37 tests and 36, a part
-        # was cut at its job's 50 minutes with every test passed (runs
-        # 46264241055, 46427676291 and 46437743263). A quarter more for a
-        # Mac slower still.
+        # 48499594632's second attempt: 2145 s for 1360); of the 78 jobs of
+        # 17 to 29 December it has been measured on since, on the image
+        # that followed, the slowest took 1.52 times as long as it says,
+        # two of its tests run again after failing (Full test pass
+        # 51853983562, part 4 of 5). And 82 s after the last for what the
+        # log tells of them (run 47976923645, part 1 of 3). In three parts,
+        # a part took 58 of its job's 60 minutes on the Macs of 27.2.1 (run
+        # 48499594632), and in two, of 37 tests and 36, a part was cut at
+        # its job's 50 minutes with every test passed (runs 46264241055,
+        # 46427676291 and 46437743263). A quarter more for a Mac slower
+        # still.
         workflow = (HERE.parents[1] / ".github/workflows/screens.yml").read_text()
         block = re.search(r"^  screens:\n(.*?)(?=^  \w+:\n)", workflow, re.M | re.S).group(1)
         count = len(re.search(r"^ +part: \[([^\]]*)\]", block, re.M).group(1).split(","))
