@@ -25,7 +25,8 @@ app starts and follows through status.json (status.py).
                          builds a game for the iPhone (its IPA) or for this
                          Mac (its app) again, or no longer: never for neither
                          (what was built stays where it is)
-  mount                  connects the shares of the folders again
+  mount [sources|games]  connects the shares of the folders again, or that of
+                         one alone
   mac-install TITLE_ID [--from FILE]
                          installs on this Mac the game's app a NAS keeps in one file,
                          or the one in FILE, which the app fetched from the iPhone's
@@ -106,7 +107,8 @@ def main(argv: list[str]) -> int:
     platform_parser.add_argument("title_id")
     platform_parser.add_argument("platform", choices=("ios", "mac"))
     platform_parser.add_argument("state", choices=("on", "off"))
-    commands.add_parser("mount")
+    mount_parser = commands.add_parser("mount")
+    mount_parser.add_argument("folder", nargs="?", choices=("sources", "games"))
     install_parser = commands.add_parser("mac-install")
     install_parser.add_argument("title_id")
     install_parser.add_argument("--from", dest="source", type=Path)
@@ -149,7 +151,7 @@ def main(argv: list[str]) -> int:
             "config": lambda: config(ctx, args.set),
             "follow": lambda: follow(ctx, args.title_id, args.state == "on"),
             "platform": lambda: platform(ctx, args.title_id, args.platform, args.state == "on"),
-            "mount": lambda: mount(ctx),
+            "mount": lambda: mount(ctx, args.folder),
             "mac-install": lambda: mac_install(ctx, args.title_id, args.source),
             "mac-pack": lambda: mac_pack(ctx, args.title_id, args.into),
             "cheats-carry": lambda: cheats_carry(ctx, args.title_id, args.folder, args.build, args.old),
@@ -905,7 +907,10 @@ def queue(ctx: batch.Context, action: str | None, title_ids: list[str], force: b
     return answer
 
 
-def mount(ctx: batch.Context) -> dict:
-    found = [p for p in (ctx.config.path("sources"), ctx.config.path("games")) if p]
+def mount(ctx: batch.Context, folder: str | None = None) -> dict:
+    """Has macOS connect again the shares the player's folders are on, or
+    that of FOLDER alone: another NAS that does not answer takes minutes."""
+    names = (folder,) if folder else ("sources", "games")
+    found = [p for p in map(ctx.config.path, names) if p]
     shares.reconnect(found, ctx.config.shares, log=lambda address: _say(t("batch.mounting", share=address)))
     return {"folders": folders(ctx)}

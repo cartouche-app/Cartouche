@@ -73,7 +73,7 @@ The app looks at nxnative and your games when it opens or you come back to it, i
 - **Games folder:** where the IPAs go, the folder Cartouche reads, on the Mac or on your NAS. A new IPA takes the place of the game's IPA there, under the same name, so Cartouche keeps finding it; a game's first IPA is named as Cartouche names them, `<game> [<title ID>].ipa`. It is copied as a hidden file first and renamed once whole, so Cartouche never sees half an IPA.
 - **prod.keys:** your console's keys, for packages only. They stay on the Mac.
 
-A folder on your NAS works: connect its share in the Finder once, and the builder connects it again by itself, with the password saved in the keychain.
+A folder on your NAS works: connect its share in the Finder once, and the builder connects it again by itself, with the password saved in the keychain: before it reads your games, and when Cartouche on your iPhone asks this Mac for them and the share is gone ([`BridgeFolders.swift`](mac/Sources/BuilderKit/BridgeFolders.swift)).
 
 **Naming your games**, under **Folders** in the settings, the assistant's steps of the dumps and of the games folder, and the library when it finds no game or leaves files aside, shows with made-up examples what each folder holds and what the builder and Cartouche make of each name, found or left aside: the page Cartouche shows under its **Storage** page ([`NamingHelp.swift`](mac/Sources/CartoucheBuilder/NamingHelp.swift), [`CartoucheNaming.swift`](../launcher/Sources/CartoucheNaming.swift)). [`tests/test_naming.py`](tests/test_naming.py) checks that the builder finds each example of the dumps folder the page says it finds, and nothing else, and names the IPAs and the Mac's apps as it shows them.
 

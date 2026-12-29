@@ -8,7 +8,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from cartouche_builder import macapps, news, shares
+from cartouche_builder import api, config as configs, macapps, news, shares
+from cartouche_builder.paths import Paths
 
 from support import Home, silent_disk
 
@@ -141,6 +142,27 @@ class Reconnect(unittest.TestCase):
         folder = self.games / "Switch" / "Sources"
         self.reconnect(folder, osascript=lambda: folder.mkdir(parents=True))
         self.assertEqual(self.asked, [["osascript", "-e", 'mount volume "smb://nas.local/Switch"']])
+
+
+class AskedByTheApp(Home):
+    def test_the_games_folder_alone(self):
+        """For an iPhone that waits for it (BridgeFolders.swift): the NAS of
+        the dumps, away, would take its two minutes first."""
+        builds, games = Path("/Volumes/Builds/Dumps"), Path("/Volumes/Games/Cartouche")
+        known = {"/Volumes/Games": "smb://player@nas.local/Games", "/Volumes/Builds": "smb://player@nas.local/Builds"}
+        configs.save(Paths.default(), configs.Config(sources=str(builds), games=str(games), shares=known))
+        asked = []
+
+        def reconnect(paths, given, log):
+            asked.append(paths)
+            self.assertEqual(given, known)
+
+        for folder in ([], ["games"], ["sources"]):
+            out = io.StringIO()
+            with mock.patch.object(shares, "reconnect", side_effect=reconnect), contextlib.redirect_stdout(out):
+                self.assertEqual(api.main(["mount", *folder]), 0, out.getvalue())
+            self.assertEqual(json.loads(out.getvalue())["folders"]["games"]["share"], "smb://player@nas.local/Games")
+        self.assertEqual(asked, [[builds, games], [games], [builds]])
 
 
 class NothingAskedByTheOtherTests(Home):
