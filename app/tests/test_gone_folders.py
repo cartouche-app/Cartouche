@@ -82,7 +82,9 @@ class ReadingTests(unittest.TestCase):
         self.assertNotIn("Self.readFailed(", self.folder)
         self.assertEqual(self.folder.count("failed(place, error, step: "), 2)
         self.assertEqual(self.folder.count("byPlayer: evenIfOffline"), 2)
-        self.assertIn("if problem == nil, retry.gone[place] != nil { retry.noteRead(place) }", self.folder)
+        # Reached only by a folder that listed: the others returned.
+        read_again = self.folder.index("\n        if retry.gone[place] != nil { retry.noteRead(place) }\n")
+        self.assertEqual(self.folder.count("return FolderRead(place: place, problem: problem,", 0, read_again), 1)
 
     def test_a_gone_folder_is_told_once_or_as_the_player_asks(self) -> None:
         failed = swift_function(self.stored, "private func failed(_ place: CartoucheStoragePlace")
@@ -124,7 +126,7 @@ class ReadingTests(unittest.TestCase):
         self.assertLess(start.index("Self.retryKey"), start.index("askAboutGone()"))
 
     def test_a_folder_no_longer_used_is_forgotten(self) -> None:
-        reading = swift_function(self.stored, "private func read(evenIfOffline: Bool) async")
+        reading = swift_function(self.stored, "private func read(evenIfOffline: Bool, only some:")
         self.assertIn("if retry.gone.keys.contains(where: { !folders.contains($0) }) { retry.keep(only: folders) }", reading)
 
 

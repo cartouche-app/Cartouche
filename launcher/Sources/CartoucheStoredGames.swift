@@ -21,6 +21,9 @@
 //  Away from the games folder's server, as from a NAS at home, the last
 //  list stays: Cartouche finds the server offline within a few seconds
 //  (CartoucheStorageReach), and reads the folder again once it answers.
+//  It stays too when a reading fails, for the games that reading did not
+//  come to (CartoucheFolderReading); one cut as Cartouche left the screen
+//  is done again at once when it is back (refresh).
 //
 //  The player may keep games in several folders, on several servers
 //  (CartoucheStorageSettings.gamesFolders): Cartouche reads them all at
@@ -489,8 +492,17 @@ final class CartoucheStoredGames: ObservableObject {
     /// again.
     func refresh(evenIfOffline: Bool = false) {
         guard scan == nil else { return }
+        let before = CartoucheStorageReach.shared.returns
         scan = Task {
-            await read(evenIfOffline: evenIfOffline)
+            var returns = before
+            var cut = await read(evenIfOffline: evenIfOffline)
+            // iOS cuts the connections of a Cartouche it suspends: what it
+            // was reading fails as the player comes back, and the reading
+            // their return asks for was let go, this one still going on.
+            while !cut.isEmpty, CartoucheStorageReach.shared.returns != returns {
+                returns = CartoucheStorageReach.shared.returns
+                cut = await read(evenIfOffline: true, only: cut)
+            }
             scan = nil
         }
     }
@@ -537,29 +549,39 @@ final class CartoucheStoredGames: ObservableObject {
 
     /// What the reading of one games folder found: its games and the
     /// images no IPA takes; none when the last list stays, as when its
-    /// server is offline.
+    /// server is offline or the folder does not list.
     private struct FolderRead {
         var place: CartoucheStoragePlace
         var games: [CartoucheStoredGame]?
         var loose: [String] = []
         var problem: CartoucheReport?
+        /// Whether something kept a part of it from being read just now,
+        /// which may be over a moment later: not a folder found gone, nor a
+        /// server Cartouche left alone.
+        var isCut = false
     }
 
-    private func read(evenIfOffline: Bool) async {
+    /// Reads the games folders, or ONLY some of them, and returns those it
+    /// could not read whole just now.
+    @discardableResult
+    private func read(evenIfOffline: Bool, only some: Set<CartoucheStoragePlace>? = nil) async -> Set<CartoucheStoragePlace> {
         #if CARTOUCHE_GALLERY
-        if shownForGallery { return }
+        if shownForGallery { return [] }
         #endif
         #if os(macOS)
-        if shownForMac { return }
+        if shownForMac { return [] }
         #endif
-        let locations = settings.gamesLocations
-        guard let first = locations.first else {
+        let all = settings.gamesLocations
+        guard let first = all.first else {
             found = []
             loose = [:]
             serverName = nil
             problems = [:]
             publish()
-            return
+            return []
+        }
+        let locations = all.filter { location in
+            some?.contains(CartoucheStoragePlace(server: location.server.id, path: location.path)) ?? true
         }
         serverName = first.server.name
         isScanning = true
@@ -587,6 +609,8 @@ final class CartoucheStoredGames: ObservableObject {
         for place in folders {
             guard let read = reads.first(where: { $0.place == place }) else {
                 list += found.filter { $0.server == place.server && $0.folder == place.path }
+                loose[place] = self.loose[place]
+                problems[place] = self.problems[place]
                 continue
             }
             list += read.games ?? found.filter { $0.server == place.server && $0.folder == place.path }
@@ -600,6 +624,7 @@ final class CartoucheStoredGames: ObservableObject {
         publish()
         save()
         readConversionsLater()
+        return Set(reads.filter(\.isCut).map(\.place))
     }
 
     /// Whether Cartouche reads, of the copy GAME, whether its build
@@ -700,17 +725,18 @@ final class CartoucheStoredGames: ObservableObject {
             remote = try await CartoucheStorage.connect(server, settings: settings)
         } catch is CartoucheStorageOffline {
             // No problem: the last list stays until the server answers again.
-            return FolderRead(place: place)
+            return FolderRead(place: place, isCut: true)
         } catch {
             return FolderRead(place: place, problem: failed(place, error, step: "Connecting to " + CartoucheReports.place(.games, on: server),
-                                                            byPlayer: evenIfOffline))
+                                                            byPlayer: evenIfOffline), isCut: !Self.isGone(error))
         }
         var found: [CartoucheStoredGame] = []
         var images: [CartoucheRomfsImage] = []
-        var problem: CartoucheReport?
+        var reading = CartoucheFolderReading(of: path)
         do {
             var folders = [path]
             let top = try await remote.list(path)
+            reading.isEmpty = top.isEmpty
             // Whether Cartouche can copy a game there, for its Copy to.
             await settings.checkAccess(remote, server: server.id, path: path)
             folders += top.filter(\.isFolder).prefix(64).map { CartoucheStoragePath.join(path, $0.name) }
@@ -718,8 +744,11 @@ final class CartoucheStoredGames: ObservableObject {
                 let items: [CartoucheRemoteItem]
                 if folder == path {
                     items = top
+                } else if let listed = try? await remote.list(folder) {
+                    items = listed
                 } else {
-                    items = (try? await remote.list(folder)) ?? []
+                    reading.noteMissed(folder)
+                    continue
                 }
                 for item in items where !item.isFolder && CartoucheRomfs.isImageName(item.name) {
                     let itemPath = CartoucheStoragePath.join(folder, item.name)
@@ -746,29 +775,49 @@ final class CartoucheStoredGames: ObservableObject {
                 }
             }
         } catch {
-            problem = failed(place, error, step: "Listing " + CartoucheReports.place(.games, on: server),
-                             byPlayer: evenIfOffline, facts: [.init("Games found", String(found.count))])
+            // The last list stays: a Mac without the drive its games are on,
+            // or a connection cut meanwhile, says nothing of the games.
+            let problem = failed(place, error, step: "Listing " + CartoucheReports.place(.games, on: server), byPlayer: evenIfOffline)
+            await remote.disconnect()
+            return FolderRead(place: place, problem: problem, isCut: !Self.isGone(error))
         }
-        if problem == nil, retry.gone[place] != nil { retry.noteRead(place) }
+        if retry.gone[place] != nil { retry.noteRead(place) }
         await remote.disconnect()
-        let paired = Self.pairGameFiles(found, images: images)
+        // The games of a folder that did not list stay as they were, each
+        // with its image.
+        let kept = self.found.filter { $0.server == server.id && $0.folder == path && reading.keeps($0.path) }
+        let paired = Self.pairGameFiles(found, images: images, allRead: kept.isEmpty)
         for game in paired.games {
             let key = Self.key(server, path: game.path, size: game.size, modified: game.modified)
             known[key]?.gameFilesPath = game.gameFilesPath
         }
-        return FolderRead(place: place, games: paired.games, loose: paired.loose, problem: problem)
+        forget(whatIsGone: reading, from: server, besides: found)
+        return FolderRead(place: place, games: paired.games + kept, loose: paired.loose, isCut: !reading.isWhole)
+    }
+
+    /// Forgets the IPAs that READING, of a games folder on SERVER, says are
+    /// gone, those it FOUND aside: the list Cartouche opens on is what it
+    /// last found there.
+    private func forget(whatIsGone reading: CartoucheFolderReading, from server: CartoucheStorageServer,
+                        besides found: [CartoucheStoredGame]) {
+        let there = Set(found.map { Self.key(server, path: $0.path, size: $0.size, modified: $0.modified) })
+        let prefix = server.id.uuidString + "|"
+        known = known.filter { key, game in
+            !key.hasPrefix(prefix) || there.contains(key) || !reading.isGone(game.path)
+        }
     }
 
     /// GAMES, each IPA built without its game files with the image of the
     /// games folder it takes (CartoucheRomfs.pair), and the images no IPA
-    /// takes. An IPA Cartouche could not read may be the one an image goes
-    /// with: none is said to be alone then.
-    nonisolated static func pairGameFiles(_ games: [CartoucheStoredGame], images: [CartoucheRomfsImage])
+    /// takes. An IPA Cartouche could not read, or one of a folder that did
+    /// not list (ALL READ false), may be the one an image goes with: none is
+    /// said to be alone then.
+    nonisolated static func pairGameFiles(_ games: [CartoucheStoredGame], images: [CartoucheRomfsImage], allRead: Bool = true)
         -> (games: [CartoucheStoredGame], loose: [String]) {
         let needs = games.compactMap { game in
             game.gameFiles.map { CartoucheRomfsNeed(path: game.path, folder: CartoucheStoragePath.parent(game.path), size: $0.size) }
         }
-        let (taken, loose) = CartoucheRomfs.pair(needs, with: images, allRead: games.allSatisfy { $0.checkedGameFiles == true })
+        let (taken, loose) = CartoucheRomfs.pair(needs, with: images, allRead: allRead && games.allSatisfy { $0.checkedGameFiles == true })
         let paired = games.map { game -> CartoucheStoredGame in
             var game = game
             game.gameFilesPath = taken[game.path]?.path
