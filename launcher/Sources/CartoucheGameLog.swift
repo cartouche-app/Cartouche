@@ -298,7 +298,13 @@ struct CartoucheGameLogReader {
     /// whatever the game read (decision 200).
     /// 10 reads nxnative's frame generation (frameGeneration): before it,
     /// absent, whatever the game made (decision 216).
-    static let version = 10
+    /// 11 reads the picture's line and the bundled archive's whatever
+    /// nxnative writes between what Cartouche reads there. Before it,
+    /// droppedPercent was absent for a game built since 23 November 2026
+    /// (nxnative's 9143b6ff6), and memory.peakMiB with it where nothing else
+    /// tells it, on a Mac and in Cartouche's place; and pipelineArchive for
+    /// most games built since 15 December (its 2ef7b9c57).
+    static let version = 11
     /// A frame this long is a pause, not a slow frame: the game left behind
     /// the console, Cartouche in the background, or a freeze. nxnative
     /// times each stretch of 300 frames by the clock (power_line,
@@ -492,6 +498,10 @@ struct CartoucheGameLogReader {
             readGuestFile(line)
         } else if line.contains("boot: DLC from ") {
             dlc = true
+        } else if line.contains("aoc: reporting ") {
+            // How many add-on contents the game was told of: the one line of
+            // them a Mac's game has.
+            if let groups = Self.groups(Self.addOnContents, line), let count = Int(groups[0]), count > 0 { dlc = true }
         } else if line.contains(" env " + CartoucheModsLine.key + "=") {
             // The mods the game took, as nxnative read them in its env.txt.
             mods = CartoucheModsLine.count(inLogLine: line)
@@ -562,11 +572,13 @@ struct CartoucheGameLogReader {
             noteFrame(Int(groups[0]))
             shownFrames += frames
             droppedFrames += dropped
-            if let footprint = Self.number(groups[5]), footprint > 0 {
+            if let footprint = Self.groups(Self.onScreenFootprint, line).flatMap({ Self.number($0[0]) }), footprint > 0 {
                 footprintPeak = max(footprintPeak ?? 0, footprint)
                 lastFootprint = footprint
             }
-            if let thermal = Int(groups[7]), (0...3).contains(thermal) { windowThermal.append(thermal) }
+            if let thermal = Self.groups(Self.onScreenThermal, line).flatMap({ Int($0[0]) }), (0...3).contains(thermal) {
+                windowThermal.append(thermal)
+            }
         } else if let groups = Self.groups(Self.power, line) {
             noteFrame(Int(groups[0]))
             if let watt = Self.number(groups[1]), watt > 0, watt < 100 { watts.append(watt) }
@@ -1069,8 +1081,12 @@ struct CartoucheGameLogReader {
         #"(?:^|[ ;:])(frame time|GPU) p50 ([0-9.]+) / p95 ([0-9.]+) / max ([0-9.]+) ms \(([0-9]+) frames\)"#)
     private static let interval = expression(
         #"\[nvn\] frame interval up to frame ([0-9]+): >([0-9.]+)ms ([0-9]+) / ([0-9]+) frames, p99 ([0-9.]+) ms"#)
+    /// The picture's line, its measures read one by one: a measure nxnative
+    /// adds between two of them, as it did on 23 November 2026, loses none.
     private static let onScreen = expression(
-        #"\[nvn\] on-screen up to frame ([0-9]+): ([0-9]+) frames, dropped ([0-9]+) \(discarded ([0-9]+)\), p99 ([0-9.]+) ms; footprint (-?[0-9.]+) MiB; brightness (-?[0-9.]+); thermal (-?[0-9]+)"#)
+        #"\[nvn\] on-screen up to frame ([0-9]+): ([0-9]+) frames, dropped ([0-9]+) "#)
+    private static let onScreenFootprint = expression(#"; footprint (-?[0-9.]+) MiB"#)
+    private static let onScreenThermal = expression(#"; thermal (-?[0-9]+)"#)
     private static let power = expression(
         #"\[nvn\] power up to frame ([0-9]+): CPU energy (-?[0-9.]+) W, (-?[0-9.]+) mJ per frame \(([0-9.]+) fps\); CPU ([0-9.]+)% \(100 = one core\), ([0-9.]+)% of it on performance cores; wakeups [0-9.]+/s \(out of platform idle [0-9.]+\); GPU ([0-9.]+) ms/s"#)
     private static let vulkanFrameLine = expression(#"\[vk\] frame ([0-9]+): draws ([0-9]+) \(skipped [0-9]+\)"#)
@@ -1091,9 +1107,11 @@ struct CartoucheGameLogReader {
     private static let prepareLine = expression(
         #"pipeline prepare: ([0-9]+) lines \([0-9]+ shaders, [0-9]+ render pipelines, [0-9]+ compute pipelines\) in ([0-9.]+) s on [0-9]+ workers before the first frame"#)
     /// nvn_mtl.m's pso_bundle_open, once it opened the archive: its path,
-    /// its size and how long it took.
+    /// its size, what it holds (" (compute only), indexed 300 pipelines")
+    /// and how long it took.
     private static let archiveOpened = expression(
-        #"pipeline archive bundled with the app: .+, [0-9.]+ MB, opened in [0-9.]+ ms"#)
+        #"pipeline archive bundled with the app: .+, [0-9.]+ MB.*, opened in [0-9.]+ ms"#)
+    private static let addOnContents = expression(#"aoc: reporting ([0-9]+) add-on contents"#)
     private static let prewarmList = expression(#"pipeline prewarm list (.+): ([0-9]+) lines"#)
     private static let prewarmCapped = expression(#"pipeline prewarm: capped at [0-9]+ rows \(([0-9]+) more skipped"#)
     private static let prebuildDone = expression(

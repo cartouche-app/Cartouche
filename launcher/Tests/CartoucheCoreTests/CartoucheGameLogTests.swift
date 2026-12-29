@@ -392,6 +392,73 @@ final class CartoucheGameLogTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(CartoucheGameLogReader.version, 7, "before 7, the archive was absent whatever the game found")
     }
 
+    /// The bundled archive as nxnative's 2ef7b9c57 (15 December 2026) and
+    /// the later ones write it once opened: with an index of its pipelines,
+    /// one that holds the compute pipelines alone, and one in several files.
+    func testAnArchiveOpenedWithItsIndex() {
+        for held in [
+            ", 622.8 MB, indexed 14022 pipelines, opened in 41.0 ms",
+            ", 3.1 MB (compute only), opened in 2.4 ms",
+            ", 3.1 MB (compute only), indexed 300 pipelines, opened in 2.4 ms",
+            " and 1 more file, 4200.6 MB, 2 indexed (28044 pipelines), opened in 96.3 ms",
+            " and 3 more files, 9001.2 MB (3 with render bases), 4 indexed (61200 pipelines), opened in 180.7 ms",
+        ] {
+            let line = "[dm] [nvn-mtl] pipeline archive bundled with the app: /private/var/containers/Bundle/Application/5A3C/Zelda, Breath.app/pso/applegpu_g18p.mtl4a" + held
+            XCTAssertEqual(measures(line).pipelineArchive, "opened", held)
+        }
+        XCTAssertGreaterThanOrEqual(CartoucheGameLogReader.version, 11, "before 11, such an archive was absent")
+    }
+
+    /// A Mac's game says nothing of its add-on content as it starts: only
+    /// how many of them it was told of, once it asks.
+    func testAddOnContentOnAMac() {
+        let bundle = "/Users/x/Games/Zelda.app/Contents/PlugIns/AddOnContent.bundle/Contents/Resources/aoc"
+        XCTAssertEqual(measures("[dm] aoc: reporting 2 add-on contents {1,2} (\(bundle))").dlc, true)
+        XCTAssertEqual(measures("[dm] aoc: reporting 10 add-on contents {1,2,3,4,5,6,7,8,9,10} (\(bundle))").dlc, true)
+        XCTAssertEqual(measures("[dm] aoc: reporting 0 add-on contents {} (no DM_AOC_DIR)").dlc, false)
+        XCTAssertGreaterThanOrEqual(CartoucheGameLogReader.version, 11, "before 11, dlc was false for every game of a Mac")
+    }
+
+    /// The picture's line as nxnative's 9143b6ff6 (23 November 2026) and the
+    /// later ones write it, with its intervals before the footprint. Nothing
+    /// else tells the dropped frames, nor the memory's peak on a Mac.
+    func testThePicturesLineWithItsIntervals() {
+        let measures = measures("""
+        [dm] [nvn] on-screen up to frame 300: 300 frames, dropped 12 (discarded 2), p99 50.10 ms; intervals at the hold / one vsync longer / two or more 286 / 9 / 3; footprint 4100 MiB; brightness 0.50; thermal 0
+        [dm] [nvn] on-screen up to frame 600: 300 frames, dropped 3 (discarded 0), p99 33.40 ms; intervals at the hold / one vsync longer / two or more 297 / 3 / 0; footprint 4813 MiB; brightness -1.00; thermal 2
+        [dm] [nvn] power up to frame 600: CPU energy 4.10 W, 136.7 mJ per frame (30.0 fps); CPU 230% (100 = one core), 85% of it on performance cores; wakeups 1200/s (out of platform idle 300); GPU 610.0 ms/s; thermal 1; top yielders: main 3
+        """, seconds: 120)
+        XCTAssertEqual(measures.frames, 600)
+        XCTAssertEqual(measures.droppedPercent, 2.5)
+        XCTAssertEqual(measures.memory, CartoucheGameMeasures.Memory(peakMiB: 4813, exactPeak: false, gpuPeakMiB: nil,
+                                                                     lowestHeadroomMiB: nil))
+        XCTAssertEqual(measures.thermal, CartoucheGameMeasures.Thermal(nominal: 1, fair: 0, serious: 1, critical: 0,
+                                                                       seriousAfterMinutes: 1))
+        XCTAssertGreaterThanOrEqual(CartoucheGameLogReader.version, 11, "before 11, droppedPercent was absent for such a game")
+    }
+
+    /// Whatever nxnative adds to the picture's line, or takes from it, each
+    /// measure left there is read; a line the game's end cut short gives
+    /// those it had finished.
+    func testThePicturesLineIsReadPieceByPiece() {
+        let start = "[dm] [nvn] on-screen up to frame 300: 300 frames, dropped 6 "
+        let added = measures(start + "(discarded 1, late 5); a new measure 7; footprint 3000 MiB (peak 3100); another 8; thermal 1; the last 9")
+        XCTAssertEqual(added.droppedPercent, 2)
+        XCTAssertEqual(added.memory?.peakMiB, 3000)
+        XCTAssertEqual(added.thermal?.fair, 1)
+        let taken = measures(start + "(discarded 1), p99 33.30 ms")
+        XCTAssertEqual(taken.droppedPercent, 2)
+        XCTAssertNil(taken.memory)
+        XCTAssertNil(taken.thermal)
+        // What the system did not tell nxnative, which writes -1.
+        let untold = measures(start + "(discarded 1), p99 33.30 ms; footprint -1 MiB; brightness -1.00; thermal -1")
+        XCTAssertEqual(untold.droppedPercent, 2)
+        XCTAssertNil(untold.memory)
+        XCTAssertNil(untold.thermal)
+        XCTAssertNil(measures("[dm] [nvn] on-screen up to frame 300: 300 frames, dropped 1").droppedPercent, "a count cut short")
+        XCTAssertNil(measures(start + "(discarded 1), p99 33.30 ms; footprint 30").memory, "a footprint cut short")
+    }
+
     /// Lines it does not know, and numbers it cannot read, leave the
     /// measures out rather than wrong.
     func testUnknownLinesAndBadNumbersAreLeftOut() {
