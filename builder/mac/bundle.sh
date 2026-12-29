@@ -42,17 +42,12 @@ esac
 swift build -c release --arch arm64 --package-path "$here"
 binary="$(swift build -c release --arch arm64 --package-path "$here" --show-bin-path)/CartoucheBuilder"
 
-# cartouche-signer, for Apple silicon too, from the crates of its Cargo.lock
-# (signer/README.md); or the one CARTOUCHE_SIGNER_BINARY names, built so
-# already (the Builder workflow builds it on a Mac of its own).
+# cartouche-signer, for Apple silicon too (signer/build.sh); or the one
+# CARTOUCHE_SIGNER_BINARY names, built so already (the Builder workflow builds
+# it on a Mac of its own).
 signer="${CARTOUCHE_SIGNER_BINARY:-}"
 if [ -z "$signer" ]; then
-  signer_target=aarch64-apple-darwin
-  if command -v rustup >/dev/null 2>&1; then
-    rustup target add "$signer_target" >/dev/null
-  fi
-  cargo build --release --locked --manifest-path "$here/signer/Cargo.toml" --target "$signer_target"
-  signer="$here/signer/target/$signer_target/release/cartouche-signer"
+  signer="$("$here/signer/build.sh")"
 fi
 if [ "$(lipo -archs "$signer")" != arm64 ]; then
   echo "bundle.sh: $signer is not cartouche-signer for Apple silicon" >&2

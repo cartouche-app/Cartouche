@@ -62,6 +62,13 @@ class Verdict(unittest.TestCase):
         self.assertEqual(summary, "No job to judge.\n")
 
 
+def runs(condition: str, needs: dict[str, dict[str, str]]) -> bool:
+    """What GitHub makes of a job's CONDITION, written with these words alone."""
+    words = condition.removeprefix("${{").removesuffix("}}").replace("!cancelled()", "True").replace("&&", "and").replace("||", "or")
+    words = re.sub(r"needs\.([\w-]+)\.(?:outputs\.)?([\w-]+)", lambda name: repr(needs[name[1]].get(name[2], "")), words)
+    return bool(eval(words.strip(), {"__builtins__": {}}))
+
+
 class Workflows(unittest.TestCase):
     """Each verdict main requires needs its workflow's test jobs and runs whatever their results."""
 
@@ -93,6 +100,33 @@ class Workflows(unittest.TestCase):
                 self.assertEqual(set(filters) - {"types"}, set())
                 self.assertLessEqual({"opened", "synchronize", "reopened"},
                                      set(filters.get("types", ["opened", "synchronize", "reopened"])))
+
+    def test_the_mac_app_is_built_whoever_built_its_signer(self):
+        # The verdict passes for a job skipped: the app's must not be, for
+        # want of a signer the first job found in the cache.
+        import yaml
+
+        jobs = yaml.safe_load((ROOT / ".github/workflows/builder.yml").read_text())["jobs"]
+
+        def built(signer_ends: str = "success", **found: str) -> tuple[bool, bool]:
+            needs = {"built": found}
+            signer = runs(jobs["signer-mac"]["if"], needs)
+            needs["signer-mac"] = {"result": signer_ends if signer else "skipped"}
+            return signer, runs(jobs["mac"]["if"], needs)
+
+        self.assertEqual(built(changed="true", signer="false"), (True, True))
+        self.assertEqual(built(changed="true", signer="true"), (False, True))
+        self.assertEqual(built(changed="false"), (False, False))
+        self.assertEqual(built(changed="true", built="true", signer="false"), (False, False))
+        # The signer failed, or no Mac came: no app, and the verdict fails.
+        for ended in ("failure", "cancelled"):
+            self.assertEqual(built(ended, changed="true", signer="false"), (True, False))
+        # What is published, and the Full test pass, build theirs: the first
+        # job, which alone reads the cache, is a pull request's.
+        self.assertEqual(built(), (True, True))
+        self.assertEqual(jobs["built"]["if"], "${{ github.event_name == 'pull_request' }}")
+        restored = [job for job, steps in jobs.items() for step in steps["steps"] if "actions/cache/restore@" in step.get("uses", "")]
+        self.assertEqual(set(restored), {"built"})
 
     def test_the_harness_looks_at_the_same_files_on_main_and_in_a_pull_request(self):
         # A file added to one list and not to the other would leave its
