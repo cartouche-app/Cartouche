@@ -1140,6 +1140,7 @@ fn own_certificate(ui: &Ui, f: &Fakes) {
     ui.click(&ui.t_with("install.button", &[("version", version)]));
     ui.wait_text(&ui.suggestion("profile_app_installed"));
     ui.wait_text(&format!("Signer already uses {one_app}"));
+    ui.error_lines_in_sight();
     ui.capture("own-certificate-one-app-installed", ".modal");
     ui.no_raw_keys();
     ui.close_dialog();
@@ -1209,6 +1210,7 @@ fn max_devices(ui: &Ui, f: &Fakes) {
     let apples_words_at_first = ui.has_text(refusal);
     ui.click(&ui.t("common.more_details"));
     ui.wait_text(&format!("Developer error 5405: {refusal}"));
+    ui.error_lines_in_sight();
     ui.capture("max-devices-details", ".modal");
 
     ui.wait_text(&ui.t_with("error.explanations.max_devices", &[("device", "iPhone")]));
@@ -1248,6 +1250,7 @@ fn machine_refused(ui: &Ui, f: &Fakes) {
     let report_at_first = ui.step("return !!document.querySelector('.modal .error-inner:not(.error-details-measure)');");
     ui.click(&ui.t("common.more_details"));
     ui.wait_text(&format!("Auth error -29004: {refusal}"));
+    ui.error_lines_in_sight();
     ui.capture("machine-refused-details", ".modal");
 
     ui.wait_text(&ui.t("error.explanations.machine_refused"));
