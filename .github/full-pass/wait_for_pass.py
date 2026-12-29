@@ -6,7 +6,9 @@ publish, run this before they publish anything from a commit:
 
 - a pass of this commit has passed: done;
 - one is queued or running: wait for it, then look again;
-- one has failed, and none is running: fail, with its link, without starting
+- one has failed, and none is running: wait ten minutes for it to run again,
+  as it does by itself within one or two when GitHub had no Mac for some of
+  its jobs (.github/never-started). Else fail, with its link, without starting
   another: fix main, or re-run its failed jobs when a runner failed them;
 - one was cancelled, and none is running: with --start, run it again, once,
   and wait for it, rather than start another: each workflow that waited for
@@ -49,6 +51,11 @@ FAILED = {"failure", "timed_out", "startup_failure", "action_required"}
 # How long a pass a push to main starts may take to show, and one this starts.
 SHOWS_WITHIN = 180
 STARTED_SHOWS_WITHIN = 300
+# How long a pass that failed may take to run again. On 22 December, GitHub had
+# no Mac for some jobs of the pass four times in a row: each time, the Builder
+# and Installer runs that waited for it stopped, and were started again by
+# hand. The pass passed the fifth time.
+RUNS_AGAIN_WITHIN = 600
 POLL = 60
 
 
@@ -128,6 +135,9 @@ def wait(api: Api, git: Git, sha: str, ref: str, start: bool, minutes: float,
     # The cancelled pass this asked GitHub to run again, and when.
     rerun: Run | None = None
     rerun_at = 0.0
+    # The try of a pass seen to have failed last, and when.
+    red: tuple[int, int] | None = None
+    red_at = 0.0
     while True:
         runs = api.runs_of(sha)
         passed = [run for run in runs if run.passed]
@@ -135,9 +145,10 @@ def wait(api: Api, git: Git, sha: str, ref: str, start: bool, minutes: float,
             return Outcome(True, f"The full test pass of {sha[:12]} passed", passed[0].url)
         running = [run for run in runs if run.running]
         if running:
-            if waiting_for != running[0].id:
-                waiting_for = running[0].id
-                say(f"Waiting for the full test pass of {sha[:12]}: {running[0].url}")
+            if waiting_for != (running[0].id, running[0].attempt):
+                waiting_for = (running[0].id, running[0].attempt)
+                again = f", try {running[0].attempt}" if running[0].attempt > 1 else ""
+                say(f"Waiting for the full test pass of {sha[:12]}{again}: {running[0].url}")
             if now() >= deadline:
                 return Outcome(False, f"The full test pass of {sha[:12]} has not ended after {minutes:g} minutes",
                                running[0].url)
@@ -145,9 +156,18 @@ def wait(api: Api, git: Git, sha: str, ref: str, start: bool, minutes: float,
             continue
         failed = [run for run in runs if run.failed]
         if failed:
+            # The newest: GitHub lists the runs newest first.
+            latest = failed[0]
+            if red != (latest.id, latest.attempt):
+                red, red_at = (latest.id, latest.attempt), now()
+                say(f"The full test pass of {sha[:12]} failed at try {latest.attempt}: it runs again by itself when "
+                    f"GitHub had no Mac for it, waiting {RUNS_AGAIN_WITHIN // 60} minutes to see: {latest.url}")
+            if now() - red_at < RUNS_AGAIN_WITHIN and now() < deadline:
+                sleep(15)
+                continue
             return Outcome(False, f"The full test pass of {sha[:12]} failed: fix main, or re-run its failed jobs "
                                   "when a runner failed them rather than the code, then re-run this job",
-                           failed[0].url)
+                           latest.url)
         earlier = earlier_pass(api, git, sha)
         if earlier:
             return Outcome(True, f"The full test pass of {earlier.sha[:12]} passed, and the commits since change "
