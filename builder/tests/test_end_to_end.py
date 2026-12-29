@@ -1075,10 +1075,11 @@ class OnADisk:
 
     The log is read from LOG_BEFORE seconds before the disk was attached:
     simdiskimaged may have begun ejecting its name before, when no disk had
-    it, and goes on trying for about six seconds."""
+    it, and goes on trying for about six seconds. It is read again for a
+    minute: on a busy Mac, a line comes to it late."""
 
     attempts = 3
-    log_waits = (0, 1, 2)  # seconds before each read of the log
+    log_waits = (0, 1, 2, 4, 8, 15, 30)  # seconds before each read of the log
     log_before = 30
 
     def on_a_disk(self, case):
@@ -1289,11 +1290,14 @@ class FullDisk(OnADisk, EndToEnd):
         since = time.time()
         marker = f"Cartouche E2E {uuid.uuid4().hex}"
         subprocess.run(["logger", marker], check=True)
-        for _ in range(10):
-            if marker in logged_by("logger", since):
+        # On 29 December, a busy Mac of the CI had not a word of it 13 seconds later.
+        said = ""
+        for wait in self.log_waits:
+            time.sleep(wait)
+            said = logged_by("logger", since)
+            if marker in said:
                 break
-            time.sleep(0.5)
-        self.assertIn(marker, logged_by("logger", since))
+        self.assertIn(marker, said)
 
 
 if __name__ == "__main__":

@@ -341,14 +341,16 @@ jobs:
       # The engine's tests, which CI runs on Linux, on the Mac the app runs
       # it on: its checks of the Mac's tools, caffeinate, and a disk that
       # really fills up, a disk image of a few megabytes. After the app's
-      # tests even when they failed, so that both say what failed.
+      # tests even when they failed, so that both say what failed. In three
+      # parts at the same time (builder/tests/parts.py): one after the other,
+      # as CI still runs them, they took 12 minutes here.
       - name: The engine's tests on a Mac
         if: ${{ !cancelled() && steps.python.outcome == 'success' }}
         working-directory: builder
         env:
           CARTOUCHE_BUILDER_PYTHON: ${{ steps.python.outputs.path }}
           PYTHONDONTWRITEBYTECODE: "1"
-        run: '"$CARTOUCHE_BUILDER_PYTHON" -m unittest discover -s tests -t tests -v'
+        run: '"$CARTOUCHE_BUILDER_PYTHON" tests/parts.py'
       # cartouche-signer, as the job above built it or the first one found
       # it, for bundle.sh to put in the app's Helpers.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
