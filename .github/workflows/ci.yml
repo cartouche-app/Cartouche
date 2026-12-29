@@ -61,7 +61,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: shellcheck -x app/scripts/*.sh catalog/tools/*.sh launcher/Gallery/*.sh launcher/Harness/*.sh launcher/StorageTests/*.sh telemetry/*.sh source/*.sh docs-site/*.sh builder/mac/*.sh
+      - run: shellcheck -x app/scripts/*.sh catalog/tools/*.sh launcher/Gallery/*.sh launcher/Harness/*.sh launcher/StorageTests/*.sh telemetry/*.sh source/*.sh docs-site/*.sh builder/mac/*.sh builder/mac/signer/*.sh
       # When capture.sh keeps the screen of a scenario: drawn and still, not
       # iOS still opening the gallery (launcher/Gallery/settled.py). And the
       # line a minute of the builds that say nothing, the gallery's

@@ -6,11 +6,17 @@ those the telemetry's dashboard names (telemetry/dashboard/blocks.page.js);
 the file the helper writes in Cartouche's Documents is the one Cartouche
 reads on the iPhone (launcher/Sources/CartoucheRenewalRules.swift); the
 helper's folder is the app's; and the Installer's files the helper is built
-from start its checks in the CI (.github/workflows/builder.yml)."""
+from start its checks in the CI (.github/workflows/builder.yml), and change
+the key under which the CI keeps the helper it built (mac/signer/build.sh)."""
 
 import re
+import shutil
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
+
+from support import GIT_ENV
 
 BUILDER = Path(__file__).resolve().parents[1]
 ROOT = BUILDER.parent
@@ -92,6 +98,54 @@ class SignerTest(unittest.TestCase):
         self.assertIn("installer/src-tauri/src/anisette.rs", shared)
         files = re.search(r"\bFILES=\((.*?)\)", text(".github/workflows/builder.yml"), re.S).group(1).split()
         self.assertEqual([name for name in shared if name not in files], [])
+
+    def built_from(self) -> set[str]:
+        """The files outside the helper's folder that a release build of it reads, from its sources."""
+        found, left = set(), list((BUILDER / "mac/signer/src").glob("*.rs"))
+        while left:
+            source = left.pop()
+            # What the tests alone read, at the end of a file, is in no build.
+            code = source.read_text(encoding="utf-8").split("#[cfg(test)]")[0]
+            for name in re.findall(r'(?:#\[path = |include_(?:str|bytes)!\()"([^"]+)"', code):
+                other = (source.parent / name).resolve()
+                if other.relative_to(ROOT).as_posix() not in found:
+                    found.add(other.relative_to(ROOT).as_posix())
+                    left += [other] if other.suffix == ".rs" else []
+        return found
+
+    def test_the_key_it_is_kept_under_changes_with_what_it_is_built_from(self):
+        script = "builder/mac/signer/build.sh"
+        names = set(re.findall(r"(?m)^    ([\w./-]+) \\$", text(script)))
+        needed = self.built_from()
+        self.assertIn("app/repository.env", needed)
+        self.assertEqual(needed - names, set())
+        manifest = text("builder/mac/signer/Cargo.toml").split("[dev-dependencies]")[0]
+        self.assertNotIn('path = "..', manifest, "another crate of the repository: its files go in build.sh too")
+        with tempfile.TemporaryDirectory() as folder:
+            copy = Path(folder)
+            for name in names | {"builder/README.md"}:
+                (copy / name).parent.mkdir(parents=True, exist_ok=True)
+                if (ROOT / name).is_dir():
+                    shutil.copytree(ROOT / name, copy / name, ignore=shutil.ignore_patterns("target"))
+                else:
+                    shutil.copyfile(ROOT / name, copy / name)
+            env = {"PATH": "/usr/bin:/bin:/opt/homebrew/bin:/usr/local/bin", **GIT_ENV}
+
+            def key() -> str:
+                subprocess.run(["git", "add", "--all"], cwd=copy, env=env, check=True)
+                return subprocess.run([copy / script, "--key"], env=env, check=True, capture_output=True, text=True).stdout.strip()
+
+            subprocess.run(["git", "init", "--quiet"], cwd=copy, env=env, check=True)
+            keys = [key()]
+            self.assertRegex(keys[0], r"^[0-9a-f]{64}$")
+            changed = sorted(name for name in names if (ROOT / name).is_file())
+            for name in [*changed, "builder/mac/signer/src/main.rs", "builder/mac/signer/Cargo.lock", script]:
+                with (copy / name).open("a") as file:
+                    file.write("\n")
+                keys.append(key())
+                self.assertEqual(len(set(keys)), len(keys), f"{name} changed, and not the key")
+            (copy / "builder/README.md").write_text("Other words\n")
+            self.assertEqual(key(), keys[-1])
 
 
 if __name__ == "__main__":

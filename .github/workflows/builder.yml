@@ -14,7 +14,9 @@ name: Builder
 # first job lists: a rebase or a merge of main that leaves those changes as
 # they were keeps the build of the run before, as the Launcher screens
 # workflow does, and a pull request that changes none of them builds
-# nothing. Its last job, Builder verdict, which main requires
+# nothing. Nor does it build cartouche-signer again, the helper the app
+# carries, when it changes none of what that one is built from: it takes the
+# one a run on main kept. Its last job, Builder verdict, which main requires
 # (.github/rulesets/main.json), passes when every job passed or had nothing
 # to do. Not on main after a pull request either: that one built the same
 # files.
@@ -69,7 +71,8 @@ jobs:
   # console's storage builds (builder/mac/Package.swift), the fakes
   # cartouche-signer's tests run against, and this workflow. Whether it has
   # any, and whether a run of this pull request built them already. Its key
-  # goes to the Actions cache once they are.
+  # goes to the Actions cache once they are. Then the signer, if one is kept
+  # that was built of the same files.
   built:
     name: Built already?
     if: ${{ github.event_name == 'pull_request' }}
@@ -78,6 +81,7 @@ jobs:
       changed: ${{ steps.changes.outputs.changed }}
       key: ${{ steps.changes.outputs.key }}
       built: ${{ steps.memo.outputs.cache-hit }}
+      signer: ${{ steps.signer.outcome == 'success' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -125,6 +129,32 @@ jobs:
         run: |
           echo "::notice::An earlier run built and tested these very changes, with their screenshots on $BRANCH: run this workflow from the Actions tab to build them again."
           echo "An earlier run built and tested these very changes; their screenshots are on \`$BRANCH\`." >> "$GITHUB_STEP_SUMMARY"
+      # cartouche-signer as the job Signer for the Mac built it of the same
+      # files (builder/mac/signer/build.sh), on main, as in the Full test
+      # pass, or in an earlier run of this pull request: GitHub gives a pull
+      # request no other's cache. It seldom changes, and its job was a Mac to
+      # wait for before the app's, one time in four since 20 December 2026
+      # for one that never came.
+      - name: The signer's key
+        id: signer-key
+        if: ${{ steps.changes.outputs.changed == 'true' && steps.memo.outputs.cache-hit != 'true' }}
+        run: echo "key=signer-$(builder/mac/signer/build.sh --key)" >> "$GITHUB_OUTPUT"
+      - name: Look for that signer in the cache
+        id: signer-cache
+        if: ${{ steps.signer-key.outcome == 'success' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/signer
+          key: ${{ steps.signer-key.outputs.key }}
+      - name: Give it to the app's job
+        id: signer
+        if: ${{ steps.signer-cache.outputs.cache-hit == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cartouche-signer
+          path: build/signer/cartouche-signer
+          retention-days: 1
+          if-no-files-found: error
 
   # cartouche-signer (builder/mac/signer), which the app carries to renew
   # Cartouche on the iPhone with a new profile: its tests, against the
@@ -157,11 +187,12 @@ jobs:
   # Rust, and its window's checks and screenshots run on a Mac that built
   # nothing else, as before the signer. A build of the signer there made
   # that job 7 minutes longer, and its window's checks failed twice
-  # (#342). About six minutes.
+  # (#342). About six minutes. Not for a pull request whose first job found
+  # it in the cache; always for what is published, and in the Full test pass.
   signer-mac:
     name: Signer for the Mac
     needs: built
-    if: ${{ !cancelled() && needs.built.outputs.built != 'true' && needs.built.outputs.changed != 'false' }}
+    if: ${{ !cancelled() && needs.built.outputs.built != 'true' && needs.built.outputs.changed != 'false' && needs.built.outputs.signer != 'true' }}
     runs-on: xcode-27
     timeout-minutes: 30
     env:
@@ -177,35 +208,35 @@ jobs:
           if ! command -v cargo > /dev/null; then
             brew install rust
           fi
-          if command -v rustup > /dev/null; then
-            rustup target add aarch64-apple-darwin
-          fi
           cargo --version
       - name: Build it
-        run: cargo build --release --locked --manifest-path builder/mac/signer/Cargo.toml --target aarch64-apple-darwin
-      # A release build reads none of the tests' variables (src/main.rs):
-      # neither the fake Apple's and GitHub's addresses nor the key the
-      # tests sign Cartouche's releases with (docs/update-signing.md).
-      - name: No test variable in it
+        id: signer
         run: |
-          if grep -a -q CARTOUCHE_SIGNER_TEST_ builder/mac/signer/target/aarch64-apple-darwin/release/cartouche-signer; then
-            echo "::error::cartouche-signer's release build reads a variable of the tests"
-            exit 1
-          fi
+          signer="$(builder/mac/signer/build.sh)"
+          mkdir -p build/signer
+          cp "$signer" build/signer/
+          echo "key=signer-$(builder/mac/signer/build.sh --key)" >> "$GITHUB_OUTPUT"
       - name: Upload it
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: cartouche-signer
-          path: builder/mac/signer/target/aarch64-apple-darwin/release/cartouche-signer
+          path: build/signer/cartouche-signer
           retention-days: 1
           if-no-files-found: error
+      # On main, for every pull request; in a pull request, for its next runs.
+      - name: Keep it in the cache
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/signer
+          key: ${{ steps.signer.outputs.key }}
 
   mac:
     name: Mac app
     needs: [built, signer-mac]
     # Built unless the first job found it was, or nothing to build, so that
-    # a failure there cannot skip it.
-    if: ${{ !cancelled() && needs.built.outputs.built != 'true' && needs.built.outputs.changed != 'false' && needs.signer-mac.result == 'success' }}
+    # a failure there cannot skip it; with the signer it found, or the one
+    # the job above built.
+    if: ${{ !cancelled() && needs.built.outputs.built != 'true' && needs.built.outputs.changed != 'false' && (needs.built.outputs.signer == 'true' || needs.signer-mac.result == 'success') }}
     runs-on: xcode-27
     # Up to 37 minutes without its screenshots (run 47206566101): with
     # their step's fifteen, a quarter more (builder/tests/test_app_name.py).
@@ -318,8 +349,8 @@ jobs:
           CARTOUCHE_BUILDER_PYTHON: ${{ steps.python.outputs.path }}
           PYTHONDONTWRITEBYTECODE: "1"
         run: '"$CARTOUCHE_BUILDER_PYTHON" -m unittest discover -s tests -t tests -v'
-      # cartouche-signer, as the job above built it, for bundle.sh to put
-      # in the app's Helpers.
+      # cartouche-signer, as the job above built it or the first one found
+      # it, for bundle.sh to put in the app's Helpers.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cartouche-signer
