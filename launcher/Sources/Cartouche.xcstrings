@@ -22215,6 +22215,64 @@
         }
       }
     },
+    "running.crashed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Spiel wurde durch einen Fehler beendet, seinen eigenen oder einen von nxnative. Dein Fortschritt bleibt bis zum letzten Speichern erhalten. Passiert es wieder, erstelle es mit dem neuesten nxnative neu: Das behebt es oft."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The game stopped on an error, its own or nxnative’s. Your progress is kept up to its last save. If it happens again, build it again with the latest nxnative: that is often what fixes it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El juego se detuvo por un error, suyo o de nxnative. Tu progreso se conserva hasta su última partida guardada. Si vuelve a pasar, recompílalo con el último nxnative: a menudo eso lo arregla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le jeu s’est arrêté sur une erreur, la sienne ou celle de nxnative. Votre progression est gardée jusqu’à sa dernière sauvegarde. Si cela se reproduit, reconstruisez-le avec le dernier nxnative : c’est souvent ce qui le répare."
+          }
+        }
+      }
+    },
+    "running.crashed.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist abgestürzt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ crashed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ se cerró inesperadamente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a planté"
+          }
+        }
+      }
+    },
     "running.homeFades" : {
       "extractionState" : "manual",
       "localizations" : {

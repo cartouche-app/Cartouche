@@ -338,17 +338,22 @@ final class BehindConsoleTests: HarnessCase {
     /// it quits by itself for WHY: the reason in the log (hle_lifecycle.c),
     /// and its session events.
     private func recordQuit(of app: LCAppModel, why: String) throws {
+        try recordEnd(of: app, "\"outcome\":\"quit\"", log: "[dm] received \(why): graceful exit\n[dm] graceful exit done (0.031 s)\n")
+    }
+
+    /// The same for any end: END, what nxnative tells of it in the
+    /// session's events, and LOG, its last lines.
+    private func recordEnd(of app: LCAppModel, _ end: String, log: String) throws {
         let folder = try dataFolder(of: app)
         let events = folder.appendingPathComponent(CartoucheSessionEvents.file)
         try FileManager.default.createDirectory(at: events.deletingLastPathComponent(), withIntermediateDirectories: true)
         let now = Date().timeIntervalSince1970
         try Data("""
             {"schema":1,"ev":"start","t":\(now),"pid":4021}
-            {"schema":1,"ev":"end","t":\(now),"pid":4021,"outcome":"quit"}
+            {"schema":1,"ev":"end","t":\(now),"pid":4021,\(end)}
 
             """.utf8).write(to: events)
-        try Data("[dm] received \(why): graceful exit\n[dm] graceful exit done (0.031 s)\n".utf8)
-            .write(to: folder.appendingPathComponent("Documents/log.txt"))
+        try Data(log.utf8).write(to: folder.appendingPathComponent("Documents/log.txt"))
     }
 
     func testAGameThePlayerQuitsByItsOwnButtonEndsWithoutAWord() async throws {
@@ -381,6 +386,55 @@ final class BehindConsoleTests: HarnessCase {
         XCTAssertEqual(actions.notice?.message, CartoucheText.gameStopped)
         XCTAssertEqual(ended.first?.userInfo?["quit"] as? Bool, false)
         XCTAssertFalse(CartoucheGameKeeping.shared.inPlace.contains(game.bundleIdentifier), "iOS did not stop it")
+    }
+
+    // A game that crashes ends its process too: the console said only that
+    // it had closed on its own, without a report (CartoucheGameCrash).
+
+    /// nxnative's crash line, and what it tells of that crash.
+    private static let crashLine = "[dm] CRASH sig=11 addr=0x10 pc=main+0x1a2b3c lr=main+0x1a2b10 sp=0x16f0a2b40\n"
+    private static let crashEvent = "\"outcome\":\"crash\",\"sig\":11"
+
+    func testAGameThatCrashesSaysSoWithItsReport() async throws {
+        let (app, scene) = try await started(.plain())
+        scene.writeMemory(footprintMiB: 2_100, availableMiB: 4_000)
+        try recordEnd(of: app, Self.crashEvent, log: Self.crashLine)
+        let reported = try await notifications(CartoucheReports.reported) {
+            scene.kill()
+            try await waitUntil("the game has ended") { actions.running == nil }
+        }
+        XCTAssertEqual(actions.notice?.title, CartoucheText.gameCrashedTitle(app.displayName))
+        XCTAssertEqual(actions.notice?.message, CartoucheText.gameCrashed)
+        let report = try XCTUnwrap(actions.notice?.report, "the player can copy a report")
+        XCTAssertEqual(report.facts.first { $0.name == "Crash" }?.value, "signal 11 at main+0x1a2b3c")
+        XCTAssertTrue(CartoucheReports.recent.contains { $0.title == report.title }, "among the last problems of System")
+        XCTAssertTrue(reported.isEmpty, "the session's measurements tell the crash already")
+        XCTAssertEqual(HarnessScenes.all.count, 1, "nothing starts again")
+    }
+
+    /// On an iPhone whose GPU nxnative refuses, the same nxnative built
+    /// again would stop there too: the notice says which one to take.
+    func testACrashOnAGPUNxnativeRefusesSaysWhichBuildToTake() async throws {
+        let (app, scene) = try await started(.plain())
+        HarnessLC.readsBCTextures = false
+        try recordEnd(of: app, "\"outcome\":\"boot_failed\"", log: "[dm] the Metal device has no BC texture formats\n")
+        scene.kill()
+        try await waitUntil("the game has ended") { actions.running == nil }
+        XCTAssertEqual(actions.notice?.title, CartoucheText.gameCrashedTitle(app.displayName))
+        XCTAssertEqual(actions.notice?.message, CartoucheText.installGPUAdvice)
+    }
+
+    /// Close to its memory limit, more memory is what may help first: the
+    /// game starts in Cartouche's place from then on, as before.
+    func testACrashNearTheMemoryLimitStillMovesTheGame() async throws {
+        let game = HarnessGame.plain()
+        let (app, scene) = try await started(game)
+        scene.writeMemory(footprintMiB: 5_900, availableMiB: 150)
+        try recordEnd(of: app, Self.crashEvent, log: Self.crashLine)
+        scene.kill()
+        try await waitUntil("the game has ended") { actions.running == nil }
+        XCTAssertEqual(actions.notice?.title, CartoucheText.gameStoppedTitle(app.displayName))
+        XCTAssertTrue(CartoucheGameKeeping.shared.inPlace.contains(game.bundleIdentifier))
     }
 
     func testAnInstallKeepsTheIPhoneAwakeAsThePausedGameEnds() async throws {

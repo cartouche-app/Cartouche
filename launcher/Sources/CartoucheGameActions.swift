@@ -1094,7 +1094,8 @@ final class CartoucheGameActions: ObservableObject {
     /// at once, without a word, and runs that program (handoff). One the
     /// player quit by its own button, such as nxnative's Quit Game, has
     /// quit as with the console's, and one that ended its own process close
-    /// to its limit was not stopped by iOS either (CartoucheGameExit).
+    /// to its limit was not stopped by iOS either (CartoucheGameExit). One
+    /// that crashed says so, with its report (crashNotice).
     func gameDidEnd(_ app: LCAppModel, quit byTheConsole: Bool, wasInFront: Bool, reading: CartoucheGameMemoryReading?,
                     error: Error? = nil) {
         guard let ended = running, ended.app === app else { return }
@@ -1151,7 +1152,7 @@ final class CartoucheGameActions: ObservableObject {
                     notice = stopped
                 }
             case .stopped:
-                notice = stopped
+                notice = crashNotice(of: app, ended: ended, reading: reading) ?? stopped
             }
         }
         // The saves it made since they last went go now, in place of the

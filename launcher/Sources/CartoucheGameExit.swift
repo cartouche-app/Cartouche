@@ -62,15 +62,21 @@ public enum CartoucheGameExit: Equatable, Sendable {
     }
 
     /// Why nxnative ended the game, as the log at URL says at its end, if
-    /// it is the log of a session that started at STARTED: a game that
-    /// stopped before it opened its log left the one of the session before.
-    static func reason(ofLog url: URL, since started: Date, files: FileManager = .default) -> String? {
+    /// it is the log of a session that started at STARTED.
+    static func reason(ofLog url: URL, since started: Date) -> String? {
+        tail(ofLog: url, since: started, bytes: tailBytes).flatMap(reason(inLog:))
+    }
+
+    /// The last BYTES of the log at URL, if it is the log of a session that
+    /// started at STARTED: a game that stopped before it opened its log
+    /// left the one of the session before.
+    static func tail(ofLog url: URL, since started: Date, bytes: Int, files: FileManager = .default) -> String? {
         guard let modified = (try? files.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date,
               modified >= started, let handle = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? handle.close() }
         let end = (try? handle.seekToEnd()) ?? 0
-        try? handle.seek(toOffset: end > UInt64(tailBytes) ? end - UInt64(tailBytes) : 0)
-        return (try? handle.readToEnd()).flatMap { reason(inLog: String(decoding: $0, as: UTF8.self)) }
+        try? handle.seek(toOffset: end > UInt64(bytes) ? end - UInt64(bytes) : 0)
+        return (try? handle.readToEnd()).map { String(decoding: $0, as: UTF8.self) }
     }
 
     /// From TEXT, the end of a log: the reason of nxnative's line, written

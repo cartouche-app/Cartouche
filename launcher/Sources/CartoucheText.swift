@@ -707,6 +707,11 @@ enum CartoucheText {
     static func gameStoppedTitle(_ name: String) -> String { f("running.stopped.title", "%@ has closed", name) }
     static var gameStopped: String { s("running.stopped", "The game closed on its own. Your progress is kept up to its last save.") }
     static var gameStoppedPaused: String { s("running.stopped.paused", "iOS closed the game while it was paused. Your progress is kept up to its last save.") }
+    /// nxnative says that the game crashed (CartoucheGameCrash).
+    static func gameCrashedTitle(_ name: String) -> String { f("running.crashed.title", "%@ crashed", name) }
+    static var gameCrashed: String {
+        s("running.crashed", "The game stopped on an error, its own or nxnative’s. Your progress is kept up to its last save. If it happens again, build it again with the latest nxnative: that is often what fixes it.")
+    }
     static func gameStoppedMemory(_ limit: String) -> String {
         f("running.stopped.memory", "iOS closed the game near its limit of %@ behind Cartouche. From now on, it starts in Cartouche’s place, with all of Cartouche’s memory.", limit)
     }

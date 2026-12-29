@@ -483,7 +483,8 @@ extension GalleryScenario {
     /// The notices of the sheet's game whose memory nxnative keeps in
     /// files, as CartoucheGameActions shows them (gameDidEnd, checkRoom):
     /// the game closed with no word of why, as up to 0.16.2 when nxnative
-    /// stopped it for lack of room; stopped for lack of room, with what was
+    /// stopped it for lack of room; crashed, with its report
+    /// (crashNotice); stopped for lack of room, with what was
     /// free and what iOS counted as available; and, before a start, that
     /// it may close, with Play anyway. The figures are made up: a 9 GB pool
     /// and nxnative's 2 GB minimum.
@@ -496,6 +497,12 @@ extension GalleryScenario {
         switch work ?? "" {
         case "stopped-closed":
             return CartoucheGameNotice(title: CartoucheText.gameStoppedTitle(name), message: CartoucheText.gameStopped)
+        case "crashed":
+            let title = CartoucheText.gameCrashedTitle(name)
+            let crash = CartoucheGameCrash(outcome: "crash", signal: 11, place: "main+0x1a2b3c")
+            let report = CartoucheReports.make(.start, title, message: CartoucheText.gameCrashed,
+                                               facts: [.init("Crash", crash.words)], telling: false)
+            return CartoucheGameNotice(title: title, message: CartoucheText.gameCrashed, report: report)
         case "stopped-space":
             return CartoucheGameNotice(title: CartoucheText.gameStoppedTitle(name),
                                        message: CartoucheText.gameStoppedSpace(free: free, available: available))

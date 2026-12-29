@@ -5386,6 +5386,21 @@
       "controller": false
     },
     {
+      "name": "duo-sim-game-crashed",
+      "comment": "A game that crashed behind the console, as nxnative says it (work: crashed): that it crashed, that building it again often helps, and Copy the report, where the console said that it had closed on its own (duo-sim-game-stopped-closed). An alert, so on the iPhone Duo's own simulator.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "sheet": "01007EF00011E000",
+      "work": "crashed",
+      "owned": [
+        "01007EF00011E000",
+        "0400C3F00006E000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
       "name": "duo-sim-game-starts-again",
       "comment": "A game behind the console that ended to start the program it asked for, as a collection's menu starts the game the player picked: it starts again at once, as Play starts it, where the console said it had closed on its own (duo-sim-game-stopped-closed). The after of decision 244 (work: starts-again). On the iPhone Duo's own simulator, as the alert it takes the place of.",
       "device": "iPhone Duo",
