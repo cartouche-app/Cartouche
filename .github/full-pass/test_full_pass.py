@@ -373,8 +373,33 @@ class WaitTests(unittest.TestCase):
 
     def test_a_pass_run_again_after_it_failed(self):
         # Re-run its failed jobs: the same run, running again, then passed.
-        api = Api(runs=[[run(4, "in_progress", None)], [run(4)]])
+        api = Api(runs=[[run(4, "in_progress", None, attempt=2)], [run(4, attempt=2)]])
         self.assertTrue(self.wait(api).passed)
+        self.assertEqual(self.said, ["Waiting for the full test pass of aaaaaaaaaaaa, try 2: "
+                                     "https://github.com/o/r/actions/runs/4"])
+
+    def test_waits_through_the_tries_github_had_no_mac_for(self):
+        # 22 December: the pass of 0.24.0 passed at its fifth try. Each of the
+        # four before it stopped what waited to be published. The CI asks for
+        # the next one by itself, up to a minute or so after the last ended.
+        tries = [[run(4, "in_progress", None)], [run(4, conclusion="failure")]]
+        for attempt in (2, 3, 4):
+            tries += [[run(4, conclusion="failure", attempt=attempt - 1)]] * 4
+            tries += [[run(4, "queued", None, attempt=attempt)], [run(4, conclusion="failure", attempt=attempt)]]
+        api = Api(runs=tries + [[run(4, "queued", None, attempt=5)], [run(4, attempt=5)]], heads={"main": SHA})
+        outcome = self.wait(api)
+        self.assertTrue(outcome.passed)
+        self.assertEqual((api.started, api.reran), ([], []))
+        self.assertEqual([line for line in self.said if "failed at try" in line],
+                         [f"The full test pass of aaaaaaaaaaaa failed at try {attempt}: it runs again by itself when "
+                          "GitHub had no Mac for it, waiting 10 minutes to see: https://github.com/o/r/actions/runs/4"
+                          for attempt in (1, 2, 3, 4)])
+
+    def test_each_try_that_failed_has_its_ten_minutes(self):
+        # Nine minutes after the first try, then nine after the second.
+        slow = [[run(4, conclusion="failure")]] * 36 + [[run(4, "queued", None, attempt=2)]]
+        slow += [[run(4, conclusion="failure", attempt=2)]] * 36 + [[run(4, "queued", None, attempt=3)], [run(4, attempt=3)]]
+        self.assertTrue(self.wait(Api(runs=slow)).passed)
 
     def test_stops_waiting_after_the_minutes_given(self):
         outcome = self.wait(Api(runs=[[run(3, "in_progress", None)]]), minutes=10)
@@ -388,7 +413,17 @@ class WaitTests(unittest.TestCase):
         self.assertFalse(outcome.passed)
         self.assertIn("failed: fix main, or re-run its failed jobs", outcome.message)
         self.assertEqual(outcome.url, "https://github.com/o/r/actions/runs/5")
-        self.assertEqual(api.started, [])
+        self.assertEqual((api.started, api.reran), ([], []))
+        # A test failed it: nothing runs it again, and this says so in time.
+        self.assertEqual(self.clock.time, wait_for_pass.RUNS_AGAIN_WITHIN)
+        # Of two that failed, the newest is the one to look at.
+        outcome = self.wait(Api(runs=[[run(9, conclusion="failure"), run(5, conclusion="failure")]]))
+        self.assertEqual(outcome.url, "https://github.com/o/r/actions/runs/9")
+
+    def test_a_pass_that_failed_blocks_within_the_minutes_given(self):
+        outcome = self.wait(Api(runs=[[run(5, conclusion="failure")]]), minutes=4)
+        self.assertIn("failed: fix main, or re-run its failed jobs", outcome.message)
+        self.assertEqual(self.clock.time, 240)
 
     def test_a_pass_that_could_not_start_failed(self):
         self.assertFalse(self.wait(Api(runs=[[run(5, conclusion="startup_failure")]])).passed)
