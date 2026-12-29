@@ -57,6 +57,12 @@ Tu copia, mientras se compila: se borra en cuanto el juego está compilado, y co
 
 Mediciones de tus sesiones de juego, como los fotogramas por segundo y la memoria, y, en el Mac, de sus compilaciones, para que los juegos funcionen mejor; nunca tus archivos, tus partidas guardadas ni tus cuentas. Puedes desactivarlas en **Sistema › Mediciones de juego**, en el iPhone como en el Mac. Mira [Privacidad](/es/about/privacy/).
 
+## ¿Cómo elimino Cartouche?
+
+**De un iPhone o un iPad**, bórralo como cualquier app. Sus juegos se van con él, y también sus partidas guardadas, salvo las de tu carpeta de partidas guardadas. Abre antes [**Sistema › Restablecer Cartouche**](/es/iphone/system/#restablecer-cartouche): nombra las partidas guardadas que no están en ella y puede enviarlas allí. Después borra tus juegos y, con ellos, lo que iOS conserva de una app borrada: tu ID de Apple y las contraseñas de tu almacenamiento. Para reparar o actualizar Cartouche, no lo borres: instálalo de nuevo encima, con la misma cuenta de Apple, y tus juegos y tus partidas guardadas se quedan.
+
+**De un Mac**, desactiva **Compilar lo pendiente cada noche** en los ajustes, sal de Cartouche y ponlo en la papelera. Luego, en el Finder, elige **Ir › Ir a la carpeta**, escribe `~/Library/Application Support/Cartouche Builder` y pon también esa carpeta en la papelera: contiene nxnative, las carpetas de compilación de tus juegos, que son lo que más ocupa, y las contraseñas de tu almacenamiento. Si nunca elegiste una carpeta de partidas guardadas, su carpeta `Saves` contiene tus partidas: ponla antes en otro sitio. Tus dumps, tu carpeta de juegos y las apps de los juegos en este Mac se quedan.
+
 ## ¿Qué idiomas habla Cartouche?
 
 Español, inglés, francés y alemán: Cartouche sigue el idioma de tu iPhone, iPad o Mac, igual que el Instalador. Esta documentación también.

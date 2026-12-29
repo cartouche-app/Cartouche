@@ -105,3 +105,18 @@ test('each page names the apps’ buttons and pages as the apps do, in its langu
   assert.ok(checked > 300, `only ${checked} names of the apps in the English pages`);
   assert.deepEqual(wrong, [], 'the apps say');
 });
+
+// How to remove Cartouche from a Mac (help/faq.md): the folder it leaves,
+// with the games' build folders, the storage's passwords and, for a player
+// who chose no saves folder, their saves, as the engine and the app name it.
+test('the questions name what Cartouche leaves on a Mac, in every language', () => {
+  const read = (file, words) => readFileSync(join(root, '..', 'builder', file), 'utf8').match(words)?.[1];
+  const folder = read('cartouche_builder/paths.py', /^FOLDER_NAME = "(.+)"$/m);
+  const saves = read('mac/Sources/BuilderKit/Engine.swift', /var saves: URL \{ root\.appendingPathComponent\("(.+?)"/);
+  assert.ok(folder && saves, `${folder}, ${saves}`);
+  for (const language of LANGUAGES) {
+    const page = readFileSync(join(content, language === 'en' ? '' : language, 'help', 'faq.md'), 'utf8');
+    assert.ok(page.includes(`\`~/Library/Application Support/${folder}\``), `${language}: the folder ${folder}`);
+    assert.ok(page.includes(`\`${saves}\``), `${language}: its folder ${saves}`);
+  }
+});
