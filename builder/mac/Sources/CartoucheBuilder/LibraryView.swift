@@ -126,19 +126,10 @@ struct LibraryView: View {
 
     private var subtitle: String {
         guard let library = model.library else { return tr("library.readingYourGames", "Reading your games…") }
-        let count = library.games.count
-        let gamesText = (count == 1 ? trf("library.games.one", "%@ game", "\(count)") : trf("library.games", "%@ games", "\(count)"))
-        var parts = [gamesText]
         // While a batch builds: its games, and those still to rebuild.
         let states = library.games.compactMap { model.progress($0.titleID)?.state }
-        let building = states.filter { $0 == "building" }.count
-        let waiting = states.filter { $0 == "queued" }.count
-        if building > 0 { parts.append(trf("library.building", "%@ building", "\(building)")) }
-        if waiting > 0 { parts.append(trf("library.waiting", "%@ waiting", "\(waiting)")) }
-        let due = model.dueOutsideBatch.count
-        if due > 0 { parts.append(trf("library.toRebuild", "%@ to rebuild", "\(due)")) }
-        guard parts.count > 1 else { return gamesText + tr("library.allUpToDate", ", all up to date") }
-        return parts.joined(separator: " · ")
+        return LibraryCount.words(games: library.games.count, building: states.filter { $0 == "building" }.count,
+                                  waiting: states.filter { $0 == "queued" }.count, toRebuild: model.dueOutsideBatch.count)
     }
 }
 

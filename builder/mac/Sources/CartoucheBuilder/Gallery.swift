@@ -839,7 +839,7 @@ enum Gallery {
                 ], xcode: "/Applications/Xcode.app", outdated: "27.1")
             } else {
                 // On setup-failed, what xcodebuild said of the download that
-                // did not come to its end.
+                // did not come to its end, which nxnative waits for.
                 model.setup.preview([
                     .mac: .ready("macOS 27.2"),
                     .xcode: .ready("Xcode 27.2"),
@@ -847,7 +847,7 @@ enum Gallery {
                     .metal: page == .setupFailed ? .failed("xcodebuild: error: The Internet connection appears to be offline.") : .ready(""),
                     .homebrew: .ready("Homebrew 5.0.4"),
                     .tools: .ready("Python 3.13, XcodeGen, zstd, glslang"),
-                    .nxnative: .ready("6c3aeb3"),
+                    .nxnative: page == .setupFailed ? .blocked : .ready("6c3aeb3"),
                 ], xcode: "/Applications/Xcode-27.2.app")
             }
             let now = Date()

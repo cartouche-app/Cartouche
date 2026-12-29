@@ -266,14 +266,7 @@ public class MacSetup: ObservableObject {
                     wantedXcode = wanted
                     UserDefaults.standard.set(wanted, forKey: MacSetup.wantedKey)
                 }
-                let venv = doctor.checks.first { $0.key == "venv" }
-                guard doctor.engine == true, venv?.ok ?? false else {
-                    return .missing(tr("macSetup.toDownloadWithItsPython", "To download, with its Python environment."))
-                }
-                if let blocking = doctor.checks.first(where: { !$0.ok && $0.blocking }) {
-                    return .failed("\(blocking.label) : \(blocking.fix)")
-                }
-                return .ready(tr("macSetup.downloadedEnvironmentReady", "Downloaded, environment ready"))
+                return nxnative(doctor)
             } catch is CancellationError {
                 // Its page went away as it checked (SwiftUI cancels its
                 // .task): nxnative is as it was, and checked again next time.
@@ -282,6 +275,26 @@ public class MacSetup: ObservableObject {
                 return .failed(error.localizedDescription)
             }
         }
+    }
+
+    /// The engine's checks that a row above tells, with its button: Xcode's
+    /// iOS platform and its Metal compiler, which an update of Xcode takes
+    /// away, and which keep no other row from being checked.
+    nonisolated static let told: [String: SetupItem] = ["ios_sdk": .iosPlatform, "metal": .metal]
+
+    /// nxnative's row, by what the engine's DOCTOR says of this Mac: what
+    /// stops a build and that no row above says already, or, when one does,
+    /// that nxnative waits for it, as each row waits for those above.
+    func nxnative(_ doctor: Doctor) -> SetupState {
+        let venv = doctor.checks.first { $0.key == "venv" }
+        guard doctor.engine == true, venv?.ok ?? false else {
+            return .missing(tr("macSetup.toDownloadWithItsPython", "To download, with its Python environment."))
+        }
+        let stops = doctor.checks.filter { !$0.ok && $0.blocking }
+        guard let first = stops.first(where: { check in MacSetup.told[check.key].map { state($0).isReady } ?? true }) else {
+            return stops.isEmpty ? .ready(tr("macSetup.downloadedEnvironmentReady", "Downloaded, environment ready")) : .blocked
+        }
+        return .failed("\(first.label) : \(first.fix)")
     }
 
     // MARK: Fixes
