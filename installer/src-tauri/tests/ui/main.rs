@@ -33,6 +33,7 @@ use serde_json::{Value, json};
 use tauri::{AppHandle, Listener, Manager, Wry};
 
 mod cables;
+mod certificates;
 mod page;
 
 const EMAIL: &str = "camille.testeur@example.com";
@@ -76,6 +77,7 @@ const SCENARIOS: &[Scenario] = &[
     Scenario { name: "newer_installer_de", language: "de", prepare: newer_out, run: newer_installer, file_dialogs: false },
     Scenario { name: "no_code_fr", language: "fr", prepare: code_never_typed, run: no_code, file_dialogs: false },
     Scenario { name: "cables_fr", language: "fr", prepare: publish, run: cables::plugged_and_unplugged, file_dialogs: false },
+    Scenario { name: "certificates_fr", language: "fr", prepare: publish, run: certificates::asked_before_a_revocation, file_dialogs: false },
 ];
 
 /// The version every scenario installs.
