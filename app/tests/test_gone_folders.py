@@ -7,6 +7,7 @@ reported once and asked about once (docs/decisions/234.md):
 - the report of a folder gone reaches the measurements the first time, or
   when the player reads the folders, and the report shown stays meanwhile;
   a report made without telling posts nothing for the measurements;
+- its cause stays the folder's, whatever iOS's own error under it says;
 - what Cartouche keeps of the folders gone stays between its starts, not
   in the gallery's; a folder the player stopped using is forgotten;
 - only a folder of Files is asked about, over the console alone, once
@@ -94,6 +95,17 @@ class ReadingTests(unittest.TestCase):
         self.assertIn("error.kind == .folderGone || error.kind == .notThere", gone)
         made = swift_function(self.stored, "private static func readFailed(")
         self.assertIn("inBackground: true, telling: telling", made)
+
+    def test_the_cause_stays_the_folder_whatever_ios_said(self) -> None:
+        # iOS's error of a folder gone is any missing file's: the folder's
+        # own report keeps it, and the measurements still count the folder.
+        folder = read(SOURCES / "CartoucheStorageFolder.swift")
+        self.assertIn("throw CartoucheStorageError(.folderGone, CartoucheText.storageFolderGone, underlying: error)", folder)
+        error = read(REPORTING)
+        error = error[error.index("extension CartoucheStorageError: CartoucheDescribedError {"):]
+        error = error[:error.index("\n}\n")]
+        self.assertIn("case .folderGone, .notThere: return .storageNotFound", error)
+        self.assertIn("var failureCauseIsKnown: Bool { kind == .folderGone }", error)
 
     def test_a_report_not_told_posts_nothing(self) -> None:
         make = swift_function(read(REPORTING), "static func make(_ origin: CartoucheReport.Origin")

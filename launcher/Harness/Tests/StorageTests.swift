@@ -525,4 +525,26 @@ final class StorageTests: HarnessCase {
         await CartoucheSaveBackups.shared.finish()
         XCTAssertFalse(CartoucheSaveBackups.shared.isSyncing)
     }
+
+    // MARK: A folder that moved
+
+    /// iOS still finds a folder that moved by the bookmark of before, and
+    /// gives a new one (CartoucheFolder.renewed): Cartouche opens the folder
+    /// by it at its next start.
+    func testTheNewBookmarkOfAFolderThatMovedIsTheOneOfTheNextStart() async throws {
+        let (server, url) = try await HarnessStorage.folder("Jeux", for: [.games])
+        let moved = url.deletingLastPathComponent().appendingPathComponent("Disque", isDirectory: true)
+        try FileManager.default.moveItem(at: url, to: moved)
+        try put(HarnessGame.plain(0), in: moved, at: "Game.ipa")
+        let renewed = try await HarnessStorage.bookmark(of: moved)
+        XCTAssertNotEqual(renewed, server.bookmark)
+        CartoucheStorageSettings.shared.renew(server, bookmark: renewed)
+
+        let next = CartoucheStorageSettings()
+        XCTAssertEqual(next.server(server.id)?.bookmark, renewed)
+        let (kept, path) = try XCTUnwrap(next.location(.games))
+        let remote = try await CartoucheStorage.connect(kept, settings: next)
+        let found = try await remote.list(path).map(\.name)
+        XCTAssertEqual(found, ["Game.ipa"])
+    }
 }
