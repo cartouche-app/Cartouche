@@ -13,7 +13,9 @@ under the bundle identifier the app runs as, which signing changes.
   outside Cartouche or from its card: the unpacking ends with it
   (CartoucheZip.extract, launcher/Harness/Tests/UnpackTests.swift);
 - each stage of an install or a copy is one a stop ends, or one where the
-  game is in place already.
+  game is in place already;
+- one that Cartouche's own end cut short is written down as it goes, and told
+  as Cartouche opens again (CartoucheGameUnfinished.swift).
 
 Needs the SideStore submodule.
 
@@ -106,6 +108,14 @@ class ContinuedWorkTest(unittest.TestCase):
             stages |= set(re.findall(r'CartoucheGameWork\([^\n]*(?:\n[^\n]*){0,3}?stage: "(\w+)"', text))
         # The stages of a start, which takes seconds and has no Stop.
         self.assertEqual(stages - {"preparing", "savesFinishing", "starting"}, ends | finishing)
+
+    def test_one_cut_short_is_told_as_cartouche_opens(self):
+        # What is told, the harness plays (InstallTests.swift); it has no
+        # Cartouche that opens.
+        self.assertIn("CartoucheInstallWatch.shared.follow(work, from: installing?.from)", ACTIONS.read_text(encoding="utf-8"))
+        opening = (SOURCES / "CartoucheRootView.swift").read_text(encoding="utf-8")
+        self.assertLess(opening.index("CartoucheGameActions.leftoverGone"), opening.index("CartoucheGameActions.tellUnfinished()"),
+                        "what it left goes first")
 
 
 if __name__ == "__main__":

@@ -73,6 +73,7 @@ final class CartoucheGameActions: ObservableObject {
         didSet {
             if oldValue == nil { workFailed = false }
             CartoucheReports.noteWork(from: oldValue, to: work, failed: workFailed)
+            CartoucheInstallWatch.shared.follow(work, from: installing?.from)
             if let work { CartoucheContinuedWork.shared.update(work) }
         }
     }

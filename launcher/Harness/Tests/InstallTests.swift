@@ -739,6 +739,53 @@ final class InstallTests: HarnessCase {
         }
     }
 
+    // MARK: Cut short by Cartouche's end
+
+    /// The player closed Cartouche in the middle of an install, or iOS ended
+    /// it: it opened again without the game and without a word. What is
+    /// under way is written down as it goes, and the next opening tells it,
+    /// with its report and as an error of its own. An install in place, or
+    /// one that ends, leaves nothing to tell.
+    func testAnInstallCartouchesEndCutShortIsToldAsItOpensAgain() async throws {
+        let mark = CartoucheUnfinishedMark.standard
+        HarnessLC.diskRoom = 1 << 14
+        actions.install(try HarnessIPA.game(.plain()))
+        let name = try XCTUnwrap(actions.work?.name)
+        try await waitUntil("it unpacks") { actions.work?.stage == "unpacking" }
+        // As Cartouche's end would leave it: taken here, it is written again
+        // two seconds later.
+        let left = try XCTUnwrap(mark.take())
+        XCTAssertEqual(left.name, name)
+        XCTAssertEqual(left.from, "file")
+        XCTAssertEqual(left.stage, "unpacking")
+        XCTAssertTrue(left.inFront)
+        XCTAssertFalse(left.closed)
+        XCTAssertFalse(left.isCopy)
+        try await waitUntil("it is written down again") { UserDefaults.standard.data(forKey: CartoucheUnfinishedMark.key) != nil }
+        CartoucheInstallWatch.shared.closing()
+        XCTAssertEqual(mark.take()?.closed, true, "taken out of the app switcher, as iOS says it at once")
+        actions.stop()
+        try await waitUntil("the install has stopped") { actions.work == nil }
+        XCTAssertNil(mark.take(), "stopped, it leaves nothing to tell")
+
+        let reported = await notifications(CartoucheReports.reported) { actions.tell(left) }
+        XCTAssertEqual(actions.notice?.title, CartoucheText.installUnfinished)
+        XCTAssertEqual(actions.notice?.message, CartoucheText.installUnfinishedMessage(name))
+        XCTAssertEqual(actions.notice?.report?.origin, .install)
+        XCTAssertEqual(try failure(in: reported).cause, .interrupted)
+        XCTAssertEqual(reported.last?.userInfo?["measures"] as? [String: CartoucheTelemetryValue], ["from": .text("file")])
+
+        actions.notice = nil
+        HarnessLC.diskRoom = nil
+        HarnessLC.signingTime = 1
+        actions.install(try HarnessIPA.game(.plain()))
+        XCTAssertNotNil(UserDefaults.standard.data(forKey: CartoucheUnfinishedMark.key), "from its checks on")
+        try await waitUntil("it is signed") { actions.work?.stage == "signing" }
+        XCTAssertNil(mark.take(), "in place, the game is on the console")
+        try await waitUntil("the install is over") { actions.work == nil }
+        XCTAssertNil(mark.take())
+    }
+
     // MARK: Files that are no IPA
 
     func testBytesThatAreNoIPAAreRefused() async throws {

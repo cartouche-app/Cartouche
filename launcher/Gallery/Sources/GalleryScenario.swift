@@ -344,6 +344,9 @@
 //        install-failed                  the install of the sheet's game,
 //                                        which the network dropped halfway,
 //                                        with its report to copy
+//        install-unfinished              an install that Cartouche closed in
+//                                        the middle of, told as it opens
+//                                        again
 //        installed                       the word an update leaves when
 //                                        What's new has no notes to show
 //                                        (GalleryUpdates)

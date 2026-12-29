@@ -31,8 +31,9 @@ struct CartoucheRootView: View {
                 // The files Cartouche makes room for a game with, left by a
                 // Cartouche that ended meanwhile (CartoucheGameRoom).
                 CartoucheGameRoom.RoomFiles.removeLeftover(in: FileManager.default.temporaryDirectory)
-                // And what an install it did not end left.
+                // And what an install it did not end left, which it tells.
                 _ = CartoucheGameActions.leftoverGone
+                CartoucheGameActions.tellUnfinished()
                 // The player's connections, the same on the paired Mac.
                 CartoucheConnectionsExchange.shared.cameForward()
                 // The player's Mac through the cable, once plugged into it.

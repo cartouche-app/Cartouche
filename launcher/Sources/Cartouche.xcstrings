@@ -48083,6 +48083,64 @@
         }
       }
     },
+    "work.export.unfinished" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Kopieren wurde nicht abgeschlossen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The copy did not finish"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copia no terminó"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copie n’est pas allée au bout"
+          }
+        }
+      }
+    },
+    "work.export.unfinished.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche wurde geschlossen, bevor %@ in deinem Spieleordner war. Starte das Kopieren erneut und schließe Cartouche nicht, bevor es fertig ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche closed before %@ was in your games folder. Start the copy again, and do not close Cartouche before it is done."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche se cerró antes de que %@ estuviera en tu carpeta de juegos. Vuelve a empezar la copia y no cierres Cartouche antes de que termine."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche s’est fermé avant que %@ soit dans votre dossier de jeux. Relancez la copie, sans fermer Cartouche avant la fin."
+          }
+        }
+      }
+    },
     "work.export.unreadable" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -48920,6 +48978,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Installation de %@"
+          }
+        }
+      }
+    },
+    "work.install.unfinished" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Installation wurde nicht abgeschlossen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The install did not finish"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La instalación no terminó"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’installation n’est pas allée au bout"
+          }
+        }
+      }
+    },
+    "work.install.unfinished.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche wurde geschlossen, bevor %@ installiert war. Starte die Installation erneut und schließe Cartouche nicht, bevor sie fertig ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche closed before %@ was installed. Start the install again, and do not close Cartouche before it is done."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche se cerró antes de que se instalara %@. Vuelve a empezar la instalación y no cierres Cartouche antes de que termine."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche s’est fermé avant que %@ soit installé. Relancez l’installation, sans fermer Cartouche avant la fin."
           }
         }
       }

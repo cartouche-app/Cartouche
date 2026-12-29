@@ -181,7 +181,7 @@
         storageFull: "Stockage plein", storageReadOnly: "Stockage en lecture seule", storageAddress: "Adresse du stockage", storageHostKey: "Clé du serveur SFTP",
         storageAnswer: "Réponse du stockage", storageServer: "Serveur de stockage", storageSetup: "Réglages du stockage", noSpace: "Plus de place sur l'iPhone",
         fileMissing: "Fichier introuvable", fileUnreadable: "Fichier illisible", notAnApp: "Pas une app", notAnIPA: "Fichier choisi qui n'est pas une IPA", notSigned: "Signature impossible",
-        gameEndedOnError: "Jeu arrêté sur une erreur",
+        interrupted: "Cartouche fermé avant la fin", gameEndedOnError: "Jeu arrêté sur une erreur",
         notPrimary: "Pas le Cartouche principal", gameRunning: "Un jeu tourne", cancelled: "Annulé", other: "Autre", unknown: "Non dite (avant la 0.11.1)",
     };
     // The steps of the Apple sign-in (patch 0014 of SideStore), and Cartouche's own before it.

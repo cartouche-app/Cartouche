@@ -141,6 +141,10 @@
       "kind": "iphone",
       "why": "The install or the copy of a game LiveContainer makes on the iPhone, stopped from its card or outside Cartouche (CartoucheGameActions.swift): on the Mac, the app installs the game nxnative built for it, and its card covers the console alone, never the Builder."
     },
+    "CartoucheGameUnfinished.swift": {
+      "kind": "iphone",
+      "why": "The install or the copy of a game on the iPhone that Cartouche's own end cut short, written down as it goes and told as Cartouche opens again (CartoucheUnfinishedInstall.swift): on the Mac, the Builder's engine installs a game, in a process of its own."
+    },
     "CartoucheGamesView.swift": {
       "kind": "mac",
       "why": "The Games tab that holds the console on the iPhone: the Mac's window holds the same screens.",
@@ -389,6 +393,10 @@
     "CartoucheTunnelView.swift": {
       "kind": "iphone",
       "why": "The page of the tunnel the built-in SideStore reaches the iPhone through, LocalDevVPN's or WireGuard's, which the home opens while WireGuard's tunnel has never worked on the iPhone (decision 239): a Mac signs, renews and installs without either."
+    },
+    "CartoucheUnfinishedInstall.swift": {
+      "kind": "iphone",
+      "why": "The install or the copy of a game on the iPhone as it was when Cartouche ended (CartoucheGameUnfinished.swift): on the Mac, the Builder's engine installs a game, in a process of its own."
     },
     "CartoucheUpdateView.swift": {
       "kind": "mac",

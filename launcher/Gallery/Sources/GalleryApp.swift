@@ -209,6 +209,21 @@ extension GalleryScenario {
                 CartoucheGameActions.shared.notice = CartoucheGameNotice(
                     title: CartoucheText.installDone, message: CartoucheText.installNotAGame(Self.otherApps[0].name))
             }
+            if work == "install-unfinished" {
+                // The install Cartouche's end cut short, as it opens again
+                // (CartoucheGameActions.tellUnfinished): the game is not
+                // on the console.
+                let name = CartoucheCatalog.shared.game(titleId: "0400C3F00006E000")?.name ?? "Game"
+                let install = CartoucheUnfinishedInstall(name: name, from: "file",
+                                                         step: CartoucheText.installTitle(name) + ": " + CartoucheText.installUnpacking,
+                                                         stage: "unpacking", fraction: 0.42, started: Date(timeIntervalSinceNow: -400),
+                                                         seen: Date(timeIntervalSinceNow: -240), inFront: true, outside: true)
+                let message = CartoucheText.installUnfinishedMessage(name)
+                let report = CartoucheReports.make(.install, CartoucheText.installUnfinished, message: message, step: install.step,
+                                                   fraction: install.fraction, stage: install.stage, seconds: install.seconds,
+                                                   failure: install.failure, measures: install.measures)
+                CartoucheGameActions.shared.notice = CartoucheGameNotice(title: report.title, message: message, report: report)
+            }
             if work == "install-failed" {
                 // An install the network dropped halfway, with its report.
                 let name = sheet.flatMap { CartoucheCatalog.shared.game(titleId: $0)?.name } ?? "Game"
