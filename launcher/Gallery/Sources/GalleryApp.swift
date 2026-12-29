@@ -439,9 +439,9 @@ extension GalleryScenario {
 
     /// The notice of the sheet's game, which LiveContainer did not sign
     /// whole, zsign failing on one of its libraries, or whose process ended
-    /// as iOS refused its signature or a library it needs was missing, as
-    /// CartoucheGameActions shows it (failSigning, stoppedOnError), with the
-    /// report to copy.
+    /// as iOS refused its signature, a library it needs was missing or iOS
+    /// was too old for it, as CartoucheGameActions shows it (failSigning,
+    /// stoppedOnError), with the report to copy.
     @MainActor
     private func signingNotice() -> CartoucheGameNotice? {
         let titleId = sheet ?? ownedTitles.first ?? ""
@@ -471,6 +471,12 @@ extension GalleryScenario {
             title = CartoucheText.gameStoppedTitle(name)
             message = CartoucheText.gameStoppedOnError
             failure = CartoucheFailure(stopped.cause, stage: "gameProcess", seconds: 1.4, details: stopped.details)
+            signAgain = false
+        case "stopped-newer-ios":
+            let stopped = CartoucheGameSigning.StartFailure(kind: .symbolMissing, needsNewerSystem: true)
+            title = CartoucheText.gameStoppedTitle(name)
+            message = CartoucheText.gameNeedsNewerIOS("26.2")
+            failure = CartoucheFailure(stopped.cause, stage: "gameProcess", seconds: 0.2, details: stopped.details)
             signAgain = false
         default:
             return nil

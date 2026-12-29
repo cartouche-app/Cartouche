@@ -5645,6 +5645,21 @@
       "controller": false
     },
     {
+      "name": "duo-sim-game-stopped-newer-ios",
+      "comment": "A game iOS did not open, as it lacks a function the game uses, which came with a newer iOS: what Cartouche says then is to update iOS, and no longer to install the game again (duo-sim-game-stopped-on-error).",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "sheet": "01007EF00011E000",
+      "work": "stopped-newer-ios",
+      "owned": [
+        "01007EF00011E000",
+        "0400C3F00006E000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
       "name": "duo-sim-game-stopped-closed",
       "comment": "What the console said, up to 0.16.2, of a game nxnative stopped for lack of room on the iPhone for its memory kept in files (exit 87): only that it closed on its own (work: stopped-closed). The before of decision 169, and of decision 244: what it said too of a game that ended to start the program it asked for (duo-sim-game-starts-again). An alert, so on the iPhone Duo's own simulator.",
       "device": "iPhone Duo",

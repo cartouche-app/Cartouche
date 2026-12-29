@@ -1208,7 +1208,8 @@ final class CartoucheGameActions: ObservableObject {
     /// to start again in Cartouche's place, which would end the same way:
     /// the player reads why, with the report, which has LiveProcess's words,
     /// and may sign the game again when iOS refused its signature, which
-    /// marks it to be signed again whole; the measurements get the kind
+    /// marks it to be signed again whole, or updates iOS when it is iOS that
+    /// lacks what the game needs; the measurements get the kind
     /// (CartoucheGameSigning.startFailure).
     private func stoppedOnError(_ app: LCAppModel, error: Error, started: Date) {
         let said = error.localizedDescription
@@ -1217,7 +1218,8 @@ final class CartoucheGameActions: ObservableObject {
             app.appInfo.cartoucheSigningFailure = stopped.kind.rawValue
         }
         let title = CartoucheText.gameStoppedTitle(app.displayName)
-        let message = stopped.signingAgainHelps ? CartoucheText.gameSignatureRefused : CartoucheText.gameStoppedOnError
+        let message = stopped.signingAgainHelps ? CartoucheText.gameSignatureRefused
+            : stopped.needsNewerSystem ? CartoucheText.gameNeedsNewerIOS(CartoucheDevice.iOSVersion) : CartoucheText.gameStoppedOnError
         let failure = CartoucheFailure(stopped.cause, stage: "gameProcess", seconds: Date().timeIntervalSince(started),
                                        details: stopped.details)
         let facts = Self.buildFacts(CartoucheInstalledBuilds.shared.build(of: app))

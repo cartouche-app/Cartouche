@@ -515,6 +515,9 @@ enum CartoucheText {
     static var gameStoppedOnError: String {
         s("running.stopped.error", "The game stopped on an error, which the report gives. If it happens again, install the game again from its IPA.")
     }
+    static func gameNeedsNewerIOS(_ version: String) -> String {
+        f("running.stopped.newerIOS", "This game needs something iOS %@ does not have yet. Install the update offered in Settings › General › Software Update, then start the game again.", version)
+    }
     static func uninstallTitle(_ name: String) -> String { f("work.uninstall.title", "Uninstalling %@", name) }
     static var uninstallStep: String { s("work.uninstall.step", "Removing it from this iPhone") }
     static var uninstallFailed: String { s("work.uninstall.failed", "The game was not uninstalled") }

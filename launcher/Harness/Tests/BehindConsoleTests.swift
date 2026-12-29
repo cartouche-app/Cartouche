@@ -538,6 +538,24 @@ final class BehindConsoleTests: HarnessCase {
         XCTAssertEqual(failure.details["code"], .number(3))
     }
 
+    func testAGameThatNeedsANewerIOSSaysToUpdateItAndNotToInstallTheGameAgain() async throws {
+        let dyld = "dlopen(/private/var/mobile/Containers/Data/Application/5D2C/Documents/Applications/Game.app/Game, 0x0009): "
+            + "Symbol not found: _OBJC_CLASS_$_MTL4CommandQueueDescriptor\n"
+            + "  Referenced from: <8E1F2A3B-0C4D-3E5F-9A6B-7C8D9E0F1A2B> "
+            + "/private/var/mobile/Containers/Data/Application/5D2C/Documents/Applications/Game.app/Game\n"
+            + "  Expected in:     <1C2D3E4F-5A6B-3C7D-8E9F-0A1B2C3D4E5F> /System/Library/Frameworks/Metal.framework/Metal"
+        HarnessLC.nextGameStart = .endsOnError(dyld)
+        let app = try await installed(.plain())
+        let failures = try await playUntilItEndsOnAnError(app)
+        XCTAssertEqual(actions.notice?.title, CartoucheText.gameStoppedTitle(app.displayName))
+        XCTAssertEqual(actions.notice?.message, CartoucheText.gameNeedsNewerIOS(CartoucheDevice.iOSVersion))
+        XCTAssertNil(actions.notice?.signAgain, "signing it again would not help")
+        XCTAssertEqual(liveProcessSaid, dyld)
+        let failure = try XCTUnwrap(failures.last)
+        XCTAssertEqual(failure.cause, .gameEndedOnError)
+        XCTAssertEqual(failure.details["kind"], .text("symbolMissing"))
+    }
+
     // MARK: Memory
 
     /// What a game's process behind the console writes of its memory, with

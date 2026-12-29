@@ -299,6 +299,10 @@ enum CartoucheGameSigning {
         var kind: Kind
         /// For returnedFromMain, what the main function returned.
         var code: Int?
+        /// For libraryMissing and symbolMissing, whether it is iOS's own
+        /// libraries that lack it: the game was built for a newer iOS, and
+        /// installing it again would change nothing.
+        var needsNewerSystem = false
 
         /// The cause an error of this kind counts under.
         var cause: CartoucheFailure.Cause {
@@ -333,9 +337,9 @@ enum CartoucheGameSigning {
         if text.contains("\nCall stack:") {
             kind = .exception
         } else if lowered.contains("library not loaded") {
-            kind = .libraryMissing
+            return StartFailure(kind: .libraryMissing, needsNewerSystem: asksSystemFor("Library not loaded:", in: text))
         } else if lowered.contains("symbol not found") {
-            kind = .symbolMissing
+            return StartFailure(kind: .symbolMissing, needsNewerSystem: asksSystemFor("Expected in:", in: text))
         } else if lowered.contains("incompatible architecture") || lowered.contains("wrong architecture")
                     || lowered.contains("incompatible platform") {
             kind = .architecture
@@ -354,6 +358,16 @@ enum CartoucheGameSigning {
             kind = .other
         }
         return StartFailure(kind: kind)
+    }
+
+    /// Whether what dyld names after LABEL, in its MESSAGE on what it could
+    /// not load, is one of iOS's own libraries, which a UUID may come before:
+    /// "Expected in:     <UUID> /usr/lib/libc++.1.dylib".
+    private static func asksSystemFor(_ label: String, in message: String) -> Bool {
+        guard let found = message.range(of: label) else { return false }
+        let named = message[found.upperBound...].prefix { !$0.isNewline }
+        guard let path = named.split(separator: " ").first(where: { $0.hasPrefix("/") }) else { return false }
+        return path.hasPrefix("/System/") || path.hasPrefix("/usr/lib/")
     }
 }
 

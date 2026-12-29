@@ -22766,6 +22766,35 @@
         }
       }
     },
+    "running.stopped.newerIOS" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Spiel braucht etwas, das iOS %@ noch nicht hat. Installiere das unter Einstellungen › Allgemein › Softwareupdate angebotene Update und starte das Spiel erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This game needs something iOS %@ does not have yet. Install the update offered in Settings › General › Software Update, then start the game again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este juego necesita algo que iOS %@ aún no tiene. Instala la actualización que se ofrece en Ajustes › General › Actualización de software y vuelve a iniciar el juego."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce jeu a besoin de quelque chose qu’iOS %@ n’a pas encore. Installez la mise à jour proposée dans Réglages › Général › Mise à jour logicielle, puis relancez le jeu."
+          }
+        }
+      }
+    },
     "running.stopped.paused" : {
       "extractionState" : "manual",
       "localizations" : {

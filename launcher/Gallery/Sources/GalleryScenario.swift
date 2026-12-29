@@ -580,6 +580,10 @@
 //                                        ago by LocalDevVPN, which Cartouche
 //                                        connected to renew itself: the
 //                                        console's top bar says so
+//        stopped-newer-ios               the sheet's game's process ended as
+//                                        this iOS lacks something it needs
+//                                        (CartoucheGameActions
+//                                        stoppedOnError)
 //        stopped-on-error                the sheet's game's process ended on
 //                                        another error (CartoucheGameActions
 //                                        stoppedOnError)
