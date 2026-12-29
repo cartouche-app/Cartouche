@@ -8,3 +8,5 @@ A test job is green when no test failed, and no test fails when none ran. That h
 - `--log PATH`: the log of `swift test` (XCTest's and Swift Testing's counts), of unittest, of `cargo test` or of `node --test`. Every step of the workflows that runs `swift test` keeps its log with `tee` and counts it: the launcher's tests ([App](../workflows/app.yml)), the storage tests ([Storage](../workflows/storage.yml)) and the Mac app's ([Builder](../workflows/builder.yml)). [`test_count_tests.py`](test_count_tests.py) fails a new one that does not.
 
 unittest, from Python 3.12, which the workflows run, fails by itself when it ran no test.
+
+A file of tests that no workflow runs says nothing either: `test_count_tests.py` fails for one, in Python or in JavaScript, that the steps of the workflows leave out, by its folder (`python3 -m unittest discover -s`), by its name, or by its package's `npm test`.

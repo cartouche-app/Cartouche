@@ -5,10 +5,12 @@ Run from the repository root: python3 -m unittest discover -s .github/test-count
 
 from __future__ import annotations
 
+import fnmatch
 import io
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -132,6 +134,9 @@ COUNTED_ELSEWHERE = {
 
 # A line of a step's script that runs swift test, after its variables.
 SWIFT_TEST = re.compile(r"^\s*(?:[A-Z_]+=\S+\s+)*swift test\b(.*)$", re.MULTILINE)
+# Python tests, all of a folder's or the ones -p names, and the JavaScript ones of a package.
+DISCOVER = re.compile(r"-m unittest discover -s (\S+)(?: -t \S+)?(?: -p '([^']+)')?")
+NPM_TEST = re.compile(r"\bnpm test\b")
 TEE = re.compile(r'2>&1 \\?\s*\|\s*tee "(\$RUNNER_TEMP/[\w-]+\.log)"')
 
 
@@ -154,6 +159,27 @@ class Workflows(unittest.TestCase):
                         self.assertIn('.github/test-counts/count_tests.py --name "', run)
                         self.assertIn(f'--log "{log.group(1)}"', run)
         self.assertGreaterEqual(len(found), 3)
+
+    def test_every_file_of_tests_is_run(self):
+        # The tests of .github/verdicts ran nowhere, and nothing said so (decision 265).
+        import yaml
+
+        listed = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"], capture_output=True, text=True, check=True).stdout
+        files = {name for name in listed.split("\0") if re.search(r"(?:^|/)(?:test_[^/]+\.py|[^/]+\.test\.js)$", name)}
+        ran = set()
+        for path in sorted((ROOT / ".github/workflows").glob("*.yml")):
+            for job in (yaml.safe_load(path.read_text()).get("jobs") or {}).values():
+                folder_of_job = ((job.get("defaults") or {}).get("run") or {}).get("working-directory", ".")
+                for step in job.get("steps") or []:
+                    run, where = str(step.get("run", "")), step.get("working-directory", folder_of_job)
+                    if NPM_TEST.search(run):
+                        run += "\n" + json.loads((ROOT / where / "package.json").read_text())["scripts"]["test"]
+                    ran |= {os.path.normpath(f"{where}/{word}") for word in run.split()}
+                    for folder, pattern in DISCOVER.findall(run):
+                        ran |= {name for name in files if os.path.dirname(name) == os.path.normpath(f"{where}/{folder}")
+                                and fnmatch.fnmatch(os.path.basename(name), pattern or "test*.py")}
+        self.assertGreater(len(files), 100)
+        self.assertEqual(files - ran, set(), "run them in a workflow")
 
     def test_the_scripts_of_xcodebuilds_tests_count_theirs(self):
         for script, bundle in (("launcher/Harness/harness.sh", "CartoucheHarness.xcresult"),
