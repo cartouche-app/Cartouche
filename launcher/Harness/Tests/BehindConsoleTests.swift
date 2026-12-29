@@ -641,6 +641,62 @@ final class BehindConsoleTests: HarnessCase {
         XCTAssertEqual(HarnessLC.launches.count, 1)
     }
 
+    // MARK: LAN play
+
+    /// iOS may refuse the local network to a game behind the console without
+    /// asking the player: Cartouche has it ask, in front, as they turn LAN
+    /// play on, which the setting's line says, and as a game starts with it.
+    func testIOSAsksForTheNetworkAsLANPlayIsTurnedOnAndAsTheGameStartsWithIt() async throws {
+        var game = HarnessGame.plain()
+        game.hasLANPlay = true
+        let app = try await installed(game)
+        let page = actions.settings(for: app, tileKey: "")
+        let lanPlay = try XCTUnwrap(page.settings.first { $0.env == CartoucheLanPlay.variable })
+        XCTAssertFalse(actions.looksForPlayers(app), "off until the player turns it on")
+        page.choose(lanPlay, "off")
+        XCTAssertEqual(HarnessLC.networkQuestions, 0)
+        page.choose(lanPlay, CartoucheLanPlay.on)
+        XCTAssertEqual(HarnessLC.networkQuestions, 1)
+        page.choose(lanPlay, CartoucheLanPlay.on)
+        XCTAssertEqual(HarnessLC.networkQuestions, 1, "on already")
+
+        XCTAssertTrue(actions.looksForPlayers(app))
+        actions.play(app)
+        try await waitUntil("the start is over") { actions.work == nil }
+        XCTAssertTrue(actions.running?.app === app, "behind the console")
+        XCTAssertEqual(HarnessLC.networkQuestions, 2)
+        actions.quitRunningGame()
+        try await waitUntil("the game has ended") { actions.running == nil && actions.work == nil }
+
+        page.choose(lanPlay, "off")
+        XCTAssertFalse(actions.looksForPlayers(app))
+        actions.play(app)
+        try await waitUntil("the start is over") { actions.work == nil }
+        XCTAssertTrue(actions.running?.app === app)
+        XCTAssertEqual(HarnessLC.networkQuestions, 2, "nothing to look for")
+    }
+
+    /// An env.txt in the game's Documents that turns it on, which nxnative
+    /// keeps over the player's choices, counts too. In Cartouche's place,
+    /// the game is Cartouche's own process, in front: iOS asks for it.
+    func testAGameWhoseEnvFileTurnsLANPlayOnHasIOSAskBehindTheConsoleAlone() async throws {
+        let app = try await installed(.plain())
+        _ = actions.settings(for: app, tileKey: "")
+        try write("DM_NETWORK=lan\n", in: try dataFolder(of: app), at: "Documents/env.txt")
+        XCTAssertTrue(actions.looksForPlayers(app))
+        CartoucheGameKeeping.shared.keepsConsoleOpen = false
+        actions.play(app)
+        try await waitUntil("the start is over") { actions.work == nil }
+        XCTAssertEqual(HarnessLC.launches.count, 1, "in Cartouche's place")
+        XCTAssertEqual(HarnessLC.networkQuestions, 0)
+
+        CartoucheGameKeeping.shared.keepsConsoleOpen = true
+        actions.play(app)
+        try await waitUntil("the start is over") { actions.work == nil }
+        XCTAssertTrue(actions.running?.app === app, "behind the console")
+        XCTAssertEqual(HarnessLC.networkQuestions, 1)
+    }
+
     // MARK: A game's process without Increased Memory Limit
 
     func testAGameIOSStopsAtOnceWithoutIncreasedMemoryLimitStartsAgainInCartouchesPlace() async throws {

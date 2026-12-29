@@ -25,6 +25,7 @@ The settings come in sections, **Game**, **Performance**, **Controls** and **Sav
 - **Rotation:** **Automatic**, as you hold the iPhone, or locked in **Landscape** or **Portrait**.
 - **Upscaling**, **Dynamic resolution**, **Frame-rate counter** and **Performance HUD**.
 - **Game rumble** and **Touch feedback**.
+- **LAN play**, to play [with others on the same Wi-Fi](/iphone/playing/#with-others-on-the-same-wi-fi).
 - **Game language** ([below](#game-language)).
 
 The **ⓘ** beside a setting says what it does. A setting a game's files fix shows greyed out.

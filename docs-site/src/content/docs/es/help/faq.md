@@ -41,6 +41,10 @@ No. Tus juegos funcionan dentro de Cartouche, que es la única app tuya que nece
 
 Sí: conecta el iPhone a la tele con un cable, o duplica su pantalla con AirPlay. La tele muestra solo el juego, y los controles se quedan en el iPhone. No hay versión para Apple TV.
 
+## ¿Puedo jugar con otros?
+
+Sí, en un juego con modo multijugador local: cada jugador en su iPhone, iPad o Mac, en la misma Wi-Fi, con **Juego en red local** activado en los ajustes del juego ([cómo se hace](/es/iphone/playing/#con-otros-en-la-misma-wi-fi)). No por Internet.
+
 ## ¿Qué mandos funcionan?
 
 Los mandos que admite iOS, por Bluetooth o por cable: cada pantalla de Cartouche, y tus juegos, los aceptan. La pantalla táctil también funciona en todas partes.

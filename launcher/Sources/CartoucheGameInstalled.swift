@@ -141,6 +141,21 @@ extension CartoucheGameActions {
     /// Microphone, among its choices in the data folder it plays with:
     /// Cartouche's place is where iOS lets it (CartoucheGamePlace.inPlace).
     func hearsPlayer(_ app: LCAppModel) -> Bool {
+        let start = startChoices(of: app)
+        return CartoucheGamePlace.hearsPlayer(choices: start.choices, fixed: start.fixed)
+    }
+
+    /// Whether the game starts looking for other players on the Wi-Fi, with
+    /// nxnative's setting LAN play, read as Microphone is (CartoucheLanPlay).
+    func looksForPlayers(_ app: LCAppModel) -> Bool {
+        let start = startChoices(of: app)
+        return CartoucheLanPlay.isOn(choices: start.choices, fixed: start.fixed)
+    }
+
+    /// What the game starts with, in the data folder it plays with: the
+    /// player's CHOICES, nil before its first start, and what its env files
+    /// set, FIXED, which nxnative keeps over them.
+    private func startChoices(of app: LCAppModel) -> (choices: CartoucheGameChoices?, fixed: [String: String]) {
         let container = app.uiSelectedContainer ?? app.uiContainers.first
         let choices = container.flatMap { container in
             app.appInfo.bundleIdentifier().flatMap { CartoucheGamePreferences(domain: $0, home: Self.guestHome(of: container)) }
@@ -148,7 +163,7 @@ extension CartoucheGameActions {
         let fixed = app.appInfo.bundlePath().map {
             CartoucheGameSetting.fixedValues(home: container?.containerURL, bundle: URL(fileURLWithPath: $0, isDirectory: true))
         }
-        return CartoucheGamePlace.hearsPlayer(choices: choices, fixed: fixed ?? [:])
+        return (choices, fixed ?? [:])
     }
 
     // MARK: Uninstall

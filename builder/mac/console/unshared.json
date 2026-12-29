@@ -202,6 +202,10 @@
       "kind": "iphone",
       "why": "The question an install asks on an iPhone whose GPU cannot read BC textures (A16 and older): every Mac Cartouche runs on reads them."
     },
+    "CartoucheLanPlay.swift": {
+      "kind": "iphone",
+      "why": "The question iOS asks before anything looks around the local network, which Cartouche brings as the player turns a game's LAN play on, and as a game starts with it behind the console, whose process iOS may refuse without asking: a Mac game is an app of its own, for which macOS asks as it starts."
+    },
     "CartoucheLinkShare.swift": {
       "kind": "iphone",
       "why": "Where the guide's Send the steps to my Mac sent the page of Cartouche for Mac, as the game measurements hear it (decision 242): the Mac's console has no guide."

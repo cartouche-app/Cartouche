@@ -25,6 +25,7 @@ Les réglages sont rangés en sections, **Jeu**, **Performances**, **Commandes**
 - **Orientation :** **Automatique**, comme vous tenez l'iPhone, ou bloquée en **Paysage** ou en **Portrait**.
 - **Mise à l'échelle**, **Résolution dynamique**, **Compteur d'images par seconde** et **Indicateurs de performance**.
 - **Vibrations du jeu** et **Retour tactile**.
+- **Jeu en réseau local**, pour jouer [à plusieurs sur le même Wi-Fi](/fr/iphone/playing/#à-plusieurs-sur-le-même-wi-fi).
 - **Langue du jeu** ([plus bas](#la-langue-du-jeu)).
 
 Le **ⓘ** à côté d'un réglage dit ce qu'il fait. Un réglage que les fichiers du jeu fixent apparaît grisé.

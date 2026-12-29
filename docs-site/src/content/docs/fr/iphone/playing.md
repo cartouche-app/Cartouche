@@ -1,6 +1,6 @@
 ---
 title: Jouer
-description: Comment un jeu tourne derrière la console de Cartouche, le bouton Home, jouer sur une TV, votre musique ou votre podcast, debout ou couché, Siri, et installer et mettre à jour vos jeux.
+description: Comment un jeu tourne derrière la console de Cartouche, le bouton Home, jouer sur une TV ou à plusieurs, votre musique ou votre podcast, debout ou couché, Siri, et installer et mettre à jour vos jeux.
 sidebar:
   order: 4
 ---
@@ -50,6 +50,18 @@ Si iOS ferme un jeu près de sa limite de mémoire derrière la console, Cartouc
 Branchez l'iPhone à une TV par un câble, ou recopiez son écran par AirPlay vers une Apple TV ou une TV compatible AirPlay. La TV montre le jeu seul, comme une console sur sa station, et les commandes restent sur l'iPhone. Avec la TV, le jeu reste couché.
 
 Il n'y a pas de version Apple TV : l'iPhone fait tourner le jeu et l'envoie à la TV.
+
+## À plusieurs sur le même Wi-Fi
+
+Dans un jeu qui a un mode multijoueur local, plusieurs iPhone, iPad et Mac peuvent jouer ensemble, chaque joueur sur son appareil :
+
+1. Sur chaque appareil, installez le même jeu avec la même mise à jour, et rejoignez le même réseau Wi-Fi. Un réseau invité isole souvent ses appareils les uns des autres.
+2. Sur chacun, activez **Jeu en réseau local** dans les [réglages du jeu](/fr/iphone/game-settings/), section **Commandes**. iOS demande si Cartouche peut trouver des appareils sur votre réseau local, sauf si vous avez déjà répondu : autorisez-le.
+3. Lancez le jeu sur chacun et ouvrez son propre mode multijoueur, qu'il peut appeler communication sans fil locale ou jeu en réseau local : un joueur crée le salon, les autres le rejoignent.
+
+Si les autres n'apparaissent pas, autorisez Cartouche dans **Réglages › Confidentialité et sécurité › Réseau local** sur chaque iPhone et iPad. Sur un Mac, macOS pose la question pour le jeu lui-même la première fois : autorisez-le là aussi. nxnative a **Jeu en réseau local** depuis le 2 décembre 2026, et l'améliore depuis : un jeu qui ne l'a pas, ou qui ne trouve pas les autres, peut faire mieux une fois reconstruit.
+
+Le jeu en réseau local marche sur un même réseau Wi-Fi, pas par Internet, et certains jeux ne le permettent pas.
 
 ## Votre musique ou votre podcast
 
