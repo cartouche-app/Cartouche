@@ -42,6 +42,7 @@ extension CartoucheText {
     static func storageMacOfflineTailscaleOff(_ mac: String) -> String { f("storage.mac.offline.tailscaleOff", "%@ does not answer on this network. Away from home, turn on Tailscale on this iPhone for Cartouche to reach it. At home, open Cartouche on it with Share with Cartouche on the iPhone turned on.", mac) }
     static func storageMacOfflineTailscale(_ mac: String) -> String { f("storage.mac.offline.tailscale", "%@ answers neither on this network nor through Tailscale. Open Cartouche on it with Share with Cartouche on the iPhone turned on, and check that Tailscale is connected on the Mac too.", mac) }
     static func storageMacNotFound(_ item: String) -> String { f("storage.mac.notFound", "%@ is not on the Mac.", item) }
+    static var storageMacGamesFolderAway: String { s("storage.mac.gamesFolderAway", "The Mac cannot find its games folder. Connect its drive or NAS again, or choose the folder in Cartouche on the Mac (Settings › Folders).") }
     static func storageMacDenied(_ item: String) -> String { f("storage.mac.denied", "The Mac does not let Cartouche reach %@.", item) }
     static func storageMacExists(_ item: String) -> String { f("storage.mac.exists", "%@ is already on the Mac.", item) }
     static func storageMacLost(_ mac: String) -> String { f("storage.mac.lost", "The connection to %@ was lost.", mac) }

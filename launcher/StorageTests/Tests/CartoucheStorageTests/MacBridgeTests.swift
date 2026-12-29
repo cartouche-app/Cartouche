@@ -9,11 +9,11 @@
 //  pairing refused, signing in at the last address, and at once after
 //  pairing with a Mac slow to write the pairing down, a Mac that forgot
 //  this iPhone, another Mac at its address, a Mac gone, then files listed,
-//  read, written, given up and removed. Through Tailscale: a Mac away from
-//  home reached at its address in the tailnet (the test's loopback stands
-//  in for it), not tried there while Tailscale is off, and its addresses
-//  there kept as its Cartouche Builder tells them. It needs no server, so
-//  it always runs.
+//  read, written, given up and removed, and a games folder the Mac lost.
+//  Through Tailscale: a Mac away from home reached at its address in the
+//  tailnet (the test's loopback stands in for it), not tried there while
+//  Tailscale is off, and its addresses there kept as its Cartouche Builder
+//  tells them. It needs no server, so it always runs.
 //  Bonjour needs a real network: the Mac's side of it is in builder/mac's
 //  tests (BridgeSessionTests), its words in Cartouche's.
 //
@@ -39,6 +39,9 @@ final class FakeMac: @unchecked Sendable {
     private var codes: [String] = []
     private var entries: [String: Entry] = ["Games": .folder, "Saves": .folder]
     private var uploads: [String: (path: String, data: Data)] = [:]
+    /// What it says of its games folder once it lost it, on a NAS; nil while
+    /// the folder is there.
+    private var lostGames: String?
     /// The player's connections it keeps, as Cartouche Builder's console
     /// does; nil for a Mac too old to take them, whose info says nothing
     /// of them.
@@ -139,6 +142,12 @@ final class FakeMac: @unchecked Sendable {
         cabled = []
         lock.unlock()
         for connection in ended { connection.close() }
+    }
+
+    /// Its games folder gone, on a drive or a NAS it lost: it answers MESSAGE
+    /// to whatever is asked of it there.
+    func loseGames(answering message: String) {
+        locked { lostGames = message }
     }
 
     private func locked(_ body: () -> Void) {
@@ -371,6 +380,9 @@ final class FakeMac: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         let path = request.path ?? ""
+        if let lostGames, CartoucheBridgePath.parts(path)?.first == CartoucheBridge.gamesFolder {
+            return (.failure(.notFound, lostGames), Data())
+        }
         var response = CartoucheBridgeResponse()
         switch request.op {
         case .info:
@@ -772,6 +784,34 @@ final class MacBridgeTests: XCTestCase {
             XCTFail("a folder opened as a file")
         } catch {
             XCTAssertEqual((error as NSError).domain, "CartoucheBridge.notFound")
+        }
+        await remote.disconnect()
+    }
+
+    /// The games folder on a drive or a NAS the Mac lost: the player reads
+    /// what to do about it, instead of the name of a folder they never gave.
+    /// The Mac names it for a game in it too; one older than that does not,
+    /// and the game keeps its own words.
+    func testAGamesFolderTheMacLostSaysWhatToDo() async throws {
+        let remote = try await signIn()
+        let words = CartoucheText.storageMacGamesFolderAway
+        let answers = [(CartoucheBridge.gamesFolder, words), ("The file doesn’t exist.", CartoucheText.storageMacNotFound("Mario.ipa"))]
+        for (answer, ofAGame) in answers {
+            mac.loseGames(answering: answer)
+            do {
+                _ = try await remote.list("Games")
+                XCTFail("a folder that is gone")
+            } catch {
+                XCTAssertEqual((error as NSError).domain, "CartoucheBridge.notFound")
+                XCTAssertEqual(error.localizedDescription, words)
+            }
+            do {
+                _ = try await remote.open("Games/Mario.ipa")
+                XCTFail("a game of a folder that is gone")
+            } catch {
+                XCTAssertEqual((error as NSError).domain, "CartoucheBridge.notFound")
+                XCTAssertEqual(error.localizedDescription, ofAGame)
+            }
         }
         await remote.disconnect()
     }

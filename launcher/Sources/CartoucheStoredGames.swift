@@ -525,7 +525,7 @@ final class CartoucheStoredGames: ObservableObject {
 
     /// The games folder at PLACE found gone, as Cartouche found it the
     /// first time, with REPORT, for the launcher's gallery: the console
-    /// asks about it (CartoucheGoneFolderQuestion).
+    /// asks about one of Files (CartoucheGoneFolderQuestion).
     func showGoneForGallery(_ place: CartoucheStoragePlace, report: CartoucheReport) {
         shownForGallery = true
         problems[place] = report

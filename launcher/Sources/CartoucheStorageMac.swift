@@ -714,6 +714,7 @@ enum CartoucheMacStorage {
         let item = CartoucheStoragePath.name(path)
         let words: String
         switch error.kind {
+        case .notFound where isGamesFolder(error, path: path): words = CartoucheText.storageMacGamesFolderAway
         case .notFound: words = CartoucheText.storageMacNotFound(item.isEmpty ? mac : item)
         case .denied: words = CartoucheText.storageMacDenied(item.isEmpty ? mac : item)
         case .exists: words = CartoucheText.storageMacExists(item)
@@ -727,6 +728,13 @@ enum CartoucheMacStorage {
         }
         return NSError(domain: "CartoucheBridge." + error.kind.rawValue, code: 0,
                        userInfo: [NSLocalizedDescriptionKey: words])
+    }
+
+    /// Whether what the Mac does not find, as it answers about PATH with
+    /// ERROR, is its games folder itself: none chosen, or one on a drive or a
+    /// NAS it lost, which it names then, whatever was asked of it.
+    private static func isGamesFolder(_ error: CartoucheBridgeError, path: String) -> Bool {
+        error.message == CartoucheBridge.gamesFolder || CartoucheBridgePath.parts(path) == [CartoucheBridge.gamesFolder]
     }
 
     /// WORK, with what the Mac called MAC answers about PATH in the

@@ -39238,6 +39238,35 @@
         }
       }
     },
+    "storage.mac.gamesFolderAway" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Mac findet seinen Spieleordner nicht. Schließe sein Laufwerk oder NAS wieder an, oder wähle den Ordner in Cartouche auf dem Mac (Einstellungen › Ordner)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Mac cannot find its games folder. Connect its drive or NAS again, or choose the folder in Cartouche on the Mac (Settings › Folders)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Mac no encuentra su carpeta de juegos. Vuelve a conectar su disco o su NAS, o elige la carpeta en Cartouche en el Mac (Ajustes › Carpetas)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Mac ne trouve pas son dossier des jeux. Reconnectez son disque ou son NAS, ou choisissez le dossier dans Cartouche sur le Mac (Réglages › Dossiers)."
+          }
+        }
+      }
+    },
     "storage.mac.how" : {
       "extractionState" : "manual",
       "localizations" : {

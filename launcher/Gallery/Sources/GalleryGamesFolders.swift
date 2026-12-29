@@ -11,8 +11,9 @@
 //  NAS's after it: Cartouche asks about it once, over the console
 //  (CartoucheGoneFolderQuestion.swift); the same (folder-gone-both) of one
 //  that holds the games and the saves, as after Cartouche was installed
-//  again, or (saves-folder-gone) of the saves folder alone. Made-up servers
-//  and accounts.
+//  again, or (saves-folder-gone) of the saves folder alone. Or
+//  (mac-folder-away) the player's Mac, which no longer finds its games
+//  folder, on a NAS it lost. Made-up servers and accounts.
 //
 
 import Foundation
@@ -96,6 +97,18 @@ enum GalleryGamesFolders {
         CartoucheStoredGames.shared.showForGallery(owned.map { copy(of: $0, in: nasGames, version: "1.0.0", built: built) },
                                                    server: nas.name)
         CartoucheSaveBackups.shared.showGoneForGallery(saves, report: goneReport(.saves, on: mine))
+    }
+
+    /// The games folder of MAC, the player's, on a NAS it lost, as its
+    /// answer to the last reading said: the Storage page says what to do.
+    @MainActor
+    static func showAway(on mac: CartoucheStorageServer) {
+        let folder = CartoucheBridge.gamesFolder
+        let away = CartoucheMacStorage.explained(CartoucheBridgeError(.notFound, folder), mac: mac.name, path: folder)
+        let report = CartoucheReports.make(.storage, CartoucheText.storageGamesFailed, message: away.localizedDescription, error: away,
+                                           step: "Listing " + CartoucheReports.place(.games, on: mac), stage: "gamesFolder",
+                                           inBackground: true, telling: false)
+        CartoucheStoredGames.shared.showGoneForGallery(CartoucheStoragePlace(server: mac.id, path: folder), report: report)
     }
 
     /// The report of ROLE's folder found gone on SERVER, as Cartouche makes

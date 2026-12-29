@@ -31,7 +31,7 @@ At its first start, a setup assistant sets up the Mac with you, a step at a time
 ![Choosing the games folder](../../../assets/screens/mac-assistant-games.webp)
 
 :::tip[Your games on a NAS]
-For a folder on your NAS, type its share's address in the assistant and the Finder connects it, then choose the folder in it. macOS keeps the password in the keychain, and Cartouche connects the share again by itself, at night too.
+For a folder on your NAS, type its share's address in the assistant and the Finder connects it, then choose the folder in it. macOS keeps the password in the keychain, and Cartouche connects the share again by itself, at night too, and when your iPhone asks for your games.
 :::
 
 ## This Mac's tools

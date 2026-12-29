@@ -75,6 +75,8 @@ Sous chaque erreur, Cartouche dit pourquoi et quoi faire, et **Copier le rapport
 
 **Cartouche ne trouve pas votre Mac.** Sur le Mac, ouvrez Cartouche, avec **Partager avec Cartouche sur l'iPhone** activé. Sur l'iPhone, autorisez Cartouche dans **Réglages › Confidentialité et sécurité › Réseau local**. Soyez sur le même Wi-Fi, ou branchez l'iPhone au Mac.
 
+**Le Mac ne trouve pas son dossier des jeux.** Il est sur un disque qui n'est plus branché au Mac, ou sur un NAS que le Mac a perdu. Rebranchez le disque. Un NAS revient tout seul quand votre iPhone demande vos jeux au Mac ; sinon, vérifiez qu'il est allumé, puis cliquez sur **Reconnecter le NAS** dans la **Bibliothèque** du Builder. Si vous avez déplacé le dossier, choisissez-le à nouveau dans Cartouche sur le Mac, dans **Réglages › Dossiers**. Votre bibliothèque garde ses jeux en attendant.
+
 ## Cartouche pour Mac
 
 **macOS ne peut pas vérifier l'app.** La première fois seulement : **Réglages Système › Confidentialité et sécurité**, puis **Ouvrir quand même** à côté de Cartouche.

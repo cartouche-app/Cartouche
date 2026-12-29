@@ -75,6 +75,8 @@ Unter jedem Fehler sagt Cartouche, warum und was zu tun ist, und **Bericht kopie
 
 **Cartouche findet deinen Mac nicht.** Öffne auf dem Mac Cartouche, mit eingeschaltetem **Mit Cartouche auf dem iPhone teilen**. Erlaube Cartouche auf dem iPhone unter **Einstellungen › Datenschutz & Sicherheit › Lokales Netzwerk**. Sei im selben WLAN oder schließ das iPhone an den Mac an.
 
+**Der Mac findet seinen Spieleordner nicht.** Er liegt auf einem Laufwerk, das nicht mehr an den Mac angeschlossen ist, oder auf einem NAS, das der Mac verloren hat. Schließ das Laufwerk wieder an. Ein NAS kommt von selbst zurück, wenn dein iPhone den Mac nach deinen Spielen fragt; wenn nicht, prüfe, ob es eingeschaltet ist, und klicke dann in der **Bibliothek** des Builders auf **NAS erneut verbinden**. Hast du den Ordner verschoben, wähle ihn in Cartouche auf dem Mac erneut aus, unter **Einstellungen › Ordner**. Deine Bibliothek behält ihre Spiele so lange.
+
 ## Cartouche für Mac
 
 **macOS kann die App nicht prüfen.** Nur beim ersten Mal: **Systemeinstellungen › Datenschutz & Sicherheit**, dann **Dennoch öffnen** neben Cartouche.

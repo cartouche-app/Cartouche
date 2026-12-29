@@ -75,6 +75,8 @@ Bajo cada error, Cartouche dice por qué y qué hacer, y **Copiar el informe** d
 
 **Cartouche no encuentra tu Mac.** En el Mac, abre Cartouche, con **Compartir con Cartouche en el iPhone** activado. En el iPhone, permite Cartouche en **Ajustes › Privacidad y seguridad › Red local**. Usa la misma Wi-Fi, o conecta el iPhone al Mac.
 
+**El Mac no encuentra su carpeta de juegos.** Está en un disco que ya no está conectado al Mac, o en un NAS que el Mac ha perdido. Vuelve a conectar el disco. Un NAS vuelve solo cuando tu iPhone le pide tus juegos al Mac; si no, comprueba que está encendido y haz clic en **Volver a conectar el NAS** en la **Biblioteca** del Builder. Si has movido la carpeta, elígela de nuevo en Cartouche en el Mac, en **Ajustes › Carpetas**. Mientras tanto, tu biblioteca conserva sus juegos.
+
 ## Cartouche para Mac
 
 **macOS no puede comprobar la app.** Solo la primera vez: **Ajustes del Sistema › Privacidad y seguridad**, y luego **Abrir igualmente** junto a Cartouche.

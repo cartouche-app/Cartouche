@@ -397,6 +397,11 @@
 //                                        game it built that crashes as it
 //                                        starts, by the nxnative it was
 //                                        built from (GalleryMac.crashing)
+//        mac-folder-away                 that Mac, which no longer finds its
+//                                        games folder, on a NAS it lost: the
+//                                        last list stays, and the Storage
+//                                        page says what to do
+//                                        (GalleryGamesFolders)
 //        mac-cable                       two Macs nearby: the MacBook Air
 //                                        through the cable this iPhone is
 //                                        plugged into it by, the Mac mini

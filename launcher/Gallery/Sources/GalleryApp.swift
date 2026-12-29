@@ -410,14 +410,15 @@ extension GalleryScenario {
                 CartoucheReset.shared.showForGallery(.erasing)
             }
             if ["mac", "mac-offline", "mac-builds", "mac-crashing", "mac-too-old", "mac-tailscale", "mac-tailscale-off",
-                "mac-gpu-no-bc", "mac-gpu-no-bc-converted"].contains(work) {
+                "mac-gpu-no-bc", "mac-gpu-no-bc-converted", "mac-folder-away"].contains(work) {
                 // The player's Mac, paired, with the games Cartouche Builder
                 // built in its Games folder; offline, away from home, the
                 // saves of two games wait for it; builds, Cartouche Builder
                 // at work, which the games' sheets and System show;
                 // crashing, a game it built that nxnative crashes; too
                 // old, a Cartouche Builder 0.5.0, which shares no builds;
-                // Tailscale, its addresses in the tailnet known.
+                // Tailscale, its addresses in the tailnet known; folder
+                // away, its games folder on a NAS it lost.
                 var mac = GalleryMac.paired()
                 if work == "mac-tailscale" || work == "mac-tailscale-off" {
                     mac.tailnet = GalleryMac.tailnet
@@ -429,6 +430,7 @@ extension GalleryScenario {
                     CartoucheStorageReach.shared.showOfflineForGallery([mac.id])
                     CartoucheSaveBackups.shared.showWaitingForGallery(2)
                 }
+                if work == "mac-folder-away" { GalleryGamesFolders.showAway(on: mac) }
                 if work == "mac-builds" {
                     CartoucheMacBuildsWatch.gallery = (mac: mac.name, builds: GalleryMac.builds())
                 }

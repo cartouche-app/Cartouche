@@ -31,7 +31,7 @@ Beim ersten Start richtet ein Einrichtungsassistent den Mac mit dir ein, Schritt
 ![Den Spieleordner wählen](../../../../assets/screens/de-mac-assistant-games.webp)
 
 :::tip[Deine Spiele auf einem NAS]
-Für einen Ordner auf deinem NAS gibst du im Assistenten die Adresse seiner Freigabe ein, und der Finder verbindet sie; dann wählst du den Ordner darin. macOS bewahrt das Passwort im Schlüsselbund auf, und Cartouche verbindet die Freigabe selbst wieder, auch nachts.
+Für einen Ordner auf deinem NAS gibst du im Assistenten die Adresse seiner Freigabe ein, und der Finder verbindet sie; dann wählst du den Ordner darin. macOS bewahrt das Passwort im Schlüsselbund auf, und Cartouche verbindet die Freigabe selbst wieder, auch nachts und wenn dein iPhone nach deinen Spielen fragt.
 :::
 
 ## Werkzeuge dieses Mac
