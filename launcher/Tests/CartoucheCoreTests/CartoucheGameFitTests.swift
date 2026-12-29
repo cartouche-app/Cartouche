@@ -15,10 +15,11 @@ final class CartoucheGameFitTests: XCTestCase {
     /// Mario Kart World's sheet, on an iPhone with iOS 26, Increased Memory
     /// Limit and Game Mode.
     private func verdict(runsMinimumIOS: Bool = true, readsBCTextures: Bool = true, convertsBCTextures: Bool = false,
+                         toBuild: Bool = false,
                          needsIML: Bool = true, hasIML: Bool = true, peakMiB: Int? = 6_074, limitMiB: Int? = 8_192,
                          latestHere: String? = "playable") -> CartoucheGameFit.Verdict {
         CartoucheGameFit.verdict(minimumIOS: "26.0", runsMinimumIOS: runsMinimumIOS, readsBCTextures: readsBCTextures,
-                                 convertsBCTextures: convertsBCTextures,
+                                 convertsBCTextures: convertsBCTextures, toBuild: toBuild,
                                  needsIML: needsIML, hasIML: hasIML, peakMiB: peakMiB, limitMiB: limitMiB,
                                  latestHere: latestHere)
     }
@@ -53,6 +54,34 @@ final class CartoucheGameFitTests: XCTestCase {
         XCTAssertNil(CartoucheGameFit.verdictWithoutSheet(readsBCTextures: false, convertsBCTextures: true))
         // Where the GPU reads them, it changes nothing.
         XCTAssertEqual(verdict(convertsBCTextures: true), verdict())
+    }
+
+    func testAGameStillToBuildFitsAsItsBuildWould() {
+        // On an iPhone 13, every game of the library was Not supported,
+        // while Cartouche on the Mac and Cartouche Cloud build one that
+        // plays there: what else the game needs decides instead.
+        XCTAssertEqual(verdict(readsBCTextures: false, toBuild: true), .recommended)
+        XCTAssertEqual(verdict(readsBCTextures: false, toBuild: true, latestHere: nil), .untested)
+        XCTAssertEqual(verdict(readsBCTextures: false, toBuild: true, limitMiB: 3_376),
+                       .notRecommended([.memory(neededMiB: 6_074, limitMiB: 3_376)]))
+        XCTAssertEqual(verdict(runsMinimumIOS: false, readsBCTextures: false, toBuild: true),
+                       .unsupported([.iOS(minimum: "26.0")]))
+        XCTAssertNil(CartoucheGameFit.verdictWithoutSheet(readsBCTextures: false, toBuild: true))
+    }
+
+    func testAGameNeedsABuildWhereTheGPUReadsNoBCTextures() {
+        func needsBuild(_ graphics: String?, reads: Bool = false, converts: Bool = false) -> Bool {
+            CartoucheGameFit.needsBuild(graphics: graphics, readsBCTextures: reads, convertsBCTextures: converts)
+        }
+        // Mario Kart World, Breath of the Wild, Hades, and a game the list
+        // does not know.
+        for graphics in ["NVN2", "NVN", "Vulkan", nil] { XCTAssertTrue(needsBuild(graphics)) }
+        // OpenGL's textures stay as they are in every build: the game does
+        // not play there, and its sheet says so.
+        for graphics in ["OpenGL", "NVN + OpenGL ES"] { XCTAssertFalse(needsBuild(graphics)) }
+        // The player's build converts them already, or the GPU reads them.
+        XCTAssertFalse(needsBuild("NVN", converts: true))
+        XCTAssertFalse(needsBuild("NVN", reads: true))
     }
 
     func testWithWhatTheGameNeedsTheTestersDecide() {

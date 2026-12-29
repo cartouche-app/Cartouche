@@ -24,7 +24,7 @@ Jedes Spiel hat eine Infoseite: **Details** auf dem Home-Bildschirm oder <kbd>X<
 - **Ergebnisse der Tester**, die deines Modells zuerst: wie das Spiel dort läuft, nach den Messungen anderer Spieler. Ihre Notizen werden auch übersetzt.
 - **Technische Details:** die empfohlenen Einstellungen, was nxnative über das Spiel sagt, und der installierte Build.
 
-Auf einem iPhone, dessen Grafikchip keine BC-Texturen liest (iPhone 15 und älter), sagt die Infoseite, dass das Spiel vor seinem ersten Bild stoppt, außer sein Build wandelt sie um, wie es Spiele tun, die mit nxnative-nobc erstellt wurden: Dann sagt sie *Texturen vom Build dieses Spiels für diese GPU umgewandelt*.
+Auf einem iPhone, dessen Grafikchip keine BC-Texturen liest (iPhone 15 und älter), läuft ein Spiel, sobald es dafür erstellt ist, mit nxnative-nobc ([iPhone 11 bis 15](/de/start/requirements/#iphone-11-bis-15)). Die Infoseite eines Spiels, von dem du keine Kopie hast, sagt, wie dieser Build dort laufen würde und wer ihn erstellt. Eine so erstellte Kopie sagt *Texturen vom Build dieses Spiels für diese GPU umgewandelt*; jede andere stoppt vor ihrem ersten Bild, und ihre Infoseite sagt es.
 
 ## Was du tun kannst
 

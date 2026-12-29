@@ -637,7 +637,7 @@ final class CartoucheStoredGames: ObservableObject {
     /// OpenGL.
     nonisolated static func needsConversion(_ game: CartoucheStoredGame, graphics: String?, readsBCTextures: Bool) -> Bool {
         !readsBCTextures && game.isGame && game.bcConversion == nil
-            && CartoucheBCConversion.covers(graphics: graphics, by: [.nvn, .vulkan])
+            && CartoucheBCConversion.isConvertible(graphics: graphics)
     }
 
     /// Reads the games' builds for their conversion of BC textures, unless

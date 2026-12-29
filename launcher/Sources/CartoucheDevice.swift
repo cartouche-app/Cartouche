@@ -303,23 +303,27 @@ enum CartoucheFit: Hashable {
     /// LIMITMIB is the memory the game has here, where Play starts it
     /// (CartoucheGameKeeping.gameLimitMiB); CONVERTSBCTEXTURES, whether the
     /// player's build of the game converts its BC textures for this GPU
-    /// (CartoucheEntry.convertsBCTextures).
-    static func of(_ sheet: CartoucheGameSheet, limitMiB: Int?, convertsBCTextures: Bool = false) -> CartoucheFit {
+    /// (CartoucheEntry.convertsBCTextures); TOBUILD, whether the player has
+    /// none yet and one can be built so (CartoucheEntry.needsBuild).
+    static func of(_ sheet: CartoucheGameSheet, limitMiB: Int?, convertsBCTextures: Bool = false,
+                   toBuild: Bool = false) -> CartoucheFit {
         let latest = sheet.results.filter { $0.device == CartoucheDevice.modelIdentifier }.max { $0.date < $1.date }
         return CartoucheFit(CartoucheGameFit.verdict(
             minimumIOS: sheet.requirements.minimumIOS,
             runsMinimumIOS: CartoucheDevice.runsAtLeast(sheet.requirements.minimumIOS),
             readsBCTextures: CartoucheDevice.supportsBCTextureCompression, convertsBCTextures: convertsBCTextures,
+            toBuild: toBuild,
             needsIML: sheet.requirements.increasedMemoryLimit, hasIML: CartoucheDevice.hasIncreasedMemoryLimit,
             peakMiB: sheet.peakMemoryMiB, limitMiB: limitMiB, latestHere: latest?.status))
     }
 
     /// How a game without a sheet fits: nil, unless this iPhone's GPU is
     /// one nxnative refuses for every game, and the player's build does
-    /// not convert its textures for it, CONVERTSBCTEXTURES.
-    static func withoutSheet(convertsBCTextures: Bool = false) -> CartoucheFit? {
+    /// not convert its textures for it, CONVERTSBCTEXTURES, or, where the
+    /// player has none, not TOBUILD, no build of it can.
+    static func withoutSheet(convertsBCTextures: Bool = false, toBuild: Bool = false) -> CartoucheFit? {
         CartoucheGameFit.verdictWithoutSheet(readsBCTextures: CartoucheDevice.supportsBCTextureCompression,
-                                             convertsBCTextures: convertsBCTextures)
+                                             convertsBCTextures: convertsBCTextures, toBuild: toBuild)
             .map { CartoucheFit($0) }
     }
 

@@ -24,7 +24,7 @@ Chaque jeu a sa fiche : **Fiche** sur l'accueil, ou <kbd>X</kbd> sur une manette
 - **Les résultats des testeurs**, ceux de votre modèle d'abord : comment le jeu y tourne, d'après ce que d'autres joueurs ont mesuré. Leurs notes sont traduites aussi.
 - **Détails techniques :** les réglages conseillés, ce que nxnative dit du jeu, et la construction installée.
 
-Sur un iPhone dont la puce graphique ne lit pas les textures BC (iPhone 15 et plus anciens), la fiche dit que le jeu s'arrête avant sa première image, sauf si sa construction les convertit, comme les jeux construits avec nxnative-nobc : elle dit alors *Textures converties pour ce GPU par la construction de ce jeu*.
+Sur un iPhone dont la puce graphique ne lit pas les textures BC (iPhone 15 et plus anciens), un jeu se joue une fois construit pour lui, avec nxnative-nobc ([iPhone 11 à 15](/fr/start/requirements/#iphone-11-à-15)). La fiche d'un jeu dont vous n'avez pas de copie dit comment cette construction y tournerait, et qui la fait. Une copie construite ainsi dit *Textures converties pour ce GPU par la construction de ce jeu* ; toute autre s'arrête avant sa première image, et sa fiche le dit.
 
 ## Ce que vous pouvez faire
 

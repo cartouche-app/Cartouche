@@ -12848,6 +12848,35 @@
         }
       }
     },
+    "gpu.build" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die GPU dieses iPhones braucht Spiele, die für sie erstellt sind, mit nxnative-nobc, einem eigenständigen Fork von nxnative. Cartouche auf deinem Mac macht das von selbst, sobald beide gekoppelt sind (System › Speicher): Kopple sie, bevor du ein Spiel erstellst. Ohne Mac macht es Cartouche Cloud, für ein Spiel, das du für ein iPhone 11 bis 15 sendest."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This iPhone’s GPU needs games built for it, from nxnative-nobc, a separate fork of nxnative. Cartouche on your Mac does it by itself once the two are paired (System › Storage): pair them before you build a game. With no Mac, Cartouche Cloud does it, for a game you send for an iPhone 11 to 15."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La GPU de este iPhone necesita juegos compilados para ella, con nxnative-nobc, un fork independiente de nxnative. Cartouche en tu Mac lo hace por sí solo una vez emparejados los dos (Sistema › Almacenamiento): emparéjalos antes de compilar un juego. Sin Mac, lo hace Cartouche Cloud, para un juego que envías para un iPhone 11 a 15."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le GPU de cet iPhone demande des jeux construits pour lui, avec nxnative-nobc, une fourche distincte de nxnative. Cartouche sur votre Mac le fait de lui-même une fois les deux appairés (Système › Stockage) : appairez-les avant de construire un jeu. Sans Mac, Cartouche Cloud le fait, pour un jeu que vous envoyez pour un iPhone 11 à 15."
+          }
+        }
+      }
+    },
     "guide.account.certificate" : {
       "extractionState" : "manual",
       "localizations" : {

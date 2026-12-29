@@ -227,6 +227,15 @@ struct CartoucheEntry: Identifiable, Hashable {
         return CartoucheBCConversion.covers(graphics: game?.graphics, by: converted)
     }
 
+    /// Whether the game plays here once it is built for this iPhone, whose
+    /// GPU reads no BC-compressed texture (CartoucheGameFit.needsBuild): the
+    /// player has no copy of it, or one that does not convert them.
+    var needsBuild: Bool {
+        CartoucheGameFit.needsBuild(graphics: game?.graphics,
+                                    readsBCTextures: CartoucheDevice.supportsBCTextureCompression,
+                                    convertsBCTextures: convertsBCTextures)
+    }
+
     /// Whether the game is known to play on an iPhone: a tester's result
     /// says so, or nxnative's profile does.
     var playsOnIPhone: Bool {

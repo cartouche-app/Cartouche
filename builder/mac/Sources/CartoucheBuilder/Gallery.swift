@@ -292,7 +292,7 @@ enum Gallery {
         }
 
         var inEnglish: Bool {
-            [.library, .libraryUpdate, .game, .gameQueue, .setup, .menubar, .assistantWelcome, .assistantGames, .console, .consoleStorage,
+            [.library, .libraryUpdate, .game, .gameQueue, .setup, .menubar, .assistantWelcome, .assistantGames, .assistantIPhone, .console, .consoleStorage,
              .consoleSavesOffer, .consoleUpdate, .activitySplit, .activityGone, .gameSplit, .gameHandmade, .gameCrashing, .gameKeys, .activityRefused,
              .activityKeys, .libraryStopped, .libraryUnreached, .libraryNew, .gameInstall, .consoleInstall, .consoleSavesWaiting].contains(self)
         }
@@ -851,8 +851,8 @@ enum Gallery {
                 ], xcode: "/Applications/Xcode-27.2.app")
             }
             let now = Date()
-            // Each with its model, as Cartouche tells it (BuildFor); on
-            // settings-builds-no-bc, an iPhone 15 in the Duo's place.
+            // Each with its model, as Cartouche tells it (BuildFor): an iPhone 15
+            // in the Duo's place on settings-builds-no-bc; on assistant-iphone, none.
             let iphones = [
                 PairedDevice(id: "5D1C9A70-3E1B-4A7C-9D51-2F0E6B8A4C13", name: "iPhone 17 Pro", key: Data(repeating: 7, count: 32),
                              paired: now.addingTimeInterval(-6 * 86_400), seen: now.addingTimeInterval(-90), model: "iPhone18,1", readsBC: true),
@@ -868,9 +868,9 @@ enum Gallery {
             let sending = page == .iphoneSending
                 ? [iphones[0].id: BridgeSending(speed: 3_140_000, network: CartoucheMacNetwork(medium: CartoucheMacNetwork.wifi, band: "2.4"))]
                 : [:]
-            model.bridge.preview(devices: iphones, connected: [iphones[0].id], cabled: page == .iphoneCable ? [iphones[0].id] : [],
-                                 sending: sending, games: config.games, name: "MacBook Air", saves: saves,
-                                 tailnet: page == .iphoneTailscale ? ["100.101.102.103", "fd7a:115c:a1e0::1"] : [])
+            model.bridge.preview(devices: page == .assistantIPhone ? [] : iphones, connected: page == .assistantIPhone ? [] : [iphones[0].id],
+                                 cabled: page == .iphoneCable ? [iphones[0].id] : [], sending: sending, games: config.games, name: "MacBook Air",
+                                 saves: saves, tailnet: page == .iphoneTailscale ? ["100.101.102.103", "fd7a:115c:a1e0::1"] : [])
             // The copies of Cartouche on the iPhones this Mac reaches, with a
             // made-up account and team, never the project's.
             let team = "ABCDE12345"

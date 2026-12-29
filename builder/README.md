@@ -16,7 +16,7 @@ At its first start a setup assistant opens, with no Terminal, and opens again at
 4. **Games folder:** where the IPAs go, on the Mac (the assistant can create `Cartouche Games` in your home folder) or on your NAS. For a NAS, type its share's address (`smb://…`) and the Finder connects it, then choose the folder in it.
 5. **Keys:** `prod.keys`, for games given as packages only.
 6. **At night:** whether to build what is due every night, and when; notifications.
-7. **iPhone:** whether the Mac shares its games and saves with Cartouche ([The iPhone](#the-iphone)), how to pair it, and opening at login.
+7. **iPhone:** whether the Mac shares its games and saves with Cartouche ([The iPhone](#the-iphone)), how to pair it, before the first build with an iPhone 15, 15 Plus or older ([decision 268](../docs/decisions/268.md)), and opening at login.
 8. **Ready:** what each step chose, with a button back to it.
 
 A Mac that builds nxnative games has Apple silicon and macOS 26.6 or later. The step by step guide, from the iPhone to the first game: [docs/getting-started.md](../docs/getting-started.md#2-build-your-game-on-your-mac).
