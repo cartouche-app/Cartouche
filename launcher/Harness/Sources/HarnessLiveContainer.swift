@@ -85,6 +85,10 @@ enum HarnessLC {
     /// CartoucheInstallRoom): a test cannot fill its Mac's disk.
     static var diskRoom: Int?
     static var patience: TimeInterval = 10
+    /// The size of the files Cartouche installs when they are not on the
+    /// iPhone yet, as iCloud Drive lists them, nil for files that are: the
+    /// Simulator has none of the others (CartoucheGameInstallFile.swift).
+    static var sizeElsewhere: UInt64?
     /// The bundles zsign signed, in order.
     static var signed: [String] = []
     /// The files LiveContainer handed zsign, in order, by their whole path:
@@ -267,6 +271,7 @@ enum HarnessLC {
         readsBCTextures = true
         diskRoom = nil
         patience = 10
+        sizeElsewhere = nil
         signed = []
         signedFiles = []
         launches = []

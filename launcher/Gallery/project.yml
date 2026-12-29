@@ -58,6 +58,7 @@ targets:
           - "CartoucheGameInstalled.swift"
           - "CartoucheGamePrewarm.swift"
           - "CartoucheGameStart.swift"
+          - "CartoucheGameStop.swift"
           - "CartoucheGameHost.swift"
           - "CartoucheGameScreen.swift"
           - "CartoucheTelemetry.swift"

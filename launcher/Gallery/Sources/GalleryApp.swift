@@ -147,12 +147,21 @@ extension GalleryScenario {
                 // iPhone with 12 GB, where Cartouche's place has 8,192 MiB.
                 CartoucheGameKeeping.shared.showForGallery(behindMiB: 6_144)
             }
-            if work == "installing" {
+            if work == "installing" || work == "installing-stop" {
                 let name = sheet.flatMap { CartoucheCatalog.shared.game(titleId: $0)?.name } ?? "Game"
                 // As from iOS 26, which goes on with it outside Cartouche.
                 CartoucheGameActions.shared.work = CartoucheGameWork(kind: .installing, name: name,
                                                                      step: CartoucheText.installUnpacking, fraction: 0.42,
-                                                                     outside: true)
+                                                                     stage: "unpacking", outside: true,
+                                                                     asksToStop: work == "installing-stop")
+            }
+            if work == "installing-elsewhere" {
+                // The checks of a file that is still in iCloud Drive, which
+                // iOS brings first (CartoucheGameInstallFile.swift).
+                let name = sheet.flatMap { CartoucheCatalog.shared.game(titleId: $0)?.name } ?? "Game"
+                CartoucheGameActions.shared.work = CartoucheGameWork(
+                    kind: .installing, name: name, step: CartoucheText.installElsewhere(CartoucheText.size(bytes: 7_240_000_000)),
+                    fraction: nil, stage: "checking")
             }
             if work == "starts-again" {
                 // A game behind the console that ended to start the program

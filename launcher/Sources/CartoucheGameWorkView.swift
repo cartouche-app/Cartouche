@@ -9,7 +9,9 @@
 //  Cartouche meanwhile; and an install it asks about first. A game that
 //  comes from a server shows how fast, and, from the Mac, how: by cable,
 //  through Tailscale or on the local network, with the band of the Mac's
-//  Wi-Fi, and what would go faster when it is slow (decision 151).
+//  Wi-Fi, and what would go faster when it is slow (decision 151). An
+//  install or a copy has Stop under it, until the game is in place
+//  (CartoucheGameStop.swift).
 //
 
 import SwiftUI
@@ -51,6 +53,10 @@ struct CartoucheGameWork: Equatable {
     var speed: Double? = nil
     /// Whether it comes slowly (CartoucheTransferMeter.isSlow).
     var slow = false
+    /// Whether its card asks if the player means to stop it.
+    var asksToStop = false
+    /// Whether the player stopped it from its card: it ends in a moment.
+    var stopping = false
 
     /// The game's saves syncing with the saves folder on SERVER, before it
     /// starts or once it is installed.
@@ -79,10 +85,25 @@ struct CartoucheGameWork: Equatable {
         }
     }
 
+    /// Whether the player can stop it from its card (CartoucheGameActions
+    /// stop): an install until the game is in place, being signed, and a
+    /// copy to the games folder. A start and an uninstall take seconds.
+    var canStop: Bool {
+        !stopping && (kind == .installing || kind == .exporting) && Self.stoppable.contains(stage)
+    }
+
+    /// The stages a stop ends.
+    private static let stoppable: Set<String> = ["checking", "reading", "reconnecting", "unpacking", "gameFiles", "exporting"]
+
+    /// Whether a part of the game was copied, which a stop loses: its card
+    /// asks first.
+    var losesIfStopped: Bool { (fraction ?? 0) > 0 }
+
     /// Whether the game is on its way from its server: not once it is in
-    /// place, being signed, nor while the connection is made again.
+    /// place, being signed, nor while the connection is made again, nor
+    /// once the player stopped it.
     var isComing: Bool {
-        kind == .installing && ["reading", "unpacking", "gameFiles"].contains(stage)
+        kind == .installing && !stopping && ["reading", "unpacking", "gameFiles"].contains(stage)
     }
 
     /// How the game comes, and how fast: "By cable · 31 MB/s"; nil for
@@ -121,8 +142,9 @@ struct CartoucheGameWork: Equatable {
 
     /// What the player may do meanwhile, for a step that takes minutes:
     /// leave Cartouche, once iOS goes on with it outside, or else keep it
-    /// open.
+    /// open. Not while they stop it.
     var advice: String? {
+        guard !asksToStop, !stopping else { return nil }
         switch kind {
         case .installing, .exporting: return outside ? CartoucheText.workCanLeave : CartoucheText.workKeepOpen
         case .starting, .uninstalling: return nil
@@ -184,6 +206,23 @@ struct CartoucheInstallQuestion: Equatable {
 @available(iOS 17.0, *)
 struct CartoucheGameWorkView: View {
     let work: CartoucheGameWork
+    /// Whether the card takes the controller: nothing is over it, such as
+    /// the guide, which answers the same buttons.
+    var takesController = false
+    /// What its buttons do, while the player can stop it
+    /// (CartoucheGameWork.canStop).
+    var onStop: () -> Void = {}
+    var onGoOn: () -> Void = {}
+    @ObservedObject private var gamepad = CartoucheGamepad.shared
+    /// VoiceOver goes to the question as the card asks it.
+    @AccessibilityFocusState private var hearsQuestion: Bool
+
+    /// A button of the card, and the controller's button for it.
+    private struct Choice {
+        let title: String
+        let input: CartoucheGamepad.Input
+        let action: () -> Void
+    }
 
     private var symbol: String {
         switch work.kind {
@@ -194,12 +233,28 @@ struct CartoucheGameWorkView: View {
         }
     }
 
+    private var asks: Bool { work.asksToStop && work.canStop }
+
+    /// What happens now, and how far it has gone: nothing to measure once
+    /// the player stopped it.
+    private var step: String { work.stopping ? CartoucheText.workStopping : work.step }
+    private var fraction: Double? { work.stopping ? nil : work.fraction }
+
+    /// Stop, and Go on before it once the card asks, which takes a
+    /// controller's B: pressed twice, it changes nothing.
+    private var choices: [Choice] {
+        guard work.canStop else { return [] }
+        guard asks else { return [Choice(title: CartoucheText.workStop, input: .b, action: onStop)] }
+        return [Choice(title: CartoucheText.workGoOn, input: .b, action: onGoOn),
+                Choice(title: CartoucheText.workStop, input: .a, action: onStop)]
+    }
+
     var body: some View {
         ZStack {
             Color.black.opacity(0.6)
                 .ignoresSafeArea()
-            CartoucheOverlayCard(symbol: symbol, pulses: work.fraction == nil, title: work.title) {
-                Text(work.step)
+            CartoucheOverlayCard(symbol: symbol, pulses: fraction == nil, title: work.title, readsAsOne: true) {
+                Text(step)
                     .font(.subheadline)
                     .foregroundStyle(CartoucheTheme.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
@@ -225,21 +280,85 @@ struct CartoucheGameWorkView: View {
                         .padding(.top, 4)
                 }
             } controls: {
-                if let fraction = work.fraction {
-                    VStack(spacing: 6) {
-                        ProgressView(value: min(max(fraction, 0), 1))
-                            .tint(Color.white)
-                        Text(CartoucheText.percent(min(max(fraction, 0), 1)))
-                            .font(.footnote.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(CartoucheTheme.secondaryText)
-                    }
-                } else {
-                    ProgressView()
-                        .tint(Color.white)
+                progress
+                if asks {
+                    Text(work.kind == .exporting ? CartoucheText.stopExportQuestion : CartoucheText.stopInstallQuestion)
+                        .font(.subheadline)
+                        .foregroundStyle(Color.white)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityFocused($hearsQuestion)
                 }
+                buttons
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .animation(.easeInOut(duration: 0.2), value: asks)
+        .onChange(of: asks) { _, asks in
+            if asks { hearsQuestion = true }
+        }
+        .onReceive(CartoucheGamepad.shared.inputs) { input in
+            guard takesController else { return }
+            choices.first { $0.input == input }?.action()
+        }
+    }
+
+    private var progress: some View {
+        Group {
+            if let fraction {
+                VStack(spacing: 6) {
+                    ProgressView(value: min(max(fraction, 0), 1))
+                        .tint(Color.white)
+                    Text(CartoucheText.percent(min(max(fraction, 0), 1)))
+                        .font(.footnote.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(CartoucheTheme.secondaryText)
+                }
+            } else {
+                ProgressView()
+                    .tint(Color.white)
             }
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.updatesFrequently)
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
+        let choices = choices
+        if !choices.isEmpty {
+            VStack(spacing: 10) {
+                ForEach(Array(choices.enumerated()), id: \.offset) { index, choice in
+                    if asks && index == 0 {
+                        Button(action: choice.action) {
+                            label(choice, font: .headline)
+                        }
+                        .controlSize(.large)
+                        .cartouchePrimaryButton()
+                    } else {
+                        Button(action: choice.action) {
+                            label(choice, font: .subheadline.weight(.semibold))
+                        }
+                        .controlSize(.regular)
+                        .cartoucheSecondaryButton()
+                    }
+                }
+            }
+        }
+    }
+
+    private func label(_ choice: Choice, font: Font) -> some View {
+        HStack(spacing: 8) {
+            if gamepad.isConnected && takesController {
+                Image(systemName: gamepad.symbol(for: choice.input))
+            }
+            Text(choice.title)
+        }
+        .font(font)
+        // Its own white, as the sheet's buttons have: macOS dims the words of
+        // a glass button once its window is behind another, as the player
+        // does something else while a game installs, and Stop would look
+        // switched off.
+        .foregroundStyle(Color.white)
+        .frame(maxWidth: .infinity, minHeight: 30)
     }
 }

@@ -98,27 +98,35 @@ final class CartoucheGameActions: ObservableObject {
 
     /// What a report on the step under way says of it, such as its sizes.
     var facts: [CartoucheReport.Fact] = []
-    /// Whether the step under way failed, which its report noted.
-    private var workFailed = false
+    /// Whether the step under way failed, which its report noted, or was
+    /// stopped.
+    var workFailed = false
 
     private var progressObservation: NSKeyValueObservation?
     private var signing: AnyCancellable?
     /// The time iOS gives a step that is on its way when the player leaves
     /// Cartouche.
     private var background: UIBackgroundTaskIdentifier = .invalid
-    /// The install or the copy under way, which a stop from outside
-    /// Cartouche cancels (CartoucheContinuedWork).
+    /// The install or the copy under way, which a stop cancels
+    /// (CartoucheGameStop.swift).
     var transfer: Task<Void, Never>?
+    /// The checks of a file's install, before anything of it is unpacked,
+    /// which a stop leaves to end by themselves.
+    var checking: Task<Void, Never>? {
+        didSet { UIApplication.shared.isIdleTimerDisabled = isTransferring }
+    }
     /// Whether an install or a copy is on its way, which keeps the iPhone
     /// from locking until it is over (beginTransfer).
-    var isTransferring: Bool { transfer != nil }
+    var isTransferring: Bool { transfer != nil || checking != nil }
     /// How fast the game of the install under way comes, from its server
     /// (CartoucheTransferMeter), and what reads it each second for the
     /// install's screen.
     private var meter: CartoucheTransferMeter?
     private var measuring: Task<Void, Never>?
-    /// Whether the player, or iOS, stopped it from outside Cartouche.
-    private(set) var stopped = false
+    /// Whether the player, or iOS, stopped it, and whether the player did
+    /// from its card, where they know (CartoucheGameStop.swift).
+    var stopped = false
+    var stoppedFromCard = false
     /// The game to start once the running one has ended.
     private var pendingStart: (app: LCAppModel, showingSettings: Bool)?
     /// The running game opened on nxnative's settings screen.
@@ -427,6 +435,7 @@ final class CartoucheGameActions: ObservableObject {
     /// Dynamic Island (CartoucheContinuedWork).
     func beginTransfer() {
         stopped = false
+        stoppedFromCard = false
         // A large game takes minutes: the iPhone must not lock meanwhile
         // while Cartouche is in front, which would pause it.
         UIApplication.shared.isIdleTimerDisabled = true
@@ -451,25 +460,6 @@ final class CartoucheGameActions: ObservableObject {
         endBackground()
         work = nil
     }
-
-    /// The player stopped the install or the copy from the Live Activity,
-    /// or iOS did, while Cartouche was in the background: it stops, unless
-    /// the game is in place already, once it is being signed, and its
-    /// install finishes.
-    private func stopFromOutside() {
-        guard let work, transfer != nil, !stopped else { return }
-        self.work?.outside = false
-        if Self.finishing.contains(work.stage) {
-            CartoucheReports.note(work.title + ": the game is in place already, and its install goes on")
-            return
-        }
-        stopped = true
-        transfer?.cancel()
-    }
-
-    /// The stages of an install where the game is in place already: it is
-    /// signed, then its saves come.
-    private static let finishing: Set<String> = ["signing", "savesSync"]
 
     /// The half-minute iOS gives a step on its way when the player leaves
     /// Cartouche, so that a short absence does not pause it.
@@ -607,6 +597,7 @@ final class CartoucheGameActions: ObservableObject {
     func check(_ room: CartoucheInstallRoom) async throws {
         await Self.leftoverGone.value
         guard let free = await Self.freeSpace(), free < room.needed else { return }
+        try Task.checkCancellation()
         facts.append(.init("Needed", CartoucheReport.bytes(room.needed)))
         throw room.shortage(free: free)
     }
@@ -644,6 +635,8 @@ final class CartoucheGameActions: ObservableObject {
             facts.append(.init("Needed", CartoucheReport.bytes(room.needed)))
             throw room.shortage(written: unpacking.fractionCompleted, underlying: error)
         }
+        // Stopped as its last block was written: nothing goes in place.
+        try Task.checkCancellation()
         let payload = folder.appendingPathComponent("Payload", isDirectory: true)
         // An IPA holds its app in Payload: a zip without that folder holds
         // no app either, rather than a folder iOS says it cannot find.
@@ -1242,9 +1235,11 @@ final class CartoucheGameActions: ObservableObject {
 
     /// Tells the player that the install or the copy stopped from outside
     /// Cartouche: without a report, since nothing went wrong in Cartouche.
+    /// One stopped from its card has nothing to tell.
     func tellStopped() {
         guard let work else { return }
         workFailed = true
+        guard !stoppedFromCard else { return }
         notice = CartoucheGameNotice(title: work.kind == .exporting ? CartoucheText.exportStopped : CartoucheText.installStopped,
                                      message: CartoucheText.workStoppedOutside)
     }

@@ -261,6 +261,13 @@ final class CartoucheGameActions: ObservableObject {
     }
     func uninstall(_ app: LCAppModel, erasingData: Bool) { GalleryTest.uninstall(app, with: self) }
     func export(_ app: LCAppModel, titleId: String?, then next: (() -> Void)? = nil) {}
+    /// Stop, on the card of a step in progress, which asks first when a part
+    /// of the game is copied, then goes (CartoucheGameStop.swift).
+    func stop() {
+        guard let shown = work, shown.canStop else { return }
+        if shown.asksToStop || !shown.losesIfStopped { work = nil } else { work?.asksToStop = true }
+    }
+    func goOn() { work?.asksToStop = false }
     /// A game's saves live in its LiveContainer data folder, which the
     /// gallery has none of, but for the game whose saves a scenario syncs
     /// (work: saves, GallerySaves).

@@ -9,9 +9,11 @@ under the bundle identifier the app runs as, which signing changes.
 - the built-in SideStore moves the entries of that list under the bundle
   identifier it signs Cartouche with (ResignAppOperation), and the
   Cartouche Installer builds with the isideload whose own move was read;
-- each install unpacks its IPA in the task that a stop from outside
-  Cartouche cancels: the unpacking ends with it (CartoucheZip.extract,
-  launcher/Harness/Tests/UnpackTests.swift).
+- each install unpacks its IPA in the task that a stop cancels, from
+  outside Cartouche or from its card: the unpacking ends with it
+  (CartoucheZip.extract, launcher/Harness/Tests/UnpackTests.swift);
+- each stage of an install or a copy is one a stop ends, or one where the
+  game is in place already.
 
 Needs the SideStore submodule.
 
@@ -28,6 +30,9 @@ CONTINUED = SOURCES / "CartoucheContinuedWork.swift"
 # The installs: from the games folder, from Files or another app, and from
 # Cartouche Cloud.
 ACTIONS = SOURCES / "CartoucheGameActions.swift"
+STOP = SOURCES / "CartoucheGameStop.swift"
+EXPORT = SOURCES / "CartoucheGameExport.swift"
+CARD = SOURCES / "CartoucheGameWorkView.swift"
 INSTALLS = (ACTIONS, SOURCES / "CartoucheGameInstallFile.swift", SOURCES / "CartoucheGameInstallCloud.swift")
 PACKAGE = ROOT / "app" / "scripts" / "package.sh"
 RESIGN = ROOT / "app" / "SideStore" / "SideStore" / "Core" / "Operations" / "PipelineOperations" / "ResignAppOperation.swift"
@@ -74,13 +79,33 @@ class ContinuedWorkTest(unittest.TestCase):
                          f"{KEY} under the bundle identifier it signs with, then name it here")
 
     def test_each_install_unpacks_in_the_task_a_stop_cancels(self):
-        self.assertIn("transfer?.cancel()", ACTIONS.read_text(encoding="utf-8"))
+        # From the Live Activity or by iOS, and from the card.
+        self.assertEqual(re.findall(r"transfer\??\.cancel\(\)", STOP.read_text(encoding="utf-8")),
+                         ["transfer.cancel()", "transfer?.cancel()"])
         for source in INSTALLS:
             with self.subTest(source.name):
                 tasks = source.read_text(encoding="utf-8").split("\n        transfer = Task {\n")
                 self.assertEqual(len(tasks), 2, "one install to a file")
                 # To the task's own end, eight spaces in.
                 self.assertIn("try await CartoucheZip.extract(", tasks[1].split("\n        }\n")[0])
+
+    def test_each_stage_says_whether_a_stop_ends_it(self):
+        # The card has Stop until the game is in place, and a stop outside
+        # Cartouche is not heard from then on: a stage in neither list would
+        # have no Stop, or lose the end of an install.
+        def listed(name: str, source: Path) -> set[str]:
+            found = re.search(rf"static let {name}: Set<String> = \[([^\]]+)\]", source.read_text(encoding="utf-8"))
+            return set(re.findall(r'"(\w+)"', found.group(1)))
+
+        ends, finishing = listed("stoppable", CARD), listed("finishing", STOP)
+        self.assertEqual(ends & finishing, set())
+        stages = set()
+        for source in (*INSTALLS, EXPORT, CARD):
+            text = source.read_text(encoding="utf-8")
+            stages |= set(re.findall(r'\bstage = "(\w+)"', text))
+            stages |= set(re.findall(r'CartoucheGameWork\([^\n]*(?:\n[^\n]*){0,3}?stage: "(\w+)"', text))
+        # The stages of a start, which takes seconds and has no Stop.
+        self.assertEqual(stages - {"preparing", "savesFinishing", "starting"}, ends | finishing)
 
 
 if __name__ == "__main__":

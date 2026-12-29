@@ -70,6 +70,7 @@ Un jeu de votre dossier de jeux s'installe depuis sa fiche ou depuis l'accueil, 
 ![Un jeu qui s'installe depuis le dossier de jeux](../../../../assets/screens/fr-iphone-installing.webp)
 
 - Vous pouvez quitter Cartouche pendant ce temps : l'écran verrouillé et la Dynamic Island montrent l'avancement, dans une Activité en direct.
+- **Arrêter**, sous l'avancement, y met fin : ce qui est déjà copié est effacé, et un jeu que vous aviez déjà reste tel quel.
 - Une connexion coupée reprend là où elle s'était arrêtée quand le réseau revient.
 - Une construction plus récente d'un jeu de votre dossier de jeux apparaît en **Mettre à jour** : la mise à jour garde vos sauvegardes.
 - Un jeu construit sans les fichiers du jeu s'installe avec le `romfs.img` posé à côté de son IPA dans le dossier de jeux.

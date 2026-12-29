@@ -153,6 +153,20 @@ final class StorageTests: HarnessCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: unpackingFolder.path))
     }
 
+    /// Stop, on the card of a game that comes from there.
+    func testThePlayerStopsAnInstallFromTheGamesFolder() async throws {
+        let (_, folder) = try await HarnessStorage.folder("Jeux", for: [.games])
+        let game = HarnessGame.plain()
+        try put(game, in: folder, at: "\(game.name) [\(game.titleId)].ipa")
+        await stored.reload()
+        actions.install(stored: try XCTUnwrap(stored.games.first))
+        actions.stop()
+        XCTAssertEqual(actions.work?.stopping, true)
+        try await waitUntil("the install has stopped") { actions.work == nil }
+        XCTAssertNil(actions.notice)
+        assertNothingInstalled()
+    }
+
     /// As for an IPA picked in Files (InstallTests), in the words of an
     /// install from the games folder; iOS's own were what the player read.
     func testADiskThatFillsUpOnTheWaySaysTheRoomTheGameTakes() async throws {
@@ -490,6 +504,23 @@ final class StorageTests: HarnessCase {
         let again = try await install(stored: copy)
         XCTAssertNil(actions.notice)
         try assertInstalled(try XCTUnwrap(again), as: game)
+    }
+
+    /// Stop, on the card of a copy to the games folder: nothing of it stays
+    /// there, and what was to come next, its uninstall, does not.
+    func testACopyThePlayerStopsLeavesNothing() async throws {
+        let (_, folder) = try await HarnessStorage.folder("Jeux", for: [.games])
+        let game = HarnessGame.plain(4)
+        let app = try await installed(game)
+        let next = HarnessBox(false)
+        actions.export(app, titleId: game.titleId) { next.value = true }
+        actions.stop()
+        XCTAssertEqual(actions.work?.stopping, true, "nothing is copied yet: it asks nothing")
+        try await waitUntil("the copy has stopped") { actions.work == nil }
+        XCTAssertNil(actions.notice, "the player knows")
+        XCTAssertEqual(listing(of: folder).filter { $0.contains(".ipa") }, [])
+        XCTAssertFalse(next.value)
+        XCTAssertEqual(model.apps.count, 1, "the game stays installed")
     }
 
     // MARK: Saves

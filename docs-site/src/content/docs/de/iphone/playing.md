@@ -70,6 +70,7 @@ Ein Spiel in deinem Spieleordner wird von seiner Infoseite oder vom Home-Bildsch
 ![Ein Spiel wird aus dem Spieleordner installiert](../../../../assets/screens/de-iphone-installing.webp)
 
 - Du kannst Cartouche währenddessen verlassen: Der Sperrbildschirm und die Dynamic Island zeigen in einer Live-Aktivität, wie weit es ist.
+- **Stoppen**, unter dem Fortschritt, bricht es ab: Was schon kopiert ist, wird gelöscht, und ein Spiel, das du schon hattest, bleibt, wie es war.
 - Eine abgebrochene Verbindung macht dort weiter, wo sie aufgehört hat, sobald das Netz zurück ist.
 - Ein neuerer Build eines Spiels in deinem Spieleordner erscheint als **Aktualisieren**: Das Update behält deine Spielstände.
 - Ein Spiel, das ohne seine Spieldateien erstellt wurde, wird mit der `romfs.img` neben seiner IPA im Spieleordner installiert.

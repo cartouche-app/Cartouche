@@ -5603,6 +5603,34 @@
       "controller": false
     },
     {
+      "name": "duo-sim-installing-stop",
+      "comment": "A game being installed, once the player tapped Stop on its card (work: installing-stop): what a stop loses, Go on, then Stop. On the iPhone Duo's own simulator, folded: the iPhone with the least height, for the tallest card of an install.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "sheet": "0400C3F00006E000",
+      "work": "installing-stop",
+      "owned": [
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "duo-sim-installing-elsewhere",
+      "comment": "A file picked in iCloud Drive that is not on this iPhone yet (work: installing-elsewhere): the install says that iOS downloads all of it first, and how large it is, where it said that Cartouche checked the IPA; and Stop.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "sheet": "0400C3F00006E000",
+      "work": "installing-elsewhere",
+      "owned": [
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
       "name": "duo-sim-start-not-signed",
       "device": "iPhone Duo",
       "screen": "games",

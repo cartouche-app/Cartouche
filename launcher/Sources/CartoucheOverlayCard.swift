@@ -21,6 +21,9 @@ struct CartoucheOverlayCard<Lines: View, Controls: View>: View {
     /// The symbol pulses while there is nothing to measure.
     private let pulses: Bool
     private let title: String
+    /// Whether VoiceOver reads its words as one element, for a step whose
+    /// words change as it goes.
+    private let readsAsOne: Bool
     /// What it says under its title.
     private let lines: () -> Lines
     /// Its progress and its buttons.
@@ -31,11 +34,12 @@ struct CartoucheOverlayCard<Lines: View, Controls: View>: View {
     /// few lines of them.
     private static var leastWords: CGFloat { 120 }
 
-    init(symbol: String, pulses: Bool, title: String,
+    init(symbol: String, pulses: Bool, title: String, readsAsOne: Bool = false,
          @ViewBuilder lines: @escaping () -> Lines, @ViewBuilder controls: @escaping () -> Controls) {
         self.symbol = symbol
         self.pulses = pulses
         self.title = title
+        self.readsAsOne = readsAsOne
         self.lines = lines
         self.controls = controls
     }
@@ -116,6 +120,7 @@ struct CartoucheOverlayCard<Lines: View, Controls: View>: View {
                 .symbolEffect(.pulse, options: .repeating, isActive: pulses)
             text(side)
         }
+        .modifier(CartoucheReadAsOne(isOn: readsAsOne))
     }
 
     private func text(_ side: HorizontalAlignment) -> some View {
@@ -128,5 +133,21 @@ struct CartoucheOverlayCard<Lines: View, Controls: View>: View {
             lines()
         }
         .multilineTextAlignment(side == .center ? .center : .leading)
+        .modifier(CartoucheReadAsOne(isOn: readsAsOne))
+    }
+}
+
+@available(iOS 17.0, *)
+private struct CartoucheReadAsOne: ViewModifier {
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        if isOn {
+            content
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.updatesFrequently)
+        } else {
+            content
+        }
     }
 }

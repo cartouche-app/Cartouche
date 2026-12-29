@@ -45,10 +45,14 @@ extension CartoucheGameActions {
         guard asked || CartoucheDevice.supportsBCTextureCompression else {
             work = CartoucheGameWork(kind: .installing, name: url.deletingPathExtension().lastPathComponent,
                                      step: CartoucheText.installChecking, fraction: nil, stage: "checking")
-            Task {
+            checking = Task {
                 let accessing = url.startAccessingSecurityScopedResource()
+                await bring(url)
                 let read = await Self.bcConversion(ofIPA: url)
                 if accessing { url.stopAccessingSecurityScopedResource() }
+                // Stopped: its card is gone, and another install may be on.
+                guard !Task.isCancelled else { return Self.removeIfInbox(url) }
+                checking = nil
                 work = nil
                 // No game to ask about.
                 if let refusal = read.refusal { return refuse(url, refusal) }
@@ -124,9 +128,12 @@ extension CartoucheGameActions {
         // room it can make.
         work = CartoucheGameWork(kind: .installing, name: url.deletingPathExtension().lastPathComponent,
                                  step: CartoucheText.installChecking, fraction: nil, stage: "checking")
-        Task {
+        checking = Task {
             do {
+                await bring(url)
+                try Task.checkCancellation()
                 let source = try await Self.source(ofIPA: url)
+                try Task.checkCancellation()
                 facts.insert(.init("IPA size", CartoucheReport.bytes(Int64(clamping: source.size))), at: 1)
                 let entries = try await Self.entries(of: source, name: url.lastPathComponent)
                 // An IPA built without its game files takes their image from
@@ -134,9 +141,14 @@ extension CartoucheGameActions {
                 let gameFiles = try await planLocalGameFiles(ofIPA: url, source, entries: entries, chosen: chosen, model: model)
                 let room = CartoucheInstallRoom(for: entries, gameFiles: gameFiles.copiedSize, isImport: true)
                 try await check(room)
+                try Task.checkCancellation()
+                checking = nil
                 installChecked(url, source, entries: entries, accessing: accessing, into: model, gameFiles: gameFiles, room: room)
             } catch {
                 if accessing { url.stopAccessingSecurityScopedResource() }
+                // Stopped: its card is gone, and another install may be on.
+                guard !Task.isCancelled else { return Self.removeIfInbox(url) }
+                checking = nil
                 // The copy iOS made of a file from another app goes here
                 // too: each try left one more, as large as the IPA. It stays
                 // when the message offers to try it again, with its game
@@ -168,8 +180,7 @@ extension CartoucheGameActions {
                     // The IPA's part of the progress, and the image's.
                     let (progress, copying) = Self.split(whole, ipa: CartoucheZip.unpackedSize(of: entries),
                                                          gameFiles: gameFiles.copiedSize)
-                    // A stop from outside Cartouche ends it between two
-                    // blocks of a file.
+                    // A stop ends it between two blocks of a file.
                     try await CartoucheZip.extract(source, entries: entries, into: folder, progress: progress,
                                                    patience: CartoucheInstallRoom.patience)
                     if let copied = gameFiles.copied, let copying {
@@ -213,7 +224,7 @@ extension CartoucheGameActions {
     /// no IPA.
     nonisolated private static func bcConversion(ofIPA url: URL) async
         -> (apis: CartoucheBCConversion.APIs?, titleId: String?, refusal: CartoucheInstallError?) {
-        guard let source = try? CartoucheFileSource(url) else { return (nil, nil, nil) }
+        guard !Task.isCancelled, let source = try? CartoucheFileSource(url) else { return (nil, nil, nil) }
         let entries: [CartoucheZipEntry]
         do {
             entries = try await Self.entries(of: source, name: url.lastPathComponent)
@@ -236,6 +247,46 @@ extension CartoucheGameActions {
     nonisolated private static func source(ofIPA url: URL) async throws -> CartoucheByteSource {
         guard FileManager.default.isReadableFile(atPath: url.path) else { throw CartoucheInstallError(.ipaUnreadable) }
         return try CartoucheFileSource(url)
+    }
+
+    /// Has iOS bring the file at URL to this iPhone, if it is not here yet:
+    /// iCloud Drive, or another app of Files, lists a file it keeps
+    /// elsewhere, and its first read waits until iOS has downloaded it
+    /// (Apple's technical note TN3150), minutes for a game. The card said
+    /// all that time that Cartouche checked it; it now says what it waits
+    /// for.
+    private func bring(_ url: URL) async {
+        guard let size = await Self.sizeElsewhere(url), !Task.isCancelled else { return }
+        work?.step = CartoucheText.installElsewhere(CartoucheText.size(bytes: size))
+        await Self.firstRead(of: url)
+        guard !Task.isCancelled else { return }
+        work?.step = CartoucheText.installChecking
+    }
+
+    /// The size of the file at URL when it is not on this iPhone, nil for
+    /// one that is: told by its flags, which download nothing, off the main
+    /// thread.
+    nonisolated private static func sizeElsewhere(_ url: URL) async -> UInt64? {
+        #if CARTOUCHE_HARNESS
+        if let size = HarnessLC.sizeElsewhere { return size }
+        #endif
+        var info = stat()
+        guard stat(url.path, &info) == 0, info.st_flags & UInt32(SF_DATALESS) != 0 else { return nil }
+        return UInt64(max(info.st_size, 0))
+    }
+
+    /// Reads the first byte of the file at URL, which comes with the others,
+    /// on a thread that may wait: none of those the app's tasks share. A
+    /// file iOS cannot bring fails in the checks too, which say so.
+    nonisolated private static func firstRead(of url: URL) async {
+        await withCheckedContinuation { (read: CheckedContinuation<Void, Never>) in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let file = try? FileHandle(forReadingFrom: url)
+                _ = try? file?.read(upToCount: 1)
+                try? file?.close()
+                read.resume()
+            }
+        }
     }
 
     /// The copy iOS makes in Documents/Inbox of a file opened from another
@@ -261,6 +312,7 @@ extension CartoucheGameActions {
                        for install: CartoucheInstallQuestion.Source? = nil,
                        image: (CartoucheRomfsIdentity) async throws -> CartoucheByteSource?) async throws -> CartoucheGameFiles {
         guard let needed = try await CartoucheRomfs.neededIdentity(ofIPA: source, entries: entries) else { return .init() }
+        try Task.checkCancellation()
         let name = work?.name ?? ""
         facts.append(.init("Game files", "apart from the IPA, \(CartoucheReport.bytes(Int64(clamping: needed.size)))"))
         let bundleId = (try? await CartoucheStoredGames.infoPlist(of: source, entries: entries))?.info["CFBundleIdentifier"] as? String
@@ -281,6 +333,7 @@ extension CartoucheGameActions {
                 guard let chosen else { return try await image(needed) }
                 return try Self.open(chosen: chosen, for: install, name: name)
             }
+            try Task.checkCancellation()
             switch plan {
             case .installed(let kept):
                 facts.append(.init("Game files from", "the installed copy"))
@@ -295,6 +348,7 @@ extension CartoucheGameActions {
         } catch CartoucheGameFilesProblem.missing {
             throw CartoucheInstallError(.gameFilesMissing, message: CartoucheText.installGameFilesMissing(name), gameFiles: install)
         } catch CartoucheGameFilesProblem.mismatch(let size) {
+            try Task.checkCancellation()
             facts.append(.init("Game files found", CartoucheReport.bytes(Int64(clamping: size))))
             guard chosen == nil else {
                 throw CartoucheInstallError(.chosenGameFilesMismatch, message: CartoucheText.installGameFilesChosenWrong(name),
@@ -351,7 +405,7 @@ extension CartoucheGameActions {
         work?.step = CartoucheText.installGameFiles
         work?.stage = "gameFiles"
         let into = payload.appendingPathComponent(bundle, isDirectory: true).appendingPathComponent(CartoucheRomfs.bundledName)
-        // A stop from outside Cartouche ends it between two blocks.
+        // A stop ends it between two blocks.
         try await CartoucheRomfs.copy(copied.source, to: into, needed: copied.needed, progress: progress,
                                       patience: CartoucheInstallRoom.patience)
     }

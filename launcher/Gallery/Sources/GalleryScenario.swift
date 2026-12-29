@@ -354,6 +354,8 @@
 //                                        console
 //        installing-cable                the same from the MacBook Air, by
 //                                        cable, at 31 MB/s
+//        installing-elsewhere            the same, its file still in iCloud
+//                                        Drive: iOS downloads it first
 //        installing-mac                  the same on the Wi-Fi, the MacBook
 //                                        Air on its 2.4 GHz band, at 3.1 MB/s,
 //                                        with what would go faster
@@ -362,6 +364,8 @@
 //        installing-relay                the same from the NAS, through the
 //                                        Mac mini on its Ethernet, by cable,
 //                                        at 36 MB/s (decision 162)
+//        installing-stop                 the same, once the player tapped
+//                                        Stop: whether to stop it
 //        iphone-step                     a sign-in Apple accepted that
 //                                        stopped at the step that registers
 //                                        this iPhone, LocalDevVPN being off

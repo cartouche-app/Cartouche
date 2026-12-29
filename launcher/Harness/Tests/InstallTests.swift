@@ -606,6 +606,139 @@ final class InstallTests: HarnessCase {
                        HarnessRomFS.image(bytes: game.romfsBytes, seed: game.titleId), "whole all the same")
     }
 
+    // MARK: Stopped before its end
+
+    /// The player chose the wrong file, or finds it too long. The card of
+    /// the install covers the console until it is over, and nothing on it
+    /// stopped it: quitting Cartouche did. Stop asks first, once a part of
+    /// the game is copied, and Go on goes on; stopped, the install leaves
+    /// nothing, says nothing and counts as no error, and the next one starts.
+    func testThePlayerStopsAnInstallFromItsCard() async throws {
+        let game = HarnessGame.plain()
+        let ipa = try HarnessIPA.game(game)
+        HarnessLC.diskRoom = 1 << 14
+        let reported = try await notifications(CartoucheReports.reported) {
+            actions.install(ipa)
+            try await pause(0.8)
+            XCTAssertEqual(actions.work?.stage, "unpacking", "it waits for the room")
+            actions.work?.fraction = 0.42
+
+            actions.stop()
+            XCTAssertEqual(actions.work?.asksToStop, true, "the card asks first")
+            XCTAssertEqual(actions.work?.stopping, false)
+            XCTAssertTrue(actions.isTransferring, "it goes on meanwhile")
+            actions.goOn()
+            XCTAssertEqual(actions.work?.asksToStop, false)
+            XCTAssertTrue(actions.isTransferring)
+
+            actions.stop()
+            actions.stop()
+            XCTAssertEqual(actions.work?.stopping, true)
+            XCTAssertEqual(actions.work?.canStop, false, "it stops already")
+            try await waitUntil("the install has stopped") { actions.work == nil }
+        }
+        XCTAssertNil(actions.notice, "the player knows")
+        XCTAssertTrue(reported.isEmpty, "nothing went wrong")
+        XCTAssertFalse(UIApplication.shared.isIdleTimerDisabled, "the iPhone may lock")
+        assertNothingInstalled()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: ipa.path), "the player's IPA stays")
+
+        HarnessLC.diskRoom = nil
+        let app = try await install(ipa)
+        XCTAssertNil(actions.notice)
+        XCTAssertNotNil(app)
+    }
+
+    /// From the Live Activity, or by iOS, with Cartouche in the background:
+    /// it says so as the player comes back.
+    func testAnInstallStoppedOutsideCartoucheSaysSo() async throws {
+        HarnessLC.diskRoom = 1 << 14
+        actions.install(try HarnessIPA.game(.plain()))
+        try await waitUntil("it unpacks") { actions.work?.stage == "unpacking" }
+        actions.stopFromOutside()
+        try await waitUntil("the install has stopped") { actions.work == nil }
+        XCTAssertEqual(actions.notice?.title, CartoucheText.installStopped)
+        XCTAssertEqual(actions.notice?.message, CartoucheText.workStoppedOutside)
+        XCTAssertNil(actions.notice?.report)
+        assertNothingInstalled()
+    }
+
+    /// Once the game is in place, being signed, its install finishes: a
+    /// stop would leave a game that does not open.
+    func testAGameInPlaceNoLongerStops() async throws {
+        let game = HarnessGame.plain()
+        HarnessLC.signingTime = 1
+        actions.install(try HarnessIPA.game(game))
+        try await waitUntil("it is signed") { actions.work?.stage == "signing" }
+        XCTAssertEqual(actions.work?.canStop, false, "the card has no Stop left")
+        actions.stop()
+        actions.stopFromOutside()
+        try await waitUntil("the install is over") { actions.work == nil }
+        XCTAssertNil(actions.notice)
+        XCTAssertNotNil(app(game.bundleIdentifier))
+    }
+
+    /// The size of a file that iCloud Drive still has.
+    private static let sizeElsewhere: UInt64 = 7_240_000_000
+    private static var elsewhere: String { CartoucheText.installElsewhere(CartoucheText.size(bytes: sizeElsewhere)) }
+
+    /// Files lists a file of iCloud Drive that is not on the iPhone as any
+    /// other, and iOS downloads it as Cartouche first reads it: the card,
+    /// which said that Cartouche checked it, for minutes, says so.
+    func testAFileICloudDriveStillHasInstallsOnceIOSBroughtIt() async throws {
+        let steps = HarnessBox<[String]>([])
+        let watching = actions.$work.sink { work in
+            guard let work, steps.value.last != work.step else { return }
+            steps.value.append(work.step)
+        }
+        defer { watching.cancel() }
+        HarnessLC.sizeElsewhere = Self.sizeElsewhere
+        let app = try await install(try HarnessIPA.game(.plain()))
+        XCTAssertNotNil(app)
+        XCTAssertNil(actions.notice)
+        XCTAssertEqual(Array(steps.value.prefix(4)), [CartoucheText.installChecking, Self.elsewhere,
+                                                      CartoucheText.installChecking, CartoucheText.installUnpacking])
+    }
+
+    /// A stop does not wait for iOS to bring such a file, nor for a server
+    /// of Files that no longer answers: the console comes back at once, and
+    /// what the read says at last changes nothing. The same on a GPU that
+    /// nxnative refuses, whose install reads the file before it asks.
+    func testTheChecksOfAnInstallStopAtOnce() async throws {
+        let inbox = LCPath.docPath.appendingPathComponent("Inbox", isDirectory: true)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        for (index, readsBCTextures) in [true, false].enumerated() {
+            // A pipe: whoever reads it waits until someone writes to it.
+            let file = inbox.appendingPathComponent("Slow.ipa")
+            XCTAssertEqual(mkfifo(file.path, 0o600), 0)
+            HarnessLC.sizeElsewhere = Self.sizeElsewhere
+            HarnessLC.readsBCTextures = readsBCTextures
+            openFromAnotherApp(file)
+            let checks = try XCTUnwrap(actions.checking)
+            try await waitUntil("the card says what it waits for") { actions.work?.step == Self.elsewhere }
+            XCTAssertTrue(UIApplication.shared.isIdleTimerDisabled, "the iPhone stays awake meanwhile")
+
+            actions.stop()
+            XCTAssertNil(actions.work, "nothing is copied yet: it asks nothing")
+            XCTAssertFalse(UIApplication.shared.isIdleTimerDisabled)
+
+            HarnessLC.sizeElsewhere = nil
+            HarnessLC.readsBCTextures = true
+            let app = try await install(try HarnessIPA.game(.plain(index)))
+            XCTAssertNotNil(app, "another installs meanwhile")
+
+            let writing = open(file.path, O_WRONLY | O_NONBLOCK)
+            XCTAssertGreaterThanOrEqual(writing, 0, "the read still waited")
+            close(writing)
+            await checks.value
+            XCTAssertNil(actions.work)
+            XCTAssertNil(actions.notice)
+            XCTAssertNil(actions.installQuestion)
+            XCTAssertEqual(model.apps.count, index + 1)
+            XCTAssertFalse(exists(inbox, "Slow.ipa"), "the copy iOS made in Inbox goes")
+        }
+    }
+
     // MARK: Files that are no IPA
 
     func testBytesThatAreNoIPAAreRefused() async throws {

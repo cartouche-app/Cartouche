@@ -70,6 +70,7 @@ A game in your games folder installs from its sheet or from the home, with **Ins
 ![A game installing from the games folder](../../../assets/screens/iphone-installing.webp)
 
 - You can leave Cartouche meanwhile: the Lock Screen and the Dynamic Island show how far it has gone, in a Live Activity.
+- **Stop**, under how far it has gone, ends it: what was copied is erased, and a game you already had stays as it was.
 - A dropped connection picks up where it stopped once the network is back.
 - A newer build of a game in your games folder shows as **Update**: updating keeps your saves.
 - A game built without its game files installs with the `romfs.img` beside its IPA in the games folder.
