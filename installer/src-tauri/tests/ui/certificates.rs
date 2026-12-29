@@ -10,7 +10,7 @@ impl Ui {
     /// Opens a page of the settings, `certificates` or `app_ids`, which takes
     /// their place. Known by its title: a dialog may already be over it, when
     /// Apple does not answer.
-    fn open_from_settings(&self, page: &str) {
+    pub(super) fn open_from_settings(&self, page: &str) {
         let button = self.t(&format!("app.{page}"));
         self.click(&self.t("app.settings"));
         self.wait_text(&button);
@@ -38,7 +38,7 @@ impl Ui {
 
     /// Waits until the page lists the certificates of these machines, in
     /// this order.
-    fn wait_machines(&self, machines: &[&str]) {
+    pub(super) fn wait_machines(&self, machines: &[&str]) {
         self.step(&format!(
             "const all = () => [...document.querySelectorAll('.certificate-table tbody td:nth-child(3)')].map((c) => c.textContent);
             await __ui.waitFor(() => JSON.stringify(all()) === {0}, {0});",

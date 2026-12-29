@@ -34,6 +34,7 @@ import { useTranslation } from "react-i18next";
 import { usePlatform } from "./PlatformContext";
 import { useStore } from "./StoreContext";
 import i18n, { defaultLanguage } from "./i18next";
+import { pressable } from "./pressable";
 
 const REPOSITORY_URL = "https://github.com/cartouche-app/Cartouche";
 
@@ -409,12 +410,7 @@ function App() {
               ) : releaseFailed ? (
                 <p>
                   {t("install.release_failed")}{" "}
-                  <span
-                    className="error-link"
-                    role="button"
-                    tabIndex={0}
-                    onClick={loadRelease}
-                  >
+                  <span className="error-link" {...pressable(loadRelease)}>
                     {t("common.retry")}
                   </span>
                 </p>

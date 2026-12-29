@@ -75,6 +75,8 @@ export const Dropdown = ({
 
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        // The list alone, not the dialog it is in (Modal.tsx).
+        event.preventDefault();
         setOpen(false);
       }
     };

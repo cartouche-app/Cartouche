@@ -8,7 +8,6 @@ import {
 } from "react-icons/fa6";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { Trans, useTranslation } from "react-i18next";
 import {
   AppError,
@@ -21,6 +20,7 @@ import {
 import { useStore } from "../StoreContext";
 import { usePlatform } from "../PlatformContext";
 import { copyForReport } from "../clipboard";
+import { link, pressable } from "../pressable";
 
 export default ({
   operationState,
@@ -172,14 +172,15 @@ export default ({
                         <>
                           <p
                             className="operation-more-details"
-                            role="button"
-                            tabIndex={0}
-                            onClick={() =>
-                              setMoreDetailsOpen(!moreDetailsOpen)
-                            }
+                            aria-expanded={moreDetailsOpen}
+                            {...pressable(() =>
+                              setMoreDetailsOpen(!moreDetailsOpen),
+                            )}
                           >
                             {t("common.more_details")}{" "}
-                            {moreDetailsOpen ? "▲" : "▼"}
+                            <span aria-hidden="true">
+                              {moreDetailsOpen ? "▲" : "▼"}
+                            </span>
                           </p>
                           {moreDetailsOpen && (
                             <pre className="operation-extra-details">
@@ -221,9 +222,8 @@ export default ({
                         return (
                           <span
                             key={index}
-                            onClick={() => openUrl(url)}
-                            role="link"
                             className="error-link"
+                            {...link(url)}
                           >
                             {text}
                           </span>
@@ -241,11 +241,7 @@ export default ({
                 i18nKey="error.support_message"
                 components={{
                   issues: (
-                    <span
-                      onClick={() => openUrl(ISSUES_URL)}
-                      role="link"
-                      className="error-link"
-                    />
+                    <span className="error-link" {...link(ISSUES_URL)} />
                   ),
                 }}
               />

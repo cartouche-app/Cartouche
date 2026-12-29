@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useStore } from "../StoreContext";
 import { useError } from "../ErrorContext";
 import { useTranslation } from "react-i18next";
+import { pressable } from "../pressable";
 
 type AppId = {
   appIdId: string;
@@ -146,7 +147,7 @@ export const AppIds = () => {
                     {appIdDeletion && (
                       <td
                         className="cert-item-revoke"
-                        onClick={() => deleteId(appId.appIdId)}
+                        {...pressable(() => deleteId(appId.appIdId))}
                       >
                         {t("common.delete")}
                       </td>

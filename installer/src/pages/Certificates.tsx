@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useDialog } from "../DialogContext";
 import { useError } from "../ErrorContext";
 import { useTranslation } from "react-i18next";
+import { pressable } from "../pressable";
 
 export type Certificate = {
   name: string;
@@ -105,17 +106,15 @@ export const Certificates = () => {
                     <td className="cert-item-part">{cert.machineId}</td>
                     <td
                       className="cert-item-revoke"
-                      role="button"
-                      tabIndex={0}
-                      onClick={() =>
+                      {...pressable(() =>
                         confirm(
                           t("certificates.revoke_question", {
                             name: cert.machineName || cert.name,
                           }),
                           t("certificates.revoke_message"),
                           () => revokeCertificate(cert.serialNumber),
-                        )
-                      }
+                        ),
+                      )}
                     >
                       {t("certificates.revoke")}
                     </td>
