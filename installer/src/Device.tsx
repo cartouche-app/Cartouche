@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import "./Device.css";
 import { invoke } from "@tauri-apps/api/core";
 import { toast } from "sonner";
@@ -24,7 +24,7 @@ export const Device = ({
   setSelectedDevice: (device: DeviceInfo | null) => void;
   registerRefresh?: (fn?: () => void) => void;
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [devices, setDevices] = useState<DeviceInfo[]>([]);
   const [waitingToPair, setWaitingToPair] = useState<DeviceInfo | null>(null);
   const [showPairingModal, setShowPairingModal] = useState(false);
@@ -35,6 +35,8 @@ export const Device = ({
   // it was taken.
   const listAgain = useRef<boolean>(false);
   const loadDevicesRef = useRef<() => void>(() => {});
+  // The iPhone chosen by the time a list is in, not when it was asked for.
+  const chosenDevice = useRef<DeviceInfo | null>(selectedDevice);
   const pairingRequestId = useRef<number>(0);
   const pairingModalTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -52,6 +54,12 @@ export const Device = ({
       clearPairingModalTimer();
     };
   }, [clearPairingModalTimer]);
+
+  // As the window shows it chosen, and not a moment later: on a slow
+  // computer, a list asked for meanwhile would be in first.
+  useLayoutEffect(() => {
+    chosenDevice.current = selectedDevice;
+  }, [selectedDevice]);
 
   const selectDevice = useCallback(
     (device: DeviceInfo | null) => {
@@ -117,13 +125,9 @@ export const Device = ({
         }
 
         setDevices(devices);
-        if (selectedDevice) {
-          const stillAvailable = devices.find(
-            (d) => d.id === selectedDevice.id,
-          );
-          if (!stillAvailable) {
-            selectDevice(null);
-          }
+        const chosen = chosenDevice.current;
+        if (chosen && !devices.some((d) => d.id === chosen.id)) {
+          selectDevice(null);
         }
         if (devices.length > 0) {
           const devicesWithPairing = await Promise.all(
@@ -139,7 +143,8 @@ export const Device = ({
               results.filter((d): d is DeviceInfo => d !== null),
             );
           if (devicesWithPairing.length > 0) {
-            selectDevice(devicesWithPairing[0]);
+            const kept = devicesWithPairing.find((d) => chosen && d?.id === chosen.id);
+            selectDevice(kept ?? devicesWithPairing[0]);
           }
         }
         resolve(devices.length);
@@ -156,23 +161,27 @@ export const Device = ({
       }
     });
 
-    toast.promise(promise, {
-      loading: t("device.loading_devices"),
-      success: (count) => {
+    // In the language the window speaks by the time it answers.
+    const id = toast.loading(i18n.t("device.loading_devices"));
+    promise.then(
+      (count) => {
         if (count === 0) {
-          return t("device.no_devices_found");
+          toast.info(i18n.t("device.no_devices_found"), { id });
+        } else {
+          toast.success(i18n.t(count > 1 ? "device.found_devices" : "device.found_device"), { id });
         }
-        return count > 1 ? t("device.found_devices") : t("device.found_device");
       },
-      error: (e) => err(t("device.unable_load_devices_prefix"), e),
-    });
-  }, [setDevices, selectDevice, t]);
+      (e) => toast.error(err(i18n.t("device.unable_load_devices_prefix"), e), { id }),
+    );
+  }, [setDevices, selectDevice, i18n]);
   useEffect(() => {
     loadDevicesRef.current = loadDevices;
   }, [loadDevices]);
+  // Once, as the window opens: its language is set a moment later, which is
+  // no reason to list the iPhones again, nor to say twice what was found.
   useEffect(() => {
-    loadDevices();
-  }, [loadDevices]);
+    loadDevicesRef.current();
+  }, []);
 
   useEffect(() => {
     registerRefresh?.(loadDevices);
