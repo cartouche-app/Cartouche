@@ -17,7 +17,7 @@ Die **Home**-Taste, unten auf dem Bildschirm des Spiels oder am Controller, holt
 
 ![Ein Spiel, hinter der Konsole pausiert](../../../../assets/screens/de-iphone-home-paused.webp)
 
-Die Home-Taste auf dem Bildschirm verschwindet nach ein paar Sekunden: Tippe knapp unter die Stelle, an der sie war, um sie zurückzuholen.
+Die Home-Taste auf dem Bildschirm verschwindet nach ein paar Sekunden: Tippe auf die Stelle, an der sie war, unten in der Mitte, um sie zurückzuholen.
 
 Ab iOS 27 kann iOS die Home-Taste des Controllers für Apples Spiele-App behalten, die sich dann über dem Spiel öffnet: Drücke stattdessen beide Sticks des Controllers gleichzeitig hinein und halte sie eine Sekunde. Eine Zeile erinnert beim Start des Spiels daran.
 
@@ -53,7 +53,7 @@ Ein Spiel hält beim Start die Musik oder den Podcast einer anderen App an. Dami
 
 ## Hochkant oder quer
 
-Halte das iPhone aufrecht, und ein mit einem neueren nxnative erstelltes Spiel dreht sich mit, sein Bild über der Steuerung. Ein früher erstelltes Spiel bleibt quer. Ein iPad drehst du zum Spielen quer.
+Halte das iPhone oder das iPad hochkant, und ein seit dem 4. November 2026 erstelltes Spiel dreht sich mit, sein Bild über der Steuerung. Ein früher erstelltes Spiel wird quer gespielt: Auf dem iPhone bleibt es quer, und ein hochkant gehaltenes iPad bittet Cartouche dich zu drehen. **Ausrichtung**, in den [Spieleinstellungen](/de/iphone/game-settings/), hält ein Spiel quer oder hochkant.
 
 ## Siri und der Home-Bildschirm
 

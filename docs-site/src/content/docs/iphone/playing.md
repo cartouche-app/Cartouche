@@ -17,7 +17,7 @@ The **Home** button, at the bottom of the game's screen or on the controller, br
 
 ![A game paused behind the console](../../../assets/screens/iphone-home-paused.webp)
 
-The on-screen Home button hides after a few seconds: touch just below where it was to bring it back.
+The on-screen Home button hides after a few seconds: touch where it was, at the bottom in the middle, to bring it back.
 
 From iOS 27, iOS may keep the controller's Home button for Apple's Games, which then opens over the game: press both sticks of the controller in together and hold them for a second instead. A line says so as the game starts.
 
@@ -53,7 +53,7 @@ A game stops the music or podcast you play in another app as it starts. To keep 
 
 ## Upright or sideways
 
-Hold the iPhone upright, and a game built by a recent nxnative turns with it, its picture above its controls. A game built before stays sideways. On an iPad, turn it sideways to play.
+Hold the iPhone or the iPad upright, and a game built since 4 November 2026 turns with it, its picture above its controls. A game built before is played sideways: it stays so on an iPhone, and Cartouche asks you to turn an iPad you hold upright. **Rotation**, in the [game settings](/iphone/game-settings/), keeps a game sideways or upright.
 
 ## Siri and the Home Screen
 

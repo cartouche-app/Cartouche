@@ -96,7 +96,7 @@ An IPA you installed that is not an nxnative game shows here, not on the console
 
 ## Reset Cartouche
 
-**Reset Cartouche** erases everything you put in Cartouche, your games and their saves here, your settings and your storage, then starts it again as it opened the first time, without a computer. Saves that are not in your saves folder are named first, with **Send them to the saves folder now**. What your storage holds, the certificate and the pairing file stay.
+**Reset Cartouche** erases everything you put in Cartouche, your games and their saves here, your settings and your storage, signs you out of Apple and of Cartouche Cloud, then starts it again as it opened the first time, without a computer. Saves that are not in your saves folder are named first, with **Send them to the saves folder now**. What your storage holds, the certificate and the pairing file stay.
 
 ## Language
 

@@ -28,11 +28,22 @@ Eine Zeile unter dem Status des Spiels sagt, was noch zu tun ist, etwa eine Einr
 
 Ein Spiel, das du nicht hast, zeigt nur **Meine Kopie importieren**: Cartouche bietet nie einen Download an. Ein Spiel in deinem Spieleordner, das noch nicht installiert ist, zeigt **Von … installieren** mit diesem Ort.
 
-| Status | Was er bedeutet |
+| Unter seinem Cover | Was es bedeutet |
 | --- | --- |
 | **Bereit** | Dein Spiel, installiert, nichts steht im Weg. |
+| **Pausiert** | Es wartet hinter Cartouche, dort, wo du es gelassen hast. |
+| **Update** | Eine neuere IPA liegt in deinem Spieleordner: Das Update behält deine Spielstände. |
 | **Im Speicher** | Seine IPA liegt in deinem Spieleordner: Installiere es, um zu spielen. |
-| **Aktualisieren** | Eine neuere IPA liegt in deinem Spieleordner: Das Update behält deine Spielstände. |
+| **In Cartouche Cloud** | Cartouche Cloud hat es für dich erstellt: Installiere es, um zu spielen. |
+| **Auf iPhone** | nxnative spielt es auf dem iPhone und auf dem Mac. |
+| **Auf Mac** | nxnative spielt es auf dem Mac, und noch niemand hat es auf einem iPhone gemeldet. |
+| **In Arbeit** | nxnative bringt es noch zum Laufen: Es startet vielleicht noch nicht. |
+| **Nicht getestet** | Das Profil von nxnative sagt noch nicht, wo es läuft. |
+
+Die Infoseite eines Spiels sagt, wie es auf deinem Modell laufen sollte:
+
+| Auf seiner Infoseite | Was es bedeutet |
+| --- | --- |
 | **Läuft auf diesem iPhone** | Die Ergebnisse anderer Spieler auf deinem Modell sagen, dass es spielbar ist. |
 | **Auf diesem iPhone noch nicht getestet** | Noch kein Ergebnis auf deinem Modell. |
 | **Auf diesem iPhone nicht empfohlen** | Es braucht mehr Arbeitsspeicher, als Cartouche hier hat, oder Spieler haben festgestellt, dass es nicht läuft. |

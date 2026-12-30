@@ -10,7 +10,7 @@ Cartouche es la misma app en iPhone y en iPad, se instala de la misma manera y d
 ![Cartouche en un iPad, en horizontal](../../../../assets/screens/es-ipad-home-landscape.webp)
 
 - **En horizontal**, la consola y la ficha del juego están una al lado de la otra.
-- **Los juegos se juegan en horizontal:** pon tu iPad en horizontal para jugar. Un juego hecho para jugarse en horizontal se queda en horizontal.
+- **Los juegos giran con tu iPad:** en vertical, un juego compilado desde el 4 de noviembre de 2026 muestra su imagen encima de los controles. Un juego compilado antes se juega en horizontal: Cartouche te pide que gires tu iPad.
 - **Todo lo demás** funciona como en el iPhone: [almacenamiento](/es/iphone/storage/), [partidas guardadas](/es/iphone/saves/), tu [Mac](/es/mac/iphone/), [Cartouche Cloud](/es/cloud/) y la [página Sistema](/es/iphone/system/).
 
 ![Todos los juegos en un iPad](../../../../assets/screens/es-ipad-library.webp)

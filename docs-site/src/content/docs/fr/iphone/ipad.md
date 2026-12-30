@@ -10,7 +10,7 @@ Cartouche est la même app sur iPhone et sur iPad, installée de la même façon
 ![Cartouche sur un iPad, à l'horizontale](../../../../assets/screens/fr-ipad-home-landscape.webp)
 
 - **À l'horizontale**, la console et la fiche du jeu se tiennent côte à côte.
-- **Les jeux se jouent à l'horizontale :** tournez votre iPad pour jouer. Un jeu fait pour être joué couché reste couché.
+- **Les jeux tournent avec votre iPad :** debout, un jeu construit depuis le 4 novembre 2026 montre son image au-dessus de ses commandes. Un jeu construit avant se joue couché : Cartouche vous demande de tourner votre iPad.
 - **Tout le reste** fonctionne comme sur l'iPhone : [stockage](/fr/iphone/storage/), [sauvegardes](/fr/iphone/saves/), votre [Mac](/fr/mac/iphone/), [Cartouche Cloud](/fr/cloud/) et la [page Système](/fr/iphone/system/).
 
 ![Tous les jeux sur un iPad](../../../../assets/screens/fr-ipad-library.webp)

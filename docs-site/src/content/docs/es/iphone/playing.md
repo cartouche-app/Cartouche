@@ -17,7 +17,7 @@ El botón de **inicio**, abajo en la pantalla del juego o en el mando, vuelve a 
 
 ![Un juego en pausa detrás de la consola](../../../../assets/screens/es-iphone-home-paused.webp)
 
-El botón de inicio en pantalla se oculta tras unos segundos: toca justo debajo de donde estaba para que vuelva.
+El botón de inicio en pantalla se oculta tras unos segundos: toca donde estaba, abajo en el centro, para que vuelva.
 
 Desde iOS 27, iOS puede reservar el botón de inicio del mando para Juegos de Apple, que se abre entonces sobre el juego: presiona a la vez los dos joysticks del mando y mantenlos un segundo. Una línea lo recuerda al iniciar el juego.
 
@@ -53,7 +53,7 @@ Un juego detiene al iniciarse la música o el pódcast de otra app. Para que sig
 
 ## En vertical o en horizontal
 
-Sostén el iPhone en vertical, y un juego compilado con un nxnative reciente gira con él, con la imagen encima de los controles. Un juego compilado antes se queda en horizontal. En un iPad, ponlo en horizontal para jugar.
+Sostén el iPhone o el iPad en vertical, y un juego compilado desde el 4 de noviembre de 2026 gira con él, con la imagen encima de los controles. Un juego compilado antes se juega en horizontal: así se queda en un iPhone, y Cartouche te pide que gires un iPad que sostienes en vertical. **Orientación**, en los [ajustes del juego](/es/iphone/game-settings/), deja un juego en horizontal o en vertical.
 
 ## Siri y la pantalla de inicio
 

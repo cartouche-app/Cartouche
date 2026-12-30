@@ -28,11 +28,22 @@ Une ligne sous le statut du jeu dit ce qui reste à faire, comme une mise en rou
 
 Un jeu que vous n'avez pas ne propose que **Importer ma copie** : Cartouche ne propose jamais de téléchargement. Un jeu de votre dossier de jeux pas encore installé propose **Installer depuis** cet endroit.
 
-| Statut | Ce qu'il veut dire |
+| Sous sa jaquette | Ce que cela veut dire |
 | --- | --- |
 | **Prêt** | Votre jeu, installé, sans rien en travers. |
+| **En pause** | Il attend derrière Cartouche, là où vous l'avez laissé. |
+| **Mise à jour** | Une IPA plus récente est dans votre dossier de jeux : la mise à jour garde vos sauvegardes. |
 | **En stockage** | Son IPA est dans votre dossier de jeux : installez-le pour y jouer. |
-| **Mettre à jour** | Une IPA plus récente est dans votre dossier de jeux : la mise à jour garde vos sauvegardes. |
+| **Dans Cartouche Cloud** | Cartouche Cloud l'a construit pour vous : installez-le pour y jouer. |
+| **Sur iPhone** | nxnative le fait tourner sur iPhone et sur Mac. |
+| **Sur Mac** | nxnative le fait tourner sur Mac, et personne ne l'a encore signalé sur iPhone. |
+| **En portage** | nxnative en est encore au portage : il ne démarre peut-être pas encore. |
+| **Non essayé** | Le profil de nxnative ne dit pas encore où il tourne. |
+
+La fiche d'un jeu dit comment il devrait tourner sur votre modèle :
+
+| Sur sa fiche | Ce que cela veut dire |
+| --- | --- |
 | **Tourne sur cet iPhone** | Les résultats d'autres joueurs sur votre modèle le disent jouable. |
 | **Pas encore essayé sur cet iPhone** | Aucun résultat sur votre modèle pour l'instant. |
 | **Déconseillé sur cet iPhone** | Il demande plus de mémoire que Cartouche n'en a ici, ou des joueurs ont vu qu'il ne tourne pas. |

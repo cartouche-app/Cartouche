@@ -17,7 +17,7 @@ Le bouton **Home**, en bas de l'écran du jeu ou sur la manette, ramène la cons
 
 ![Un jeu en pause derrière la console](../../../../assets/screens/fr-iphone-home-paused.webp)
 
-Le bouton Home à l'écran se cache après quelques secondes : touchez juste en dessous de là où il était pour le faire revenir.
+Le bouton Home à l'écran se cache après quelques secondes : touchez là où il était, en bas au milieu, pour le faire revenir.
 
 Depuis iOS 27, iOS peut garder le bouton Home de la manette pour Jeux d'Apple, qui s'ouvre alors sur le jeu : enfoncez plutôt les deux sticks de la manette ensemble et tenez-les une seconde. Une ligne le rappelle au lancement du jeu.
 
@@ -53,7 +53,7 @@ Un jeu arrête en démarrant la musique ou le podcast d'une autre app. Pour qu'i
 
 ## Debout ou couché
 
-Tenez l'iPhone debout, et un jeu construit par un nxnative récent tourne avec lui, son image au-dessus de ses commandes. Un jeu construit avant reste couché. Sur un iPad, tournez-le à l'horizontale pour jouer.
+Tenez l'iPhone ou l'iPad debout, et un jeu construit depuis le 4 novembre 2026 tourne avec lui, son image au-dessus de ses commandes. Un jeu construit avant se joue couché : il le reste sur un iPhone, et Cartouche vous demande de tourner un iPad tenu debout. **Orientation**, dans les [réglages du jeu](/fr/iphone/game-settings/), garde un jeu couché ou debout.
 
 ## Siri et l'écran d'accueil
 

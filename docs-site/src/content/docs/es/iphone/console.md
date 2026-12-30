@@ -28,11 +28,22 @@ Una línea bajo el estado del juego dice lo que queda por hacer, como una puesta
 
 Un juego que no tienes solo muestra **Importar mi copia**: Cartouche nunca ofrece una descarga. Un juego de tu carpeta de juegos que aún no está instalado muestra **Instalar desde** ese lugar.
 
-| Estado | Lo que significa |
+| Bajo su portada | Lo que significa |
 | --- | --- |
 | **Listo** | Tu juego, instalado, sin nada que lo impida. |
-| **En el almacenamiento** | Su IPA está en tu carpeta de juegos: instálalo para jugar. |
+| **En pausa** | Espera detrás de Cartouche, donde lo dejaste. |
 | **Actualizar** | Una IPA más reciente está en tu carpeta de juegos: actualizar conserva tus partidas guardadas. |
+| **En el almacenamiento** | Su IPA está en tu carpeta de juegos: instálalo para jugar. |
+| **En Cartouche Cloud** | Cartouche Cloud lo compiló para ti: instálalo para jugar. |
+| **En iPhone** | nxnative lo ejecuta en el iPhone y en el Mac. |
+| **En Mac** | nxnative lo ejecuta en el Mac, y nadie lo ha probado aún en un iPhone. |
+| **En puesta en marcha** | nxnative aún lo está poniendo en marcha: puede que todavía no arranque. |
+| **Sin probar** | El perfil de nxnative aún no dice dónde funciona. |
+
+La ficha de un juego dice cómo debería funcionar en tu modelo:
+
+| En su ficha | Lo que significa |
+| --- | --- |
 | **Funciona en este iPhone** | Los resultados de otros jugadores en tu modelo dicen que es jugable. |
 | **Aún sin probar en este iPhone** | Todavía no hay resultados en tu modelo. |
 | **No recomendado en este iPhone** | Necesita más memoria de la que Cartouche tiene aquí, o los jugadores vieron que no funciona. |
