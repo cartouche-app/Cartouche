@@ -3,7 +3,9 @@ in -no-sheet shows the sheet of a game that has none in catalog/games: its
 screenshot is there for what Cartouche says of such a game. Metroid Dread
 stood in iphone-sheet-gpu-no-bc-converted-no-sheet until the game sheets of
 10 December gave it one, and the screenshot showed its sheet; the next game
-that gets a sheet fails this test in the pull request that brings it.
+that gets a sheet fails this test in the pull request that brings it. A scenario
+with a text size names one of iOS's: iOS shows its default for a name it
+does not know, and the screenshot would pass for the size asked for.
 
     python3 -m unittest discover -s launcher/Gallery -p 'test_*.py'
 """
@@ -13,8 +15,19 @@ import unittest
 
 from test_heartbeat import HERE, ROOT
 
+# The ends of iOS's names for its text sizes (UIContentSizeCategory), but for
+# its default, L, which a scenario has without naming it.
+TEXT_SIZES = {"XS", "S", "M", "XL", "XXL", "XXXL",
+              "AccessibilityM", "AccessibilityL", "AccessibilityXL", "AccessibilityXXL", "AccessibilityXXXL"}
+
 
 class Scenarios(unittest.TestCase):
+    def test_a_text_size_is_one_of_ioss(self):
+        sized = {scenario["name"]: scenario["textSize"] for scenario in json.loads((HERE / "scenarios.json").read_text())["scenarios"]
+                 if "textSize" in scenario}
+        self.assertTrue(sized)
+        self.assertEqual({name: size for name, size in sized.items() if size not in TEXT_SIZES}, {})
+
     def test_a_scenario_without_a_sheet_shows_a_game_that_has_none(self):
         scenarios = json.loads((HERE / "scenarios.json").read_text())["scenarios"]
         catalog = json.loads((ROOT / "catalog/nxnative.json").read_text())

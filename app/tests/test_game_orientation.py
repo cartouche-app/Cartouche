@@ -100,8 +100,9 @@ class GameOrientationTest(unittest.TestCase):
         source = read(HOST)
         screen = read(SCREEN)
         for line, why in (
-            ("override var supportedInterfaceOrientations: UIInterfaceOrientationMask { Self.mask(of: turns) }",
-             "the screen turns as it may turn now"),
+            ("override var supportedInterfaceOrientations: UIInterfaceOrientationMask { consoleTurns ?? Self.mask(of: turns) }",
+             "the screen turns as it may turn now, or as the console under it while the game saves before it ends "
+             "(docs/decisions/262.md)"),
             ("allowed.behindTheConsole(isPad: isPad, laysOutUpright: laysOutUpright, pictureOnTV: pictureOnTV, rotation: rotation)",
              "upright too on an iPhone, for a game that lays itself out upright, while its picture is on it, "
              "unless the game's Rotation says otherwise"),

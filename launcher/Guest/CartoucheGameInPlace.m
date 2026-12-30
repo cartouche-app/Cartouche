@@ -10,9 +10,11 @@
 //  docs/decisions/247.md). This follows the game's own scene, whether it is
 //  in front, and its controllers, as GameController says they connect and
 //  go and what they press, tells both, and ends the game when the player
-//  goes back to Cartouche. Only in Cartouche's place: behind the console,
-//  in LiveProcess, Cartouche's console does both; never in Cartouche's own
-//  screens, in the built-in SideStore or in another app.
+//  goes back to Cartouche, once it has saved if it is one of those that
+//  save as they end (CartoucheGameQuitRequest.m, docs/decisions/262.md).
+//  Only in Cartouche's place: behind the console, in LiveProcess,
+//  Cartouche's console does all this; never in Cartouche's own screens, in
+//  the built-in SideStore or in another app.
 //
 //  app/scripts/prepare.sh copies this folder into LiveContainer's Tweaks
 //  folder, which builds into LiveContainerShared, loaded before UIKit and
@@ -27,7 +29,9 @@
 #include <unistd.h>
 #include "../../LCSharedUtils.h"
 #include "../../utils.h"
+#include "../Tweaks.h"
 #import "CartoucheControllerPauseScreen.h"
+#import "CartoucheGameQuitRequest.h"
 #import "CartoucheInPlaceHome.h"
 #import "CartoucheInPlaceUIKit.h"
 
@@ -230,6 +234,8 @@ static void CartoucheGameInPlaceFollow(id scene) {
     }
     if (CartoucheInPlaceHomeFollow(scene, delegate, dataFolder, ^(BOOL paused) {
         CartoucheGameInPlacePaused(paused);
+    }, ^(void (^saves)(void), void (^ends)(void)) {
+        CartoucheGameQuitAsk(getGuestAppHeader(), saves, ends);
     }, ^{
         CartoucheGameInPlaceLeave();
     })) {

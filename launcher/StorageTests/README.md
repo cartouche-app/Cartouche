@@ -51,6 +51,8 @@ A NAS that goes down, or an iPhone that changes networks, leaves its connection 
 
 [`GamesFoldersTests`](Tests/CartoucheStorageTests/GamesFoldersTests.swift) needs no server: the player's games folders, several at once. Another one added is read after the games folder, never the same twice; stop using the games folder and the next takes its place; a server removed takes its folders with it, here or on the paired Mac, and one the Mac replaced moves them to the new one; choosing another games folder takes it from the others; the paired Mac is told them all with the games folder, those on a connection it has; and the folders it gives back, chosen later on its console or on another iPhone, are taken as if chosen here then, this iPhone's own on no connection kept after them, while one on no server here, or older, leaves them as they are. The rule for their order and for the copy of a game Cartouche offers is tested on its own in `launcher/Tests` (`CartoucheGameCopiesTests`).
 
+[`FilesFolderTests`](Tests/CartoucheStorageTests/FilesFolderTests.swift) needs no server either: a folder picked in Files, by the bookmark Cartouche kept of it, on a real folder of the Mac's. Moved or renamed, it is still read, and the new bookmark the system gives of it is kept in the place of the one out of date, once, never of a folder that cannot be read then, nor over one removed or chosen again meanwhile; deleted, it is gone, with the system's own error under Cartouche's.
+
 ## Running them
 
 [`servers.sh`](servers.sh) starts the servers on 127.0.0.1, puts the IPAs in each, and writes `servers.json`, which tells the tests where each server is and its accounts:

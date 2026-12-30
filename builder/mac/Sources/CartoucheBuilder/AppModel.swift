@@ -1206,7 +1206,9 @@ final class AppModel: ObservableObject {
                 tell(BuilderProblem(MacGameEnding.roomWords(game: run.app.name, exit: code, free: free) ?? "", step: "play", fields: fields))
             } else if ending == .crashed {
                 let log = "~/Library/Logs/nxnative/\(run.app.titleID).log"
-                tell(BuilderProblem(trf("appModel.stoppedUnexpectedlyItsLog", "%@ stopped unexpectedly. Its log: %@", "\(run.app.name)", "\(log)"),
+                tell(BuilderProblem(trf("appModel.stoppedUnexpectedlyItsLog",
+                                        "%@ stopped unexpectedly. If it happens again, build it again with the latest nxnative: that is often what fixes it. Its log: %@",
+                                        "\(run.app.name)", "\(log)"),
                                     step: "play", fields: fields))
             }
         case let .saves(titleID: titleID, event: event, onShare: onShare):

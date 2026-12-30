@@ -16,6 +16,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 PLACES = {
+    "launcher/Sources/Cartouche.xcstrings": {
+        # The sign-in's first field, on the narrowest iPhone.
+        "signIn.appleID": 34,
+        # The code's field on Cartouche Cloud's page, in wide letters.
+        "cloud.code.placeholder": 22,
+        # A tab of the game's settings, one of four across the screen.
+        "settings.category.saves": 12,
+        # The titles of the forms that add a storage, between two buttons.
+        "storage.title.smb": 18,
+        "storage.title.s3": 18,
+        "storage.title.server": 18,
+        "storage.drive.title": 18,
+    },
     "builder/mac/Resources/Mac.xcstrings": {
         # Settings, when to build again: the menu beside its title.
         "settings.rebuildAtMostEveryFew": 37,

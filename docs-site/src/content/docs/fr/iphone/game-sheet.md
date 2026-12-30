@@ -14,7 +14,7 @@ Chaque jeu a sa fiche : **Fiche** sur l'accueil, ou <kbd>X</kbd> sur une manette
 - **Jouer** et **Réglages du jeu** pour votre propre jeu ; **Reprendre**, **Réglages du jeu** et **Quitter** quand il est [en pause derrière la console](/fr/iphone/playing/).
 - **Installer depuis** votre dossier de jeux, pour un jeu qui s'y trouve sans être installé, ou **Importer ma copie** pour un jeu que vous n'avez pas.
 - **Mettre à jour depuis** votre dossier de jeux quand il contient une construction plus récente, avec la construction installée et la nouvelle.
-- Sous **Jouer**, pour un jeu qui [demande plus de mémoire qu'il n'en a derrière la console](/fr/iphone/playing/#un-jeu-qui-demande-plus-de-mémoire), une ligne dit qu'il démarre à la place de Cartouche, et que revenir à Cartouche le ferme.
+- Sous **Jouer**, pour un jeu qui [demande plus de mémoire qu'il n'en a derrière la console](/fr/iphone/playing/#un-jeu-qui-demande-plus-de-mémoire), ou dont le [**Micro**](/fr/iphone/game-settings/#le-micro) est activé, une ligne dit qu'il démarre à la place de Cartouche, et que revenir à Cartouche le ferme.
 
 ## Ce qu'elle vous dit
 
@@ -101,4 +101,4 @@ Un jeu construit avec un nxnative d'avant le 23 novembre 2026 n'enregistre aucun
 
 ## Les jeux hors de la liste de nxnative
 
-Un jeu pour lequel Cartouche n'a pas de fiche s'affiche quand même, avec *Pas encore de fiche*, et démarre : Cartouche ne peut simplement pas vérifier ce qu'il demande. Sa jaquette vient d'IGDB, par son identifiant de titre ou son nom.
+Un jeu pour lequel Cartouche n'a pas de fiche s'affiche quand même, avec *Pas encore de fiche*, et démarre : Cartouche ne peut simplement pas vérifier ce qu'il demande. Sa jaquette vient d'IGDB, par son ID du titre ou son nom.

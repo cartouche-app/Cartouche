@@ -504,6 +504,7 @@ final class CartoucheFailureTests: XCTestCase {
         var failureKind: String
         var failureCause: CartoucheFailure.Cause
         var underlyingError: Error?
+        var failureCauseIsKnown = false
     }
 
     private struct LibraryError: Error {
@@ -526,6 +527,25 @@ final class CartoucheFailureTests: XCTestCase {
         XCTAssertEqual(CartoucheFailure.of(alone).cause, .storageReadOnly)
         let unknown = Described(failureKind: "signInFailed", failureCause: .storageServer, underlyingError: LibraryError(status: 1))
         XCTAssertEqual(CartoucheFailure.of(unknown).cause, .storageServer)
+    }
+
+    /// A folder of Files iOS no longer opens (CartoucheStorageError's
+    /// folderGone) keeps its cause, whatever file iOS's own error under it
+    /// says is missing or may not be read.
+    func testAnErrorThatKnowsItsCauseKeepsItWhateverIsUnderIt() {
+        for code in [NSFileNoSuchFileError, NSFileReadNoPermissionError] {
+            let system = NSError(domain: NSCocoaErrorDomain, code: code)
+            var gone = Described(failureKind: "folderGone", failureCause: .storageNotFound, underlyingError: system)
+            XCTAssertNotEqual(CartoucheFailure.of(gone).cause, .storageNotFound, "without it, iOS's error says the cause")
+            gone.failureCauseIsKnown = true
+            let failure = CartoucheFailure.of(gone, stage: "listing")
+            XCTAssertEqual(failure.cause, .storageNotFound)
+            XCTAssertEqual(failure.stage, "listing")
+            XCTAssertEqual(failure.details, ["kind": .text("folderGone")])
+            // Under another error, it is still the one that knows.
+            let above = Described(failureKind: "copy", failureCause: .storageServer, underlyingError: gone)
+            XCTAssertEqual(CartoucheFailure.of(above).cause, .storageNotFound)
+        }
     }
 
     func testCausesOfIOSErrors() {

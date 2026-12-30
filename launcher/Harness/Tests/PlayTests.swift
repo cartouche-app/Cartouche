@@ -221,12 +221,16 @@ final class PlayTests: HarnessCase {
         if #available(iOS 18.0, *) {
             XCTAssertEqual(CartoucheGameScreen.homeStays, .seconds(HarnessHomeInPlace.stays), "the button stays as long")
         }
+        XCTAssertEqual(TimeInterval(CartoucheInPlaceHomeAnswer), CartoucheGameSaving.answer, "a quit waits as long for the game")
+        XCTAssertEqual(Int(CartoucheInPlaceHomePatience), CartoucheGameSaving.patience)
+        XCTAssertEqual(TimeInterval(CartoucheInPlaceHomeOffersToLeave), CartoucheGameSaving.offersToQuit)
         let written = try XCTUnwrap(CartoucheHomeInPlace.written(home: folder))
         XCTAssertEqual(written["game"] as? String, app.displayName)
         XCTAssertEqual(written["back"] as? String, CartoucheText.backToCartouche)
         XCTAssertEqual(written["message"] as? String, CartoucheText.pausedInPlace)
         XCTAssertEqual(written["resume"] as? String, CartoucheText.resume)
         XCTAssertEqual(written["leaving"] as? String, CartoucheText.openingCartouche)
+        XCTAssertEqual(written["saving"] as? String, CartoucheText.gameSaves)
         XCTAssertEqual(written["sticks"] as? String, CartoucheText.sticksHoldHint)
         XCTAssertEqual(written["fades"] as? String, CartoucheText.homeFadesHint, "the first time")
 
@@ -270,7 +274,7 @@ final class PlayTests: HarnessCase {
         XCTAssertEqual(value(CartoucheGameTexts.playersVariable)?.components(separatedBy: "\n"),
                        ["{min} joueurs attendus", "Appuyez sur un bouton de chaque manette pour la faire rejoindre.",
                         "Joueurs : {joined} sur {min}", "Terminé", "Annuler"])
-        XCTAssertEqual(value(CartoucheGameTexts.menuVariable)?.components(separatedBy: "\n").count, 6)
+        XCTAssertEqual(value(CartoucheGameTexts.menuVariable)?.components(separatedBy: "\n").count, 7)
 
         // No file, nothing set: nxnative's English.
         variables.forEach { unsetenv($0) }

@@ -28,6 +28,13 @@ extern const NSTimeInterval CartoucheInPlaceHomeStays;
 /// How long both sticks of a controller stay pressed in before they do what
 /// the button does: CartoucheHomeHold.delay's second.
 extern const NSTimeInterval CartoucheInPlaceHomeHoldDelay;
+/// As the player goes back to Cartouche, how long the game has to say
+/// whether it saves before it ends, how long to save, in front, which the
+/// harness's tests shorten, and after how long the player may leave without
+/// waiting, in seconds: CartoucheGameSaving's.
+extern const int CartoucheInPlaceHomeAnswer;
+extern int CartoucheInPlaceHomePatience;
+extern const int CartoucheInPlaceHomeOffersToLeave;
 
 /// How the player asked for Cartouche.
 typedef NS_ENUM(NSInteger, CartoucheInPlaceHomeWay) {
@@ -42,11 +49,15 @@ typedef NS_ENUM(NSInteger, CartoucheInPlaceHomeWay) {
 /// From now on, the game whose own scene is SCENE, a UIWindowScene, whose
 /// delegate DELEGATE is nxnative's, has a Home button, in the words of the
 /// file in its data folder HOME. PAUSED is called as the button's pause
-/// begins (YES) and ends (NO); LEAVE ends the game and opens Cartouche
-/// again. NO when there is no button: this process lacks UIKit's calls it
-/// needs, or DELEGATE is of another class than the one followed before.
-BOOL CartoucheInPlaceHomeFollow(id scene, id delegate, NSString *home,
-                                void (^paused)(BOOL paused), void (^leave)(void));
+/// begins (YES) and ends (NO), with the game's return or its end. As the
+/// player goes back to Cartouche, ASK asks the game whether it saves before
+/// it ends: it calls SAVES if so, then ENDS once the game may end, on any
+/// thread (CartoucheGameQuitAsk); then LEAVE ends the game and opens
+/// Cartouche again. NO when there is no button: this process lacks UIKit's
+/// calls it needs, or DELEGATE is of another class than the one followed
+/// before.
+BOOL CartoucheInPlaceHomeFollow(id scene, id delegate, NSString *home, void (^paused)(BOOL paused),
+                                void (^ask)(void (^saves)(void), void (^ends)(void)), void (^leave)(void));
 
 /// The game's scene became active, as iOS says it: the button shows again,
 /// placed over the game's window if it was not yet.

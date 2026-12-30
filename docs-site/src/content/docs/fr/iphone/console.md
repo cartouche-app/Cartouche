@@ -22,7 +22,7 @@ Une ligne sous le statut du jeu dit ce qui reste à faire, comme une mise en rou
 
 ## Tous les jeux
 
-**Tous les jeux** liste chaque jeu qui a un profil dans nxnative, les vôtres d'abord, chacun avec son statut sous sa jaquette. Cherchez par nom ou par identifiant de titre, et filtrez par **Tous**, **Ma bibliothèque**, **Sur iPhone**, **Sur Mac**, **En portage** ou par plateforme.
+**Tous les jeux** liste chaque jeu qui a un profil dans nxnative, les vôtres d'abord, chacun avec son statut sous sa jaquette. Cherchez par nom ou par ID du titre, et filtrez par **Tous**, **Ma bibliothèque**, **Sur iPhone**, **Sur Mac**, **En portage** ou par plateforme.
 
 ![Tous les jeux, avec ses filtres](../../../../assets/screens/fr-iphone-library.webp)
 

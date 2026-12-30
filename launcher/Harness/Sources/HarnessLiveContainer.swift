@@ -106,6 +106,13 @@ enum HarnessLC {
     /// Whether LiveContainer's extension says when the game's process has
     /// ended, which ends its scene.
     static var extensionReportsExit = true
+    /// Whether the game's process answers Cartouche as the player quits the
+    /// game (CartoucheGameQuit.m): one that is stuck does not. What it
+    /// answers is up to the game (HarnessGameExit.h).
+    static var gameAnswersQuit = true
+    /// How many seconds a game that saves as it ends has for it
+    /// (CartoucheGameSaving.patience).
+    static var savePatience = 16
     /// Whether LiveContainer opens a scene of the game's process on a TV
     /// (app/patches/livecontainer/0012): not on an iOS without the scene
     /// it opens there.
@@ -270,6 +277,9 @@ enum HarnessLC {
         nextGameStart = .starts
         gameEndsOnTerminate = true
         extensionReportsExit = true
+        gameAnswersQuit = true
+        savePatience = 16
+        HarnessGameReset()
         gamesHaveATVScene = true
         soundGoesToADisplay = nil
         screenTurned = nil

@@ -206,8 +206,12 @@ final class CartoucheGameActions: ObservableObject {
     @Published var work: CartoucheGameWork?
     @Published var notice: CartoucheGameNotice?
     @Published var installed: LCAppModel?
-    /// The game paused behind the console (work: paused).
+    /// The game paused behind the console (work: paused), which saves
+    /// before it ends, or not (work: paused-saves), and as it does
+    /// (GalleryGameSaving).
     @Published var running: CartoucheRunningGame?
+    var savesAsItEnds = false
+    @Published var saving: CartoucheRunningGame?
     @Published var switching: CartoucheGameSwitch?
     @Published var quitQuestion: CartoucheRunningGame?
     @Published var installQuestion: CartoucheInstallQuestion?
@@ -236,7 +240,10 @@ final class CartoucheGameActions: ObservableObject {
     func resumeRunningGame() {}
     func showConsole() { running?.isInFront = false }
     func askToQuit() { quitQuestion = running }
-    func quitRunningGame() { quitQuestion = nil }
+    func quitRunningGame() {
+        quitQuestion = nil
+        if savesAsItEnds { saving = running }
+    }
     func confirmSwitch(_ change: CartoucheGameSwitch) { switching = nil }
 
     /// APP runs behind the console, paused there, since a quarter of an hour.
@@ -279,6 +286,11 @@ final class CartoucheGameActions: ObservableObject {
         CartoucheGameSettingsModel(name: app.displayName, tileKey: tileKey,
                                    settings: GalleryLanguages.rows ?? CartoucheGameSetting.rows(in: Data(GallerySettings.list.utf8)) ?? [],
                                    fixed: [:], choices: GallerySettings.choices)
+    }
+
+    /// Whether Microphone is on among those choices (CartoucheGamePlace).
+    func hearsPlayer(_ app: LCAppModel) -> Bool {
+        CartoucheGamePlace.hearsPlayer(choices: GallerySettings.choices, fixed: [:])
     }
 }
 
@@ -334,6 +346,12 @@ enum GallerySettings {
     static func generateFrames() {
         choices.set("30", forKey: "launcher.DM_FPS_TARGET")
         choices.set("1", forKey: "launcher.DM_FRAMEGEN")
+    }
+
+    /// The player lets the game hear them (nxnative's 384f7c91, 27 December
+    /// 2026).
+    static func hearPlayer() {
+        choices.set("1", forKey: "launcher." + CartoucheGamePlace.microphone)
     }
 
     /// The player stretches the game's picture to fill the screen in
@@ -404,9 +422,11 @@ enum GallerySettings {
       {"env": "DM_NETWORK", "kind": "toggle", "section": "Controls", "label": "LAN play",
        "note": "Finds other players on the same Wi-Fi. For Ethernet, enter peer addresses. The system asks for local network access when this is turned on. If a player does not appear, add their address.",
        "default": "off", "on": "lan", "off": "off", "level": "basic"},
-      {"env": "DM_SCREEN_ASPECT", "kind": "choice", "section": "Game", "label": "Picture shape",
-       "note": "Taller shapes render more pixels and can increase GPU time and heat.", "default": "auto",
-       "options": [["auto", "Match screen"], ["1.43", "iPhone Duo screen (1.43:1)"], ["0", "16:9 (Switch)"]]},
+      {"env": "DM_MIC", "kind": "toggle", "section": "Controls", "label": "Microphone",
+       "note": "Lets the game hear your microphone. The system asks for access when you launch with this enabled.",
+       "default": "0", "on": "1", "off": "0", "level": "basic"},
+      {"env": "DM_MIC_GAIN", "kind": "range", "section": "Controls", "label": "Microphone gain", "note": "", "default": "1",
+       "needs": "DM_MIC=1", "min": 1.0, "max": 8.0, "step": 0.5},
       {"env": "DM_PRESENT_SNAP", "kind": "toggle", "section": "Performance", "label": "Frame buffering",
        "note": "Up to one frame more display latency.", "default": "1"},
       {"env": "DM_PSO_MTL4", "kind": "toggle", "section": "Performance", "label": "Metal 4 pipelines",

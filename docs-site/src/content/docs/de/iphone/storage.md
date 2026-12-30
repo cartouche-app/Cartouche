@@ -41,7 +41,7 @@ Wähle den Ordner, in dem Cartouche eine Kopie deiner Spielstände aufbewahrt, e
 
 ## So benennst du deine Spiele
 
-Cartouche erkennt ein Spiel an seiner Titel-ID, den 16 Buchstaben und Ziffern in eckigen Klammern in seinem Namen, etwa `Celeste [01002B30028F6000].ipa`, und findet die meisten IPAs auch ohne sie. **So benennst du deine Spiele** unter dem Spieleordner zeigt mit Beispielen, welche Namen Cartouche findet, welche es auslässt und warum.
+Cartouche erkennt ein Spiel an seiner Title-ID, den 16 Buchstaben und Ziffern in eckigen Klammern in seinem Namen, etwa `Celeste [01002B30028F6000].ipa`, und findet die meisten IPAs auch ohne sie. **So benennst du deine Spiele** unter dem Spieleordner zeigt mit Beispielen, welche Namen Cartouche findet, welche es auslässt und warum.
 
 ![So benennst du deine Spiele](../../../../assets/screens/de-iphone-storage-names.webp)
 

@@ -7,7 +7,8 @@
 //  measured on an iPhone with 12 GB and Increased Memory Limit: 8,192 MiB for
 //  Cartouche with Game Mode, 6,144 for a game's process behind the console,
 //  and 3,376 for a process without the capability. Why a game starts in
-//  Cartouche's place, for its sheet. What follows a game's
+//  Cartouche's place, for its sheet: its memory, or its microphone, which
+//  iOS gives it there only. What follows a game's
 //  first measurement there, and its end, and what Cartouche keeps of the
 //  capability, and of its own highest limit, from one launch to the next.
 //
@@ -131,9 +132,46 @@ final class CartoucheGamePlaceTests: XCTestCase {
 /// whether the player can try it behind the console again.
 final class CartoucheGameInPlaceTests: XCTestCase {
     private func inPlace(marked: Bool = false, needsIML: Bool = false, peak: Int? = nil, behind: Int? = 6_144,
-                         lacksIML: Bool = false, own: Int? = 8_192) -> CartoucheGamePlace.InPlace? {
+                         lacksIML: Bool = false, own: Int? = 8_192, hears: Bool = false) -> CartoucheGamePlace.InPlace? {
         CartoucheGamePlace.inPlace(marked: marked, needsIML: needsIML, peakMiB: peak, behindMiB: behind,
-                                   behindLacksIML: lacksIML, ownMiB: own)
+                                   behindLacksIML: lacksIML, ownMiB: own, hearsPlayer: hears)
+    }
+
+    /// A game's choices, as its preferences keep them.
+    private final class Choices: CartoucheGameChoices {
+        private var values: [String: String]
+        init(_ values: [String: String] = [:]) { self.values = values }
+        func string(forKey key: String) -> String? { values[key] }
+        func data(forKey key: String) -> Data? { nil }
+        func set(_ value: Any?, forKey key: String) { values[key] = value as? String }
+    }
+
+    func testAGameHearsThePlayerOnceTheyTurnItsMicrophoneOn() {
+        let on = Choices(["launcher.DM_MIC": "1"])
+        XCTAssertTrue(CartoucheGamePlace.hearsPlayer(choices: on, fixed: [:]))
+        XCTAssertFalse(CartoucheGamePlace.hearsPlayer(choices: Choices(), fixed: [:]), "off until the player turns it on")
+        XCTAssertFalse(CartoucheGamePlace.hearsPlayer(choices: Choices(["launcher.DM_MIC": "0"]), fixed: [:]))
+        XCTAssertFalse(CartoucheGamePlace.hearsPlayer(choices: Choices(["launcher.DM_MIC_GAIN": "1"]), fixed: [:]))
+        XCTAssertFalse(CartoucheGamePlace.hearsPlayer(choices: nil, fixed: [:]), "a game that never started")
+        // nxnative keeps an env file over the player's choices.
+        XCTAssertTrue(CartoucheGamePlace.hearsPlayer(choices: Choices(), fixed: ["DM_MIC": "1"]))
+        XCTAssertFalse(CartoucheGamePlace.hearsPlayer(choices: on, fixed: ["DM_MIC": "0"]))
+    }
+
+    func testAGameThatHearsThePlayerNeverStartsBehindTheConsole() {
+        // Whatever its memory: before any game ran there, with room there,
+        // or once Cartouche's place has no more.
+        XCTAssertEqual(inPlace(behind: nil, hears: true), .hearsPlayer)
+        XCTAssertEqual(inPlace(peak: 3_000, hears: true), .hearsPlayer)
+        XCTAssertEqual(inPlace(needsIML: true, peak: 8_187, own: 6_143, hears: true), .hearsPlayer)
+        // Trying behind the console again would change nothing while its
+        // microphone is on: the sheet says that first.
+        XCTAssertEqual(inPlace(marked: true, hears: true), .hearsPlayer)
+        XCTAssertEqual(inPlace(behind: 3_376, lacksIML: true, hears: true), .hearsPlayer)
+        // Its microphone turned off, it would start there all the same.
+        XCTAssertEqual(inPlace(needsIML: true, peak: 8_187, hears: true), .needsMore)
+        XCTAssertEqual(inPlace(peak: 5_000, behind: 3_376, lacksIML: true, hears: true),
+                       .withoutIML(limitMiB: 3_376, canTry: false))
     }
 
     func testAGameThatNeedsMoreByItsSheetSaysSo() {
@@ -204,8 +242,16 @@ final class CartoucheGameInPlaceTests: XCTestCase {
                                 case .withoutIML(let limitMiB, let canTry):
                                     XCTAssertEqual(limitMiB, behind, game)
                                     XCTAssertEqual(canTry, fits(false), game)
+                                case .hearsPlayer: XCTFail("its microphone is off: " + game)
                                 case nil: break
                                 }
+                                // With its microphone on, never behind the
+                                // console: its microphone is why when it
+                                // fits there, its memory otherwise.
+                                let hears = inPlace(marked: marked, needsIML: needsIML, peak: peak, behind: behind,
+                                                    lacksIML: lacksIML, own: own, hears: true)
+                                XCTAssertNotNil(hears, game)
+                                XCTAssertEqual(hears, fits(false) ? .hearsPlayer : why, game)
                             }
                         }
                     }

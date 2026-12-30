@@ -274,6 +274,13 @@ protocol CartoucheDescribedError: Error {
     var failureKind: String { get }
     var failureCause: CartoucheFailure.Cause { get }
     var underlyingError: Error? { get }
+    /// Whether the cause is failureCause whatever the errors under this one
+    /// say, which the report still names: false unless it says so.
+    var failureCauseIsKnown: Bool { get }
+}
+
+extension CartoucheDescribedError {
+    var failureCauseIsKnown: Bool { false }
 }
 
 /// An error that knows why it happened better than its type says: one of the
@@ -379,7 +386,8 @@ extension CartoucheFailure {
     /// deepest error under it that tells one, from what Cartouche's own
     /// errors say they are (CartoucheDescribedError), the status of the
     /// storage's protocol that STATUS reads off an error, and the domains
-    /// and codes of iOS's.
+    /// and codes of iOS's; or of the first of Cartouche's own that knows it
+    /// whatever is under it (failureCauseIsKnown).
     static func of(_ error: Error, stage: String? = nil, fraction: Double? = nil, seconds: Double? = nil,
                    status: (Error) -> ProtocolStatus? = { _ in nil }) -> CartoucheFailure {
         if let explained = error as? CartoucheExplainedError, var failure = explained.failure {
@@ -400,6 +408,7 @@ extension CartoucheFailure {
                     details["kind"] = .text(described.failureKind)
                 }
                 cause = described.failureCause
+                if described.failureCauseIsKnown { break }
                 current = described.underlyingError ?? ((found as NSError).userInfo[NSUnderlyingErrorKey] as? Error)
                 continue
             }

@@ -2095,25 +2095,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ wurde unerwartet beendet. Sein Protokoll: %@"
+            "value" : "%@ wurde unerwartet beendet. Passiert es wieder, erstelle es mit dem neuesten nxnative neu: Das behebt es oft. Sein Protokoll: %@"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ stopped unexpectedly. Its log: %@"
+            "value" : "%@ stopped unexpectedly. If it happens again, build it again with the latest nxnative: that is often what fixes it. Its log: %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ se cerró inesperadamente. Su registro: %@"
+            "value" : "%@ se cerró inesperadamente. Si vuelve a pasar, recompílalo con el último nxnative: a menudo eso lo arregla. Su registro: %@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ s’est arrêté de façon inattendue. Son journal : %@"
+            "value" : "%@ s’est arrêté de façon inattendue. Si cela se reproduit, reconstruisez-le avec le dernier nxnative : c’est souvent ce qui le répare. Son journal : %@"
           }
         }
       }

@@ -61,6 +61,11 @@ extension Words {
     static let tryBehindAgain = "Try behind Cartouche again" // sheet.inPlace.retry
 }
 
+/// The words of a game that crashed behind the console.
+extension Words {
+    static let gameCrashed = "%@ crashed"                   // running.crashed.title
+}
+
 final class GameUITests: ConsoleTestCase {
     /// The first of the player's games, the one work: paused pauses; the
     /// console opens with another in focus, the first by name.
@@ -231,6 +236,24 @@ final class GameUITests: ConsoleTestCase {
         let app = launchGallery(Launch(work: "install-failed", sheet: Games.owned[0]))
         let alert = app.alerts[Words.installFailed]
         expect(alert.waitForExistence(timeout: Self.firstLaunch), "No alert of the install that failed", in: app)
+        copyTheReport(of: alert, in: app)
+    }
+
+    /// A game that crashed behind the console: the alert says so by its
+    /// name, where it said only that the game had closed on its own, and
+    /// offers its report in the same way.
+    @MainActor
+    func testAGameThatCrashedGivesItsReport() {
+        let app = launchGallery(Launch(work: "crashed", sheet: Games.owned[0]))
+        let alert = app.alerts[String(format: Words.gameCrashed, game)]
+        expect(alert.waitForExistence(timeout: Self.firstLaunch), "No alert of the game that crashed", in: app)
+        copyTheReport(of: alert, in: app)
+    }
+
+    /// Copy the report, on ALERT: a banner says for a moment that it is
+    /// copied, the alert closes, and the console comes back.
+    @MainActor
+    private func copyTheReport(of alert: XCUIElement, in app: XCUIApplication) {
         tap(alert.buttons[Words.copyReport], "Copy the report, on the alert", in: app)
         // The banner reads as one element, and goes after two seconds and a
         // half of the main thread's time (CartoucheMoment): looked for at

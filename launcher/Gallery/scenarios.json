@@ -4,6 +4,7 @@
     "A scenario is drawn as the iPhone of catalog/devices.json shows it (iPhone19,4), or as the model it names (iPad15,3, the 11-inch iPad Air), whose words then call it the iPad.",
     "A scenario with a width and a height is drawn at that size in points, with the safe area of that iPhone or iPad, on an iPad: the iPhone 17 Pro, and the iPhone Duo folded (466 x 678) and unfolded (626 x 890), from Apple's pixel sizes at 3x; the iPad mini (744 x 1133) and the 11-inch iPad Air (820 x 1180) upright, and a third of that iPad Air on its side, a window of Cartouche beside two others (375 x 820).",
     "A scenario with a device takes the whole screen of that simulator, with its own safe area, size classes and system bars, as on the iPhone Duo and the 13-inch iPad Pro; a landscape one turns the gallery sideways, as a game does, while the simulator stays upright.",
+    "A scenario with a textSize shows its screen in the text size the player set in the iPhone's settings, by the end of iOS's name for it: XXXL, the largest of the Text Size slider, or AccessibilityL, one of Larger Text's; the others, in iOS's default (Sources/GalleryTextSize.swift).",
     "An alert, such as a game's notice, stands in the middle of the simulator's whole screen, which a scenario drawn at a size on the iPad cuts off: a scenario that shows one takes a device, the iPhone Duo, folded."
   ],
   "language": "fr",
@@ -24,7 +25,63 @@
       ]
     },
     {
+      "name": "iphone-home-first-launch-text-xxxl",
+      "textSize": "XXXL",
+      "screen": "games",
+      "owned": [],
+      "setup": false,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-home",
+      "screen": "games",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": true,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-home-text-xxxl",
+      "textSize": "XXXL",
+      "screen": "games",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": true,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-home-text-accessibility-l",
+      "textSize": "AccessibilityL",
       "screen": "games",
       "owned": [
         "0400C3F00006E000",
@@ -146,6 +203,27 @@
       ]
     },
     {
+      "name": "iphone-home-landscape-text-xxxl",
+      "textSize": "XXXL",
+      "screen": "games",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": true,
+      "width": 874,
+      "height": 402,
+      "widthClass": "compact",
+      "insets": [
+        0,
+        62,
+        21,
+        62
+      ]
+    },
+    {
       "name": "iphone-library",
       "screen": "library",
       "owned": [
@@ -166,6 +244,27 @@
     },
     {
       "name": "iphone-sheet-mine",
+      "screen": "sheet",
+      "sheet": "0400C3F00006E000",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-sheet-mine-text-accessibility-l",
+      "textSize": "AccessibilityL",
       "screen": "sheet",
       "sheet": "0400C3F00006E000",
       "owned": [
@@ -1275,7 +1374,7 @@
     },
     {
       "name": "iphone-game-settings-whole",
-      "comment": "A game's whole Game section, down to Rotation and Picture shape, nxnative's newest rows (decision 173), with Mute sound (decision 227).",
+      "comment": "A game's whole Game section, down to Rotation and the frame-rate counter (decision 173), with Mute sound (decision 227).",
       "screen": "settings",
       "sheet": "0400C3F00006E000",
       "owned": [
@@ -1974,6 +2073,28 @@
       ]
     },
     {
+      "name": "iphone-installing-mac-landscape",
+      "comment": "The same on an iPhone held sideways, which is not as tall as the card.",
+      "screen": "games",
+      "sheet": "0400C3F00006E000",
+      "work": "installing-mac",
+      "owned": [
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 874,
+      "height": 402,
+      "widthClass": "compact",
+      "insets": [
+        0,
+        62,
+        21,
+        62
+      ]
+    },
+    {
       "name": "iphone-installing-cable",
       "comment": "The same game from the same Mac, this iPhone plugged into it: by cable, at 31 MB/s, and nothing to advise.",
       "screen": "games",
@@ -2077,6 +2198,28 @@
       ]
     },
     {
+      "name": "iphone-update-offer-landscape",
+      "comment": "The same on an iPhone held sideways, which is not as tall as the card.",
+      "screen": "games",
+      "work": "update",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": true,
+      "width": 874,
+      "height": 402,
+      "widthClass": "compact",
+      "insets": [
+        0,
+        62,
+        21,
+        62
+      ]
+    },
+    {
       "name": "iphone-update-offer-own-certificate",
       "comment": "Cartouche signed with the player's own certificate by a signing app on the iPhone, from the IPA for the player's own certificate (signing: iphone), with a new version on offer: to download, then sign again in that app.",
       "screen": "games",
@@ -2144,6 +2287,71 @@
     {
       "name": "iphone-update-revoked",
       "comment": "The update of Cartouche to 0.4.0, failed as Apple had revoked the certificate of its signature: what to do, in Cartouche's words, alone on the notice (work: update-revoked).",
+      "screen": "games",
+      "work": "update-revoked",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": true,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-update-revoked-landscape",
+      "comment": "The same on an iPhone held sideways, which is not as tall as the card.",
+      "screen": "games",
+      "work": "update-revoked",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": true,
+      "width": 874,
+      "height": 402,
+      "widthClass": "compact",
+      "insets": [
+        0,
+        62,
+        21,
+        62
+      ]
+    },
+    {
+      "name": "iphone-update-revoked-landscape-text-xxxl",
+      "textSize": "XXXL",
+      "screen": "games",
+      "work": "update-revoked",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": true,
+      "width": 874,
+      "height": 402,
+      "widthClass": "compact",
+      "insets": [
+        0,
+        62,
+        21,
+        62
+      ]
+    },
+    {
+      "name": "iphone-update-revoked-text-accessibility-l",
+      "textSize": "AccessibilityL",
       "screen": "games",
       "work": "update-revoked",
       "owned": [
@@ -2249,6 +2457,27 @@
     {
       "name": "iphone-whats-new",
       "comment": "What's new over the console, as after an update to the newest version the gallery carries notes for (app/releases), in the gallery's French: notes written in English only show in English.",
+      "screen": "games",
+      "work": "whats-new",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": true,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-whats-new-text-accessibility-l",
+      "textSize": "AccessibilityL",
       "screen": "games",
       "work": "whats-new",
       "owned": [
@@ -2455,6 +2684,27 @@
       "work": "paused-controller"
     },
     {
+      "name": "iphone-game-saving",
+      "comment": "Mario Kart World quit on the console, which keeps progress in memory and saves before it ends: its screen, a stand-in of its picture, comes back over the console, under a card that says so, with its name, for 15 seconds at most, and, once five have passed, Quit now (decision 262).",
+      "screen": "game-saving",
+      "sheet": "0400C3F00006E000",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-sheet-paused-controller",
       "comment": "The sheet of a game paused as it lost its last controller (decision 166).",
       "screen": "sheet",
@@ -2542,6 +2792,22 @@
         0
       ],
       "work": "in-place",
+      "category": "manage"
+    },
+    {
+      "name": "iphone-sim-sheet-microphone",
+      "comment": "Ocarina of Time's sheet opened on its management, once the player turned its Microphone on, to play the ocarina by humming (work: microphone): why the game starts in Cartouche's place, the only one where iOS lets it hear them, without Try behind Cartouche again, which would change nothing (decision 264). On the iPhone 17 Pro's own screen.",
+      "device": "iPhone 17 Pro",
+      "screen": "sheet",
+      "sheet": "0400486024DEC000",
+      "work": "microphone",
+      "owned": [
+        "0400486024DEC000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
       "category": "manage"
     },
     {
@@ -2639,6 +2905,22 @@
     },
     {
       "name": "iphone-setup",
+      "screen": "setup",
+      "owned": [],
+      "setup": false,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-setup-text-accessibility-l",
+      "textSize": "AccessibilityL",
       "screen": "setup",
       "owned": [],
       "setup": false,
@@ -3308,6 +3590,22 @@
     },
     {
       "name": "iphone-guide-first-launch",
+      "screen": "guide",
+      "owned": [],
+      "setup": false,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-guide-first-launch-text-accessibility-l",
+      "textSize": "AccessibilityL",
       "screen": "guide",
       "owned": [],
       "setup": false,
@@ -4875,6 +5173,36 @@
       "work": "confirm"
     },
     {
+      "name": "iphone-sim-game-saving-landscape",
+      "comment": "The same card on the iPhone 17 Pro's own screen, held sideways, where it is nearly as tall as the screen (decision 262).",
+      "device": "iPhone 17 Pro",
+      "orientation": "landscape",
+      "screen": "game-saving",
+      "sheet": "0400C3F00006E000",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "iphone-sim-home-in-place-saving",
+      "comment": "Cartouche's screen over the same game started in Cartouche's place, held sideways, once the player goes back to Cartouche: the game saves before it ends, and, after five seconds, Back to Cartouche leaves it without waiting (decision 262).",
+      "device": "iPhone 17 Pro",
+      "orientation": "landscape",
+      "screen": "home-in-place-saving",
+      "sheet": "0400C3F00006E000",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
       "name": "iphone-sim-cloud-replace",
       "comment": "The link of another account's page, opened while this iPhone is linked: Cartouche Cloud asks before it links the iPhone to that account, which the link alone no longer does (decision 237); on the iPhone 17 Pro's own screen: drawn at a size on the iPad, the alert would show in the middle of the iPad's screen, outside the frame.",
       "device": "iPhone 17 Pro",
@@ -5310,6 +5638,21 @@
       "screen": "games",
       "sheet": "01007EF00011E000",
       "work": "stopped-closed",
+      "owned": [
+        "01007EF00011E000",
+        "0400C3F00006E000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "duo-sim-game-crashed",
+      "comment": "A game that crashed behind the console, as nxnative says it (work: crashed): that it crashed, that building it again often helps, and Copy the report, where the console said that it had closed on its own (duo-sim-game-stopped-closed). An alert, so on the iPhone Duo's own simulator.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "sheet": "01007EF00011E000",
+      "work": "crashed",
       "owned": [
         "01007EF00011E000",
         "0400C3F00006E000",

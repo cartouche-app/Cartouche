@@ -56,11 +56,12 @@ final class StorageUITests: ConsoleTestCase {
         openStorage(in: app)
         expect(element(beginningWith: Words.addFirst, in: app).waitForExistence(timeout: 10),
                "The Storage page does not say to add a place first", in: app)
-        for form in [Words.addS3, Words.addDrive, Words.addFTP] {
+        for (form, title) in [(Words.addS3, Words.titleS3), (Words.addDrive, Words.titleDrive),
+                              (Words.addFTP, String(format: Words.titleServer, "FTP"))] {
             let row = app.buttons[form]
             scrollTo(row, "\(form) on the Storage page", in: app)
             tap(row, "\(form) on the Storage page", in: app)
-            let bar = app.navigationBars[form]
+            let bar = app.navigationBars[title]
             expect(bar.waitForExistence(timeout: 15), "\(form) did not open its form", in: app)
             tap(bar.buttons[Words.cancel], "Cancel of \(form)", in: app)
             expect(waitForGone(bar), "Cancel did not close \(form)", in: app)

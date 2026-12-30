@@ -14,7 +14,7 @@ Jedes Spiel hat eine Infoseite: **Details** auf dem Home-Bildschirm oder <kbd>X<
 - **Spielen** und **Spieleinstellungen** für dein eigenes Spiel; **Fortsetzen**, **Spieleinstellungen** und **Beenden**, während es [hinter der Konsole pausiert](/de/iphone/playing/).
 - **Installieren** aus deinem Spieleordner für ein Spiel, das dort liegt und noch nicht installiert ist, oder **Meine Kopie importieren** für ein Spiel, das du nicht hast.
 - **Aktualisieren** aus deinem Spieleordner, wenn er einen neueren Build hat, mit dem installierten und dem neueren Build.
-- Unter **Spielen** sagt eine Zeile bei einem Spiel, das [mehr Arbeitsspeicher braucht, als es hinter der Konsole hat](/de/iphone/playing/#ein-spiel-das-mehr-arbeitsspeicher-braucht), dass es anstelle von Cartouche startet und dass die Rückkehr zu Cartouche es schließt.
+- Unter **Spielen** sagt eine Zeile bei einem Spiel, das [mehr Arbeitsspeicher braucht, als es hinter der Konsole hat](/de/iphone/playing/#ein-spiel-das-mehr-arbeitsspeicher-braucht) oder dessen [**Mikrofon**](/de/iphone/game-settings/#mikrofon) eingeschaltet ist, dass es anstelle von Cartouche startet und dass die Rückkehr zu Cartouche es schließt.
 
 ## Was sie dir sagt
 
@@ -101,4 +101,4 @@ Ein Spiel, das mit einem nxnative von vor dem 23. November 2026 gebaut wurde, si
 
 ## Spiele außerhalb der Liste von nxnative
 
-Ein Spiel, für das Cartouche keine Infoseite hat, erscheint trotzdem, als *Noch keine Infoseite*, und startet: Cartouche kann nur nicht prüfen, was es braucht. Sein Cover kommt von IGDB über seine Titel-ID oder seinen Namen.
+Ein Spiel, für das Cartouche keine Infoseite hat, erscheint trotzdem, als *Noch keine Infoseite*, und startet: Cartouche kann nur nicht prüfen, was es braucht. Sein Cover kommt von IGDB über seine Title-ID oder seinen Namen.

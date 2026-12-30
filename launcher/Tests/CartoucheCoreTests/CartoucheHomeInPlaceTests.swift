@@ -35,7 +35,7 @@ final class CartoucheHomeInPlaceTests: XCTestCase {
 
     private func words(fades: String?) -> CartoucheHomeInPlace.Words {
         .init(back: "Revenir à Cartouche", message: "En pause.", resume: "Reprendre", leaving: "Ouverture de Cartouche…",
-              sticks: "Enfoncez les deux sticks.", fades: fades)
+              saving: "Le jeu sauvegarde.", sticks: "Enfoncez les deux sticks.", fades: fades)
     }
 
     /// The files the game's process reads and writes
@@ -55,6 +55,7 @@ final class CartoucheHomeInPlaceTests: XCTestCase {
         XCTAssertEqual(written["message"] as? String, "En pause.")
         XCTAssertEqual(written["resume"] as? String, "Reprendre")
         XCTAssertEqual(written["leaving"] as? String, "Ouverture de Cartouche…")
+        XCTAssertEqual(written["saving"] as? String, "Le jeu sauvegarde.")
         XCTAssertEqual(written["sticks"] as? String, "Enfoncez les deux sticks.")
         XCTAssertEqual(written["fades"] as? String, "Touchez juste en dessous.")
 

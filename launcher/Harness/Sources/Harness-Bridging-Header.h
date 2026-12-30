@@ -14,9 +14,11 @@
 //  texts in its environment (launcher/Guest/CartoucheGameTextsEnvironment.h),
 //  pauses a game in Cartouche's place as its last controller disconnects
 //  (launcher/Guest/CartoucheControllerPauseScreen.h) or by its Home
-//  button (launcher/Guest/CartoucheInPlaceHome.h), and stretches its
-//  picture (launcher/Guest/CartoucheStretchedPictureView.h), with views
-//  that stand in for nxnative's (HarnessGameViews.h).
+//  button (launcher/Guest/CartoucheInPlaceHome.h), stretches its picture
+//  (launcher/Guest/CartoucheStretchedPictureView.h), with views that stand
+//  in for nxnative's (HarnessGameViews.h), and has the game save before
+//  the player's quit ends it (launcher/Guest/CartoucheGameQuitRequest.h),
+//  with a function that stands in for nxnative's (HarnessGameExit.h).
 //
 
 #import <Foundation/Foundation.h>
@@ -27,6 +29,8 @@
 #import "../../Guest/CartoucheControllerPauseScreen.h"
 #import "../../Guest/CartoucheInPlaceHome.h"
 #import "../../Guest/CartoucheStretchedPictureView.h"
+#import "../../Guest/CartoucheGameQuitRequest.h"
+#import "HarnessGameExit.h"
 #import "HarnessGameViews.h"
 
 @interface NSUserDefaults (HarnessPrivate)

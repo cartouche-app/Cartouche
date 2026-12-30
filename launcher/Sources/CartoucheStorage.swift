@@ -218,6 +218,9 @@ final class CartoucheStorageSettings: ObservableObject {
     /// on its console or on another iPhone (take(folders:)): the games
     /// folders are read again.
     let gamesFoldersTaken = PassthroughSubject<Void, Never>()
+    /// The folders of Files whose bookmark was renewed since Cartouche
+    /// opened (renew).
+    private var renewedFolders: Set<UUID> = []
 
     private let defaults: UserDefaults
     /// Whether the keychain keeps the settings too (Kept).
@@ -401,6 +404,17 @@ final class CartoucheStorageSettings: ObservableObject {
         if saved.travels {
             connectionsChanged.send()
         }
+    }
+
+    /// Keeps BOOKMARK, which iOS gave of the folder of Files SERVER in the
+    /// place of one out of date (CartoucheFolder.renewed): once between two
+    /// starts of Cartouche, as iOS may call each one out of date, and never
+    /// over a folder the player removed or chose again meanwhile.
+    func renew(_ server: CartoucheStorageServer, bookmark: Data) {
+        guard let index = servers.firstIndex(where: { $0.id == server.id && $0.bookmark == server.bookmark }),
+              renewedFolders.insert(server.id).inserted else { return }
+        servers[index].bookmark = bookmark
+        persist()
     }
 
     func remove(_ server: CartoucheStorageServer) {
@@ -1143,7 +1157,11 @@ enum CartoucheStorage {
             throw CartoucheStorageError(.notInBuild, "SMB is not in this build")
             #endif
         case .folder:
-            return try CartoucheFolder(server)
+            let folder = try CartoucheFolder(server)
+            if let bookmark = folder.renewed {
+                await MainActor.run { settings.renew(server, bookmark: bookmark) }
+            }
+            return folder
         case .s3:
             return try await CartoucheS3.connect(server, secretKey: secret)
         case .ftp:

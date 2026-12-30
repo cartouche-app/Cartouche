@@ -65,6 +65,18 @@
       "why": "LiveContainer's steps (install, start, uninstall a game): the Mac starts the game's app through the app (MacGames), as the console's stand-in asks it.",
       "mac": "CartoucheConsole/Mac/ConsoleStandIns.swift"
     },
+    "CartoucheGameCrash.swift": {
+      "kind": "iphone",
+      "why": "Whether a game behind the console crashed, from what nxnative wrote before its process ended: on the Mac, the app reads it from the code the game's app exits with, and says that the game stopped unexpectedly, with its report (MacGameEnding, AppModel)."
+    },
+    "CartoucheGameCrashNotice.swift": {
+      "kind": "iphone",
+      "why": "What the iPhone's console says of a game that crashed behind it, as a step of LiveContainer's games ends (CartoucheGameActions.swift): on the Mac, the app says it above its own page, with its report (AppModel)."
+    },
+    "CartoucheGameExit.swift": {
+      "kind": "iphone",
+      "why": "Whether a game behind the console quit, by its own button or by itself, from what nxnative wrote before its process ended: on the Mac, the console reads it from the code the game's app exits with (MacGameEnding)."
+    },
     "CartoucheGameExport.swift": {
       "kind": "iphone",
       "why": "The copy of a game LiveContainer installed to the games folder as an IPA, before it is uninstalled for one (CartoucheGameActions.swift): a Mac game is the app nxnative built for it, which the Builder installs (MacGames), and the Mac's console offers no copy of it (ConsoleView.swift)."
@@ -103,6 +115,10 @@
       "kind": "mac",
       "why": "Play on the iPhone asking for the newest prewarm list of nxnative's and putting it in the game's container, beside its saves: on the Mac, the Builder asks for it before each start, in the game's folder of nxnative's, through CartoucheCore (BuilderKit/MacGames.swift), not the console.",
       "mac": "BuilderKit/MacGames.swift"
+    },
+    "CartoucheGameSaving.swift": {
+      "kind": "iphone",
+      "why": "The card over a game that saves before the player's quit ends it, on the iPhone, where such a game has to run again to save (decision 262): on the Mac, the console asks it to quit as macOS does, in its own window, and leaves it as long (MacGames.quit)."
     },
     "CartoucheGameScreen.swift": {
       "kind": "iphone",
@@ -349,6 +365,10 @@
     "CartoucheTextGoneFolder.swift": {
       "kind": "iphone",
       "why": "The words of that question, the iPhone's alone (CartoucheGoneFolderQuestion.swift)."
+    },
+    "CartoucheTextQuitting.swift": {
+      "kind": "iphone",
+      "why": "The words of that card, the iPhone's alone (CartoucheGameSaving.swift)."
     },
     "CartoucheTextReset.swift": {
       "kind": "iphone",

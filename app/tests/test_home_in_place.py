@@ -90,7 +90,7 @@ class HomeInPlaceTest(unittest.TestCase):
         # The words, by the same keys.
         writes = re.search(r"    static func write\(.*?\n    \}\n", launcher, re.S).group(0)
         words = set(re.findall(r'"(\w+)": (?:words\.)?\w+', writes)) | set(re.findall(r'plist\["(\w+)"\]', writes))
-        self.assertEqual(words - {"version"}, {"game", "back", "message", "resume", "leaving", "sticks", "fades"})
+        self.assertEqual(words - {"version"}, {"game", "back", "message", "resume", "leaving", "saving", "sticks", "fades"})
         self.assertEqual(set(re.findall(r'text\(@"(\w+)"\)', c_function(home, "CartoucheInPlaceHomeFollow"))),
                          words - {"version"})
         # The record, by the same keys and values.
@@ -105,14 +105,14 @@ class HomeInPlaceTest(unittest.TestCase):
         for way in ("button", "controller", "sticks"):
             self.assertIn(f'@"{way}"', asks)
         self.assertIn('CartoucheInPlaceComeBack(@"resume")', c_function(home, "CartoucheInPlaceHomeResume"))
-        self.assertIn('CartoucheInPlaceEndGame(@"left")', c_function(home, "CartoucheInPlaceHomeLeave"))
+        self.assertIn('CartoucheInPlaceEndGame(@"left")', c_function(home, "CartoucheInPlaceHomeEndGame"))
         endings = re.search(r"enum Ending: String \{(.*?)\n    \}\n", launcher, re.S).group(1)
         self.assertEqual(set(re.findall(r"\n        case (\w+)", endings)), {"resume", "left", "ended"})
 
     def test_without_plays_words_it_speaks_the_launchers_english(self):
         follow = c_function(read(HOME), "CartoucheInPlaceHomeFollow")
         for key, english in (("back", "running.back"), ("message", "running.inPlace.paused"), ("resume", "action.resume"),
-                             ("leaving", "running.inPlace.leaving")):
+                             ("leaving", "running.inPlace.leaving"), ("saving", "running.quit.saving")):
             self.assertIn(f'text(@"{key}") ?: @"{text(english)}"', follow)
 
     def test_play_writes_its_words_and_says_once_how_to_bring_it_back(self):
@@ -122,6 +122,7 @@ class HomeInPlaceTest(unittest.TestCase):
         gives = re.search(r"    private static func giveHomeButton\(.*?\n    \}\n", start, re.S).group(0)
         for given in ("back: CartoucheText.backToCartouche", "message: CartoucheText.pausedInPlace",
                       "resume: CartoucheText.resume", "leaving: CartoucheText.openingCartouche",
+                      "saving: CartoucheText.gameSaves",
                       "sticks: CartoucheText.sticksHoldHint", "fades: told ? nil : CartoucheText.homeFadesHint"):
             self.assertIn(given, gives)
         self.assertIn("forKey: CartoucheHomeInPlace.fadesToldKey", gives)
@@ -216,7 +217,7 @@ class HomeInPlaceTest(unittest.TestCase):
         self.assertIn('@"UIApplicationWillTerminateNotification"', read(PLAY_TIME))
         self.assertIn("CartoucheGameInPlaceLeave();", c_function(start, "CartoucheGameInPlaceFollow"))
         # The record says so before the game ends.
-        going = c_function(read(HOME), "CartoucheInPlaceHomeLeave")
+        going = c_function(read(HOME), "CartoucheInPlaceHomeEndGame")
         self.assertLess(going.index('CartoucheInPlaceEndGame(@"left")'), going.index("leaveGame()"))
         if not LIVECONTAINER.exists():
             self.skipTest("without the LiveContainer submodule")
@@ -259,7 +260,8 @@ class HomeInPlaceTest(unittest.TestCase):
         project = read(GALLERY / "project.yml")
         self.assertIn(f"- path: ../Guest/{HOME.name}", project)
         self.assertIn(f'#import "../../Guest/{HOME_HEADER.name}"', read(GALLERY / "Sources" / "Gallery-Bridging-Header.h"))
-        self.assertIn('case "home-in-place", "home-in-place-paused":', read(GALLERY / "Sources" / "GalleryApp.swift"))
+        self.assertIn('case "home-in-place", "home-in-place-paused", "home-in-place-saving":',
+                      read(GALLERY / "Sources" / "GalleryApp.swift"))
         scenarios = json.loads(read(GALLERY / "scenarios.json"))["scenarios"]
         self.assertTrue([s for s in scenarios if s.get("screen") == "home-in-place"], "the button")
         paused = [s for s in scenarios if s.get("screen") == "home-in-place-paused"]
@@ -267,6 +269,7 @@ class HomeInPlaceTest(unittest.TestCase):
         self.assertTrue([s for s in phones if s["width"] > s["height"]], "on an iPhone held sideways")
         self.assertTrue([s for s in phones if s["width"] < s["height"]], "and upright")
         self.assertTrue([s for s in paused if s["name"].startswith("ipad-")], "on an iPad")
+        self.assertTrue([s for s in scenarios if s.get("screen") == "home-in-place-saving"], "as the game saves")
         self.assertIn("'launcher/Guest/CartoucheInPlace*'", read(WORKFLOWS / "screens.yml"))
 
     def test_its_pauses_reach_the_journal_and_the_measurements(self):

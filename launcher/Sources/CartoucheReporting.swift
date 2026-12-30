@@ -540,6 +540,12 @@ extension CartoucheStorageError: CartoucheDescribedError {
         case .driveFailed: return .storageServer
         }
     }
+
+    /// Of a folder of Files iOS no longer opens, iOS's error under it says
+    /// that a file is missing, or that it may not be read, with the same
+    /// codes as for any file: the cause stays the folder, which is asked
+    /// about and tried again as such (CartoucheFolderRetry).
+    var failureCauseIsKnown: Bool { kind == .folderGone }
 }
 
 extension CartoucheStorageOffline: CartoucheDescribedError {

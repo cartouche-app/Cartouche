@@ -373,6 +373,9 @@ extension GalleryScenario {
             if work == "frame-generation" {
                 GallerySettings.generateFrames()
             }
+            if work == "microphone" {
+                GallerySettings.hearPlayer()
+            }
             if work == "stretch" {
                 GallerySettings.stretchPicture()
             }
@@ -480,7 +483,8 @@ extension GalleryScenario {
     /// The notices of the sheet's game whose memory nxnative keeps in
     /// files, as CartoucheGameActions shows them (gameDidEnd, checkRoom):
     /// the game closed with no word of why, as up to 0.16.2 when nxnative
-    /// stopped it for lack of room; stopped for lack of room, with what was
+    /// stopped it for lack of room; crashed, with its report
+    /// (crashNotice); stopped for lack of room, with what was
     /// free and what iOS counted as available; and, before a start, that
     /// it may close, with Play anyway. The figures are made up: a 9 GB pool
     /// and nxnative's 2 GB minimum.
@@ -493,6 +497,12 @@ extension GalleryScenario {
         switch work ?? "" {
         case "stopped-closed":
             return CartoucheGameNotice(title: CartoucheText.gameStoppedTitle(name), message: CartoucheText.gameStopped)
+        case "crashed":
+            let title = CartoucheText.gameCrashedTitle(name)
+            let crash = CartoucheGameCrash(outcome: "crash", signal: 11, place: "main+0x1a2b3c")
+            let report = CartoucheReports.make(.start, title, message: CartoucheText.gameCrashed,
+                                               facts: [.init("Crash", crash.words)], telling: false)
+            return CartoucheGameNotice(title: title, message: CartoucheText.gameCrashed, report: report)
         case "stopped-space":
             return CartoucheGameNotice(title: CartoucheText.gameStoppedTitle(name),
                                        message: CartoucheText.gameStoppedSpace(free: free, available: available))
@@ -595,11 +605,14 @@ extension GalleryScenario {
 
     /// The sheet's game, or the first of the player's, paused behind the
     /// console (work: paused), or as it lost its last controller (work:
-    /// paused-controller).
+    /// paused-controller), or one that saves before it ends (work:
+    /// paused-saves).
     @MainActor
     func pause(among apps: [LCAppModel]) {
-        guard work == "paused" || work == "paused-controller" || work == "amiibo-running", let titleId = sheet ?? ownedTitles.first,
+        guard let work, ["paused", "paused-controller", "paused-saves", "amiibo-running"].contains(work),
+              let titleId = sheet ?? ownedTitles.first,
               let app = apps.first(where: { $0.appInfo.relativeBundlePath == titleId + ".app" }) else { return }
+        CartoucheGameActions.shared.savesAsItEnds = work == "paused-saves"
         CartoucheGameActions.shared.showRunningForGallery(app, forController: work == "paused-controller")
     }
 
@@ -782,6 +795,7 @@ struct CartoucheGalleryApp: App {
                     }
                 }
                 .onAppear {
+                    scenario.sizeText()
                     scenario.pause(among: model.apps)
                     scenario.settle()
                 }
@@ -899,9 +913,14 @@ struct CartoucheGalleryApp: App {
             if let entry = entries.owned.first(where: { $0.titleId == (scenario.sheet ?? scenario.ownedTitles.first) }) {
                 GalleryControllerPause(name: entry.name, tileKey: entry.tileKey)
             }
-        case "home-in-place", "home-in-place-paused":
+        case "game-saving":
             if let entry = entries.owned.first(where: { $0.titleId == (scenario.sheet ?? scenario.ownedTitles.first) }) {
-                GalleryHomeInPlace(name: entry.name, tileKey: entry.tileKey, paused: scenario.screen == "home-in-place-paused")
+                GalleryGameSaving(name: entry.name, tileKey: entry.tileKey, offers: true)
+            }
+        case "home-in-place", "home-in-place-paused", "home-in-place-saving":
+            if let entry = entries.owned.first(where: { $0.titleId == (scenario.sheet ?? scenario.ownedTitles.first) }) {
+                GalleryHomeInPlace(name: entry.name, tileKey: entry.tileKey, paused: scenario.screen != "home-in-place",
+                                   saves: scenario.screen == "home-in-place-saving")
             }
         case "console-files":
             // As System opens it.
@@ -1054,6 +1073,7 @@ struct CartoucheGalleryApp: App {
             }
         case "root":
             CartoucheRootView()
+                .overlay { GalleryGameSavingOverConsole() }
         case "tv":
             if #available(iOS 18.0, *) {
                 if let entry = entries.owned.first(where: { $0.titleId == (scenario.sheet ?? scenario.ownedTitles.first) }) {

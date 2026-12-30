@@ -49,6 +49,8 @@ Bajo cada error, Cartouche dice por qué y qué hacer, y **Copiar el informe** d
 
 **El juego se compiló sin los archivos del juego.** Toca **Elegir el romfs.img** en el mensaje y elige en Archivos el `romfs.img` que nxnative escribió con esta IPA: la instalación sigue con él. O ponlo junto a su IPA en tu carpeta de juegos y luego instala el juego desde allí.
 
+**Un juego se cerró inesperadamente.** Se detuvo por un error, suyo o de nxnative: ábrelo de nuevo. Si vuelve a pasar, recompílalo con el último nxnative, en Cartouche para Mac ([Cuando nxnative mejora tus juegos](/es/mac/builder/#cuando-nxnative-mejora-tus-juegos)) o en Cartouche Cloud ([Compilar un juego](/es/cloud/#compilar-un-juego)): a menudo eso lo arregla. Si se sigue cerrando, envía a quien te ayuda el informe, con **Copiar el informe** en el mensaje, y el registro del juego, con **Compartir el registro** en su ficha.
+
 **El juego se cierra al abrirse desde su última compilación.** Puede que lo cierre el nxnative con el que se compiló. En cuanto las partidas de los jugadores de Cartouche lo muestran, Cartouche para Mac dice **Se cierra al iniciarse** en el juego: recompílalo allí y luego actualízalo en tu iPhone. Mira [Cuando nxnative mejora tus juegos](/es/mac/builder/#cuando-nxnative-mejora-tus-juegos).
 
 **El juego se cierra al abrirse, en un iPhone 15 o anterior.** nxnative necesita un chip gráfico que lea texturas BC. Cartouche para Mac compila tus juegos con nxnative-nobc para un iPhone así una vez emparejados: mira [Compilar para cada uno de tus iPhone](/es/mac/builder/#compilar-para-cada-uno-de-tus-iphone). En Cartouche Cloud, vuelve a enviar el juego para un iPhone 11 a 15 ([Compilar un juego](/es/cloud/#compilar-un-juego)).

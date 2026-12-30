@@ -802,10 +802,15 @@ struct CartoucheGameLogReader {
     }
 
     private mutating func readCrash(_ line: String) {
-        guard crash == nil, let groups = Self.groups(Self.crashLine, line), let signal = Int(groups[0]) else { return }
-        crash = CartoucheGameMeasures.End(kind: "crash", signal: signal,
-                                          pc: Self.groups(Self.crashPC, line).flatMap { Self.location($0[0]) },
-                                          lr: Self.groups(Self.crashLR, line).flatMap { Self.location($0[0]) })
+        if crash == nil { crash = Self.crash(inLine: line) }
+    }
+
+    /// The crash LINE tells, if it is the crash line of a log.
+    static func crash(inLine line: String) -> CartoucheGameMeasures.End? {
+        guard let groups = groups(crashLine, line), let signal = Int(groups[0]) else { return nil }
+        return CartoucheGameMeasures.End(kind: "crash", signal: signal,
+                                         pc: Self.groups(crashPC, line).flatMap { location($0[0]) },
+                                         lr: Self.groups(crashLR, line).flatMap { location($0[0]) })
     }
 
     private mutating func readGuestFile(_ line: String) {

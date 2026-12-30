@@ -41,7 +41,7 @@ Choisissez le dossier où Cartouche garde une copie de vos sauvegardes, un dossi
 
 ## Comment nommer vos jeux
 
-Cartouche reconnaît un jeu par son identifiant de titre, les 16 lettres et chiffres entre crochets dans son nom, comme `Celeste [01002B30028F6000].ipa`, et trouve la plupart des IPA même sans. **Comment nommer vos jeux**, sous le dossier de jeux, montre avec des exemples quels noms Cartouche trouve, lesquels il laisse de côté, et pourquoi.
+Cartouche reconnaît un jeu par son ID du titre, les 16 lettres et chiffres entre crochets dans son nom, comme `Celeste [01002B30028F6000].ipa`, et trouve la plupart des IPA même sans. **Comment nommer vos jeux**, sous le dossier de jeux, montre avec des exemples quels noms Cartouche trouve, lesquels il laisse de côté, et pourquoi.
 
 ![Comment nommer vos jeux](../../../../assets/screens/fr-iphone-storage-names.webp)
 

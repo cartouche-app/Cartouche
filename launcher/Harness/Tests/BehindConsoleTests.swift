@@ -329,6 +329,114 @@ final class BehindConsoleTests: HarnessCase {
         XCTAssertNil(actions.notice)
     }
 
+    // A game quit by its own button, which nxnative's in-game menu has and
+    // other builds of it had before, ends its process itself: the console
+    // told the player who had just quit it that it had closed on its own
+    // (CartoucheGameExit). The harness's game ends as above.
+
+    /// What nxnative leaves of the session of APP, started a moment ago, as
+    /// it quits by itself for WHY: the reason in the log (hle_lifecycle.c),
+    /// and its session events.
+    private func recordQuit(of app: LCAppModel, why: String) throws {
+        try recordEnd(of: app, "\"outcome\":\"quit\"", log: "[dm] received \(why): graceful exit\n[dm] graceful exit done (0.031 s)\n")
+    }
+
+    /// The same for any end: END, what nxnative tells of it in the
+    /// session's events, and LOG, its last lines.
+    private func recordEnd(of app: LCAppModel, _ end: String, log: String) throws {
+        let folder = try dataFolder(of: app)
+        let events = folder.appendingPathComponent(CartoucheSessionEvents.file)
+        try FileManager.default.createDirectory(at: events.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let now = Date().timeIntervalSince1970
+        try Data("""
+            {"schema":1,"ev":"start","t":\(now),"pid":4021}
+            {"schema":1,"ev":"end","t":\(now),"pid":4021,\(end)}
+
+            """.utf8).write(to: events)
+        try Data(log.utf8).write(to: folder.appendingPathComponent("Documents/log.txt"))
+    }
+
+    func testAGameThePlayerQuitsByItsOwnButtonEndsWithoutAWord() async throws {
+        let game = HarnessGame.plain()
+        let (app, scene) = try await started(game)
+        scene.writeMemory(footprintMiB: 5_900, availableMiB: 150)
+        try recordQuit(of: app, why: "in-game quit")
+        let ended = try await notifications(.cartoucheGameDidEnd) {
+            scene.kill()
+            try await waitUntil("the game has ended") { actions.running == nil }
+        }
+        XCTAssertNil(actions.notice, "the player quit it")
+        XCTAssertNil(scene.terminatedAt, "Cartouche did not stop it")
+        XCTAssertEqual(ended.count, 1)
+        XCTAssertEqual(ended.first?.userInfo?["quit"] as? Bool, true)
+        XCTAssertFalse(CartoucheGameKeeping.shared.inPlace.contains(game.bundleIdentifier), "memory is not what ended it")
+        XCTAssertEqual(HarnessScenes.all.count, 1, "nothing starts again")
+    }
+
+    func testAGameThatEndsItselfNearItsMemoryLimitStaysBehindTheConsole() async throws {
+        let game = HarnessGame.plain()
+        let (app, scene) = try await started(game)
+        scene.writeMemory(footprintMiB: 5_900, availableMiB: 150)
+        try recordQuit(of: app, why: "svcExitProcess")
+        let ended = try await notifications(.cartoucheGameDidEnd) {
+            scene.kill()
+            try await waitUntil("the game has ended") { actions.running == nil }
+        }
+        XCTAssertEqual(actions.notice?.title, CartoucheText.gameStoppedTitle(app.displayName), "the player did not quit it")
+        XCTAssertEqual(actions.notice?.message, CartoucheText.gameStopped)
+        XCTAssertEqual(ended.first?.userInfo?["quit"] as? Bool, false)
+        XCTAssertFalse(CartoucheGameKeeping.shared.inPlace.contains(game.bundleIdentifier), "iOS did not stop it")
+    }
+
+    // A game that crashes ends its process too: the console said only that
+    // it had closed on its own, without a report (CartoucheGameCrash).
+
+    /// nxnative's crash line, and what it tells of that crash.
+    private static let crashLine = "[dm] CRASH sig=11 addr=0x10 pc=main+0x1a2b3c lr=main+0x1a2b10 sp=0x16f0a2b40\n"
+    private static let crashEvent = "\"outcome\":\"crash\",\"sig\":11"
+
+    func testAGameThatCrashesSaysSoWithItsReport() async throws {
+        let (app, scene) = try await started(.plain())
+        scene.writeMemory(footprintMiB: 2_100, availableMiB: 4_000)
+        try recordEnd(of: app, Self.crashEvent, log: Self.crashLine)
+        let reported = try await notifications(CartoucheReports.reported) {
+            scene.kill()
+            try await waitUntil("the game has ended") { actions.running == nil }
+        }
+        XCTAssertEqual(actions.notice?.title, CartoucheText.gameCrashedTitle(app.displayName))
+        XCTAssertEqual(actions.notice?.message, CartoucheText.gameCrashed)
+        let report = try XCTUnwrap(actions.notice?.report, "the player can copy a report")
+        XCTAssertEqual(report.facts.first { $0.name == "Crash" }?.value, "signal 11 at main+0x1a2b3c")
+        XCTAssertTrue(CartoucheReports.recent.contains { $0.title == report.title }, "among the last problems of System")
+        XCTAssertTrue(reported.isEmpty, "the session's measurements tell the crash already")
+        XCTAssertEqual(HarnessScenes.all.count, 1, "nothing starts again")
+    }
+
+    /// On an iPhone whose GPU nxnative refuses, the same nxnative built
+    /// again would stop there too: the notice says which one to take.
+    func testACrashOnAGPUNxnativeRefusesSaysWhichBuildToTake() async throws {
+        let (app, scene) = try await started(.plain())
+        HarnessLC.readsBCTextures = false
+        try recordEnd(of: app, "\"outcome\":\"boot_failed\"", log: "[dm] the Metal device has no BC texture formats\n")
+        scene.kill()
+        try await waitUntil("the game has ended") { actions.running == nil }
+        XCTAssertEqual(actions.notice?.title, CartoucheText.gameCrashedTitle(app.displayName))
+        XCTAssertEqual(actions.notice?.message, CartoucheText.installGPUAdvice)
+    }
+
+    /// Close to its memory limit, more memory is what may help first: the
+    /// game starts in Cartouche's place from then on, as before.
+    func testACrashNearTheMemoryLimitStillMovesTheGame() async throws {
+        let game = HarnessGame.plain()
+        let (app, scene) = try await started(game)
+        scene.writeMemory(footprintMiB: 5_900, availableMiB: 150)
+        try recordEnd(of: app, Self.crashEvent, log: Self.crashLine)
+        scene.kill()
+        try await waitUntil("the game has ended") { actions.running == nil }
+        XCTAssertEqual(actions.notice?.title, CartoucheText.gameStoppedTitle(app.displayName))
+        XCTAssertTrue(CartoucheGameKeeping.shared.inPlace.contains(game.bundleIdentifier))
+    }
+
     func testAnInstallKeepsTheIPhoneAwakeAsThePausedGameEnds() async throws {
         let (_, scene) = try await started(.plain(0))
         try await pause(0.7)
@@ -481,6 +589,49 @@ final class BehindConsoleTests: HarnessCase {
         try await waitUntil("the start is over") { actions.work == nil }
         XCTAssertNil(actions.running)
         XCTAssertTrue(HarnessScenes.all.isEmpty)
+        XCTAssertEqual(HarnessLC.launches.count, 1)
+    }
+
+    // MARK: Microphone
+
+    /// Behind the console, the game's process is an app extension, and iOS
+    /// lets none record (docs/decisions/264.md): with nxnative's Microphone
+    /// on, a game that has the memory it needs there starts in Cartouche's
+    /// place; off again, behind the console.
+    func testAGameThatHearsThePlayerStartsInCartouchesPlace() async throws {
+        let app = try await installed(.plain())
+        XCTAssertFalse(actions.hearsPlayer(app), "off until the player turns it on")
+        // The game's settings page makes its data folder, as the player who
+        // opens it before a first start.
+        _ = actions.settings(for: app, tileKey: "")
+        let choices = try XCTUnwrap(CartoucheGamePreferences(domain: try XCTUnwrap(app.appInfo.bundleIdentifier()),
+                                                             home: try gameHome(of: app)))
+        choices.set("1", forKey: "launcher.DM_MIC")
+        XCTAssertTrue(actions.hearsPlayer(app))
+        actions.play(app)
+        try await waitUntil("the start is over") { actions.work == nil }
+        XCTAssertNil(actions.running)
+        XCTAssertTrue(HarnessScenes.all.isEmpty)
+        XCTAssertEqual(HarnessLC.launches.count, 1, "in Cartouche's place, where iOS lets it record")
+
+        choices.set(nil, forKey: "launcher.DM_MIC")
+        XCTAssertFalse(actions.hearsPlayer(app))
+        actions.play(app)
+        try await waitUntil("the start is over") { actions.work == nil }
+        XCTAssertTrue(actions.running?.app === app, "behind the console again")
+        XCTAssertEqual(HarnessLC.launches.count, 1)
+    }
+
+    /// An env.txt in the game's Documents, which nxnative keeps over the
+    /// player's choices, counts too.
+    func testAGameWhoseEnvFileTurnsItsMicrophoneOnStartsInCartouchesPlace() async throws {
+        let app = try await installed(.plain())
+        _ = actions.settings(for: app, tileKey: "")
+        try write("DM_MIC=1\n", in: try dataFolder(of: app), at: "Documents/env.txt")
+        XCTAssertTrue(actions.hearsPlayer(app))
+        actions.play(app)
+        try await waitUntil("the start is over") { actions.work == nil }
+        XCTAssertNil(actions.running)
         XCTAssertEqual(HarnessLC.launches.count, 1)
     }
 

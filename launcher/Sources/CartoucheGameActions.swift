@@ -665,6 +665,22 @@ final class CartoucheGameActions: ObservableObject {
         if let previous, previous === running?.app {
             throw CartoucheInstallError(.gameRunning, message: CartoucheText.quitFirst(previous.displayName))
         }
+        // Its settings, and the folder its saves are in, stand in the app
+        // itself (LCAppInfo.plist): written before it takes its place, or a
+        // Cartouche that ended while it signs the game would open again on
+        // a game without its saves. Marked as not signed whole, until it is.
+        if let previous {
+            Self.carry(previous.appInfo, to: newInfo)
+        } else {
+            newInfo.spoofSDKVersion = true
+            // The saves an uninstalled copy of this game left.
+            if let left = Self.leftData(of: bundleId, model: model) {
+                newInfo.containers = [left]
+                newInfo.dataUUID = left.folderName
+            }
+        }
+        newInfo.installationDate = Date.now
+        newInfo.cartoucheSigningFailure = CartoucheGameSigning.Reason.interrupted.rawValue
         // Moved, not copied: the image is as large as the game, and the
         // installed copy goes next.
         if let kept {
@@ -672,12 +688,11 @@ final class CartoucheGameActions: ObservableObject {
         }
         var relativePath = "\(bundleId.sanitizeNonACSII()).app"
         var destination = LCPath.bundlePath.appendingPathComponent(relativePath)
+        var takesPlace = false
         if let previous, let previousPath = previous.appInfo.relativeBundlePath {
             relativePath = previousPath
             destination = (previous.uiIsShared ? LCPath.lcGroupBundlePath : LCPath.bundlePath).appendingPathComponent(relativePath)
-            if fileManager.fileExists(atPath: destination.path) {
-                try fileManager.removeItem(at: destination)
-            }
+            takesPlace = fileManager.fileExists(atPath: destination.path)
         } else if fileManager.fileExists(atPath: destination.path)
                     || model.hiddenApps.contains(where: { $0.appInfo.bundleIdentifier() == bundleId }) {
             // A folder of that name that no app of the list uses, or a
@@ -685,7 +700,13 @@ final class CartoucheGameActions: ObservableObject {
             relativePath = "\(bundleId)_\(Int(CFAbsoluteTimeGetCurrent())).app"
             destination = LCPath.bundlePath.appendingPathComponent(relativePath)
         }
-        try fileManager.moveItem(at: unpacked, to: destination)
+        if takesPlace, renamex_np(unpacked.path, destination.path, UInt32(RENAME_SWAP)) == 0 {
+            // In one go, and the former copy goes: zsign needs its room.
+            try? fileManager.removeItem(at: unpacked)
+        } else {
+            if takesPlace { try fileManager.removeItem(at: destination) }
+            try fileManager.moveItem(at: unpacked, to: destination)
+        }
         // Out of the iPhone's backups, iCloud's among them: it installs
         // again from the player's storage (CartoucheBackup). Its saves, in
         // its data folder, stay in them.
@@ -694,6 +715,7 @@ final class CartoucheGameActions: ObservableObject {
             throw CartoucheInstallError(.appUnreadable)
         }
         info.relativeBundlePath = relativePath
+        info.isShared = previous?.appInfo.isShared ?? false
 
         work?.step = CartoucheText.installSigning
         work?.stage = "signing"
@@ -720,20 +742,8 @@ final class CartoucheGameActions: ObservableObject {
             let said = signSuccess ? "\("lc.appList.signSuccessWithError".loc)\n\n\(signError.loc)" : signError.loc
             signing = CartoucheSigningError(said, failure: CartoucheGameSigning.failure(
                 signError, signed: signSuccess, executable: plist["CFBundleExecutable"] as? String, localized: { $0.loc }))
-            info.cartoucheSigningFailure = signing?.failure.reason.rawValue
         }
-
-        if let previous {
-            Self.carry(previous.appInfo, to: info)
-        } else {
-            info.spoofSDKVersion = true
-            // The saves an uninstalled copy of this game left.
-            if let left = Self.leftData(of: bundleId, model: model) {
-                info.containers = [left]
-                info.dataUUID = left.folderName
-            }
-        }
-        info.installationDate = Date.now
+        info.cartoucheSigningFailure = signing?.failure.reason.rawValue
 
         // No delegate: Play gives runApp Cartouche's own while the game starts.
         let app = LCAppModel(appInfo: info)
@@ -756,7 +766,6 @@ final class CartoucheGameActions: ObservableObject {
         info.isLocked = old.isLocked
         info.isHidden = old.isHidden
         info.isJITNeeded = old.isJITNeeded
-        info.isShared = old.isShared
         info.spoofSDKVersion = old.spoofSDKVersion
         info.doSymlinkInbox = old.doSymlinkInbox
         info.containerInfo = old.containerInfo
@@ -978,10 +987,11 @@ final class CartoucheGameActions: ObservableObject {
               // LiveContainer runs these only in its own place.
               info.defaultClassicMode == 0, !info.isJITNeeded, !info.is32bit else { return false }
         // Unless it needs more memory than it has there, and Cartouche's
-        // place has more, which its sheet says.
+        // place has more, or hears the player, which its sheet says.
         let needs = sheetNeeds(of: app)
         return keeping.whyInPlace(bundleId: info.bundleIdentifier(), needsIML: needs.iml, peakMiB: needs.peakMiB,
-                                  ownLimitMiB: keeping.measuredOwn(CartoucheMemoryReading.now())) == nil
+                                  ownLimitMiB: keeping.measuredOwn(CartoucheMemoryReading.now()),
+                                  hearsPlayer: hearsPlayer(app)) == nil
     }
 
     /// What the game's sheet says it needs: Increased Memory Limit, and its
@@ -1014,10 +1024,13 @@ final class CartoucheGameActions: ObservableObject {
         quitQuestion = running
     }
 
-    func quitRunningGame() {
+    /// Quits the running game, which saves first if it is one of those that
+    /// keep progress in memory until then (CartoucheGameHost.quit), unless
+    /// it has just started (JUSTSTARTED).
+    func quitRunningGame(justStarted: Bool = false) {
         quitQuestion = nil
         if #available(iOS 18.0, *) {
-            CartoucheGameHost.shared.quit()
+            CartoucheGameHost.shared.quit(asking: !justStarted)
         }
     }
 
@@ -1063,7 +1076,7 @@ final class CartoucheGameActions: ObservableObject {
             keeping.startInPlace(bundleId: bundleId)
         }
         pendingStart = (app, runningShowsSettings)
-        quitRunningGame()
+        quitRunningGame(justStarted: true)
     }
 
     /// The running game has ended: the player quit it, or iOS stopped it,
@@ -1078,13 +1091,20 @@ final class CartoucheGameActions: ObservableObject {
     /// memory in files stays where it was, and the notice says so
     /// (stoppedForRoom). One that asked for its next program, as a
     /// collection's menu starts the game the player picked, starts again
-    /// at once, without a word, and runs that program (handoff).
-    func gameDidEnd(_ app: LCAppModel, quit: Bool, wasInFront: Bool, reading: CartoucheGameMemoryReading?,
+    /// at once, without a word, and runs that program (handoff). One the
+    /// player quit by its own button, such as nxnative's Quit Game, has
+    /// quit as with the console's, and one that ended its own process close
+    /// to its limit was not stopped by iOS either (CartoucheGameExit). One
+    /// that crashed says so, with its report (crashNotice).
+    func gameDidEnd(_ app: LCAppModel, quit byTheConsole: Bool, wasInFront: Bool, reading: CartoucheGameMemoryReading?,
                     error: Error? = nil) {
         guard let ended = running, ended.app === app else { return }
         running = nil
         quitQuestion = nil
         switching = nil
+        let exit = byTheConsole ? nil : Self.exit(of: app, ended: ended)
+        if exit == .player { CartoucheReports.note(app.displayName + ": the player quit it by its own button") }
+        let quit = byTheConsole || exit == .player
         let keeping = CartoucheGameKeeping.shared
         // The last reading of a game that ended early is its only one.
         if let reading { keeping.measured(reading) }
@@ -1108,14 +1128,15 @@ final class CartoucheGameActions: ObservableObject {
         } else if !quit {
             let title = CartoucheText.gameStoppedTitle(app.displayName)
             let needs = sheetNeeds(of: app)
-            let after = CartoucheGamePlace.afterStop(limitMiB: reading?.limitMiB, nearLimit: reading?.wasNearLimit ?? false,
+            let after = CartoucheGamePlace.afterStop(limitMiB: reading?.limitMiB,
+                                                     nearLimit: exit == nil && (reading?.wasNearLimit ?? false),
                                                      wasInFront: wasInFront, startPending: pendingStart != nil,
                                                      needsIML: needs.iml, peakMiB: needs.peakMiB,
                                                      behindLacksIML: keeping.behindLacksIML,
                                                      ownMiB: keeping.measuredOwn(CartoucheMemoryReading.now()))
             let limit = CartoucheText.memoryAmount(mebibytes: reading?.limitMiB ?? 0)
-            let stopped = CartoucheGameNotice(title: title,
-                                              message: wasInFront ? CartoucheText.gameStopped : CartoucheText.gameStoppedPaused)
+            let stopped = CartoucheGameNotice(title: title, message: wasInFront || exit != nil
+                ? CartoucheText.gameStopped : CartoucheText.gameStoppedPaused)
             switch after {
             case .startsAgainInPlace:
                 NSLog("[Cartouche] %@ ended behind the console, with %lld MiB and without Increased Memory Limit: it starts again in Cartouche's place",
@@ -1131,7 +1152,7 @@ final class CartoucheGameActions: ObservableObject {
                     notice = stopped
                 }
             case .stopped:
-                notice = stopped
+                notice = crashNotice(of: app, ended: ended, reading: reading) ?? stopped
             }
         }
         // The saves it made since they last went go now, in place of the
@@ -1151,6 +1172,13 @@ final class CartoucheGameActions: ObservableObject {
     private static func roomStop(of app: LCAppModel, dataFolder: String) -> CartoucheGameRoom.Stop? {
         guard let container = app.uiContainers.first(where: { $0.folderName == dataFolder }) else { return nil }
         return CartoucheGameRoom.stop(ofLog: container.containerURL.appendingPathComponent("Documents/log.txt"))
+    }
+
+    /// How the game's session that ENDED quit by itself, if it did
+    /// (CartoucheGameExit).
+    private static func exit(of app: LCAppModel, ended: CartoucheRunningGame) -> CartoucheGameExit? {
+        guard let container = app.uiContainers.first(where: { $0.folderName == ended.dataFolder }) else { return nil }
+        return CartoucheGameExit.of(home: container.containerURL, since: ended.started)
     }
 
     /// What the game's session that ENDED left in its data folder for the

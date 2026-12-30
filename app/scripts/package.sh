@@ -135,8 +135,8 @@ for LPROJ in "$APP"/*.lproj; do
 done
 echo "named $NAME in $LOCALIZATIONS localizations, LiveContainer for iloader"
 # The questions iOS asks before a game first reaches the player's Switch 2
-# controllers over Bluetooth (nxnative's DM_SW2), and before a picture first
-# goes to Photos: a screenshot the player takes in a game (nxnative's Take
+# controllers over Bluetooth (nxnative's DM_SW2) or hears their microphone
+# (DM_MIC), and before a picture first goes to Photos: a screenshot the player takes in a game (nxnative's Take
 # Screenshot and a controller's Capture button), or a picture of a game's
 # album Cartouche saves, with Save to Photos or the share sheet's Save Image
 # (launcher/Sources/CartoucheAlbumView.swift). Cartouche's words in place of

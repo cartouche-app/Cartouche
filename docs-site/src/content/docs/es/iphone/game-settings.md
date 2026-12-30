@@ -17,7 +17,7 @@ sidebar:
 
 ## Secciones
 
-Los ajustes vienen en secciones, **Juego**, **Rendimiento**, **Controles** y **Partidas guardadas**, una a la vez: toca una sección, o pulsa <kbd>L</kbd> y <kbd>R</kbd> en un mando. Lo que ofrece un juego depende del juego; los más comunes son:
+Los ajustes vienen en secciones, **Juego**, **Rendimiento**, **Controles** y **Partidas**, una a la vez: toca una sección, o pulsa <kbd>L</kbd> y <kbd>R</kbd> en un mando. Lo que ofrece un juego depende del juego; los más comunes son:
 
 - **Fotogramas por segundo** y **Escala de renderizado**, con el tamaño en píxeles que da la escala.
 - **Modo de la consola:** **Portátil** o **En la base**.
@@ -35,6 +35,10 @@ La **ⓘ** junto a un ajuste dice lo que hace. Un ajuste que fijan los archivos 
 
 **Estirar la imagen**, en la sección **Juego**, es un ajuste propio de Cartouche, desactivado hasta que lo actives. En horizontal, la imagen del juego llena entonces toda la pantalla, o toda la ventana de un iPad, estirada, sin bandas negras, y un dedo sobre el juego cae donde la imagen lo muestra. Se aplica desde el próximo inicio del juego. En vertical, con **Encuadre personalizado** activado y en una tele, la imagen conserva su forma. **Volver a los ajustes probados** lo desactiva. Cartouche para Mac no tiene este ajuste: allí la ventana del juego conserva la forma de la imagen.
 
+## Micrófono
+
+Un juego que te escucha tiene el ajuste **Micrófono**, en la sección **Controles**, desactivado hasta que lo actives. La próxima vez que se abre el juego, iOS pregunta si Cartouche puede usar el micrófono. Detrás de la consola, iOS no deja que ningún juego te oiga: con **Micrófono** activado, el juego se abre [en lugar de Cartouche](/es/iphone/playing/#un-juego-que-necesita-más-memoria), y su ficha lo dice. Desactívalo, y el juego vuelve a abrirse detrás de la consola. Para eso hace falta un juego compilado desde el 27 de diciembre de 2026.
+
 ## Idioma del juego
 
 Un juego habla el idioma de tu iPhone cuando lo tiene. Antes de cada inicio, Cartouche elige el primero de los idiomas de tu iPhone, en el orden de **Ajustes › General › Idioma y región**, que ofrece el juego. **Idioma del iPhone**, la primera opción del ajuste, dice cuál es.
@@ -45,7 +49,7 @@ Un juego cuyos datos de control no listan ningún idioma, como suele pasar con u
 
 ## Partidas en la nube
 
-Las partidas en la nube propias de nxnative, a través de una carpeta de iCloud Drive, están en la sección **Partidas guardadas**. Cartouche mantiene tus partidas guardadas al día por su cuenta, con la carpeta de partidas guardadas de tu [almacenamiento](/es/iphone/saves/): solo necesitas una de las dos.
+Las partidas en la nube propias de nxnative, a través de una carpeta de iCloud Drive, están en la sección **Partidas**. Cartouche mantiene tus partidas guardadas al día por su cuenta, con la carpeta de partidas guardadas de tu [almacenamiento](/es/iphone/saves/): solo necesitas una de las dos.
 
 ## La propia pantalla de nxnative
 

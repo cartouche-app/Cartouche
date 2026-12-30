@@ -183,6 +183,7 @@ public final class BridgeServer: @unchecked Sendable {
     private weak var _builds: BridgeBuildsSource?
     private weak var _connections: BridgeConnectionsSource?
     private weak var _relay: BridgeRelaySource?
+    private weak var _folders: BridgeFoldersSource?
     /// How this Mac reaches a server's host and port now, which decides
     /// whether it passes on a game of the NAS there (BridgeRelay): a
     /// connection to it, by default. The tests give their own.
@@ -196,6 +197,9 @@ public final class BridgeServer: @unchecked Sendable {
     /// How the sessions ask the disks of the two folders. The tests give
     /// their own.
     var disk = BridgeDisk()
+    /// How the games folder is brought back when it is gone. The tests give
+    /// their own.
+    var comeback = BridgeFolderReturn()
 
     /// USBMUXD: where usbmuxd listens, for the iPhones plugged in; nil
     /// for none. CABLE_PORT: where Cartouche listens on them.
@@ -283,6 +287,21 @@ public final class BridgeServer: @unchecked Sendable {
         set {
             lock.lock()
             _relay = newValue
+            lock.unlock()
+        }
+    }
+
+    /// What brings the games folder back when an iPhone asks for it and it is
+    /// gone, as with the share of a NAS: none, and the iPhone is told so.
+    public var folders: BridgeFoldersSource? {
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return _folders
+        }
+        set {
+            lock.lock()
+            _folders = newValue
             lock.unlock()
         }
     }
@@ -779,7 +798,9 @@ final class Session: @unchecked Sendable {
     /// iCloud cannot bring fails the read. The games folder's files are
     /// left to the read: a game takes longer to come than a copy of saves.
     /// A folder whose disk does not answer fails the request (timeout), and
-    /// ends the session (isOver).
+    /// ends the session (isOver). A games folder that is gone is brought back
+    /// first (BridgeFolderReturn): one that does not come back is what is not
+    /// found, whatever was asked of it.
     func bringing(_ request: CartoucheBridgeRequest, body: Data) async -> (CartoucheBridgeResponse, Data) {
         guard let server else { return (.failure(.closed, ""), Data()) }
         let folder = self.folder(of: request)
@@ -792,7 +813,13 @@ final class Session: @unchecked Sendable {
             }
         }
         guard let answer = await server.disk.ask(folder, on: queue, { self.handle(request, body: body) }) else { return silent() }
-        return answer
+        guard answer.0.error != nil, let folder, folder == server.roots.games else { return answer }
+        guard let isThere = await server.disk.ask(folder, on: queue, { FileManager.default.fileExists(atPath: folder.path) }) else { return silent() }
+        guard !isThere else { return answer }
+        guard let source = server.folders, await server.comeback.brought(by: source) else {
+            return (.failure(.notFound, CartoucheBridge.gamesFolder), Data())
+        }
+        return await server.disk.ask(folder, on: queue, { self.handle(request, body: body) }) ?? silent()
     }
 
     /// The one of the two folders REQUEST is about, told without asking its

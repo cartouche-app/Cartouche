@@ -24,14 +24,18 @@ enum HarnessHomeInPlace {
     static var stays: TimeInterval { CartoucheInPlaceHomeStays }
     static var holdDelay: TimeInterval { CartoucheInPlaceHomeHoldDelay }
 
+    /// What a game tells as the player goes back to Cartouche: that it saves
+    /// first, then that it may end (CartoucheGameQuitRequest.m).
+    typealias Ask = (_ saves: @escaping () -> Void, _ ends: @escaping () -> Void) -> Void
+
     /// From now on, the game whose scene is SCENE, its delegate DELEGATE,
     /// has a Home button, in the words of its data folder HOME: false when
-    /// it has none. PAUSED hears each pause begin and end; LEAVE ends the
-    /// game.
+    /// it has none. PAUSED hears each pause begin and end; ASK answers for
+    /// the game as the player goes back to Cartouche; LEAVE ends the game.
     @discardableResult
     static func follow(_ scene: UIWindowScene, delegate: HarnessGameSceneDelegate, home: URL,
-                       paused: @escaping (Bool) -> Void, leave: @escaping () -> Void) -> Bool {
-        CartoucheInPlaceHomeFollow(scene, delegate, home.path, paused, leave)
+                       paused: @escaping (Bool) -> Void, ask: @escaping Ask, leave: @escaping () -> Void) -> Bool {
+        CartoucheInPlaceHomeFollow(scene, delegate, home.path, paused, ask, leave)
     }
 
     /// The game's scene became active.

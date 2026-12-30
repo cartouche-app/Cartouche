@@ -233,6 +233,35 @@
         }
       }
     },
+    "action.install" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instalar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installer"
+          }
+        }
+      }
+    },
     "action.installFrom" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6416,25 +6445,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Code von der Seite deines Accounts"
+            "value" : "Code von der Website"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Code from your account’s page"
+            "value" : "Code from the site"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Código de la página de tu cuenta"
+            "value" : "Código del sitio"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Code de la page de votre compte"
+            "value" : "Code du site"
           }
         }
       }
@@ -22215,6 +22244,64 @@
         }
       }
     },
+    "running.crashed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Spiel wurde durch einen Fehler beendet, seinen eigenen oder einen von nxnative. Dein Fortschritt bleibt bis zum letzten Speichern erhalten. Passiert es wieder, erstelle es mit dem neuesten nxnative neu: Das behebt es oft."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The game stopped on an error, its own or nxnative’s. Your progress is kept up to its last save. If it happens again, build it again with the latest nxnative: that is often what fixes it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El juego se detuvo por un error, suyo o de nxnative. Tu progreso se conserva hasta su última partida guardada. Si vuelve a pasar, recompílalo con el último nxnative: a menudo eso lo arregla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le jeu s’est arrêté sur une erreur, la sienne ou celle de nxnative. Votre progression est gardée jusqu’à sa dernière sauvegarde. Si cela se reproduit, reconstruisez-le avec le dernier nxnative : c’est souvent ce qui le répare."
+          }
+        }
+      }
+    },
+    "running.crashed.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist abgestürzt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ crashed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ se cerró inesperadamente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a planté"
+          }
+        }
+      }
+    },
     "running.homeFades" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22418,6 +22505,35 @@
         }
       }
     },
+    "running.quit.now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt beenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quit now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salir ahora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter maintenant"
+          }
+        }
+      }
+    },
     "running.quit.question" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22443,6 +22559,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quitter %@ ?"
+          }
+        }
+      }
+    },
+    "running.quit.saving" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Spiel speichert, bevor es sich schließt. Das dauert höchstens 15 Sekunden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The game is saving before it closes. This takes 15 seconds at most."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El juego está guardando antes de cerrarse. Tarda 15 segundos como máximo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le jeu sauvegarde avant de se fermer. Cela prend 15 secondes au plus."
           }
         }
       }
@@ -24889,25 +25034,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Findet andere Spieler im selben WLAN. Gib über Ethernet die Adressen der anderen Geräte ein. Das System fragt beim Einschalten nach Zugriff auf das lokale Netzwerk. Wenn ein Spieler nicht erscheint, füge seine Adresse hinzu."
+            "value" : "Findet andere Spieler im selben WLAN. Das System fragt beim Einschalten nach Zugriff auf das lokale Netzwerk. Wenn ein Spieler nicht erscheint, oder über Ethernet, starte das Spiel weiter unten auf dem Bildschirm von nxnative und gib seine Adresse dort ein, unter „Advanced settings“, „Players on this network“."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Finds other players on the same Wi-Fi. For Ethernet, enter peer addresses. The system asks for local network access when this is turned on. If a player does not appear, add their address."
+            "value" : "Finds other players on the same Wi-Fi. The system asks for local network access when this is turned on. If a player does not appear, or over Ethernet, start the game on nxnative’s screen, below, and enter their address there, under Advanced settings, Players on this network."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Encuentra a otros jugadores en la misma red Wi-Fi. Por Ethernet, introduce las direcciones de los demás equipos. El sistema pide acceso a la red local al activar esto. Si un jugador no aparece, añade su dirección."
+            "value" : "Encuentra a otros jugadores en la misma red Wi-Fi. El sistema pide acceso a la red local al activar esto. Si un jugador no aparece, o por Ethernet, inicia el juego en la pantalla de nxnative, más abajo, y escribe allí su dirección, en «Advanced settings», «Players on this network»."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trouve les autres joueurs sur le même Wi-Fi. En Ethernet, saisissez les adresses des autres appareils. Le système demande l’accès au réseau local quand ce réglage est activé. Si un joueur n’apparaît pas, ajoutez son adresse."
+            "value" : "Trouve les autres joueurs sur le même Wi-Fi. Le système demande l’accès au réseau local quand ce réglage est activé. Si un joueur n’apparaît pas, ou en Ethernet, lancez le jeu sur l’écran de nxnative, plus bas, et saisissez-y son adresse, sous « Advanced settings », « Players on this network »."
           }
         }
       }
@@ -24995,6 +25140,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Laisse le jeu entendre votre micro. macOS en demande l’accès quand vous lancez le jeu avec ce réglage activé."
+          }
+        }
+      }
+    },
+    "setting.note.microphoneSystem" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lässt das Spiel dein Mikrofon hören. Das System fragt nach dem Zugriff, wenn du das Spiel damit startest."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lets the game hear your microphone. The system asks for access when you launch with this enabled."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deja que el juego oiga tu micrófono. El sistema pide acceso cuando inicias el juego con esto activado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laisse le jeu entendre votre micro. Le système en demande l’accès quand vous lancez le jeu avec ce réglage activé."
           }
         }
       }
@@ -25430,6 +25604,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une valeur négative décale l’image vers le haut ; positive, vers le bas."
+          }
+        }
+      }
+    },
+    "setting.note.windowOnTop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bleibt über den Fenstern anderer Apps. Vollbild funktioniert weiterhin."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stays above other apps’ windows. Fullscreen still works."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se queda por encima de las ventanas de otras apps. La pantalla completa sigue funcionando."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle reste au-dessus des fenêtres des autres apps. Le plein écran fonctionne toujours."
           }
         }
       }
@@ -26826,6 +27029,35 @@
         }
       }
     },
+    "setting.windowOnTop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielfenster im Vordergrund halten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the game window on top"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantener la ventana del juego encima de las demás"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garder la fenêtre du jeu au premier plan"
+          }
+        }
+      }
+    },
     "settings.about" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -26873,7 +27105,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Partidas guardadas"
+            "value" : "Partidas"
           }
         },
         "fr" : {
@@ -29407,6 +29639,35 @@
         }
       }
     },
+    "sheet.inPlace.microphone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinter Cartouche lässt iOS ein Spiel dich nicht hören: Mit „Mikrofon“ in seinen Einstellungen eingeschaltet, startet dieses anstelle von Cartouche, und die Konsole schließt sich, während es läuft."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behind Cartouche, iOS does not let a game hear you: with “Microphone” on in its settings, this one starts in Cartouche’s place, and the console closes while it runs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detrás de Cartouche, iOS no deja que un juego te oiga: con «Micrófono» activado en sus ajustes, este se inicia en lugar de Cartouche, y la consola se cierra mientras funciona."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Derrière Cartouche, iOS ne laisse pas un jeu vous entendre : avec « Micro » activé dans ses réglages, celui-ci démarre à la place de Cartouche, et la console se ferme pendant qu’il tourne."
+          }
+        }
+      }
+    },
     "sheet.inPlace.retry" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -31501,25 +31762,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple-ID (E-Mail oder Telefonnummer)"
+            "value" : "E-Mail oder Telefonnummer"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple ID (email or phone number)"
+            "value" : "Email or phone number"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ID de Apple (correo o número de teléfono)"
+            "value" : "Correo o número de teléfono"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Identifiant Apple (e-mail ou numéro de téléphone)"
+            "value" : "E-mail ou numéro de téléphone"
           }
         }
       }
@@ -41467,6 +41728,93 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stockage"
+          }
+        }
+      }
+    },
+    "storage.title.s3" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S3-Speicher"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S3 storage"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Almacenamiento S3"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stockage S3"
+          }
+        }
+      }
+    },
+    "storage.title.server" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@-Server"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servidor %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serveur %@"
+          }
+        }
+      }
+    },
+    "storage.title.smb" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SMB-Freigabe"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shared folder"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpeta compartida"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossier partagé"
           }
         }
       }

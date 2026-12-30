@@ -223,6 +223,13 @@ extension View {
         }
     }
 
+    /// At most LINES lines, as many as the text takes at iOS's default size,
+    /// and no limit once the player chose a larger one in the iPhone's
+    /// settings, where it would cut the text.
+    func cartoucheLineLimit(_ lines: Int) -> some View {
+        modifier(CartoucheLineLimit(lines: lines))
+    }
+
     /// The main action of a screen: glass in Cartouche's colours on iOS 26
     /// and later, a filled button before.
     @ViewBuilder
@@ -280,6 +287,17 @@ extension View {
         #else
         self
         #endif
+    }
+}
+
+/// A text's most lines at iOS's default size (View.cartoucheLineLimit).
+@available(iOS 17.0, *)
+private struct CartoucheLineLimit: ViewModifier {
+    let lines: Int
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    func body(content: Content) -> some View {
+        content.lineLimit(textSize > .large ? nil : lines)
     }
 }
 

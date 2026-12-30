@@ -17,6 +17,8 @@ El botón de **inicio**, abajo en la pantalla del juego o en el mando, vuelve a 
 
 ![Un juego en pausa detrás de la consola](../../../../assets/screens/es-iphone-home-paused.webp)
 
+Algunos juegos solo guardan tu partida al cerrarse. Cuando sales de uno de ellos, Cartouche le da tiempo: su pantalla vuelve y dice **El juego está guardando antes de cerrarse**, durante 15 segundos como máximo. Pasados 5 segundos, **Salir ahora** lo cierra sin esperar. Para ello, el juego tiene que haberse compilado el 22 de diciembre de 2026 o después.
+
 El botón de inicio en pantalla se oculta tras unos segundos: toca donde estaba, abajo en el centro, para que vuelva.
 
 Desde iOS 27, iOS puede reservar el botón de inicio del mando para Juegos de Apple, que se abre entonces sobre el juego: presiona a la vez los dos joysticks del mando y mantenlos un segundo. Una línea lo recuerda al iniciar el juego.
@@ -32,12 +34,12 @@ Cuando el último mando se desconecta durante una partida, porque se le acabó l
 
 ## Un juego que necesita más memoria
 
-Un juego que necesita más memoria de la que tiene detrás de la consola se abre en lugar de Cartouche, con toda la memoria de Cartouche: su ficha lo dice, debajo de **Jugar**. La consola se cierra mientras funciona.
+Un juego que necesita más memoria de la que tiene detrás de la consola se abre en lugar de Cartouche, con toda la memoria de Cartouche: su ficha lo dice, debajo de **Jugar**. La consola se cierra mientras funciona. Un juego con el [**Micrófono**](/es/iphone/game-settings/#micrófono) activado también se abre allí: detrás de la consola, iOS no deja que ningún juego te oiga.
 
 Su botón de **inicio** también funciona allí, como el del mando y los dos joysticks presionados durante un segundo. El juego se pone en pausa bajo una pantalla de Cartouche, que te da a elegir:
 
 - **Reanudar**, o de nuevo el botón de inicio del mando, vuelve al juego;
-- **Volver a Cartouche** cierra el juego y luego abre Cartouche. Guarda antes la partida: se pierde lo jugado desde la última vez que el juego guardó.
+- **Volver a Cartouche** cierra el juego y luego abre Cartouche. Guarda antes la partida: se pierde lo jugado desde la última vez que el juego guardó. Un juego que guarda al cerrarse también tiene aquí sus 15 segundos.
 
 Si iOS cierra un juego cerca de su límite de memoria detrás de la consola, Cartouche lo dice, y desde entonces el juego se abre en lugar de Cartouche. Su ficha tiene entonces **Volver a probar detrás de Cartouche**, cuando puede caber allí. **Sistema › Mientras funciona un juego › Mantener Cartouche abierto detrás del juego** desactiva la consola detrás del juego para todos los juegos.
 

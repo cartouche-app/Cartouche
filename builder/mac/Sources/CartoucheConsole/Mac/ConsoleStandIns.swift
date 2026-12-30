@@ -174,7 +174,8 @@ final class CartoucheGameKeeping: ObservableObject {
     @Published var keepsConsoleOpen = false
     @Published private(set) var limitMiB: Int?
 
-    func whyInPlace(bundleId: String?, needsIML: Bool, peakMiB: Int?, ownLimitMiB: Int?) -> CartoucheGamePlace.InPlace? { nil }
+    func whyInPlace(bundleId: String?, needsIML: Bool, peakMiB: Int?, ownLimitMiB: Int?,
+                    hearsPlayer: Bool) -> CartoucheGamePlace.InPlace? { nil }
     /// The memory a game may use here: what Metal says this Mac's GPU can
     /// hold without slowing down, the Mac's memory being the GPU's.
     func gameLimitMiB(ownLimitMiB: Int?) -> Int? { ownLimitMiB ?? CartoucheDevice.gameMemoryMiB }

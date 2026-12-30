@@ -44,6 +44,9 @@
 //                                        -GalleryWork log
 //        gamelog-sent                    what Send to Cartouche sends of that
 //                                        log, cleaned
+//        game-saving                     the card over a game, the sheet's,
+//                                        that saves before it ends, once
+//                                        quit (GalleryGameSaving)
 //        games                           the home
 //        guide                           Your first game
 //        home-in-place                   the Home button over a game in
@@ -53,6 +56,8 @@
 //                                        away (GalleryHomeInPlace)
 //        home-in-place-paused            the screen the button pauses the
 //                                        game under
+//        home-in-place-saving            that screen as the game saves
+//                                        before it ends
 //        library                         every game, open over the home
 //        mac-builds                      all the Mac's builds, as System
 //                                        opens them (work: mac-builds,
@@ -135,6 +140,12 @@
 //                                        size, where iOS gives another one
 //                                        than its width says: an iPhone 17
 //                                        Pro sideways is compact
+//      -GalleryTextSize XXXL             the player's text size, by the end of
+//                                        iOS's name for it: XXXL, the largest
+//                                        of the Text Size slider, or
+//                                        AccessibilityL, one of Larger Text's
+//                                        (none: iOS's default, L;
+//                                        GalleryTextSize)
 //      -GalleryOwned 0400C3F00006E000,…  the player's games; TITLEID:Name
 //                                        for one nxnative.json does not
 //                                        have, which IGDB has by its name
@@ -408,6 +419,11 @@
 //                                        every anisette machine, before the
 //                                        password, LocalDevVPN connected
 //                                        (GalleryAppleAnswer)
+//        microphone                      the player lets the sheet's game
+//                                        hear them, by nxnative's setting
+//                                        Microphone: it starts in
+//                                        Cartouche's place, and its sheet
+//                                        says so (decision 264)
 //        mods                            the saves of the sheet's game, as
 //                                        for saves, and its mods: two on, one
 //                                        off made for version 1.0.0, and one
@@ -458,6 +474,9 @@
 //        paused-controller               the same, paused as it lost its
 //                                        last controller, which the console
 //                                        says (decision 166)
+//        paused-saves                    the same as paused, and Quit, on
+//                                        the whole console, leaves it saving
+//                                        before it ends (GalleryGameSaving)
 //        provisioning-refused            a sign-in for which Apple refused a
 //                                        new machine for now, LocalDevVPN
 //                                        connected, with the wait under way
@@ -727,6 +746,9 @@ struct GalleryScenario {
     var category: String?
     /// "iphone" or "installer": signed with the player's own certificate.
     var signing: String?
+    /// The end of iOS's name for the player's text size; nil: the
+    /// simulator's, iOS's default.
+    var textSize: String?
 
     static func fromArguments() -> GalleryScenario {
         let defaults = UserDefaults.standard
@@ -754,6 +776,7 @@ struct GalleryScenario {
         scenario.readyWithIOS = defaults.bool(forKey: "GalleryReadyWithIOS")
         scenario.category = defaults.string(forKey: "GalleryCategory")
         scenario.signing = defaults.string(forKey: "GallerySigning")
+        scenario.textSize = defaults.string(forKey: "GalleryTextSize")
         return scenario
     }
 

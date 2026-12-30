@@ -116,6 +116,8 @@ static id CartoucheInPlaceWhite(double alpha) {
 /// The buttons are one above the other, rather than side by side.
 @property (nonatomic) BOOL narrow;
 @property (nonatomic) BOOL waits;
+/// The spinner, once the screen has waited.
+@property (nonatomic, strong) id spinner;
 - (void)touched:(id)button;
 - (void)fill:(NSUInteger)index;
 - (void)fitWidth:(double)width;
@@ -308,16 +310,35 @@ void CartoucheInPlaceViewFit(id view, double width) {
 
 void CartoucheInPlaceViewWait(id view, NSString *message) {
     CartoucheInPlaceContent *content = CartoucheInPlaceContentOf(view);
-    if (!content || content.waits) return;
+    if (!content) return;
     content.waits = YES;
     [(id<CartoucheUIKit>)content.message setText:message];
     [(id<CartoucheUIKit>)content.row setHidden:YES];
+    if (content.spinner) return;
     id<CartoucheUIKit> spinner = [[NSClassFromString(@"UIActivityIndicatorView") alloc]
         initWithActivityIndicatorStyle:CartoucheUIKitSpinner];
     [spinner setColor:CartoucheInPlaceWhite(1)];
     [spinner startAnimating];
+    content.spinner = spinner;
     // Where the choices were.
     [(id<CartoucheUIKit>)content.stack addArrangedSubview:spinner];
+}
+
+void CartoucheInPlaceViewOffer(id view, CartoucheInPlaceChoice *choice) {
+    CartoucheInPlaceContent *content = CartoucheInPlaceContentOf(view);
+    if (!content.waits) return;
+    id button = CartoucheInPlaceButton(choice.title, content);
+    content.choices = @[choice];
+    content.buttons = @[button];
+    content.filled = 0;
+    content.row = button;
+    content.waits = NO;
+    [(id<CartoucheUIKit>)content.stack addArrangedSubview:button];
+    // As wide as the choices were, for the same reason as theirs
+    // (CartoucheInPlaceView).
+    [CartoucheUIKitClass(@"NSLayoutConstraint") activateConstraints:@[
+        [[(id<CartoucheUIKit>)button widthAnchor] constraintEqualToAnchor:[(id<CartoucheUIKit>)content.stack widthAnchor]],
+    ]];
 }
 
 // MARK: The game's scene delegate
@@ -613,6 +634,12 @@ NSTimeInterval CartoucheInPlaceComeBack(NSString *ending) {
     CartoucheInPlaceHideScreen();
     CartoucheInPlaceTell(CartoucheInPlaceSceneLevel());
     return seconds;
+}
+
+void CartoucheInPlaceRunUnderScreen(void) {
+    if (!pausedAt) return;
+    held = NO;
+    CartoucheInPlaceTell(CartoucheInPlaceSceneLevel());
 }
 
 void CartoucheInPlaceEndGame(NSString *ending) {

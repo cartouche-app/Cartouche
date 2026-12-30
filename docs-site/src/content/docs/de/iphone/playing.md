@@ -17,6 +17,8 @@ Die **Home**-Taste, unten auf dem Bildschirm des Spiels oder am Controller, holt
 
 ![Ein Spiel, hinter der Konsole pausiert](../../../../assets/screens/de-iphone-home-paused.webp)
 
+Einige Spiele schreiben deinen Spielstand erst, wenn sie sich schließen. Beendest du eines davon, gibt Cartouche ihm die Zeit dafür: Sein Bildschirm kommt zurück und sagt höchstens 15 Sekunden lang **Das Spiel speichert, bevor es sich schließt**. Nach 5 Sekunden beendet **Jetzt beenden** es, ohne zu warten. Dafür muss das Spiel seit dem 22. Dezember 2026 erstellt worden sein.
+
 Die Home-Taste auf dem Bildschirm verschwindet nach ein paar Sekunden: Tippe auf die Stelle, an der sie war, unten in der Mitte, um sie zurückzuholen.
 
 Ab iOS 27 kann iOS die Home-Taste des Controllers für Apples Spiele-App behalten, die sich dann über dem Spiel öffnet: Drücke stattdessen beide Sticks des Controllers gleichzeitig hinein und halte sie eine Sekunde. Eine Zeile erinnert beim Start des Spiels daran.
@@ -32,12 +34,12 @@ Wird der letzte Controller während eines Spiels getrennt, weil sein Akku leer i
 
 ## Ein Spiel, das mehr Arbeitsspeicher braucht
 
-Ein Spiel, das mehr Arbeitsspeicher braucht, als es hinter der Konsole hat, startet stattdessen anstelle von Cartouche, mit dem ganzen Arbeitsspeicher von Cartouche: Seine Infoseite sagt es, unter **Spielen**. Die Konsole schließt sich, solange es läuft.
+Ein Spiel, das mehr Arbeitsspeicher braucht, als es hinter der Konsole hat, startet stattdessen anstelle von Cartouche, mit dem ganzen Arbeitsspeicher von Cartouche: Seine Infoseite sagt es, unter **Spielen**. Die Konsole schließt sich, solange es läuft. Ein Spiel, dessen [**Mikrofon**](/de/iphone/game-settings/#mikrofon) eingeschaltet ist, startet auch dort: Hinter der Konsole lässt iOS kein Spiel dich hören.
 
 Seine **Home**-Taste funktioniert auch dort, ebenso die des Controllers und beide Sticks, wenn du sie eine Sekunde lang hineindrückst. Das Spiel pausiert unter einem Bildschirm von Cartouche, der dir die Wahl lässt:
 
 - **Fortsetzen**, oder wieder die Home-Taste des Controllers, kehrt zum Spiel zurück;
-- **Zurück zu Cartouche** schließt das Spiel und öffnet dann Cartouche. Speichere vorher deinen Spielstand: Der Fortschritt seit dem letzten Speichern des Spiels geht verloren.
+- **Zurück zu Cartouche** schließt das Spiel und öffnet dann Cartouche. Speichere vorher deinen Spielstand: Der Fortschritt seit dem letzten Speichern des Spiels geht verloren. Ein Spiel, das beim Schließen speichert, hat auch hier seine 15 Sekunden.
 
 Wenn iOS ein Spiel nahe an seiner Speichergrenze hinter der Konsole schließt, sagt Cartouche es, und das Spiel startet von da an anstelle von Cartouche. Seine Infoseite hat dann **Erneut hinter Cartouche versuchen**, wenn es dort passen kann. **System › Während ein Spiel läuft › Cartouche hinter dem Spiel geöffnet lassen** schaltet die Konsole hinter dem Spiel für alle Spiele aus.
 
