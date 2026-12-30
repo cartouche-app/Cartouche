@@ -85,6 +85,10 @@ extension CartoucheText {
     static var guideBuildMac: String { s("guide.build.mac", "A Mac with Apple silicon (M1 or later), on macOS 26.6 or later") }
     static var guideBuildXcode: String { s("guide.build.xcode", "Xcode 27.2, free from Apple") }
     static var guideBuildGame: String { s("guide.build.game", "Your game, copied from your own console, with your console’s keys (prod.keys) for a Switch game") }
+    /// An iPhone whose GPU reads no BC-compressed texture: who builds its
+    /// games, and what to do first (CartoucheGameFit.needsBuild). In the
+    /// guide, before the Mac builds a game, and on each game's sheet.
+    static var gpuBuild: String { s("gpu.build", "This iPhone’s GPU needs games built for it, from nxnative-nobc, a separate fork of nxnative. Cartouche on your Mac does it by itself once the two are paired (System › Storage): pair them before you build a game. With no Mac, Cartouche Cloud does it, for a game you send for an iPhone 11 to 15.") }
     static var guideBuildSend: String { s("guide.build.send", "Send the steps to my Mac") }
     static var guideBuildSendNote: String { s("guide.build.sendNote", "By AirDrop or Messages. On the Mac, the page gives Cartouche for Mac: drag it into Applications, and it installs its tools itself.") }
     /// Cartouche Cloud's page, for a player with no Mac.

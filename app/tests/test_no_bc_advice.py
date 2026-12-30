@@ -13,6 +13,12 @@ iPhone a game is for.
 The question an install asks first (CartoucheGamesView.swift) and This
 iPhone on the System page (CartoucheSystemView.swift) say the same.
 
+Until 29 December 2026 no game's sheet said it, nor the guide of a first
+game, and the Mac said it once such an iPhone was paired: more than half of
+the Macs that build for one had first built games it cannot run. They say it
+now, the guide and the Mac's setup assistant before a game is built
+(docs/decisions/268.md).
+
 Run from the repository root: python3 -m unittest discover -s app/tests -v
 """
 
@@ -60,6 +66,37 @@ class NoBCAdviceTest(unittest.TestCase):
                 source = read(SOURCES / name)
                 self.assertIn("Text(CartoucheText.installGPUAdvice)", source)
                 self.assertNotIn("CartoucheText.installGPUBuilder", source)
+
+    def test_a_games_sheet_and_the_guide_say_it_before_a_game_is_built(self):
+        text = read(SOURCES / "CartoucheTextGuide.swift")
+        self.assertEqual(len(re.findall(r'static var gpuBuild: String \{ s\("gpu\.build", ', text)), 1)
+        for language in LANGUAGES:
+            with self.subTest(language=language):
+                said = self.value("gpu.build", language)
+                page = f"{self.value('tab.system', language)} › {self.value('storage.title', language)}"
+                for word in ("Mac", "nxnative-nobc", page, "Cartouche Cloud", "iPhone 11"):
+                    self.assertIn(word, said)
+        sheet = read(SOURCES / "CartoucheGameSheetView.swift")
+        self.assertRegex(sheet, r"if entry\.needsBuild \{\s+Section \{\s+Label\(CartoucheText\.gpuBuild,")
+        guide = read(SOURCES / "CartoucheGuideView.swift")
+        self.assertRegex(guide, r"if !CartoucheDevice\.supportsBCTextureCompression \{\s+"
+                                r"requirement\(CartoucheText\.gpuBuild, .*\)\s+\}\s+"
+                                r"requirement\(CartoucheText\.guideBuildMac,")
+
+    def test_the_macs_assistant_says_to_pair_such_an_iphone_first(self):
+        builder = ROOT / "builder" / "mac"
+        catalog = json.loads(read(builder / "Resources" / "Mac.xcstrings"))["strings"]
+        key = "setupAssistant.olderIphonePairItBefore"
+        for language in LANGUAGES:
+            with self.subTest(language=language):
+                said = catalog[key]["localizations"][language]["stringUnit"]["value"]
+                for word in ("iPhone 15", "Cartouche"):
+                    self.assertIn(word, said)
+                # Two lines at most: the page does not scroll, and in German
+                # its other texts leave room for no more.
+                self.assertLessEqual(len(said), 170)
+        assistant = read(builder / "Sources" / "CartoucheBuilder" / "SetupAssistant.swift")
+        self.assertRegex(assistant, r'if bridge\.devices\.isEmpty \{\s+Label\(tr\("' + re.escape(key) + '"')
 
 
 if __name__ == "__main__":

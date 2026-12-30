@@ -139,8 +139,16 @@ struct CartoucheGameSheetView: View {
         keeping.gameLimitMiB(ownLimitMiB: memory?.limitMiB)
     }
 
+    /// How the game fits this iPhone, from its sheet; without one, nil, but
+    /// where this iPhone's GPU stops it. Of a game the player has no copy of,
+    /// which this iPhone plays once it is built for it, as such a build fits.
     private var fit: CartoucheFit? {
-        entry.sheet.map { CartoucheFit.of($0, limitMiB: gameLimitMiB, convertsBCTextures: entry.convertsBCTextures) }
+        let converts = entry.convertsBCTextures
+        let toBuild = entry.needsBuild && !entry.isOwned
+        guard let sheet = entry.sheet else {
+            return CartoucheFit.withoutSheet(convertsBCTextures: converts, toBuild: toBuild)
+        }
+        return CartoucheFit.of(sheet, limitMiB: gameLimitMiB, convertsBCTextures: converts, toBuild: toBuild)
     }
 
     /// Why Play starts the player's game in Cartouche's place, for its
@@ -245,33 +253,28 @@ struct CartoucheGameSheetView: View {
 
                 CartoucheGameStatsSection(entry: entry)
 
+                // nxnative refuses an iPhone's GPU that reads no
+                // BC-compressed texture for every game, with a sheet or
+                // without, unless the player's build converts them for it.
+                if let fit, !fit.reasons.isEmpty {
+                    Section {
+                        ForEach(fit.reasons, id: \.self) { reason in
+                            Label(reason, systemImage: "exclamationmark.triangle.fill")
+                                .foregroundStyle(fit.isPlayable ? Color.primary : Color.orange)
+                        }
+                    }
+                }
+                if entry.needsBuild {
+                    Section {
+                        Label(CartoucheText.gpuBuild, systemImage: "hammer.fill")
+                    }
+                }
                 if let sheet = entry.sheet {
-                    if let fit, !fit.reasons.isEmpty {
-                        Section {
-                            ForEach(fit.reasons, id: \.self) { reason in
-                                Label(reason, systemImage: "exclamationmark.triangle.fill")
-                                    .foregroundStyle(fit.isPlayable ? Color.primary : Color.orange)
-                            }
-                        }
-                    }
                     requirements(sheet)
-                } else {
-                    // nxnative refuses this GPU for every game, with a sheet or
-                    // without, unless the player's build converts the
-                    // game's textures for it.
-                    if let fit = CartoucheFit.withoutSheet(convertsBCTextures: entry.convertsBCTextures) {
-                        Section {
-                            ForEach(fit.reasons, id: \.self) { reason in
-                                Label(reason, systemImage: "exclamationmark.triangle.fill")
-                                    .foregroundStyle(Color.orange)
-                            }
-                        }
-                    }
-                    if entry.isOwned {
-                        Section {
-                            Text(CartoucheText.noSheetMessage)
-                                .foregroundStyle(.secondary)
-                        }
+                } else if entry.isOwned {
+                    Section {
+                        Text(CartoucheText.noSheetMessage)
+                            .foregroundStyle(.secondary)
                     }
                 }
 

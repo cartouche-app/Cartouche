@@ -24,7 +24,7 @@ Cada juego tiene una ficha: **Detalles** en la pantalla de inicio, o <kbd>X</kbd
 - **Resultados de los testers**, los de tu modelo primero: cómo funciona el juego en él, según lo que midieron otros jugadores. Sus notas también se traducen.
 - **Detalles técnicos:** los ajustes recomendados, lo que nxnative dice del juego y la compilación instalada.
 
-En un iPhone cuyo chip gráfico no lee texturas BC (iPhone 15 y anteriores), la ficha dice que el juego se detiene antes de su primera imagen, salvo que su compilación las convierta, como hacen los juegos compilados con nxnative-nobc: entonces dice *Texturas convertidas para esta GPU por la compilación de este juego*.
+En un iPhone cuyo chip gráfico no lee texturas BC (iPhone 15 y anteriores), un juego funciona en cuanto está compilado para él, con nxnative-nobc ([iPhone 11 a 15](/es/start/requirements/#iphone-11-a-15)). La ficha de un juego del que no tienes copia dice cómo funcionaría esa compilación, y quién la hace. Una copia compilada así dice *Texturas convertidas para esta GPU por la compilación de este juego*; cualquier otra se detiene antes de su primera imagen, y su ficha lo dice.
 
 ## Lo que puedes hacer
 

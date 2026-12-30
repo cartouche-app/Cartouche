@@ -24,7 +24,7 @@ Every game has a sheet: **Details** on the home, or <kbd>X</kbd> on a controller
 - **Testers' results**, those of your model first: how the game runs there, from what other players measured. Their notes are translated too.
 - **Technical details:** the recommended settings, what nxnative says of the game, and the build installed.
 
-On an iPhone whose graphics chip reads no BC textures (iPhone 15 and earlier), the sheet says the game stops before its first image, unless its build converts them, as games built from nxnative-nobc do: it then says *Textures converted for this GPU by this game's build*.
+On an iPhone whose graphics chip reads no BC textures (iPhone 15 and earlier), a game plays once it is built for it, from nxnative-nobc ([iPhone 11 to 15](/start/requirements/#iphone-11-to-15)). The sheet of a game you have no copy of says how that build would run, and who makes it. A copy built so says *Textures converted for this GPU by this game's build*; any other stops before its first image, and its sheet says so.
 
 ## What you can do
 

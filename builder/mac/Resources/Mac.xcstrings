@@ -19083,6 +19083,35 @@
         }
       }
     },
+    "setupAssistant.olderIphonePairItBefore" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein iPhone 15, 15 Plus oder älter braucht eigens dafür erstellte Spiele. Kopple es, bevor du eines erstellst: Cartouche macht das dann von selbst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An iPhone 15, 15 Plus or older needs games built for it. Pair it before you build one: Cartouche then does it by itself."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un iPhone 15, 15 Plus o anterior necesita juegos compilados para él. Emparéjalo antes de compilar uno: Cartouche lo hace entonces por sí solo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un iPhone 15, 15 Plus ou plus ancien demande des jeux construits pour lui. Appairez-le avant d’en construire un : Cartouche le fait alors de lui-même."
+          }
+        }
+      }
+    },
     "setupAssistant.onANas" : {
       "extractionState" : "manual",
       "localizations" : {

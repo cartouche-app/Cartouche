@@ -26,6 +26,8 @@ Cartouche runs the games [nxnative](https://github.com/seedds/nxnative) makes na
 
 nxnative needs a graphics chip that reads BC-compressed textures, which the iPhone 15, the iPhone 15 Plus and earlier models do not have. [nxnative-nobc](https://github.com/mianmuhammadse/nxnative-nobc), a separate fork of nxnative by mianmuhammadse, converts those textures for such an iPhone. Cartouche for Mac builds from it by itself when one of your paired iPhones needs it ([Build for](/mac/builder/#build-for-each-of-your-iphones)), and a game's sheet says when its build converts them. Cartouche Cloud builds from it a game you send for an iPhone 11 to 15 ([Build a game](/cloud/#build-a-game)).
 
+Pair the iPhone with your Mac before you build your first game: one built before comes from nxnative, and the Builder builds it again once the two are paired. A few games, those drawn with OpenGL, still need the newer chip: their sheet says *Not supported on this iPhone*.
+
 :::tip
 Not sure your iPhone has what a game needs? Every game's sheet checks it for you: memory, iOS version and chip. See [A game's sheet](/iphone/game-sheet/).
 :::

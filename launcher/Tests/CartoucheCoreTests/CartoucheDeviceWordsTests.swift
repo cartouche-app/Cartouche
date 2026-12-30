@@ -107,14 +107,15 @@ final class CartoucheDeviceWordsTests: XCTestCase {
     /// the iPad.
     func testEveryTextOfCartoucheOnAnIPad() throws {
         let keeps: Set<String> = [
-            "reason.gpu", "results.measured", "saves.putBack.footer", "setting.option.duoScreen",
+            "gpu.build", "reason.gpu", "results.measured", "saves.putBack.footer", "setting.option.duoScreen",
             "status.iphone.long", "status.iphone.short", "status.mac.long", "storage.mac.address.unanswered",
             "storage.mac.busy", "storage.mac.how", "storage.mac.offline", "storage.mac.offline.tailscale",
             "storage.mac.offline.tailscaleOff", "storage.saves.footer", "switchSave.import.sending",
             "system.memory.footer",
             "system.memory.footer.behind", "telemetry.footer",
             // The iPhones Cartouche Cloud's page names for a game built from
-            // nxnative-nobc, an iPad with an A14 to A16 chip among them.
+            // nxnative-nobc, an iPad with an A14 to A16 chip among them
+            // (gpu.build too).
             "work.install.gpu.cloud",
         ]
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()

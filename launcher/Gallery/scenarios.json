@@ -1045,7 +1045,7 @@
     },
     {
       "name": "iphone-sheet-gpu-no-bc",
-      "comment": "Breath of the Wild's sheet on an iPhone whose GPU reads no BC-compressed texture, an A16's, the game built by nxnative, which refuses that GPU: not supported, as before the conversion of the textures was read.",
+      "comment": "Breath of the Wild's sheet on an iPhone whose GPU reads no BC-compressed texture, an A16's, the game built by nxnative, which refuses that GPU: not supported, and what builds it for that iPhone, Cartouche on the paired Mac or Cartouche Cloud (decision 268).",
       "screen": "sheet",
       "sheet": "01007EF00011E000",
       "work": "gpu-no-bc",
@@ -1245,7 +1245,7 @@
     },
     {
       "name": "iphone-sheet-mac-gpu-no-bc",
-      "comment": "Breath of the Wild's sheet on an iPhone whose GPU reads no BC-compressed texture, the game on the paired Mac and not installed, built by nxnative: not supported, as every game not installed was before Cartouche read the build where its IPA sits.",
+      "comment": "Breath of the Wild's sheet on an iPhone whose GPU reads no BC-compressed texture, the game on the paired Mac and not installed, built by nxnative: not supported, which Cartouche read in the IPA where it sits, and what builds it for that iPhone.",
       "screen": "sheet",
       "sheet": "01007EF00011E000",
       "work": "mac-gpu-no-bc",
@@ -1289,7 +1289,7 @@
     },
     {
       "name": "iphone-sheet-cloud-gpu-no-bc",
-      "comment": "13 Sentinels' sheet on an iPhone whose GPU reads no BC-compressed texture, an A16's, the game built by Cartouche Cloud from nxnative, not installed: not supported.",
+      "comment": "13 Sentinels' sheet on an iPhone whose GPU reads no BC-compressed texture, an A16's, the game built by Cartouche Cloud from nxnative, not installed: not supported, and what builds it for that iPhone.",
       "screen": "sheet",
       "sheet": "01003FC01670C000",
       "work": "cloud-gpu-no-bc",
@@ -1330,6 +1330,20 @@
         34,
         0
       ]
+    },
+    {
+      "name": "iphone-sim-sheet-gpu-no-bc-to-build",
+      "comment": "Breath of the Wild's sheet on the same iPhone, the player having no copy of it yet: how a build for that iPhone would run, rather than not supported, and what makes one, Cartouche on the paired Mac or Cartouche Cloud, from nxnative-nobc, a separate fork of nxnative (decision 268). On the iPhone 17 Pro's own screen.",
+      "device": "iPhone 17 Pro",
+      "screen": "sheet",
+      "sheet": "01007EF00011E000",
+      "work": "gpu-no-bc",
+      "owned": [
+        "0400C3F00006E000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
     },
     {
       "name": "iphone-game-info",
@@ -3783,6 +3797,23 @@
       "controller": false,
       "width": 402,
       "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-guide-build-gpu-no-bc",
+      "comment": "The guide's build step on an iPhone whose GPU reads no BC-compressed texture, an A16's: what its games need comes first, to pair it with the Mac before the first build (decision 268).",
+      "screen": "guide",
+      "owned": [],
+      "work": "gpu-no-bc",
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 1180,
       "insets": [
         62,
         0,

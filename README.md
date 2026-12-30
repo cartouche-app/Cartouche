@@ -57,7 +57,7 @@ Step by step, from nothing to your first game: [docs/getting-started.md](docs/ge
 4. On a Mac with Apple silicon, [download **Cartouche for Mac**](https://cartouche.cloud/download/#builder) and drag Cartouche onto Applications: it installs the tools nxnative builds with, then builds your game into your games folder, for the iPhone and iPad and for this Mac ([builder/README.md](builder/README.md#install)). With no Mac, send your copy from a computer on [Cartouche Cloud's site](https://build.cartouche.cloud/), and link Cartouche to your account in **System › Cartouche Cloud**: it installs the game built.
 5. In Cartouche, **System › Storage › Add your Mac**, with the code both screens show: Cartouche installs your games from the Mac and keeps your saves there. A NAS, your Google Drive or another storage of yours works too. On the Mac, **Play on this Mac** plays the same game with the same saves.
 
-**What you need:** an iPhone 15 Pro or newer, or an iPad with an M1 chip or newer, on iOS or iPadOS 26 or later, as nxnative; the bigger games need a 12 GB iPhone. A Mac or a Windows PC, once, to install Cartouche, and a Mac with Apple silicon and macOS 26.6 or later to build your games and play them on the Mac, or a computer and Cartouche Cloud to build them for you.
+**What you need:** an iPhone 15 Pro or newer, or an iPad with an M1 chip or newer, on iOS or iPadOS 26 or later, as nxnative; the bigger games need a 12 GB iPhone. An iPhone 11 to 15 plays the games Cartouche for Mac and Cartouche Cloud build for it from [nxnative-nobc](https://github.com/mianmuhammadse/nxnative-nobc), a separate fork of nxnative by mianmuhammadse. A Mac or a Windows PC, once, to install Cartouche, and a Mac with Apple silicon and macOS 26.6 or later to build your games and play them on the Mac, or a computer and Cartouche Cloud to build them for you.
 
 **Your own signing certificate:** with a `.p12` and its provisioning profile, choose your certificate instead of the Apple Account in the Installer's second step. It signs Cartouche with them, with no Apple account, VPN or weekly renewal; games then start in Cartouche's place, and most of them need Increased Memory Limit in the profile ([docs/imported-signing.md](docs/imported-signing.md)).
 
@@ -136,7 +136,7 @@ brew install ldid
 app/scripts/build.sh          # writes build/app/Cartouche.ipa, unsigned
 ```
 
-CI builds it on every pull request that touches the app and attaches the unsigned IPA to the run; a pull request that changes the launcher's screens also gets screenshots of every screen, which its rebases keep. How a release is cut: [app/releases/README.md](app/releases/README.md). More in [app/README.md](app/README.md) and [docs/architecture.md](docs/architecture.md).
+CI builds it on every pull request that touches the app and attaches the unsigned IPA to the run; a pull request that changes the launcher's screens also gets screenshots of the screens it names, once it carries the label `screenshots`. How a release is cut: [app/releases/README.md](app/releases/README.md). More in [app/README.md](app/README.md) and [docs/architecture.md](docs/architecture.md).
 
 ## Contributing
 

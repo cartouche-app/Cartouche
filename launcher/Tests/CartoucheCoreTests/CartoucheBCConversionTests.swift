@@ -293,6 +293,16 @@ final class CartoucheBCConversionTests: XCTestCase {
         XCTAssertFalse(CartoucheBCConversion.covers(graphics: "NVN", by: []))
     }
 
+    func testTheForkBuildsEveryGameButOpenGLsForSuchAGPU() {
+        // The names nxnative's own table gives, and none.
+        for graphics in ["NVN", "NVN2", "Vulkan", "NVN, Vulkan", nil] {
+            XCTAssertTrue(CartoucheBCConversion.isConvertible(graphics: graphics), graphics ?? "none")
+        }
+        for graphics in ["OpenGL", "OpenGL ES", "NVN + OpenGL ES", "NVN / OpenGL", "OpenGL ES 2.0 / NVN"] {
+            XCTAssertFalse(CartoucheBCConversion.isConvertible(graphics: graphics), graphics)
+        }
+    }
+
     func testAGameCartoucheCloudBuiltFromNxnativeNobcConverts() {
         // Sent for an iPhone 11 to 15, as Sparking Zero was for an iPhone 13
         // (26 November): the platform says which nxnative built it
