@@ -1,6 +1,8 @@
 .error-inner {
   background-color: rgba(0, 0, 0, 0.4);
-  overflow: auto;
+  /* A long line goes on below, in sight, rather than past the box's side. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   padding: 0.65em;
   border-radius: 12px;
   font-family: "SF Mono", "Menlo", monospace;

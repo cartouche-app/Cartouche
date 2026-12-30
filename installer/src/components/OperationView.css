@@ -43,7 +43,9 @@
 
 .operation-extra-details {
   background-color: rgba(0, 0, 0, 0.4);
-  overflow-x: auto;
+  /* A long line goes on below, in sight, rather than past the box's side. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   padding: 0.65em;
   border-radius: 12px;
   margin: 0.5rem 0 0;

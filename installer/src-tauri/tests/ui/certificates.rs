@@ -65,6 +65,7 @@ pub fn asked_before_a_revocation(ui: &Ui, f: &Fakes) {
     f.apple.fail_next("listAllDevelopmentCerts", Failure::Http(503));
     ui.open_from_settings("certificates");
     ui.wait_dialogs(2);
+    ui.error_lines_in_sight();
     ui.capture("certificates-failed", ".modal");
     ui.close_dialog();
     ui.wait_dialogs(1);

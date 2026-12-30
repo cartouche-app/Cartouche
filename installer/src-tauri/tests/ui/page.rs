@@ -1,6 +1,8 @@
 //! What every scenario first checks of the window as it opened, in its own
-//! language: whole on the screen, dark, its header in one row.
+//! language: whole on the screen, dark, its header in one row; and what the
+//! ones that go wrong check of an error.
 
+use serde_json::json;
 use tauri::Manager;
 
 use super::{Ui, js};
@@ -58,5 +60,17 @@ impl Ui {
         assert_eq!(header["lines"], 1, "the lines of \"{title}\"");
         assert!(header["apart"].as_f64().expect("a distance") >= 8.0, "between the version and the buttons: {header}");
         assert_eq!(header["past"], 0, "the page wider than its window");
+    }
+
+    /// What an error says in its own words, in the dialog, is all in sight:
+    /// no line goes past the side of its box. On a Mac with a mouse, the
+    /// box's scroll bar was drawn over the line.
+    pub fn error_lines_in_sight(&self) {
+        let past = self.step(
+            r#"const boxes = [...document.querySelectorAll("[role=dialog] pre")];
+            if (!boxes.length) throw new Error("no error in its own words");
+            return boxes.filter((box) => box.scrollWidth > box.clientWidth).map((box) => box.textContent);"#,
+        );
+        assert_eq!(past, json!([]), "lines past the side of their box");
     }
 }

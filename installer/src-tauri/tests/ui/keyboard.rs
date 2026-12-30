@@ -80,6 +80,9 @@ pub fn without_a_mouse(ui: &Ui, f: &Fakes) {
     // The code is typed as soon as it is asked for, with its space or without.
     let code = ui.t("apple_id.verification_placeholder");
     ui.wait_text(&ui.t("apple_id.two_factor_title"));
+    // The page behind a dialog is blurred, on Windows as on a Mac.
+    let blur = ui.step("return getComputedStyle(document.querySelector('.modal-container')).backdropFilter;");
+    assert!(blur.as_str().is_some_and(|blur| blur.starts_with("blur(")), "the page behind the dialog: {blur}");
     ui.step(&format!("await __ui.waitFor(() => document.activeElement.placeholder === {}, 'the cursor in the field of the code');", js(&code)));
     ui.type_into(&code, &format!("{} {}", &f.code[..3], &f.code[3..]));
     ui.click(&ui.t("apple_id.submit"));
