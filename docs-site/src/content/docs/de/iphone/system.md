@@ -98,6 +98,10 @@ Eine IPA, die du installiert hast und die kein Spiel von nxnative ist, erscheint
 
 **Cartouche zurücksetzen** löscht alles, was du in Cartouche abgelegt hast, deine Spiele und ihre Spielstände hier, deine Einstellungen und deinen Speicher, meldet dich bei Apple und bei Cartouche Cloud ab und startet es dann wieder wie beim ersten Öffnen, ohne Computer. Spielstände, die nicht in deinem Spielstandordner sind, werden vorher genannt, mit **Jetzt in den Spielstandordner senden**. Was dein Speicher enthält, das Zertifikat und die Kopplungsdatei bleiben.
 
+## Lizenzen
+
+Cartouche ist freie Software, gebaut mit der freien Software anderer. **System › Lizenzen** zeigt seine Lizenz und führt zu seinem Quellcode, dann listet es jede Komponente auf, aus der es besteht: Tippe auf eine, um ihre Lizenz zu lesen und die Seite ihres Projekts zu finden.
+
 ## Sprache
 
 Cartouche spricht Deutsch, Englisch, Französisch oder Spanisch: Es folgt der Sprache deines iPhones.

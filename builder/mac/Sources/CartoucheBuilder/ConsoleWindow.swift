@@ -52,7 +52,8 @@ struct MainView: View {
     /// game of that title ID, and a page of its saves or its log, or its
     /// System page, or the Storage, Game measurements or Report a problem
     /// page that one opens, or the guide to a first game on this Mac, or
-    /// the page of the player's console files, as the gallery shows it.
+    /// the page of the player's console files, or the licences, and that of
+    /// the work of that name, as the gallery shows it.
     var showingLibrary = false
     var showingSettings = false
     var settingsSection: String?
@@ -65,6 +66,8 @@ struct MainView: View {
     var showingReport = false
     var showingGuide = false
     var showingConsoleFiles = false
+    var showingLicences = false
+    var showingLicenceOf: String?
     /// The builder's Builds page with what the batch said open, as the
     /// gallery shows it.
     var showingDetails = false
@@ -81,7 +84,8 @@ struct MainView: View {
                                             showingSheetOf: showingSheetOf, showingSaves: showingSaves?.console,
                                             showingSystem: showingSystem, showingStorage: showingStorage,
                                             showingMeasures: showingMeasures, showingReport: showingReport,
-                                            showingGuide: showingGuide, showingConsoleFiles: showingConsoleFiles)
+                                            showingGuide: showingGuide, showingConsoleFiles: showingConsoleFiles,
+                                            showingLicences: showingLicences, showingLicenceOf: showingLicenceOf)
                         .overlay(alignment: .top) { consoleBanner }
                     UpdateLine()
                 }

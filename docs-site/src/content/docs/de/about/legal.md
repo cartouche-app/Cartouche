@@ -21,4 +21,4 @@ Cartouche ist weder mit Nintendo, Apple oder einem Spielepublisher verbunden noc
 
 ## Freie Software
 
-Cartouche ist freie Software unter der AGPL-3.0, aufgebaut auf LiveContainer und SideStore. Der Cartouche-Installer, ein Fork von iloader, steht unter der MIT-Lizenz. Die vollständigen rechtlichen Hinweise: [LEGAL.md](https://github.com/cartouche-app/Cartouche/blob/main/LEGAL.md) (auf Englisch).
+Cartouche ist freie Software unter der AGPL-3.0, aufgebaut auf LiveContainer und SideStore. Der Cartouche-Installer, ein Fork von iloader, steht unter der MIT-Lizenz. Cartouche zeigt auf dem iPhone und auf dem Mac seine Lizenz und die jeder Komponente, aus der es besteht, unter **System › Lizenzen** ([Die Seite „System“](/de/iphone/system/#lizenzen)); der Installer zeigt seine unter **Einstellungen › Lizenzen**. Die vollständigen rechtlichen Hinweise: [LEGAL.md](https://github.com/cartouche-app/Cartouche/blob/main/LEGAL.md) (auf Englisch).

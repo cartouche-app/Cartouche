@@ -119,6 +119,9 @@ class SignerTest(unittest.TestCase):
         needed = self.built_from()
         self.assertIn("app/repository.env", needed)
         self.assertEqual(needed - names, set())
+        # What gathers the licences of its crates, kept with it.
+        self.assertIn("app/licences/collect.py", text(script).split("cargo build")[1])
+        self.assertEqual({"app/licences/collect.py", "app/licences/texts", "app/licences/works.json"} - names, set())
         manifest = text("builder/mac/signer/Cargo.toml").split("[dev-dependencies]")[0]
         self.assertNotIn('path = "..', manifest, "another crate of the repository: its files go in build.sh too")
         with tempfile.TemporaryDirectory() as folder:
@@ -139,7 +142,7 @@ class SignerTest(unittest.TestCase):
             keys = [key()]
             self.assertRegex(keys[0], r"^[0-9a-f]{64}$")
             changed = sorted(name for name in names if (ROOT / name).is_file())
-            for name in [*changed, "builder/mac/signer/src/main.rs", "builder/mac/signer/Cargo.lock", script]:
+            for name in [*changed, "app/licences/texts/MIT.txt", "builder/mac/signer/src/main.rs", "builder/mac/signer/Cargo.lock", script]:
                 with (copy / name).open("a") as file:
                     file.write("\n")
                 keys.append(key())

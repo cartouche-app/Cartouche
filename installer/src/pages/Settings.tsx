@@ -21,6 +21,7 @@ type SettingsProps = {
   shortcutLabel: (mac: string, windows: string, linux?: string) => string;
   openCertificates: () => void;
   openAppIds: () => void;
+  openLicences: () => void;
 };
 
 // TODO: Fetch anisette list from server
@@ -53,6 +54,7 @@ export const Settings = ({
   shortcutLabel,
   openCertificates,
   openAppIds,
+  openLicences,
 }: SettingsProps) => {
   const { t } = useTranslation();
   const [anisetteServer, setAnisetteServer] = useStore<string>(
@@ -194,6 +196,7 @@ export const Settings = ({
               className="text-muted"
             >{` (${shortcutLabel("⌘L", "Ctrl+L")})`}</span>
           </button>
+          <button onClick={openLicences}>{t("licences.title")}</button>
         </div>
         <Modal
           isOpen={logsOpen}

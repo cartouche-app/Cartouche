@@ -10,7 +10,7 @@ Cartouche then opens on its setup with the pairing file and the certificate in p
 
 The installer keeps the remote pairing it made for each iPhone, under its UDID, and asks the iPhone over the cable whether it still knows it (pair-verify) each time the iPhone is picked, before the pairing goes in Cartouche. An iPhone erased or set up again keeps its UDID but forgets the computers it paired with: Cartouche's SideStore could no longer reach it through its VPN with the pairing kept, so the installer pairs again, under a new name, and the iPhone asks to trust this computer. If the iPhone does not answer that question, the installer keeps the pairing it has.
 
-The window also installs Cartouche from an IPA of Cartouche on the computer, and puts the pairing file in Cartouche again, after the iPhone was erased or its stored pairing deleted. Settings hold the language (English, French, Spanish or German), the anisette server, the account's certificates and App IDs, the logs, and the pairing stored for the selected iPhone.
+The window also installs Cartouche from an IPA of Cartouche on the computer, and puts the pairing file in Cartouche again, after the iPhone was erased or its stored pairing deleted. Settings hold the language (English, French, Spanish or German), the anisette server, the account's certificates and App IDs, the logs, the pairing stored for the selected iPhone, and the licences of the installer and of every work it is built with ([decision 271](../docs/decisions/271.md)), which [`licences.js`](licences.js) has [`app/licences`](../app/licences/README.md) gather as the window is built.
 
 It installs nothing but Cartouche: an IPA whose bundle identifier is not Cartouche's is refused, and it never downloads anything but Cartouche's own releases. Before anything unpacks an IPA, picked or downloaded, it refuses one that holds a symbolic link, or a file compressed otherwise than stored or deflated, which Cartouche's never does ([decision 193](../docs/decisions/193.md)).
 
@@ -41,7 +41,7 @@ The crates are the ones of iloader's `Cargo.lock`, less those of its updater and
 
 ## Developing
 
-With Node.js 22, Rust stable, and on Linux the WebKitGTK libraries (`libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev`):
+With Node.js 22, Rust stable, Python 3, and on Linux the WebKitGTK libraries (`libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev`):
 
 ```
 cd installer

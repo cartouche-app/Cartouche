@@ -2596,6 +2596,47 @@
       ]
     },
     {
+      "name": "iphone-licences",
+      "comment": "The System page's Licences: Cartouche's own, the page of its source code, and what it is built with, by name, the crates of the built-in SideStore and a few works more for the gallery (app/licences/works.json, decision 271).",
+      "screen": "licences",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-licence",
+      "comment": "One of these licences, as the page opens it (category: the work's name): the page of the project, and the text, its lines no longer cut to a page's width.",
+      "screen": "licences",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ],
+      "category": "LiveContainer"
+    },
+    {
       "name": "iphone-home-newer-build",
       "screen": "games",
       "owned": [

@@ -20,4 +20,4 @@ Issues, pull requests and discussions that contain or link to games, keys, firmw
 
 ## Licence
 
-Cartouche is licensed under the [GNU AGPL-3.0](LICENSE). If you distribute a modified Cartouche, you must offer its full source under the same licence.
+Cartouche is licensed under the [GNU AGPL-3.0](LICENSE). If you distribute a modified Cartouche, you must offer its full source under the same licence. The Cartouche Installer is under the [MIT licence](installer/LICENSE). The projects they are built from are in [NOTICE.md](NOTICE.md), and each app shows the licence of every work it carries, on its page **Licences**.

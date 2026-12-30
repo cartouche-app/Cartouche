@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import "./App.css";
 import { AppleID } from "./AppleID";
 import { ImportedSigning, ImportedSigningInput, SigningProfileSummary } from "./ImportedSigning";
@@ -35,6 +35,10 @@ import { usePlatform } from "./PlatformContext";
 import { useStore } from "./StoreContext";
 import i18n, { defaultLanguage } from "./i18next";
 import { pressable } from "./pressable";
+
+// Read once a person opens it: with each licence's text, it is longer than
+// the rest of the window.
+const Licences = lazy(() => import("./pages/Licences"));
 
 const REPOSITORY_URL = "https://github.com/cartouche-app/Cartouche";
 
@@ -83,7 +87,7 @@ function App() {
     : loggedInAs !== null;
   const [selectedDevice, setSelectedDevice] = useState<DeviceInfo | null>(null);
   const [openModal, setOpenModal] = useState<
-    null | "settings" | "certificates" | "appids"
+    null | "settings" | "certificates" | "appids" | "licences"
   >(null);
   const [version, setVersion] = useState<string>("");
   const [newerInstaller, setNewerInstaller] = useState<NewerInstaller | null>(null);
@@ -482,6 +486,7 @@ function App() {
             }
             setOpenModal("appids");
           }}
+          openLicences={() => setOpenModal("licences")}
         />
       </Modal>
       <Modal
@@ -492,6 +497,15 @@ function App() {
       </Modal>
       <Modal isOpen={openModal === "appids"} close={() => setOpenModal(null)}>
         <AppIds />
+      </Modal>
+      <Modal
+        isOpen={openModal === "licences"}
+        close={() => setOpenModal(null)}
+      >
+        <h2 style={{ marginTop: 0 }}>{t("licences.title")}</h2>
+        <Suspense>
+          <Licences />
+        </Suspense>
       </Modal>
     </main>
   );

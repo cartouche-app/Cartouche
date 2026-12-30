@@ -39,7 +39,7 @@ Die Kopplungsdatei erlaubt Cartouche, Apps auf dem iPhone ohne Computer zu insta
 
 ## Einstellungen
 
-**Einstellungen** enthält die Sprache des Installers (Deutsch, Englisch, Französisch oder Spanisch), die Zertifikate und App-IDs deines Accounts, die Protokolle und die für das ausgewählte iPhone gespeicherte Kopplung.
+**Einstellungen** enthält die Sprache des Installers (Deutsch, Englisch, Französisch oder Spanisch), die Zertifikate und App-IDs deines Accounts, die Protokolle, die für das ausgewählte iPhone gespeicherte Kopplung und **Lizenzen**: die des Installers und die jeder Komponente, aus der er besteht.
 
 :::caution[Zu viele Zertifikate]
 Ein kostenloser Apple Account hat eine begrenzte Zahl von Entwicklungszertifikaten. Hat er sie alle, bietet der Installer an, sie zu widerrufen und ein neues zu erstellen: Damit signierte Apps öffnen sich nicht mehr, bis sie neu installiert werden.

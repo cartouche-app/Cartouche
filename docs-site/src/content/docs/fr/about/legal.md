@@ -21,4 +21,4 @@ Cartouche n'est ni affilié à, ni approuvé, ni soutenu par Nintendo, Apple ou 
 
 ## Logiciel libre
 
-Cartouche est un logiciel libre sous AGPL-3.0, construit sur LiveContainer et SideStore. L'Installeur Cartouche, une fourche d'iloader, est sous licence MIT. Les mentions légales complètes : [LEGAL.md](https://github.com/cartouche-app/Cartouche/blob/main/LEGAL.md) (en anglais).
+Cartouche est un logiciel libre sous AGPL-3.0, construit sur LiveContainer et SideStore. L'Installeur Cartouche, une fourche d'iloader, est sous licence MIT. Cartouche, sur l'iPhone et sur le Mac, montre sa licence et celle de chaque logiciel qui le compose, dans **Système › Licences** ([La page Système](/fr/iphone/system/#licences)) ; l'Installeur montre les siennes dans **Réglages › Licences**. Les mentions légales complètes : [LEGAL.md](https://github.com/cartouche-app/Cartouche/blob/main/LEGAL.md) (en anglais).

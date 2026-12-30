@@ -1,0 +1,72 @@
+/* The list and the licence over it, as wide as each other. */
+.licence-page {
+  width: 46rem;
+  max-width: 100%;
+}
+
+.licence-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.licence-list li + li {
+  border-top: 1px solid var(--glass-border);
+}
+
+.licence-row {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 0.6rem 1rem;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+/* Inside the row: the list cuts what goes past its corners. */
+.licence-row:focus-visible {
+  outline-offset: -2px;
+}
+
+/* A licence of many names leaves the work's own its place. */
+.licence-name {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.licence-row > .text-muted {
+  max-width: 55%;
+  text-align: right;
+}
+
+.licence-hint {
+  margin: 0.6rem 0 1rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.licence-text {
+  margin: 0 0 1rem;
+  padding: 1rem;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.4);
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  -ms-user-select: text;
+  user-select: text;
+}

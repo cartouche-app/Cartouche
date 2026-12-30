@@ -29,22 +29,23 @@ name: Launcher screens
 # and keeps the screenshots with its run only (full-pass.yml).
 
 on:
-  # Every pull request, whose result main requires (Launcher screens
-  # verdict, below): one that changes none of what the gallery is built from
-  # and shows (launcher/Gallery/project.yml and capture.sh: launcher/Sources,
+  # Every pull request, whose result main requires (Launcher screens verdict,
+  # below): one that changes none of what the gallery is built from and shows
+  # (launcher/Gallery/project.yml and capture.sh: launcher/Sources,
   # launcher/Gallery, Cartouche's screen over a game in its place whose
   # controller disconnected, the catalog's devices, nxnative's games, covers
-  # and game sheets, what its simulators start without
-  # (launcher/Harness/quiet.py), and this workflow) runs no UI test and takes
-  # no screenshot, and passes. Not the release notes it shows too
-  # (project.sh): a version's pull request would take a Mac for What's new's
-  # screenshots alone, which the next change to the launcher, or the Full
-  # test pass, takes with the rest. Added to the pull request, the label
-  # screenshots runs it again, for the screenshots alone when the UI tests
-  # passed already. A label added while a run is under way stops that run, as
-  # a push does, and the next one does again what it had not finished: the
-  # label goes on as the pull request opens, or once its run has ended. Any
-  # other label runs it again too, which does nothing done already.
+  # and game sheets, the licences its page of them shows (app/licences), what
+  # its simulators start without (launcher/Harness/quiet.py), and this
+  # workflow) runs no UI test and takes no screenshot, and passes. Not the
+  # release notes it shows too (project.sh): a version's pull request would
+  # take a Mac for What's new's screenshots alone, which the next change to
+  # the launcher, or the Full test pass, takes with the rest. Added to the
+  # pull request, the label screenshots runs it again, for the screenshots
+  # alone when the UI tests passed already. A label added while a run is under
+  # way stops that run, as a push does, and the next one does again what it
+  # had not finished: the label goes on as the pull request opens, or once its
+  # run has ended. Any other label runs it again too, which does nothing done
+  # already.
   pull_request:
     types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
@@ -113,6 +114,7 @@ jobs:
           # HEAD^1 is main, HEAD the pull request merged into it.
           FILES=(launcher/Sources launcher/Gallery 'launcher/Guest/CartoucheControllerPauseScreen.*'
             'launcher/Guest/CartoucheInPlace*' catalog/devices.json catalog/nxnative.json catalog/covers.json catalog/games
+            app/licences/collect.py app/licences/works.json app/licences/ready-built app/licences/texts LICENSE
             launcher/Harness/quiet.py .github/workflows/screens.yml)
           if git diff --quiet HEAD^1 HEAD -- "${FILES[@]}"; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
@@ -358,10 +360,9 @@ jobs:
         part: ${{ fromJSON(needs.taken.outputs.parts || '[1, 2, 3]') }}
     # The simulator booted, and before the gallery was built here, then
     # about 22 s a screenshot, and each device's boot in the last part:
-    # each part, at
-    # the slowest the CI took them, ends with a quarter of its time to
-    # spare, or a part more is needed (launcher/Gallery/test_parts.py).
-    timeout-minutes: 80
+    # each part, at the slowest the CI took them, ends with a quarter of its
+    # time to spare, or a part more is needed (launcher/Gallery/test_parts.py).
+    timeout-minutes: 85
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"

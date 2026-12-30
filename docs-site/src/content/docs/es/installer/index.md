@@ -39,7 +39,7 @@ El archivo de emparejamiento permite a Cartouche instalar y renovar apps en el i
 
 ## Ajustes
 
-**Ajustes** contiene el idioma del Instalador (español, inglés, francés o alemán), los certificados y los App IDs de tu cuenta, los registros y el emparejamiento guardado para el iPhone seleccionado.
+**Ajustes** contiene el idioma del Instalador (español, inglés, francés o alemán), los certificados y los App IDs de tu cuenta, los registros, el emparejamiento guardado para el iPhone seleccionado y **Licencias**: la del Instalador y la de cada componente con el que está hecho.
 
 :::caution[Demasiados certificados]
 Una cuenta de Apple gratuita tiene un número limitado de certificados de desarrollo. Cuando los tiene todos, el Instalador ofrece revocarlos y crear uno nuevo: las apps firmadas con ellos dejan de abrirse hasta que se vuelven a instalar.

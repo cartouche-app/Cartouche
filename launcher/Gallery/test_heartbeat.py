@@ -97,9 +97,9 @@ MAC = "macOS 27.2.1 (26B131), image 20261207.0423.1, 7168 MB, 3 processors, memo
 
 def gallery(work):
     """build.sh, project.sh and heartbeat.py copied into WORK, where they
-    live in the repository, beside a catalogue of one game and the release
-    notes of one version, which project.sh puts in the gallery: the
-    gallery's directory."""
+    live in the repository, beside a catalogue of one game, the release
+    notes of one version and the licences, which project.sh puts in the
+    gallery: the gallery's directory."""
     found = work / "repository/launcher/Gallery"
     found.mkdir(parents=True)
     for name in ("build.sh", "project.sh", "heartbeat.py"):
@@ -111,6 +111,8 @@ def gallery(work):
     releases = work / "repository/app/releases"
     releases.mkdir(parents=True)
     (releases / "0.3.0.md").write_text("What the gallery's version brings.\n\n- Games: one item.\n")
+    shutil.copytree(ROOT / "app/licences", work / "repository/app/licences")
+    shutil.copy2(ROOT / "LICENSE", work / "repository/LICENSE")
     return found
 
 

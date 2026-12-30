@@ -1,6 +1,8 @@
 #!/bin/bash
 # Builds cartouche-signer for Apple silicon, as the Mac's Cartouche carries it
 # (../bundle.sh), from the crates of its Cargo.lock, and prints where it is.
+# Beside it, cartouche-signer-licences.json has the licences of those crates,
+# which the app's page Licences shows (app/licences/collect.py).
 #
 #   builder/mac/signer/build.sh
 #
@@ -25,6 +27,9 @@ if [ "${1:-}" = --key ]; then
     installer/src-tauri/src/anisette.rs \
     installer/src-tauri/src/repository.rs \
     installer/src-tauri/src/update_signature.rs \
+    app/licences/collect.py \
+    app/licences/texts \
+    app/licences/works.json \
     app/repository.env \
     app/update-signing.env \
     | shasum -a 256 | cut -c1-64
@@ -45,4 +50,6 @@ if grep -a -q CARTOUCHE_SIGNER_TEST_ "$signer"; then
   echo "build.sh: cartouche-signer's release build reads a variable of the tests" >&2
   exit 1
 fi
+python3 "$here/../../../app/licences/collect.py" --cargo "$here/Cargo.toml" --target "$target" \
+  --out "$(dirname "$signer")/cartouche-signer-licences.json" >&2
 echo "$signer"

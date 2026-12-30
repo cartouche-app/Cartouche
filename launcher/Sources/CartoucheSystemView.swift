@@ -943,6 +943,7 @@ struct CartoucheSystemView: View {
                 LabeledContent(CartoucheText.basedOn, value: basedOn)
             }
             #endif
+            licencesLink
             LabeledContent(CartoucheText.sheets, value: String(catalog.sheets.count))
         } header: {
             #if os(iOS)
@@ -953,6 +954,25 @@ struct CartoucheSystemView: View {
             #endif
         } footer: {
             Text(CartoucheText.coversCredit)
+        }
+    }
+
+    /// The licences of what this copy is built with, once its build has put
+    /// them in it (CartoucheLicencesView).
+    @ViewBuilder
+    private var licencesLink: some View {
+        if CartoucheLicences.file != nil {
+            #if os(iOS)
+            NavigationLink {
+                CartoucheLicencesView()
+            } label: {
+                Text(CartoucheText.licencesTitle)
+            }
+            #else
+            NavigationLink(value: CartoucheMacConsoleView.Route.licences) {
+                Text(CartoucheText.licencesTitle)
+            }
+            #endif
         }
     }
 

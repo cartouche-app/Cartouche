@@ -79,6 +79,7 @@ let package = Package(
                 "CartoucheInstallQuestions.swift",
                 "CartoucheKits.swift",
                 "CartoucheLanPlay.swift",
+                "CartoucheLicences.swift",
                 "CartoucheLinkShare.swift",
                 "CartoucheMeasuredNote.swift",
                 "CartoucheMods.swift",

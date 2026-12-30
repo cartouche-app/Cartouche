@@ -1,6 +1,6 @@
 # Third-party components
 
-Cartouche is built from these projects. Each keeps its own licence; their licence files are in their source trees.
+Cartouche is built from these projects. Each keeps its own licence; their licence files are in their source trees. Each app carries the text of the licence of every work it is built with, these and the smaller ones they bring, and shows it: **System › Licences** in Cartouche, on the iPhone and on the Mac, and **Settings › Licences** in the Cartouche Installer ([app/licences](app/licences/README.md)).
 
 ## In the app
 
@@ -11,15 +11,19 @@ Cartouche is built from these projects. Each keeps its own licence; their licenc
 | [SideSign](https://github.com/SideStore/SideSign) (inside SideStore) | SideStore's signing library | GPL-3.0 |
 | [minimuxer](https://github.com/SideStore/minimuxer) (inside SideStore) | SideStore's link to the device's services | AGPL-3.0 |
 | [litehook](https://github.com/LiveContainer/litehook) (inside LiveContainer) | Function hooking | MIT |
-| [fishhook](https://github.com/LiveContainer/fishhook) (inside LiveContainer) | Symbol rebinding | BSD-3-Clause |
 | [ElleKit](https://github.com/tealbathingsuit/ellekit) (`CydiaSubstrate.framework`, ready-built in LiveContainer's tree with its licence) | Hooks functions for LiveContainer's tweaks | BSD-3-Clause |
 | [OpenSSL](https://www.openssl.org), packaged by [krzyzanowskim/OpenSSL](https://github.com/krzyzanowskim/OpenSSL) (the xcframework of its release that LiveContainer's build downloads) | Cryptography for on-device signing | Apache-2.0 |
 | [zsign](https://github.com/zhlynn/zsign), as LiveContainer carries it (`ZSign`, inside its tree) | On-device code signing | MIT, and LiveContainer's own for what it adds |
+| [CFastFind](https://github.com/pinauten/PatchfinderUtils), by Linus Henze (inside LiveContainer) | Follows iOS's machine code to what LiveContainer changes in it | MIT |
+| [FrontBoardAppLauncher](https://github.com/khanhduytran0/FrontBoardAppLauncher), by khanhduytran0 (inside LiveContainer) | What runs a game beside the console is based on it | Apache-2.0 |
+| [idevice](https://github.com/jkcoxson/idevice) 0.1.68 and [em_proxy](https://github.com/SideStore/em_proxy) 0.9.3, with [boringtun](https://github.com/cloudflare/boringtun) (ready-built, linked by SideStore) | Talk to the iPhone's own services, and carry them over WireGuard | MIT, AGPL-3.0 and BSD-3-Clause |
+| [libimobiledevice](https://libimobiledevice.org) 1.4.0, with its glue library, [libplist](https://github.com/libimobiledevice/libplist) and [libusbmuxd](https://github.com/libimobiledevice/libusbmuxd) (ready-built, linked by SideStore) | Talk to the iPhone's own services | LGPL-2.1-or-later |
+| [AnisetteKit](https://github.com/mahee96/AnisetteKit), with [Unicorn Engine](https://www.unicorn-engine.org) 2.1.4 (ready-built), in SideStore | Makes what Apple asks of a computer that signs in | AGPL-3.0 and GPL-2.0 |
 | [SMBClient](https://github.com/kishikawakatsumi/SMBClient) (`app/SMBClient`, pinned at `66eafaa`) | Reads and writes the player's shared folders (SMB 2 and 3) for their games and saves | MIT |
 | [swift-nio-ssh](https://github.com/apple/swift-nio-ssh) 0.15.2, by Apple (linked by `app/patches/livecontainer/0007`) | Speaks SSH to the player's SFTP servers for their games and saves | Apache-2.0 |
 | [swift-nio](https://github.com/apple/swift-nio), [swift-crypto](https://github.com/apple/swift-crypto), [swift-asn1](https://github.com/apple/swift-asn1), [swift-atomics](https://github.com/apple/swift-atomics), [swift-collections](https://github.com/apple/swift-collections) and [swift-system](https://github.com/apple/swift-system), by Apple (what swift-nio-ssh needs, pinned in the `Package.resolved` of 0007) | Networking and cryptography under swift-nio-ssh | Apache-2.0 |
 
-The Swift packages that LiveContainer and SideStore resolve at build time are listed in their `Package.resolved` files.
+The other Swift packages that LiveContainer and SideStore resolve at build time are listed in their `Package.resolved` files.
 
 ## Cartouche Builder
 

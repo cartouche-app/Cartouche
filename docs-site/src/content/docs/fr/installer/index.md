@@ -39,7 +39,7 @@ Le fichier de jumelage permet à Cartouche d'installer et de renouveler des apps
 
 ## Réglages
 
-**Réglages** contient la langue de l'Installeur (anglais, français, espagnol ou allemand), les certificats et identifiants d'app de votre compte, les journaux, et le jumelage gardé pour l'iPhone choisi.
+**Réglages** contient la langue de l'Installeur (anglais, français, espagnol ou allemand), les certificats et identifiants d'app de votre compte, les journaux, le jumelage gardé pour l'iPhone choisi, et **Licences** : celle de l'Installeur et celle de chaque logiciel qui le compose.
 
 :::caution[Trop de certificats]
 Un compte Apple gratuit a un nombre limité de certificats de développement. Quand il les a tous, l'Installeur propose de les révoquer et d'en créer un nouveau : les apps signées avec eux ne s'ouvrent plus jusqu'à ce qu'elles soient réinstallées.

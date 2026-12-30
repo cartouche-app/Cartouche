@@ -11,3 +11,18 @@ declare module "*.xcstrings" {
   };
   export default catalog;
 }
+
+/// The licences of what the installer is built with, as ../licences.js
+/// gathers them: the installer itself and each work, whose texts are numbers
+/// in the list of them all.
+declare module "virtual:licences" {
+  export type Work = {
+    name: string;
+    version: string;
+    licence: string;
+    url: string;
+    texts: number[];
+  };
+  const licences: { app: Work; works: Work[]; texts: string[] };
+  export default licences;
+}

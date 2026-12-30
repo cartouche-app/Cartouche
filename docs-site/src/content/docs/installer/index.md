@@ -39,7 +39,7 @@ The pairing file lets Cartouche install and renew apps on the iPhone without a c
 
 ## Settings
 
-**Settings** holds the Installer's language (English, French, Spanish or German), your account's certificates and App IDs, the logs, and the pairing stored for the selected iPhone.
+**Settings** holds the Installer's language (English, French, Spanish or German), your account's certificates and App IDs, the logs, the pairing stored for the selected iPhone, and **Licences**: the Installer's own, and that of every work it is built with.
 
 :::caution[Too many certificates]
 A free Apple account has a limited number of development certificates. When it has them all, the Installer offers to revoke them and make a new one: apps signed with them stop opening until they are installed again.

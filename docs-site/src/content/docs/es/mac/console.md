@@ -60,7 +60,7 @@ La ficha de un juego también muestra su **Álbum** en el Mac, como en el iPhone
 - **Archivos de tu consola:** las caras de los Mii y tus Mii, añadidos una vez desde tu consola como en el iPhone ([La página Sistema](/es/iphone/system/#los-archivos-de-tu-consola)), en la carpeta propia de nxnative en este Mac, que lee cada juego.
 - **Este Mac:** su modelo, su chip y su macOS, y si su chip gráfico tiene lo que necesita nxnative.
 - **Actualizaciones:** las de Cartouche para Mac, con **Buscar una actualización** e **Instalar las actualizaciones automáticamente**.
-- **Mediciones de juego** e **Informar de un problema**, como en el iPhone.
+- **Mediciones de juego**, **Licencias** e **Informar de un problema**, como en el iPhone.
 
 ## El mismo almacenamiento que tu iPhone
 
