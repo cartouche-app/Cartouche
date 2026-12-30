@@ -4,9 +4,9 @@ The app gives each command of api.py a limit, and none fits a look at the
 library, or at the storage: a few hundred games on a NAS take what they take,
 and a look stopped on the way starts again from its first folder. So these two
 say where they are as they go, a line of JSON on stderr each time,
-{"at": "library.folder", "name": "Switch/Zelda"}, and the app stops one only
-once it has said nothing for long (Engine.swift): its disk stopped answering,
-at the place its last line tells.
+{"at": "library.folder", "name": "Switch/Zelda", "disk": "NAS"}, and the app
+stops one only once it has said nothing for long (Engine.swift): its disk
+stopped answering, at the place its last line tells.
 
 They alone say it (told): a batch looks at the library too, and nobody waits
 for its answer."""
@@ -18,47 +18,56 @@ import json
 import sys
 import threading
 import time
+from pathlib import Path
+
+from . import disks
 
 # How many seconds a look stays at one place before it says so again.
 AGAIN = 10.0
 
 _telling = False
-# The place said last, and when: (where, name, time.monotonic()).
-_said: tuple[str, str, float] | None = None
+# The place said last, and when (time.monotonic()).
+_said: tuple[dict, float] | None = None
 
 
 @contextlib.contextmanager
 def told():
     """Where the look is gets said, for as long as the block takes."""
     global _telling, _said
-    _telling, _said = True, None
+    _telling = True
     try:
         yield
     finally:
-        _telling = False
+        _telling, _said = False, None
 
 
-def at(where: str, name: str = "") -> None:
+def at(where: str, name: str = "", asked: Path | None = None) -> None:
     """The look is at WHERE, the module and the function at work, as the
     measurements have them of an error (failure.py), and at NAME, what the
-    player knows the place by: a folder, a file or a game. A new place is said
-    at once, since it may be the one that does not answer; the same one, from
-    time to time, for the app to know that the look goes on there."""
-    global _said
-    if not _telling:
-        return
-    now = time.monotonic()
-    if _said is not None and _said[:2] == (where, name) and now - _said[2] < AGAIN:
-        return
-    _said = (where, name, now)
-    with contextlib.suppress(OSError):  # the app is gone: the look ends as it would have
-        print(json.dumps({"at": where, "name": name}), file=sys.stderr, flush=True)
+    player knows the place by: a folder, a file or a game. ASKED is what it
+    asks a disk for there, the one the app names if it never answers: a disk's
+    name, or "" for the Mac's own."""
+    if _telling:
+        _tell({"at": where, "name": name} | ({} if asked is None else {"disk": disks.volume(asked)}))
 
 
 def still() -> None:
     """The look goes on at the place it said last."""
     if _said is not None:
-        at(*_said[:2])
+        _tell(_said[0])
+
+
+def _tell(place: dict) -> None:
+    """Says PLACE: a new one at once, since it may be the one that does not
+    answer; the same one, from time to time, for the app to know that the look
+    goes on there."""
+    global _said
+    now = time.monotonic()
+    if _said is not None and _said[0] == place and now - _said[1] < AGAIN:
+        return
+    _said = (place, now)
+    with contextlib.suppress(OSError):  # the app is gone: the look ends as it would have
+        print(json.dumps(place), file=sys.stderr, flush=True)
 
 
 @contextlib.contextmanager

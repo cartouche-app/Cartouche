@@ -188,8 +188,10 @@ final class AppModel: ObservableObject {
     private var measuresSwitch: AnyCancellable?
     private var poller: Task<Void, Never>?
     private var checker: Task<Void, Never>?
-    /// When the library is read again for the player's coming back.
+    /// When the library is read again for the player's coming back, and when
+    /// nxnative is checked again then.
     private var comebacks = ComebackReads()
+    private var comebackChecks = ComebackReads(interval: 3_600)
     private let libraryReads = LibraryReads()
 
     init(home: BuilderHome = .default, sample: Bool = false) {
@@ -252,11 +254,10 @@ final class AppModel: ObservableObject {
         // The sessions of the games played since the app last read them,
         // when the console shows its games already.
         ConsoleLink.readSessions(playing: Set(macGames.playing.keys))
-        let checked = library?.checked.flatMap(ISODate.parse)
-        let stale = checked.map { Date().timeIntervalSince($0) > AppModel.checkInterval } ?? true
         // This read is the one the app's coming to the front would ask for.
         comebacks.read()
-        await refreshLibrary(update: stale && setup.ready)
+        comebackChecks.read()
+        await refreshLibrary(update: checkIsDue)
         checkRegularly()
         telemetry.event("builder.opened", fields: openedFields())
         unbuilt = await UnbuiltGames.load(home)
@@ -436,7 +437,16 @@ final class AppModel: ObservableObject {
             let mark = switches.mark
             let fresh = try await engine.library(update: update)
             show(read: fresh, since: mark)
-            if update { announceDue(fresh) }
+            if update {
+                announceDue(fresh)
+                if let unreached = fresh.unreached {
+                    // The library shows all the same.
+                    if !quietly { show(unreached, origin: "check", background: true) }
+                } else if fresh.updated == true, banner?.problem?.step == "check" {
+                    // What it says is over.
+                    banner = nil
+                }
+            }
             // What goes to the iPhone's games folder, on a connection.
             iPhoneGames.libraryRead(library?.games ?? [])
         } catch {
@@ -460,10 +470,20 @@ final class AppModel: ObservableObject {
     /// The player is back in the app, maybe from the Finder, where they put
     /// a game in their dumps or their games folder: the library reads the
     /// two folders again, without a look at nxnative, at most once in ten
-    /// seconds (ComebackReads), and not while such a look is on its way.
+    /// seconds (ComebackReads), and not while such a look is on its way. Then
+    /// nxnative too, at most once an hour, when it was not reached for six:
+    /// the app opened without a network, or this Mac slept since.
     func playerCameBack() {
         guard started, !checking, comebacks.comeBack() else { return }
-        Task { await refreshLibrary(update: false, quietly: true) }
+        Task {
+            await refreshLibrary(update: false, quietly: true)
+            if checkIsDue, !isBuilding, comebackChecks.comeBack() { await refreshLibrary(update: true, quietly: true) }
+        }
+    }
+
+    /// Whether the app checks nxnative by itself now.
+    private var checkIsDue: Bool {
+        setup.ready && library?.isDueForACheck(after: AppModel.checkInterval) ?? true
     }
 
     /// Measures what the builder keeps, once at a time: a call while it
@@ -1225,14 +1245,14 @@ final class AppModel: ObservableObject {
     func show(_ error: Error, said: String, origin: String, background: Bool = false) {
         // A command stopped because what asked for it was cancelled: no error.
         if error is CancellationError { return }
-        tell(BuilderProblem(error, message: said, step: origin))
+        tell(BuilderProblem(error, message: said, step: origin), said: said)
         telemetry.error(error, origin: origin, background: background)
     }
 
-    /// Shows PROBLEM above the page, its report under it, and notes it
-    /// among the last steps.
-    private func tell(_ problem: BuilderProblem) {
-        banner = Banner(kind: .error, text: problem.message, problem: problem)
+    /// Shows PROBLEM above the page, in the words SAID, else its own, its
+    /// report under it, and notes it among the last steps.
+    private func tell(_ problem: BuilderProblem, said: String? = nil) {
+        banner = Banner(kind: .error, text: said ?? problem.message, problem: problem)
         ConsoleLink.note(problem)
     }
 

@@ -124,7 +124,7 @@ class Reconnect(unittest.TestCase):
         with contextlib.redirect_stderr(said), news.told():
             self.reconnect(self.games / "Sources", self.builds)
         self.assertEqual([json.loads(line) for line in said.getvalue().splitlines()],
-                         [{"at": "shares.reconnect", "name": "Sources"}, {"at": "shares.reconnect", "name": "Builds"}])
+                         [{"at": "shares.reconnect", "name": "Sources", "disk": ""}, {"at": "shares.reconnect", "name": "Builds", "disk": ""}])
 
     def test_what_is_never_asked_for(self):
         self.games.mkdir()

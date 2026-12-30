@@ -72,7 +72,7 @@ def reconnect(paths: list[Path], known: dict[str, str], wait: float = 60.0, log=
     if sys.platform != "darwin":
         return
     for path in paths:
-        news.at("shares.reconnect", path.name)
+        news.at("shares.reconnect", path.name, path)
         if os.path.exists(path):
             continue
         for point, address in sorted(known.items(), key=lambda item: len(item[0]), reverse=True):

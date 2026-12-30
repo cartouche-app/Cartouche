@@ -561,9 +561,9 @@ class Runner(Trials, Room):
         alone = sum(1 for entry, _ in self.summary.mac_built if entry.mac_only)
         built, failed = len(self.summary.built) + alone, len(self.summary.failed) + len(self.summary.mac_failed)
         if self.summary.stopped:
-            return t("notify.stopped", built=built)
+            return t("notify.stopped", count=built)
         if failed:
-            return t("notify.some_failed", built=built, failed=failed)
+            return t("notify.some_failed", count=built, failed=failed)
         return t("notify.built", count=built)
 
     # ---- One game ---------------------------------------------------------
@@ -1296,9 +1296,9 @@ def run_due(ctx: Context, update: bool = True, force: set[str] | None = None, on
             held.release()
 
         def stay(error: EngineError) -> None:
-            # The batch's log says why nxnative did not come, in the words
-            # the batch ended on before, and so do the app's measurements.
-            say(str(error))
+            # The batch's log says why nxnative did not come, and so do the
+            # app's measurements.
+            say(t("engine.meanwhile", why=error.words))
             status.stayed(failure.describe(error))
 
         try:

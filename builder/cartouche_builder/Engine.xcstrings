@@ -356,7 +356,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche vérifie nxnative ou range ses dossiers : réessaie dans un instant."
+            "value" : "Cartouche vérifie nxnative ou range ses dossiers : réessayez dans un instant."
           }
         }
       }
@@ -704,7 +704,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Missing on this Mac: {tools}. Open Mac tools to fix it."
+            "value" : "Missing on this Mac: {tools}. Open “This Mac's tools” to fix it."
           }
         },
         "es" : {
@@ -716,7 +716,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il manque sur ce Mac : {tools}. Ouvre « Outils du Mac » pour corriger."
+            "value" : "Il manque sur ce Mac : {tools}. Ouvrez « Outils du Mac » pour corriger."
           }
         }
       }
@@ -2126,7 +2126,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le code de la version du jeu installée n'est pas dans ses fichiers : son dump, ses paquets (NSP ou XCI, avec ton prod.keys) ou ce qu'une construction a gardé extrait."
+            "value" : "Le code de la version du jeu installée n'est pas dans ses fichiers : son dump, ses paquets (NSP ou XCI, avec votre prod.keys) ou ce qu'une construction a gardé extrait."
           }
         }
       }
@@ -2156,7 +2156,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le code de la version pour laquelle ces triches ont été faites n'est pas dans les fichiers du jeu : son dump, ses paquets (NSP ou XCI, avec ton prod.keys) ou ce qu'une construction a gardé extrait."
+            "value" : "Le code de la version pour laquelle ces triches ont été faites n'est pas dans les fichiers du jeu : son dump, ses paquets (NSP ou XCI, avec votre prod.keys) ou ce qu'une construction a gardé extrait."
           }
         }
       }
@@ -2996,7 +2996,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Construit tes jeux en IPA avec nxnative, et reconstruit ceux qu'un changement de nxnative touche."
+            "value" : "Construit vos jeux en IPA avec nxnative, et reconstruit ceux qu'un changement de nxnative touche."
           }
         }
       }
@@ -4256,7 +4256,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisis le dossier des jeux que lit Cartouche, où vont les IPA."
+            "value" : "Choisissez le dossier des jeux que lit Cartouche, où vont les IPA."
           }
         }
       }
@@ -4286,7 +4286,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisis le dossier des sources de tes jeux."
+            "value" : "Choisissez le dossier des sources de vos jeux."
           }
         }
       }
@@ -4741,6 +4741,36 @@
         }
       }
     },
+    "engine.meanwhile" : {
+      "comment" : "After why nxnative is out of reach (engine.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{why} Bis dahin werden deine Spiele mit der Version erstellt, die dieser Mac schon hat."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{why} Until then, your games are built with the version this Mac already has."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{why} Mientras tanto, tus juegos se compilan con la versión que este Mac ya tiene."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{why} D'ici là, vos jeux se construisent avec la version que ce Mac a déjà."
+          }
+        }
+      }
+    },
     "engine.no_git" : {
       "comment" : "nxnative's checkout (engine.py)",
       "extractionState" : "manual",
@@ -4748,25 +4778,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "git ist nicht installiert: Führe xcode-select --install aus."
+            "value" : "Auf diesem Mac fehlt git. Öffne „Werkzeuge dieses Mac“, um es zu beheben."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "git is not installed: run xcode-select --install."
+            "value" : "git is missing on this Mac. Open “This Mac's tools” to fix it."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "git no está instalado: ejecuta xcode-select --install."
+            "value" : "Falta git en este Mac. Abre “Herramientas de este Mac” para arreglarlo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "git n'est pas installé : lance xcode-select --install."
+            "value" : "git manque sur ce Mac. Ouvrez « Outils du Mac » pour corriger."
           }
         }
       }
@@ -4796,7 +4826,97 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{path} n'est pas la copie de nxnative ; déplace-le ailleurs et réessaie."
+            "value" : "{path} n'est pas la copie de nxnative ; déplacez-le ailleurs et réessayez."
+          }
+        }
+      }
+    },
+    "engine.refused" : {
+      "comment" : "nxnative's repository, closed or gone, or a fork's address that is none (engine.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Repository von nxnative konnte nicht geöffnet werden: Prüfe seine Adresse in den Einstellungen unter „Erweitert“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative's repository could not be opened: check its address in the settings, under Advanced."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo abrir el repositorio de nxnative: comprueba su dirección en los ajustes, en Avanzado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dépôt de nxnative n'a pas pu être ouvert : vérifiez son adresse dans les réglages, sous Avancé."
+          }
+        }
+      }
+    },
+    "engine.unanswered" : {
+      "comment" : "nxnative's repository, which does not answer or limits this Mac (engine.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Repository von nxnative antwortet gerade nicht: Versuche es später noch einmal."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nxnative's repository does not answer for now: try again later."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El repositorio de nxnative no responde por ahora: inténtalo de nuevo más tarde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dépôt de nxnative ne répond pas pour l'instant : réessayez plus tard."
+          }
+        }
+      }
+    },
+    "engine.unreached" : {
+      "comment" : "nxnative out of reach (engine.py)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Download von nxnative ist nicht durchgegangen: Prüfe die Internetverbindung."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The download of nxnative did not go through: check the Internet connection."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La descarga de nxnative no se completó: comprueba la conexión a Internet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le téléchargement de nxnative n'a pas abouti : vérifiez la connexion à Internet."
           }
         }
       }
@@ -5036,7 +5156,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Installe le SDK .NET 10."
+            "value" : "Installez le SDK .NET 10."
           }
         }
       }
@@ -5066,7 +5186,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Installe les outils en ligne de commande d'Apple."
+            "value" : "Installez les outils en ligne de commande d'Apple."
           }
         }
       }
@@ -5096,7 +5216,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Installe-les avec Homebrew : {tools}."
+            "value" : "Installez-les avec Homebrew : {tools}."
           }
         }
       }
@@ -5126,7 +5246,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Installe la plateforme iOS : Xcode → Réglages → Components."
+            "value" : "Installez la plateforme iOS : Xcode → Réglages → Components."
           }
         }
       }
@@ -5186,7 +5306,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les shaders de nxnative se construisent avec {locked} : installe la Metal toolchain de Xcode et sélectionne le Xcode qui va avec."
+            "value" : "Les shaders de nxnative se construisent avec {locked} : installez la Metal toolchain de Xcode et sélectionnez le Xcode qui va avec."
           }
         }
       }
@@ -5246,7 +5366,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Installe Python 3.13 avec Homebrew."
+            "value" : "Installez Python 3.13 avec Homebrew."
           }
         }
       }
@@ -5276,7 +5396,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lance le compilateur avec un Python arm64 (celui de Homebrew dans /opt/homebrew), pas un Python Intel."
+            "value" : "Lancez le Builder avec un Python arm64 (celui de Homebrew dans /opt/homebrew), pas un Python Intel."
           }
         }
       }
@@ -7178,25 +7298,83 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{built} Spiele erstellt, {failed} fehlgeschlagen: Sieh dir den Bericht an."
+            "value" : "{count} Spiele erstellt, {failed} fehlgeschlagen: Sieh dir den Bericht an."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{built} games built, {failed} failed: see the report."
+            "value" : "{count} games built, {failed} failed: see the report."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{built} juegos compilados, {failed} fallidos: mira el informe."
+            "value" : "{count} juegos compilados, {failed} con error: mira el informe."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "{built} jeux construits, {failed} en échec : voir le rapport."
+            "value" : "{count} jeux construits, {failed} en échec : voir le rapport."
+          }
+        }
+      }
+    },
+    "notify.some_failed.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Spiel erstellt, {failed} fehlgeschlagen: Sieh dir den Bericht an."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No game built, {failed} failed: see the report."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ningún juego compilado, {failed} con error: mira el informe."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun jeu construit, {failed} en échec : voir le rapport."
+          }
+        }
+      }
+    },
+    "notify.some_failed.one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Spiel erstellt, {failed} fehlgeschlagen: Sieh dir den Bericht an."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 game built, {failed} failed: see the report."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 juego compilado, {failed} con error: mira el informe."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 jeu construit, {failed} en échec : voir le rapport."
           }
         }
       }
@@ -7208,25 +7386,83 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nach {built} Spielen gestoppt."
+            "value" : "Nach {count} Spielen gestoppt."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stopped after {built} games."
+            "value" : "Stopped after {count} games."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Detenido después de {built} juegos."
+            "value" : "Detenido después de {count} juegos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arrêté après {built} jeux."
+            "value" : "Arrêté après {count} jeux."
+          }
+        }
+      }
+    },
+    "notify.stopped.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestoppt, bevor ein Spiel erstellt war."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped before a game was built."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detenido antes de compilar un juego."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêté avant qu'un jeu soit construit."
+          }
+        }
+      }
+    },
+    "notify.stopped.one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach 1 Spiel gestoppt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped after 1 game."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detenido después de 1 juego."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêté après 1 jeu."
           }
         }
       }
@@ -7317,6 +7553,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "{name} : son NUP est abîmé ({count} fichiers abîmés sur {files}) ; il n'est plus construit tant que son NUP ne change pas."
+          }
+        }
+      }
+    },
+    "nupcheck.damaged.one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{name}: Seine NUP ist beschädigt (1 beschädigte Datei von {files}); es wird nicht mehr erstellt, bis sich seine NUP ändert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{name}: its NUP is damaged (1 damaged file of {files}); it is built no longer until its NUP changes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{name}: su NUP está dañado (1 archivo dañado de {files}); ya no se compila hasta que cambie su NUP."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{name} : son NUP est abîmé (1 fichier abîmé sur {files}) ; il n'est plus construit tant que son NUP ne change pas."
           }
         }
       }
@@ -7557,6 +7822,93 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "lu dans l'IPA"
+          }
+        }
+      }
+    },
+    "plan.age" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{count} Tage"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{count} days"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{count} días"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{count} jours"
+          }
+        }
+      }
+    },
+    "plan.age.none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "weniger als einen Tag"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "less than a day"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "menos de un día"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "moins d'un jour"
+          }
+        }
+      }
+    },
+    "plan.age.one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Tag"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 day"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 día"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 jour"
           }
         }
       }
@@ -8528,25 +8880,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der gemeinsame Code von nxnative hat sich geändert ({count} Commits), und sein Build ist {days} Tage alt"
+            "value" : "Der gemeinsame Code von nxnative hat sich geändert ({count} Commits), und sein Build ist {age} alt"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "nxnative's shared code changed ({count} commits) and its build is {days} days old"
+            "value" : "nxnative's shared code changed ({count} commits) and its build is {age} old"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El código compartido de nxnative cambió ({count} commits) y su compilación tiene {days} días"
+            "value" : "El código compartido de nxnative cambió ({count} commits) y su compilación tiene {age}"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le code commun de nxnative a changé ({count} commits) et sa construction date de {days} jours"
+            "value" : "Le code commun de nxnative a changé ({count} commits) et sa construction date de {age}"
           }
         }
       }
@@ -8558,25 +8910,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der gemeinsame Code von nxnative hat sich geändert (1 Commit), und sein Build ist {days} Tage alt"
+            "value" : "Der gemeinsame Code von nxnative hat sich geändert (1 Commit), und sein Build ist {age} alt"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "nxnative's shared code changed (1 commit) and its build is {days} days old"
+            "value" : "nxnative's shared code changed (1 commit) and its build is {age} old"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El código compartido de nxnative cambió (1 commit) y su compilación tiene {days} días"
+            "value" : "El código compartido de nxnative cambió (1 commit) y su compilación tiene {age}"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le code commun de nxnative a changé (1 commit) et sa construction date de {days} jours"
+            "value" : "Le code commun de nxnative a changé (1 commit) et sa construction date de {age}"
           }
         }
       }

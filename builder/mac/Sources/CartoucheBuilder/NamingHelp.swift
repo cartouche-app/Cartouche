@@ -49,7 +49,7 @@ struct NamingHelp: View {
             }
             .padding(16)
         }
-        .frame(width: NamingHelp.size.width, height: NamingHelp.size.height)
+        .frame(width: NamingHelp.size.width, height: Heights.namingHelp)
     }
 }
 

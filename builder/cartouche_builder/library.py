@@ -189,7 +189,7 @@ class _Look:
         return path.name if relative in ("", ".") else relative
 
     def folder(self, folder: Path, depth: int) -> None:
-        news.at("library.folder", self.shown(folder))
+        news.at("library.folder", self.shown(folder), folder)
         try:
             info = folder.stat()
             if (info.st_dev, info.st_ino) in self._visited:
@@ -496,7 +496,7 @@ class DumpWalks:
         self._changed = False
 
     def walk(self, folder: Path) -> DumpWalk:
-        news.at("library.walk", folder.name)
+        news.at("library.walk", folder.name, folder)
         entries = self._load()
         name = str(folder)
         self._seen.add(name)

@@ -102,6 +102,9 @@ struct NupCheckCard: View {
             guard check.files > 0, check.damaged > 0 else {
                 return tr("nupCheckCard.itsNupIsCutShort", "Its NUP is cut short, or its table of contents does not match it (copied or downloaded partly?), and nxnative would stop on it. ") + again
             }
+            guard check.damaged > 1 else {
+                return trf("nupCheckCard.ofItsFilesAreNot.one", "1 of its %@ files is not the one it says it holds, and nxnative would stop on it. ", "\(check.files)") + again
+            }
             return trf("nupCheckCard.ofItsFilesAreNot", "%@ of its %@ files are not the ones it says it holds, and nxnative would stop on them. ", "\(check.damaged)", "\(check.files)") + again
         case .unknown:
             return tr("nupCheckCard.itIsBuiltAnywayAnd", "It is built anyway, and read again later.")

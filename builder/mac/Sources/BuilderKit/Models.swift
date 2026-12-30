@@ -20,6 +20,9 @@ public struct EngineFailure: Codable, Error, LocalizedError, Equatable {
     /// ended without an answer.
     public var details: FailureDetails
     public var exit: Int?
+    /// What MESSAGE names of the player's own, a folder or a file, which a
+    /// report of it leaves out (BuilderProblem).
+    var named: String?
 
     private enum CodingKeys: String, CodingKey { case kind, message, exit }
 
@@ -164,7 +167,10 @@ public struct GitFailure: Equatable, Sendable {
 // MARK: The library
 
 public struct Library: Codable, Equatable {
+    /// When nxnative was last reached, and why it was not this time: the
+    /// games are those of the commit this Mac has.
     public var checked: String?
+    public var unreached: EngineFailure?
     public var updated: Bool?
     public var language: String?
     public var folders: Folders?
@@ -196,14 +202,14 @@ public struct Library: Codable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case checked, updated, language, folders, room, engine, problems, issues, notes, games
-        case nupChecks = "nup_checks"
-        case takingIn = "taking_in"
+        case unreached, updated, language, folders, room, engine, problems, issues, notes, games
+        case checked = "reached", nupChecks = "nup_checks", takingIn = "taking_in"
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         checked = try c.decodeIfPresent(String.self, forKey: .checked)
+        unreached = try? c.decodeIfPresent(EngineFailure.self, forKey: .unreached)
         updated = try c.decodeIfPresent(Bool.self, forKey: .updated)
         language = try c.decodeIfPresent(String.self, forKey: .language)
         folders = try c.decodeIfPresent(Folders.self, forKey: .folders)

@@ -73,7 +73,7 @@ struct CartoucheBuilderApp: App {
                 .environmentObject(model.covers)
                 .environmentObject(model.updater)
                 .environmentObject(model.telemetry)
-                .frame(minWidth: Columns.window.width, minHeight: Columns.window.height)
+                .frame(minWidth: Columns.window.width, minHeight: Heights.window)
         }
         .defaultSize(width: 1220, height: 780)
         .defaultLaunchBehavior(AppModel.launchedQuietly ? .suppressed : .automatic)

@@ -268,7 +268,7 @@ def plan(
                 due = _shared_due(config, build, now)
                 if due is True:
                     reasons.append("shared")
-                    details.append(t("plan.shared", count=len(impact.shared), days=int(age_days(build, now))))
+                    details.append(t("plan.shared", count=len(impact.shared), age=t("plan.age", count=int(age_days(build, now)))))
                 elif not reasons:
                     entry.detail = (
                         t("plan.shared_never", count=len(impact.shared))

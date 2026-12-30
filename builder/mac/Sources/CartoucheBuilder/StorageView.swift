@@ -124,7 +124,9 @@ struct StorageView: View {
                 StorageRow(symbol: "shippingbox", title: tr("storage.ipaCopies", "IPA copies"),
                            detail: copies.isEmpty
                                ? tr("storage.thoseBesideTheGamesFolder", "Those beside the games folder, on the same disk, take no room (APFS clones).")
-                               : trf("storage.copiesOnAnotherDiskThan", "%@ copies on another disk than the games folder.", "\(copies.count)"),
+                               : copies.count == 1
+                                   ? tr("storage.copiesOnAnotherDiskThan.one", "1 copy on another disk than the games folder.")
+                                   : trf("storage.copiesOnAnotherDiskThan", "%@ copies on another disk than the games folder.", "\(copies.count)"),
                            size: storage.total("ipa_copies_freeable"), action: copies.isEmpty ? nil : tr("storage.free", "Free")) {
                     confirm = Confirmation(title: tr("storage.freeTheIpaCopies", "Free the IPA copies?"),
                                            message: tr("storage.yourGamesFolderKeepsIts", "Your games folder keeps its IPAs."),

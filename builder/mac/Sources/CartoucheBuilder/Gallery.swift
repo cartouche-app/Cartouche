@@ -40,7 +40,7 @@ enum Gallery {
         case gameNewer = "game-newer"
         case assistantWelcome = "assistant-welcome", assistantTools = "assistant-tools", assistantSources = "assistant-sources"
         case assistantGames = "assistant-games", assistantKeys = "assistant-keys", assistantBuilds = "assistant-builds"
-        case assistantIPhone = "assistant-iphone", assistantDone = "assistant-done"
+        case assistantIPhone = "assistant-iphone", assistantDone = "assistant-done", assistantLow = "assistant-low"
         // The tools step, nxnative not downloaded yet, the choice of what
         // it downloads open under its row: an iPhone 15 chosen, whose GPU
         // reads no BC texture (BuildFor).
@@ -189,9 +189,13 @@ enum Gallery {
         // and the end of one that left every game aside, no prod.keys chosen.
         case gameKeys = "game-keys", gameUpdate = "game-update"
         case activityRefused = "activity-refused", activityKeys = "activity-keys"
-        // The nightly run turned on where macOS refuses it: an error above
-        // the page, with its report.
-        case activityNight = "activity-night"
+        // An error above the page, with its report: each is told of in
+        // GalleryBanners.swift. The library of a new Mac
+        // (GalleryNewMac.swift). In "-low", a game's sheet, the console and
+        // the setup assistant as the lowest screen of a Mac leaves them
+        // (Heights.swift).
+        case activityNight = "activity-night", libraryStopped = "library-stopped", storageStopped = "storage-stopped"
+        case libraryUnreached = "library-unreached", libraryNew = "library-new", gameLow = "game-low", consoleLow = "console-low"
 
         /// Whether the page is the console's, which is always dark.
         var isConsole: Bool {
@@ -200,7 +204,7 @@ enum Gallery {
              .consoleSwitchSave, .consoleGameLog, .consoleMods, .consoleCheats, .consoleCheatsCarry, .consoleAmiibo, .consoleAlbum,
              .consoleSystem, .consoleStorage, .consoleMeasures,
              .consoleReport, .consoleGuide, .consoleFirstGame, .consoleSavesOffer,
-             .consoleFiles, .consoleUpdate].contains(self)
+             .consoleFiles, .consoleUpdate, .consoleLow].contains(self)
         }
 
         /// Whether the page is a game's whole sheet, in a window as tall.
@@ -233,7 +237,7 @@ enum Gallery {
             switch self {
             case .assistantWelcome: return .welcome
             case .assistantTools, .assistantToolsSource: return .tools
-            case .assistantSources: return .sources
+            case .assistantSources, .assistantLow: return .sources
             case .assistantGames: return .games
             case .assistantKeys: return .keys
             case .assistantBuilds: return .builds
@@ -244,7 +248,7 @@ enum Gallery {
         }
 
         var size: CGSize {
-            if step != nil { return SetupAssistant.size }
+            if step != nil { return self == .assistantLow ? Heights.lowestAssistant : SetupAssistant.size }
             switch self {
             case .names, .namesDumps: return NamingHelp.size
             case .settings, .settingsBuilds, .settingsBuildsNoBC, .settingsFolders: return SettingsTab.size
@@ -282,6 +286,7 @@ enum Gallery {
             // The window at its smallest, with a game's sheet whose
             // nxnative commits are a paragraph each, as nxnative writes them.
             case .gameNarrow: return CGSize(width: Columns.window.width, height: 680)
+            case .gameLow, .consoleLow: return Heights.lowestWindow
             case .menubar, .menubarBuilding, .menubarCrashing: return CGSize(width: 330, height: 0)
             default: return CGSize(width: 1220, height: 780)
             }
@@ -290,7 +295,7 @@ enum Gallery {
         var inEnglish: Bool {
             [.library, .libraryUpdate, .game, .gameQueue, .setup, .menubar, .assistantWelcome, .assistantGames, .console, .consoleStorage,
              .consoleSavesOffer, .consoleUpdate, .activitySplit, .activityGone, .gameSplit, .gameHandmade, .gameCrashing, .gameKeys,
-             .activityRefused, .activityKeys].contains(self)
+             .activityRefused, .activityKeys, .libraryStopped, .libraryUnreached, .libraryNew].contains(self)
         }
 
         /// The window as the app opens it: the settings as the Settings
@@ -472,7 +477,7 @@ enum Gallery {
              .consoleSettingsControls, .consoleInfo, .consoleSheet, .consoleSheetNewer, .consoleSaves, .consoleSwitchSave,
              .consoleGameLog, .consoleMods, .consoleCheats, .consoleCheatsCarry, .consoleAmiibo, .consoleAlbum, .consoleSystem,
              .consoleStorage, .consoleMeasures, .consoleReport,
-             .consoleGuide, .consoleFirstGame, .consoleSavesOffer, .consoleFiles, .consoleUpdate:
+             .consoleGuide, .consoleFirstGame, .consoleSavesOffer, .consoleFiles, .consoleUpdate, .consoleLow:
             ConsoleGallery.prepare(language: L10n.code, newer: page == .consoleSheetNewer,
                                    firstGame: page == .consoleGuide || page == .consoleFirstGame,
                                    savesOffer: page == .consoleSavesOffer,
@@ -503,7 +508,7 @@ enum Gallery {
             if let step = page.step {
                 // The sheet it is: on the window's background, its corners
                 // rounded.
-                controller = hosted(SetupAssistant(start: step)
+                controller = hosted(SetupAssistant(start: step, height: size.height)
                                         .environment(\.showsBuildSource, page == .assistantToolsSource)
                                         .background(Color(nsColor: .windowBackgroundColor))
                                         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous)),
@@ -591,7 +596,7 @@ enum Gallery {
     /// A page with the app's models; its toolbar and its title become the
     /// window's, as in the app's window, unless the page is one of a tab
     /// view controller's.
-    private static func hosted<Content: View>(_ content: Content, _ model: AppModel, bridged: Bool = true) -> NSHostingController<AnyView> {
+    static func hosted<Content: View>(_ content: Content, _ model: AppModel, bridged: Bool = true) -> NSHostingController<AnyView> {
         let controller = NSHostingController(rootView: AnyView(content
             .environmentObject(model)
             .environmentObject(model.setup)
@@ -771,6 +776,7 @@ enum Gallery {
             if page == .assistantToolsSource { config.buildFor = "iPhone15,4" }
             if page == .storageNAS { config.workspace = "/Volumes/Jeux/Builds" }
             Gallery.refuse(in: &library, &config, on: page)
+            if page == .libraryNew { Gallery.startAnew(&library, &config) }
             if page == .libraryGone { config.workspace = "/Volumes/SSD/Builds" }
             let batch: BatchStatus? = switch page {
             case .activitySplit: Gallery.splitBatch
@@ -787,18 +793,18 @@ enum Gallery {
             }
             switch page {
             case .library, .activity, .storage, .iphone: model.section = AppSection(rawValue: page.rawValue) ?? .library
-            case .storageMac, .storageNAS: model.section = .storage
+            case .storageMac, .storageNAS, .storageStopped: model.section = .storage
             case .activitySplit, .activityGone, .activityCrashing, .activityRefused, .activityKeys, .activityNight: model.section = .activity
             case .iphoneTailscale, .iphoneGames, .iphoneCable, .iphoneSending, .iphoneRenewal, .iphoneRenewalSignIn, .iphoneRenewalInstall,
                  .iphoneRenewalTeam, .iphoneRenewalDevices, .iphoneRenewalRefused:
                 model.section = .iphone
-            case .libraryRoom, .libraryUpdate, .libraryGone, .game, .gameNarrow, .gameNewer, .gameQueue, .gameXcode, .gameUnbuilt, .gameAfterConsole,
-                 .gameSplit, .gameDamaged, .gameHandmade, .gameCrashing, .gameCrashingOlder, .gameCrashingKept, .gameKeys, .gameUpdate:
+            case .libraryRoom, .libraryUpdate, .libraryGone, .libraryStopped, .libraryUnreached, .libraryNew, .game, .gameNarrow, .gameNewer, .gameQueue, .gameXcode,
+                 .gameUnbuilt, .gameAfterConsole, .gameSplit, .gameDamaged, .gameHandmade, .gameCrashing, .gameCrashingOlder, .gameCrashingKept, .gameKeys, .gameUpdate, .gameLow:
                 model.section = .library
             case .setup, .setupXcode, .setupFailed: model.section = .setup
             default: break
             }
-            if page == .game || page == .gameNarrow || page == .gameNewer || page == .gameAfterConsole { model.selection = "0100152000022000" }
+            if [.game, .gameNarrow, .gameNewer, .gameAfterConsole, .gameLow].contains(page) { model.selection = "0100152000022000" }
             if page == .gameXcode { model.selection = "01004D300C5AE000" }
             if page == .gameUnbuilt { model.selection = Gallery.unbuilt.titleID }
             if page == .gameSplit { model.selection = Gallery.splitTitleID }
@@ -806,7 +812,7 @@ enum Gallery {
             if page == .gameHandmade { model.selection = Gallery.handmadeTitleID }
             if [.gameCrashing, .gameCrashingOlder, .gameCrashingKept].contains(page) { model.selection = Gallery.crashingTitleID }
             if page == .gameKeys || page == .gameUpdate { model.selection = Gallery.refusals(on: page).first?.titleID }
-            if page == .activityNight { model.banner = Gallery.nightRefused }
+            model.banner = Gallery.banner(on: page)
             // A game up to date, while a batch runs: added to its queue.
             if page == .gameQueue { model.selection = "01006F8002326000" }
             if page == .setup || page == .assistantTools || page == .assistantToolsSource {
@@ -833,7 +839,7 @@ enum Gallery {
                 ], xcode: "/Applications/Xcode.app", outdated: "27.1")
             } else {
                 // On setup-failed, what xcodebuild said of the download that
-                // did not come to its end.
+                // did not come to its end, which nxnative waits for.
                 model.setup.preview([
                     .mac: .ready("macOS 27.2"),
                     .xcode: .ready("Xcode 27.2"),
@@ -841,7 +847,7 @@ enum Gallery {
                     .metal: page == .setupFailed ? .failed("xcodebuild: error: The Internet connection appears to be offline.") : .ready(""),
                     .homebrew: .ready("Homebrew 5.0.4"),
                     .tools: .ready("Python 3.13, XcodeGen, zstd, glslang"),
-                    .nxnative: .ready("6c3aeb3"),
+                    .nxnative: page == .setupFailed ? .blocked : .ready("6c3aeb3"),
                 ], xcode: "/Applications/Xcode-27.2.app")
             }
             let now = Date()
@@ -1171,7 +1177,7 @@ enum Gallery {
 
     static let libraryJSON = """
     {
-      "checked": "@-5400",
+      "reached": "@-5400",
       "language": "fr",
       "folders": {
         "sources": {"path": "/Volumes/Jeux/Switch", "present": true, "share": "smb://nas.local/Jeux", "mounted": true},

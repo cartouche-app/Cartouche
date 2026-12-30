@@ -6,13 +6,15 @@
 //  as the player opens it, on sample games whose nxnative commits are as
 //  long as nxnative's own, taken through what the player does: a game
 //  chosen and its sheet beside, nxnative checked, a message above the page,
-//  of one line and of several, the window from wide to its smallest, the
-//  sidebar hidden and shown, the app's update ready under the page, each
-//  page, the pages chosen with the arrow keys, a build asked for while
-//  nxnative is checked. After each step every scrolling column must lie in
-//  the window, across and down, and the sidebar must list its pages; and
-//  the columns must end above the update's line while it is there, under
-//  the console too. Any exception AppKit raises ends the app
+//  of one line and of several, the window from wide to its smallest, then
+//  as low as a laptop set to its largest text leaves it, the sidebar hidden
+//  and shown, the app's update ready under the page, each page, the pages
+//  chosen with the arrow keys, a build asked for while nxnative is checked.
+//  After each step every scrolling column must lie in the window, across
+//  and down, and the sidebar must list its pages; and the columns must end
+//  above the update's line while it is there, under the console too; the
+//  setup assistant and a game's info must be whole in the lowest window,
+//  their buttons at their end. Any exception AppKit raises ends the app
 //  (NSApplicationCrashOnExceptions), as one did on a player's Mac on
 //  11 November: the game's sheet, then the system's inspector, made the
 //  page wider than the window at each update, until AppKit's constraint
@@ -56,6 +58,8 @@ enum LayoutCheck {
             AppSettings.bridgeKey: false,
         ], forName: UserDefaults.argumentDomain)
         NSSetUncaughtExceptionHandler(sayException)
+        // The window may be as low as the lowest screen of a Mac makes it.
+        Heights.pretendLowest()
         // French, or the language the workflow asks for: German's words
         // are the longest.
         L10n.use(ProcessInfo.processInfo.environment["CARTOUCHE_BUILDER_LANG"].map(L10n.language(of:)) ?? "fr")
@@ -162,8 +166,8 @@ enum LayoutCheck {
             if !found.isEmpty { failures += 1 }
         }
 
-        func resize(_ width: CGFloat) {
-            let height = min(780, (window.screen?.visibleFrame.height ?? 740) - 20)
+        func resize(_ width: CGFloat, _ height: CGFloat = 780) {
+            let height = min(height, (window.screen?.visibleFrame.height ?? 740) - 20)
             window.setFrame(NSRect(x: 0, y: 20, width: width, height: height), display: true)
         }
 
@@ -188,6 +192,22 @@ enum LayoutCheck {
             await step("the window at \(Int(width)) points, with the game's sheet") { resize(width) }
         }
         say("    views: " + scrollViews(window))
+        // As a laptop set to its largest text leaves it (Heights.swift): the
+        // window no taller than its room, each page in it, the update's line
+        // under one, and the setup assistant whole.
+        await step("the window at its lowest, with the game's sheet") { resize(Heights.lowestWindow.width, Heights.lowest) }
+        failures += noTaller(window, showing: "the builder")
+        for section in AppSection.allCases {
+            await step("the page \(section.rawValue) at the lowest") { model.section = section }
+        }
+        failures += await theUpdate("0.2.9", under: "the lowest page", window, model)
+        await step("the setup assistant over it") { model.showSetup = true }
+        failures += sheetInside(window, "the setup assistant")
+        await step("the setup assistant closed") { model.showSetup = false }
+        await step("the window as tall as before") {
+            model.section = .library
+            resize(Heights.lowestWindow.width)
+        }
         await step("the sidebar hidden") { splitController(window)?.toggleSidebar(nil) }
         await step("the sidebar shown") { splitController(window)?.toggleSidebar(nil) }
         await step("another game chosen") { model.selection = other }
@@ -232,7 +252,53 @@ enum LayoutCheck {
         } else {
             say(published == nil ? "· SwiftUI's warnings could not be read from the log" : "✓ no change published while SwiftUI updated the window")
         }
+        failures += await theInfoInside(model)
         return failures
+    }
+
+    // MARK: The lowest screen
+
+    /// 0 when WINDOW, showing NAME, came down to what the lowest screen of a
+    /// Mac leaves it, said, else 1.
+    private static func noTaller(_ window: NSWindow, showing name: String) -> Int {
+        let fits = window.frame.height <= Heights.lowest
+        say("\(fits ? "✓" : "✗") the window at its lowest, showing \(name): \(Int(window.frame.height)) points, for a room of \(Int(Heights.lowest))")
+        return fits ? 0 : 1
+    }
+
+    /// 0 when the sheet over WINDOW, NAME, is whole in it, the buttons at its
+    /// end too, said, else 1.
+    private static func sheetInside(_ window: NSWindow, _ name: String) -> Int {
+        guard let sheet = window.attachedSheet else {
+            say("✗ \(name) did not open over the window")
+            return 1
+        }
+        let under = Int(window.frame.maxY - sheet.frame.maxY)
+        let over = Int(sheet.frame.minY - window.frame.minY)
+        let whole = under >= 0 && over >= 0
+        say("\(whole ? "✓" : "✗") \(name), \(Int(sheet.frame.height)) points tall, \(under) under the window's top and \(over) over its end")
+        return whole ? 0 : 1
+    }
+
+    /// The tallest of the console's sheets, a game's info, in a window of its
+    /// own as low as the lowest screen of a Mac makes it, with the gallery's
+    /// games: 0 when it is whole in it, said, else 1.
+    private static func theInfoInside(_ model: AppModel) async -> Int {
+        await ConsoleGallery.prepareInTask(language: L10n.code)
+        defer { ConsoleGallery.cleanUp() }
+        model.show(.console)
+        let window = NSWindow(contentRect: CGRect(origin: .zero, size: Heights.lowestWindow),
+                              styleMask: [.titled, .closable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentViewController = Gallery.hosted(MainView(showingInfo: true), model)
+        window.setContentSize(Heights.lowestWindow)
+        window.makeKeyAndOrderFront(nil)
+        try? await Task.sleep(for: .seconds(3))
+        let failed = sheetInside(window, "a game's info over the console")
+        if let sheet = window.attachedSheet { window.endSheet(sheet) }
+        window.close()
+        model.show(.builder)
+        return failed
     }
 
     // MARK: The console and back
@@ -343,6 +409,11 @@ enum LayoutCheck {
         model.show(.console)
         try? await Task.sleep(for: .seconds(1))
         failures += await theUpdate("0.3.2", under: "the console", window, model)
+        // Then the console on the lowest screen of a Mac.
+        window.setFrame(NSRect(origin: window.frame.origin, size: Heights.lowestWindow), display: true)
+        try? await Task.sleep(for: .milliseconds(900))
+        failures += noTaller(window, showing: "the console")
+        failures += await theUpdate("0.3.3", under: "the lowest console", window, model)
         model.show(.builder)
         return failures
     }

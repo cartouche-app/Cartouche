@@ -22,6 +22,7 @@ from pathlib import Path
 
 from . import news, titles
 from .i18n import t
+from .state import now_iso
 
 CHAIN_HEADER = "dm/gfx/nvn/dmsh_chain.h"
 # "chain d403eb0683df" in a message: the shader translation chain it moved to.
@@ -80,8 +81,8 @@ ANOTHER_WAY = {"http.version": "HTTP/1.1"}
 # least; twice as many after one that took less than FAST seconds.
 PART, SMALLEST_PART, FAST = 512, 32, 10
 # In the checkout's own git settings, the repository and the branch its commit
-# came from, once a move there went through (Engine.update).
-FOLLOWED = "cartouche.followed"
+# came from, and when, once a move there went through (Engine.update).
+FOLLOWED, REACHED = "cartouche.followed", "cartouche.reached"
 
 
 def git_reason(said: str) -> str:
@@ -113,6 +114,16 @@ class EngineError(Exception):
         """Whether nxnative did not come through no fault of the checkout
         this Mac has: its files are as good as they were."""
         return self.reason in OUT_OF_REACH or (self.ended == "timeout" and self.git in ("clone", "fetch", "checkout"))
+
+    @property
+    def words(self) -> str:
+        """Why, for the player: what to do about an nxnative out of reach, of
+        which git says what a programmer reads; else its own words."""
+        if self.reason == "refused":
+            return t("engine.refused")
+        if self.reason in ("limited", "server"):
+            return t("engine.unanswered")
+        return t("engine.unreached") if self.out_of_reach else str(self)
 
 
 @dataclass
@@ -234,6 +245,7 @@ class Engine:
         target = (hold(newest) if hold and newest else None) or f"origin/{self.branch}"
         self.move(target)
         self.git("config", FOLLOWED, self._follows, check=False)
+        self.git("config", REACHED, now_iso(), check=False)
         return before, self.head()
 
     @property
@@ -246,6 +258,12 @@ class Engine:
         whole: not one of the repository it followed before the player, or an
         iPhone they paired, chose another (build_for.py)."""
         return self.present and self.git("config", "--get", FOLLOWED, check=False).strip() == self._follows
+
+    @property
+    def reached(self) -> str | None:
+        """When nxnative was last reached, and the checkout moved to the newest
+        commit of the branch it follows now; None when it never was."""
+        return self.git("config", "--get", REACHED, check=False).strip() or None if self.on_its_branch else None
 
     def bring(self, commit: str) -> None:
         """Brings the files of COMMIT this partial clone lacks, a part of them

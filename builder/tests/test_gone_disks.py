@@ -68,7 +68,7 @@ class GoneDisks(BatchHome):
         # The report of what it built, with why it ended; the player told.
         self.assertIn(self.no_games, self.last_report())
         self.assertIn(built["name"], self.last_report())
-        self.assertEqual(self.told, [(self.no_games, "1 games built, 1 failed: see the report.")])
+        self.assertEqual(self.told, [(self.no_games, "1 game built, 1 failed: see the report.")])
         # Its folder back, the next batch builds the two others alone.
         self.away.rename(self.games)
         plan, summary = self.run_due()

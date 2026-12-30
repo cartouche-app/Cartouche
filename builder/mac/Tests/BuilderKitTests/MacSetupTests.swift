@@ -143,4 +143,31 @@ final class MacSetupTests: XCTestCase {
             XCTAssertEqual(mac.states[.metal], .missing("To download."))
         }
     }
+
+    /// An update of Xcode takes its Metal compiler away: the row that
+    /// downloads it says so, and nxnative's waits for it. It said so too, in
+    /// red, with a Try again that readied nxnative again, for nothing.
+    func testNxnativeWaitsForWhatARowAboveTells() async {
+        let mac = PretendMac()
+        func check(_ key: String, ok: Bool = false, blocking: Bool = true) -> Check {
+            Check(key: key, label: key, ok: ok, found: "", fix: "how", command: "", blocking: blocking)
+        }
+        func row(_ checks: Check...) -> SetupState {
+            mac.nxnative(Doctor(checks: checks + [check("venv", ok: true, blocking: false)], ready: false, engine: true, xcode: nil))
+        }
+        for (key, item) in [("ios_sdk", SetupItem.iosPlatform), ("metal", .metal)] {
+            mac.there.remove(item)
+            await mac.refresh()
+            XCTAssertEqual(row(check(key)), .blocked, key)
+            // What no row tells is said, whatever else is missing.
+            XCTAssertEqual(row(check(key), check("rosetta")), .failed("rosetta : how"), key)
+            // On its row it is there: what the engine does not find is said.
+            mac.there.insert(item)
+            await mac.refresh()
+            XCTAssertEqual(row(check(key)), .failed("\(key) : how"), key)
+        }
+        // Another Metal compiler than nxnative's stops only some games.
+        XCTAssertTrue(row(check("metal", blocking: false)).isReady)
+        XCTAssertTrue(row(check("metal", ok: true)).isReady)
+    }
 }

@@ -1,6 +1,5 @@
 {
   "api": 1,
-  "checked": "2026-11-13T21:49:11+00:00",
   "engine": {
     "branch": "main",
     "commit_url": "",
@@ -272,11 +271,13 @@
   "notes": [],
   "nup_checks": 0,
   "problems": [],
+  "reached": "2026-11-13T21:49:11+00:00",
   "room": {
     "folders": 1,
     "free_gb": 29,
     "keep_gb": 0
   },
   "taking_in": 0,
+  "unreached": null,
   "updated": false
 }

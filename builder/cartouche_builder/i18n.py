@@ -70,9 +70,12 @@ def language() -> str:
 
 
 def t(key: str, /, **params: object) -> str:
-    """The text of KEY with PARAMS; "<key>.one" when it has one and count is 1."""
-    if params.get("count") == 1 and f"{key}.one" in TEXTS:
-        key = f"{key}.one"
+    """The text of KEY with PARAMS; "<key>.one" when it has one and count is
+    1, "<key>.none" when it has one and count is 0."""
+    for few, count in (("one", 1), ("none", 0)):
+        if params.get("count") == count and f"{key}.{few}" in TEXTS:
+            key = f"{key}.{few}"
+            break
     entry = TEXTS.get(key)
     if entry is None:
         text = key

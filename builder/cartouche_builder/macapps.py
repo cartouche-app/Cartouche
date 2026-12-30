@@ -78,7 +78,7 @@ class AppInfo:
 
 def read_info(app: Path) -> AppInfo | None:
     """What APP's Info.plist says, or None for a folder that is no app."""
-    news.at("macapps.read_info", app.name)
+    news.at("macapps.read_info", app.name, app)
     try:
         with open(app / "Contents" / "Info.plist", "rb") as stream:
             data = plists.loads(stream.read(4 << 20))

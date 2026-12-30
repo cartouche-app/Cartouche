@@ -9,14 +9,15 @@ from unittest import mock
 
 from cartouche_builder import config as configs
 from cartouche_builder import library, macapps
-from cartouche_builder import failure
+from cartouche_builder import engine, failure
 from cartouche_builder.engine import GIT_REASONS, Engine, EngineError, git_reason
+from cartouche_builder.i18n import t
 from cartouche_builder.paths import Paths
 from cartouche_builder.planner import plan
 from cartouche_builder.state import Build, MacBuild, Store, attempt_now
 from cartouche_builder.planner import fingerprint
 
-from support import MKW, ODYSSEY, Home, commit, make_dump, make_engine_remote, make_ipa, silent_disk
+from support import MKW, ODYSSEY, Home, commit, make_dump, make_engine_remote, make_ipa, out_of_reach, silent_disk
 
 NAMES = {MKW: "Mario Kart World", ODYSSEY: "Super Mario Odyssey"}
 
@@ -93,6 +94,28 @@ class EngineTests(Home):
         self.assertFalse(fork.on_its_branch)
         self.assertTrue(self.engine.on_its_branch)
 
+    def test_when_it_was_last_reached(self):
+        """Not when the app last read the library, which said nxnative was
+        checked just now without a network."""
+        self.assertIsNone(self.engine.reached)  # no checkout yet
+        with mock.patch.object(engine, "now_iso", return_value="2026-12-27T08:00:00+00:00"):
+            self.engine.update()
+        self.assertEqual(self.engine.reached, "2026-12-27T08:00:00+00:00")
+        # Out of reach since, then back: nothing new there counts too.
+        with out_of_reach(), self.assertRaises(EngineError):
+            self.engine.update()
+        self.assertEqual(self.engine.reached, "2026-12-27T08:00:00+00:00")
+        # Nor a newer commit whose files did not come.
+        with mock.patch.object(Engine, "move", side_effect=EngineError("cut", git="checkout", ended="failed", exit=128, reason="transfer")), \
+             self.assertRaises(EngineError):
+            self.engine.update()
+        self.assertEqual(self.engine.reached, "2026-12-27T08:00:00+00:00")
+        with mock.patch.object(engine, "now_iso", return_value="2026-12-28T08:00:00+00:00"):
+            self.engine.update()
+        self.assertEqual(self.engine.reached, "2026-12-28T08:00:00+00:00")
+        # Another repository chosen since: that one never was.
+        self.assertIsNone(Engine(self.engine.root, str(self.tmp / "fork"), "no-bc").reached)
+
     def test_a_git_command_out_of_time(self):
         self.engine.update()
         with mock.patch("subprocess.run", side_effect=subprocess.TimeoutExpired(["git", "fetch"], 600)):
@@ -100,6 +123,7 @@ class EngineTests(Home):
                 self.engine.git("fetch", "--prune", "origin")
         error = raised.exception
         self.assertEqual((error.git, error.ended, error.exit, error.reason, error.out_of_reach), ("fetch", "timeout", None, None, True))
+        self.assertEqual(error.words, t("engine.unreached"))
         self.assertEqual(failure.describe(error) | {"where": None}, {"exception": "EngineError", "where": None, "git": "fetch", "git_ended": "timeout",
                                                                       "git_seconds": error.seconds})
 
@@ -144,7 +168,11 @@ class EngineTests(Home):
             self.assertEqual(git_reason(text), reason, text)
             # Out of reach, or this Mac's own trouble.
             away = reason in ("dns", "connect", "transfer", "server", "limited", "refused", "promisor")
-            self.assertEqual(EngineError(git="checkout", ended="failed", exit=128, reason=reason).out_of_reach, away, reason)
+            error = EngineError(text, git="checkout", ended="failed", exit=128, reason=reason)
+            self.assertEqual(error.out_of_reach, away, reason)
+            # What to do about it, for the player; git's words of the rest.
+            words = {"limited": "engine.unanswered", "server": "engine.unanswered", "refused": "engine.refused"}.get(reason, "engine.unreached")
+            self.assertEqual(error.words, t(words) if away else text)
         self.assertEqual(git_reason(""), "other")
         # The lazy fetch of a partial clone says the network's words first.
         self.assertEqual(git_reason("fatal: unable to access 'https://github.com/x/': Could not resolve host: github.com\n"

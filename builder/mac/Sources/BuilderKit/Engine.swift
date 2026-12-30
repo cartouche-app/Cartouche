@@ -212,16 +212,49 @@ struct EngineNews: Decodable, Equatable {
     var at: String
     /// What the player knows the place by, a folder, a file or a game, or "".
     var name: String
+    /// The disk it asks something of there, "" for the Mac's own; nil where
+    /// it asks none, or more than one.
+    var disk: String?
 
     private static let mark = Data(#"{"at": "#.utf8)
 
-    /// Takes these lines out of ERRORS, what the engine wrote there: the last
-    /// of them, which says where it ended.
-    static func take(from errors: inout Data) -> EngineNews? {
+    /// The last of these lines in ERRORS, what the engine wrote there, which
+    /// says where it ended, and what it wrote AFTER it: why, if it says so.
+    static func last(in errors: Data) -> (news: EngineNews, after: Data)? {
         let lines = errors.split(separator: 10, omittingEmptySubsequences: false)
-        guard let last = lines.last(where: { $0.starts(with: mark) }) else { return nil }
-        errors = Data(lines.filter { !$0.starts(with: mark) }.joined(separator: [10]))
-        return try? JSONDecoder().decode(EngineNews.self, from: Data(last))
+        guard let index = lines.lastIndex(where: { $0.starts(with: mark) }),
+              let news = try? JSONDecoder().decode(EngineNews.self, from: Data(lines[index])) else { return nil }
+        return (news, Data(lines[(index + 1)...].joined(separator: [10])))
+    }
+}
+
+extension EngineFailure {
+    /// Why a command ended without an answer, as RESULT says, in the player's
+    /// words: stopped by its limit, or by itself, on the last line it wrote.
+    /// A look says what it waited for: a disk, or a folder or a file of the
+    /// Mac's own, which iCloud Drive or a question of macOS may hold.
+    public init(unanswered result: RunResult) {
+        var result = result
+        let last = EngineNews.last(in: result.errors)
+        if let last { result.errors = last.after }
+        let exception = FailureDetails.exception(in: result.errorText) ?? FailureDetails.exception(in: result.text)
+        let details = FailureDetails(exception: exception, place: last?.news.at)
+        guard result.timedOut else {
+            let said = result.tail(1)
+            let reason = said.isEmpty ? "exit \(result.status)" : said
+            self.init(kind: "crashed", message: trf("engine.stoppedBeforeItAnswered", "The Builder stopped before it answered: %@", "\(reason)"),
+                      details: details, exit: Int(result.status))
+            return
+        }
+        self.init(kind: "timeout", message: tr("engine.tookTooLongToAnswer", "The Builder took too long to answer, so Cartouche stopped it. Try again."),
+                  details: details, exit: Int(result.status))
+        guard let place = last?.news, let disk = place.disk else { return }
+        if !disk.isEmpty {
+            message = trf("engine.diskStoppedAnswering", "The disk “%@” stopped answering. Check that it is connected, then try again.", "\(disk)")
+        } else if !place.name.isEmpty {
+            message = trf("engine.tookTooLongToRead", "“%@” took too long to read, so Cartouche stopped. If it is in iCloud Drive, download it in the Finder; if macOS asks for access to its folder, allow it. Then try again.", "\(place.name)")
+            named = place.name
+        }
     }
 }
 
@@ -301,12 +334,7 @@ public final class Engine: @unchecked Sendable {
         let lines = result.output.split(separator: 10)
         guard let last = lines.last(where: { $0.first == UInt8(ascii: "{") }) else {
             if result.stopped { throw CancellationError() }
-            var result = result
-            let news = EngineNews.take(from: &result.errors)
-            let tail = result.tail()
-            let exception = FailureDetails.exception(in: result.errorText) ?? FailureDetails.exception(in: result.text)
-            throw EngineFailure(kind: result.timedOut ? "timeout" : "crashed", message: tail.isEmpty ? "exit \(result.status)" : tail,
-                                details: FailureDetails(exception: exception, place: news?.at), exit: Int(result.status))
+            throw EngineFailure(unanswered: result)
         }
         let data = Data(last)
         if let envelope = try? JSONDecoder().decode(Envelope.self, from: data), let error = envelope.error {

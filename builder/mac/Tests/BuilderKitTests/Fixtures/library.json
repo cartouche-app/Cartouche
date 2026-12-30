@@ -1,6 +1,5 @@
 {
   "api": 1,
-  "checked": "2026-11-13T21:49:05+00:00",
   "engine": {
     "branch": "main",
     "commit_url": "",
@@ -313,6 +312,7 @@
   "notes": [],
   "nup_checks": 0,
   "problems": [],
+  "reached": "2026-11-13T21:49:05+00:00",
   "room": {
     "folders": 2,
     "free_gb": 13,
@@ -321,5 +321,6 @@
     "title": "7 GB missing to build"
   },
   "taking_in": 0,
+  "unreached": null,
   "updated": false
 }
