@@ -92,8 +92,9 @@ struct CartoucheLicences: Decodable, Equatable, Sendable {
 
     /// Whether LINE was cut to a page's width, not ended there: it is as
     /// long as one, or, in a text cut narrower, WIDTH wide, it had no room
-    /// for the first word of NEXT.
+    /// for the first word of NEXT. A copyright that comes to its end was not.
     static func isCut(_ line: String, to width: Int, before next: String) -> Bool {
+        if line.hasPrefix("Copyright"), line.hasSuffix(".") || line.hasSuffix(">") { return false }
         if line.count >= 50 { return true }
         let word = next.prefix { !$0.isWhitespace }
         return line.count >= 40 && line.count + 1 + word.count > width

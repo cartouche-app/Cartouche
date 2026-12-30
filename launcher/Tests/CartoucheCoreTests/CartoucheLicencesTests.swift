@@ -96,6 +96,28 @@ final class CartoucheLicencesTests: XCTestCase {
         ])
     }
 
+    /// The head of the GNU licences, Cartouche's own first: the sentence
+    /// after the copyright is not its end. One cut on the way goes on.
+    func testWhatFollowsAWholeCopyrightStaysApart() {
+        let text = """
+         Copyright (C) 2007 Free Software Foundation, Inc. <https://fsf.org/>
+         Everyone is permitted to copy and distribute verbatim copies
+         of this license document, but changing it is not allowed.
+
+        Copyright (c) 1991, 1993 The Regents of the University of California. All
+        rights reserved.
+        Copyright (c) 2015-2020 The authors of a library. All rights reserved.
+        Distributed under the terms its page has.
+        """
+        XCTAssertEqual(CartoucheLicences.paragraphs(of: text), [
+            "Copyright (C) 2007 Free Software Foundation, Inc. <https://fsf.org/>",
+            "Everyone is permitted to copy and distribute verbatim copies of this license document, but changing it is not allowed.",
+            "Copyright (c) 1991, 1993 The Regents of the University of California. All rights reserved.",
+            "Copyright (c) 2015-2020 The authors of a library. All rights reserved.",
+            "Distributed under the terms its page has.",
+        ])
+    }
+
     /// The licences are to be read as they are: every word of the texts of
     /// the repository, Cartouche's own first, in its order.
     func testNoWordIsLost() throws {
