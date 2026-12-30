@@ -2,6 +2,7 @@ import "./Certificates.css";
 import { invoke } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useDialog } from "../DialogContext";
 import { useError } from "../ErrorContext";
 import { useTranslation } from "react-i18next";
 
@@ -17,18 +18,27 @@ export const Certificates = () => {
   const { t } = useTranslation();
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
+  const [failed, setFailed] = useState<boolean>(false);
   const loadingRef = useRef<boolean>(false);
   const { err } = useError();
+  const { confirm } = useDialog();
 
   const loadCertificates = useCallback(async () => {
     if (loadingRef.current) return;
     const promise = async () => {
       loadingRef.current = true;
       setLoading(true);
-      let certs = await invoke<Certificate[]>("get_certificates");
-      setCertificates(certs);
-      setLoading(false);
-      loadingRef.current = false;
+      setFailed(false);
+      try {
+        setCertificates(await invoke<Certificate[]>("get_certificates"));
+      } catch (e) {
+        setFailed(true);
+        throw e;
+      } finally {
+        // After a failure too: Refresh is how the player tries again.
+        setLoading(false);
+        loadingRef.current = false;
+      }
     };
     toast.promise(promise, {
       loading: t("certificates.loading"),
@@ -60,7 +70,13 @@ export const Certificates = () => {
     <>
       <h2>{t("certificates.manage")}</h2>
       {certificates.length === 0 ? (
-        <div>{loading ? t("certificates.loading") : t("certificates.none_found")}</div>
+        <div>
+          {loading
+            ? t("certificates.loading")
+            : failed
+              ? t("certificates.failed_load")
+              : t("certificates.none_found")}
+        </div>
       ) : (
         <div className="card">
           <div className="certificate-table-container">
@@ -91,7 +107,15 @@ export const Certificates = () => {
                       className="cert-item-revoke"
                       role="button"
                       tabIndex={0}
-                      onClick={() => revokeCertificate(cert.serialNumber)}
+                      onClick={() =>
+                        confirm(
+                          t("certificates.revoke_question", {
+                            name: cert.machineName || cert.name,
+                          }),
+                          t("certificates.revoke_message"),
+                          () => revokeCertificate(cert.serialNumber),
+                        )
+                      }
                     >
                       {t("certificates.revoke")}
                     </td>

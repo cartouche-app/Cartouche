@@ -28,6 +28,7 @@ export const AppIds = () => {
     null,
   );
   const [loading, setLoading] = useState<boolean>(false);
+  const [failed, setFailed] = useState<boolean>(false);
   const loadingRef = useRef<boolean>(false);
   const [appIdDeletion] = useStore<boolean>("allowAppIdDeletion", false);
 
@@ -38,12 +39,20 @@ export const AppIds = () => {
     const promise = async () => {
       loadingRef.current = true;
       setLoading(true);
-      let list = await invoke<AppIdsResponse>("list_app_ids");
-      setAppIds(list.appIds);
-      setMaxQuantity(list.maxQuantity);
-      setAvailableQuantity(list.availableQuantity);
-      setLoading(false);
-      loadingRef.current = false;
+      setFailed(false);
+      try {
+        const list = await invoke<AppIdsResponse>("list_app_ids");
+        setAppIds(list.appIds);
+        setMaxQuantity(list.maxQuantity);
+        setAvailableQuantity(list.availableQuantity);
+      } catch (e) {
+        setFailed(true);
+        throw e;
+      } finally {
+        // After a failure too: Refresh is how the player tries again.
+        setLoading(false);
+        loadingRef.current = false;
+      }
     };
     toast.promise(promise, {
       loading: t("app_ids.loading"),
@@ -83,7 +92,13 @@ export const AppIds = () => {
         </div>
       )}
       {appIds.length === 0 ? (
-        <div>{loading ? t("app_ids.loading") : t("app_ids.none_found")}</div>
+        <div>
+          {loading
+            ? t("app_ids.loading")
+            : failed
+              ? t("app_ids.failed_load")
+              : t("app_ids.none_found")}
+        </div>
       ) : (
         <div className="card">
           <div className="certificate-table-container">

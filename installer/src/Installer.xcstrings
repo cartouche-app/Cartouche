@@ -2002,6 +2002,64 @@
         }
       }
     },
+    "certificates.revoke_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die damit signierten Apps, auch Cartouche, falls es dazugehört, öffnen sich nicht mehr, bis sie erneut installiert werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The apps signed with it, Cartouche if it is one of them, stop opening until they are installed again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las apps firmadas con él, Cartouche si es una de ellas, dejarán de abrirse hasta que se vuelvan a instalar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les apps signées avec lui, Cartouche si elle en fait partie, ne s’ouvriront plus avant d’être réinstallées."
+          }
+        }
+      }
+    },
+    "certificates.revoke_question" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zertifikat „{{name}}“ widerrufen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revoke the certificate “{{name}}”?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Revocar el certificado «{{name}}»?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Révoquer le certificat « {{name}} » ?"
+          }
+        }
+      }
+    },
     "certificates.revoked_success" : {
       "extractionState" : "manual",
       "localizations" : {
