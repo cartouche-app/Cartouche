@@ -34,6 +34,7 @@ use tauri::{AppHandle, Listener, Manager, Wry};
 
 mod cables;
 mod certificates;
+mod keyboard;
 mod page;
 
 const EMAIL: &str = "camille.testeur@example.com";
@@ -78,6 +79,7 @@ const SCENARIOS: &[Scenario] = &[
     Scenario { name: "no_code_fr", language: "fr", prepare: code_never_typed, run: no_code, file_dialogs: false },
     Scenario { name: "cables_fr", language: "fr", prepare: publish, run: cables::plugged_and_unplugged, file_dialogs: false },
     Scenario { name: "certificates_fr", language: "fr", prepare: publish, run: certificates::asked_before_a_revocation, file_dialogs: false },
+    Scenario { name: "keyboard_fr", language: "fr", prepare: github_down, run: keyboard::without_a_mouse, file_dialogs: false },
 ];
 
 /// The version every scenario installs.

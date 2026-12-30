@@ -25,6 +25,11 @@
   color: inherit;
 }
 
+/* The keyboard's place as the dialog opens: nothing to draw a ring around. */
+.modal:focus {
+  outline: none;
+}
+
 .modal-close {
   font-size: 1.5rem;
   position: absolute;

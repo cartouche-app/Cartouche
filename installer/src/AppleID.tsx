@@ -10,6 +10,7 @@ import { useError } from "./ErrorContext";
 import { asAppError } from "./errors";
 import { Certificate } from "./pages/Certificates";
 import { useTranslation } from "react-i18next";
+import { pressable } from "./pressable";
 
 const storePromise = load("data.json");
 
@@ -212,9 +213,7 @@ export const AppleID = ({
               {!addAccountOpen && (
                 <div
                   className="stored add-account"
-                  onClick={() => {
-                    setAddAccountOpen(true);
-                  }}
+                  {...pressable(() => setAddAccountOpen(true))}
                 >
                   {t("apple_id.add_account")}
                 </div>
@@ -230,7 +229,9 @@ export const AppleID = ({
               className="credentials"
               onSubmit={async (e) => {
                 e.preventDefault();
-                if (!emailInput || !passwordInput) {
+                // A space pasted with the address is not part of it.
+                const email = emailInput.trim();
+                if (!email || !passwordInput) {
                   toast.warning(t("apple_id.enter_email_password"));
                   return;
                 }
@@ -239,7 +240,7 @@ export const AppleID = ({
                 //   return;
                 // }
                 await signIn("login_new", {
-                  email: emailInput,
+                  email,
                   password: passwordInput,
                   // The box shows only when the keychain can keep it.
                   saveCredentials: saveCredentials && !noKeyringAvailable,
@@ -280,6 +281,7 @@ export const AppleID = ({
               </button>
               {addAccountOpen && storedIds.length > 0 && (
                 <button
+                  type="button"
                   onClick={() => {
                     setAddAccountOpen(false);
                   }}
@@ -302,11 +304,13 @@ export const AppleID = ({
         <form
           onSubmit={async (e) => {
             e.preventDefault();
-            if (tfaCode.length !== 6) {
+            // Typed as 123 456, it is the same code.
+            const code = tfaCode.replace(/\D/g, "");
+            if (code.length !== 6) {
               toast.warning(t("apple_id.valid_6digit"));
               return;
             }
-            await answerTfa(tfaCode);
+            await answerTfa(code);
           }}
         >
           <input
@@ -331,9 +335,7 @@ export const AppleID = ({
         <p className="certs-desc">{t("apple_id.max_certs_desc")}</p>
         <p
           className="certs-see"
-          role="button"
-          tabIndex={0}
-          onClick={() => setChooseCertsOpen((v) => !v)}
+          {...pressable(() => setChooseCertsOpen((v) => !v))}
         >
           {chooseCertsOpen
             ? t("apple_id.hide_certificate_list")
@@ -342,30 +344,24 @@ export const AppleID = ({
         {chooseCertsOpen && certs && (
           <div className="certs-list">
             {certs.map((cert) => (
-              <div
-                key={cert.serialNumber}
-                className="cert-item"
-                onClick={() => {
-                  setSelectedSerials((prev) => {
-                    if (prev.includes(cert.serialNumber)) {
-                      return prev.filter((s) => s !== cert.serialNumber);
-                    } else {
-                      return [...prev, cert.serialNumber];
-                    }
-                  });
-                }}
-              >
+              <label key={cert.serialNumber} className="cert-item">
                 <input
                   type="checkbox"
-                  id={cert.serialNumber}
-                  name={cert.serialNumber}
-                  value={cert.serialNumber}
                   checked={selectedSerials.includes(cert.serialNumber)}
+                  onChange={() => {
+                    setSelectedSerials((prev) => {
+                      if (prev.includes(cert.serialNumber)) {
+                        return prev.filter((s) => s !== cert.serialNumber);
+                      } else {
+                        return [...prev, cert.serialNumber];
+                      }
+                    });
+                  }}
                 />
-                <label htmlFor={cert.serialNumber}>
+                <span>
                   {cert.name} - {cert.machineName}
-                </label>
-              </div>
+                </span>
+              </label>
             ))}
           </div>
         )}
