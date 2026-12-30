@@ -152,6 +152,10 @@ struct CartoucheFailure: Codable, Equatable, Sendable {
         /// Cartouche said what it is: nothing went wrong in it
         /// (CartoucheImportedFile, decision 260).
         case notAnIPA
+        /// Cartouche ended before the install, or the copy, did: the player
+        /// closed it, iOS ended it, or it crashed, which nothing tells apart
+        /// (CartoucheUnfinishedInstall).
+        case interrupted
         /// The game could not be signed.
         case notSigned
         /// The game's process ended on an error, for a reason other than

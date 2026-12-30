@@ -189,12 +189,11 @@ enum Gallery {
         // and the end of one that left every game aside, no prod.keys chosen.
         case gameKeys = "game-keys", gameUpdate = "game-update"
         case activityRefused = "activity-refused", activityKeys = "activity-keys"
-        // An error above the page, with its report: each is told of in
-        // GalleryBanners.swift. The library of a new Mac
-        // (GalleryNewMac.swift). In "-low", a game's sheet, the console and
-        // the setup assistant as the lowest screen of a Mac leaves them
-        // (Heights.swift).
-        case activityNight = "activity-night", libraryStopped = "library-stopped", storageStopped = "storage-stopped"
+        // An error above the page, with its report (GalleryBanners.swift);
+        // a game being installed on this Mac (GalleryInstall.swift); the
+        // library of a new Mac (GalleryNewMac.swift); and in "-low", a page
+        // as the lowest screen of a Mac leaves it (Heights.swift).
+        case activityNight = "activity-night", libraryStopped = "library-stopped", storageStopped = "storage-stopped", gameInstall = "game-install", consoleInstall = "console-install"
         case libraryUnreached = "library-unreached", libraryNew = "library-new", gameLow = "game-low", consoleLow = "console-low"
 
         /// Whether the page is the console's, which is always dark.
@@ -204,7 +203,7 @@ enum Gallery {
              .consoleSwitchSave, .consoleGameLog, .consoleMods, .consoleCheats, .consoleCheatsCarry, .consoleAmiibo, .consoleAlbum,
              .consoleSystem, .consoleStorage, .consoleMeasures,
              .consoleReport, .consoleGuide, .consoleFirstGame, .consoleSavesOffer,
-             .consoleFiles, .consoleUpdate, .consoleLow].contains(self)
+             .consoleFiles, .consoleUpdate, .consoleLow, .consoleInstall].contains(self)
         }
 
         /// Whether the page is a game's whole sheet, in a window as tall.
@@ -295,7 +294,7 @@ enum Gallery {
         var inEnglish: Bool {
             [.library, .libraryUpdate, .game, .gameQueue, .setup, .menubar, .assistantWelcome, .assistantGames, .console, .consoleStorage,
              .consoleSavesOffer, .consoleUpdate, .activitySplit, .activityGone, .gameSplit, .gameHandmade, .gameCrashing, .gameKeys,
-             .activityRefused, .activityKeys, .libraryStopped, .libraryUnreached, .libraryNew].contains(self)
+             .activityRefused, .activityKeys, .libraryStopped, .libraryUnreached, .libraryNew, .gameInstall, .consoleInstall].contains(self)
         }
 
         /// The window as the app opens it: the settings as the Settings
@@ -477,7 +476,7 @@ enum Gallery {
              .consoleSettingsControls, .consoleInfo, .consoleSheet, .consoleSheetNewer, .consoleSaves, .consoleSwitchSave,
              .consoleGameLog, .consoleMods, .consoleCheats, .consoleCheatsCarry, .consoleAmiibo, .consoleAlbum, .consoleSystem,
              .consoleStorage, .consoleMeasures, .consoleReport,
-             .consoleGuide, .consoleFirstGame, .consoleSavesOffer, .consoleFiles, .consoleUpdate, .consoleLow:
+             .consoleGuide, .consoleFirstGame, .consoleSavesOffer, .consoleFiles, .consoleUpdate, .consoleLow, .consoleInstall:
             ConsoleGallery.prepare(language: L10n.code, newer: page == .consoleSheetNewer,
                                    firstGame: page == .consoleGuide || page == .consoleFirstGame,
                                    savesOffer: page == .consoleSavesOffer,
@@ -799,7 +798,7 @@ enum Gallery {
                  .iphoneRenewalTeam, .iphoneRenewalDevices, .iphoneRenewalRefused:
                 model.section = .iphone
             case .libraryRoom, .libraryUpdate, .libraryGone, .libraryStopped, .libraryUnreached, .libraryNew, .game, .gameNarrow, .gameNewer, .gameQueue, .gameXcode,
-                 .gameUnbuilt, .gameAfterConsole, .gameSplit, .gameDamaged, .gameHandmade, .gameCrashing, .gameCrashingOlder, .gameCrashingKept, .gameKeys, .gameUpdate, .gameLow:
+                 .gameUnbuilt, .gameAfterConsole, .gameSplit, .gameDamaged, .gameHandmade, .gameCrashing, .gameCrashingOlder, .gameCrashingKept, .gameKeys, .gameUpdate, .gameLow, .gameInstall:
                 model.section = .library
             case .setup, .setupXcode, .setupFailed: model.section = .setup
             default: break
@@ -813,6 +812,7 @@ enum Gallery {
             if [.gameCrashing, .gameCrashingOlder, .gameCrashingKept].contains(page) { model.selection = Gallery.crashingTitleID }
             if page == .gameKeys || page == .gameUpdate { model.selection = Gallery.refusals(on: page).first?.titleID }
             model.banner = Gallery.banner(on: page)
+            Gallery.install(on: page, in: model)
             // A game up to date, while a batch runs: added to its queue.
             if page == .gameQueue { model.selection = "01006F8002326000" }
             if page == .setup || page == .assistantTools || page == .assistantToolsSource {

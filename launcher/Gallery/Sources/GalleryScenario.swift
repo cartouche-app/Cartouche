@@ -344,6 +344,9 @@
 //        install-failed                  the install of the sheet's game,
 //                                        which the network dropped halfway,
 //                                        with its report to copy
+//        install-unfinished              an install that Cartouche closed in
+//                                        the middle of, told as it opens
+//                                        again
 //        installed                       the word an update leaves when
 //                                        What's new has no notes to show
 //                                        (GalleryUpdates)
@@ -354,6 +357,8 @@
 //                                        console
 //        installing-cable                the same from the MacBook Air, by
 //                                        cable, at 31 MB/s
+//        installing-elsewhere            the same, its file still in iCloud
+//                                        Drive: iOS downloads it first
 //        installing-mac                  the same on the Wi-Fi, the MacBook
 //                                        Air on its 2.4 GHz band, at 3.1 MB/s,
 //                                        with what would go faster
@@ -362,6 +367,8 @@
 //        installing-relay                the same from the NAS, through the
 //                                        Mac mini on its Ethernet, by cable,
 //                                        at 36 MB/s (decision 162)
+//        installing-stop                 the same, once the player tapped
+//                                        Stop: whether to stop it
 //        iphone-step                     a sign-in Apple accepted that
 //                                        stopped at the step that registers
 //                                        this iPhone, LocalDevVPN being off
@@ -571,6 +578,9 @@
 //                                        storage-smb), the NAS refusing the
 //                                        user name or the password the
 //                                        player signed in with
+//        start-not-installed             Play on the sheet's game, which the
+//                                        player deleted in Files
+//                                        (CartoucheGameActions isStillThere)
 //        starting                        on the TV (screen tv), the game
 //                                        starting
 //        tailscale                       Tailscale connected on this iPhone,
@@ -580,6 +590,10 @@
 //                                        ago by LocalDevVPN, which Cartouche
 //                                        connected to renew itself: the
 //                                        console's top bar says so
+//        stopped-newer-ios               the sheet's game's process ended as
+//                                        this iOS lacks something it needs
+//                                        (CartoucheGameActions
+//                                        stoppedOnError)
 //        stopped-on-error                the sheet's game's process ended on
 //                                        another error (CartoucheGameActions
 //                                        stoppedOnError)

@@ -83,6 +83,12 @@ class LauncherStringsTest(unittest.TestCase):
                     value = self.catalog["strings"][key]["localizations"][language]["stringUnit"]["value"]
                     self.assertEqual(placeholders(value), expected, language)
 
+    def test_the_pairing_file_has_one_name_in_french(self):
+        # « Fichier de jumelage », as the Installer and the documentation say.
+        other = [key for key, entry in self.catalog["strings"].items()
+                 if "appairage" in entry["localizations"]["fr"]["stringUnit"]["value"].lower()]
+        self.assertEqual(other, [])
+
     def test_french_spacing(self):
         # A no-break space before the French colon and semicolon, and
         # between a number and its unit, so that neither starts a line.

@@ -61,6 +61,14 @@ extension Words {
     static let tryBehindAgain = "Try behind Cartouche again" // sheet.inPlace.retry
 }
 
+/// The words of an install the player stops, on its card
+/// (CartoucheGameWorkView).
+extension Words {
+    static let stop = "Stop"                                // work.stop
+    static let goOn = "Go on"                               // work.stop.goOn
+    static let stopThisInstall = "Stop this install?"       // work.stop.install.question
+}
+
 /// The words of a game that crashed behind the console.
 extension Words {
     static let gameCrashed = "%@ crashed"                   // running.crashed.title
@@ -225,6 +233,30 @@ final class GameUITests: ConsoleTestCase {
                in: app)
         // A few seconds of it, as a player would watch it.
         Thread.sleep(forTimeInterval: 3)
+        expectMainThreadAnswered(app)
+    }
+
+    /// Stop, on the card of an install a part of which is copied: the card
+    /// asks first, Go on goes on, and Stop, said again, brings the console
+    /// back.
+    @MainActor
+    func testAnInstallStopsOnceThePlayerSaysItTwice() {
+        let app = launchGallery(Launch(work: "installing", sheet: Games.owned[0]))
+        let install = element(containing: String(format: Words.installing, game), in: app)
+        expect(install.waitForExistence(timeout: Self.firstLaunch), "No install over the console", in: app)
+        let question = element(beginningWith: Words.stopThisInstall, in: app)
+
+        tap(app.buttons[Words.stop], "Stop, on the card of the install", in: app)
+        expect(question.waitForExistence(timeout: 10), "The card does not ask before it stops the install", in: app)
+        tap(app.buttons[Words.goOn], "Go on, on the question", in: app)
+        expect(waitForGone(question), "Go on did not close the question", in: app)
+        expect(install.exists, "The install went though the player let it go on", in: app)
+
+        tap(app.buttons[Words.stop], "Stop, on the card of the install", in: app)
+        expect(question.waitForExistence(timeout: 10), "The card does not ask again", in: app)
+        tap(app.buttons[Words.stop], "Stop, on the question", in: app)
+        expect(waitForGone(install), "The install is still over the console", in: app)
+        expect(isOnConsole(app), "The console did not come back", in: app)
         expectMainThreadAnswered(app)
     }
 

@@ -5538,6 +5538,19 @@
       "controller": true
     },
     {
+      "name": "duo-sim-home-newer-build",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "owned": [
+        "040074A01BF12000",
+        "0400C3F00006E000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "work": "newer-build"
+    },
+    {
       "name": "duo-sim-library",
       "device": "iPhone Duo",
       "screen": "library",
@@ -5590,6 +5603,47 @@
       "controller": false
     },
     {
+      "name": "duo-sim-installing-stop",
+      "comment": "A game being installed, once the player tapped Stop on its card (work: installing-stop): what a stop loses, Go on, then Stop. On the iPhone Duo's own simulator, folded: the iPhone with the least height, for the tallest card of an install.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "sheet": "0400C3F00006E000",
+      "work": "installing-stop",
+      "owned": [
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "duo-sim-installing-elsewhere",
+      "comment": "A file picked in iCloud Drive that is not on this iPhone yet (work: installing-elsewhere): the install says that iOS downloads all of it first, and how large it is, where it said that Cartouche checked the IPA; and Stop.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "sheet": "0400C3F00006E000",
+      "work": "installing-elsewhere",
+      "owned": [
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "duo-sim-install-unfinished",
+      "comment": "Cartouche opened again after it closed in the middle of an install (work: install-unfinished): it says so, with its report, and what to do, where it showed its console without a word.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "work": "install-unfinished",
+      "owned": [
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
       "name": "duo-sim-start-not-signed",
       "device": "iPhone Duo",
       "screen": "games",
@@ -5623,6 +5677,21 @@
       "screen": "games",
       "sheet": "01007EF00011E000",
       "work": "stopped-on-error",
+      "owned": [
+        "01007EF00011E000",
+        "0400C3F00006E000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "duo-sim-game-stopped-newer-ios",
+      "comment": "A game iOS did not open, as it lacks a function the game uses, which came with a newer iOS: what Cartouche says then is to update iOS, and no longer to install the game again (duo-sim-game-stopped-on-error).",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "sheet": "01007EF00011E000",
+      "work": "stopped-newer-ios",
       "owned": [
         "01007EF00011E000",
         "0400C3F00006E000",
@@ -5668,6 +5737,21 @@
       "screen": "games",
       "sheet": "01007EF00011E000",
       "work": "starts-again",
+      "owned": [
+        "01007EF00011E000",
+        "0400C3F00006E000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "duo-sim-game-not-installed",
+      "comment": "Play on a game the player deleted in Files since Cartouche opened (work: start-not-installed): it says so, where it blamed the certificate and signed in to Apple again.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "sheet": "01007EF00011E000",
+      "work": "start-not-installed",
       "owned": [
         "01007EF00011E000",
         "0400C3F00006E000",

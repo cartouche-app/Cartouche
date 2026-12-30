@@ -261,6 +261,13 @@ final class CartoucheGameActions: ObservableObject {
     }
     func uninstall(_ app: LCAppModel, erasingData: Bool) { GalleryTest.uninstall(app, with: self) }
     func export(_ app: LCAppModel, titleId: String?, then next: (() -> Void)? = nil) {}
+    /// Stop, on the card of a step in progress, which asks first when a part
+    /// of the game is copied, then goes (CartoucheGameStop.swift).
+    func stop() {
+        guard let shown = work, shown.canStop else { return }
+        if shown.asksToStop || !shown.losesIfStopped { work = nil } else { work?.asksToStop = true }
+    }
+    func goOn() { work?.asksToStop = false }
     /// A game's saves live in its LiveContainer data folder, which the
     /// gallery has none of, but for the game whose saves a scenario syncs
     /// (work: saves, GallerySaves).
@@ -273,14 +280,21 @@ final class CartoucheGameActions: ObservableObject {
     /// (work: album, GalleryAlbum).
     func album(of app: LCAppModel) -> URL? { GalleryAlbum.folder(of: app) }
     func copySaves(of apps: [LCAppModel]) {}
+    /// Nor any app folder a player could delete in Files.
+    func forgetGamesGone() {}
     /// Nor any folder to measure: the scenario gives each game its size and
     /// play time (CartoucheGameStats.showForGallery).
     func folders(of app: LCAppModel) -> CartoucheGameFolders? { nil }
     /// Nor anything an install left as Cartouche was closed in its midst.
     static let leftoverGone = Task {}
+    /// Nor any install to tell of (CartoucheGameUnfinished.swift).
+    static func tellUnfinished() {}
     /// Nor any game to leave out of the iPhone's backups (CartoucheBackup).
     @discardableResult
     static func leaveGamesOutOfBackups(of model: SharedModel) async -> [URL] { [] }
+    /// Nor any game that ended in Cartouche's place
+    /// (CartoucheGameEndedInPlace.swift).
+    static func tellEndInPlace(among apps: [LCAppModel]) {}
 
     func settings(for app: LCAppModel, tileKey: String) -> CartoucheGameSettingsModel {
         CartoucheGameSettingsModel(name: app.displayName, tileKey: tileKey,

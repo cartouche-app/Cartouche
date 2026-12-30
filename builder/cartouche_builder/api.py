@@ -9,8 +9,10 @@ also says the exception's class, where the builder's code met it and its
 errno (failure.py), which the app's measurements send. A full disk is
 "no_space", in the player's words (disks.py). The looks at the library and at
 the storage last as long as they have to, and say where they are as they go
-(news.py). The batches themselves run as `cartouche-builder build`, which the
-app starts and follows through status.json (status.py).
+(news.py). An install of a Mac app and its packing stop at the app's SIGTERM,
+once what they wrote is removed: exit code 130, without an answer. The batches
+themselves run as `cartouche-builder build`, which the app starts and follows
+through status.json (status.py).
 
   library [--update]     the games, what is due and why, nxnative's commits;
                          starts the check of the NUPs new or changed (checks.py)
@@ -60,7 +62,9 @@ import argparse
 import contextlib
 import json
 import os
+import signal
 import sys
+import threading
 import time
 import traceback
 import zipfile
@@ -84,6 +88,10 @@ CHANGES_SHOWN = 40  # the newest commits shown for a game, of each kind
 
 class BadRequest(Exception):
     pass
+
+
+class Stopped(Exception):
+    """The app stopped the command under way, which left nothing half done."""
 
 
 def main(argv: list[str]) -> int:
@@ -161,6 +169,10 @@ def main(argv: list[str]) -> int:
         }[args.command]
         with news.told() if args.command in ("library", "storage") else contextlib.nullcontext():
             return _answer({"api": API_VERSION, **handler()})
+    except Stopped:
+        # Without an answer: the app, which stopped it, waits for none
+        # (Engine.decode).
+        return 130
     except BadRequest as error:
         return _answer({"error": {"kind": "bad_request", "message": str(error)}}, 2)
     except batch.Busy as error:
@@ -202,6 +214,26 @@ def _answer(data: dict, code: int = 0) -> int:
 
 def _say(message: str) -> None:
     print(message, file=sys.stderr, flush=True)
+
+
+@contextlib.contextmanager
+def _stoppable():
+    """What the app stops with SIGTERM once the player presses Stop: the
+    event it gives is set then, and the work, which looks at it, removes what
+    it was writing and ends (Stopped). SIGTERM alone would end Python where
+    it is: ditto would go on unpacking a game nobody waits for, and what it
+    wrote would stay on the Mac."""
+    stop = threading.Event()
+    before = {number: signal.signal(number, lambda *_: stop.set()) for number in (signal.SIGTERM, signal.SIGINT)}
+    try:
+        yield stop
+    except InterruptedError as error:
+        if stop.is_set():
+            raise Stopped from error
+        raise
+    finally:
+        for number, handler in before.items():
+            signal.signal(number, handler)
 
 
 def cheats_carry(ctx: batch.Context, title_id: str, folder: Path, build: str, old: str) -> dict:
@@ -302,13 +334,15 @@ def _install_packed(ctx: batch.Context, place: macapps.Place, title_id: str, pac
         if done < all_ and time.monotonic() - last[0] < 1:
             return
         last[0] = time.monotonic()
-        _say(t("mac.installing", name=shown, done=f"{done / 1e9:.1f}", total=f"{all_ / 1e9:.1f}"))
+        _say(t("mac.installing", name=shown, done=disks.decimal(done / 1e9), total=disks.decimal(all_ / 1e9)))
 
-    path = macapps.install(packed, place.installs, title_id, name, progress=told)
-    size = macapps.size(path)
-    if records:
-        ctx.store.mac_copied(title_id, MacCopy(app=path.name, folder=str(place.installs), built_at=built.built_at if built else "",
-                                               installed_at=now_iso(), size=size, commit=built.commit if built else ""))
+    with _stoppable() as stop:
+        path = macapps.install(packed, place.installs, title_id, name, stop=stop, progress=told)
+        # In its place: a Stop that comes now changes nothing.
+        size = macapps.size(path)
+        if records:
+            ctx.store.mac_copied(title_id, MacCopy(app=path.name, folder=str(place.installs), built_at=built.built_at if built else "",
+                                                   installed_at=now_iso(), size=size, commit=built.commit if built else ""))
     # For the app's measurements: the bytes and the time, never a name or a path.
     return {"app": {"name": path.name, "path": str(path), "size": size, "present": True},
             "title_id": title_id, "bytes": size, "seconds": round(time.monotonic() - began, 1)}
@@ -342,7 +376,8 @@ def mac_pack(ctx: batch.Context, title_id: str, folder: Path) -> dict:
     began = time.monotonic()
     _say(t("mac.pack_for_iphone", name=shown))
     before = _app_state(app)
-    size = macapps.pack(app, target)
+    with _stoppable() as stop:
+        size = macapps.pack(app, target, stop=stop)
     if _app_state(app) != before:
         # Packed while a batch put a new build in its place: half of each.
         target.unlink(missing_ok=True)

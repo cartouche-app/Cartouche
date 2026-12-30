@@ -43,6 +43,8 @@ Bajo cada error, Cartouche dice por qué y qué hacer, y **Copiar el informe** d
 
 **Un juego no se instala: no hay espacio suficiente.** Cartouche dice cuánto ocupa el juego y cuánto espacio queda libre. Libera espacio y vuelve a instalarlo.
 
+**La instalación no terminó.** Cartouche se cerró antes de que se instalara el juego, y lo que se había copiado se borra. Vuelve a empezar la instalación, sin cerrar Cartouche en el selector de apps antes de que termine. Para interrumpir tú una instalación, toca **Detener** bajo el progreso.
+
 **La IPA está dañada.** Termina antes de tiempo, o un archivo cambió desde que se creó, como cuando una copia se detiene antes del final. Vuelve a copiarla desde donde se compiló.
 
 **Cartouche dice que el archivo es tu copia del juego, o que no es una IPA.** Cartouche instala un juego desde su IPA, que nxnative crea a partir de tu propia copia del juego. Toca **Cómo conseguir un juego** en el mensaje: tu Mac la compila con Cartouche o, sin Mac, lo hace Cartouche Cloud. Consulta [Tu primer juego](/es/start/first-game/). Un ZIP que contiene una IPA se descomprime primero: tócalo en Archivos y luego importa la IPA.

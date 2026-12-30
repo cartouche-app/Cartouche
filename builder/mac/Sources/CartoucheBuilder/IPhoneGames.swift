@@ -329,7 +329,8 @@ final class IPhoneGames: ObservableObject {
 
     /// The apps installed from the folders, made again of a newer file
     /// there, in the folder each came from, but while their game runs, or
-    /// once this Mac builds the game itself, and none during a batch.
+    /// once this Mac builds the game itself, and none during a batch, nor
+    /// once the player stopped it (AppModel.stopInstall).
     private func makeAgain(from looks: [ConnectionGamesLook]) async {
         guard let model else { return }
         let own = Set((model.library?.games ?? []).filter { $0.mac?.kept == true || $0.mac?.build != nil }.map { $0.titleID.uppercased() })
@@ -337,10 +338,12 @@ final class IPhoneGames: ObservableObject {
             guard !Task.isCancelled, !model.isBuilding else { return }
             guard let look = looks.first(where: { $0.place == fetched.place }),
                   var newer = ConnectionGames.newer(for: fetched, in: look.files),
-                  !model.macGames.isPlaying(fetched.titleID) else { continue }
+                  !model.macGames.isPlaying(fetched.titleID), !model.stoppedInstall(of: fetched.titleID) else { continue }
             newer.place = look.place
             do {
                 try await install(newer, again: true)
+            } catch is CancellationError {
+                continue
             } catch {
                 failure = error.localizedDescription
             }
@@ -369,28 +372,29 @@ final class IPhoneGames: ObservableObject {
         let began = Date()
         let scratch = self.scratch
         try await model.runInstall(of: app.titleID, name: app.game) { say in
-            var fetched: URL?
-            var installed: (app: ConnectionMacApp, folder: ConnectionGamesSender)?
-            for (index, copy) in copies.enumerated() {
-                let connection = copy.folder.driver.connection
-                let place = ConsoleLink.connectionName(connection) ?? tr("iPhoneGames.iphonesGamesFolder", "the iPhone’s games folder")
-                let total = copy.app.file.size
-                say(trf("iPhoneGames.fetchingFrom", "Fetching from %@…", "\(place)"))
-                do {
-                    fetched = try await copy.folder.fetch(copy.app, into: scratch) { done in
-                        say(trf("iPhoneGames.fetchingFromOf", "Fetching from %@: %@ of %@", "\(place)", "\(Format.size(done))", "\(Format.size(total))"))
+            let (answer, index) = try await model.untilStopped {
+                for (index, copy) in copies.enumerated() {
+                    let connection = copy.folder.driver.connection
+                    let place = ConsoleLink.connectionName(connection) ?? tr("iPhoneGames.iphonesGamesFolder", "the iPhone’s games folder")
+                    let total = copy.app.file.size
+                    say(trf("iPhoneGames.fetchingFrom", "Fetching from %@…", "\(place)"))
+                    let file: URL
+                    do {
+                        file = try await copy.folder.fetch(copy.app, into: scratch) { done in
+                            say(trf("iPhoneGames.fetchingFromOf", "Fetching from %@: %@ of %@", "\(place)", "\(Format.size(done))", "\(Format.size(total))"))
+                        }
+                    } catch ConnectionGamesError.offline where index < copies.count - 1 {
+                        // Its server does not answer from here: the next
+                        // folder with the game may.
+                        try Task.checkCancellation()
+                        continue
                     }
-                } catch ConnectionGamesError.offline where index < copies.count - 1 {
-                    // Its server does not answer from here: the next
-                    // folder with the game may.
-                    continue
+                    defer { try? FileManager.default.removeItem(at: file) }
+                    return (try await engine.installMac(copy.app.titleID, from: file) { line in say(line) }, index)
                 }
-                installed = copy
-                break
+                throw ConnectionGamesError.offline
             }
-            guard let file = fetched, let copy = installed else { throw ConnectionGamesError.offline }
-            defer { try? FileManager.default.removeItem(at: file) }
-            let answer = try await engine.installMac(copy.app.titleID, from: file) { line in say(line) }
+            let copy = copies[index]
             copy.folder.installed(copy.app, at: answer.app.path)
             let server = ConsoleLink.connectionKind(copy.folder.driver.connection)
             model.telemetry.event("builder.macInstalled", game: answer.titleID,

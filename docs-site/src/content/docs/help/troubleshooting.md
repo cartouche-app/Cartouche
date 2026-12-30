@@ -43,6 +43,8 @@ Under each error, Cartouche says why and what to do, and **Copy the report** giv
 
 **A game does not install: not enough room.** Cartouche says how much the game takes and how much is free. Free some space, then install it again.
 
+**The install did not finish.** Cartouche closed before the game was installed, and what was copied of it is erased. Start the install again, without closing Cartouche in the app switcher before it is done. To end an install yourself, tap **Stop** under how far it has gone.
+
 **The IPA is damaged.** It ends early, or a file changed since it was made, as when a copy stops before the end. Copy it again from where it was built.
 
 **Cartouche says the file is your copy of the game, or not an IPA.** Cartouche installs a game from its IPA, which nxnative makes from your own copy of the game. Tap **How to get a game** in the message: your Mac builds it with Cartouche, or, with no Mac, Cartouche Cloud does. See [Your first game](/start/first-game/). A ZIP that holds an IPA has to be unpacked first: tap it in Files, then import the IPA.

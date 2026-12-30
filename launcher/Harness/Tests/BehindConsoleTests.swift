@@ -230,6 +230,20 @@ final class BehindConsoleTests: HarnessCase {
         XCTAssertFalse(UIApplication.shared.isIdleTimerDisabled)
     }
 
+    /// Deleted in Files while it plays: the console still shows it, to go
+    /// back to it and quit it, and forgets it once it has ended.
+    func testAGameDeletedInFilesStaysInTheListWhileItPlays() async throws {
+        let (app, _) = try await started(.plain())
+        try FileManager.default.removeItem(at: try bundle(of: app))
+        actions.forgetGamesGone()
+        XCTAssertEqual(model.apps, [app])
+        actions.quitRunningGame()
+        try await waitUntil("the game has ended") { actions.running == nil }
+        actions.forgetGamesGone()
+        XCTAssertTrue(model.apps.isEmpty)
+        XCTAssertNil(actions.notice)
+    }
+
     func testAGameThatTakesThreeSecondsToEndEndsAllTheSame() async throws {
         HarnessLC.gameEndsOnTerminate = false
         let (_, scene) = try await started(.plain())
@@ -334,28 +348,6 @@ final class BehindConsoleTests: HarnessCase {
     // told the player who had just quit it that it had closed on its own
     // (CartoucheGameExit). The harness's game ends as above.
 
-    /// What nxnative leaves of the session of APP, started a moment ago, as
-    /// it quits by itself for WHY: the reason in the log (hle_lifecycle.c),
-    /// and its session events.
-    private func recordQuit(of app: LCAppModel, why: String) throws {
-        try recordEnd(of: app, "\"outcome\":\"quit\"", log: "[dm] received \(why): graceful exit\n[dm] graceful exit done (0.031 s)\n")
-    }
-
-    /// The same for any end: END, what nxnative tells of it in the
-    /// session's events, and LOG, its last lines.
-    private func recordEnd(of app: LCAppModel, _ end: String, log: String) throws {
-        let folder = try dataFolder(of: app)
-        let events = folder.appendingPathComponent(CartoucheSessionEvents.file)
-        try FileManager.default.createDirectory(at: events.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let now = Date().timeIntervalSince1970
-        try Data("""
-            {"schema":1,"ev":"start","t":\(now),"pid":4021}
-            {"schema":1,"ev":"end","t":\(now),"pid":4021,\(end)}
-
-            """.utf8).write(to: events)
-        try Data(log.utf8).write(to: folder.appendingPathComponent("Documents/log.txt"))
-    }
-
     func testAGameThePlayerQuitsByItsOwnButtonEndsWithoutAWord() async throws {
         let game = HarnessGame.plain()
         let (app, scene) = try await started(game)
@@ -390,10 +382,6 @@ final class BehindConsoleTests: HarnessCase {
 
     // A game that crashes ends its process too: the console said only that
     // it had closed on its own, without a report (CartoucheGameCrash).
-
-    /// nxnative's crash line, and what it tells of that crash.
-    private static let crashLine = "[dm] CRASH sig=11 addr=0x10 pc=main+0x1a2b3c lr=main+0x1a2b10 sp=0x16f0a2b40\n"
-    private static let crashEvent = "\"outcome\":\"crash\",\"sig\":11"
 
     func testAGameThatCrashesSaysSoWithItsReport() async throws {
         let (app, scene) = try await started(.plain())
@@ -536,6 +524,24 @@ final class BehindConsoleTests: HarnessCase {
         XCTAssertEqual(failure.cause, .gameEndedOnError)
         XCTAssertEqual(failure.details["kind"], .text("returnedFromMain"))
         XCTAssertEqual(failure.details["code"], .number(3))
+    }
+
+    func testAGameThatNeedsANewerIOSSaysToUpdateItAndNotToInstallTheGameAgain() async throws {
+        let dyld = "dlopen(/private/var/mobile/Containers/Data/Application/5D2C/Documents/Applications/Game.app/Game, 0x0009): "
+            + "Symbol not found: _OBJC_CLASS_$_MTL4CommandQueueDescriptor\n"
+            + "  Referenced from: <8E1F2A3B-0C4D-3E5F-9A6B-7C8D9E0F1A2B> "
+            + "/private/var/mobile/Containers/Data/Application/5D2C/Documents/Applications/Game.app/Game\n"
+            + "  Expected in:     <1C2D3E4F-5A6B-3C7D-8E9F-0A1B2C3D4E5F> /System/Library/Frameworks/Metal.framework/Metal"
+        HarnessLC.nextGameStart = .endsOnError(dyld)
+        let app = try await installed(.plain())
+        let failures = try await playUntilItEndsOnAnError(app)
+        XCTAssertEqual(actions.notice?.title, CartoucheText.gameStoppedTitle(app.displayName))
+        XCTAssertEqual(actions.notice?.message, CartoucheText.gameNeedsNewerIOS(CartoucheDevice.iOSVersion))
+        XCTAssertNil(actions.notice?.signAgain, "signing it again would not help")
+        XCTAssertEqual(liveProcessSaid, dyld)
+        let failure = try XCTUnwrap(failures.last)
+        XCTAssertEqual(failure.cause, .gameEndedOnError)
+        XCTAssertEqual(failure.details["kind"], .text("symbolMissing"))
     }
 
     // MARK: Memory

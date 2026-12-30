@@ -43,6 +43,8 @@ Sous chaque erreur, Cartouche dit pourquoi et quoi faire, et **Copier le rapport
 
 **Un jeu ne s'installe pas : pas assez de place.** Cartouche dit combien le jeu prend et combien il reste. Libérez de la place, puis réinstallez-le.
 
+**L'installation n'est pas allée au bout.** Cartouche s'est fermé avant que le jeu soit installé, et ce qui en était copié est effacé. Relancez l'installation, sans fermer Cartouche dans le sélecteur d'apps avant la fin. Pour mettre fin vous-même à une installation, touchez **Arrêter** sous l'avancement.
+
 **L'IPA est abîmée.** Elle s'arrête trop tôt, ou un fichier a changé depuis sa création, comme quand une copie s'arrête avant la fin. Recopiez-la depuis là où elle a été construite.
 
 **Cartouche dit que le fichier est votre copie du jeu, ou n'est pas une IPA.** Cartouche installe un jeu depuis son IPA, que nxnative crée à partir de votre propre copie du jeu. Touchez **Comment avoir un jeu** dans le message : votre Mac la construit avec Cartouche ou, sans Mac, Cartouche Cloud s'en charge. Voir [Votre premier jeu](/fr/start/first-game/). Un ZIP qui contient une IPA se décompresse d'abord : touchez-le dans Fichiers, puis importez l'IPA.

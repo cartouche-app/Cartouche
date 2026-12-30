@@ -41,6 +41,8 @@ Su botón de **inicio** también funciona allí, como el del mando y los dos joy
 - **Reanudar**, o de nuevo el botón de inicio del mando, vuelve al juego;
 - **Volver a Cartouche** cierra el juego y luego abre Cartouche. Guarda antes la partida: se pierde lo jugado desde la última vez que el juego guardó. Un juego que guarda al cerrarse también tiene aquí sus 15 segundos.
 
+Un juego que falla allí, o que se queda sin espacio en tu iPhone, cierra también Cartouche. Cartouche te dice por qué cuando vuelves a abrirlo.
+
 Si iOS cierra un juego cerca de su límite de memoria detrás de la consola, Cartouche lo dice, y desde entonces el juego se abre en lugar de Cartouche. Su ficha tiene entonces **Volver a probar detrás de Cartouche**, cuando puede caber allí. **Sistema › Mientras funciona un juego › Mantener Cartouche abierto detrás del juego** desactiva la consola detrás del juego para todos los juegos.
 
 ## En una tele
@@ -70,6 +72,7 @@ Un juego de tu carpeta de juegos se instala desde su ficha o desde la pantalla d
 ![Un juego instalándose desde la carpeta de juegos](../../../../assets/screens/es-iphone-installing.webp)
 
 - Mientras tanto puedes salir de Cartouche: la pantalla bloqueada y la Dynamic Island muestran cuánto lleva, en una Actividad en vivo.
+- **Detener**, bajo el progreso, lo interrumpe: lo que ya se ha copiado se borra, y un juego que ya tenías se queda como estaba.
 - Una conexión cortada sigue donde se paró en cuanto vuelve la red.
 - Una compilación más reciente de un juego en tu carpeta de juegos aparece como **Actualizar**: actualizar conserva tus partidas guardadas.
 - Un juego compilado sin los archivos del juego se instala con el `romfs.img` que hay junto a su IPA en la carpeta de juegos.

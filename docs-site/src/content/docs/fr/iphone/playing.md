@@ -41,6 +41,8 @@ Son bouton **Home** y marche aussi, comme celui de la manette et les deux sticks
 - **Reprendre**, ou de nouveau le bouton Home de la manette, retourne au jeu ;
 - **Revenir à Cartouche** ferme le jeu, puis ouvre Cartouche. Sauvegardez d'abord votre partie : la progression depuis la dernière sauvegarde du jeu est perdue. Un jeu qui sauvegarde en se fermant a ici aussi ses 15 secondes.
 
+Un jeu qui y plante, ou qui manque de place sur votre iPhone, ferme Cartouche avec lui. Cartouche dit pourquoi quand vous le rouvrez.
+
 Si iOS ferme un jeu près de sa limite de mémoire derrière la console, Cartouche le dit, et le jeu démarre ensuite à la place de Cartouche. Sa fiche propose alors **Réessayer derrière Cartouche**, quand il peut y tenir. **Système › Pendant une partie › Garder Cartouche ouvert derrière le jeu** désactive la console derrière le jeu pour tous les jeux.
 
 ## Sur une TV
@@ -70,6 +72,7 @@ Un jeu de votre dossier de jeux s'installe depuis sa fiche ou depuis l'accueil, 
 ![Un jeu qui s'installe depuis le dossier de jeux](../../../../assets/screens/fr-iphone-installing.webp)
 
 - Vous pouvez quitter Cartouche pendant ce temps : l'écran verrouillé et la Dynamic Island montrent l'avancement, dans une Activité en direct.
+- **Arrêter**, sous l'avancement, y met fin : ce qui est déjà copié est effacé, et un jeu que vous aviez déjà reste tel quel.
 - Une connexion coupée reprend là où elle s'était arrêtée quand le réseau revient.
 - Une construction plus récente d'un jeu de votre dossier de jeux apparaît en **Mettre à jour** : la mise à jour garde vos sauvegardes.
 - Un jeu construit sans les fichiers du jeu s'installe avec le `romfs.img` posé à côté de son IPA dans le dossier de jeux.

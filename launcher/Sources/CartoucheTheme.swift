@@ -22,7 +22,7 @@ enum CartoucheTheme {
     /// game's official cover shows whole. IGDB's covers run from about 0.6,
     /// a Switch case, to 0.75; a narrower or wider one shows over a blurred
     /// copy of itself (CartoucheCoverImage).
-    static let labelAspect: CGFloat = 0.68
+    static let labelAspect = CartoucheHomeMetrics.coverAspect
 
     /// A game's tile's height for its width: its cover, nothing around it.
     static let cartridgeAspect: CGFloat = 1 / labelAspect

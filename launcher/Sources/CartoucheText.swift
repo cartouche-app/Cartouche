@@ -440,6 +440,7 @@ enum CartoucheText {
 
     static func installTitle(_ name: String) -> String { f("work.install.title", "Installing %@", name) }
     static var installChecking: String { s("work.install.checking", "Checking the IPA and the room on this iPhone.") }
+    static func installElsewhere(_ size: String) -> String { f("work.install.elsewhere", "This file is not on this iPhone yet: iOS downloads all of it first (%@).", size) }
     static var installUnpacking: String { s("work.install.unpacking", "Unpacking the IPA.") }
     static var installSigning: String { s("work.signing", "Signing it for this iPhone") }
     static var installFailed: String { s("work.install.failed", "The game was not installed") }
@@ -514,6 +515,9 @@ enum CartoucheText {
     }
     static var gameStoppedOnError: String {
         s("running.stopped.error", "The game stopped on an error, which the report gives. If it happens again, install the game again from its IPA.")
+    }
+    static func gameNeedsNewerIOS(_ version: String) -> String {
+        f("running.stopped.newerIOS", "This game needs something iOS %@ does not have yet. Install the update offered in Settings › General › Software Update, then start the game again.", version)
     }
     static func uninstallTitle(_ name: String) -> String { f("work.uninstall.title", "Uninstalling %@", name) }
     static var uninstallStep: String { s("work.uninstall.step", "Removing it from this iPhone") }

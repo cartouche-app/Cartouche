@@ -397,4 +397,39 @@ final class CartoucheGameSigningTests: XCTestCase {
         XCTAssertEqual(returned.details, ["kind": .text("returnedFromMain"), "code": .number(1)])
         XCTAssertEqual(CartoucheFailure(returned.cause, details: returned.details).details, returned.details)
     }
+
+    func testAGameBuiltForANewerIOSIsToldFromOneThatLacksALibraryOfItsOwn() {
+        let game = bundle + "/BreathoftheWild"
+        let start = "dlopen(" + game + ", 0x0009): "
+        let from = "\n  Referenced from: <2F1A6C3E-5B7D-3E4F-8A9B-0C1D2E3F4A5B> " + game
+        let cases: [(String, CartoucheGameSigning.StartFailure.Kind, Bool)] = [
+            // A function, or a library, of a newer iOS than the iPhone's.
+            (start + "Symbol not found: __ZNSt3__122__libcpp_verbose_abortEPKcz" + from
+                + "\n  Expected in:     <8D2C4B6A-1E3F-3A5B-9C7D-6E8F0A1B2C3D> /usr/lib/libc++.1.dylib", .symbolMissing, true),
+            (start + "Symbol not found: _OBJC_CLASS_$_MTL4CommandQueueDescriptor" + from
+                + "\n  Expected in: /System/Library/Frameworks/Metal.framework/Metal", .symbolMissing, true),
+            (start + "Library not loaded: /usr/lib/swift/libswift_StringProcessing.dylib" + from
+                + "\n  Reason: tried: '/usr/lib/swift/libswift_StringProcessing.dylib' (no such file)", .libraryMissing, true),
+            // One of the game's own: iOS has nothing to do with it.
+            (start + "Symbol not found: _vkCreateInstance" + from
+                + "\n  Expected in:     <8D2C4B6A-1E3F-3A5B-9C7D-6E8F0A1B2C3D> " + bundle + "/Frameworks/MoltenVK.framework/MoltenVK",
+             .symbolMissing, false),
+            (start + "Library not loaded: @rpath/MoltenVK.framework/MoltenVK" + from
+                + "\n  Reason: tried: '/usr/lib/swift/MoltenVK.framework/MoltenVK' (no such file), '" + bundle
+                + "/Frameworks/MoltenVK.framework/MoltenVK' (no such file)", .libraryMissing, false),
+            // The other lines of what dyld says do not count.
+            (start + "Library not loaded: @rpath/libGame.dylib\n  Referenced from: <2F1A6C3E-5B7D-3E4F-8A9B-0C1D2E3F4A5B> "
+                + "/usr/lib/libobjc.A.dylib", .libraryMissing, false),
+            // dyld did not say where it looked.
+            (start + "Symbol not found: _MTLCreateSystemDefaultDevice" + from, .symbolMissing, false),
+            (start + "Symbol not found: _x" + from + "\n  Expected in:", .symbolMissing, false),
+        ]
+        for (message, kind, newer) in cases {
+            let ended = CartoucheGameSigning.startFailure(message)
+            XCTAssertEqual(ended.kind, kind, message)
+            XCTAssertEqual(ended.needsNewerSystem, newer, message)
+            XCTAssertEqual(ended.details, ["kind": .text(kind.rawValue)], "the measurements keep the kind alone")
+            XCTAssertFalse(ended.signingAgainHelps, message)
+        }
+    }
 }

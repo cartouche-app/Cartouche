@@ -41,6 +41,8 @@ Its **Home** button works there too, as do the controller's and both sticks held
 - **Resume**, or the controller's Home button again, goes back to the game;
 - **Back to Cartouche** closes the game, then opens Cartouche. Save your game first: progress since it last saved is lost. A game that saves as it closes has the same 15 seconds here.
 
+A game that crashes there, or runs out of room on your iPhone, closes Cartouche with it. Cartouche says why as you open it again.
+
 If iOS closes a game near its memory limit behind the console, Cartouche says so, and the game starts in Cartouche's place from then on. Its sheet then has **Try behind Cartouche again**, when it may fit there. **System › While a game runs › Keep Cartouche open behind the game** turns the console behind the game off for every game.
 
 ## On a TV
@@ -70,6 +72,7 @@ A game in your games folder installs from its sheet or from the home, with **Ins
 ![A game installing from the games folder](../../../assets/screens/iphone-installing.webp)
 
 - You can leave Cartouche meanwhile: the Lock Screen and the Dynamic Island show how far it has gone, in a Live Activity.
+- **Stop**, under how far it has gone, ends it: what was copied is erased, and a game you already had stays as it was.
 - A dropped connection picks up where it stopped once the network is back.
 - A newer build of a game in your games folder shows as **Update**: updating keeps your saves.
 - A game built without its game files installs with the `romfs.img` beside its IPA in the games folder.

@@ -41,6 +41,8 @@ Seine **Home**-Taste funktioniert auch dort, ebenso die des Controllers und beid
 - **Fortsetzen**, oder wieder die Home-Taste des Controllers, kehrt zum Spiel zurück;
 - **Zurück zu Cartouche** schließt das Spiel und öffnet dann Cartouche. Speichere vorher deinen Spielstand: Der Fortschritt seit dem letzten Speichern des Spiels geht verloren. Ein Spiel, das beim Schließen speichert, hat auch hier seine 15 Sekunden.
 
+Stürzt ein Spiel dort ab oder geht ihm der Speicherplatz auf deinem iPhone aus, schließt sich Cartouche mit ihm. Cartouche sagt dir, warum, wenn du es wieder öffnest.
+
 Wenn iOS ein Spiel nahe an seiner Speichergrenze hinter der Konsole schließt, sagt Cartouche es, und das Spiel startet von da an anstelle von Cartouche. Seine Infoseite hat dann **Erneut hinter Cartouche versuchen**, wenn es dort passen kann. **System › Während ein Spiel läuft › Cartouche hinter dem Spiel geöffnet lassen** schaltet die Konsole hinter dem Spiel für alle Spiele aus.
 
 ## Auf einem Fernseher
@@ -70,6 +72,7 @@ Ein Spiel in deinem Spieleordner wird von seiner Infoseite oder vom Home-Bildsch
 ![Ein Spiel wird aus dem Spieleordner installiert](../../../../assets/screens/de-iphone-installing.webp)
 
 - Du kannst Cartouche währenddessen verlassen: Der Sperrbildschirm und die Dynamic Island zeigen in einer Live-Aktivität, wie weit es ist.
+- **Stoppen**, unter dem Fortschritt, bricht es ab: Was schon kopiert ist, wird gelöscht, und ein Spiel, das du schon hattest, bleibt, wie es war.
 - Eine abgebrochene Verbindung macht dort weiter, wo sie aufgehört hat, sobald das Netz zurück ist.
 - Ein neuerer Build eines Spiels in deinem Spieleordner erscheint als **Aktualisieren**: Das Update behält deine Spielstände.
 - Ein Spiel, das ohne seine Spieldateien erstellt wurde, wird mit der `romfs.img` neben seiner IPA im Spieleordner installiert.

@@ -3,10 +3,10 @@
 //  Cartouche
 //
 //  What Cartouche finds of an installed game, its saves, its logs, its
-//  album, its folders for its size and play time, its settings page, and
-//  its uninstall: steps of the game actions (CartoucheGameActions.swift),
-//  in a file of their own, as a file over 1,400 lines grows no longer
-//  (decision 198).
+//  album, its folders for its size and play time, its settings page, its
+//  uninstall, and that the player deleted it in Files: steps of the game
+//  actions (CartoucheGameActions.swift), in a file of their own, as a file
+//  over 1,400 lines grows no longer (decision 198).
 //
 
 import Foundation
@@ -189,17 +189,56 @@ extension CartoucheGameActions {
 
     /// Off the main thread: a game's bundle holds gigabytes.
     nonisolated private static func remove(bundlePath: String, folders: [URL], erasingData: Bool) async throws {
-        let fileManager = FileManager.default
-        try fileManager.removeItem(atPath: bundlePath)
+        try removeIfThere(URL(fileURLWithPath: bundlePath, isDirectory: true))
         for folder in folders {
             if erasingData {
-                try fileManager.removeItem(at: folder)
+                try removeIfThere(folder)
             } else {
                 // The guest's memory files and caches; Documents keeps the saves.
                 for leftover in ["tmp", "Library/Caches", "Documents/temp"] {
-                    try? fileManager.removeItem(at: folder.appendingPathComponent(leftover))
+                    try? FileManager.default.removeItem(at: folder.appendingPathComponent(leftover))
                 }
             }
         }
+    }
+
+    /// What the player deleted in Files already is as good as removed: the
+    /// rest of the game goes too, rather than an uninstall that says it
+    /// failed.
+    nonisolated private static func removeIfThere(_ url: URL) throws {
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        try FileManager.default.removeItem(at: url)
+    }
+
+    // MARK: Deleted in Files
+
+    /// Takes off the list the games whose app is no longer on the iPhone,
+    /// as once the player deleted one in Files to make room: LiveContainer
+    /// reads which are there as Cartouche opens, and never again. Their
+    /// data folders stay, for their next install to take back (leftData).
+    func forgetGamesGone() {
+        // The one that plays behind the console stays until it ends.
+        let playing = running?.app
+        let isGone = { (app: LCAppModel) in app !== playing && !Self.isThere(app) }
+        let model = DataManager.shared.model
+        // Each change of the list draws the console again: none without one.
+        if model.apps.contains(where: isGone) { model.apps.removeAll(where: isGone) }
+        if model.hiddenApps.contains(where: isGone) { model.hiddenApps.removeAll(where: isGone) }
+    }
+
+    /// Whether APP is still on the iPhone, for Play. If not, it leaves the
+    /// list and the player reads why it does not start, TITLE above:
+    /// LiveContainer would sign what is not there, and blame a certificate
+    /// that works.
+    func isStillThere(_ app: LCAppModel, orElse title: String) -> Bool {
+        if Self.isThere(app) { return true }
+        fail(.start, title, message: CartoucheText.shortcutNotInstalled(app.displayName), cause: .fileMissing)
+        forgetGamesGone()
+        return false
+    }
+
+    private static func isThere(_ app: LCAppModel) -> Bool {
+        guard let path = app.appInfo.bundlePath() else { return false }
+        return FileManager.default.fileExists(atPath: path)
     }
 }

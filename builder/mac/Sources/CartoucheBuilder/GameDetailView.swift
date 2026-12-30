@@ -364,13 +364,17 @@ struct GameDetailView: View {
             if let app = mac.app, app.present {
                 Fact(tr("common.onThisMac", "On this Mac"), Format.size(app.size))
                 Text(installing ? model.installMessage
+                     : mac.behind && model.stoppedInstall(of: game.titleID)
+                     ? tr("gameDetail.ofAnOlderBuildUntil", "Of an older build, which Play starts: Update puts the newest in its place.")
                      : mac.behind ? tr("gameDetail.ofAnOlderBuildThe", "Of an older build: the newest takes its place when you play.")
                      : tr("gameDetail.ofTheNewestBuild", "Of the newest build."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 8) {
-                    if mac.behind {
+                    if installing {
+                        StopInstallButton()
+                    } else if mac.behind {
                         Button(tr("gameDetail.update", "Update")) { model.installOnThisMac(game) }
                             .disabled(model.installing != nil)
                     }
@@ -388,9 +392,14 @@ struct GameDetailView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Button(tr("gameDetail.installOnThisMac", "Install on this Mac")) { model.installOnThisMac(game) }
-                    .controlSize(.small)
-                    .disabled(model.installing != nil)
+                if installing {
+                    StopInstallButton()
+                        .controlSize(.small)
+                } else {
+                    Button(tr("gameDetail.installOnThisMac", "Install on this Mac")) { model.installOnThisMac(game) }
+                        .controlSize(.small)
+                        .disabled(model.installing != nil)
+                }
             }
             if !mac.installs.isEmpty {
                 Fact(tr("gameDetail.installedIn", "Installed in"), (mac.installs as NSString).abbreviatingWithTildeInPath)
@@ -581,9 +590,33 @@ struct AliasesEditor: View {
     }
 }
 
+/// Stop, while the game's app is being installed on this Mac.
+struct StopInstallButton: View {
+    @EnvironmentObject private var model: AppModel
+    /// As wide as the card under Play, rather than among a page's buttons.
+    var wide = false
+
+    var body: some View {
+        let install = model.macInstall
+        let title = install?.stopping == true ? tr("common.stopping", "Stopping…") : tr("common.stop", "Stop")
+        Button(role: .destructive) {
+            model.stopInstall()
+        } label: {
+            if wide {
+                Label(title, systemImage: "stop.fill")
+                    .frame(maxWidth: .infinity)
+            } else {
+                Text(title)
+            }
+        }
+        .disabled(install?.canStop != true || install?.stopping == true)
+        .help(tr("gameDetail.stopsTheInstall", "Stops the installation: what is copied so far is erased. The version already on this Mac, if there is one, stays playable."))
+    }
+}
+
 /// A game's app on this Mac: Play, straight into the game, or Game
 /// settings, nxnative's own window first; the game playing comes to the
-/// front. Below, what its saves did last.
+/// front. While its app installs, Stop. Below, what its saves did last.
 struct MacPlayCard: View {
     @EnvironmentObject private var model: AppModel
     let game: Game
@@ -598,7 +631,12 @@ struct MacPlayCard: View {
                 // the iPhone's sheet (CartoucheGameSheetView).
                 VStack(spacing: 8) {
                     playButton(playing: playing, preparing: preparing)
-                    settingsButton(playing: playing, preparing: preparing)
+                    if model.installing == game.titleID {
+                        StopInstallButton(wide: true)
+                            .controlSize(.large)
+                    } else {
+                        settingsButton(playing: playing, preparing: preparing)
+                    }
                 }
                 if let line = installLine(playing: playing) {
                     Label {
@@ -645,6 +683,8 @@ struct MacPlayCard: View {
         if model.installing == game.titleID { return model.installMessage }
         guard mac.needsInstall, let kept = mac.library else { return nil }
         if mac.hasApp {
+            // Play starts it as it is, once the player stopped the newer one.
+            guard !model.stoppedInstall(of: game.titleID) else { return nil }
             return model.gamesOnShare
                 ? tr("gameDetail.newerBuildIsOnThe", "A newer build is on the NAS: Play puts it in place of this Mac’s copy first.")
                 : tr("gameDetail.newerBuildIsInThe", "A newer build is in the games folder: Play puts it in place of this Mac’s copy first.")
@@ -662,7 +702,7 @@ struct MacPlayCard: View {
                 .frame(maxWidth: .infinity)
         }
         .controlSize(.large)
-        .disabled(playing != nil || preparing || model.installing == game.titleID)
+        .disabled(playing != nil || preparing)
         .help(tr("gameDetail.startsTheGameWithNxnatives", "Starts the game with nxnative’s own window first: graphics, controls, performance."))
     }
 
