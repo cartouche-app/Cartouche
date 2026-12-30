@@ -4897,7 +4897,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La signer et l’installer, avec la mémoire augmentée"
+            "value" : "Le signer et l’installer, avec la mémoire augmentée"
           }
         }
       }
@@ -6347,7 +6347,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La signer avec votre certificat et l’installer"
+            "value" : "Le signer avec votre certificat et l’installer"
           }
         }
       }

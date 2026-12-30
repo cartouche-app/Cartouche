@@ -19,13 +19,15 @@ import unittest
 from test_catalogs import CATALOGS, ROOT
 
 # Cartouche's article, its participles, « toute seule » in the same sentence,
-# or at the end of a switch that says what it does.
+# or at the end of a switch that says what it does, and « la » at the start of
+# a step that says what is done to it.
 ELLE = re.compile(
     r"\b(?:une|la|cette|dernière|nouvelle) Cartouche\b"
     r"|\bCartouche (?:(?:est|sera|a été|s’est) )?"
     r"(?:ré)?(?:installée|signée|renouvelée|ouverte|rouverte|fermée|lancée|expirée|supprimée|mise à jour)\b"
     r"|\bCartouche\b[^.,;!?]*\btoute seule\b"
-    r"|^\w+er\b[^.:]*\btoute seule$",
+    r"|^\w+er\b[^.:]*\btoute seule$"
+    r"|^La (?:signer|installer|réinstaller|renouveler|mettre à jour)\b",
     re.IGNORECASE,
 )
 
@@ -40,7 +42,7 @@ class FrenchCartoucheTest(unittest.TestCase):
     def test_what_says_elle_of_it(self):
         for text in ("La dernière Cartouche, avec son certificat.", "Cartouche est installée",
                      "Ouvrez Cartouche sur l’iPhone : elle prend votre certificat toute seule.",
-                     "Installer les mises à jour toute seule"):
+                     "Installer les mises à jour toute seule", "La signer et l’installer, avec la mémoire augmentée"):
             self.assertRegex(text, ELLE)
         for text in ("La dernière version de Cartouche, avec son certificat.", "Cartouche installe sa mise à jour.",
                      "Une mise à jour de Cartouche est prête.",
