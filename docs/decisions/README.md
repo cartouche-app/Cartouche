@@ -175,4 +175,22 @@ The decisions that are files of this folder, by number, as [`index.py`](index.py
 | [244](244.md) | 2026-12-21 | A game behind the console that asks for its next program starts again at once |
 | [245](245.md) | 2026-12-23 | When Apple refuses the anisette machine a sign-in comes from, the sign-in goes on by itself with another, in Cartouche, the Cartouche Installer and Cartouche for Mac, and none of them takes that refusal for a wrong password |
 | [246](246.md) | 2026-12-24 | An iPhone reads a game's peak first from the iPhones with as much memory |
+| [247](247.md) | 2026-12-24 | A game started in Cartouche's place has a Home button too, which pauses it, then closes it to go back to Cartouche |
+| [248](248.md) | 2026-12-25 | Every request of a sign-in to Apple names the app, and once Apple refuses its machine, the four servers make the next ones at the same time, sixty at most |
+| [249](249.md) | 2026-12-26 | While Apple's sign-in server cannot answer, a sign-in asks it the same again, and once Apple refuses its machine, it tries two hundred at most |
+| [250](250.md) | 2026-12-26 | Cartouche Builder builds an OpenGL game without a profile a second time, when nxnative left out the shaders it makes as it starts |
+| [251](251.md) | 2026-12-27 | A version of nxnative that crashes a game as it starts is found in the players' sessions, and listed for the Mac and the Cloud not to build it from |
+| [252](252.md) | 2026-12-27 | The Installer says in its window when a newer version of it is out, and Cartouche for Mac says in its own that its update is ready |
+| [253](253.md) | 2026-12-27 | When GitHub does not answer, Cartouche takes its updates from a second address, at the project's domain |
+| [254](254.md) | 2026-12-27 | When nxnative refuses the player's keys or a game's files, Cartouche for Mac says why and what to do |
+| [255](255.md) | 2026-12-27 | Cartouche for Mac builds again a game that nxnative crashes as it starts, and builds none from a version of nxnative that crashes it |
+| [256](256.md) | 2026-12-28 | An Apple ID found in the keychain is no sign-in: a copy whose built-in SideStore is not signed in says so, and signs in by itself once |
+| [257](257.md) | 2026-12-28 | Cartouche Builder builds an OpenGL game again with stand-ins for the functions nxnative does not have, when the game stops on one while its shaders are captured |
+| [258](258.md) | 2026-12-28 | Back at the front, Cartouche makes sure that it still hears the cable, and says why a game of the Mac did not come through it |
+| [259](259.md) | 2026-12-28 | A game's prewarm seed list alone does not build it again |
+| [260](260.md) | 2026-12-28 | A file chosen for a game that is no IPA says what it is, and what to do with it |
+| [262](262.md) | 2026-12-28 | A game quit from Cartouche has the time to write the progress it kept in memory |
+| [263](263.md) | 2026-12-28 | A CI job GitHub never started is run again until it runs, without asking the owner |
+| [265](265.md) | 2026-12-29 | The CI asks GitHub again by itself for the jobs it never started |
+| [269](269.md) | 2026-12-29 | A game that comes on the network goes over to the cable as soon as the Mac links |
 <!-- end of the list -->
