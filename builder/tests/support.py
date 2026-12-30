@@ -252,6 +252,31 @@ def make_romfs_image(path: Path, payload: bytes = b"dlc data") -> Path:
     return path
 
 
+def make_game_image(path: Path, names: list[str]) -> Path:
+    """A whole DMROMFS1 image of the files NAMES of a game, each empty, as
+    nxnative packs those of a version: the entries of each folder in a row,
+    sorted by name, the folders in the order they come."""
+    tree: dict = {}
+    for name in names:
+        *folders, file = name.split("/")
+        here = tree
+        for folder in folders:
+            here = here.setdefault(folder, {})
+        here[file] = None
+    entries, at = [("", tree)], 0
+    index, pool = b"", b""
+    while at < len(entries):
+        name, inside = entries[at]
+        first, number = (32, 0) if inside is None else (len(entries), len(inside))
+        entries += [] if inside is None else sorted(inside.items(), key=lambda entry: entry[0].encode())
+        index += struct.pack("<QQIHBB", first, number, len(pool), len(name.encode()), inside is None, 0)
+        pool += name.encode()
+        at += 1
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(struct.pack("<8sQQQ", b"DMROMFS1", 32, len(index + pool), len(entries)) + index + pool)
+    return path
+
+
 def make_ipa(path: Path, info: dict, when=(2026, 11, 9, 21, 15, 52)) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(path, "w") as archive:
@@ -338,6 +363,18 @@ print("not json: a tool's own line", flush=True)
 print("a warning on stderr", file=sys.stderr, flush=True)
 commit = subprocess.run(["git", "-C", str(repo), "rev-parse", "--short=12", "HEAD"], capture_output=True, text=True).stdout.strip()
 ev(ev="game", title_id=title_id, name=name, version="1.0.0", bundle_id="org.nxnative." + title_id.lower(), out=a.out, icon=str(work / "extract" / "icon_AmericanEnglish.jpg"))
+# A game whose files FAKE_FILES has (JSON, by its title ID: the path of an image
+# of them), in one image for its version, before the first words nxnative says
+# once they are unpacked. The rest of a build takes minutes: here, until the
+# test has heard them, by the file FAKE_HEARD names, two minutes at most.
+image = json.loads(os.environ.get("FAKE_FILES") or "{}").get(title_id)
+if image:
+    (work / "extract" / "v0").mkdir(exist_ok=True)
+    (work / "extract" / "v0" / "RomFS.img").write_bytes(Path(image).read_bytes())
+    ev(ev="say", msg=time.strftime("[%H:%M:%S] ") + "game language: en-US (American English)")
+    deadline = time.monotonic() + 120
+    while os.environ.get("FAKE_HEARD") and not Path(os.environ["FAKE_HEARD"]).exists() and time.monotonic() < deadline:
+        time.sleep(0.02)
 # An OpenGL game, by its title ID in FAKE_GL (JSON): "holds", the shaders its
 # files hold, and "makes", those it puts together as it starts. As nxnative
 # does it: a game without a profile, or built from one of another version
@@ -652,12 +689,13 @@ def out_of_reach(said: str = NO_NETWORK):
     return mock.patch.object(subprocess, "run", cut)
 
 
-# What makes the fake nxnative fail, sleep, wait for the test (FAKE_HOLD) or
-# end without an IPA (or a Mac app), for a game, or build an OpenGL one, or
-# another program than the one a NUP is named after.
+# What makes the fake nxnative fail, sleep, wait for the test (FAKE_HOLD,
+# FAKE_HEARD) or end without an IPA (or a Mac app), for a game, or build an
+# OpenGL one, one with files of its own (FAKE_FILES), or another program than
+# the one a NUP is named after.
 FAKES = ("FAKE_FAIL", "FAKE_SLEEP", "FAKE_SLEEP_ONLY", "FAKE_HOLD", "FAKE_NO_IPA", "FAKE_NO_SPACE", "FAKE_NO_SPACE_WHILE", "FAKE_NO_SPACE_SAYS",
          "FAKE_DAMAGED", "FAKE_METAL", "FAKE_XCODE", "FAKE_CRASH", "FAKE_APP_BUILD", "FAKE_BROKEN_ONLY", "FAKE_MAC_FAIL", "FAKE_MAC_NO_SPACE",
-         "FAKE_MAC_SLEEP", "FAKE_MAC_NO_APP", "FAKE_METAL_TT", "FAKE_GL", "FAKE_PROGRAMS")
+         "FAKE_MAC_SLEEP", "FAKE_MAC_NO_APP", "FAKE_METAL_TT", "FAKE_GL", "FAKE_PROGRAMS", "FAKE_FILES", "FAKE_HEARD")
 
 
 class _ListedOtherwise:

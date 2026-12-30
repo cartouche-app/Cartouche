@@ -44,7 +44,7 @@ from typing import Callable
 from . import build as builds
 from . import config as configs
 from . import ipa as ipas
-from . import causes, checks, crashing, disks, failure, fallback, freespace, glcapture, identify, library, macapps, news, notify, pipelines, report, retitle, schedule, shares, build_for, toolchain
+from . import causes, checks, crashing, disks, failure, fallback, freespace, glcapture, identify, library, macapps, news, notify, pipelines, report, retitle, schedule, shares, build_for, toolchain, unity
 from . import shelf as shelves
 from . import storage, titles
 from . import queue as queues
@@ -693,8 +693,9 @@ class Runner(Trials, Room):
 
                     # Again for an OpenGL game without a profile, when nxnative
                     # left out the shaders it makes as it starts, or when the
-                    # game called a function nxnative does not have.
-                    return glcapture.build(once, work, ctx.engine.root, keep_extracted, heard, note)
+                    # game called a function nxnative does not have; each time
+                    # without the sleeps nxnative adds to a Unity game's loads.
+                    return glcapture.build(unity.awake(once, title_id, work, ctx.engine.root, note), work, ctx.engine.root, keep_extracted, heard, note)
 
                 nxnative = partial(self._with_room, build_ipa, entry, workspace, work, stop, note)
                 result = nxnative()
@@ -1010,8 +1011,8 @@ class Runner(Trials, Room):
             def build_app() -> builds.Result:
                 # After its IPA, whose build captured its shaders if it had to,
                 # or could not: a second build is for a Mac app built alone.
-                return glcapture.build(once, work, ctx.engine.root, keep_extracted, lambda message: self.on_event("message", title_id, message),
-                                       note, again=entry.mac_only)
+                return glcapture.build(unity.awake(once, title_id, work, ctx.engine.root, note), work, ctx.engine.root, keep_extracted,
+                                       lambda message: self.on_event("message", title_id, message), note, again=entry.mac_only)
 
             nxnative = partial(self._with_room, build_app, entry, ctx.workspace, work, stop, note)
             result = nxnative()
