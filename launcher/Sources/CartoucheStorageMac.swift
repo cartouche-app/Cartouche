@@ -33,6 +33,10 @@
 //  install opens the file that way first, and reads the NAS itself when no
 //  Mac is plugged in, it is older, or it refuses (decision 162).
 //
+//  The iPhone plugged in once an install has begun, its game goes on through
+//  the cable from there, one of the Mac as one of a NAS (openForInstall,
+//  decision 269).
+//
 //  The player's connections to their storage go to the Mac, and its own
 //  come back, so that both have the same (CartoucheConnectionsExchange):
 //  after a pairing, after each change here, and when Cartouche comes to
@@ -527,6 +531,113 @@ enum CartoucheMacStorage {
     /// Mac reads the next while this goes through the cable.
     static let relayChunk = 8 << 20
 
+    // MARK: A game's file, for an install
+
+    /// The file at PATH of the games folder on SERVER, read where it sits,
+    /// and opened again when its connection drops (CartoucheResumingSource).
+    /// A NAS's comes through the player's Mac first, when this iPhone is
+    /// plugged into it and the Mac reaches the NAS on its Ethernet: the Mac
+    /// reads it there and passes it on through the cable (decision 162).
+    /// Unplugged meanwhile, it is opened again on the NAS itself. A Mac
+    /// plugged in has the time to link first, as Cartouche opens or comes
+    /// back to the front.
+    ///
+    /// One that comes on the network moves to the cable as soon as a Mac
+    /// links that brings it there, the iPhone being plugged in meanwhile or
+    /// the Mac a moment late: a game takes minutes to come, and the cable
+    /// saves most of them. It is opened there while it goes on coming the
+    /// way it does, and only then are the reads moved (decision 269).
+    ///
+    /// NOTED is told of each connection to the Mac the file comes by: why it
+    /// does not go through the cable, nil when it does, and whether the
+    /// file, of the Mac or of a NAS, just moved to the cable.
+    static func openForInstall(_ path: String, on server: CartoucheStorageServer, settings: CartoucheStorageSettings = .shared,
+                               noted: @escaping @MainActor (CartoucheCableMiss?, Bool) -> Void) async throws -> CartoucheResumingSource {
+        let cable = CartoucheCableLinks.shared
+        let asked = CartoucheCableAsked()
+        // The server as the settings hold it now: an SFTP server keeps the
+        // key it gave the first time.
+        let current = { await MainActor.run { settings.server(server.id) } ?? server }
+        let source = try await CartoucheResumingSource.open {
+            let server = await current()
+            await asked.begins()
+            await settleCable(for: server, settings: settings, cable: cable)
+            await asked.asks(at: cable.linksMade)
+            let relayed = await relayed(path, on: server, settings: settings, cable: cable)
+            // The install's screen says which way it comes now.
+            await MainActor.run { note(relay: relayed?.mac, of: server.id) }
+            if let relayed {
+                await asked.comes(byCable: true)
+                return CartoucheResumingSource.Opened(source: relayed.source, close: relayed.close)
+            }
+            let remote = try await CartoucheStorage.connect(server, settings: settings)
+            if let mac = remote as? CartoucheMacRemote {
+                // How this connection reaches the Mac, the cable or not, and
+                // on the Mac's side, its Wi-Fi's band: the install's screen
+                // says it, as the game comes through this connection, whatever
+                // another sign-in to the Mac goes through meanwhile.
+                let link = mac.link, missed = mac.missed
+                let network = await mac.network()
+                await MainActor.run {
+                    note(link, network: network, of: server.id)
+                    noted(missed, false)
+                }
+                await asked.comes(byCable: missed == nil)
+            }
+            do {
+                let opened = try await remote.open(path)
+                return CartoucheResumingSource.Opened(source: opened, close: { await remote.disconnect() })
+            } catch {
+                await remote.disconnect()
+                throw error
+            }
+        }
+        // Nothing else comes through a Mac.
+        guard server.kind == .mac || CartoucheCableRelay.kinds.contains(server.kind.rawValue) else { return source }
+        source.looking = Task { [weak source] in
+            for await made in cable.followLinks() {
+                guard await asked.isWorthAsking(at: made),
+                      let cabled = await openByCable(path, on: await current(), settings: settings, cable: cable) else { continue }
+                let moves = source?.move(to: cabled.file) {
+                    await asked.comes(byCable: true)
+                    await MainActor.run {
+                        cabled.note()
+                        noted(nil, true)
+                    }
+                }
+                if moves != true { await cabled.file.close() }
+            }
+        }
+        return source
+    }
+
+    /// The file at PATH of the games folder on SERVER through the cable
+    /// alone, from that Mac or, for a NAS, from the one that passes it on,
+    /// and what notes that the install comes by it; nil when it does not
+    /// come there.
+    private static func openByCable(_ path: String, on server: CartoucheStorageServer, settings: CartoucheStorageSettings,
+                                    cable: CartoucheCableLinks) async
+        -> (file: CartoucheResumingSource.Opened, note: @MainActor () -> Void)? {
+        guard server.kind == .mac else {
+            guard let relayed = await relayed(path, on: server, settings: settings, cable: cable) else { return nil }
+            return (CartoucheResumingSource.Opened(source: relayed.source, close: relayed.close),
+                    { note(relay: relayed.mac, of: server.id) })
+        }
+        guard let key = pairedKey(settings.secret(of: server) ?? ""), let macID = server.macID, !macID.isEmpty,
+              case let .success(remote)? = try? await throughCable(server, macID: macID, device: deviceID(of: server), key: key,
+                                                                   settings: settings, cable: cable) else { return nil }
+        let network = await remote.network()
+        do {
+            let opened = try await remote.open(path)
+            return (CartoucheResumingSource.Opened(source: opened, close: { await remote.disconnect() }),
+                    { note(remote.link, network: network, of: server.id) })
+        } catch {
+            NSLog("[Cartouche] the game does not go on through the cable: %@", error.localizedDescription)
+            await remote.disconnect()
+            return nil
+        }
+    }
+
     // MARK: Pairing
 
     /// Pairs this iPhone, named DEVICE_NAME, with MAC, nearby: through the
@@ -626,6 +737,29 @@ enum CartoucheMacStorage {
         } catch let error as CartoucheBridgeError {
             throw explained(error, mac: mac, path: path)
         }
+    }
+}
+
+/// What an install asked the cable for its game (openForInstall), so that it
+/// asks once more at each link a Mac makes since, and only while the game
+/// comes another way.
+private actor CartoucheCableAsked {
+    /// Whether the game comes through the cable now.
+    private var byCable = false
+    /// How many links Macs had made when the cable was last asked; nil while
+    /// a connection of the install is about to ask it.
+    private var made: Int?
+
+    /// The install connects: it asks the cable first, by itself.
+    func begins() { (byCable, made) = (false, nil) }
+    func asks(at made: Int) { self.made = made }
+    func comes(byCable: Bool) { self.byCable = byCable }
+
+    /// Whether to ask the cable for it, as Macs have made MADE links.
+    func isWorthAsking(at made: Int) -> Bool {
+        guard !byCable, let last = self.made, made > last else { return false }
+        self.made = made
+        return true
     }
 }
 

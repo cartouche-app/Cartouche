@@ -12,8 +12,10 @@
 //  install that says the way of its own connection, whatever another
 //  sign-in goes through; offline, saying to plug it in, when neither
 //  does; and the cable again once Cartouche is back from a suspension,
-//  its sockets cut as iOS cuts them (decision 258). The Mac's side of the
-//  cable is in builder/mac's tests (BridgeCableTests).
+//  its sockets cut as iOS cuts them (decision 258). Then an install whose
+//  game comes on the network as the iPhone is plugged in, which goes on
+//  through the cable (decision 269). The Mac's side of the cable is in
+//  builder/mac's tests (BridgeCableTests).
 //
 
 import Foundation
@@ -145,10 +147,11 @@ final class MacCableTests: XCTestCase {
     /// An install reads its game on the network, and the iPhone is plugged
     /// in meanwhile: another sign-in to the Mac, such as the games folder's
     /// reading, goes through the cable, while the install's own connection
-    /// stays on the network. The install's screen and game.installed's link
-    /// say the network, as CartoucheGameActions.openStored notes the way of
-    /// its own connection, not "cable" at the Wi-Fi's speed until Cartouche
-    /// is opened again (issue #323).
+    /// stays on the network, until the install opens another one. The
+    /// install's screen and game.installed's link say the network till then,
+    /// as CartoucheMacStorage.openForInstall notes the way of its own
+    /// connection, not "cable" at the Wi-Fi's speed until Cartouche is
+    /// opened again (issue #323).
     func testAnInstallOnTheNetworkSaysTheNetworkWhenAnotherSignInGoesThroughTheCable() async throws {
         try await mac.start()
         let paired = try await CartoucheMacStorage.pair(CartoucheStorageServer(kind: .mac, name: ""),
@@ -169,7 +172,7 @@ final class MacCableTests: XCTestCase {
         let link = install.link
         XCTAssertEqual(link, .network)
         XCTAssertEqual(install.missed, .notLinked, "why it does not come through the cable")
-        // What CartoucheGameActions.openStored does with it.
+        // What CartoucheMacStorage.openForInstall does with it.
         let network = await install.network()
         await MainActor.run { CartoucheMacStorage.note(link, network: network, of: id) }
         let game = try await install.open("Games/Jeu [0100000000010000].ipa")
@@ -259,7 +262,7 @@ final class MacCableTests: XCTestCase {
 
     /// The player taps Install as soon as Cartouche is back: the Mac, which
     /// tries every two seconds, has not linked yet, and the network reaches
-    /// it. The install waits for the cable (CartoucheGameActions.openStored).
+    /// it. The install waits for the cable (CartoucheMacStorage.openForInstall).
     func testAnInstallStartedAsCartoucheComesBackGoesThroughTheCable() async throws {
         try await mac.start()
         let paired = try await CartoucheMacStorage.pair(CartoucheStorageServer(kind: .mac, name: ""),
@@ -277,6 +280,157 @@ final class MacCableTests: XCTestCase {
         XCTAssertNil((remote as? CartoucheMacRemote)?.missed)
         await remote.disconnect()
         try await plugged.value
+    }
+
+    // MARK: An install, the iPhone plugged in once its game comes
+
+    private let path = "Games/Jeu [0100000000010000].ipa"
+    /// A game past what a session with the Mac reads ahead.
+    private let game = noise(12 << 20, seed: 269)
+
+    /// The Mac paired on the network, at PORT, its own by default, with the
+    /// game in its games folder, and settings that know it. Cartouche has
+    /// been open for a while: an install waits for no Mac to link.
+    private func pairedOnTheNetwork(at port: Int? = nil) async throws -> (server: CartoucheStorageServer, settings: CartoucheStorageSettings) {
+        let paired = try await CartoucheMacStorage.pair(CartoucheStorageServer(kind: .mac, name: ""),
+                                                        at: .hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: UInt16(port ?? mac.port))!),
+                                                        name: "Mac par câble", deviceName: "iPhone de test") { _ in }
+        mac.put(game, at: path)
+        let settings = settings()
+        settings.save(paired.server, secret: paired.secret)
+        CartoucheCableLinks.shared.expect(within: 0)
+        return (paired.server, settings)
+    }
+
+    private func shown(_ server: CartoucheStorageServer) async -> CartoucheMacLink? {
+        await MainActor.run { CartoucheMacStorage.links[server.id] }
+    }
+
+    /// The iPad plugged in as its game comes on the Wi-Fi or through
+    /// Tailscale, or the Mac's link a moment late: the rest comes through
+    /// the cable. The whole game used to come the way it began, unless that
+    /// way broke, and turning Tailscale off was the way to the cable (issue
+    /// #666).
+    func testAGameThatComesOnTheNetworkGoesOnThroughTheCableOncePluggedIn() async throws {
+        try await mac.start()
+        let (server, settings) = try await pairedOnTheNetwork()
+        let install = try await InstallReading.open(path, holding: game, on: server, settings: settings)
+        try await install.read(0, 1 << 20)
+        XCTAssertEqual(install.ways, [.init(missed: .notLinked)])
+        var link = await shown(server)
+        XCTAssertEqual(link, .network)
+        XCTAssertEqual(mac.reads(cable: true), 0)
+
+        try await plugIn()
+        try await install.readUntilItMoves(1 << 20, 1 << 20)
+        XCTAssertEqual(install.ways, [.init(missed: .notLinked), .init(moved: true)])
+        link = await shown(server)
+        XCTAssertEqual(link, .cable, "the install's screen says so, and game.installed")
+        XCTAssertEqual(mac.connectionsThroughCable, 1)
+        // The network's connection is let go, and nothing more comes by it.
+        let mac = self.mac!
+        await eventually("off the network") { mac.sessions(cable: false) == 0 }
+        let before = mac.reads(cable: false)
+        for piece in 2 ..< 12 { try await install.read(piece << 20, 1 << 20) }
+        XCTAssertEqual(mac.reads(cable: false), before)
+        XCTAssertGreaterThan(mac.reads(cable: true), 1)
+        XCTAssertEqual(install.retries, [], "nothing failed: the screen says nothing of a connection")
+        XCTAssertEqual(install.file.reopened, 0)
+
+        await install.file.close()
+        await eventually("the cable's session over") { mac.sessions(cable: true) == 0 }
+    }
+
+    /// The network went silent as the iPhone was plugged in, Tailscale
+    /// turned off or the Wi-Fi out of reach, and nothing closed the
+    /// connection: the read that waits there, for a quarter of an hour if
+    /// need be, starts again through the cable at once.
+    func testAReadLeftWaitingOnTheNetworkStartsAgainThroughTheCable() async throws {
+        try await mac.start()
+        let relay = try await FreezingRelay.start(to: mac.port)
+        defer { relay.stop() }
+        let (server, settings) = try await pairedOnTheNetwork(at: relay.port)
+        let install = try await InstallReading.open(path, holding: game, on: server, settings: settings)
+        try await install.read(0, 1 << 20)
+        relay.freeze()
+        let over = CartoucheFlag()
+        let waiting = Task {
+            defer { over.raise() }
+            try await install.read(8 << 20, 1 << 20)
+        }
+        try await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertFalse(over.isRaised)
+        XCTAssertEqual(install.ways.count, 1)
+
+        try await plugIn()
+        await eventually("read through the cable") { over.isRaised }
+        if !over.isRaised { waiting.cancel() }
+        try await waiting.value
+        XCTAssertEqual(install.ways, [.init(missed: .notLinked), .init(moved: true)])
+        XCTAssertEqual(install.retries, [])
+        await install.file.close()
+    }
+
+    /// Unplugged on the way, the game comes on the network again; plugged
+    /// in again, through the cable again.
+    func testUnpluggedThenPluggedInAgainTheGameComesThroughTheCableAgain() async throws {
+        try await mac.start()
+        let (server, settings) = try await pairedOnTheNetwork()
+        try await plugIn()
+        let install = try await InstallReading.open(path, holding: game, on: server, settings: settings)
+        try await install.read(0, 1 << 20)
+        XCTAssertEqual(install.ways, [.init()], "through the cable from the start")
+
+        mac.unplug()
+        try await install.read(8 << 20, 1 << 20)
+        XCTAssertEqual(install.ways, [.init(), .init(missed: .linkLost)])
+        XCTAssertEqual(install.retries, [1])
+        var link = await shown(server)
+        XCTAssertEqual(link, .network)
+
+        try await plugIn()
+        try await install.readUntilItMoves(4 << 20, 1 << 20)
+        XCTAssertEqual(install.ways, [.init(), .init(missed: .linkLost), .init(moved: true)])
+        XCTAssertEqual(install.retries, [1])
+        link = await shown(server)
+        XCTAssertEqual(link, .cable)
+        await install.file.close()
+    }
+
+    /// A link asks for a session only while an install needs one: not when
+    /// its game comes through the cable already, not of another Mac than
+    /// the game's, and not once the game is read.
+    func testALinkOpensNothingAnInstallDoesNotNeed() async throws {
+        try await mac.start()
+        let (server, settings) = try await pairedOnTheNetwork()
+        let onTheNetwork = try await InstallReading.open(path, holding: game, on: server, settings: settings)
+        try await onTheNetwork.read(0, 1 << 20)
+        let another = FakeMac(name: "Un autre Mac")
+        try await another.plug(into: port)
+        let made = CartoucheCableLinks.shared
+        await eventually("the other Mac linked") { made.isLinked(another.macID) }
+        try await Task.sleep(nanoseconds: 300_000_000)
+        try await onTheNetwork.read(8 << 20, 1 << 20)
+        XCTAssertEqual(onTheNetwork.ways, [.init(missed: .notLinked)])
+        XCTAssertEqual(another.connectionsThroughCable, 0)
+        another.unplug()
+        await onTheNetwork.file.close()
+
+        try await plugIn()
+        let mac = self.mac!
+        let throughTheCable = try await InstallReading.open(path, holding: game, on: server, settings: settings)
+        XCTAssertEqual(throughTheCable.ways, [.init()])
+        XCTAssertEqual(mac.connectionsThroughCable, 1, "the game read already asked for none")
+        // The same Mac links once more, as when its Cartouche opens again.
+        let links = made.linksMade
+        try await mac.plug(into: port)
+        await eventually("linked once more") { made.linksMade == links + 1 }
+        try await Task.sleep(nanoseconds: 300_000_000)
+        try await throughTheCable.read(0, 1 << 20)
+        XCTAssertEqual(mac.connectionsThroughCable, 1)
+        XCTAssertEqual(throughTheCable.ways, [.init()])
+        await throughTheCable.file.close()
+        await eventually("the other Mac gone") { !made.isLinked(another.macID) }
     }
 
     func testUnpluggedAndOffTheNetworkTheMacIsOfflineAndSaysToPlugItIn() async throws {

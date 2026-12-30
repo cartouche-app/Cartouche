@@ -7,8 +7,10 @@
 //  162): the fake Mac links to Cartouche on the loopback as Cartouche
 //  Builder does through usbmuxd, and reads the NAS's files from memory,
 //  on its Ethernet or on its Wi-Fi. Through the cable only, a Mac on its
-//  Ethernet only, a NAS only; never asked of a Mac too old to know it. The
-//  Mac's side is in builder/mac's tests (BridgeRelayTests).
+//  Ethernet only, a NAS only; never asked of a Mac too old to know it. Then
+//  an install that reads its game on a real NAS, Samba, as the iPhone is
+//  plugged in, and goes on through the Mac (decision 269). The Mac's side is
+//  in builder/mac's tests (BridgeRelayTests).
 //
 
 import Foundation
@@ -142,5 +144,98 @@ final class MacRelayTests: XCTestCase {
         let relayed = await relayed(nas, through: paired)
         XCTAssertNil(relayed)
         XCTAssertEqual(mac.relayRequests, 1)
+    }
+
+    // MARK: An install, the iPhone plugged in once its game comes
+
+    /// Opens a game on Samba as an install does, over and over if need be:
+    /// the Mac paired and unplugged, which reads that NAS on its ETHERNET or
+    /// its Wi-Fi.
+    private func gameOnTheNAS(ethernet: Bool) async throws
+        -> (nas: CartoucheStorageServer, bytes: Data, open: () async throws -> InstallReading) {
+        guard let servers = StorageServers.shared else {
+            throw XCTSkip("no server: see launcher/StorageTests/README.md")
+        }
+        let account = servers.smb.account
+        let nas = CartoucheStorageServer(kind: .smb, name: "NAS", host: account.host, port: account.port, username: account.user,
+                                         share: servers.smb.share)
+        let bytes = try Data(contentsOf: URL(fileURLWithPath: StorageFixtures.load(servers).small.ipa))
+        let path = servers.games + "/" + servers.smallName
+        let paired = try await pluggedAndPaired()
+        mac.unplug()
+        let macID = mac.macID
+        await eventually("unlinked") { !CartoucheCableLinks.shared.isLinked(macID) }
+        mac.passOn([nas.id: [path: bytes]], ethernet: ethernet)
+        let settings = settings()
+        settings.save(paired.server, secret: paired.secret)
+        settings.save(nas, secret: account.password)
+        // Cartouche has been open for a while: an install waits for no Mac.
+        CartoucheCableLinks.shared.expect(within: 0)
+        return (nas, bytes, { try await InstallReading.open(path, holding: bytes, on: nas, settings: settings) })
+    }
+
+    private func passedOnBy(_ nas: CartoucheStorageServer) async -> String? {
+        await MainActor.run { CartoucheMacStorage.relays[nas.id] }
+    }
+
+    /// The iPhone plugged into the Mac as a game of the NAS comes on its
+    /// Wi-Fi: the rest comes through the Mac's Ethernet and the cable; and
+    /// from the NAS again once unplugged.
+    func testAGameReadOnTheNASGoesOnThroughTheMacOncePluggedIn() async throws {
+        let (nas, bytes, open) = try await gameOnTheNAS(ethernet: true)
+        let install = try await open()
+        try await install.read(0, 1 << 20)
+        var by = await passedOnBy(nas)
+        XCTAssertNil(by)
+        XCTAssertEqual(mac.relayReads, 0)
+
+        try await mac.plug(into: port)
+        try await install.readUntilItMoves(1 << 20, 1 << 20)
+        XCTAssertEqual(install.ways, [.init(moved: true)])
+        by = await passedOnBy(nas)
+        XCTAssertEqual(by, "Mac mini", "the install's screen says through which Mac")
+        var at = 2 << 20
+        while at < bytes.count - (10 << 20) {
+            try await install.read(at, 4 << 20)
+            at += 4 << 20
+        }
+        XCTAssertGreaterThan(mac.relayReads, 1)
+        XCTAssertEqual(install.retries, [])
+
+        mac.unplug()
+        try await install.read(bytes.count - (1 << 20), 1 << 20)
+        XCTAssertEqual(install.retries, [1])
+        by = await passedOnBy(nas)
+        XCTAssertNil(by, "read on the NAS itself again")
+        await install.file.close()
+    }
+
+    /// A Mac on its Wi-Fi brings nothing: asked once at each of its links,
+    /// and the game goes on coming from the NAS.
+    func testAMacOnItsWiFiLeavesTheGameWhereItComes() async throws {
+        let (nas, _, open) = try await gameOnTheNAS(ethernet: false)
+        let install = try await open()
+        try await install.read(0, 1 << 20)
+        try await mac.plug(into: port)
+        let mac = self.mac!
+        await eventually("asked") { mac.relayRequests == 1 }
+        await eventually("its session over") { mac.sessions(cable: true) == 0 }
+        try await install.read(20 << 20, 4 << 20)
+        XCTAssertEqual(install.ways, [])
+        XCTAssertEqual(install.retries, [])
+        XCTAssertEqual(mac.relayRequests, 1)
+        let by = await passedOnBy(nas)
+        XCTAssertNil(by)
+        await install.file.close()
+
+        // The next game, the iPhone plugged in still: asked as it opens, and
+        // not again for the same link.
+        let next = try await open()
+        XCTAssertEqual(mac.relayRequests, 2)
+        try await Task.sleep(nanoseconds: 300_000_000)
+        try await next.read(20 << 20, 4 << 20)
+        XCTAssertEqual(mac.relayRequests, 2)
+        XCTAssertEqual(next.ways, [])
+        await next.file.close()
     }
 }

@@ -5,7 +5,9 @@
 //  The source that reads on after its connection drops
 //  (Sources/CartoucheResumingSource.swift), against a server in memory whose
 //  connections drop, are refused, stop answering or find another file, as
-//  a game's IPA can while it comes from the player's NAS over Wi-Fi.
+//  a game's IPA can while it comes from the player's NAS over Wi-Fi. And the
+//  one that moves to a better way to the same file, which comes while it is
+//  read: the player's Mac by its cable.
 //
 
 import Foundation
@@ -355,6 +357,188 @@ final class CartoucheResumingSourceTests: XCTestCase {
         } catch is CancellationError {}
         XCTAssertLessThan(Date().timeIntervalSince(cancelled), 5)
         XCTAssertEqual(server.opens, 1)
+    }
+
+    // MARK: A better way to the file (move)
+
+    /// The file, read on SERVER, and on CABLE once it is there.
+    private func reading(_ data: Data, pauses: [UInt64] = [0, 0], patience: UInt64? = nil) async throws
+        -> (source: CartoucheResumingSource, server: FlakyServer, cable: FlakyServer) {
+        let server = FlakyServer(data, patience: patience)
+        let source = try await CartoucheResumingSource.open(pauses: pauses) { try await server.open() }
+        return (source, server, FlakyServer(data))
+    }
+
+    /// The iPhone plugged in while a game comes on the Wi-Fi: the rest comes
+    /// through the cable, with nothing that failed.
+    func testTheReadsGoOnTheBetterWayThatComes() async throws {
+        let data = noise(12_000, seed: 21)
+        let (source, server, cable) = try await reading(data)
+        source.onRetry = { attempt, error in XCTFail("attempt \(attempt): \(error)") }
+        source.onResumed = { XCTFail("nothing failed") }
+        var told: [Int] = []
+        source.onRead = { told.append($0) }
+        var read = try await source.read(at: 0, count: 4_000)
+
+        let taken = CartoucheFlag()
+        let moves = source.move(to: try await cable.open()) { taken.raise() }
+        XCTAssertTrue(moves)
+        XCTAssertFalse(taken.isRaised, "no read went there yet")
+        read += try await source.read(at: 4_000, count: 4_000)
+        XCTAssertTrue(taken.isRaised)
+        read += try await source.read(at: 8_000, count: 4_000)
+
+        XCTAssertEqual(read, data)
+        XCTAssertEqual(server.served, [0])
+        XCTAssertEqual(cable.served, [4_000, 8_000])
+        XCTAssertEqual(told, [4_000, 4_000, 4_000])
+        XCTAssertEqual(source.reopened, 0)
+        try await waitUntil { server.closes == 1 }
+        XCTAssertEqual(cable.closes, 0)
+        await source.close()
+        XCTAssertEqual(cable.closes, 1)
+        XCTAssertEqual(server.closes, 1)
+    }
+
+    /// The Wi-Fi went as the cable came, and nothing says so on the
+    /// connection the game came by: the read that waits there starts again
+    /// at once on the cable, not once the Wi-Fi's patience is out.
+    func testAReadThatWaitsMovesAtOnce() async throws {
+        let data = noise(9_000, seed: 22)
+        let (source, server, cable) = try await reading(data, patience: 60_000_000_000)
+        source.onRetry = { attempt, error in XCTFail("attempt \(attempt): \(error)") }
+        source.onResumed = { XCTFail("nothing failed") }
+        server.plan([.silence])
+        let waiting = Task { try await source.read(at: 1_000, count: 5_000) }
+        try await waitUntil { server.failed == [1_000] }
+        let moved = Date()
+        let moves = source.move(to: try await cable.open())
+        XCTAssertTrue(moves)
+        let read = try await waiting.value
+        XCTAssertLessThan(Date().timeIntervalSince(moved), 5)
+        XCTAssertEqual(read, data.subdata(in: 1_000 ..< 6_000))
+        XCTAssertEqual(cable.served, [1_000])
+        XCTAssertEqual(server.opens, 1)
+    }
+
+    /// Nor does a read wait for its next attempt any longer, the network
+    /// lost, once the cable is there.
+    func testABetterWayEndsThePause() async throws {
+        let data = noise(5_000, seed: 23)
+        let (source, server, cable) = try await reading(data, pauses: [60_000_000_000])
+        var retries: [Int] = [], resumed = 0
+        source.onRetry = { attempt, _ in retries.append(attempt) }
+        source.onResumed = { resumed += 1 }
+        server.plan([.drop])
+        let waiting = Task { try await source.read(at: 0, count: 5_000) }
+        try await waitUntil { server.failed == [0] && server.closes == 1 }
+        let moved = Date()
+        let moves = source.move(to: try await cable.open())
+        XCTAssertTrue(moves)
+        let read = try await waiting.value
+        XCTAssertLessThan(Date().timeIntervalSince(moved), 5)
+        XCTAssertEqual(read, data)
+        XCTAssertEqual(retries, [1])
+        XCTAssertEqual(resumed, 1, "the install's screen says that it goes on")
+        XCTAssertEqual(server.opens, 1, "the network was not asked again")
+    }
+
+    /// The cable came while the file was opened again on the network: the
+    /// connection just made is let go.
+    func testABetterWayThatComesWhileTheFileIsOpenedAgainIsTaken() async throws {
+        let data = noise(5_000, seed: 24)
+        let server = FlakyServer(data), cable = FlakyServer(data)
+        let opening = CartoucheFlag(), goOn = CartoucheFlag()
+        let source = try await CartoucheResumingSource.open(pauses: [0]) {
+            if server.opens > 0 {
+                opening.raise()
+                while !goOn.isRaised { try await Task.sleep(nanoseconds: 5_000_000) }
+            }
+            return try await server.open()
+        }
+        server.plan([.drop])
+        let waiting = Task { try await source.read(at: 0, count: 5_000) }
+        try await waitUntil { opening.isRaised }
+        let moves = source.move(to: try await cable.open())
+        XCTAssertTrue(moves)
+        goOn.raise()
+        let read = try await waiting.value
+        XCTAssertEqual(read, data)
+        XCTAssertEqual(cable.served, [0])
+        XCTAssertEqual(server.served, [])
+        XCTAssertEqual(server.opens, 2)
+        try await waitUntil { server.closes == 2 }
+        XCTAssertEqual(cable.closes, 0)
+    }
+
+    /// Unplugged again, the file is opened again as it was the first time,
+    /// on the network.
+    func testOnceTheBetterWayDropsTheFileIsOpenedAgain() async throws {
+        let data = noise(8_000, seed: 25)
+        let (source, server, cable) = try await reading(data)
+        var retries: [Int] = []
+        source.onRetry = { attempt, _ in retries.append(attempt) }
+        let moves = source.move(to: try await cable.open())
+        XCTAssertTrue(moves)
+        cable.plan([.serve, .drop])
+        var read = try await source.read(at: 0, count: 4_000)
+        read += try await source.read(at: 4_000, count: 4_000)
+        XCTAssertEqual(read, data)
+        XCTAssertEqual(cable.served, [0])
+        XCTAssertEqual(server.served, [4_000])
+        XCTAssertEqual(retries, [1])
+        XCTAssertEqual(source.reopened, 1)
+        try await waitUntil { cable.closes == 1 }
+    }
+
+    /// Another file there, or none left to read: the reads stay, and what
+    /// was opened for them stays the caller's to close.
+    func testAFileOfAnotherSizeIsNoBetterWay() async throws {
+        let data = noise(4_000, seed: 26)
+        let (source, server, cable) = try await reading(data)
+        cable.replaceFile(size: 2_000)
+        var moves = source.move(to: try await cable.open()) { XCTFail("another file was taken") }
+        XCTAssertFalse(moves)
+        let read = try await source.read(at: 0, count: 4_000)
+        XCTAssertEqual(read, data)
+        XCTAssertEqual(server.served, [0])
+        XCTAssertEqual(cable.closes, 0)
+
+        await source.close()
+        cable.replaceFile(size: 4_000)
+        moves = source.move(to: try await cable.open()) { XCTFail("the file was read already") }
+        XCTAssertFalse(moves)
+        XCTAssertEqual(cable.closes, 0)
+    }
+
+    /// The last bytes read before the cable was there: both connections are
+    /// closed with the file.
+    func testABetterWayNoReadWentToIsClosedToo() async throws {
+        let (source, server, cable) = try await reading(noise(4_000, seed: 27))
+        _ = try await source.read(at: 0, count: 4_000)
+        let moves = source.move(to: try await cable.open()) { XCTFail("no read went there") }
+        XCTAssertTrue(moves)
+        await source.close()
+        XCTAssertEqual(cable.closes, 1)
+        try await waitUntil { server.closes == 1 }
+    }
+
+    /// What looks for a better way ends with the file, read to its end or
+    /// let go.
+    func testWhatLooksForABetterWayEndsWithTheFile() async throws {
+        let (source, _, _) = try await reading(noise(100, seed: 28))
+        let looking = Task<Void, Never> { while !Task.isCancelled { try? await Task.sleep(nanoseconds: 5_000_000) } }
+        source.looking = looking
+        XCTAssertFalse(looking.isCancelled)
+        await source.close()
+        XCTAssertTrue(looking.isCancelled)
+
+        var other: CartoucheResumingSource? = try await reading(noise(100, seed: 29)).source
+        let still = Task<Void, Never> { while !Task.isCancelled { try? await Task.sleep(nanoseconds: 5_000_000) } }
+        other?.looking = still
+        XCTAssertFalse(still.isCancelled)
+        other = nil
+        try await waitUntil { still.isCancelled }
     }
 
     func testADeadlineLetsATimelyAnswerThrough() async throws {
