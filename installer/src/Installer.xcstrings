@@ -2026,7 +2026,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les apps signées avec lui, Cartouche si elle en fait partie, ne s’ouvriront plus avant d’être réinstallées."
+            "value" : "Les apps signées avec lui, Cartouche s’il en fait partie, ne s’ouvriront plus avant d’être réinstallées."
           }
         }
       }
@@ -4491,7 +4491,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sur cet iPhone : Cartouche {{version}}. Vos jeux et vos sauvegardes restent quand vous la réinstallez."
+            "value" : "Sur cet iPhone : Cartouche {{version}}. Vos jeux et vos sauvegardes restent quand vous le réinstallez."
           }
         }
       }
@@ -4665,7 +4665,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recherche de la dernière Cartouche…"
+            "value" : "Recherche de la dernière version de Cartouche…"
           }
         }
       }
@@ -4897,7 +4897,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La signer et l’installer, avec la mémoire augmentée"
+            "value" : "Le signer et l’installer, avec la mémoire augmentée"
           }
         }
       }
@@ -4984,7 +4984,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche est installée"
+            "value" : "Cartouche est installé"
           }
         }
       }
@@ -5042,7 +5042,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche le trouve toute seule."
+            "value" : "Cartouche le trouve tout seul."
           }
         }
       }
@@ -5970,7 +5970,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche signée avec votre certificat et les droits que donne son profil."
+            "value" : "Cartouche signé avec votre certificat et les droits que donne son profil."
           }
         }
       }
@@ -6347,7 +6347,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La signer avec votre certificat et l’installer"
+            "value" : "Le signer avec votre certificat et l’installer"
           }
         }
       }
@@ -6376,7 +6376,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvrez Cartouche sur l’iPhone : elle prend votre certificat toute seule. Si iOS vous demande de faire confiance au développeur ou d’activer le mode développeur, faites-le dans Réglages. Ni compte Apple ni fichier de jumelage ne sont nécessaires."
+            "value" : "Ouvrez Cartouche sur l’iPhone : il prend votre certificat tout seul. Si iOS vous demande de faire confiance au développeur ou d’activer le mode développeur, faites-le dans Réglages. Ni compte Apple ni fichier de jumelage ne sont nécessaires."
           }
         }
       }
@@ -6434,7 +6434,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche est signée avec lui, comme toute app que vous installez vous-même. Un compte gratuit suffit."
+            "value" : "Cartouche est signé avec lui, comme toute app que vous installez vous-même. Un compte gratuit suffit."
           }
         }
       }
@@ -6492,7 +6492,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La dernière Cartouche, avec la mémoire augmentée, son certificat et le fichier de jumelage dont elle a besoin."
+            "value" : "La dernière version de Cartouche, avec la mémoire augmentée, son certificat et le fichier de jumelage dont elle a besoin."
           }
         }
       }
