@@ -57,6 +57,12 @@ Votre copie, le temps de la construire : elle est effacée dès que le jeu est c
 
 Des mesures de vos parties, comme la fréquence d'images et la mémoire, et, sur le Mac, de ses constructions, pour que les jeux tournent mieux ; jamais vos fichiers, vos sauvegardes ni vos comptes. Vous pouvez les désactiver dans **Système › Mesures de jeu**, sur l'iPhone comme sur le Mac. Voir [Confidentialité](/fr/about/privacy/).
 
+## Comment supprimer Cartouche ?
+
+**D'un iPhone ou d'un iPad**, supprimez-le comme toute autre app. Ses jeux partent avec lui, et leurs sauvegardes aussi, sauf celles de votre dossier des sauvegardes. Ouvrez d'abord [**Système › Réinitialiser Cartouche**](/fr/iphone/system/#réinitialiser-cartouche) : il nomme les sauvegardes qui n'y sont pas et peut les y envoyer. Il efface ensuite vos jeux et, avec eux, ce qu'iOS garde d'une app supprimée : votre identifiant Apple et les mots de passe de votre stockage. Pour réparer ou mettre à jour Cartouche, ne le supprimez pas : installez-le à nouveau par-dessus, avec le même compte Apple, et vos jeux et vos sauvegardes restent.
+
+**D'un Mac**, désactivez **Construire ce qui est dû chaque nuit** dans les réglages, quittez Cartouche et mettez-le à la corbeille. Puis, dans le Finder, choisissez **Aller › Aller au dossier**, tapez `~/Library/Application Support/Cartouche Builder`, et mettez aussi ce dossier à la corbeille : il contient nxnative, les dossiers de construction de vos jeux, qui prennent le plus de place, et les mots de passe de votre stockage. Si vous n'avez jamais choisi de dossier des sauvegardes, son dossier `Saves` contient vos sauvegardes : mettez-le d'abord ailleurs. Vos dumps, votre dossier de jeux et les apps des jeux sur ce Mac restent.
+
 ## Quelles langues parle Cartouche ?
 
 Anglais, français, espagnol et allemand : Cartouche suit la langue de votre iPhone, de votre iPad ou de votre Mac, comme l'Installeur. Cette documentation aussi.

@@ -57,6 +57,12 @@ Your copy, while it is built: it is deleted as soon as the game is built, and tw
 
 Measurements of your game sessions, such as frame rate and memory, and, on the Mac, of its builds, so that games run better; never your files, saves or accounts. You can turn them off in **System › Game measurements**, on the iPhone as on the Mac. See [Privacy](/about/privacy/).
 
+## How do I remove Cartouche?
+
+**From an iPhone or iPad**, delete it like any app. Its games go with it, and so do their saves, except those in your saves folder. Open [**System › Reset Cartouche**](/iphone/system/#reset-cartouche) first: it names the saves that are not in it and can send them there. It then erases your games and, with them, what iOS keeps of a deleted app: your Apple ID and your storage's passwords. To repair or update Cartouche, do not delete it: install it again over the one you have, with the same Apple account, and your games and saves stay.
+
+**From a Mac**, turn off **Build what is due every night** in the settings, quit Cartouche and put it in the Trash. Then, in the Finder, choose **Go › Go to Folder**, type `~/Library/Application Support/Cartouche Builder`, and put that folder in the Trash too: it holds nxnative, your games' build folders, which take the most room, and your storage's passwords. If you never chose a saves folder, its folder `Saves` holds your saves: move it elsewhere first. Your dumps, your games folder and the games' apps on this Mac stay.
+
 ## Which languages does Cartouche speak?
 
 English, French, Spanish and German: Cartouche follows the language of your iPhone, iPad or Mac, as the Installer does. So does this documentation.

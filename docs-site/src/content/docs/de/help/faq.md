@@ -57,6 +57,12 @@ Deine Kopie, während sie erstellt wird: Sie wird gelöscht, sobald das Spiel er
 
 Messungen deiner Spielsitzungen, etwa Bildrate und Arbeitsspeicher, und auf dem Mac seiner Builds, damit Spiele besser laufen; nie deine Dateien, Spielstände oder Accounts. Du kannst sie unter **System › Spielmessungen** ausschalten, auf dem iPhone wie auf dem Mac. Siehe [Datenschutz](/de/about/privacy/).
 
+## Wie entferne ich Cartouche?
+
+**Von einem iPhone oder iPad** löschst du es wie jede andere App. Seine Spiele gehen mit und auch ihre Spielstände, außer denen in deinem Spielstandordner. Öffne vorher [**System › Cartouche zurücksetzen**](/de/iphone/system/#cartouche-zurücksetzen): Es nennt die Spielstände, die nicht darin sind, und kann sie dorthin senden. Danach löscht es deine Spiele und mit ihnen, was iOS von einer gelöschten App behält: deine Apple-ID und die Passwörter deines Speichers. Um Cartouche zu reparieren oder zu aktualisieren, lösche es nicht: Installiere es mit demselben Apple Account über die vorhandene App, und deine Spiele und Spielstände bleiben.
+
+**Von einem Mac:** Schalte in den Einstellungen **Fälliges jede Nacht erstellen** aus, beende Cartouche und lege es in den Papierkorb. Wähle dann im Finder **Gehe zu › Gehe zum Ordner**, gib `~/Library/Application Support/Cartouche Builder` ein und lege auch diesen Ordner in den Papierkorb: Er enthält nxnative, die Build-Ordner deiner Spiele, die den meisten Platz brauchen, und die Passwörter deines Speichers. Hast du nie einen Spielstandordner gewählt, enthält sein Ordner `Saves` deine Spielstände: Lege ihn vorher an einen anderen Ort. Deine Dumps, dein Spieleordner und die Apps der Spiele auf diesem Mac bleiben.
+
 ## Welche Sprachen spricht Cartouche?
 
 Deutsch, Englisch, Französisch und Spanisch: Cartouche folgt der Sprache deines iPhones, iPads oder Mac, wie der Installer. Diese Dokumentation auch.
