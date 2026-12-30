@@ -32,6 +32,8 @@ use idevice::usbmuxd::UsbmuxdAddr;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Listener, Manager, Wry};
 
+mod page;
+
 const EMAIL: &str = "camille.testeur@example.com";
 const PASSWORD: &str = "Correct-Horse-7";
 const PAIRING_FILE: &str = "Documents/SideStore/Documents/ALTPairingFile.mobiledevicepairing";
@@ -863,6 +865,7 @@ fn run_in_window(scenario: &Scenario) -> ! {
         let ui = Ui { handle: handle.clone(), answers, next: std::cell::Cell::new(0), texts, scenario: scenario_name };
         let outcome = std::panic::catch_unwind(AssertUnwindSafe(|| {
             ui.wait_ready();
+            ui.opened_well();
             run(&ui, &fakes);
         }));
         if outcome.is_err() {

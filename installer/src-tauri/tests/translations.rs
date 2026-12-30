@@ -89,6 +89,28 @@ fn the_window_offers_every_language() {
     assert_eq!(locales.len(), LANGUAGES.len() + 1, "a language the test does not check: {locales:?}");
 }
 
+/// The Windows setup speaks them too, by NSIS's names for them: it takes
+/// Windows' own language, or English, the first, when it does not have it.
+/// On Windows, Tauri takes tauri.windows.conf.json's list in the place of
+/// tauri.conf.json's.
+#[test]
+fn the_windows_setup_speaks_every_language() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tauri.windows.conf.json");
+    let settings: Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("tauri.windows.conf.json")).expect("JSON");
+    let setup: Vec<&str> = settings["bundle"]["windows"]["nsis"]["languages"]
+        .as_array()
+        .expect("the setup's languages")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert_eq!(setup.first(), Some(&"English"), "the setup's language without the player's");
+    for (_, name) in LANGUAGES {
+        // Spanish has two in NSIS: SpanishInternational is Spain's Windows.
+        assert!(setup.iter().any(|language| language.starts_with(name)), "the setup does not speak {name}: {setup:?}");
+    }
+    assert_eq!(setup.len(), LANGUAGES.len() + 1, "{setup:?}");
+}
+
 /// Every key the frontend names literally: t("…"), the operations' keys,
 /// and the errors' suggestions and explanations.
 fn keys_used() -> Vec<(String, String)> {
