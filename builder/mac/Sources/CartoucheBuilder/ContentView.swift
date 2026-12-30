@@ -193,6 +193,7 @@ struct BannerView: View {
                 Image(systemName: "xmark")
             }
             .buttonStyle(.borderless)
+            .accessibilityLabel(tr("common.close", "Close"))
         }
         .padding(12)
         .background(

@@ -258,6 +258,7 @@ struct FolderField: View {
                         Image(systemName: "xmark.circle.fill")
                     }
                     .buttonStyle(.borderless)
+                    .accessibilityLabel(tr("settings.forgetThisFolder", "Forget this folder"))
                 }
                 Button(tr("common.choose", "Choose…")) {
                     if let url = FolderPicker.choose(title: title, directory: path.isEmpty ? nil : URL(fileURLWithPath: path)) {
