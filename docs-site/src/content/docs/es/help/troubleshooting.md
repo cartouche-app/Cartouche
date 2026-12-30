@@ -45,6 +45,8 @@ Bajo cada error, Cartouche dice por qué y qué hacer, y **Copiar el informe** d
 
 **La IPA está dañada.** Termina antes de tiempo, o un archivo cambió desde que se creó, como cuando una copia se detiene antes del final. Vuelve a copiarla desde donde se compiló.
 
+**Cartouche dice que el archivo es tu copia del juego, o que no es una IPA.** Cartouche instala un juego desde su IPA, que nxnative crea a partir de tu propia copia del juego. Toca **Cómo conseguir un juego** en el mensaje: tu Mac la compila con Cartouche o, sin Mac, lo hace Cartouche Cloud. Consulta [Tu primer juego](/es/start/first-game/). Un ZIP que contiene una IPA se descomprime primero: tócalo en Archivos y luego importa la IPA.
+
 **El juego se compiló sin los archivos del juego.** Toca **Elegir el romfs.img** en el mensaje y elige en Archivos el `romfs.img` que nxnative escribió con esta IPA: la instalación sigue con él. O ponlo junto a su IPA en tu carpeta de juegos y luego instala el juego desde allí.
 
 **El juego se cierra al abrirse desde su última compilación.** Puede que lo cierre el nxnative con el que se compiló. En cuanto las partidas de los jugadores de Cartouche lo muestran, Cartouche para Mac dice **Se cierra al iniciarse** en el juego: recompílalo allí y luego actualízalo en tu iPhone. Mira [Cuando nxnative mejora tus juegos](/es/mac/builder/#cuando-nxnative-mejora-tus-juegos).

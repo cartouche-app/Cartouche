@@ -45,6 +45,8 @@ Under each error, Cartouche says why and what to do, and **Copy the report** giv
 
 **The IPA is damaged.** It ends early, or a file changed since it was made, as when a copy stops before the end. Copy it again from where it was built.
 
+**Cartouche says the file is your copy of the game, or not an IPA.** Cartouche installs a game from its IPA, which nxnative makes from your own copy of the game. Tap **How to get a game** in the message: your Mac builds it with Cartouche, or, with no Mac, Cartouche Cloud does. See [Your first game](/start/first-game/). A ZIP that holds an IPA has to be unpacked first: tap it in Files, then import the IPA.
+
 **The game was built without its game files.** Tap **Choose the romfs.img** in the message and pick, in Files, the `romfs.img` nxnative wrote with this IPA: the install goes on with it. Or put it beside its IPA in your games folder, then install the game from there.
 
 **The game closes as it starts since its last build.** The nxnative it was built from may crash it. Once the sessions of Cartouche's players show it, Cartouche for Mac says **Crashes as it starts** on the game: rebuild it there, then update it on your iPhone. See [When nxnative improves your games](/mac/builder/#when-nxnative-improves-your-games).

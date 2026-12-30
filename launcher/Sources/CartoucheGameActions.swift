@@ -80,6 +80,9 @@ final class CartoucheGameActions: ObservableObject {
     @Published var notice: CartoucheGameNotice?
     /// The game the last import installed: the console shows it.
     @Published var installed: LCAppModel?
+    /// The files another app opened Cartouche with, each until the console,
+    /// with nothing left over it, installs it (installOpenedFile).
+    @Published var openedFiles = CartoucheOpenedFiles()
     /// The game running behind the console.
     @Published private(set) var running: CartoucheRunningGame?
     /// Another game the player asked for while one runs: the console asks
@@ -132,10 +135,10 @@ final class CartoucheGameActions: ObservableObject {
     var roomAnyway: Set<String> = []
 
     /// Whether a file another app opened Cartouche with is an app to
-    /// install: Cartouche installs it itself instead of the Apps tab
-    /// (CartouchePairing.openedFile).
+    /// install, or one whose install says why it is none: Cartouche installs
+    /// it itself instead of the Apps tab (CartouchePairing.openedFile).
     nonisolated static func takes(_ url: URL) -> Bool {
-        url.isFileURL && ["ipa", "tipa"].contains(url.pathExtension.lowercased())
+        url.isFileURL && CartoucheImportedFile.isForAGame(url.lastPathComponent)
     }
 
     // MARK: Install
@@ -1235,7 +1238,9 @@ final class CartoucheGameActions: ObservableObject {
                                            stage: stage, seconds: seconds, failure: failure, facts: facts,
                                            measures: installMeasures(origin))
         workFailed = true
-        notice = CartoucheGameNotice(title: title, message: message, report: report, signAgain: signAgain, gameFiles: Self.gameFiles(of: error))
+        notice = CartoucheGameNotice(title: title, message: message, report: report, signAgain: signAgain,
+                                     gameFiles: Self.gameFiles(of: error),
+                                     leadsToGuide: (error as? CartoucheInstallError)?.leadsToGuide == true)
     }
 
     /// How the install's connection to SERVER, a Mac, reaches it, for the

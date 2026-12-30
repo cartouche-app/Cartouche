@@ -10,6 +10,9 @@
 //  guide, over the console.
 //  An IPA built without its game files, whose romfs.img Cartouche did not
 //  find, takes the one the player chooses in Files from its message.
+//  The copy of a game, no IPA, is not greyed out in the picker: its message
+//  says what it is and opens the guide, over the console, whatever was over
+//  it, as for a copy another app opens Cartouche with.
 //  The gallery's install says which IPA it was given (GalleryTesting.swift);
 //  the real one, which unpacks and signs the game with LiveContainer, is not
 //  in the gallery.
@@ -17,16 +20,22 @@
 
 import XCTest
 
-/// The words of the message of an IPA built without its game files
-/// (decision 238).
+/// The words of the messages of an IPA built without its game files
+/// (decision 238) and of a copy of a game, which is no IPA (decision 260).
 extension Words {
     static let chooseRomfs = "Choose the romfs.img"         // work.install.gameFiles.choose
+    static let gameCopy = "%@ is your copy of the game"     // work.install.gameCopy
 }
 
 /// The image of a game's files the gallery writes beside its IPA, and
-/// uitests.sh in On My iPhone (GalleryTest.romfsName).
+/// uitests.sh in On My iPhone (GalleryTest.romfsName), and what stands there
+/// for the player's copy of a game (GalleryTest.copyName).
 extension GalleryWords {
     static let romfs = "romfs.img"
+    static let copy = "Test Copy.nsp"
+    /// What a test posts for another app to open Cartouche with the file of
+    /// Launch.opensOnPost (GalleryOpenedFile.posted).
+    static let anotherAppOpens = "io.github.clabeuhtegrite.cartouche.gallery.opened"
 }
 
 final class ImportUITests: ConsoleTestCase {
@@ -147,5 +156,76 @@ final class ImportUITests: ConsoleTestCase {
         expectInstall(of: GalleryWords.ipa + " with " + GalleryWords.romfs, in: app)
         expect(waitUntil(10) { isOnConsole(app) }, "The console did not come back after the install", in: app)
         expectMainThreadAnswered(app)
+    }
+
+    /// A player with no game picks the copy of theirs, which the Files picker
+    /// takes: its message says what it is, and How to get a game opens the
+    /// guide. Picked again from the guide, which closes first, it says so
+    /// again over the console (decision 260).
+    @MainActor
+    func testACopyOfAGameIsSaidSoAndOpensTheGuide() {
+        let app = openConsole(Launch(owned: []))
+        tap(app.buttons[Words.importGame], "Import in the dock", in: app)
+        let picker = FilesPicker(app: app, test: self)
+        expect(picker.waitForIt(), "The Files picker did not show within a minute of Import", in: app)
+        picker.pick(GalleryWords.copy)
+        expect(picker.waitForItToGo(), "The Files picker stayed once the copy was picked", in: app)
+        let alert = expectCopyMessage(in: app)
+        tap(alert.buttons[Words.howToGetGame], "\(Words.howToGetGame), on the message", in: app)
+        let guide = app.navigationBars[Words.guide]
+        expect(guide.waitForExistence(timeout: 15), "\(Words.howToGetGame) did not open the guide", in: app)
+
+        tap(app.buttons[Words.haveIPAs], "\(Words.haveIPAs), in the Mac's step", in: app)
+        expect(picker.waitForIt(), "The Files picker did not show over the guide", in: app)
+        picker.pick(GalleryWords.copy)
+        expect(picker.waitForItToGo(), "The Files picker stayed once the copy was picked from the guide", in: app)
+        tap(expectCopyMessage(in: app).buttons[Words.done], "Done of the message", in: app)
+        expect(!guide.exists, "The guide stayed over the console", in: app)
+        expect(waitUntil(10) { isOnConsole(app) }, "The console did not come back after the message", in: app)
+        expectMainThreadAnswered(app)
+    }
+
+    /// Another app opens Cartouche with the copy, as AirDrop and Files do,
+    /// the guide open over the console, then the System page: each goes, and
+    /// the message shows.
+    @MainActor
+    func testACopyOfAGameOpenedFromAnotherAppIsSaidSoOverTheConsole() {
+        let app = openConsole(Launch(owned: [], opensOnPost: GalleryWords.copy))
+        tap(app.buttons[Words.howToGetGame], "\(Words.howToGetGame), on the home", in: app)
+        let guide = app.navigationBars[Words.guide]
+        expect(guide.waitForExistence(timeout: 15), "\(Words.howToGetGame) did not open the guide", in: app)
+        openFromAnotherApp()
+        tap(expectCopyMessage(in: app).buttons[Words.done], "Done of the message, over the guide", in: app)
+        expect(!guide.exists, "The guide stayed over the console", in: app)
+        expect(waitUntil(10) { isOnConsole(app) }, "The console did not come back after the guide", in: app)
+
+        tap(app.buttons[Words.system], "System in the dock", in: app)
+        let system = app.navigationBars[Words.system]
+        expect(system.waitForExistence(timeout: 15), "The System page did not open", in: app)
+        openFromAnotherApp()
+        tap(expectCopyMessage(in: app).buttons[Words.done], "Done of the message, over the System page", in: app)
+        expect(!system.exists, "The System page stayed over the console", in: app)
+        expect(waitUntil(10) { isOnConsole(app) }, "The console did not come back after the System page", in: app)
+        expectMainThreadAnswered(app)
+    }
+
+    /// The message of the copy of a game: what it is, How to get a game and
+    /// its report.
+    @MainActor
+    private func expectCopyMessage(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let alert = app.alerts[Words.installFailed]
+        expect(alert.waitForExistence(timeout: 20), "No message of the copy of a game", in: app, file: file, line: line)
+        let said = String(format: Words.gameCopy, GalleryWords.copy)
+        expect(element(in: alert.staticTexts, beginningWith: said).exists, "The message does not say \(said): \(alert.debugDescription)",
+               in: app, file: file, line: line)
+        expect(alert.buttons[Words.howToGetGame].exists && alert.buttons[Words.copyReport].exists,
+               "The message offers no guide, or no report to copy: \(alert.debugDescription)", in: app, file: file, line: line)
+        return alert
+    }
+
+    @MainActor
+    private func openFromAnotherApp() {
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+                                             CFNotificationName(GalleryWords.anotherAppOpens as CFString), nil, nil, true)
     }
 }

@@ -212,7 +212,15 @@ final class CartoucheGameActions: ObservableObject {
     @Published var quitQuestion: CartoucheRunningGame?
     @Published var installQuestion: CartoucheInstallQuestion?
 
-    nonisolated static func takes(_ url: URL) -> Bool { false }
+    /// The files another app opened Cartouche with (GalleryOpenedFile).
+    @Published var openedFiles = CartoucheOpenedFiles()
+
+    nonisolated static func takes(_ url: URL) -> Bool { CartoucheImportedFile.isForAGame(url.lastPathComponent) }
+    func open(_ url: URL) { openedFiles.add(url, installing: work != nil) }
+    func installOpenedFile() {
+        guard work == nil, notice == nil, let url = openedFiles.next() else { return }
+        install(url)
+    }
     func install(_ url: URL) { GalleryTest.install(url, with: self) }
     func install(_ source: CartoucheInstallQuestion.Source, gameFiles image: URL) {
         GalleryTest.install(source, gameFiles: image, with: self)

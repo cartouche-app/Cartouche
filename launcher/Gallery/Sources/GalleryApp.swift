@@ -211,7 +211,8 @@ extension GalleryScenario {
             }
             // Cartouche Cloud's answers, never asked of the platform.
             GalleryCloud.show(screen: screen, work: work)
-            if let notice = signingNotice() ?? roomNotice() ?? GalleryGameFiles.notice(work: work, sheet: sheet) {
+            if let notice = signingNotice() ?? roomNotice() ?? GalleryGameFiles.notice(work: work, sheet: sheet)
+                ?? GalleryImportedFile.notice(work: work) {
                 CartoucheGameActions.shared.notice = notice
             }
             // Cartouche's own updates, on offer, installed or stopped.
@@ -764,6 +765,7 @@ struct CartoucheGalleryApp: App {
         MainActor.assumeIsolated {
             GalleryTest.prepared()
             GalleryShortcut.start()
+            GalleryOpenedFile.start()
         }
     }
 

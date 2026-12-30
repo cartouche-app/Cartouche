@@ -153,6 +153,10 @@
       "why": "The Files picker an IPA, the romfs.img of one built without its game files, or a signing certificate is imported with: on the Mac, Import opens the Builder, which adds games and pairs an IPA with its romfs.img, and nxnative's build signs them.",
       "mac": "CartoucheConsole/Mac/ConsoleView.swift"
     },
+    "CartoucheImportedFile.swift": {
+      "kind": "iphone",
+      "why": "What a file chosen for a game on the iPhone is when it is no IPA, a copy of a game, an archive that holds an IPA or neither, which the message of its install says (decision 260): on the Mac, Import opens the Builder, which takes the copies themselves."
+    },
     "CartoucheImportedSigning.swift": {
       "kind": "iphone",
       "why": "The certificate an iPhone's games are signed with, imported: a Mac game is signed by nxnative's build."

@@ -518,7 +518,8 @@ test("the steps the app measures: where a share sheet sent, what a step asked on
   const step = (key) => a.measured.find((row) => row.key === key);
   assert.equal(a.copies, 6);
   assert.deepEqual(a.measured.map((row) => row.key),
-    ["wireGuard", "tunnelBanner", "macStep", "gamesFolder", "cloudPage", "cloudGame", "signedElsewhere", "sideStorePairing", "sideStoreReinstall", "howToGetGame"]);
+    ["wireGuard", "tunnelBanner", "macStep", "gamesFolder", "cloudPage", "cloudGame", "signedElsewhere", "sideStorePairing", "sideStoreReinstall", "howToGetGame",
+      "fileChosen"]);
   // Add Cartouche's tunnel, and where its share sheet sent it, each copy once for each.
   assert.deepEqual(step("wireGuard").tapped, [{ offer: "wireGuardGet", copies: 0 }, { offer: "wireGuardAdd", copies: 3, sent: [{ key: "app", copies: 3 }, { key: "files", copies: 1 }] }]);
   // The home's banner: the tunnel worked after it on two copies, in 20
@@ -549,6 +550,47 @@ test("the steps the app measures: where a share sheet sent, what a step asked on
   assert.equal(elsewhere.shown, 3);
   assert.deepEqual(elsewhere.tapped.map((button) => button.offer), ["installerFirst", "importCertificate", "ownCertificateIPA", "signWithProfile", "noP12", "getInstaller"]);
   assert.deepEqual(elsewhere.tapped.filter((button) => button.copies).map((button) => [button.offer, button.copies]), [["installerFirst", 2], ["signWithProfile", 1]]);
+});
+
+test("a file chosen for a game that is no IPA: what it was, How to get a game in its message, a game installed since, and no error of Cartouche's", () => {
+  const reports = [];
+  const seqs = {};
+  const event = (n, name, fields, extra = {}) => reports.push(onDay("2026-11-09", eventOf(n, name, fields, { seq: (seqs[n] = (seqs[n] ?? 0) + 1), ...extra })));
+  const error = "LiveContainerSwiftUI.CartoucheInstallError 1";
+  const chose = (n, kind) => event(n, "error", { origin: "install", cause: "notAnIPA", kind, error, background: false });
+  const installed = (n, from) => event(n, "game.installed", { from }, { game: "0400C3F00006E000" });
+  for (const n of [1, 2, 3, 4]) event(n, "app.opened", { signing: "account", certificate: "works" });
+  // 1 chose its copy of a game twice, went to the guide from the message,
+  // and installed the game its Mac built.
+  chose(1, "gameCopy");
+  chose(1, "gameCopy");
+  event(1, "offer.tapped", { offer: "howToGetGame", place: "message" });
+  installed(1, "mac");
+  // 2 had a game already, and had tapped How to get a game on the home:
+  // another file, then a ZIP that holds an IPA.
+  event(2, "offer.tapped", { offer: "howToGetGame", place: "home" });
+  installed(2, "file");
+  chose(2, "notAnIPA");
+  chose(2, "packedIPA");
+  // 3 chose its copy of a game, and no more.
+  chose(3, "gameCopy");
+  // 4 tapped How to get a game on the home, and its IPA was damaged.
+  event(4, "offer.tapped", { offer: "howToGetGame", place: "home" });
+  event(4, "error", { origin: "install", cause: "fileUnreadable", kind: "damagedIPA", error, background: false });
+  const model = build(reports);
+  const step = (key) => model.arrivals.measured.find((row) => row.key === key);
+  const chosen = step("fileChosen");
+  assert.deepEqual([chosen.shown, chosen.files, chosen.tapped, chosen.offer, chosen.taken, chosen.few],
+    [3, [{ key: "gameCopy", copies: 2 }, { key: "notAnIPA", copies: 1 }, { key: "packedIPA", copies: 1 }], [{ offer: "howToGetGame", copies: 1 }], null, 1, false]);
+  // The home's button in its own row.
+  assert.deepEqual(step("howToGetGame").tapped, [{ offer: "howToGetGame", copies: 2 }]);
+  // The damaged IPA is the only error the page counts, in the period as in
+  // the version's rate.
+  assert.equal(model.errors.count, 1);
+  assert.deepEqual(model.errors.byCode.map((row) => [row.cause, row.kind, row.iphones]), [["fileUnreadable", "damagedIPA", 1]]);
+  assert.deepEqual(model.errors.byVersion.map((row) => [row.errors, row.counted]), [[1, 1]]);
+  assert.deepEqual(model.versions.map((row) => [row.errors, row.counted, row.topError.cause]), [[1, 1, "fileUnreadable"]]);
+  assert.equal(model.daily.reduce((all, day) => all + day.errors, 0), 1);
 });
 
 test("Check my installation: what each copy's first check found, what its last still did, and the buttons tapped under a link, on the model picked", () => {

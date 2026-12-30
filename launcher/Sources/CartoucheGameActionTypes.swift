@@ -16,7 +16,10 @@ import Foundation
 /// with its kind for the measurements.
 struct CartoucheInstallError: LocalizedError, CartoucheDescribedError {
     enum Kind: String {
-        case notAnIPA, noAppBundle, infoPlistUnreadable, appUnreadable, gameRunning
+        case noAppBundle, infoPlistUnreadable, appUnreadable, gameRunning
+        /// A file chosen for a game, or opened from another app, that is no
+        /// IPA, and what it is instead (CartoucheImportedFile, decision 260).
+        case gameCopy, packedIPA, notAnIPA
         /// An IPA picked in Files or opened from another app that Cartouche
         /// may not read.
         case ipaUnreadable
@@ -49,22 +52,42 @@ struct CartoucheInstallError: LocalizedError, CartoucheDescribedError {
         self.underlying = underlying
     }
 
-    /// What CartoucheZip said of an IPA it could not unpack, in the player's
-    /// words: ZIP's own are for the report.
-    init(_ zip: CartoucheZipError) {
-        self.init(zip.kind == .damaged ? .damagedIPA : .notAnIPA, underlying: zip)
+    /// The file NAME is no IPA, but FILE. UNDERLYING says how Cartouche
+    /// found out, for the report.
+    init(_ file: CartoucheImportedFile, name: String, underlying: Error? = nil) {
+        let kind: Kind
+        switch file {
+        case .gameCopy: kind = .gameCopy
+        case .packedIPA: kind = .packedIPA
+        case .notAnIPA: kind = .notAnIPA
+        }
+        self.init(kind, message: file.message(for: name), underlying: underlying)
     }
+
+    /// What CartoucheZip said of the file NAME, which it could not unpack, in
+    /// the player's words: ZIP's own are for the report.
+    init(_ zip: CartoucheZipError, name: String) {
+        if zip.kind == .damaged {
+            self.init(.damagedIPA, underlying: zip)
+        } else {
+            self.init(.notAnIPA, name: name, underlying: zip)
+        }
+    }
+
+    /// Whether its message offers the guide, How to get a game
+    /// (CartoucheImportedFile).
+    var leadsToGuide: Bool { CartoucheImportedFile(rawValue: kind.rawValue)?.leadsToGuide == true }
 
     var errorDescription: String? {
         if let message { return message }
         switch kind {
-        case .notAnIPA: return "lc.appList.urlFileIsNotIpaError".loc
         case .ipaUnreadable: return "lc.appList.ipaAccessError".loc
         case .damagedIPA: return CartoucheText.installDamagedIPA
         case .noAppBundle: return "lc.appList.bundleNotFondError".loc
         case .infoPlistUnreadable: return "lc.appList.infoPlistCannotReadError".loc
         case .appUnreadable: return "lc.appList.appInfoInitError".loc
-        case .gameRunning, .gameFilesMissing, .gameFilesMismatch, .chosenGameFilesMismatch, .chosenGameFilesUnreadable: return nil
+        case .gameRunning, .gameCopy, .packedIPA, .notAnIPA, .gameFilesMissing, .gameFilesMismatch, .chosenGameFilesMismatch,
+             .chosenGameFilesUnreadable: return nil
         }
     }
 
@@ -74,6 +97,7 @@ struct CartoucheInstallError: LocalizedError, CartoucheDescribedError {
         case .gameRunning: return .gameRunning
         case .gameFilesMissing, .gameFilesMismatch, .chosenGameFilesMismatch: return .fileMissing
         case .ipaUnreadable, .damagedIPA, .chosenGameFilesUnreadable: return .fileUnreadable
+        case .gameCopy, .packedIPA, .notAnIPA: return .notAnIPA
         default: return .notAnApp
         }
     }

@@ -59,7 +59,9 @@
 //  Siri and the Shortcuts app ask for a game by its name, as Cartouche
 //  opens or since (CartoucheShortcuts.swift): what is over the console
 //  goes, and the game starts as Play starts it. The console tells iOS the
-//  names of the player's games whenever they change.
+//  names of the player's games whenever they change. A file another app
+//  opens Cartouche with, as AirDrop or Files does, installs the same way,
+//  once what is over the console has gone.
 //
 //  After an update, What's new shows over the console what the version
 //  brings, before anything Cartouche itself puts over it, such as a newer
@@ -155,7 +157,7 @@ struct CartoucheGamesView: View {
         sheetID == nil && !showingSetup && !showingGuide && !showingStorage && !importPicker.isShowing && uninstalling == nil
             && editingInfo == nil && actions.work == nil && actions.notice == nil && !showsWhatsNew && !showsUpdate
             && actions.switching == nil && actions.quitQuestion == nil && actions.installQuestion == nil
-            && goneFolder == nil && choosingAgain == nil
+            && actions.openedFiles.waiting.isEmpty && goneFolder == nil && choosingAgain == nil
     }
     /// Nothing over the console or beside it that takes the controller.
     private var nothingOver: Bool { nothingOverConsole && gameSettings == nil && shortcutsPage == nil }
@@ -266,10 +268,7 @@ struct CartoucheGamesView: View {
                         showingGuide = false
                         installCloud(game)
                     },
-                    onImport: { url in
-                        showingGuide = false
-                        importCopy(url)
-                    },
+                    onImport: importCopy,
                     onPlay: { app in
                         showingGuide = false
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { play(app) }
@@ -323,13 +322,23 @@ struct CartoucheGamesView: View {
         .onChange(of: CartoucheCatalog.wanted(among: entries)) { _, _ in
             lookUpGames()
         }
-        // Siri or a shortcut asked for a game, as Cartouche opened or since;
-        // the Files picker keeps it until it closes.
+        // Siri or a shortcut asked for a game, or another app opened a file
+        // with Cartouche, as it opened or since; the Files picker keeps it
+        // until it closes.
         .onChange(of: shortcuts.request, initial: true) { _, _ in
             takeShortcut()
         }
+        .onChange(of: actions.openedFiles.waiting.last, initial: true) { _, _ in
+            takeOpenedFile()
+        }
+        // Opened while a game installed, a file comes after it, once the
+        // player has read what it said.
+        .onChange(of: actions.work == nil && actions.notice == nil) { _, free in
+            if free { takeOpenedFile() }
+        }
         .onChange(of: importPicker.isShowing) { _, _ in
             takeShortcut()
+            takeOpenedFile()
         }
         // Siri knows the player's games by the names the console gives them.
         .onChange(of: CartoucheGameShortcuts.names(of: entries), initial: true) { _, names in
@@ -357,6 +366,9 @@ struct CartoucheGamesView: View {
             }
             if let install = notice.gameFiles {
                 Button(CartoucheText.installGameFilesChoose) { chooseGameFiles(for: install) }
+            }
+            if notice.leadsToGuide {
+                Button(CartoucheText.howToGetGame) { openGuide() }
             }
             if let report = notice.report {
                 Button(CartoucheText.reportCopy) {
@@ -786,22 +798,13 @@ struct CartoucheGamesView: View {
         actions.play(app, showingSettings: showingSettings)
     }
 
-    /// The game Siri or a shortcut asked for (CartoucheShortcuts.swift):
-    /// what is over the console goes, the System page, a game's sheet with
-    /// what is over it, the setup, the guide, the saves' storage, a question about uninstalling
-    /// or quitting a game, or the last failure's alert, and the game starts
-    /// as Play starts it, once they have gone; another game on screen goes
-    /// behind the console, which asks whether to quit it. The Files picker,
-    /// where the player is choosing an IPA, keeps it until it closes.
-    private func takeShortcut() {
-        guard let request = shortcuts.request, !importPicker.isShowing else { return }
-        shortcuts.take(request)
-        guard let app = sharedModel.apps.first(where: { $0.appInfo.bundleIdentifier() == request.id }) else { return }
-        // Another game than the one on screen: the console comes over it,
-        // as the Home button brings it, and asks whether to quit it.
-        if let running = actions.running, running.isInFront, running.app !== app {
-            actions.showConsole()
-        }
+    /// What is over the console goes, for what the player asked for from
+    /// outside Cartouche: the System page, a game's sheet with what is over
+    /// it, the setup, the guide, the saves' storage, a question about
+    /// uninstalling or quitting a game, or the last failure's alert. NEXT
+    /// comes once they have gone, or once the console is on screen as
+    /// Cartouche opens, as the guide waits before the game it starts.
+    private func clearConsole(then next: @escaping () -> Void) {
         sharedModel.selectedTab = .games
         sheetID = nil
         showingSetup = false
@@ -813,9 +816,34 @@ struct CartoucheGamesView: View {
         actions.switching = nil
         actions.quitQuestion = nil
         actions.notice = nil
-        // Once they have gone, or once the console is on screen as
-        // Cartouche opens, as the guide waits before the game it starts.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { play(app) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: next)
+    }
+
+    /// The game Siri or a shortcut asked for (CartoucheShortcuts.swift): it
+    /// starts as Play starts it, once what is over the console has gone;
+    /// another game on screen goes behind the console, which asks whether to
+    /// quit it. The Files picker, where the player is choosing an IPA, keeps
+    /// it until it closes.
+    private func takeShortcut() {
+        guard let request = shortcuts.request, !importPicker.isShowing else { return }
+        shortcuts.take(request)
+        guard let app = sharedModel.apps.first(where: { $0.appInfo.bundleIdentifier() == request.id }) else { return }
+        // Another game than the one on screen: the console comes over it,
+        // as the Home button brings it, and asks whether to quit it.
+        if let running = actions.running, running.isInFront, running.app !== app {
+            actions.showConsole()
+        }
+        clearConsole { play(app) }
+    }
+
+    /// The file another app opened Cartouche with, from AirDrop or Files: it
+    /// installs once what is over the console has gone, a game on screen
+    /// too, for the player to see the install and what it says. The Files
+    /// picker keeps it until it closes, as it keeps Siri's game.
+    private func takeOpenedFile() {
+        guard !actions.openedFiles.waiting.isEmpty, actions.work == nil, !importPicker.isShowing else { return }
+        if actions.running?.isInFront == true { actions.showConsole() }
+        clearConsole { actions.installOpenedFile() }
     }
 
     /// The Files picker, over what is on screen: the IPA picked installs
@@ -825,9 +853,14 @@ struct CartoucheGamesView: View {
     }
 
     /// Installs the IPA the player picked, here: Cartouche reads it in place.
+    /// The sheet they picked it from, a game's or the guide, goes first: the
+    /// message of a copy of a game comes at once (decision 260), and iOS
+    /// shows no alert while a sheet closes.
     private func importCopy(_ url: URL) {
+        let sheetWasOpen = sheetID != nil || showingGuide
         sheetID = nil
-        actions.install(url)
+        showingGuide = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + (sheetWasOpen ? 0.6 : 0)) { actions.install(url) }
     }
 
     /// The Files picker, from the message of the install of an IPA built
@@ -836,6 +869,14 @@ struct CartoucheGamesView: View {
     private func chooseGameFiles(for install: CartoucheInstallQuestion.Source) {
         actions.notice = nil
         importPicker.pick(from: .gameFiles) { image in actions.install(install, gameFiles: image) }
+    }
+
+    /// The guide, from the message of a file chosen for a game that is no
+    /// IPA, once it has gone (decision 260).
+    private func openGuide() {
+        CartoucheOffer.howToGetGame.tapped(at: .message)
+        actions.notice = nil
+        showingGuide = true
     }
 
     private func uninstall(_ app: LCAppModel, erasingData: Bool) {

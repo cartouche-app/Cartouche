@@ -48,14 +48,15 @@ final class CartoucheImportPicker: ObservableObject {
     enum Place: String {
         case home, sheet, guide, gameFiles, certificate, profile
 
-        /// The files the picker takes. Any file for a romfs.img, whatever
-        /// iOS takes its type for, and for a signing file, as the import
-        /// took before: one of the wrong kind says why (CartoucheRomfs,
-        /// CartoucheSigningCheck), where a file greyed out in the picker
-        /// would say nothing.
+        /// The files the picker takes: any file, whatever iOS takes its type
+        /// for, as one of the wrong kind says why (CartoucheImportedFile,
+        /// CartoucheRomfs, CartoucheSigningCheck), where a file greyed out
+        /// in the picker would say nothing. For a game, it took IPAs alone
+        /// up to 0.25.0: a player with only the copy of their game saw it
+        /// greyed out, without a word (decision 260).
         var types: [UTType] {
             switch self {
-            case .home, .sheet, .guide: return [.ipa]
+            case .home, .sheet, .guide: return [.ipa, .data]
             case .gameFiles: return [.data]
             case .certificate: return [UTType(filenameExtension: "p12") ?? .data, .data]
             case .profile: return [UTType(filenameExtension: "mobileprovision") ?? .data, .data]
@@ -262,6 +263,18 @@ final class CartoucheImportPicker: ObservableObject {
     private static func report(_ measures: CartouchePickerMeasures, _ outcome: CartouchePickerMeasures.Outcome, at date: Date) {
         CartoucheReports.note(measures.line(outcome, at: date))
         CartoucheTelemetry.shared.event("import.picker", fields: measures.fields(outcome, at: date))
+    }
+}
+
+extension CartoucheImportedFile {
+    /// What the message of the file NAME, chosen for a game, says: what it
+    /// is, and what to do with it.
+    func message(for name: String) -> String {
+        switch self {
+        case .gameCopy: return CartoucheText.installGameCopy(name)
+        case .packedIPA: return CartoucheText.installPackedIPA(name)
+        case .notAnIPA: return CartoucheText.installNotAnIPA(name)
+        }
     }
 }
 

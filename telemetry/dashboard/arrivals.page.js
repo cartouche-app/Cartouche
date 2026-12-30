@@ -2,7 +2,8 @@
 // how many got a certificate that works, the tunnel of their VPN up, a
 // game, a first game played and a second day of play; what they did at the
 // steps the app measures on the way to a first game (offer.shown,
-// offer.tapped and offer.taken, decisions 231, 239, 241 and 242); and what
+// offer.tapped and offer.taken, decisions 231, 239, 241 and 242), and once
+// they chose for a game a file that is no IPA (decision 260); and what
 // Check my installation found on every copy that opened it (check.done and
 // check.fix, decision 243). With the model's helpers (model.page.js):
 // arrivals and installChecks, which build (summary.page.js) calls for the
@@ -10,7 +11,7 @@
 (function (root) {
     "use strict";
 
-    const { DAY, countBy, dayOf, drewFrames, groupBy, median, num, originOf, share, text } = root.CartoucheModel;
+    const { DAY, countBy, dayOf, drewFrames, fileChosen, groupBy, median, num, originOf, share, text } = root.CartoucheModel;
 
     // A copy is new when the first of its reports the window holds is one
     // of the first three it sent (seq): of the 500 copies that started from
@@ -58,7 +59,10 @@
     // first game of the account an iPhone linked, counted on the copies
     // linked (after); Ask SideStore and Install again from SideStore; the
     // first step of a copy a signing app signed, the Cartouche Installer
-    // first since decision 241; and How to get a game.
+    // first since decision 241; How to get a game, beside Import my copy;
+    // and the message of a file chosen for a game that is no IPA (file,
+    // decision 260), what each was, How to get a game there, and a game
+    // installed since.
     const MEASURED = [
         { key: "wireGuard", shown: ["wireGuardGet"], tapped: ["wireGuardGet", "wireGuardAdd"], sent: ["wireGuardAdd"], taken: "wireGuardGet", minutes: true },
         { key: "tunnelBanner", shown: ["tunnelBanner"], tapped: ["tunnelBanner"], taken: "tunnelBanner", minutes: true },
@@ -74,6 +78,7 @@
         { key: "sideStorePairing", shown: [], tapped: ["sideStorePairing"] },
         { key: "sideStoreReinstall", shown: [], tapped: ["sideStoreReinstall"] },
         { key: "howToGetGame", shown: [], tapped: ["howToGetGame"] },
+        { key: "fileChosen", file: true, shown: [], tapped: ["howToGetGame"] },
     ];
     // The links of Check my installation, in the page's order, and the
     // reasons that say one is to set right: a problem, which breaks the
@@ -108,11 +113,16 @@
         const named = (name) => sorted.filter((report) => report.kind === "event" && report.name === name);
         const opened = named("app.opened");
         const mode = opened.map((event) => MODE_OF[event.fields.signing]).find(Boolean) ?? "unsaid";
-        const offers = (name) => new Set(named(name).map((event) => text(event.fields.offer)).filter(Boolean));
+        const offersOf = (events) => new Set(events.map((event) => text(event.fields.offer)).filter(Boolean));
+        // How to get a game, tapped in the message of a file chosen that is
+        // no IPA, apart from the home's.
+        const inMessage = (event) => event.fields.place === "message";
+        const buttons = named("offer.tapped");
         const taken = named("offer.taken");
         const takenOf = (offer) => taken.find((event) => event.fields.offer === offer) ?? null;
         const playedDays = new Set(sorted.filter((report) => report.kind === "session" && drewFrames(report)).map((report) => report.day));
         const installs = named("game.installed");
+        const files = sorted.filter(fileChosen);
         const played = playedDays.size > 0;
         const installed = played || installs.length > 0;
         const certificate = installed
@@ -148,11 +158,16 @@
             played,
             returned: playedDays.size > 1,
             path: installed ? PATH_OF(installs.length ? originOf(installs[0]) : null) : null,
-            shown: offers("offer.shown"),
-            tapped: offers("offer.tapped"),
-            taken: new Set(taken.map((event) => text(event.fields.offer)).filter(Boolean)),
+            shown: offersOf(named("offer.shown")),
+            tapped: offersOf(buttons.filter((event) => !inMessage(event))),
+            taken: offersOf(taken),
             minutes,
             kinds,
+            // What the files chosen were, no IPA, the buttons tapped in their
+            // message, and whether a game was installed after the first.
+            files: new Set(files.map((event) => text(event.fields.kind)).filter(Boolean)),
+            tappedInMessage: offersOf(buttons.filter(inMessage)),
+            installedSince: files.length > 0 && installs.some((event) => (event.seq ?? 0) > (files[0].seq ?? 0)),
         };
     }
 
@@ -195,26 +210,32 @@
             });
         const installed = copies.filter((copy) => copy.path);
         const paths = PATHS.map((path) => ({ key: path, copies: installed.filter((copy) => copy.path === path).length }));
-        // The copies of LIST by each way they took OFFER, the most first.
-        const kindsOf = (list, offer) => countBy(list.flatMap((copy) => [...(copy.kinds[offer] ?? [])].map((kind) => ({ kind }))), (item) => item.kind)
+        // The copies of LIST by each of the names OF gives them, the most
+        // first; by each way they took OFFER.
+        const copiesBy = (list, of) => countBy(list.flatMap((copy) => [...of(copy)].map((name) => ({ name }))), (item) => item.name)
             .map((row) => ({ key: row.key, copies: row.count }));
+        const kindsOf = (list, offer) => copiesBy(list, (copy) => copy.kinds[offer] ?? []);
         const measured = MEASURED.map((step) => {
             // Those it came on screen to; for the first game of Cartouche
-            // Cloud, the copies linked to it, which it comes to.
-            const seen = step.after
-                ? copies.filter((copy) => copy.taken.has(step.after) || copy.taken.has(step.taken))
+            // Cloud, the copies linked to it, which it comes to; for the
+            // message of a file, those that chose one.
+            const seen = step.file ? copies.filter((copy) => copy.files.size)
+                : step.after ? copies.filter((copy) => copy.taken.has(step.after) || copy.taken.has(step.taken))
                 : step.shown.length ? copies.filter((copy) => step.shown.some((offer) => copy.shown.has(offer))) : null;
             const tapped = step.tapped.map((offer) => {
-                const button = { offer, copies: copies.filter((copy) => copy.tapped.has(offer)).length };
+                const button = { offer, copies: copies.filter((copy) => (step.file ? copy.tappedInMessage : copy.tapped).has(offer)).length };
                 if (step.sent?.includes(offer)) button.sent = kindsOf(copies, offer);
                 return button;
             });
             const base = seen ? seen.length : copies.filter((copy) => step.tapped.some((offer) => copy.tapped.has(offer))).length;
-            const took = step.taken ? copies.filter((copy) => copy.taken.has(step.taken)) : null;
+            const took = step.file ? seen.filter((copy) => copy.installedSince)
+                : step.taken ? copies.filter((copy) => copy.taken.has(step.taken)) : null;
             return {
                 key: step.key,
                 // How many copies it came on screen to, for a step that says so.
                 shown: seen ? seen.length : null,
+                // What the files chosen were, for their message.
+                files: step.file ? copiesBy(seen, (copy) => copy.files) : null,
                 tapped,
                 // The offer whose offer.taken says it was done, and how many copies did.
                 offer: step.taken ?? null,

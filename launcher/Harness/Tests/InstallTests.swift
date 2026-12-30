@@ -85,7 +85,7 @@ final class InstallTests: HarnessCase {
         let ipa = inbox.appendingPathComponent("\(game.name).ipa")
         try FileManager.default.moveItem(at: try HarnessIPA.game(game), to: ipa)
 
-        XCTAssertTrue(CartouchePairing.openedFile(ipa))
+        openFromAnotherApp(ipa)
         XCTAssertEqual(actions.work?.kind, .installing)
         try await waitUntil("the install is over") { actions.work == nil }
         XCTAssertNil(actions.notice)
@@ -193,7 +193,7 @@ final class InstallTests: HarnessCase {
         try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
         let opened = inbox.appendingPathComponent("\(first.name).ipa")
         try FileManager.default.moveItem(at: try HarnessIPA.game(first), to: opened)
-        XCTAssertTrue(CartouchePairing.openedFile(opened))
+        openFromAnotherApp(opened)
         try await waitUntil("its build is read") { actions.installQuestion != nil }
         XCTAssertEqual(actions.installQuestion?.source, .file(opened))
 
@@ -514,7 +514,7 @@ final class InstallTests: HarnessCase {
         try FileManager.default.moveItem(at: try HarnessIPA.claiming(1 << 50, for: "romfs.img", of: game, named: "Too Large.ipa"), to: ipa)
 
         let reported = try await notifications(CartoucheReports.reported) {
-            XCTAssertTrue(CartouchePairing.openedFile(ipa))
+            openFromAnotherApp(ipa)
             try await waitUntil("the install is over") { actions.work == nil }
         }
         XCTAssertEqual(actions.notice?.title, CartoucheText.installFailed)
@@ -576,16 +576,107 @@ final class InstallTests: HarnessCase {
                        HarnessRomFS.image(bytes: game.romfsBytes, seed: game.titleId), "whole all the same")
     }
 
-    // MARK: Damaged IPAs
+    // MARK: Files that are no IPA
 
     func testBytesThatAreNoIPAAreRefused() async throws {
         let result = try await install(try HarnessIPA.notAZip())
         XCTAssertNil(result)
         XCTAssertEqual(actions.notice?.title, CartoucheText.installFailed)
-        XCTAssertEqual(actions.notice?.message, "lc.appList.urlFileIsNotIpaError".loc)
+        XCTAssertEqual(actions.notice?.message, CartoucheText.installNotAnIPA("Not An Archive.ipa"))
+        XCTAssertEqual(actions.notice?.leadsToGuide, true)
         XCTAssertNotNil(actions.notice?.report)
         assertNothingInstalled()
     }
+
+    /// The copy of a game, as the player's console has it, opened from
+    /// another app: Cartouche took IPAs alone, and showed nothing at all. Its
+    /// name tells it, at once, and the copy iOS made of it goes (decision
+    /// 260).
+    func testACopyOfAGameSaysWhatItIsAndLeadsToTheGuide() async throws {
+        let inbox = LCPath.docPath.appendingPathComponent("Inbox", isDirectory: true)
+        try write("No game in it.", in: inbox, at: "Example Quest.nsp")
+        let copy = inbox.appendingPathComponent("Example Quest.nsp")
+
+        let reported = await notifications(CartoucheReports.reported) { openFromAnotherApp(copy) }
+        XCTAssertNil(actions.work, "nothing of it is read")
+        XCTAssertEqual(actions.notice?.title, CartoucheText.installFailed)
+        XCTAssertEqual(actions.notice?.message, CartoucheText.installGameCopy("Example Quest.nsp"))
+        XCTAssertEqual(actions.notice?.leadsToGuide, true)
+        XCTAssertNotNil(actions.notice?.report)
+        let failure = try failure(in: reported)
+        XCTAssertEqual(failure.cause, .notAnIPA)
+        XCTAssertEqual(failure.details["kind"], .text("gameCopy"))
+        assertNothingInstalled()
+        XCTAssertFalse(exists(inbox, "Example Quest.nsp"), "the copy iOS made in Inbox goes")
+    }
+
+    /// A ZIP that holds an IPA, as the Finder or another app packs one: how
+    /// to unpack it, without the guide, as the player has their IPA.
+    func testAZipOfAnIPASaysToUnpackIt() async throws {
+        let zip = try HarnessIPA.write([.file("Example Quest.ipa", Data("An IPA.".utf8))], named: "Example Quest.zip")
+        let result = try await install(zip)
+        XCTAssertNil(result)
+        XCTAssertEqual(actions.notice?.title, CartoucheText.installFailed)
+        XCTAssertEqual(actions.notice?.message, CartoucheText.installPackedIPA("Example Quest.zip"))
+        XCTAssertEqual(actions.notice?.leadsToGuide, false)
+        assertNothingInstalled()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: zip.path), "the player's ZIP stays")
+    }
+
+    /// An iPhone whose GPU nxnative refuses asks nothing of a file that
+    /// holds no game to install.
+    func testOnAGPUNxnativeRefusesAFileThatIsNoIPAAsksNothing() async throws {
+        HarnessLC.readsBCTextures = false
+        let zip = try HarnessIPA.write([.file("Example Quest.xci", Data("No game in it.".utf8))], named: "Example Quest.zip")
+        let result = try await install(zip)
+        XCTAssertNil(result)
+        XCTAssertNil(actions.installQuestion)
+        XCTAssertEqual(actions.notice?.message, CartoucheText.installGameCopy("Example Quest.zip"))
+        XCTAssertEqual(actions.notice?.leadsToGuide, true)
+        assertNothingInstalled()
+    }
+
+    /// A file opened while a game installs comes after it: Cartouche forgot
+    /// it without a word.
+    func testAFileOpenedWhileAGameInstallsComesAfterIt() async throws {
+        let first = HarnessGame.plain(0)
+        let second = HarnessGame.plain(1)
+        let next = try HarnessIPA.game(second)
+        openFromAnotherApp(try HarnessIPA.game(first))
+        XCTAssertNotNil(actions.work)
+        XCTAssertTrue(CartouchePairing.openedFile(next), "Cartouche takes it")
+        actions.installOpenedFile()
+        XCTAssertEqual(actions.openedFiles.waiting, [next], "it waits for its turn")
+        try await waitUntil("the first install is over") { actions.work == nil }
+
+        actions.installOpenedFile()
+        XCTAssertEqual(actions.openedFiles.waiting, [])
+        try await waitUntil("the second install is over") { actions.work == nil }
+        XCTAssertNil(actions.notice)
+        XCTAssertNotNil(app(first.bundleIdentifier))
+        XCTAssertNotNil(app(second.bundleIdentifier))
+    }
+
+    /// And once the player has read what the one before it said.
+    func testAFileOpenedWaitsForTheMessageOfTheOneBefore() async throws {
+        let game = HarnessGame.plain()
+        let copy = try HarnessIPA.write([], named: "Example Quest.nsp")
+        let next = try HarnessIPA.game(game)
+        XCTAssertTrue(CartouchePairing.openedFile(copy))
+        XCTAssertTrue(CartouchePairing.openedFile(next))
+        actions.installOpenedFile()
+        actions.installOpenedFile()
+        XCTAssertEqual(actions.notice?.message, CartoucheText.installGameCopy("Example Quest.nsp"))
+        XCTAssertEqual(actions.openedFiles.waiting, [next], "it waits for its turn")
+
+        actions.notice = nil
+        actions.installOpenedFile()
+        try await waitUntil("the install is over") { actions.work == nil }
+        XCTAssertNil(actions.notice)
+        XCTAssertNotNil(app(game.bundleIdentifier))
+    }
+
+    // MARK: Damaged IPAs
 
     func testAnIPACutShortIsRefused() async throws {
         let game = HarnessGame.plain()
@@ -614,7 +705,7 @@ final class InstallTests: HarnessCase {
         let result = try await install(ipa)
         XCTAssertNil(result)
         XCTAssertEqual(actions.notice?.title, CartoucheText.installFailed)
-        XCTAssertEqual(actions.notice?.message, "lc.appList.bundleNotFondError".loc)
+        XCTAssertEqual(actions.notice?.message, CartoucheText.installNotAnIPA("No App.ipa"))
         assertNothingInstalled()
     }
 
@@ -626,7 +717,7 @@ final class InstallTests: HarnessCase {
         let result = try await install(ipa)
         XCTAssertNil(result)
         XCTAssertEqual(actions.notice?.title, CartoucheText.installFailed)
-        XCTAssertEqual(actions.notice?.message, "lc.appList.bundleNotFondError".loc,
+        XCTAssertEqual(actions.notice?.message, CartoucheText.installNotAnIPA("No Payload.ipa"),
                        "no app in it, rather than a folder iOS cannot find")
         XCTAssertNotNil(actions.notice?.report)
         assertNothingInstalled()

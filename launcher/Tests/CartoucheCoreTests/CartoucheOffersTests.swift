@@ -39,6 +39,9 @@ final class CartoucheOffersTests: XCTestCase {
 
     func testEachTapSaysWhichButtonAndWhere() {
         XCTAssertEqual(CartoucheOffer.howToGetGame.fields(at: .sheet), ["offer": .text("howToGetGame"), "place": .text("sheet")])
+        // From the message of a file chosen for a game that is no IPA
+        // (decision 260).
+        XCTAssertEqual(CartoucheOffer.howToGetGame.fields(at: .message), ["offer": .text("howToGetGame"), "place": .text("message")])
         XCTAssertEqual(CartoucheOffer.nightlyHidden.fields(at: .home), ["offer": .text("nightlyHidden"), "place": .text("home")])
         XCTAssertEqual(CartoucheOffer.buildCloud.fields(at: .guide), ["offer": .text("buildCloud"), "place": .text("guide")])
         // The first step of a copy a signing app signed (decision 183), in

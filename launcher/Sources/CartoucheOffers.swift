@@ -60,7 +60,8 @@ import Foundation
 /// and game sheet are the iPhone's.
 enum CartoucheOffer: String, CaseIterable, Sendable {
     /// How to get a game, beside Import my copy while the player has no
-    /// game: it opens the guide.
+    /// game, or in the message of a file chosen for a game that is no IPA
+    /// (decision 260): it opens the guide.
     case howToGetGame
     /// The home's banner on Renew every night: the setup, at its last step.
     case nightlyBanner
@@ -164,6 +165,9 @@ enum CartoucheOffer: String, CaseIterable, Sendable {
         /// The page of the tunnel this iPhone reaches itself through, which
         /// the home's banner opens (decision 239).
         case tunnel
+        /// The message of a file chosen for a game that is no IPA (decision
+        /// 260).
+        case message
     }
 
     static let event = "offer.tapped"

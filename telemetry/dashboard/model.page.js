@@ -239,6 +239,13 @@
     // (launcher/Sources/CartoucheFailure.swift).
     const errorCode = (event) => ["origin", "cause", "stage", "error"].map((key) => text(event.fields[key]) ?? "").join("|");
 
+    // A file the player chose for a game that is no IPA, which the app says
+    // for what it is (decision 260): the app tells it as an error, of a cause
+    // of its own, and nothing went wrong in it. The page tells it with the
+    // arrivals (arrivals.page.js), and counts it among no errors.
+    const fileChosen = (event) => event.name === "error" && event.fields.cause === "notAnIPA";
+    const wentWrong = (event) => event.name === "error" && !fileChosen(event);
+
     // The errors the rates count, of EVENTS: a copy that meets the same
     // error again before it opens Cartouche once more counts it once, in the
     // order its reports were made. A player who taps Sign In again and
@@ -250,7 +257,7 @@
             let met = new Set();
             for (const event of [...list].sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0))) {
                 if (event.name === "app.opened") met = new Set();
-                if (event.name !== "error" || met.has(errorCode(event))) continue;
+                if (!wentWrong(event) || met.has(errorCode(event))) continue;
                 met.add(errorCode(event));
                 counted.add(event);
             }
@@ -421,7 +428,7 @@
         HOT_MINUTES, GONE_COPIES, UNCOUNTED_MINUTES, ATTENTION, FEW, expand, compact, median, dayList, gameOf,
         newestFirst, publishedIn, verdict, shownDays, shareWords,
         DAY, BAD, dayOf, text, num, sum, share, countBy, groupBy, latestBy, lastOf, mode, highest, histogram,
-        cadence, originOf, errorCode, countedErrors, countedSyncs, fromMac, fromCloud, endOf, endsOf, drewFrames,
-        slowest, measuredMedian, latestSessions,
+        cadence, originOf, errorCode, fileChosen, wentWrong, countedErrors, countedSyncs, fromMac, fromCloud, endOf, endsOf,
+        drewFrames, slowest, measuredMedian, latestSessions,
     };
 })(typeof window !== "undefined" ? window : globalThis);
