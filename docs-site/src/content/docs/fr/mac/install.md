@@ -31,7 +31,7 @@ Sur le Mac, Cartouche est une seule app : sa **console**, comme sur l'iPhone, et
 ![Choisir le dossier des jeux](../../../../assets/screens/fr-mac-assistant-games.webp)
 
 :::tip[Vos jeux sur un NAS]
-Pour un dossier sur votre NAS, tapez l'adresse de son partage dans l'assistant et le Finder le connecte, puis choisissez-y le dossier. macOS garde le mot de passe dans le trousseau, et Cartouche reconnecte le partage tout seul, la nuit aussi.
+Pour un dossier sur votre NAS, tapez l'adresse de son partage dans l'assistant et le Finder le connecte, puis choisissez-y le dossier. macOS garde le mot de passe dans le trousseau, et Cartouche reconnecte le partage tout seul, la nuit aussi, et quand votre iPhone demande vos jeux.
 :::
 
 ## Les outils du Mac

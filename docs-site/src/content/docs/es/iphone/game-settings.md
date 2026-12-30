@@ -25,6 +25,7 @@ Los ajustes vienen en secciones, **Juego**, **Rendimiento**, **Controles** y **P
 - **Orientación:** **Automática**, como sostienes el iPhone, o fija en **Horizontal** o **Vertical**.
 - **Reescalado**, **Resolución dinámica**, **Contador de fotogramas** e **Indicadores de rendimiento**.
 - **Vibración del juego** y **Respuesta táctil**.
+- **Juego en red local**, para jugar [con otros en la misma Wi-Fi](/es/iphone/playing/#con-otros-en-la-misma-wi-fi).
 - **Idioma del juego** ([más abajo](#idioma-del-juego)).
 
 La **ⓘ** junto a un ajuste dice lo que hace. Un ajuste que fijan los archivos de un juego aparece en gris.

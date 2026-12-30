@@ -25,6 +25,7 @@ Die Einstellungen kommen in Abschnitten, **Spiel**, **Leistung**, **Steuerung** 
 - **Ausrichtung:** **Automatisch**, wie du das iPhone hältst, oder fest im **Querformat** oder **Hochformat**.
 - **Hochskalierung**, **Dynamische Auflösung**, **Bildratenanzeige** und **Leistungsanzeige**.
 - **Vibration des Spiels** und **Haptisches Feedback**.
+- **Spielen im lokalen Netzwerk**, um [mit anderen im selben WLAN](/de/iphone/playing/#mit-anderen-im-selben-wlan) zu spielen.
 - **Sprache des Spiels** ([weiter unten](#sprache-des-spiels)).
 
 Das **ⓘ** neben einer Einstellung sagt, was sie tut. Eine Einstellung, die die Dateien eines Spiels festlegen, erscheint ausgegraut.

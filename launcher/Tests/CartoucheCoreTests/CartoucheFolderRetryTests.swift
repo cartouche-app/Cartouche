@@ -53,19 +53,61 @@ final class CartoucheFolderRetryTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(tries, 24)
     }
 
-    /// A folder read again is as if it had never gone: the next time it
-    /// goes, Cartouche reports it, waits a minute, and asks again.
+    /// A folder read again starts over: the next time it goes, Cartouche
+    /// reports it and waits a minute.
     func testAFolderReadAgainStartsOver() {
         var retry = CartoucheFolderRetry<String>()
         retry.noteGone("Games", at: start)
         retry.noteGone("Games", at: start.addingTimeInterval(60))
-        retry.noteAsked("Games")
+        XCTAssertFalse(retry.isRead("Games"))
         retry.noteRead("Games")
+        XCTAssertTrue(retry.isRead("Games"))
         XCTAssertFalse(retry.waits("Games", at: start.addingTimeInterval(61)))
         XCTAssertNil(retry.toAsk(among: ["Games"]))
         XCTAssertTrue(retry.noteGone("Games", at: start.addingTimeInterval(120)))
+        XCTAssertFalse(retry.isRead("Games"))
         XCTAssertEqual(retry.nextTry("Games"), start.addingTimeInterval(180))
+    }
+
+    /// Never read since Cartouche was installed, as after it was installed
+    /// again: only the player can have iOS open it, and Cartouche asks at
+    /// once.
+    func testAFolderNeverReadIsAskedAboutAtOnce() {
+        var retry = CartoucheFolderRetry<String>()
+        XCTAssertNil(retry.toAsk(among: ["Games"]))
+        retry.noteGone("Games", at: start)
         XCTAssertEqual(retry.toAsk(among: ["Games"]), "Games")
+    }
+
+    /// Read before: its drive may be back in a moment, and Cartouche asks
+    /// the second time in a row only.
+    func testAFolderReadBeforeIsAskedAboutTheSecondTime() {
+        var retry = CartoucheFolderRetry<String>()
+        retry.noteRead("Games")
+        retry.noteGone("Games", at: start)
+        XCTAssertNil(retry.toAsk(among: ["Games"]))
+        retry.noteGone("Games", at: start.addingTimeInterval(60))
+        XCTAssertEqual(retry.toAsk(among: ["Games"]), "Games")
+    }
+
+    /// It came back by itself, as on a drive plugged in to play: Cartouche
+    /// never asks about it again, however often it goes.
+    func testAFolderThatCameBackIsNotAskedAboutAgain() {
+        var retry = CartoucheFolderRetry<String>()
+        retry.noteRead("Games")
+        for day in 0..<5 {
+            let gone = start.addingTimeInterval(TimeInterval(day) * 86_400)
+            XCTAssertTrue(retry.noteGone("Games", at: gone), "reported each time it goes")
+            if day > 0 {
+                retry.noteGone("Games", at: gone.addingTimeInterval(60))
+                XCTAssertNil(retry.toAsk(among: ["Games"]), "day \(day)")
+            }
+            retry.noteRead("Games")
+        }
+        // Another folder beside it is asked about as ever.
+        retry.noteGone("Games", at: start.addingTimeInterval(9 * 86_400))
+        retry.noteGone("Other", at: start.addingTimeInterval(9 * 86_400))
+        XCTAssertEqual(retry.toAsk(among: ["Games", "Other"]), "Other")
     }
 
     /// Cartouche asks once about each folder found gone, the first of the
@@ -89,10 +131,14 @@ final class CartoucheFolderRetryTests: XCTestCase {
         var retry = CartoucheFolderRetry<String>()
         retry.noteGone("Games", at: start)
         retry.noteGone("Other", at: start)
+        retry.noteRead("Games")
+        retry.noteRead("Third")
         retry.keep(only: ["Other"])
         XCTAssertNil(retry.gone["Games"])
         XCTAssertNotNil(retry.gone["Other"])
         XCTAssertNil(retry.toAsk(among: ["Games"]))
+        XCTAssertTrue(retry.read.isEmpty)
+        XCTAssertTrue(retry.back.isEmpty)
     }
 
     /// Kept between starts of Cartouche, as JSON.
@@ -101,9 +147,24 @@ final class CartoucheFolderRetryTests: XCTestCase {
         retry.noteGone("Games", at: start)
         retry.noteGone("Games", at: start.addingTimeInterval(60))
         retry.noteAsked("Games")
+        retry.noteGone("Drive", at: start)
+        retry.noteRead("Drive")
         let read = try JSONDecoder().decode(CartoucheFolderRetry<String>.self, from: JSONEncoder().encode(retry))
         XCTAssertEqual(read, retry)
         XCTAssertTrue(read.waits("Games", at: start.addingTimeInterval(600)))
         XCTAssertNil(read.toAsk(among: ["Games"]))
+        XCTAssertEqual(read.read, ["Drive"])
+        XCTAssertEqual(read.back, ["Drive"])
+    }
+
+    /// What an older Cartouche kept, which counted the folders gone alone:
+    /// each keeps its count, and what Cartouche asked is not asked again.
+    func testWhatAnOlderCartoucheKeptIsRead() throws {
+        let kept = #"{"gone":{"Games":{"times":3,"last":0,"asked":true},"Other":{"times":1,"last":0,"asked":false}}}"#
+        let read = try JSONDecoder().decode(CartoucheFolderRetry<String>.self, from: Data(kept.utf8))
+        XCTAssertEqual(read.gone["Games"]?.times, 3)
+        XCTAssertTrue(read.read.isEmpty)
+        XCTAssertTrue(read.back.isEmpty)
+        XCTAssertEqual(read.toAsk(among: ["Games", "Other"]), "Other")
     }
 }

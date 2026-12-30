@@ -47,6 +47,20 @@ final class CartoucheFolder: CartoucheRemote {
         return try url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
     }
 
+    /// Those of PATHS that are folders in the folder the player just
+    /// picked, at URL, for the places of Cartouche's that follow it there
+    /// (CartoucheStorageSettings.chooseAgain). On a server the Files app
+    /// reaches, each may take a moment: never on the main thread.
+    static func folders(_ paths: Set<String>, in url: URL) -> Set<String> {
+        let accessing = url.startAccessingSecurityScopedResource()
+        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+        return paths.filter { path in
+            var isFolder: ObjCBool = false
+            return FileManager.default.fileExists(atPath: url.appendingPathComponent(path).path, isDirectory: &isFolder)
+                && isFolder.boolValue
+        }
+    }
+
     /// A new bookmark of URL, once iOS has shown that it finds the folder by
     /// it; nil when it does not, or when Cartouche cannot read the folder
     /// now, as a bookmark made then opens nothing later: the one it has

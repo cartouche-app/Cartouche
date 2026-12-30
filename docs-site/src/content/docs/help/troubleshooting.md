@@ -75,6 +75,8 @@ Under each error, Cartouche says why and what to do, and **Copy the report** giv
 
 **Cartouche does not find your Mac.** On the Mac, open Cartouche, with **Share with Cartouche on the iPhone** on. On the iPhone, allow Cartouche in **Settings › Privacy & Security › Local Network**. Be on the same Wi-Fi, or plug the iPhone into the Mac.
 
+**The Mac cannot find its games folder.** It is on a drive that is no longer plugged into the Mac, or on a NAS the Mac lost. Plug the drive in again. A NAS comes back by itself as your iPhone asks the Mac for your games; if it does not, check that it is on, then click **Connect the NAS again** in the Builder's **Library**. If you moved the folder, choose it again in Cartouche on the Mac, in **Settings › Folders**. Your library keeps its games meanwhile.
+
 ## Cartouche for Mac
 
 **macOS cannot check the app.** The first time only: **System Settings › Privacy & Security**, then **Open Anyway** beside Cartouche.

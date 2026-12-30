@@ -25,6 +25,8 @@ Die Infoseite sagt auch, wie lange du das Spiel auf diesem Mac gespielt hast und
 
 Der Mac hält die Spielstände der dort gespielten Spiele mit deinem Spielstandordner synchron, wie das iPhone: Die neueste Kopie kommt, bevor ein Spiel startet, und die Spielstände des Mac gehen ein paar Sekunden nach dem Speichern des Spiels. Wenn sich beide Seiten geändert haben, gewinnen die zuletzt geschriebenen Spielstände, und die anderen werden als Kopie behalten. Alle Profile des Spiels gehen mit, jedes mit dem Platz, den das Spiel ihm gemacht hat, und die Shader, die es vorbereitet hat, kommen wieder, wie auf dem iPhone. Die Infoseite zeigt sie, mit **Jetzt mit … synchronisieren** und **Kopie zurückspielen**, und holt einen Spielstand von deiner Konsole wie auf dem iPhone. **Kopie zurückspielen** zeigt unter **Auf diesem Mac** auch die Kopien, die jedes Spiel bei seinem Start von seinen Spielständen macht, um zum Start einer Sitzung zurückzukehren ([Deine Spielstände](/de/iphone/saves/)).
 
+Ist dein Spielstandordner seit drei Tagen nicht mehr da, etwa weil dein NAS aus ist, sagt es die Startseite der Konsole und öffnet die Seite „Speicher“, die sagt, warum. Die Spielstände gehen, sobald er wieder da ist.
+
 Die Kopie eines Spiels auf diesem Mac, das dein NAS aufbewahrt, bleibt aus Time Machine heraus: Sie kommt wieder vom NAS. Die Spielstände des Spiels kommen weiterhin hinein.
 
 Ohne einen von dir gewählten Spielstandordner bewahrt Cartouche für Mac die Spielstände in seinem eigenen Ordner auf, nur auf diesem Mac: Nach deinem ersten Spiel schlägt dir die Startseite der Konsole vor, einen zu wählen, in iCloud Drive oder auf deinem NAS, und sein × entfernt den Vorschlag für immer.

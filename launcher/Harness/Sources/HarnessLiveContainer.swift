@@ -147,6 +147,9 @@ enum HarnessLC {
     static var localDevVPNConnects = true
     /// Whether Cartouche is in front: not while LocalDevVPN is.
     static var cartoucheInFront = true
+    /// How many times Cartouche had iOS ask whether it may find devices on
+    /// the local network (CartoucheLanPlay): the Simulator never asks.
+    static var networkQuestions = 0
     /// The URLs Cartouche opened, in order: LocalDevVPN's, or WireGuard's
     /// page of the App Store, as LocalDevVPN's is gone (decision 224).
     static var openedURLs: [URL] = []
@@ -295,6 +298,7 @@ enum HarnessLC {
         localDevVPNInstalled = true
         localDevVPNConnects = true
         cartoucheInFront = true
+        networkQuestions = 0
         openedURLs = []
         renewal = .renews(days: 7)
         renewalTime = 0.2

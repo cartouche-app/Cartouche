@@ -256,11 +256,14 @@
 //        erasing                         on Reset Cartouche's page, the reset
 //                                        under way
 //        folder-gone                     a folder of Files, the games folder,
-//                                        which iOS no longer finds, and a
+//                                        which iOS no longer opens, and a
 //                                        NAS's after it, the player's games
 //                                        there: Cartouche asks about it once,
 //                                        over the console
 //                                        (GalleryGamesFolders)
+//        folder-gone-both                the same of a folder of Files that
+//                                        holds the games and the saves, as
+//                                        after Cartouche was installed again
 //        frame-generation                the game's settings with 30 fps
 //                                        chosen, and Frame generation with
 //                                        it (GallerySettings)
@@ -394,6 +397,11 @@
 //                                        game it built that crashes as it
 //                                        starts, by the nxnative it was
 //                                        built from (GalleryMac.crashing)
+//        mac-folder-away                 that Mac, which no longer finds its
+//                                        games folder, on a NAS it lost: the
+//                                        last list stays, and the Storage
+//                                        page says what to do
+//                                        (GalleryGamesFolders)
 //        mac-cable                       two Macs nearby: the MacBook Air
 //                                        through the cable this iPhone is
 //                                        plugged into it by, the Mac mini
@@ -524,10 +532,20 @@
 //                                        version 1.2.0 of the game having
 //                                        written it, and this iPhone's being
 //                                        1.0.0
+//        saves-folder-gone               the saves folder alone in a folder of
+//                                        Files that iOS no longer opens, the
+//                                        games on a NAS: Cartouche asks about
+//                                        it once, over the console
+//                                        (GalleryGamesFolders)
 //        saves-offer                     no saves folder once the first game
 //                                        is over: the home offers one
 //                                        (decision 178), the only work it
 //                                        shows with
+//        saves-waiting                   the player's Mac out of reach, as
+//                                        with mac-offline, two games' saves
+//                                        waiting for it for five days, which
+//                                        the home says (decision 267), the
+//                                        only work it does with
 //        session-expired                 a sign-in whose session Apple says
 //                                        has expired, before any code,
 //                                        LocalDevVPN connected

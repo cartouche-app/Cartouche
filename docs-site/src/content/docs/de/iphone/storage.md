@@ -55,6 +55,8 @@ iOS hält nur ein VPN gleichzeitig: Solange Tailscale eingeschaltet ist, ist Wir
 
 Ein Server, der von dort, wo das iPhone ist, nicht antwortet, etwa ein NAS zu Hause, während du unterwegs bist, ist *offline*. Deine installierten Spiele laufen wie immer, dein Spieleordner behält seine letzte Liste, und deine Spielstände warten: Cartouche kopiert sie, sobald der Server wieder antwortet. Es versucht es jedes Mal neu, wenn das iPhone das Netzwerk wechselt, jede Minute, solange Cartouche offen ist, und wenn du es verlangst.
 
+Ein **Ordner in „Dateien“** lässt sich nicht mehr öffnen, solange sein Laufwerk getrennt oder sein Server in „Dateien“ nicht verbunden ist, und nachdem du Cartouche gelöscht und neu installiert hast: iOS will dann, dass du ihn noch einmal auswählst. Verbinde das Laufwerk oder den Server; reicht das nicht, tippe auf **Erneut auswählen**, in der Meldung von Cartouche oder unter dem Ordner auf der Seite „Speicher“, und Cartouche findet dort die Spiele und deine Spielstände wieder. Nimm für ein NAS oder einen Computer lieber **Freigegebener Ordner (SMB)**, mit dem sich Cartouche von selbst verbindet.
+
 ## Google Drive
 
 Cartouche hat keinen eigenen Google-Schlüssel: Es erreicht dein Drive über einen OAuth-Client von dir, vom Typ iOS, einmal und kostenlos in Google Cloud erstellt.

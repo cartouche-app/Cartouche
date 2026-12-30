@@ -5792,7 +5792,7 @@
     },
     {
       "name": "duo-sim-games-folder-gone",
-      "comment": "A folder of Files, the games folder, which iOS no longer finds (work: folder-gone, decision 234): Cartouche asks once, over the console, whether to choose it again in Files or stop using it, with its report to copy. An alert, so on the iPhone Duo's own simulator.",
+      "comment": "A folder of Files, the games folder, which iOS no longer opens (work: folder-gone, decisions 234 and 266): Cartouche asks once, over the console, whether to choose it again in Files or stop using it, with its report to copy. An alert, so on the iPhone Duo's own simulator.",
       "device": "iPhone Duo",
       "screen": "games",
       "work": "folder-gone",
@@ -5803,6 +5803,72 @@
       ],
       "setup": true,
       "controller": false
+    },
+    {
+      "name": "duo-sim-games-and-saves-folder-gone",
+      "comment": "The same of a folder of Files that holds the games and the saves, as after Cartouche was installed again (work: folder-gone-both, decision 266): the question is of both, which come back together with the folder chosen again.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "work": "folder-gone-both",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "duo-sim-saves-folder-gone",
+      "comment": "The same of the saves folder alone, the games on a NAS (work: saves-folder-gone, decision 266): the saves no longer go there or come from there until the player chooses it again.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "work": "saves-folder-gone",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "iphone-sim-storage-folder-gone",
+      "comment": "The Storage page once the folder of Files that holds the games and the saves is gone (work: folder-gone-both, decision 266): under what keeps each from being read, Choose it again, then Copy the report.",
+      "device": "iPhone 17 Pro",
+      "screen": "storage",
+      "owned": [],
+      "work": "folder-gone-both",
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "iphone-sim-storage-mac-folder-away",
+      "comment": "The Storage page once the player's Mac no longer finds its games folder, on a NAS it lost (work: mac-folder-away): what to do about it, then Copy the report, the games of the last list staying in the library.",
+      "device": "iPhone 17 Pro",
+      "screen": "storage",
+      "work": "mac-folder-away",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "duo-sim-home-saves-waiting",
+      "comment": "The home once saves of the player's games have waited five days for their Mac, which does not answer (work: saves-waiting, decision 267): it says so, a tap opens the Storage page, which says why, and its × takes it off until they went. Before, the home said nothing of it.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "work": "saves-waiting"
     },
     {
       "name": "duo-sim-installed-not-a-game",

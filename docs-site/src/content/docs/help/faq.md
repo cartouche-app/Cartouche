@@ -41,6 +41,10 @@ No. Your games run inside Cartouche, which is the one app of yours they need.
 
 Yes: connect the iPhone to the TV with a cable, or mirror its screen with AirPlay. The TV shows the game alone, and the controls stay on the iPhone. There is no Apple TV version.
 
+## Can I play with others?
+
+Yes, in a game with a local multiplayer mode: each player on their own iPhone, iPad or Mac, on the same Wi-Fi, with **LAN play** on in the game settings ([how](/iphone/playing/#with-others-on-the-same-wi-fi)). Not over the internet.
+
 ## Which controllers work?
 
 The controllers iOS supports, over Bluetooth or by cable: every screen of Cartouche, and your games, take them. Touch works everywhere too.

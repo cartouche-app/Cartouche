@@ -129,6 +129,9 @@ extension GalleryScenario {
                 CartoucheStorageSettings.shared.showForGallery([], games: [], saves: nil)
             }
             CartoucheSavesOffer.shared.showForGallery(shows: work == "saves-offer")
+            // Saves that have waited for days, on their own work only too.
+            CartoucheSaveBackups.shared.waits.showForGallery(
+                work == "saves-waiting" ? .init(folder: GalleryMac.paired().name, days: 5) : nil)
             CartoucheSetup.shared.refresh()
             if let trial = signingTrial {
                 // The import the setup refused, as the player tried it.
@@ -410,14 +413,16 @@ extension GalleryScenario {
                 CartoucheReset.shared.showForGallery(.erasing)
             }
             if ["mac", "mac-offline", "mac-builds", "mac-crashing", "mac-too-old", "mac-tailscale", "mac-tailscale-off",
-                "mac-gpu-no-bc", "mac-gpu-no-bc-converted"].contains(work) {
+                "mac-gpu-no-bc", "mac-gpu-no-bc-converted", "mac-folder-away", "saves-waiting"].contains(work) {
                 // The player's Mac, paired, with the games Cartouche Builder
                 // built in its Games folder; offline, away from home, the
-                // saves of two games wait for it; builds, Cartouche Builder
+                // saves of two games wait for it, and for days with
+                // saves-waiting; builds, Cartouche Builder
                 // at work, which the games' sheets and System show;
                 // crashing, a game it built that nxnative crashes; too
                 // old, a Cartouche Builder 0.5.0, which shares no builds;
-                // Tailscale, its addresses in the tailnet known.
+                // Tailscale, its addresses in the tailnet known; folder
+                // away, its games folder on a NAS it lost.
                 var mac = GalleryMac.paired()
                 if work == "mac-tailscale" || work == "mac-tailscale-off" {
                     mac.tailnet = GalleryMac.tailnet
@@ -425,10 +430,11 @@ extension GalleryScenario {
                 CartoucheStorageSettings.shared.showForGallery(mac, games: CartoucheBridge.gamesFolder,
                                                                saves: CartoucheBridge.savesFolder)
                 CartoucheStoredGames.shared.showForGallery(storedGames(in: CartoucheBridge.gamesFolder), server: mac.name)
-                if work == "mac-offline" || work == "mac-tailscale-off" {
+                if ["mac-offline", "mac-tailscale-off", "saves-waiting"].contains(work) {
                     CartoucheStorageReach.shared.showOfflineForGallery([mac.id])
                     CartoucheSaveBackups.shared.showWaitingForGallery(2)
                 }
+                if work == "mac-folder-away" { GalleryGamesFolders.showAway(on: mac) }
                 if work == "mac-builds" {
                     CartoucheMacBuildsWatch.gallery = (mac: mac.name, builds: GalleryMac.builds())
                 }
@@ -446,6 +452,12 @@ extension GalleryScenario {
             }
             if work == "folder-gone" {
                 GalleryGamesFolders.prepareGone(owned: ownedTitles.compactMap { CartoucheCatalog.shared.game(titleId: $0) })
+            }
+            if work == "folder-gone-both" {
+                GalleryGamesFolders.prepareBothGone()
+            }
+            if work == "saves-folder-gone" {
+                GalleryGamesFolders.prepareSavesGone(owned: ownedTitles.compactMap { CartoucheCatalog.shared.game(titleId: $0) })
             }
             if work == "drive-signed-out" {
                 // The player's Google Drive, seven days after the sign-in:

@@ -121,6 +121,11 @@ final class CartoucheGameSettingsModel: ObservableObject, Hashable {
         guard values[setting.env] != value else { return }
         values[setting.env] = value
         choices.set(setting.isDefault(value) ? nil : value, forKey: "launcher." + setting.env)
+        #if os(iOS)
+        // As its line says: iOS asks now, Cartouche in front, rather than
+        // never for a game behind the console.
+        if setting.env == CartoucheLanPlay.variable, value == CartoucheLanPlay.on { CartoucheLanPlay.askForNetwork() }
+        #endif
     }
 
     // MARK: The game's language

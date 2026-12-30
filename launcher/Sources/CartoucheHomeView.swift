@@ -38,7 +38,9 @@
 //  focus goes to it each time the console comes back over it.
 //
 //  Over the shelf, one banner at most: the guide's card until the first
-//  game is installed; the setup's while Cartouche is not set up; once the
+//  game is installed; the setup's while Cartouche is not set up; saves
+//  that have waited for days for their saves folder (CartoucheSavesWaiting,
+//  decision 267), whose × takes it off the home until they went; once the
 //  first game is over, back on the console, the offer of a saves folder
 //  while the saves are on this device alone (CartoucheSavesOffer, decision
 //  178); then the automation of every night (decision 159). The last two
@@ -118,6 +120,7 @@ struct CartoucheHomeView: View {
     @ObservedObject private var setup = CartoucheSetup.shared
     @ObservedObject private var guide = CartoucheGuide.shared
     @ObservedObject private var savesOffer = CartoucheSavesOffer.shared
+    @ObservedObject private var savesWaiting = CartoucheSaveBackups.shared.waits
     @ObservedObject private var gamepad = CartoucheGamepad.shared
     @ObservedObject private var actions = CartoucheGameActions.shared
     @ObservedObject private var reach = CartoucheStorageReach.shared
@@ -229,7 +232,11 @@ struct CartoucheHomeView: View {
             // The saves' offer before the automation of every night, never
             // before a setup Cartouche needs to play.
             let showsSavesOffer = !showsGuide && savesOffer.shows && !setup.bannerGoesFirst
-            let metrics = Metrics(size: proxy.size, hasBanner: showsGuide || showsSavesOffer || setup.showsBanner,
+            // Saves that have waited for days for their folder, in the
+            // offer's place, which a player with a saves folder never has.
+            let savesWait = showsGuide || setup.bannerGoesFirst ? nil : savesWaiting.notice
+            let metrics = Metrics(size: proxy.size,
+                                  hasBanner: showsGuide || savesWait != nil || showsSavesOffer || setup.showsBanner,
                                   hasHero: showsHero, measuredBanner: bannerHeight, hasFilter: offersFilter,
                                   hasDetail: shelfGames.contains(where: saysMore))
             ScrollView(.vertical) {
@@ -238,6 +245,8 @@ struct CartoucheHomeView: View {
                     Group {
                         if showsGuide {
                             CartoucheGuideCard(progress: guideProgress, action: onGuide)
+                        } else if let savesWait {
+                            CartoucheHomeSavesWaitBanner(notice: savesWait, action: onSavesFolder)
                         } else if showsSavesOffer {
                             CartoucheHomeSavesBanner(action: onSavesFolder)
                         } else if setup.showsBanner {

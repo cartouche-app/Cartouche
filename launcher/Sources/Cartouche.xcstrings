@@ -15052,6 +15052,64 @@
         }
       }
     },
+    "home.savesWait.detail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seit %2$lld Tagen hat %1$@ sie nicht bekommen, und bei einer Neuinstallation gehen sie verloren. Tippe hier, um zu sehen, warum."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For %2$lld days, %1$@ has not received them, and a reinstall would lose them. Tap to see why."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde hace %2$lld días, %1$@ no las recibe, y al reinstalar se perderían. Toca para ver por qué."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depuis %2$lld jours, %1$@ ne les reçoit pas, et une réinstallation les perdrait. Touchez pour voir pourquoi."
+          }
+        }
+      }
+    },
+    "home.savesWait.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielstände warten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saves are waiting"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hay partidas guardadas en espera"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des sauvegardes attendent"
+          }
+        }
+      }
+    },
     "library.filter.all" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -37997,25 +38055,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche kann diesen Ordner nicht mehr öffnen. Entferne ihn und füge ihn dann wieder hinzu."
+            "value" : "Cartouche kann diesen Ordner nicht mehr öffnen. Wenn sein Laufwerk oder sein Server nicht verbunden ist, stelle die Verbindung her. Wähle den Ordner sonst unter System › Speicher erneut aus: iOS verlangt das, nachdem Cartouche neu installiert oder der Ordner verschoben wurde."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche can no longer open this folder. Remove it, then add it again."
+            "value" : "Cartouche can no longer open this folder. If its drive or its server is not connected, connect it. Otherwise, choose the folder again in System › Storage: iOS requires this after Cartouche was installed again, or after the folder was moved."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche ya no puede abrir esta carpeta. Quítala y vuelve a añadirla."
+            "value" : "Cartouche ya no puede abrir esta carpeta. Si su disco o su servidor no está conectado, conéctalo. Si no, vuelve a elegir la carpeta en Sistema › Almacenamiento: iOS lo exige después de reinstalar Cartouche o de mover la carpeta."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche ne peut plus ouvrir ce dossier. Retirez-le, puis ajoutez-le à nouveau."
+            "value" : "Cartouche ne peut plus ouvrir ce dossier. Si son disque ou son serveur n’est pas connecté, connectez-le. Sinon, choisissez à nouveau le dossier dans Système › Stockage : iOS l’exige après une réinstallation de Cartouche, ou un déplacement du dossier."
           }
         }
       }
@@ -38542,6 +38600,35 @@
         }
       }
     },
+    "storage.gone.both.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche kann „%@“, den Ordner mit deinen Spielen und Spielständen, nicht mehr öffnen. Wenn sein Laufwerk oder sein Server nicht verbunden ist, stelle die Verbindung her. Wähle den Ordner sonst in „Dateien“ erneut aus: iOS verlangt das, nachdem Cartouche neu installiert oder der Ordner verschoben wurde."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche can no longer open “%@”, the folder with your games and your saves. If its drive or its server is not connected, connect it. Otherwise, choose the folder again in Files: iOS requires this after Cartouche was installed again, or after the folder was moved."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche ya no puede abrir “%@”, la carpeta con tus juegos y tus partidas guardadas. Si su disco o su servidor no está conectado, conéctalo. Si no, vuelve a elegir la carpeta en Archivos: iOS lo exige después de reinstalar Cartouche o de mover la carpeta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche ne peut plus ouvrir « %@ », le dossier de vos jeux et de vos sauvegardes. Si son disque ou son serveur n’est pas connecté, connectez-le. Sinon, choisissez à nouveau le dossier dans Fichiers : iOS l’exige après une réinstallation de Cartouche, ou un déplacement du dossier."
+          }
+        }
+      }
+    },
     "storage.gone.choose" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -38606,25 +38693,83 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche kann „%@“, einen deiner Spieleordner, nicht mehr öffnen: Er wurde verschoben, umbenannt oder gelöscht, oder die App, die ihn enthielt, wurde entfernt. Wähle ihn in „Dateien“ erneut aus oder verwende ihn nicht mehr."
+            "value" : "Cartouche kann „%@“, einen deiner Spieleordner, nicht mehr öffnen. Wenn sein Laufwerk oder sein Server nicht verbunden ist, stelle die Verbindung her. Wähle den Ordner sonst in „Dateien“ erneut aus: iOS verlangt das, nachdem Cartouche neu installiert oder der Ordner verschoben wurde."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche can no longer open “%@”, one of your games folders: it was moved, renamed or deleted, or the app that kept it was removed. Choose it again in Files, or stop using it."
+            "value" : "Cartouche can no longer open “%@”, one of your games folders. If its drive or its server is not connected, connect it. Otherwise, choose the folder again in Files: iOS requires this after Cartouche was installed again, or after the folder was moved."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche ya no puede abrir “%@”, una de tus carpetas de juegos: se movió, se renombró o se eliminó, o se eliminó la app que la guardaba. Vuelve a elegirla en Archivos o deja de usarla."
+            "value" : "Cartouche ya no puede abrir “%@”, una de tus carpetas de juegos. Si su disco o su servidor no está conectado, conéctalo. Si no, vuelve a elegir la carpeta en Archivos: iOS lo exige después de reinstalar Cartouche o de mover la carpeta."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche ne peut plus ouvrir « %@ », l’un de vos dossiers de jeux : il a été déplacé, renommé ou supprimé, ou l’app qui le gardait a été supprimée. Choisissez-le à nouveau dans Fichiers, ou ne l’utilisez plus."
+            "value" : "Cartouche ne peut plus ouvrir « %@ », l’un de vos dossiers de jeux. Si son disque ou son serveur n’est pas connecté, connectez-le. Sinon, choisissez à nouveau le dossier dans Fichiers : iOS l’exige après une réinstallation de Cartouche, ou un déplacement du dossier."
+          }
+        }
+      }
+    },
+    "storage.gone.saves.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche kann „%@“, deinen Spielstandordner, nicht mehr öffnen: Deine Spielstände werden dort weder gesichert noch von dort geholt. Wenn sein Laufwerk oder sein Server nicht verbunden ist, stelle die Verbindung her. Wähle den Ordner sonst in „Dateien“ erneut aus: iOS verlangt das, nachdem Cartouche neu installiert oder der Ordner verschoben wurde."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche can no longer open “%@”, your saves folder: your saves no longer go there or come from there. If its drive or its server is not connected, connect it. Otherwise, choose the folder again in Files: iOS requires this after Cartouche was installed again, or after the folder was moved."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche ya no puede abrir “%@”, tu carpeta de partidas guardadas: tus partidas ya no van allí ni vuelven de allí. Si su disco o su servidor no está conectado, conéctalo. Si no, vuelve a elegir la carpeta en Archivos: iOS lo exige después de reinstalar Cartouche o de mover la carpeta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche ne peut plus ouvrir « %@ », votre dossier des sauvegardes : vos sauvegardes n’y vont plus et n’en reviennent plus. Si son disque ou son serveur n’est pas connecté, connectez-le. Sinon, choisissez à nouveau le dossier dans Fichiers : iOS l’exige après une réinstallation de Cartouche, ou un déplacement du dossier."
+          }
+        }
+      }
+    },
+    "storage.gone.saves.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielstandordner nicht gefunden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saves folder not found"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encuentra la carpeta de partidas guardadas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossier des sauvegardes introuvable"
           }
         }
       }
@@ -39147,6 +39292,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ n’a pas pu le faire : %2$@"
+          }
+        }
+      }
+    },
+    "storage.mac.gamesFolderAway" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Mac findet seinen Spieleordner nicht. Schließe sein Laufwerk oder NAS wieder an, oder wähle den Ordner in Cartouche auf dem Mac (Einstellungen › Ordner)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Mac cannot find its games folder. Connect its drive or NAS again, or choose the folder in Cartouche on the Mac (Settings › Folders)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Mac no encuentra su carpeta de juegos. Vuelve a conectar su disco o su NAS, o elige la carpeta en Cartouche en el Mac (Ajustes › Carpetas)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Mac ne trouve pas son dossier des jeux. Reconnectez son disque ou son NAS, ou choisissez le dossier dans Cartouche sur le Mac (Réglages › Dossiers)."
           }
         }
       }

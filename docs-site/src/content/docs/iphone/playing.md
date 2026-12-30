@@ -1,6 +1,6 @@
 ---
 title: Playing
-description: How a game runs behind Cartouche's console, the Home button, playing on a TV, your music or podcast, upright or sideways, Siri, and installing and updating your games.
+description: How a game runs behind Cartouche's console, the Home button, playing on a TV or with others, your music or podcast, upright or sideways, Siri, and installing and updating your games.
 sidebar:
   order: 4
 ---
@@ -50,6 +50,18 @@ If iOS closes a game near its memory limit behind the console, Cartouche says so
 Connect the iPhone to a TV with a cable, or mirror its screen with AirPlay to an Apple TV or a TV that has AirPlay. The TV shows the game alone, as a console on its dock, and the controls stay on the iPhone. With the TV, the game stays sideways.
 
 There is no Apple TV version: the iPhone runs the game and sends it to the TV.
+
+## With others on the same Wi-Fi
+
+In a game with a local multiplayer mode, several iPhones, iPads and Macs can play together, each player on their own device:
+
+1. On each device, install the same game with the same update, and join the same Wi-Fi network. A guest network often keeps its devices apart.
+2. On each, turn on **LAN play** in the [game settings](/iphone/game-settings/), in the **Controls** section. iOS asks whether Cartouche may find devices on your local network, unless you answered already: allow it.
+3. Start the game on each and open its own multiplayer mode, which it may call local wireless or LAN play: one player creates the room, and the others join it.
+
+If the others do not show, allow Cartouche in **Settings › Privacy & Security › Local Network** on each iPhone and iPad. On a Mac, macOS asks for the game itself the first time: allow it there too. nxnative has had **LAN play** since 2 December 2026, and has improved it since: a game that lacks it, or does not find the others, may do better once built again.
+
+LAN play works within one Wi-Fi network, not over the internet, and not every game can play this way.
 
 ## Your music or podcast
 

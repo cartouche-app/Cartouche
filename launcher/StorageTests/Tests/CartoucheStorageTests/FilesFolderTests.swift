@@ -125,4 +125,27 @@ final class FilesFolderTests: XCTestCase {
         settings.renew(chosen, bookmark: Data("renewed".utf8))
         XCTAssertNil(settings.server(other.id))
     }
+
+    /// What a folder chosen again is looked through for: the folders
+    /// Cartouche's places were in, not a file of the same name, nor one
+    /// that is no longer there; the places there then read as they did.
+    func testAFolderChosenAgainSaysWhichOfItsFoldersAreThere() async throws {
+        let gone = try picked("Cartouche")
+        settings.addGamesFolder(CartoucheStoragePlace(server: gone.id, path: "Games/Switch"))
+        settings.setPlace(CartoucheStoragePlace(server: gone.id, path: "Saves"), for: .saves)
+        let again = folder.appendingPathComponent("Disk", isDirectory: true)
+        try FileManager.default.createDirectory(at: again.appendingPathComponent("Games/Switch"), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: again.appendingPathComponent("Saves"), withIntermediateDirectories: true)
+        try Data("a file".utf8).write(to: again.appendingPathComponent("Other"))
+        try Data("a game".utf8).write(to: again.appendingPathComponent("Games/Switch/Game.ipa"))
+        XCTAssertEqual(CartoucheFolder.folders(["Games/Switch", "Saves", "Other", "Gone"], in: again), ["Games/Switch", "Saves"])
+
+        let place = try XCTUnwrap(settings.gamesFolders.first)
+        let chosen = try XCTUnwrap(settings.chooseAgain(place, bookmark: try CartoucheFolder.bookmark(of: again), name: "Disk",
+                                                        holding: CartoucheFolder.folders(settings.paths(on: gone.id), in: again)))
+        XCTAssertEqual(settings.place(.saves), CartoucheStoragePlace(server: chosen.server, path: "Saves"))
+        let server = try XCTUnwrap(settings.server(chosen.server))
+        let found = try await CartoucheStorage.connect(server, settings: settings).list(chosen.path).map(\.name)
+        XCTAssertEqual(found, ["Game.ipa"])
+    }
 }

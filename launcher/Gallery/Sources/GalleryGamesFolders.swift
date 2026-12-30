@@ -7,9 +7,13 @@
 //  The player's games are in both; the sheet's game too, its newer build on
 //  the NAS: Cartouche offers the Drive's copy, which it can reach
 //  (CartoucheGameCopies.swift). Or (-GalleryWork folder-gone) a folder of
-//  Files picked once, the games folder, which iOS no longer finds, and the
+//  Files picked once, the games folder, which iOS no longer opens, and the
 //  NAS's after it: Cartouche asks about it once, over the console
-//  (CartoucheGoneFolderQuestion.swift). Made-up servers and accounts.
+//  (CartoucheGoneFolderQuestion.swift); the same (folder-gone-both) of one
+//  that holds the games and the saves, as after Cartouche was installed
+//  again, or (saves-folder-gone) of the saves folder alone. Or
+//  (mac-folder-away) the player's Mac, which no longer finds its games
+//  folder, on a NAS it lost. Made-up servers and accounts.
 //
 
 import Foundation
@@ -64,11 +68,61 @@ enum GalleryGamesFolders {
         let built = Date().addingTimeInterval(-9 * 3_600)
         CartoucheStoredGames.shared.showForGallery(owned.map { copy(of: $0, in: nasGames, version: "1.0.0", built: built) },
                                                    server: files.name)
-        let gone = CartoucheStorageError(.folderGone, CartoucheText.storageFolderGone)
-        let report = CartoucheReports.make(.storage, CartoucheText.storageGamesFailed, message: gone.localizedDescription, error: gone,
-                                           step: "Connecting to " + CartoucheReports.place(.games, on: files), stage: "gamesFolder",
+        CartoucheStoredGames.shared.showGoneForGallery(filesGames, report: goneReport(.games, on: files))
+    }
+
+    /// A folder of Files with the games and the saves, each in a folder of
+    /// its own, gone, as after Cartouche was installed again: found so by
+    /// the reading of the games and by a sync of the saves.
+    @MainActor
+    static func prepareBothGone() {
+        let both = CartoucheStorageServer(id: files.id, kind: .folder, name: "Cartouche")
+        let games = CartoucheStoragePlace(server: both.id, path: "Jeux")
+        let saves = CartoucheStoragePlace(server: both.id, path: "Sauvegardes")
+        CartoucheStorageSettings.shared.showForGallery([both], games: [games], saves: saves)
+        CartoucheStoredGames.shared.showForGallery([], server: both.name)
+        CartoucheStoredGames.shared.showGoneForGallery(games, report: goneReport(.games, on: both))
+        CartoucheSaveBackups.shared.showGoneForGallery(saves, report: goneReport(.saves, on: both))
+    }
+
+    /// The saves folder alone in a folder of Files, gone, the games on the
+    /// NAS, with OWNED's IPAs: found so by a sync of the saves.
+    @MainActor
+    static func prepareSavesGone(owned: [CartoucheNxGame]) {
+        let mine = CartoucheStorageServer(id: files.id, kind: .folder, name: "Sauvegardes Switch")
+        let nasGames = CartoucheStoragePlace(server: nas.id, path: "Jeux")
+        let saves = CartoucheStoragePlace(server: mine.id, path: "")
+        CartoucheStorageSettings.shared.showForGallery([nas, mine], games: [nasGames], saves: saves)
+        let built = Date().addingTimeInterval(-9 * 3_600)
+        CartoucheStoredGames.shared.showForGallery(owned.map { copy(of: $0, in: nasGames, version: "1.0.0", built: built) },
+                                                   server: nas.name)
+        CartoucheSaveBackups.shared.showGoneForGallery(saves, report: goneReport(.saves, on: mine))
+    }
+
+    /// The games folder of MAC, the player's, on a NAS it lost, as its
+    /// answer to the last reading said: the Storage page says what to do.
+    @MainActor
+    static func showAway(on mac: CartoucheStorageServer) {
+        let folder = CartoucheBridge.gamesFolder
+        let away = CartoucheMacStorage.explained(CartoucheBridgeError(.notFound, folder), mac: mac.name, path: folder)
+        let report = CartoucheReports.make(.storage, CartoucheText.storageGamesFailed, message: away.localizedDescription, error: away,
+                                           step: "Listing " + CartoucheReports.place(.games, on: mac), stage: "gamesFolder",
                                            inBackground: true, telling: false)
-        CartoucheStoredGames.shared.showGoneForGallery(filesGames, report: report)
+        CartoucheStoredGames.shared.showGoneForGallery(CartoucheStoragePlace(server: mac.id, path: folder), report: report)
+    }
+
+    /// The report of ROLE's folder found gone on SERVER, as Cartouche makes
+    /// it.
+    @MainActor
+    private static func goneReport(_ role: CartoucheStorageRole, on server: CartoucheStorageServer) -> CartoucheReport {
+        let gone = CartoucheStorageError(.folderGone, CartoucheText.storageFolderGone)
+        let isGames = role == .games
+        let step = isGames ? "Connecting to " : "Syncing the saves with "
+        return CartoucheReports.make(isGames ? .storage : .saves,
+                                     isGames ? CartoucheText.storageGamesFailed : CartoucheText.savesCopyFailed,
+                                     message: gone.localizedDescription, error: gone,
+                                     step: step + CartoucheReports.place(role, on: server),
+                                     stage: isGames ? "gamesFolder" : "savesSync", inBackground: true, telling: false)
     }
 
     private static func copy(of game: CartoucheNxGame, in place: CartoucheStoragePlace, version: String,

@@ -159,6 +159,13 @@ public final class CartoucheMacConsole: ObservableObject {
         CartoucheSavesOffer.shared.showForGallery(shows: shows)
     }
 
+    /// The home's word on a saves folder away for DAYS as the app's gallery
+    /// shows it (CartoucheSavesWaiting), by its name, FOLDER; nil, for one
+    /// that is there. Nothing of the player's is read or kept from then on.
+    public func showSavesWaitForGallery(days: Int?, folder: String) {
+        CartoucheSaveBackups.shared.waits.showForGallery(days.map { CartoucheSavesWaiting.Notice(folder: folder, days: $0) })
+    }
+
     /// Keeps the console's journal and the last reports of what went wrong
     /// in FOLDER from now on, in Cartouche Builder's folder: once, as the
     /// app starts. Until then, as in the gallery, they are in memory alone.

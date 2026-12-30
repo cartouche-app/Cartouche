@@ -163,6 +163,12 @@ final class CartoucheGameHost {
         // lock meanwhile. iOS asks Cartouche, which is on screen.
         UIApplication.shared.isIdleTimerDisabled = true
         listenToHome()
+        // Before the game looks for the other players: iOS may refuse the
+        // local network to its process without asking (CartoucheLanPlay).
+        if CartoucheGameActions.shared.looksForPlayers(app) {
+            CartoucheReports.note(app.displayName + ": starts with LAN play on")
+            CartoucheLanPlay.askForNetwork()
+        }
 
         do {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in

@@ -32,31 +32,31 @@
       }
     },
     "NSLocalNetworkUsageDescription" : {
-      "comment" : "What iOS asks before Cartouche first reaches the local network: the player's shared folders (CartoucheStorageSMB) and Cartouche on their Mac (CartoucheStorageMac).",
+      "comment" : "What iOS asks before Cartouche first reaches the local network: the player's shared folders (CartoucheStorageSMB), Cartouche on their Mac (CartoucheStorageMac), and the other players of a game whose LAN play they turn on (CartoucheLanPlay, nxnative's DM_NETWORK). The setting's name is the one its page shows (Cartouche.xcstrings, setting.lanPlay).",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche verbindet sich mit Cartouche auf deinem Mac und mit den freigegebenen Ordnern deines Mac, PC oder NAS in diesem Netzwerk, um dort deine Spiele und Spielstände aufzubewahren."
+            "value" : "Cartouche verbindet sich mit Cartouche auf deinem Mac und mit den freigegebenen Ordnern deines Mac, PC oder NAS in diesem Netzwerk, um dort deine Spiele und Spielstände aufzubewahren. In einem Spiel, in dem du „Spielen im lokalen Netzwerk“ einschaltest, findet es auch die anderen Spieler."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche connects to Cartouche on your Mac and to the shared folders of your Mac, PC or NAS on this network to keep your games and saves there."
+            "value" : "Cartouche connects to Cartouche on your Mac and to the shared folders of your Mac, PC or NAS on this network to keep your games and saves there. In a game where you turn on “LAN play”, it finds the other players too."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche se conecta a Cartouche en tu Mac y a las carpetas compartidas de tu Mac, PC o NAS en esta red para guardar allí tus juegos y partidas guardadas."
+            "value" : "Cartouche se conecta a Cartouche en tu Mac y a las carpetas compartidas de tu Mac, PC o NAS en esta red para guardar allí tus juegos y partidas guardadas. En un juego en el que activas «Juego en red local», también encuentra a los demás jugadores."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche se connecte à Cartouche sur votre Mac et aux dossiers partagés de votre Mac, PC ou NAS sur ce réseau pour y garder vos jeux et vos sauvegardes."
+            "value" : "Cartouche se connecte à Cartouche sur votre Mac et aux dossiers partagés de votre Mac, PC ou NAS sur ce réseau pour y garder vos jeux et vos sauvegardes. Dans un jeu où vous activez « Jeu en réseau local », il trouve aussi les autres joueurs."
           }
         }
       }

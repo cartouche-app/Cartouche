@@ -1,6 +1,6 @@
 ---
 title: Jugar
-description: Cómo funciona un juego detrás de la consola de Cartouche, el botón de inicio, jugar en una tele, tu música o tu pódcast, en vertical o en horizontal, Siri, e instalar y actualizar tus juegos.
+description: Cómo funciona un juego detrás de la consola de Cartouche, el botón de inicio, jugar en una tele o con otros, tu música o tu pódcast, en vertical o en horizontal, Siri, e instalar y actualizar tus juegos.
 sidebar:
   order: 4
 ---
@@ -50,6 +50,18 @@ Si iOS cierra un juego cerca de su límite de memoria detrás de la consola, Car
 Conecta el iPhone a una tele con un cable, o duplica su pantalla con AirPlay en un Apple TV o una tele con AirPlay. La tele muestra solo el juego, como una consola en su base, y los controles se quedan en el iPhone. Con la tele, el juego se queda en horizontal.
 
 No hay versión para Apple TV: el iPhone ejecuta el juego y lo envía a la tele.
+
+## Con otros en la misma Wi-Fi
+
+En un juego con modo multijugador local, varios iPhone, iPad y Mac pueden jugar juntos, cada jugador en su dispositivo:
+
+1. En cada dispositivo, instala el mismo juego con la misma actualización y conéctate a la misma red Wi-Fi. Una red de invitados suele aislar sus dispositivos unos de otros.
+2. En cada uno, activa **Juego en red local** en los [ajustes del juego](/es/iphone/game-settings/), en la sección **Controles**. iOS pregunta si Cartouche puede encontrar dispositivos en tu red local, salvo que ya hayas respondido: permítelo.
+3. Inicia el juego en cada uno y abre su propio modo multijugador, que puede llamar comunicación inalámbrica local o juego en red local: un jugador crea la sala y los demás se unen a ella.
+
+Si los demás no aparecen, permite Cartouche en **Ajustes › Privacidad y seguridad › Red local** en cada iPhone y iPad. En un Mac, macOS pregunta la primera vez por el propio juego: permítelo también ahí. nxnative tiene **Juego en red local** desde el 2 de diciembre de 2026, y lo ha mejorado desde entonces: un juego que no lo tiene, o que no encuentra a los demás, puede ir mejor una vez reconstruido.
+
+El juego en red local funciona dentro de una misma red Wi-Fi, no por Internet, y no todos los juegos lo permiten.
 
 ## Tu música o tu pódcast
 

@@ -55,6 +55,8 @@ iOS mantiene una sola VPN a la vez: mientras Tailscale está activado, WireGuard
 
 Un servidor que no responde desde donde está el iPhone, un NAS en casa mientras estás fuera, está *sin conexión*. Tus juegos instalados funcionan como siempre, tu carpeta de juegos conserva su última lista y tus partidas guardadas esperan: Cartouche las copia en cuanto el servidor vuelve a responder. Lo vuelve a intentar cada vez que el iPhone cambia de red, cada minuto mientras Cartouche está abierto, y cuando se lo pides.
 
+Una **carpeta en Archivos** deja de abrirse mientras su disco está desconectado o su servidor no está conectado en Archivos, y después de eliminar Cartouche y volver a instalarlo: iOS quiere entonces que la elijas otra vez. Conecta el disco o el servidor; si no basta, toca **Volver a elegirla**, en el mensaje de Cartouche o bajo la carpeta en la página Almacenamiento, y Cartouche vuelve a encontrar allí sus juegos y tus partidas guardadas. Para un NAS o un ordenador, prefiere **Carpeta compartida (SMB)**, a la que Cartouche se conecta por sí mismo.
+
 ## Google Drive
 
 Cartouche no tiene clave de Google propia: llega a tu Drive a través de un cliente OAuth tuyo, de tipo iOS, creado una vez y gratis en Google Cloud.

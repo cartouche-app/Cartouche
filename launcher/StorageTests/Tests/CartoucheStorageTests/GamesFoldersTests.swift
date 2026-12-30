@@ -166,6 +166,86 @@ final class GamesFoldersTests: XCTestCase {
         XCTAssertEqual(settings.place(.saves), place(gone, "Sauvegardes"))
     }
 
+    /// The gone folder holds the games and the saves, each in a folder of
+    /// its own, as after Cartouche was installed again: the player picks it
+    /// again, and both come back at once, as well as the games folder at
+    /// its root. What the folder picked does not hold stays behind.
+    func testEveryPlaceOfAGoneFolderFollowsTheOnePicked() throws {
+        let settings = settings()
+        servers(in: settings)
+        let gone = CartoucheStorageServer(kind: .folder, name: "Cartouche", bookmark: Data("gone".utf8))
+        settings.save(gone, secret: nil)
+        settings.addGamesFolder(place(gone, "Jeux"))
+        settings.addGamesFolder(place(nas))
+        settings.addGamesFolder(place(gone, ""))
+        settings.addGamesFolder(place(gone, "Partis"))
+        settings.setPlace(place(gone, "Jeux/Sauvegardes"), for: .saves)
+        XCTAssertEqual(settings.paths(on: gone.id), ["Jeux", "Partis", "Jeux/Sauvegardes"])
+        XCTAssertEqual(settings.paths(on: drive.id), [])
+
+        let chosen = try XCTUnwrap(settings.chooseAgain(place(gone, "Jeux"), bookmark: Data("picked".utf8), name: "Cartouche",
+                                                        holding: ["Jeux", "Jeux/Sauvegardes"]))
+        XCTAssertNotEqual(chosen.server, gone.id, "a folder of its own: the saves are compared anew")
+        XCTAssertEqual(chosen.path, "Jeux")
+        XCTAssertEqual(settings.gamesFolders.all, [chosen, place(nas), CartoucheStoragePlace(server: chosen.server, path: ""),
+                                                   place(gone, "Partis")])
+        XCTAssertEqual(settings.place(.saves), CartoucheStoragePlace(server: chosen.server, path: "Jeux/Sauvegardes"))
+        XCTAssertNotNil(settings.server(gone.id), "the folder left behind is still there to choose")
+        settings.removeGamesFolder(place(gone, "Partis"))
+        XCTAssertEqual(settings.server(chosen.server)?.bookmark, Data("picked".utf8))
+    }
+
+    /// The player picks the games' own folder, not the one above it that
+    /// holds the saves too: the games come back, and the saves folder
+    /// stays to be chosen again, alone.
+    func testTheFolderOfTheGamesAlonePickedLeavesTheSaves() throws {
+        let settings = settings()
+        servers(in: settings)
+        let gone = CartoucheStorageServer(kind: .folder, name: "Cartouche", bookmark: Data("gone".utf8))
+        settings.save(gone, secret: nil)
+        settings.addGamesFolder(place(gone, "Jeux"))
+        settings.addGamesFolder(place(gone, ""))
+        settings.setPlace(place(gone, "Sauvegardes"), for: .saves)
+
+        let games = try XCTUnwrap(settings.chooseAgain(place(gone, "Jeux"), bookmark: Data("games".utf8), name: "Jeux"))
+        XCTAssertEqual(games.path, "")
+        XCTAssertEqual(settings.gamesFolders.all, [games, place(gone, "")], "the root of the other is not the folder picked")
+        XCTAssertEqual(settings.place(.saves), place(gone, "Sauvegardes"))
+
+        // Then the saves folder: the games there go with it once it is the
+        // folder above again.
+        let saves = try XCTUnwrap(settings.chooseAgain(place(gone, "Sauvegardes"), bookmark: Data("above".utf8), name: "Cartouche",
+                                                       holding: ["Sauvegardes"]))
+        XCTAssertEqual(settings.place(.saves), saves)
+        XCTAssertEqual(saves.path, "Sauvegardes")
+        XCTAssertEqual(settings.gamesFolders.all, [games, CartoucheStoragePlace(server: saves.server, path: "")])
+        XCTAssertNil(settings.server(gone.id), "nothing is left there")
+        XCTAssertNil(settings.chooseAgain(place(gone, "Sauvegardes"), bookmark: Data("late".utf8), name: "Cartouche"))
+    }
+
+    /// The games and the saves in the folder picked itself: both follow it,
+    /// whatever its name is now; a saves folder alone too.
+    func testAFolderThatHoldsBothAtItsRootTakesBoth() throws {
+        let settings = settings()
+        servers(in: settings)
+        let gone = CartoucheStorageServer(kind: .folder, name: "Switch", bookmark: Data("gone".utf8))
+        settings.save(gone, secret: nil)
+        settings.addGamesFolder(place(gone, ""))
+        settings.setPlace(place(gone, ""), for: .saves)
+        XCTAssertEqual(settings.paths(on: gone.id), [], "its root is no folder to look for")
+
+        let chosen = try XCTUnwrap(settings.chooseAgain(place(gone, ""), bookmark: Data("picked".utf8), name: "Switch 2"))
+        XCTAssertEqual(settings.gamesFolders.all, [chosen])
+        XCTAssertEqual(settings.place(.saves), chosen)
+        XCTAssertNil(settings.server(gone.id))
+
+        settings.setPlace(nil, for: .games)
+        let alone = try XCTUnwrap(settings.chooseAgain(chosen, bookmark: Data("again".utf8), name: "Switch"))
+        XCTAssertEqual(settings.place(.saves), alone)
+        XCTAssertTrue(settings.gamesFolders.all.isEmpty, "no games folder comes of it")
+        XCTAssertNil(settings.server(chosen.server))
+    }
+
     /// The player stops using the gone folder instead: the next one is
     /// the games folder, and the folder gone goes, unless the saves folder
     /// is there too; a server of another kind always stays.

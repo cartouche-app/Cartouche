@@ -1,6 +1,6 @@
 ---
 title: Spielen
-description: Wie ein Spiel hinter der Konsole von Cartouche läuft, die Home-Taste, Spielen auf einem Fernseher, deine Musik oder dein Podcast, hochkant oder quer, Siri, und das Installieren und Aktualisieren deiner Spiele.
+description: Wie ein Spiel hinter der Konsole von Cartouche läuft, die Home-Taste, Spielen auf einem Fernseher oder mit anderen, deine Musik oder dein Podcast, hochkant oder quer, Siri, und das Installieren und Aktualisieren deiner Spiele.
 sidebar:
   order: 4
 ---
@@ -50,6 +50,18 @@ Wenn iOS ein Spiel nahe an seiner Speichergrenze hinter der Konsole schließt, s
 Verbinde das iPhone per Kabel mit einem Fernseher oder spiegle seinen Bildschirm per AirPlay auf ein Apple TV oder einen Fernseher mit AirPlay. Der Fernseher zeigt nur das Spiel, wie eine Konsole in ihrem Dock, und die Steuerung bleibt auf dem iPhone. Mit dem Fernseher bleibt das Spiel quer.
 
 Es gibt keine Version für Apple TV: Das iPhone führt das Spiel aus und sendet es an den Fernseher.
+
+## Mit anderen im selben WLAN
+
+In einem Spiel mit lokalem Mehrspielermodus können mehrere iPhones, iPads und Macs zusammen spielen, jeder Spieler auf seinem eigenen Gerät:
+
+1. Installiere auf jedem Gerät dasselbe Spiel mit demselben Update und verbinde alle mit demselben WLAN. Ein Gastnetz trennt seine Geräte oft voneinander.
+2. Schalte auf jedem in den [Spieleinstellungen](/de/iphone/game-settings/) **Spielen im lokalen Netzwerk** ein, im Abschnitt **Steuerung**. iOS fragt, ob Cartouche Geräte in deinem lokalen Netzwerk finden darf, außer du hast schon geantwortet: Erlaube es.
+3. Starte das Spiel auf jedem und öffne seinen eigenen Mehrspielermodus, den es lokale drahtlose Kommunikation oder LAN-Spiel nennen kann: Ein Spieler erstellt den Raum, die anderen treten ihm bei.
+
+Wenn die anderen nicht erscheinen, erlaube Cartouche auf jedem iPhone und iPad unter **Einstellungen › Datenschutz & Sicherheit › Lokales Netzwerk**. Auf einem Mac fragt macOS beim ersten Mal für das Spiel selbst: Erlaube es auch dort. nxnative hat **Spielen im lokalen Netzwerk** seit dem 2. Dezember 2026 und hat es seitdem verbessert: Ein Spiel, dem es fehlt oder das die anderen nicht findet, kann neu gebaut besser laufen.
+
+Das Spielen im lokalen Netzwerk geht innerhalb eines WLANs, nicht über das Internet, und nicht jedes Spiel kann es.
 
 ## Deine Musik oder dein Podcast
 

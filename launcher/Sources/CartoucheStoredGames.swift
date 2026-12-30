@@ -318,9 +318,9 @@ final class CartoucheStoredGames: ObservableObject {
     var looseGameFiles: [String] { settings.gamesFolders.all.flatMap { loose[$0] ?? [] } }
     /// The same, by games folder.
     @Published private(set) var loose: [CartoucheStoragePlace: [String]] = [:]
-    /// The games folder of Files found gone that Cartouche asks the player
-    /// about once, whether to choose it again or stop using it
-    /// (CartoucheGoneFolderQuestion).
+    /// The games folder of Files found gone, since Cartouche opened too,
+    /// that it asks the player about once, whether to choose it again or
+    /// stop using it (CartoucheGoneFolderQuestion).
     @Published private(set) var goneToAsk: CartoucheStoragePlace?
 
     private let settings: CartoucheStorageSettings
@@ -391,7 +391,6 @@ final class CartoucheStoredGames: ObservableObject {
             }
             found = Self.once(lastList)
         }
-        askAboutGone()
         // As each server goes offline, or answers again, the copy offered
         // of a game in several folders changes: from the list as it is now.
         watching = CartoucheStorageReach.shared.$absences
@@ -526,7 +525,7 @@ final class CartoucheStoredGames: ObservableObject {
 
     /// The games folder at PLACE found gone, as Cartouche found it the
     /// first time, with REPORT, for the launcher's gallery: the console
-    /// asks about it (CartoucheGoneFolderQuestion).
+    /// asks about one of Files (CartoucheGoneFolderQuestion).
     func showGoneForGallery(_ place: CartoucheStoragePlace, report: CartoucheReport) {
         shownForGallery = true
         problems[place] = report
@@ -620,7 +619,10 @@ final class CartoucheStoredGames: ObservableObject {
         found = Self.once(list)
         self.problems = problems
         self.loose = loose
-        if retry.gone.keys.contains(where: { !folders.contains($0) }) { retry.keep(only: folders) }
+        var kept = retry
+        kept.keep(only: folders)
+        if kept != retry { retry = kept }
+        askAboutGone()
         publish()
         save()
         readConversionsLater()
@@ -781,7 +783,7 @@ final class CartoucheStoredGames: ObservableObject {
             await remote.disconnect()
             return FolderRead(place: place, problem: problem, isCut: !Self.isGone(error))
         }
-        if retry.gone[place] != nil { retry.noteRead(place) }
+        if !retry.isRead(place) { retry.noteRead(place) }
         await remote.disconnect()
         // The games of a folder that did not list stay as they were, each
         // with its image.
@@ -853,18 +855,28 @@ final class CartoucheStoredGames: ObservableObject {
                               step: step, stage: "gamesFolder", facts: facts, inBackground: true, telling: telling)
     }
 
-    /// The first games folder of Files found gone that Cartouche has not
-    /// asked the player about yet.
+    /// The first games folder of Files to ask the player about, as
+    /// CartoucheFolderRetry says: one a reading since Cartouche opened found
+    /// gone, as another may be there again.
     private func askAboutGone() {
-        let folders = settings.gamesFolders.all.filter { settings.server($0.server)?.kind == .folder }
+        let folders = settings.gamesFolders.all.filter { settings.server($0.server)?.kind == .folder && problems[$0] != nil }
         let ask = retry.toAsk(among: folders)
         if ask != goneToAsk { goneToAsk = ask }
     }
 
     /// Cartouche asked the player about the games folder at PLACE, found
-    /// gone: never again, until it reads again and goes again.
+    /// gone: never again, nor about another in the same folder of Files.
     func noteAsked(_ place: CartoucheStoragePlace) {
-        retry.noteAsked(place)
+        var asked = retry
+        for folder in settings.gamesFolders.all where folder.server == place.server { asked.noteAsked(folder) }
+        retry = asked
+    }
+
+    /// Whether a games folder on the server with ID, a folder of Files, was
+    /// found gone the last time Cartouche read it: what it asks about it
+    /// speaks of the saves there too (CartoucheGoneFolderQuestion).
+    func hasGone(on id: UUID) -> Bool {
+        retry.gone.keys.contains { $0.server == id }
     }
 
     private static func key(_ server: CartoucheStorageServer, path: String, size: UInt64, modified: Date?) -> String {

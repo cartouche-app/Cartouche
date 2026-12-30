@@ -365,4 +365,31 @@ final class ConsoleSavesTests: XCTestCase {
         XCTAssertFalse(CartoucheSavesOffer.shared.shows)
         console.showSavesOfferForGallery(false)
     }
+
+    /// A saves folder away for days, as a NAS no longer mounted: the home
+    /// says so once games wait for it, with its name, until it is there
+    /// again or the Builder keeps no saves (decision 267).
+    func testTheHomeSaysThatTheSavesFolderHasBeenAwayForDays() {
+        let console = CartoucheMacConsole.shared
+        let waits = CartoucheSaveBackups.shared.waits
+        let away = CartoucheMacSavesFolder(name: folder.name, path: folder.path, isAway: true)
+        let waiting = [titleID: CartoucheMacGameSaves(waiting: true)]
+        console.showSaves(folder: away, games: waiting)
+        XCTAssertNil(waits.notice, "away for a moment")
+
+        // As if it had been five days ago.
+        let start = Date(timeIntervalSinceNow: -5 * 86_400 - 60)
+        waits.note(left: [CartoucheSaveBackups.key(titleID)], went: [], at: folder.path, named: folder.name, now: start)
+        console.showSaves(folder: away, games: waiting)
+        XCTAssertEqual(waits.notice, CartoucheSavesWaiting.Notice(folder: "the NAS", days: 5))
+        // There again, the saves on their way.
+        console.showSaves(folder: folder, games: waiting)
+        XCTAssertNil(waits.notice)
+
+        waits.note(left: [CartoucheSaveBackups.key(titleID)], went: [], at: folder.path, named: folder.name, now: start)
+        console.showSaves(folder: away, games: waiting)
+        XCTAssertEqual(waits.notice?.days, 5)
+        console.showSaves(folder: nil, games: [:])
+        XCTAssertNil(waits.notice)
+    }
 }

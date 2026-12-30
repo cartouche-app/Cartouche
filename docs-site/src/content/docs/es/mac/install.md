@@ -31,7 +31,7 @@ En su primer inicio, un asistente de configuración prepara el Mac contigo, paso
 ![Elegir la carpeta de juegos](../../../../assets/screens/es-mac-assistant-games.webp)
 
 :::tip[Tus juegos en un NAS]
-Para una carpeta de tu NAS, escribe la dirección de su recurso compartido en el asistente y el Finder lo conecta; luego elige la carpeta que hay en él. macOS guarda la contraseña en el llavero, y Cartouche vuelve a conectar el recurso solo, también por la noche.
+Para una carpeta de tu NAS, escribe la dirección de su recurso compartido en el asistente y el Finder lo conecta; luego elige la carpeta que hay en él. macOS guarda la contraseña en el llavero, y Cartouche vuelve a conectar el recurso solo, también por la noche y cuando tu iPhone pide tus juegos.
 :::
 
 ## Herramientas de este Mac
