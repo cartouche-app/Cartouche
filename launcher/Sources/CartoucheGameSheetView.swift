@@ -72,6 +72,10 @@ struct CartoucheGameSheetView: View {
     var topRoom: CGFloat = 0
     @ObservedObject private var actions = CartoucheGameActions.shared
     @ObservedObject private var keeping = CartoucheGameKeeping.shared
+    /// Whether the player lets the game hear them, read as the sheet shows,
+    /// and again as it comes back from the game's settings; on the Mac,
+    /// where every game runs in its own app, never asked.
+    @State private var hearsPlayer = false
     @ObservedObject private var reach = CartoucheStorageReach.shared
     /// The pictures the game saved to its album, read as the sheet shows
     /// and as Cartouche comes back to the front: the game behind the
@@ -135,19 +139,35 @@ struct CartoucheGameSheetView: View {
         keeping.gameLimitMiB(ownLimitMiB: memory?.limitMiB)
     }
 
+    /// How the game fits this iPhone, from its sheet; without one, nil, but
+    /// where this iPhone's GPU stops it. Of a game the player has no copy of,
+    /// which this iPhone plays once it is built for it, as such a build fits.
     private var fit: CartoucheFit? {
-        entry.sheet.map { CartoucheFit.of($0, limitMiB: gameLimitMiB, convertsBCTextures: entry.convertsBCTextures) }
+        let converts = entry.convertsBCTextures
+        let toBuild = entry.needsBuild && !entry.isOwned
+        guard let sheet = entry.sheet else {
+            return CartoucheFit.withoutSheet(convertsBCTextures: converts, toBuild: toBuild)
+        }
+        return CartoucheFit.of(sheet, limitMiB: gameLimitMiB, convertsBCTextures: converts, toBuild: toBuild)
     }
 
     /// Why Play starts the player's game in Cartouche's place, for its
-    /// memory, while the others start behind the console: by the rule Play
-    /// goes by (CartoucheGameKeeping.whyInPlace).
+    /// memory or its microphone, while the others start behind the console:
+    /// by the rule Play goes by (CartoucheGameKeeping.whyInPlace).
     private var inPlace: CartoucheGamePlace.InPlace? {
         guard let app = entry.app, keeping.keepsConsoleOpen, CartoucheGameKeeping.isAvailable else { return nil }
         return keeping.whyInPlace(bundleId: app.appInfo.bundleIdentifier(),
                                   needsIML: entry.sheet?.requirements.increasedMemoryLimit ?? false,
-                                  peakMiB: entry.sheet?.peakMemoryMiB, ownLimitMiB: memory?.limitMiB)
+                                  peakMiB: entry.sheet?.peakMemoryMiB, ownLimitMiB: memory?.limitMiB,
+                                  hearsPlayer: hearsPlayer)
     }
+
+    #if os(iOS)
+    /// Whether the player lets the game hear them by now.
+    private func readMicrophone() {
+        hearsPlayer = entry.app.map { actions.hearsPlayer($0) } ?? false
+    }
+    #endif
 
     /// The game's copy in the games folders, the one offered, of the
     /// update first: on a server that answers, of a game in several.
@@ -233,33 +253,28 @@ struct CartoucheGameSheetView: View {
 
                 CartoucheGameStatsSection(entry: entry)
 
+                // nxnative refuses an iPhone's GPU that reads no
+                // BC-compressed texture for every game, with a sheet or
+                // without, unless the player's build converts them for it.
+                if let fit, !fit.reasons.isEmpty {
+                    Section {
+                        ForEach(fit.reasons, id: \.self) { reason in
+                            Label(reason, systemImage: "exclamationmark.triangle.fill")
+                                .foregroundStyle(fit.isPlayable ? Color.primary : Color.orange)
+                        }
+                    }
+                }
+                if entry.needsBuild {
+                    Section {
+                        Label(CartoucheText.gpuBuild, systemImage: "hammer.fill")
+                    }
+                }
                 if let sheet = entry.sheet {
-                    if let fit, !fit.reasons.isEmpty {
-                        Section {
-                            ForEach(fit.reasons, id: \.self) { reason in
-                                Label(reason, systemImage: "exclamationmark.triangle.fill")
-                                    .foregroundStyle(fit.isPlayable ? Color.primary : Color.orange)
-                            }
-                        }
-                    }
                     requirements(sheet)
-                } else {
-                    // nxnative refuses this GPU for every game, with a sheet or
-                    // without, unless the player's build converts the
-                    // game's textures for it.
-                    if let fit = CartoucheFit.withoutSheet(convertsBCTextures: entry.convertsBCTextures) {
-                        Section {
-                            ForEach(fit.reasons, id: \.self) { reason in
-                                Label(reason, systemImage: "exclamationmark.triangle.fill")
-                                    .foregroundStyle(Color.orange)
-                            }
-                        }
-                    }
-                    if entry.isOwned {
-                        Section {
-                            Text(CartoucheText.noSheetMessage)
-                                .foregroundStyle(.secondary)
-                        }
+                } else if entry.isOwned {
+                    Section {
+                        Text(CartoucheText.noSheetMessage)
+                            .foregroundStyle(.secondary)
                     }
                 }
 
@@ -279,6 +294,7 @@ struct CartoucheGameSheetView: View {
             .onAppear {
                 #if os(iOS)
                 macBuilds.start()
+                readMicrophone()
                 #endif
                 // Once the sheet is on the screen: the next turn of the main
                 // thread.
@@ -721,10 +737,11 @@ struct CartoucheGameSheetView: View {
     }
     #endif
 
-    /// Why the game starts in Cartouche's place, for its own needs or
-    /// because games behind the console run without Increased Memory Limit
-    /// here, the game's copy in the games folder, or the button that copies
-    /// it there, its log, once it wrote one, and Uninstall, last, in red.
+    /// Why the game starts in Cartouche's place, for its own needs, its
+    /// microphone, or because games behind the console run without Increased
+    /// Memory Limit here, the game's copy in the games folder, or the button
+    /// that copies it there, its log, once it wrote one, and Uninstall,
+    /// last, in red.
     private func manageSection(_ app: LCAppModel) -> some View {
         Section {
             if let inPlace {
@@ -896,6 +913,8 @@ private struct CartoucheInPlaceNote: View {
             return CartoucheText.startsInPlaceNote
         case .withoutIML(let limitMiB, _):
             return CartoucheText.startsInPlaceWithoutIML(CartoucheText.memoryAmount(mebibytes: limitMiB))
+        case .hearsPlayer:
+            return CartoucheText.startsInPlaceToHear
         }
     }
 
@@ -906,7 +925,7 @@ private struct CartoucheInPlaceNote: View {
             return { CartoucheGameKeeping.shared.startBehind(bundleId: bundleId) }
         case .withoutIML(limitMiB: _, canTry: true):
             return { CartoucheGameKeeping.shared.tryBehindAgain() }
-        case .needsMore, .withoutIML:
+        case .needsMore, .withoutIML, .hearsPlayer:
             return nil
         }
     }

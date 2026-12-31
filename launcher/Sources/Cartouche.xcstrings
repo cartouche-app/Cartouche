@@ -233,6 +233,35 @@
         }
       }
     },
+    "action.install" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instalar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installer"
+          }
+        }
+      }
+    },
     "action.installFrom" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6416,25 +6445,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Code von der Seite deines Accounts"
+            "value" : "Code von der Website"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Code from your account’s page"
+            "value" : "Code from the site"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Código de la página de tu cuenta"
+            "value" : "Código del sitio"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Code de la page de votre compte"
+            "value" : "Code du site"
           }
         }
       }
@@ -12819,6 +12848,35 @@
         }
       }
     },
+    "gpu.build" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die GPU dieses iPhones braucht Spiele, die für sie erstellt sind, mit nxnative-nobc, einem eigenständigen Fork von nxnative. Cartouche auf deinem Mac macht das von selbst, sobald beide gekoppelt sind (System › Speicher): Kopple sie, bevor du ein Spiel erstellst. Ohne Mac macht es Cartouche Cloud, für ein Spiel, das du für ein iPhone 11 bis 15 sendest."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This iPhone’s GPU needs games built for it, from nxnative-nobc, a separate fork of nxnative. Cartouche on your Mac does it by itself once the two are paired (System › Storage): pair them before you build a game. With no Mac, Cartouche Cloud does it, for a game you send for an iPhone 11 to 15."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La GPU de este iPhone necesita juegos compilados para ella, con nxnative-nobc, un fork independiente de nxnative. Cartouche en tu Mac lo hace por sí solo una vez emparejados los dos (Sistema › Almacenamiento): emparéjalos antes de compilar un juego. Sin Mac, lo hace Cartouche Cloud, para un juego que envías para un iPhone 11 a 15."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le GPU de cet iPhone demande des jeux construits pour lui, avec nxnative-nobc, une fourche distincte de nxnative. Cartouche sur votre Mac le fait de lui-même une fois les deux appairés (Système › Stockage) : appairez-les avant de construire un jeu. Sans Mac, Cartouche Cloud le fait, pour un jeu que vous envoyez pour un iPhone 11 à 15."
+          }
+        }
+      }
+    },
     "guide.account.certificate" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15019,6 +15077,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mettez vos sauvegardes à l’abri"
+          }
+        }
+      }
+    },
+    "home.savesWait.detail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seit %2$lld Tagen hat %1$@ sie nicht bekommen, und bei einer Neuinstallation gehen sie verloren. Tippe hier, um zu sehen, warum."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For %2$lld days, %1$@ has not received them, and a reinstall would lose them. Tap to see why."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde hace %2$lld días, %1$@ no las recibe, y al reinstalar se perderían. Toca para ver por qué."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depuis %2$lld jours, %1$@ ne les reçoit pas, et une réinstallation les perdrait. Touchez pour voir pourquoi."
+          }
+        }
+      }
+    },
+    "home.savesWait.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielstände warten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saves are waiting"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hay partidas guardadas en espera"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des sauvegardes attendent"
           }
         }
       }
@@ -22215,6 +22331,64 @@
         }
       }
     },
+    "running.crashed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Spiel wurde durch einen Fehler beendet, seinen eigenen oder einen von nxnative. Dein Fortschritt bleibt bis zum letzten Speichern erhalten. Passiert es wieder, erstelle es mit dem neuesten nxnative neu: Das behebt es oft."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The game stopped on an error, its own or nxnative’s. Your progress is kept up to its last save. If it happens again, build it again with the latest nxnative: that is often what fixes it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El juego se detuvo por un error, suyo o de nxnative. Tu progreso se conserva hasta su última partida guardada. Si vuelve a pasar, recompílalo con el último nxnative: a menudo eso lo arregla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le jeu s’est arrêté sur une erreur, la sienne ou celle de nxnative. Votre progression est gardée jusqu’à sa dernière sauvegarde. Si cela se reproduit, reconstruisez-le avec le dernier nxnative : c’est souvent ce qui le répare."
+          }
+        }
+      }
+    },
+    "running.crashed.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist abgestürzt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ crashed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ se cerró inesperadamente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a planté"
+          }
+        }
+      }
+    },
     "running.homeFades" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22418,6 +22592,35 @@
         }
       }
     },
+    "running.quit.now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt beenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quit now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salir ahora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter maintenant"
+          }
+        }
+      }
+    },
     "running.quit.question" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22443,6 +22646,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quitter %@ ?"
+          }
+        }
+      }
+    },
+    "running.quit.saving" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Spiel speichert, bevor es sich schließt. Das dauert höchstens 15 Sekunden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The game is saving before it closes. This takes 15 seconds at most."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El juego está guardando antes de cerrarse. Tarda 15 segundos como máximo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le jeu sauvegarde avant de se fermer. Cela prend 15 secondes au plus."
           }
         }
       }
@@ -22617,6 +22849,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "iOS a fermé le jeu près de sa limite de %@ derrière Cartouche : à la place de Cartouche, il n’aurait pas plus de mémoire. Votre progression est gardée jusqu’à sa dernière sauvegarde."
+          }
+        }
+      }
+    },
+    "running.stopped.newerIOS" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Spiel braucht etwas, das iOS %@ noch nicht hat. Installiere das unter Einstellungen › Allgemein › Softwareupdate angebotene Update und starte das Spiel erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This game needs something iOS %@ does not have yet. Install the update offered in Settings › General › Software Update, then start the game again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este juego necesita algo que iOS %@ aún no tiene. Instala la actualización que se ofrece en Ajustes › General › Actualización de software y vuelve a iniciar el juego."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce jeu a besoin de quelque chose qu’iOS %@ n’a pas encore. Installez la mise à jour proposée dans Réglages › Général › Mise à jour logicielle, puis relancez le jeu."
           }
         }
       }
@@ -24889,25 +25150,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Findet andere Spieler im selben WLAN. Gib über Ethernet die Adressen der anderen Geräte ein. Das System fragt beim Einschalten nach Zugriff auf das lokale Netzwerk. Wenn ein Spieler nicht erscheint, füge seine Adresse hinzu."
+            "value" : "Findet andere Spieler im selben WLAN. Das System fragt beim Einschalten nach Zugriff auf das lokale Netzwerk. Wenn ein Spieler nicht erscheint, oder über Ethernet, starte das Spiel weiter unten auf dem Bildschirm von nxnative und gib seine Adresse dort ein, unter „Advanced settings“, „Players on this network“."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Finds other players on the same Wi-Fi. For Ethernet, enter peer addresses. The system asks for local network access when this is turned on. If a player does not appear, add their address."
+            "value" : "Finds other players on the same Wi-Fi. The system asks for local network access when this is turned on. If a player does not appear, or over Ethernet, start the game on nxnative’s screen, below, and enter their address there, under Advanced settings, Players on this network."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Encuentra a otros jugadores en la misma red Wi-Fi. Por Ethernet, introduce las direcciones de los demás equipos. El sistema pide acceso a la red local al activar esto. Si un jugador no aparece, añade su dirección."
+            "value" : "Encuentra a otros jugadores en la misma red Wi-Fi. El sistema pide acceso a la red local al activar esto. Si un jugador no aparece, o por Ethernet, inicia el juego en la pantalla de nxnative, más abajo, y escribe allí su dirección, en «Advanced settings», «Players on this network»."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trouve les autres joueurs sur le même Wi-Fi. En Ethernet, saisissez les adresses des autres appareils. Le système demande l’accès au réseau local quand ce réglage est activé. Si un joueur n’apparaît pas, ajoutez son adresse."
+            "value" : "Trouve les autres joueurs sur le même Wi-Fi. Le système demande l’accès au réseau local quand ce réglage est activé. Si un joueur n’apparaît pas, ou en Ethernet, lancez le jeu sur l’écran de nxnative, plus bas, et saisissez-y son adresse, sous « Advanced settings », « Players on this network »."
           }
         }
       }
@@ -24995,6 +25256,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Laisse le jeu entendre votre micro. macOS en demande l’accès quand vous lancez le jeu avec ce réglage activé."
+          }
+        }
+      }
+    },
+    "setting.note.microphoneSystem" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lässt das Spiel dein Mikrofon hören. Das System fragt nach dem Zugriff, wenn du das Spiel damit startest."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lets the game hear your microphone. The system asks for access when you launch with this enabled."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deja que el juego oiga tu micrófono. El sistema pide acceso cuando inicias el juego con esto activado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laisse le jeu entendre votre micro. Le système en demande l’accès quand vous lancez le jeu avec ce réglage activé."
           }
         }
       }
@@ -25430,6 +25720,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une valeur négative décale l’image vers le haut ; positive, vers le bas."
+          }
+        }
+      }
+    },
+    "setting.note.windowOnTop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bleibt über den Fenstern anderer Apps. Vollbild funktioniert weiterhin."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stays above other apps’ windows. Fullscreen still works."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se queda por encima de las ventanas de otras apps. La pantalla completa sigue funcionando."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle reste au-dessus des fenêtres des autres apps. Le plein écran fonctionne toujours."
           }
         }
       }
@@ -26826,6 +27145,35 @@
         }
       }
     },
+    "setting.windowOnTop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielfenster im Vordergrund halten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the game window on top"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantener la ventana del juego encima de las demás"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garder la fenêtre du jeu au premier plan"
+          }
+        }
+      }
+    },
     "settings.about" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -26873,7 +27221,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Partidas guardadas"
+            "value" : "Partidas"
           }
         },
         "fr" : {
@@ -28648,7 +28996,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le fichier d’appairage a été refusé"
+            "value" : "Le fichier de jumelage a été refusé"
           }
         }
       }
@@ -29403,6 +29751,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Derrière Cartouche, les jeux n’ont ici que %@, sans la mémoire augmentée : ce jeu démarre à la place de Cartouche, et la console se ferme pendant qu’il tourne."
+          }
+        }
+      }
+    },
+    "sheet.inPlace.microphone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinter Cartouche lässt iOS ein Spiel dich nicht hören: Mit „Mikrofon“ in seinen Einstellungen eingeschaltet, startet dieses anstelle von Cartouche, und die Konsole schließt sich, während es läuft."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behind Cartouche, iOS does not let a game hear you: with “Microphone” on in its settings, this one starts in Cartouche’s place, and the console closes while it runs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detrás de Cartouche, iOS no deja que un juego te oiga: con «Micrófono» activado en sus ajustes, este se inicia en lugar de Cartouche, y la consola se cierra mientras funciona."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Derrière Cartouche, iOS ne laisse pas un jeu vous entendre : avec « Micro » activé dans ses réglages, celui-ci démarre à la place de Cartouche, et la console se ferme pendant qu’il tourne."
           }
         }
       }
@@ -31501,25 +31878,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple-ID (E-Mail oder Telefonnummer)"
+            "value" : "E-Mail oder Telefonnummer"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple ID (email or phone number)"
+            "value" : "Email or phone number"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ID de Apple (correo o número de teléfono)"
+            "value" : "Correo o número de teléfono"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Identifiant Apple (e-mail ou numéro de téléphone)"
+            "value" : "E-mail ou numéro de téléphone"
           }
         }
       }
@@ -35561,7 +35938,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ ist offline: Installiere dieses Spiel, sobald das iPhone wieder in seinem Netzwerk oder in deinem VPN ist."
+            "value" : "%@ ist offline: Installiere das Spiel, sobald das iPhone wieder in seinem Netz oder deinem VPN ist."
           }
         },
         "en" : {
@@ -35793,7 +36170,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ ist offline: Aktualisiere dieses Spiel, sobald das iPhone wieder in seinem Netzwerk oder in deinem VPN ist."
+            "value" : "%@ ist offline: Aktualisiere das Spiel, sobald das iPhone wieder in seinem Netz oder deinem VPN ist."
           }
         },
         "en" : {
@@ -37707,25 +38084,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche kann diesen Ordner nicht mehr öffnen. Entferne ihn und füge ihn dann wieder hinzu."
+            "value" : "Cartouche kann diesen Ordner nicht mehr öffnen. Wenn sein Laufwerk oder sein Server nicht verbunden ist, stelle die Verbindung her. Wähle den Ordner sonst unter System › Speicher erneut aus: iOS verlangt das, nachdem Cartouche neu installiert oder der Ordner verschoben wurde."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche can no longer open this folder. Remove it, then add it again."
+            "value" : "Cartouche can no longer open this folder. If its drive or its server is not connected, connect it. Otherwise, choose the folder again in System › Storage: iOS requires this after Cartouche was installed again, or after the folder was moved."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche ya no puede abrir esta carpeta. Quítala y vuelve a añadirla."
+            "value" : "Cartouche ya no puede abrir esta carpeta. Si su disco o su servidor no está conectado, conéctalo. Si no, vuelve a elegir la carpeta en Sistema › Almacenamiento: iOS lo exige después de reinstalar Cartouche o de mover la carpeta."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche ne peut plus ouvrir ce dossier. Retirez-le, puis ajoutez-le à nouveau."
+            "value" : "Cartouche ne peut plus ouvrir ce dossier. Si son disque ou son serveur n’est pas connecté, connectez-le. Sinon, choisissez à nouveau le dossier dans Système › Stockage : iOS l’exige après une réinstallation de Cartouche, ou un déplacement du dossier."
           }
         }
       }
@@ -38252,6 +38629,35 @@
         }
       }
     },
+    "storage.gone.both.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche kann „%@“, den Ordner mit deinen Spielen und Spielständen, nicht mehr öffnen. Wenn sein Laufwerk oder sein Server nicht verbunden ist, stelle die Verbindung her. Wähle den Ordner sonst in „Dateien“ erneut aus: iOS verlangt das, nachdem Cartouche neu installiert oder der Ordner verschoben wurde."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche can no longer open “%@”, the folder with your games and your saves. If its drive or its server is not connected, connect it. Otherwise, choose the folder again in Files: iOS requires this after Cartouche was installed again, or after the folder was moved."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche ya no puede abrir “%@”, la carpeta con tus juegos y tus partidas guardadas. Si su disco o su servidor no está conectado, conéctalo. Si no, vuelve a elegir la carpeta en Archivos: iOS lo exige después de reinstalar Cartouche o de mover la carpeta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche ne peut plus ouvrir « %@ », le dossier de vos jeux et de vos sauvegardes. Si son disque ou son serveur n’est pas connecté, connectez-le. Sinon, choisissez à nouveau le dossier dans Fichiers : iOS l’exige après une réinstallation de Cartouche, ou un déplacement du dossier."
+          }
+        }
+      }
+    },
     "storage.gone.choose" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -38316,25 +38722,83 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche kann „%@“, einen deiner Spieleordner, nicht mehr öffnen: Er wurde verschoben, umbenannt oder gelöscht, oder die App, die ihn enthielt, wurde entfernt. Wähle ihn in „Dateien“ erneut aus oder verwende ihn nicht mehr."
+            "value" : "Cartouche kann „%@“, einen deiner Spieleordner, nicht mehr öffnen. Wenn sein Laufwerk oder sein Server nicht verbunden ist, stelle die Verbindung her. Wähle den Ordner sonst in „Dateien“ erneut aus: iOS verlangt das, nachdem Cartouche neu installiert oder der Ordner verschoben wurde."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche can no longer open “%@”, one of your games folders: it was moved, renamed or deleted, or the app that kept it was removed. Choose it again in Files, or stop using it."
+            "value" : "Cartouche can no longer open “%@”, one of your games folders. If its drive or its server is not connected, connect it. Otherwise, choose the folder again in Files: iOS requires this after Cartouche was installed again, or after the folder was moved."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche ya no puede abrir “%@”, una de tus carpetas de juegos: se movió, se renombró o se eliminó, o se eliminó la app que la guardaba. Vuelve a elegirla en Archivos o deja de usarla."
+            "value" : "Cartouche ya no puede abrir “%@”, una de tus carpetas de juegos. Si su disco o su servidor no está conectado, conéctalo. Si no, vuelve a elegir la carpeta en Archivos: iOS lo exige después de reinstalar Cartouche o de mover la carpeta."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cartouche ne peut plus ouvrir « %@ », l’un de vos dossiers de jeux : il a été déplacé, renommé ou supprimé, ou l’app qui le gardait a été supprimée. Choisissez-le à nouveau dans Fichiers, ou ne l’utilisez plus."
+            "value" : "Cartouche ne peut plus ouvrir « %@ », l’un de vos dossiers de jeux. Si son disque ou son serveur n’est pas connecté, connectez-le. Sinon, choisissez à nouveau le dossier dans Fichiers : iOS l’exige après une réinstallation de Cartouche, ou un déplacement du dossier."
+          }
+        }
+      }
+    },
+    "storage.gone.saves.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche kann „%@“, deinen Spielstandordner, nicht mehr öffnen: Deine Spielstände werden dort weder gesichert noch von dort geholt. Wenn sein Laufwerk oder sein Server nicht verbunden ist, stelle die Verbindung her. Wähle den Ordner sonst in „Dateien“ erneut aus: iOS verlangt das, nachdem Cartouche neu installiert oder der Ordner verschoben wurde."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche can no longer open “%@”, your saves folder: your saves no longer go there or come from there. If its drive or its server is not connected, connect it. Otherwise, choose the folder again in Files: iOS requires this after Cartouche was installed again, or after the folder was moved."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche ya no puede abrir “%@”, tu carpeta de partidas guardadas: tus partidas ya no van allí ni vuelven de allí. Si su disco o su servidor no está conectado, conéctalo. Si no, vuelve a elegir la carpeta en Archivos: iOS lo exige después de reinstalar Cartouche o de mover la carpeta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche ne peut plus ouvrir « %@ », votre dossier des sauvegardes : vos sauvegardes n’y vont plus et n’en reviennent plus. Si son disque ou son serveur n’est pas connecté, connectez-le. Sinon, choisissez à nouveau le dossier dans Fichiers : iOS l’exige après une réinstallation de Cartouche, ou un déplacement du dossier."
+          }
+        }
+      }
+    },
+    "storage.gone.saves.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielstandordner nicht gefunden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saves folder not found"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encuentra la carpeta de partidas guardadas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossier des sauvegardes introuvable"
           }
         }
       }
@@ -38857,6 +39321,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ n’a pas pu le faire : %2$@"
+          }
+        }
+      }
+    },
+    "storage.mac.gamesFolderAway" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Mac findet seinen Spieleordner nicht. Schließe sein Laufwerk oder NAS wieder an, oder wähle den Ordner in Cartouche auf dem Mac (Einstellungen › Ordner)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Mac cannot find its games folder. Connect its drive or NAS again, or choose the folder in Cartouche on the Mac (Settings › Folders)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Mac no encuentra su carpeta de juegos. Vuelve a conectar su disco o su NAS, o elige la carpeta en Cartouche en el Mac (Ajustes › Carpetas)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Mac ne trouve pas son dossier des jeux. Reconnectez son disque ou son NAS, ou choisissez le dossier dans Cartouche sur le Mac (Réglages › Dossiers)."
           }
         }
       }
@@ -41467,6 +41960,93 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stockage"
+          }
+        }
+      }
+    },
+    "storage.title.s3" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S3-Speicher"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S3 storage"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Almacenamiento S3"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stockage S3"
+          }
+        }
+      }
+    },
+    "storage.title.server" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@-Server"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servidor %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serveur %@"
+          }
+        }
+      }
+    },
+    "storage.title.smb" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SMB-Freigabe"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shared folder"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carpeta compartida"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossier partagé"
           }
         }
       }
@@ -47706,6 +48286,64 @@
         }
       }
     },
+    "work.export.unfinished" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Kopieren wurde nicht abgeschlossen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The copy did not finish"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copia no terminó"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copie n’est pas allée au bout"
+          }
+        }
+      }
+    },
+    "work.export.unfinished.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche wurde geschlossen, bevor %@ in deinem Spieleordner war. Starte das Kopieren erneut und schließe Cartouche nicht, bevor es fertig ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche closed before %@ was in your games folder. Start the copy again, and do not close Cartouche before it is done."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche se cerró antes de que %@ estuviera en tu carpeta de juegos. Vuelve a empezar la copia y no cierres Cartouche antes de que termine."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche s’est fermé avant que %@ soit dans votre dossier de jeux. Relancez la copie, sans fermer Cartouche avant la fin."
+          }
+        }
+      }
+    },
     "work.export.unreadable" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -47818,6 +48456,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Installé"
+          }
+        }
+      }
+    },
+    "work.install.elsewhere" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Datei ist noch nicht auf diesem iPhone: iOS lädt sie erst ganz herunter (%@)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file is not on this iPhone yet: iOS downloads all of it first (%@)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este archivo aún no está en este iPhone: iOS lo descarga entero primero (%@)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier n’est pas encore sur cet iPhone : iOS le télécharge d’abord en entier (%@)."
           }
         }
       }
@@ -48514,6 +49181,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Installation de %@"
+          }
+        }
+      }
+    },
+    "work.install.unfinished" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Installation wurde nicht abgeschlossen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The install did not finish"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La instalación no terminó"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’installation n’est pas allée au bout"
+          }
+        }
+      }
+    },
+    "work.install.unfinished.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche wurde geschlossen, bevor %@ installiert war. Starte die Installation erneut und schließe Cartouche nicht, bevor sie fertig ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche closed before %@ was installed. Start the install again, and do not close Cartouche before it is done."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche se cerró antes de que se instalara %@. Vuelve a empezar la instalación y no cierres Cartouche antes de que termine."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartouche s’est fermé avant que %@ soit installé. Relancez l’installation, sans fermer Cartouche avant la fin."
           }
         }
       }
@@ -49301,6 +50026,122 @@
         }
       }
     },
+    "work.stop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stoppen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detener"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter"
+          }
+        }
+      }
+    },
+    "work.stop.export.question" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopie stoppen? Was schon kopiert ist, wird gelöscht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop this copy? What is copied so far is erased."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Detener la copia? Se borrará lo que ya se ha copiado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter la copie ? Ce qui est déjà copié sera effacé."
+          }
+        }
+      }
+    },
+    "work.stop.goOn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fortfahren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go on"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuer"
+          }
+        }
+      }
+    },
+    "work.stop.install.question" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installation stoppen? Was schon kopiert ist, wird gelöscht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop this install? What is copied so far is erased."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Detener la instalación? Se borrará lo que ya se ha copiado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter l’installation ? Ce qui est déjà copié sera effacé."
+          }
+        }
+      }
+    },
     "work.stopped.message" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -49326,6 +50167,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elle a été arrêtée hors de Cartouche : depuis l’écran verrouillé ou la Dynamic Island, ou par iOS. Relancez-la quand vous voulez."
+          }
+        }
+      }
+    },
+    "work.stopping" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird gestoppt …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopping…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deteniendo…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêt…"
           }
         }
       }

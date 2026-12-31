@@ -22,9 +22,6 @@ HEIGHTS = SOURCES / "CartoucheBuilder" / "Heights.swift"
 SCREEN = SOURCES / "CartoucheConsole" / "Mac" / "ConsoleScreen.swift"
 # The pictures and the layout check choose their own sizes.
 OWN_SIZES = {"Gallery.swift", "ConsoleGallery.swift", "LayoutCheck.swift"}
-# The two sheets of the console's Storage page, the iPhone's file, which do
-# not ask the screen yet.
-WAITING = ["CartoucheStorageView.swift"] * 2
 
 # A height given as a number, or as the one of a type's size
 # (SettingsTab.size.height).
@@ -56,7 +53,7 @@ class MacHeights(unittest.TestCase):
         self.assertGreater(len(files), 100)
         tall = [path.name for path in files for frame in frames(path.read_text("utf-8"))
                 if any(not height.isdigit() or int(height) > room for height in HEIGHT.findall(frame))]
-        self.assertEqual(tall, WAITING, "a height that does not go through CartoucheMacScreen.height")
+        self.assertEqual(tall, [], "a height that does not go through CartoucheMacScreen.height")
 
 
 if __name__ == "__main__":

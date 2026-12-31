@@ -43,11 +43,15 @@ Under each error, Cartouche says why and what to do, and **Copy the report** giv
 
 **A game does not install: not enough room.** Cartouche says how much the game takes and how much is free. Free some space, then install it again.
 
+**The install did not finish.** Cartouche closed before the game was installed, and what was copied of it is erased. Start the install again, without closing Cartouche in the app switcher before it is done. To end an install yourself, tap **Stop** under how far it has gone.
+
 **The IPA is damaged.** It ends early, or a file changed since it was made, as when a copy stops before the end. Copy it again from where it was built.
 
 **Cartouche says the file is your copy of the game, or not an IPA.** Cartouche installs a game from its IPA, which nxnative makes from your own copy of the game. Tap **How to get a game** in the message: your Mac builds it with Cartouche, or, with no Mac, Cartouche Cloud does. See [Your first game](/start/first-game/). A ZIP that holds an IPA has to be unpacked first: tap it in Files, then import the IPA.
 
 **The game was built without its game files.** Tap **Choose the romfs.img** in the message and pick, in Files, the `romfs.img` nxnative wrote with this IPA: the install goes on with it. Or put it beside its IPA in your games folder, then install the game from there.
+
+**A game crashed.** It stopped on an error, its own or nxnative's: start it again. If it happens again, build it again with the latest nxnative, in Cartouche for Mac ([When nxnative improves your games](/mac/builder/#when-nxnative-improves-your-games)) or on Cartouche Cloud ([Build a game](/cloud/#build-a-game)): that is often what fixes it. If it still crashes, send whoever helps you the report, with **Copy the report** in the message, and the game's log, with **Share the log** on its sheet.
 
 **The game closes as it starts since its last build.** The nxnative it was built from may crash it. Once the sessions of Cartouche's players show it, Cartouche for Mac says **Crashes as it starts** on the game: rebuild it there, then update it on your iPhone. See [When nxnative improves your games](/mac/builder/#when-nxnative-improves-your-games).
 
@@ -70,6 +74,8 @@ Under each error, Cartouche says why and what to do, and **Copy the report** giv
 **Google Drive asks to sign in again.** While your Google Cloud project is in testing, Google ends the sign-in after 7 days: **Sign in to Google again** on the Storage page.
 
 **Cartouche does not find your Mac.** On the Mac, open Cartouche, with **Share with Cartouche on the iPhone** on. On the iPhone, allow Cartouche in **Settings › Privacy & Security › Local Network**. Be on the same Wi-Fi, or plug the iPhone into the Mac.
+
+**The Mac cannot find its games folder.** It is on a drive that is no longer plugged into the Mac, or on a NAS the Mac lost. Plug the drive in again. A NAS comes back by itself as your iPhone asks the Mac for your games; if it does not, check that it is on, then click **Connect the NAS again** in the Builder's **Library**. If you moved the folder, choose it again in Cartouche on the Mac, in **Settings › Folders**. Your library keeps its games meanwhile.
 
 ## Cartouche for Mac
 

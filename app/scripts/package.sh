@@ -98,12 +98,14 @@ $PB -c "Print :CFBundleDevelopmentRegion" "$APP/Info.plist" >/dev/null 2>&1 \
   || $PB -c "Add :CFBundleDevelopmentRegion string en" "$APP/Info.plist"
 [ -d "$APP/en.lproj" ] || { echo "the app has no English localization, where every other language falls back" >&2; exit 1; }
 # The question iOS asks before Cartouche first reaches the local network, for
-# the player's shared folders (launcher/Sources/CartoucheStorageSMB.swift)
-# and their Mac's Cartouche Builder (CartoucheStorageMac.swift), in place of
+# the player's shared folders (launcher/Sources/CartoucheStorageSMB.swift),
+# their Mac's Cartouche Builder (CartoucheStorageMac.swift) and the other
+# players of a game with LAN play on (CartoucheLanPlay.swift), in place of
 # LiveContainer's, which speaks of a guest app. French, Spanish and German in
 # their languages, in English everywhere else: the words of
 # app/InfoPlist.xcstrings, as those of the questions a game asks too, below
-# (info_plist_words.py).
+# (info_plist_words.py). In the app alone: iOS reads the app's for its
+# extensions too (Apple's technical note TN3179).
 words() { python3 "$HERE/info_plist_words.py" "$1" "$2"; }
 LOCAL_NETWORK_EN="$(words NSLocalNetworkUsageDescription en)"
 LOCAL_NETWORK_FR="$(words NSLocalNetworkUsageDescription fr)"
@@ -135,8 +137,8 @@ for LPROJ in "$APP"/*.lproj; do
 done
 echo "named $NAME in $LOCALIZATIONS localizations, LiveContainer for iloader"
 # The questions iOS asks before a game first reaches the player's Switch 2
-# controllers over Bluetooth (nxnative's DM_SW2), and before a picture first
-# goes to Photos: a screenshot the player takes in a game (nxnative's Take
+# controllers over Bluetooth (nxnative's DM_SW2) or hears their microphone
+# (DM_MIC), and before a picture first goes to Photos: a screenshot the player takes in a game (nxnative's Take
 # Screenshot and a controller's Capture button), or a picture of a game's
 # album Cartouche saves, with Save to Photos or the share sheet's Save Image
 # (launcher/Sources/CartoucheAlbumView.swift). Cartouche's words in place of

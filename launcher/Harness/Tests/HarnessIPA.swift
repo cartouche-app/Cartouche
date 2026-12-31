@@ -38,6 +38,9 @@ struct HarnessGame {
     /// Built since nxnative's 388befdf (23 November 2026): its settings
     /// list has Rotation (DM_ROTATION), which locks it sideways or upright.
     var hasRotation = false
+    /// Its settings list has LAN play (DM_NETWORK), which looks for other
+    /// players on the same Wi-Fi.
+    var hasLANPlay = false
     /// The SDK nxnative built it with: iOS 26.0.
     var sdk: UInt32 = 0x001A_0000
     var encrypted = false
@@ -151,6 +154,12 @@ struct HarnessGame {
             settings.append([
                 "env": "DM_ROTATION", "kind": "choice", "label": "Rotation", "note": "", "default": "auto", "section": "Game",
                 "options": [["auto", "Automatic"], ["landscape", "Landscape"], ["portrait", "Portrait"]],
+            ])
+        }
+        if hasLANPlay {
+            settings.append([
+                "env": "DM_NETWORK", "kind": "toggle", "label": "LAN play", "note": "", "default": "off", "section": "Controls",
+                "on": "lan", "off": "off",
             ])
         }
         return (try? JSONSerialization.data(withJSONObject: ["settings": settings], options: [.sortedKeys])) ?? Data()

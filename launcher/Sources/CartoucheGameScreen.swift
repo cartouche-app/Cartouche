@@ -7,9 +7,11 @@
 //  away and comes back at a touch, and the ways it turns, as the game
 //  allows and as an iPad is held. While the game's picture is on a TV, the
 //  iPhone keeps the game's controls; while a copy of the screen goes where
-//  the game hides from, a black screen says so.
+//  the game hides from, a black screen says so. Over a game that saves
+//  before it ends, a card says so (CartoucheGameSaving.swift).
 //
 
+import SwiftUI
 import UIKit
 
 /// The screen of a game running behind the console: the game's scene, full
@@ -101,6 +103,9 @@ final class CartoucheGameScreen: UIViewController {
     private var gameHasShown = false
     /// The line over the Home button, while it shows (showHint).
     private weak var shownHint: UIView?
+    /// The ways the console turns, which the screen takes while the game
+    /// saves before it ends (coverWhileItSaves): nil until then.
+    private var consoleTurns: UIInterfaceOrientationMask?
 
     init(allowed: CartoucheGameOrientations, laysOutUpright: Bool, isPad: Bool, onHome: @escaping () -> Void) {
         self.allowed = allowed
@@ -119,12 +124,12 @@ final class CartoucheGameScreen: UIViewController {
         allowed.behindTheConsole(isPad: isPad, laysOutUpright: laysOutUpright, pictureOnTV: pictureOnTV, rotation: rotation)
     }
 
-    override var supportedInterfaceOrientations: UIInterfaceOrientationMask { Self.mask(of: turns) }
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask { consoleTurns ?? Self.mask(of: turns) }
     @available(iOS 26.0, *)
     override var prefersInterfaceOrientationLocked: Bool { keepsTurn }
-    override var prefersStatusBarHidden: Bool { true }
-    override var prefersHomeIndicatorAutoHidden: Bool { true }
-    override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
+    override var prefersStatusBarHidden: Bool { consoleTurns == nil }
+    override var prefersHomeIndicatorAutoHidden: Bool { consoleTurns == nil }
+    override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { consoleTurns == nil ? .all : [] }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -207,6 +212,33 @@ final class CartoucheGameScreen: UIViewController {
         spinner.isHidden = true
         gameHasShown = true
         showHome()
+    }
+
+    /// The game, called NAME, saves before it ends: a card over it says so,
+    /// which takes every touch, without the Home button, and calls QUITNOW
+    /// for a player who does not wait. The screen comes back over the
+    /// console, and goes for good in a second or two: it turns as the
+    /// console does, TURNS, so that nothing turns meanwhile.
+    func coverWhileItSaves(name: String, turns: UIInterfaceOrientationMask, quitNow: @escaping () -> Void) {
+        loadViewIfNeeded()
+        consoleTurns = turns
+        homeFade?.cancel()
+        homeButton.isHidden = true
+        shownHint?.removeFromSuperview()
+        let cover = UIHostingController(rootView: CartoucheGameSavingView(name: name, quitNow: quitNow))
+        cover.view.backgroundColor = .clear
+        cover.view.accessibilityIdentifier = "game.saving"
+        cover.view.accessibilityViewIsModal = true
+        addChild(cover)
+        cover.view.frame = view.bounds
+        cover.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(cover.view)
+        cover.didMove(toParent: self)
+        UIAccessibility.post(notification: .screenChanged, argument: cover.view)
+        setNeedsUpdateOfSupportedInterfaceOrientations()
+        setNeedsStatusBarAppearanceUpdate()
+        setNeedsUpdateOfHomeIndicatorAutoHidden()
+        setNeedsUpdateOfScreenEdgesDeferringSystemGestures()
     }
 
     // MARK: The Home button

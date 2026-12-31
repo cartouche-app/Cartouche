@@ -446,6 +446,15 @@ struct SetupAssistant: View {
                     }
                 }
             }
+            // Until an iPhone is paired, the games are built from nxnative,
+            // which such an iPhone refuses (BuildFor, decision 268).
+            if bridge.devices.isEmpty {
+                Label(tr("setupAssistant.olderIphonePairItBefore", "An iPhone 15, 15 Plus or older needs games built for it. Pair it before you build one: Cartouche then does it by itself."),
+                      systemImage: "info.circle")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Card(padding: 16) {
                 VStack(alignment: .leading, spacing: 4) {
                     SwitchRow(title: tr("setupAssistant.openCartoucheAtLogin", "Open Cartouche at login"), symbol: "power",

@@ -25,6 +25,7 @@ The settings come in sections, **Game**, **Performance**, **Controls** and **Sav
 - **Rotation:** **Automatic**, as you hold the iPhone, or locked in **Landscape** or **Portrait**.
 - **Upscaling**, **Dynamic resolution**, **Frame-rate counter** and **Performance HUD**.
 - **Game rumble** and **Touch feedback**.
+- **LAN play**, to play [with others on the same Wi-Fi](/iphone/playing/#with-others-on-the-same-wi-fi).
 - **Game language** ([below](#game-language)).
 
 The **ⓘ** beside a setting says what it does. A setting a game's files fix shows greyed out.
@@ -34,6 +35,10 @@ The **ⓘ** beside a setting says what it does. A setting a game's files fix sho
 ## Stretch the picture
 
 **Stretch the picture**, in the **Game** section, is Cartouche's own setting, off until you turn it on. In landscape, the game's picture then fills the whole screen, or an iPad's whole window, stretched, with no black bars, and a finger on the game lands where the picture shows it. It applies from the game's next start. In portrait, with **Custom viewport** on, and on a TV, the picture keeps its shape. **Reset to tested defaults** turns it off. Cartouche for Mac has no such setting: the game's window there keeps the picture's shape.
+
+## Microphone
+
+A game that listens to you has **Microphone**, in the **Controls** section, off until you turn it on. The next time the game starts, iOS asks whether Cartouche may use the microphone. Behind the console, iOS lets no game hear you: with **Microphone** on, the game starts [in Cartouche's place](/iphone/playing/#a-game-that-needs-more-memory), and its sheet says so. Turn it off, and the game starts behind the console again. This takes a game built since 27 December 2026.
 
 ## Game language
 

@@ -119,8 +119,31 @@ NXNATIVE_8B9DB21B = NXNATIVE_5B42B6D3 + [
 # off too. Up to Cartouche 0.22.0, it showed in English.
 NXNATIVE_B6652858 = NXNATIVE_8B9DB21B + ["Mute sound"]
 
+# Its list at its commit 65ef5cb1 (27 December 2026): on the Mac alone, Keep
+# the game window on top and its line (32bfd410, 17 December). Up to
+# Cartouche 0.26.0, they showed in English. The list no longer has
+# Picture shape and Variable frame rate, which older games' lists keep.
+GONE_BY_65EF5CB1 = [
+    "Picture shape", "Taller shapes render more pixels and can increase GPU time and heat.", "Match screen", "MacBook (16:10)",
+    "iPhone Duo screen (1.43:1)", "16:9 (Switch)", "Variable frame rate",
+    "Advances the game by the time each frame took. Heavy scenes can run between 30 and 60 fps.",
+]
+NXNATIVE_65EF5CB1 = [text for text in NXNATIVE_B6652858 if text not in GONE_BY_65EF5CB1] + [
+    "Keep the game window on top", "Stays above other apps' windows. Fullscreen still works.",
+]
+
+# What its list at its commit 384f7c91 (27 December 2026) changes: the
+# Microphone and its gain, offered on the iPhone and the iPad too, with a
+# line that no longer names macOS. Up to Cartouche 0.26.0, it showed in
+# English.
+MAC_MICROPHONE = "Lets the game hear your microphone. macOS asks for access when you launch with this enabled."
+NXNATIVE_384F7C91 = [text for text in NXNATIVE_65EF5CB1 if text != MAC_MICROPHONE] + [
+    "Lets the game hear your microphone. The system asks for access when you launch with this enabled.",
+]
+
 # Texts of older games' lists, which their builds still show.
 OLDER = [
+    MAC_MICROPHONE,
     "Adjusts resolution between 70% and 100% under load. Turn off to keep full resolution for the selected console mode.",
     "Renders about a quarter more pixels: a little slower and warmer.",
     "This game's files do not list its languages, so some of these may not be in the game. It may then show another one.",
@@ -157,8 +180,16 @@ class GameSettingTextsTest(unittest.TestCase):
         # Mute sound, which nxnative offers since 11 December.
         self.assertEqual(texts_module.untranslated(NXNATIVE_B6652858, self.known), [])
 
+    def test_every_text_of_nxnatives_list_of_27_december_is_translated(self):
+        # The Mac's Keep the game window on top, which nxnative offers since
+        # 17 December.
+        self.assertEqual(texts_module.untranslated(NXNATIVE_65EF5CB1, self.known), [])
+
+    def test_the_microphones_line_on_the_iphone_too_is_translated(self):
+        self.assertEqual(texts_module.untranslated(NXNATIVE_384F7C91, self.known), [])
+
     def test_the_texts_of_older_lists_stay_translated(self):
-        self.assertEqual(texts_module.untranslated(OLDER, self.known), [])
+        self.assertEqual(texts_module.untranslated(OLDER + GONE_BY_65EF5CB1, self.known), [])
 
     def test_a_text_cartouche_does_not_know_is_listed(self):
         self.assertEqual(texts_module.untranslated(["Rotation", "A setting of tomorrow", "60 fps", "8x", "MetalFX"],

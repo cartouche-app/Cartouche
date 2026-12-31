@@ -61,6 +61,19 @@ extension Words {
     static let tryBehindAgain = "Try behind Cartouche again" // sheet.inPlace.retry
 }
 
+/// The words of an install the player stops, on its card
+/// (CartoucheGameWorkView).
+extension Words {
+    static let stop = "Stop"                                // work.stop
+    static let goOn = "Go on"                               // work.stop.goOn
+    static let stopThisInstall = "Stop this install?"       // work.stop.install.question
+}
+
+/// The words of a game that crashed behind the console.
+extension Words {
+    static let gameCrashed = "%@ crashed"                   // running.crashed.title
+}
+
 final class GameUITests: ConsoleTestCase {
     /// The first of the player's games, the one work: paused pauses; the
     /// console opens with another in focus, the first by name.
@@ -223,6 +236,30 @@ final class GameUITests: ConsoleTestCase {
         expectMainThreadAnswered(app)
     }
 
+    /// Stop, on the card of an install a part of which is copied: the card
+    /// asks first, Go on goes on, and Stop, said again, brings the console
+    /// back.
+    @MainActor
+    func testAnInstallStopsOnceThePlayerSaysItTwice() {
+        let app = launchGallery(Launch(work: "installing", sheet: Games.owned[0]))
+        let install = element(containing: String(format: Words.installing, game), in: app)
+        expect(install.waitForExistence(timeout: Self.firstLaunch), "No install over the console", in: app)
+        let question = element(beginningWith: Words.stopThisInstall, in: app)
+
+        tap(app.buttons[Words.stop], "Stop, on the card of the install", in: app)
+        expect(question.waitForExistence(timeout: 10), "The card does not ask before it stops the install", in: app)
+        tap(app.buttons[Words.goOn], "Go on, on the question", in: app)
+        expect(waitForGone(question), "Go on did not close the question", in: app)
+        expect(install.exists, "The install went though the player let it go on", in: app)
+
+        tap(app.buttons[Words.stop], "Stop, on the card of the install", in: app)
+        expect(question.waitForExistence(timeout: 10), "The card does not ask again", in: app)
+        tap(app.buttons[Words.stop], "Stop, on the question", in: app)
+        expect(waitForGone(install), "The install is still over the console", in: app)
+        expect(isOnConsole(app), "The console did not come back", in: app)
+        expectMainThreadAnswered(app)
+    }
+
     /// An install the network dropped halfway: the alert says the game was
     /// not installed and offers its report, which Copy the report copies,
     /// as a banner says for a moment, and the console comes back.
@@ -231,6 +268,24 @@ final class GameUITests: ConsoleTestCase {
         let app = launchGallery(Launch(work: "install-failed", sheet: Games.owned[0]))
         let alert = app.alerts[Words.installFailed]
         expect(alert.waitForExistence(timeout: Self.firstLaunch), "No alert of the install that failed", in: app)
+        copyTheReport(of: alert, in: app)
+    }
+
+    /// A game that crashed behind the console: the alert says so by its
+    /// name, where it said only that the game had closed on its own, and
+    /// offers its report in the same way.
+    @MainActor
+    func testAGameThatCrashedGivesItsReport() {
+        let app = launchGallery(Launch(work: "crashed", sheet: Games.owned[0]))
+        let alert = app.alerts[String(format: Words.gameCrashed, game)]
+        expect(alert.waitForExistence(timeout: Self.firstLaunch), "No alert of the game that crashed", in: app)
+        copyTheReport(of: alert, in: app)
+    }
+
+    /// Copy the report, on ALERT: a banner says for a moment that it is
+    /// copied, the alert closes, and the console comes back.
+    @MainActor
+    private func copyTheReport(of alert: XCUIElement, in app: XCUIApplication) {
         tap(alert.buttons[Words.copyReport], "Copy the report, on the alert", in: app)
         // The banner reads as one element, and goes after two seconds and a
         // half of the main thread's time (CartoucheMoment): looked for at

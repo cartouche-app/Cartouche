@@ -103,6 +103,8 @@ public final class CartoucheMacConsole: ObservableObject {
     /// Install, on a game the Builder keeps on a NAS: the app installs it
     /// on this Mac, by its title ID (showInstall says how far it is).
     public var onInstall: (_ titleID: String) -> Void = { _ in }
+    /// Stop, on the card of that install, once the player said so twice.
+    public var onStopInstall: () -> Void = {}
     /// Whether the console asks Cartouche's server for newer covers and
     /// for what IGDB has of the games it does not know, as the iPhone's
     /// does: not for the app's gallery, which shows the covers it carries.
@@ -155,6 +157,13 @@ public final class CartoucheMacConsole: ObservableObject {
     /// otherwise. Nothing of the player's is read or kept from then on.
     public func showSavesOfferForGallery(_ shows: Bool) {
         CartoucheSavesOffer.shared.showForGallery(shows: shows)
+    }
+
+    /// The home's word on a saves folder away for DAYS as the app's gallery
+    /// shows it (CartoucheSavesWaiting), by its name, FOLDER; nil, for one
+    /// that is there. Nothing of the player's is read or kept from then on.
+    public func showSavesWaitForGallery(days: Int?, folder: String) {
+        CartoucheSaveBackups.shared.waits.showForGallery(days.map { CartoucheSavesWaiting.Notice(folder: folder, days: $0) })
     }
 
     /// Keeps the console's journal and the last reports of what went wrong
@@ -227,23 +236,6 @@ public final class CartoucheMacConsole: ObservableObject {
     func install(_ game: CartoucheStoredGame) {
         guard let titleID = game.titleId else { return }
         onInstall(titleID)
-    }
-
-    /// The game NAME the app installs on this Mac, at STEP, in its words,
-    /// over the console as the iPhone shows an install; nil once it is over.
-    public func showInstall(_ name: String?, step: String) {
-        let actions = CartoucheGameActions.shared
-        guard let name else {
-            if actions.work != nil { actions.work = nil }
-            return
-        }
-        if var work = actions.work, work.kind == .installing, work.name == name {
-            work.step = step
-            if work != actions.work { actions.work = work }
-        } else {
-            actions.work = CartoucheGameWork(kind: .installing, name: name, step: step,
-                                             place: CartoucheStoredGames.shared.serverName)
-        }
     }
 
     /// The game whose app runs, if one of the console's does, and whether
@@ -421,7 +413,7 @@ public struct CartoucheMacConsoleView: View {
 
     /// Nothing open beside the console or over it that takes the
     /// controller: the settings page, the game's info.
-    private var nothingOver: Bool { gameSettings == nil && editingInfo == nil }
+    private var nothingOver: Bool { gameSettings == nil && editingInfo == nil && actions.work == nil }
 
     public var body: some View {
         let entries = catalog.entries(for: console.apps, stored: console.stored)
@@ -437,10 +429,10 @@ public struct CartoucheMacConsoleView: View {
             }
         }
         // A game the Builder installs from the NAS, over the console, as
-        // the iPhone's shows an install.
+        // the iPhone's shows an install, with its Stop.
         .overlay {
             if let work = actions.work {
-                CartoucheGameWorkView(work: work)
+                CartoucheGameWorkView(work: work, takesController: editingInfo == nil, onStop: actions.stop, onGoOn: actions.goOn)
                     .transition(.opacity)
             }
         }
@@ -591,7 +583,7 @@ public struct CartoucheMacConsoleView: View {
         // The settings page takes the controller: L and R change the
         // category, B goes back to the sheet.
         .onReceive(CartoucheGamepad.shared.inputs) { input in
-            guard editingInfo == nil, let settings = gameSettings else { return }
+            guard editingInfo == nil, actions.work == nil, let settings = gameSettings else { return }
             switch input {
             case .b: closeSettings()
             case .previous: settings.moveCategory(by: -1)

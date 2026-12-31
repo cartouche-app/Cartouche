@@ -390,6 +390,11 @@ struct CartoucheGuideView: View {
             .onAppear { CartoucheOffer.buildCloud.noteShown(at: .guide) }
             note(CartoucheText.guideBuildSendNote)
             VStack(alignment: .leading, spacing: 8) {
+                // Before the first build: the Mac knows which nxnative to
+                // build from once this iPhone is paired with it.
+                if !CartoucheDevice.supportsBCTextureCompression {
+                    requirement(CartoucheText.gpuBuild, systemImage: "iphone")
+                }
                 requirement(CartoucheText.guideBuildMac, systemImage: "laptopcomputer")
                 requirement(CartoucheText.guideBuildXcode, systemImage: "hammer.fill")
                 requirement(CartoucheText.guideBuildGame, systemImage: "gamecontroller.fill")

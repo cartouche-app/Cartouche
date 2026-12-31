@@ -11,6 +11,7 @@ import stat
 import subprocess
 import sys
 import threading
+import time
 import unittest
 import warnings
 import zipfile
@@ -316,6 +317,22 @@ class MacApps(Home):
         self.assertEqual(sorted(p.name for p in library.iterdir()), [packed.name])
         macapps.install(packed, self.folder, MKW, installed.name)
         self.assertEqual(macapps.read_info(installed).commit, "333333333333")
+
+    def test_a_stop_waits_for_no_nas(self):
+        """The player's Stop ends ditto at once; one that reads from a NAS that
+        stopped answering, which no signal ends before the NAS answers, is
+        not waited for."""
+        stop = threading.Event()
+        stop.set()
+        began = time.monotonic()
+        with self.assertRaises(InterruptedError):
+            macapps._run([sys.executable, "-c", "import time; time.sleep(60)"], stop)
+        self.assertLess(time.monotonic() - began, 30)
+        stuck = mock.Mock(spec=subprocess.Popen)
+        stuck.communicate.side_effect = lambda timeout=None: (_ for _ in ()).throw(subprocess.TimeoutExpired("ditto", timeout or 0))
+        macapps._end(stuck)
+        self.assertEqual(stuck.mock_calls, [mock.call.terminate(), mock.call.communicate(timeout=5),
+                                            mock.call.kill(), mock.call.communicate(timeout=5)])
 
     def test_this_macs_copy_is_left_out_of_time_machine(self):
         """This Mac's copy of the file the games folder keeps, out of Time

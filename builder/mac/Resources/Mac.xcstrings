@@ -2095,25 +2095,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ wurde unerwartet beendet. Sein Protokoll: %@"
+            "value" : "%@ wurde unerwartet beendet. Passiert es wieder, erstelle es mit dem neuesten nxnative neu: Das behebt es oft. Sein Protokoll: %@"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ stopped unexpectedly. Its log: %@"
+            "value" : "%@ stopped unexpectedly. If it happens again, build it again with the latest nxnative: that is often what fixes it. Its log: %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ se cerró inesperadamente. Su registro: %@"
+            "value" : "%@ se cerró inesperadamente. Si vuelve a pasar, recompílalo con el último nxnative: a menudo eso lo arregla. Su registro: %@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ s’est arrêté de façon inattendue. Son journal : %@"
+            "value" : "%@ s’est arrêté de façon inattendue. Si cela se reproduit, reconstruisez-le avec le dernier nxnative : c’est souvent ce qui le répare. Son journal : %@"
           }
         }
       }
@@ -9368,6 +9368,35 @@
         }
       }
     },
+    "gameDetail.ofAnOlderBuildUntil" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von einem älteren Build, den „Spielen“ startet: „Aktualisieren“ setzt den neuesten an seine Stelle."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Of an older build, which Play starts: Update puts the newest in its place."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De una compilación más antigua, la que inicia Jugar: Actualizar pone la más reciente en su lugar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D’une construction plus ancienne, que Jouer lance : Mettre à jour met la dernière à sa place."
+          }
+        }
+      }
+    },
     "gameDetail.ofTheNewestBuild" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9741,6 +9770,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Démarre le jeu avec d’abord la fenêtre de nxnative : graphismes, commandes, performances."
+          }
+        }
+      }
+    },
+    "gameDetail.stopsTheInstall" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stoppt die Installation: Was schon kopiert ist, wird gelöscht. Die Version, die schon auf diesem Mac ist, falls es eine gibt, bleibt spielbar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stops the installation: what is copied so far is erased. The version already on this Mac, if there is one, stays playable."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detiene la instalación: se borra lo que ya se ha copiado. La versión que ya está en este Mac, si la hay, se puede seguir jugando."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrête l’installation : ce qui est déjà copié est effacé. La version déjà sur ce Mac, s’il y en a une, reste jouable."
           }
         }
       }
@@ -15772,7 +15830,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Installer les mises à jour toute seule"
+            "value" : "Installer les mises à jour tout seul"
           }
         }
       }
@@ -19021,6 +19079,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas partagé"
+          }
+        }
+      }
+    },
+    "setupAssistant.olderIphonePairItBefore" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein iPhone 15, 15 Plus oder älter braucht eigens dafür erstellte Spiele. Kopple es, bevor du eines erstellst: Cartouche macht das dann von selbst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An iPhone 15, 15 Plus or older needs games built for it. Pair it before you build one: Cartouche then does it by itself."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un iPhone 15, 15 Plus o anterior necesita juegos compilados para él. Emparéjalo antes de compilar uno: Cartouche lo hace entonces por sí solo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un iPhone 15, 15 Plus ou plus ancien demande des jeux construits pour lui. Appairez-le avant d’en construire un : Cartouche le fait alors de lui-même."
           }
         }
       }

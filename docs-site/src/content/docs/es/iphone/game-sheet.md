@@ -14,7 +14,7 @@ Cada juego tiene una ficha: **Detalles** en la pantalla de inicio, o <kbd>X</kbd
 - **Jugar** y **Ajustes del juego** para tu propio juego; **Reanudar**, **Ajustes del juego** y **Salir** mientras está [en pausa detrás de la consola](/es/iphone/playing/).
 - **Instalar desde** tu carpeta de juegos, para un juego que está allí y aún no está instalado, o **Importar mi copia** para un juego que no tienes.
 - **Actualizar desde** tu carpeta de juegos cuando tiene una compilación más reciente, con la compilación instalada y la más reciente.
-- Debajo de **Jugar**, para un juego que [necesita más memoria de la que tiene detrás de la consola](/es/iphone/playing/#un-juego-que-necesita-más-memoria), una línea dice que se abre en lugar de Cartouche, y que volver a Cartouche lo cierra.
+- Debajo de **Jugar**, para un juego que [necesita más memoria de la que tiene detrás de la consola](/es/iphone/playing/#un-juego-que-necesita-más-memoria), o que tiene el [**Micrófono**](/es/iphone/game-settings/#micrófono) activado, una línea dice que se abre en lugar de Cartouche, y que volver a Cartouche lo cierra.
 
 ## Lo que te dice
 
@@ -24,7 +24,7 @@ Cada juego tiene una ficha: **Detalles** en la pantalla de inicio, o <kbd>X</kbd
 - **Resultados de los testers**, los de tu modelo primero: cómo funciona el juego en él, según lo que midieron otros jugadores. Sus notas también se traducen.
 - **Detalles técnicos:** los ajustes recomendados, lo que nxnative dice del juego y la compilación instalada.
 
-En un iPhone cuyo chip gráfico no lee texturas BC (iPhone 15 y anteriores), la ficha dice que el juego se detiene antes de su primera imagen, salvo que su compilación las convierta, como hacen los juegos compilados con nxnative-nobc: entonces dice *Texturas convertidas para esta GPU por la compilación de este juego*.
+En un iPhone cuyo chip gráfico no lee texturas BC (iPhone 15 y anteriores), un juego funciona en cuanto está compilado para él, con nxnative-nobc ([iPhone 11 a 15](/es/start/requirements/#iphone-11-a-15)). La ficha de un juego del que no tienes copia dice cómo funcionaría esa compilación, y quién la hace. Una copia compilada así dice *Texturas convertidas para esta GPU por la compilación de este juego*; cualquier otra se detiene antes de su primera imagen, y su ficha lo dice.
 
 ## Lo que puedes hacer
 

@@ -15,7 +15,7 @@ sidebar:
 
 - **Réglages du jeu** ouvre les réglages du jeu sur sa fiche, comme sur l'iPhone, avec ceux du Mac : mode d'affichage, **Plein écran** ou **Fenêtre**, et manettes.
 - Le jeu parle la langue de votre Mac quand il l'a, jusqu'à ce que vous en choisissiez une.
-- Un jeu que garde votre NAS et qui n'est pas encore sur ce Mac apparaît aussi : **Installer depuis le NAS** l'installe, puis **Jouer** le lance. Le menu à côté de **Ma bibliothèque** les montre tous, seulement les **Installés** sur ce Mac, ou seulement ceux **À installer**, comme sur l'iPhone.
+- Un jeu que garde votre NAS et qui n'est pas encore sur ce Mac apparaît aussi : **Installer depuis le NAS** l'installe, puis **Jouer** le lance. **Arrêter**, sur sa carte, met fin à une installation : ce qui est déjà copié est effacé, et la version que vous aviez déjà sur ce Mac reste jouable. Le menu à côté de **Ma bibliothèque** les montre tous, seulement les **Installés** sur ce Mac, ou seulement ceux **À installer**, comme sur l'iPhone.
 - **Retirer de ce Mac** met son app à la corbeille ; le jeu reste dans votre dossier des jeux.
 - Quand la dernière manette se déconnecte en pleine partie, le jeu se met en pause 3 secondes plus tard et Cartouche revient au premier plan, en le disant. Une manette reconnectée relance le jeu, comme **Reprendre**, ou le jeu ramené au premier plan depuis le Dock. **Système › Pendant une partie** le désactive.
 
@@ -24,6 +24,8 @@ La fiche dit aussi combien de temps vous avez joué au jeu sur ce Mac et s'il y 
 ## Vos sauvegardes sur le Mac
 
 Le Mac garde les sauvegardes des jeux qui y sont joués à jour avec votre dossier des sauvegardes, comme l'iPhone : la copie la plus récente arrive avant qu'un jeu démarre, et les sauvegardes du Mac partent quelques secondes après que le jeu a sauvegardé. Quand les deux côtés ont changé, les sauvegardes écrites en dernier gagnent et les autres sont gardées en copie. Tous les profils du jeu suivent, avec la place que le jeu a faite à chacun, et les shaders qu'il a préparés reviennent, comme sur l'iPhone. La fiche les montre, avec **Synchroniser avec … maintenant** et **Remettre une copie**, et fait venir une sauvegarde de votre console comme sur l'iPhone. **Remettre une copie** propose aussi, sous **Sur ce Mac**, les copies que chaque jeu fait de ses sauvegardes à son lancement, pour revenir au début d'une partie ([Vos sauvegardes](/fr/iphone/saves/)).
+
+Quand votre dossier des sauvegardes n'est plus là depuis trois jours, un NAS éteint par exemple, l'accueil de la console le dit, et ouvre la page Stockage, qui dit pourquoi. Les sauvegardes partent dès qu'il est de nouveau là.
 
 La copie, sur ce Mac, d'un jeu que garde votre NAS reste hors de Time Machine : elle revient depuis le NAS. Les sauvegardes du jeu, elles, y vont.
 
@@ -57,7 +59,7 @@ La fiche d'un jeu montre aussi son **Album** sur le Mac, comme sur l'iPhone ([La
 - **Pendant une partie :** **Mettre en pause si la manette se déconnecte** ([plus haut](#jouer-sur-le-mac)).
 - **Fichiers de votre console :** les têtes des Mii et vos Mii, ajoutés une fois depuis votre console comme sur l'iPhone ([La page Système](/fr/iphone/system/#les-fichiers-de-votre-console)), dans le dossier propre à nxnative sur ce Mac, que lit chaque jeu.
 - **Ce Mac :** son modèle, sa puce et macOS, et si sa puce graphique a ce dont nxnative a besoin.
-- **Mises à jour :** celles de Cartouche pour Mac, avec **Rechercher une mise à jour** et **Installer les mises à jour toute seule**.
+- **Mises à jour :** celles de Cartouche pour Mac, avec **Rechercher une mise à jour** et **Installer les mises à jour tout seul**.
 - **Mesures de jeu** et **Signaler un problème**, comme sur l'iPhone.
 
 ## Le même stockage que votre iPhone

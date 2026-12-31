@@ -41,6 +41,10 @@ Non. Vos jeux tournent dans Cartouche, la seule de vos apps dont ils ont besoin.
 
 Oui : branchez l'iPhone à la TV par un câble, ou recopiez son écran par AirPlay. La TV montre le jeu seul, et les commandes restent sur l'iPhone. Il n'y a pas de version Apple TV.
 
+## Puis-je jouer à plusieurs ?
+
+Oui, dans un jeu qui a un mode multijoueur local : chaque joueur sur son iPhone, son iPad ou son Mac, sur le même Wi-Fi, avec **Jeu en réseau local** activé dans les réglages du jeu ([comment faire](/fr/iphone/playing/#à-plusieurs-sur-le-même-wi-fi)). Pas par Internet.
+
 ## Quelles manettes fonctionnent ?
 
 Les manettes qu'iOS prend en charge, en Bluetooth ou par câble : chaque écran de Cartouche, et vos jeux, les acceptent. Le tactile fonctionne partout aussi.

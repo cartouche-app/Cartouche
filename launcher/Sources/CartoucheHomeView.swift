@@ -38,7 +38,9 @@
 //  focus goes to it each time the console comes back over it.
 //
 //  Over the shelf, one banner at most: the guide's card until the first
-//  game is installed; the setup's while Cartouche is not set up; once the
+//  game is installed; the setup's while Cartouche is not set up; saves
+//  that have waited for days for their saves folder (CartoucheSavesWaiting,
+//  decision 267), whose × takes it off the home until they went; once the
 //  first game is over, back on the console, the offer of a saves folder
 //  while the saves are on this device alone (CartoucheSavesOffer, decision
 //  178); then the automation of every night (decision 159). The last two
@@ -118,6 +120,7 @@ struct CartoucheHomeView: View {
     @ObservedObject private var setup = CartoucheSetup.shared
     @ObservedObject private var guide = CartoucheGuide.shared
     @ObservedObject private var savesOffer = CartoucheSavesOffer.shared
+    @ObservedObject private var savesWaiting = CartoucheSaveBackups.shared.waits
     @ObservedObject private var gamepad = CartoucheGamepad.shared
     @ObservedObject private var actions = CartoucheGameActions.shared
     @ObservedObject private var reach = CartoucheStorageReach.shared
@@ -132,7 +135,7 @@ struct CartoucheHomeView: View {
     /// the top bar, so that the D-pad goes up to the dock.
     @State private var isWide = false
     /// The height of the banner over the shelf, the guide's card or the
-    /// setup banner, as last laid out: its detail can take one line or two,
+    /// setup banner, as last laid out: its detail can take one line to three,
     /// as the guide's does on an iPhone upright (Metrics).
     @State private var bannerHeight: CGFloat?
     /// Which of the player's games the shelf shows, as they chose last, and
@@ -229,14 +232,21 @@ struct CartoucheHomeView: View {
             // The saves' offer before the automation of every night, never
             // before a setup Cartouche needs to play.
             let showsSavesOffer = !showsGuide && savesOffer.shows && !setup.bannerGoesFirst
-            let metrics = Metrics(size: proxy.size, hasBanner: showsGuide || showsSavesOffer || setup.showsBanner,
-                                  hasHero: showsHero, measuredBanner: bannerHeight, hasFilter: offersFilter)
+            // Saves that have waited for days for their folder, in the
+            // offer's place, which a player with a saves folder never has.
+            let savesWait = showsGuide || setup.bannerGoesFirst ? nil : savesWaiting.notice
+            let metrics = Metrics(size: proxy.size,
+                                  hasBanner: showsGuide || savesWait != nil || showsSavesOffer || setup.showsBanner,
+                                  hasHero: showsHero, measuredBanner: bannerHeight, hasFilter: offersFilter,
+                                  hasDetail: shelfGames.contains(where: saysMore))
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: metrics.spacing) {
                     topBar(metrics)
                     Group {
                         if showsGuide {
                             CartoucheGuideCard(progress: guideProgress, action: onGuide)
+                        } else if let savesWait {
+                            CartoucheHomeSavesWaitBanner(notice: savesWait, action: onSavesFolder)
                         } else if showsSavesOffer {
                             CartoucheHomeSavesBanner(action: onSavesFolder)
                         } else if setup.showsBanner {
@@ -689,7 +699,7 @@ struct CartoucheHomeView: View {
             Text(detail)
                 .font(.subheadline)
                 .foregroundStyle(CartoucheTheme.secondaryText)
-                .lineLimit(metrics.detailLines)
+                .lineLimit(Metrics.textLines)
         }
     }
 
@@ -705,16 +715,26 @@ struct CartoucheHomeView: View {
                         .font(.subheadline)
                         .foregroundStyle(CartoucheTheme.secondaryText)
                         .lineLimit(metrics.detailLines)
+                        // A long name of the player's server.
+                        .minimumScaleFactor(0.8)
                 }
             }
             // With an update besides, the other buttons show only their
-            // symbols when their names do not fit.
+            // symbols when their names do not fit. In the narrow column
+            // beside the shelf of an iPhone sideways, Install says no longer
+            // where from: its badge does.
             ViewThatFits(in: .horizontal) {
                 gameActions(entry, compact: 0)
                 gameActions(entry, compact: 1)
                 gameActions(entry, compact: 2)
+                if metrics.isWide { gameActions(entry, compact: 3) }
             }
         }
+    }
+
+    /// Whether a game has a line under its badges (heroDetail(_:entry:)).
+    private func saysMore(_ entry: CartoucheEntry) -> Bool {
+        !setup.canPlay || CartouchePlayStatus.of(entry, in: actions) != .ready
     }
 
     /// The line under the badges: what stops the game, or what the player
@@ -747,7 +767,8 @@ struct CartoucheHomeView: View {
     }
 
     /// The buttons of the game in focus; with COMPACT, its last ones show
-    /// only their symbols: Details at 1, Update or Quit and Details at 2.
+    /// only their symbols: Details at 1, Update or Quit and Details at 2;
+    /// and Install its name alone at 3.
     /// Quit's symbol is a stop sign: a cross would read as a controller's
     /// button, the X that opens Details or a PlayStation's ✕ that resumes.
     private func gameActions(_ entry: CartoucheEntry, compact: Int) -> some View {
@@ -763,10 +784,11 @@ struct CartoucheHomeView: View {
                                  iconOnly: compact >= 2) { onInstall(update) }
                 }
             } else if let stored = entry.stored {
-                actionButton(installTitle(stored), systemImage: "arrow.down.circle.fill", primary: true, input: .a) { onInstall(stored) }
+                actionButton(installTitle(stored), short: compact >= 3 ? CartoucheText.install : nil,
+                             systemImage: "arrow.down.circle.fill", primary: true, input: .a) { onInstall(stored) }
             } else if let cloud = entry.cloud {
-                actionButton(CartoucheText.cloudInstall, systemImage: "icloud.and.arrow.down.fill", primary: true,
-                             input: .a) { onInstallCloud(cloud) }
+                actionButton(CartoucheText.cloudInstall, short: compact >= 3 ? CartoucheText.install : nil,
+                             systemImage: "icloud.and.arrow.down.fill", primary: true, input: .a) { onInstallCloud(cloud) }
             } else {
                 actionButton(CartoucheText.importCopy, systemImage: "square.and.arrow.down", primary: true,
                              input: .a, action: onImport)
@@ -789,9 +811,10 @@ struct CartoucheHomeView: View {
 
     /// A button of the game in focus. While a controller is connected, it
     /// shows the controller's button that does the same, in place of its
-    /// symbol. With its symbol alone (ICONONLY), it is round.
+    /// symbol. With its symbol alone (ICONONLY), it is round. With SHORT, it
+    /// shows that for its name, which VoiceOver still says whole.
     @ViewBuilder
-    private func actionButton(_ title: String, systemImage: String, primary: Bool, iconOnly: Bool = false,
+    private func actionButton(_ title: String, short: String? = nil, systemImage: String, primary: Bool, iconOnly: Bool = false,
                               input: CartoucheGamepad.Input? = nil, action: @escaping () -> Void) -> some View {
         let symbol = gamepad.isConnected ? (input.map { gamepad.symbol(for: $0) } ?? systemImage) : systemImage
         let button = Button(action: action) {
@@ -801,7 +824,8 @@ struct CartoucheHomeView: View {
                     .font(.headline)
                     .frame(minWidth: 30, minHeight: 30)
             } else {
-                Label(title, systemImage: symbol)
+                Label(short ?? title, systemImage: symbol)
+                    .accessibilityLabel(Text(title))
                     .font(.headline)
                     .lineLimit(1)
                     // A long name, such as the server's of Install from,
@@ -999,107 +1023,7 @@ struct CartoucheHomeView: View {
     // MARK: Layout
 
     /// The sizes of the home for the space the screen gives it.
-    struct Metrics {
-        let size: CGSize
-        /// The setup banner, or the guide's card, is over the shelf.
-        var hasBanner = false
-        /// The game in focus is under the shelf, or beside it.
-        var hasHero = true
-        /// The banner's height as the home laid it out; bannerHeight until
-        /// it has.
-        var measuredBanner: CGFloat? = nil
-        /// The filter beside the shelf's title, taller than the title.
-        var hasFilter = false
-
-        static let topBarHeight: CGFloat = 44
-        static let bannerHeight: CGFloat = 72
-        /// The shelf's title and the space under it.
-        static let shelfTitleHeight: CGFloat = 26
-        /// The filter beside it, and what it adds to the title's height.
-        static let filterHeight: CGFloat = 28
-        static let filterExtraHeight: CGFloat = 12
-        /// The dock's bar (dockLabel, 50, and 5 around it) and the space
-        /// around it at the bottom of the screen.
-        static let dockHeight: CGFloat = 60
-        static let dockTopPadding: CGFloat = 10
-        static let dockBottomPadding: CGFloat = 6
-        /// A cover's height for its width, with the room above and below it
-        /// for the focused one's ring (shelf(title:width:)).
-        static let tileHeight: CGFloat = CartoucheTheme.cartridgeAspect + 0.2
-
-        /// Wider than tall: the shelf beside the game in focus, the dock in
-        /// the top bar.
-        var isWide: Bool { size.width > size.height * 1.15 }
-        /// Too short for the roomy layout: the iPhone Duo folded, an iPhone
-        /// sideways.
-        var isShort: Bool { size.height < 720 }
-        var margin: CGFloat { size.width >= 600 ? 28 : 18 }
-        var spacing: CGFloat { isShort ? 12 : 20 }
-        var verticalPadding: CGFloat { isShort ? 8 : 12 }
-        /// The narrowest the game in focus gets beside the shelf: its name,
-        /// its badges, and Play with its other buttons round beside it.
-        static let heroMinWidth: CGFloat = 250
-        /// Beside the game in focus, 0.6 of the width, or less where the game
-        /// would get under heroMinWidth, as on the Duo folded and sideways,
-        /// but never under half of it.
-        var shelfWidth: CGFloat {
-            let width = size.width - 2 * margin
-            guard hasHero else { return width }
-            return max(min(width * 0.6, width - columnGap - Self.heroMinWidth), width * 0.5)
-        }
-        /// Beside the game in focus, the space between it and the shelf.
-        var columnGap: CGFloat { spacing * 1.5 }
-        /// Where the shelf starts to fade, from the screen's margin to the
-        /// end of the gap: at the end of its column.
-        var shelfFadeStart: CGFloat {
-            (margin + shelfWidth) / (margin + shelfWidth + columnGap)
-        }
-        var titleSize: CGFloat { isWide || isShort ? 26 : (size.width >= 600 ? 34 : 30) }
-        /// The lines of what the game in focus says. Under the shelf, whose
-        /// room counts them (heroHeight): one on a short screen, two on a
-        /// taller one. Beside the shelf, which leaves room below it: three,
-        /// the whole of what Import a game says on an iPhone Duo unfolded
-        /// sideways before the player's first game.
-        var detailLines: Int { isWide ? 3 : (isShort ? 1 : 2) }
-
-        /// The height of the game in focus, upright: its name, its badges,
-        /// its play time and size (CartoucheGameStatsLine), two lines about
-        /// it (one on a short screen) and its buttons.
-        var heroHeight: CGFloat {
-            let detail: CGFloat = isShort ? 20 : 40
-            return titleSize * 1.2 + 6 + 22 + 6 + 16 + 6 + detail + 12 + 52
-        }
-
-        /// The height left to the shelf's covers once the top bar, the
-        /// banner, the shelf's title, the game in focus and the dock have
-        /// theirs.
-        private var shelfSpace: CGFloat {
-            // The shelf under the top bar.
-            var fixed = 2 * verticalPadding + Self.topBarHeight + spacing + Self.shelfTitleHeight
-            if hasFilter { fixed += Self.filterExtraHeight }
-            if hasBanner { fixed += (measuredBanner ?? Self.bannerHeight) + spacing }
-            if !isWide {
-                // The game in focus under the shelf, the dock under them.
-                fixed += Self.dockTopPadding + Self.dockHeight + Self.dockBottomPadding
-                if hasHero { fixed += spacing + heroHeight }
-            }
-            return max(size.height - fixed, 0)
-        }
-
-        /// A cover's width: as tall as the room allows, up to about two
-        /// covers and a third across the shelf.
-        var tile: CGFloat {
-            let byHeight = shelfSpace / Self.tileHeight
-            let byWidth = isWide ? shelfWidth * 0.4 : size.width * 0.36
-            let smallest: CGFloat = isWide ? 60 : 78
-            return min(max(min(byHeight, byWidth), smallest), 200)
-        }
-
-        /// The height the shelf leaves of the room the screen gives it, half
-        /// of which goes over it, so that the shelf and the game in focus
-        /// stand in the middle.
-        var slack: CGFloat { max(shelfSpace - tile * Self.tileHeight, 0) }
-    }
+    typealias Metrics = CartoucheHomeMetrics
 }
 
 /// The platform, the genre and where a game plays.

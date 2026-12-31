@@ -5,11 +5,12 @@ import errno
 import io
 import json
 import os
+import signal
 import sys
 from pathlib import Path
 from unittest import mock
 
-from cartouche_builder import api, batch, config as configs, engine, macapps, schedule
+from cartouche_builder import api, batch, config as configs, engine, i18n, macapps, schedule
 from cartouche_builder.i18n import t
 from cartouche_builder.paths import Paths
 
@@ -363,6 +364,61 @@ class Api(Home):
         self.assertEqual((code, data["error"]["kind"]), (2, "bad_request"))
         code, data = self.call("mac-pack", MKW)
         self.assertEqual((code, data["error"]["kind"]), (2, "bad_request"))
+
+    def test_an_install_the_player_stops_leaves_nothing(self):
+        """The app's Stop is a SIGTERM: the install ends without an answer,
+        what it unpacked is gone, and this Mac's copy, when there is one,
+        stays as it was. A signal nobody sent stays an error."""
+        self.enterContext(mock.patch.dict(os.environ, {macapps.PACKED_ENV: "1"}))
+        self.build(MKW)
+        installs = Path.home() / "Applications"
+        copy = installs / "Mario Kart World.app"
+        handler = signal.getsignal(signal.SIGTERM)
+
+        def stopped() -> list[str]:
+            # At the first it says of what it unpacked.
+            out = io.StringIO()
+            with (mock.patch.object(api, "_say", side_effect=lambda words: os.kill(os.getpid(), signal.SIGTERM)) as said,
+                  contextlib.redirect_stdout(out)):
+                self.assertEqual(api.main(["mac-install", MKW]), 130)
+            self.assertTrue(said.called)
+            self.assertEqual(out.getvalue(), "")
+            self.assertEqual(signal.getsignal(signal.SIGTERM), handler)
+            return sorted(p.name for p in installs.iterdir())
+
+        self.assertEqual(stopped(), [])
+        self.assertIsNone(batch.context().store.get(MKW).mac_copy)
+        self.assertEqual(self.call("mac-install", MKW)[0], 0)
+        (copy / "Contents" / "older").write_text("the copy already here")
+        self.assertEqual(stopped(), [copy.name])
+        self.assertTrue((copy / "Contents" / "older").is_file())
+        with mock.patch.object(macapps, "install", side_effect=InterruptedError(errno.EINTR, "Interrupted system call")):
+            code, data = self.call("mac-install", MKW)
+        self.assertEqual((code, data["error"]["kind"], data["error"]["exception"]), (3, "failed", "InterruptedError"))
+
+    def test_how_far_an_install_is_takes_the_languages_comma(self):
+        self.enterContext(mock.patch.dict(os.environ, {macapps.PACKED_ENV: "1", "CARTOUCHE_BUILDER_LANG": "fr"}))
+        self.addCleanup(i18n.set_language, "en")
+        self.build(MKW)
+        said = []
+        with mock.patch.object(api, "_say", side_effect=said.append), mock.patch.object(macapps, "unpacked_size", return_value=3_140_000_000):
+            self.assertEqual(self.call("mac-install", MKW)[0], 0)
+        self.assertEqual(said[-1], "Installation de Mario Kart World sur ce Mac : 3,1 Go sur 3,1")
+
+    def test_a_packing_the_app_stops_leaves_nothing(self):
+        self.build(MKW)
+        out = self.tmp / "Out"
+        out.mkdir()
+        pack = macapps.pack
+
+        def stopped(app, target, stop=None):
+            os.kill(os.getpid(), signal.SIGTERM)
+            return pack(app, target, stop=stop)
+
+        said = io.StringIO()
+        with mock.patch.object(macapps, "pack", side_effect=stopped), contextlib.redirect_stdout(said), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(api.main(["mac-pack", MKW, "--into", str(out)]), 130)
+        self.assertEqual((said.getvalue(), list(out.iterdir())), ("", []))
 
     def test_an_error_says_its_class_where_and_errno_never_its_words(self):
         with mock.patch.object(api, "survey_storage", side_effect=PermissionError(13, "Permission denied", "/Users/player/Jeux")):

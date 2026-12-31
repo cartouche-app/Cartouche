@@ -104,8 +104,9 @@ struct CartoucheGamesView: View {
     /// WireGuard's tunnel never having worked (decision 239).
     @State private var setupOnTunnel = false
     @State private var showingGuide = false
-    /// The Storage page over the console, from the home's offer of a saves
-    /// folder (CartoucheSavesOffer).
+    /// The Storage page over the console, from the home's banners on the
+    /// saves: the offer of a saves folder (CartoucheSavesOffer), and those
+    /// that wait for it (CartoucheSavesWaiting).
     @State private var showingStorage = false
     /// The game whose uninstall the player is asked about, from the home or
     /// from the sheet, over the console or beside it.
@@ -169,10 +170,13 @@ struct CartoucheGamesView: View {
     private var showsUpdate: Bool {
         updates.isShowing && !whatsNew.isShowing && onlyConsole
     }
-    private var onlyConsole: Bool {
+    private var onlyConsole: Bool { nothingOpen && actions.work == nil && actions.running == nil }
+    /// No page, question nor message over the console, but maybe the step
+    /// under way, whose card then takes the controller.
+    private var nothingOpen: Bool {
         onGames && sheetID == nil && !showingSetup && !showingGuide && !showingStorage && !importPicker.isShowing
-            && uninstalling == nil && editingInfo == nil && actions.work == nil && actions.notice == nil
-            && actions.running == nil && actions.switching == nil && actions.quitQuestion == nil
+            && uninstalling == nil && editingInfo == nil && actions.notice == nil
+            && actions.switching == nil && actions.quitQuestion == nil
             && actions.installQuestion == nil && goneFolder == nil && choosingAgain == nil
     }
 
@@ -294,7 +298,7 @@ struct CartoucheGamesView: View {
         .modifier(CartoucheRunningGameQuestions(shown: sheetID == nil))
         .overlay {
             if let work = actions.work {
-                CartoucheGameWorkView(work: work)
+                CartoucheGameWorkView(work: work, takesController: nothingOpen, onStop: actions.stop, onGoOn: actions.goOn)
                     .transition(.opacity)
             } else if showsWhatsNew {
                 CartoucheWhatsNewView(whatsNew: whatsNew)

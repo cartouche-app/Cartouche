@@ -272,7 +272,7 @@ enum CartoucheText {
 
     static var signInTitle: String { s("signIn.title", "Sign in with your Apple ID") }
     static var signInIntro: String { s("signIn.intro", "Once on this iPhone: Cartouche registers it with your account, takes its certificate and renews itself every week, without asking you again.") }
-    static var signInAppleID: String { s("signIn.appleID", "Apple ID (email or phone number)") }
+    static var signInAppleID: String { s("signIn.appleID", "Email or phone number") }
     static var signInPassword: String { s("signIn.password", "Password") }
     static var signInFreeAccount: String { s("signIn.freeAccount", "A free Apple ID will do. Your password goes to Apple only, and stays in this iPhone’s keychain.") }
     static var signInButton: String { s("signIn.button", "Sign In") }
@@ -440,6 +440,7 @@ enum CartoucheText {
 
     static func installTitle(_ name: String) -> String { f("work.install.title", "Installing %@", name) }
     static var installChecking: String { s("work.install.checking", "Checking the IPA and the room on this iPhone.") }
+    static func installElsewhere(_ size: String) -> String { f("work.install.elsewhere", "This file is not on this iPhone yet: iOS downloads all of it first (%@).", size) }
     static var installUnpacking: String { s("work.install.unpacking", "Unpacking the IPA.") }
     static var installSigning: String { s("work.signing", "Signing it for this iPhone") }
     static var installFailed: String { s("work.install.failed", "The game was not installed") }
@@ -514,6 +515,9 @@ enum CartoucheText {
     }
     static var gameStoppedOnError: String {
         s("running.stopped.error", "The game stopped on an error, which the report gives. If it happens again, install the game again from its IPA.")
+    }
+    static func gameNeedsNewerIOS(_ version: String) -> String {
+        f("running.stopped.newerIOS", "This game needs something iOS %@ does not have yet. Install the update offered in Settings › General › Software Update, then start the game again.", version)
     }
     static func uninstallTitle(_ name: String) -> String { f("work.uninstall.title", "Uninstalling %@", name) }
     static var uninstallStep: String { s("work.uninstall.step", "Removing it from this iPhone") }
@@ -642,6 +646,8 @@ enum CartoucheText {
     static func uninstallCopyFirst(_ server: String) -> String { f("uninstall.copyFirst", "Copy to %@, then uninstall", server) }
     static func uninstallMessageStored(_ server: String) -> String { f("uninstall.message.stored", "The game stays in %@, ready to install again. Your saves can stay on this iPhone: the game finds them again.", server) }
     static func installFrom(_ server: String) -> String { f("action.installFrom", "Install from %@", server) }
+    /// Where a button has no room to say where from.
+    static var install: String { s("action.install", "Install") }
     static func updateFrom(_ server: String) -> String { f("action.updateFrom", "Update from %@", server) }
     static var updateGame: String { s("action.updateGame", "Update") }
     static var importOtherCopy: String { s("action.importOther", "Import another copy") }
@@ -707,6 +713,11 @@ enum CartoucheText {
     static func gameStoppedTitle(_ name: String) -> String { f("running.stopped.title", "%@ has closed", name) }
     static var gameStopped: String { s("running.stopped", "The game closed on its own. Your progress is kept up to its last save.") }
     static var gameStoppedPaused: String { s("running.stopped.paused", "iOS closed the game while it was paused. Your progress is kept up to its last save.") }
+    /// nxnative says that the game crashed (CartoucheGameCrash).
+    static func gameCrashedTitle(_ name: String) -> String { f("running.crashed.title", "%@ crashed", name) }
+    static var gameCrashed: String {
+        s("running.crashed", "The game stopped on an error, its own or nxnative’s. Your progress is kept up to its last save. If it happens again, build it again with the latest nxnative: that is often what fixes it.")
+    }
     static func gameStoppedMemory(_ limit: String) -> String {
         f("running.stopped.memory", "iOS closed the game near its limit of %@ behind Cartouche. From now on, it starts in Cartouche’s place, with all of Cartouche’s memory.", limit)
     }
@@ -738,6 +749,7 @@ enum CartoucheText {
     static func startsInPlaceWithoutIML(_ limit: String) -> String {
         f("sheet.inPlace.iml", "Behind Cartouche, games have only %@ here, without Increased Memory Limit: this game starts in Cartouche’s place, and the console closes while it runs.", limit)
     }
+    static var startsInPlaceToHear: String { s("sheet.inPlace.microphone", "Behind Cartouche, iOS does not let a game hear you: with “Microphone” on in its settings, this one starts in Cartouche’s place, and the console closes while it runs.") }
     static var tryBehindAgain: String { s("sheet.inPlace.retry", "Try behind Cartouche again") }
     static var playingTitle: String { s("system.playing", "While a game runs") }
     static var keepConsoleOpen: String { s("system.playing.keep", "Keep Cartouche open behind the game") }
@@ -843,6 +855,11 @@ enum CartoucheText {
     static var storageServers: String { s("storage.servers", "Places") }
     static var storageServersFooter: String { s("storage.servers.footer", "Only storage of your own, with your own account: Cartouche keeps the password, the secret key or the Google sign-in in this iPhone’s keychain. The Mac you pair keeps the same connections, passwords included, over the bridge’s encryption.") }
     static var storageAddSMB: String { s("storage.addSMB", "Add a shared folder (SMB)") }
+    /// The titles of the forms these open, between Cancel and Save, which
+    /// leave them the width of a word or two.
+    static var storageTitleSMB: String { s("storage.title.smb", "Shared folder") }
+    static var storageTitleS3: String { s("storage.title.s3", "S3 storage") }
+    static func storageTitleServer(_ kind: String) -> String { f("storage.title.server", "%@ server", kind) }
     static var storageAddFolder: String { s("storage.addFolder", "Add a folder in Files") }
     static var storageAddS3: String { s("storage.addS3", "Add S3 storage") }
     static var storageS3Server: String { s("storage.s3.server", "Bucket") }
@@ -905,7 +922,7 @@ enum CartoucheText {
     static var storageNoFolders: String { s("storage.noFolders", "No folder here.") }
     static var storageNewFolder: String { s("storage.newFolder", "New folder") }
     static var storageCreate: String { s("storage.create", "Create") }
-    static var storageFolderGone: String { s("storage.folderGone", "Cartouche can no longer open this folder. Remove it, then add it again.") }
+    static var storageFolderGone: String { s("storage.folderGone", "Cartouche can no longer open this folder. If its drive or its server is not connected, connect it. Otherwise, choose the folder again in System › Storage: iOS requires this after Cartouche was installed again, or after the folder was moved.") }
     static var storageNotAnApp: String { s("storage.notAnApp", "This file is not an app’s IPA.") }
     static var storageReadOnlyGames: String { s("storage.readOnly.games", "Read-only for your account: Cartouche installs the games in this folder, but cannot copy any there.") }
     static var storageReadOnlySaves: String { s("storage.readOnly.saves", "Read-only for your account: Cartouche cannot copy your saves here. Choose a folder you can write to.") }
@@ -1079,6 +1096,8 @@ enum CartoucheText {
         // At its commit b6652858 (11 December 2026): Mute sound, which the
         // in-game menu turns on and off too.
         case "Mute sound": return s("setting.muteSound", "Mute sound")
+        // At its commit 32bfd410 (17 December 2026), on the Mac alone.
+        case "Keep the game window on top": return s("setting.windowOnTop", "Keep the game window on top")
 
         case "Docked": return modeName("docked")
         case "Handheld": return modeName("handheld")
@@ -1142,6 +1161,8 @@ enum CartoucheText {
             return s("setting.note.textureFiltering", "Sharper ground and walls seen at an angle. 16x costs little on a Mac.")
         case "Lets the game hear your microphone. macOS asks for access when you launch with this enabled.":
             return s("setting.note.microphone", "Lets the game hear your microphone. macOS asks for access when you launch with this enabled.")
+        case "Lets the game hear your microphone. The system asks for access when you launch with this enabled.":
+            return s("setting.note.microphoneSystem", "Lets the game hear your microphone. The system asks for access when you launch with this enabled.")
         case "Up to one frame more display latency.":
             return s("setting.note.frameBuffering", "Up to one frame more display latency.")
         case "Keeps a pipeline archive; uses more memory.":
@@ -1165,7 +1186,9 @@ enum CartoucheText {
         case "Negative moves up; positive moves down.":
             return s("setting.note.verticalPosition", "Negative moves up; positive moves down.")
         case "Finds other players on the same Wi-Fi. For Ethernet, enter peer addresses. The system asks for local network access when this is turned on. If a player does not appear, add their address.":
-            return s("setting.note.lanPlay", "Finds other players on the same Wi-Fi. For Ethernet, enter peer addresses. The system asks for local network access when this is turned on. If a player does not appear, add their address.")
+            // Where nxnative says to add an address, Cartouche says where:
+            // the field is on nxnative's own screen alone.
+            return s("setting.note.lanPlay", "Finds other players on the same Wi-Fi. The system asks for local network access when this is turned on. If a player does not appear, or over Ethernet, start the game on nxnative’s screen, below, and enter their address there, under Advanced settings, Players on this network.")
         case "Caps how many shaders prepare before the first frame, warming your device's list first and stopping early under memory pressure. Lower values save startup time and memory, with more shader compilation during play.":
             return s("setting.note.startupShaderLimit", "Caps how many shaders prepare before the first frame, warming your device’s list first and stopping early under memory pressure. Lower values save startup time and memory, with more shader compilation during play.")
         // Since nxnative's 3aa44508 (4 December 2026), No limit keeps the
@@ -1178,6 +1201,8 @@ enum CartoucheText {
             return s("setting.note.controllersInBackground", "Controllers keep playing the game while another window is in front. The keyboard and the mouse still stop.")
         case "Suspends the game, graphics, and audio until its window is active again.":
             return s("setting.note.pauseOnFocusLoss", "Suspends the game, graphics, and audio until its window is active again.")
+        case "Stays above other apps' windows. Fullscreen still works.":
+            return s("setting.note.windowOnTop", "Stays above other apps’ windows. Fullscreen still works.")
 
         default:
             // "60 fps"

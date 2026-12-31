@@ -174,7 +174,8 @@ final class CartoucheGameKeeping: ObservableObject {
     @Published var keepsConsoleOpen = false
     @Published private(set) var limitMiB: Int?
 
-    func whyInPlace(bundleId: String?, needsIML: Bool, peakMiB: Int?, ownLimitMiB: Int?) -> CartoucheGamePlace.InPlace? { nil }
+    func whyInPlace(bundleId: String?, needsIML: Bool, peakMiB: Int?, ownLimitMiB: Int?,
+                    hearsPlayer: Bool) -> CartoucheGamePlace.InPlace? { nil }
     /// The memory a game may use here: what Metal says this Mac's GPU can
     /// hold without slowing down, the Mac's memory being the GPU's.
     func gameLimitMiB(ownLimitMiB: Int?) -> Int? { ownLimitMiB ?? CartoucheDevice.gameMemoryMiB }
@@ -359,14 +360,17 @@ enum CartoucheFit: Hashable {
     /// LIMITMIB is the memory a game may use here
     /// (CartoucheGameKeeping.gameLimitMiB); CONVERTSBCTEXTURES, whether the
     /// player's build of the game converts its BC textures for a GPU
-    /// without them, as on the iPhone: a Mac's always reads them.
-    static func of(_ sheet: CartoucheGameSheet, limitMiB: Int?, convertsBCTextures: Bool = false) -> CartoucheFit {
+    /// without them, and TOBUILD, whether one is still to build so, as on
+    /// the iPhone: a Mac's always reads them.
+    static func of(_ sheet: CartoucheGameSheet, limitMiB: Int?, convertsBCTextures: Bool = false,
+                   toBuild: Bool = false) -> CartoucheFit {
         let latest = sheet.results.filter { $0.device == CartoucheDevice.modelIdentifier }.max { $0.date < $1.date }
         // The macOS of nxnative's apps for the Mac, where the iPhone's sheet
         // says the iOS a game needs.
         return CartoucheFit(CartoucheGameFit.verdict(
             minimumIOS: CartoucheDevice.macMinimum, runsMinimumIOS: CartoucheDevice.runsAtLeast(CartoucheDevice.macMinimum),
             readsBCTextures: CartoucheDevice.supportsBCTextureCompression, convertsBCTextures: convertsBCTextures,
+            toBuild: toBuild,
             needsIML: false, hasIML: true,
             peakMiB: sheet.peakMemoryMiB, limitMiB: limitMiB, latestHere: latest?.status))
     }
@@ -374,9 +378,9 @@ enum CartoucheFit: Hashable {
     /// How a game without a sheet fits: nil, unless this Mac's GPU is one
     /// nxnative refuses for every game, and the player's build does not
     /// convert its textures for it, CONVERTSBCTEXTURES.
-    static func withoutSheet(convertsBCTextures: Bool = false) -> CartoucheFit? {
+    static func withoutSheet(convertsBCTextures: Bool = false, toBuild: Bool = false) -> CartoucheFit? {
         CartoucheGameFit.verdictWithoutSheet(readsBCTextures: CartoucheDevice.supportsBCTextureCompression,
-                                             convertsBCTextures: convertsBCTextures)
+                                             convertsBCTextures: convertsBCTextures, toBuild: toBuild)
             .map { CartoucheFit($0) }
     }
 

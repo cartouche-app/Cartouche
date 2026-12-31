@@ -9,7 +9,8 @@
 //  nxnative's texts in Cartouche's language, the pause for its controller,
 //  the signature, and what the player reads when the game cannot start.
 //  LiveContainer then quits Cartouche for the game: the harness records
-//  what it would open (HarnessLC.launches).
+//  what it would open (HarnessLC.launches). And what the player reads as
+//  Cartouche opens again after a game that took its place.
 //
 
 import XCTest
@@ -221,12 +222,16 @@ final class PlayTests: HarnessCase {
         if #available(iOS 18.0, *) {
             XCTAssertEqual(CartoucheGameScreen.homeStays, .seconds(HarnessHomeInPlace.stays), "the button stays as long")
         }
+        XCTAssertEqual(TimeInterval(CartoucheInPlaceHomeAnswer), CartoucheGameSaving.answer, "a quit waits as long for the game")
+        XCTAssertEqual(Int(CartoucheInPlaceHomePatience), CartoucheGameSaving.patience)
+        XCTAssertEqual(TimeInterval(CartoucheInPlaceHomeOffersToLeave), CartoucheGameSaving.offersToQuit)
         let written = try XCTUnwrap(CartoucheHomeInPlace.written(home: folder))
         XCTAssertEqual(written["game"] as? String, app.displayName)
         XCTAssertEqual(written["back"] as? String, CartoucheText.backToCartouche)
         XCTAssertEqual(written["message"] as? String, CartoucheText.pausedInPlace)
         XCTAssertEqual(written["resume"] as? String, CartoucheText.resume)
         XCTAssertEqual(written["leaving"] as? String, CartoucheText.openingCartouche)
+        XCTAssertEqual(written["saving"] as? String, CartoucheText.gameSaves)
         XCTAssertEqual(written["sticks"] as? String, CartoucheText.sticksHoldHint)
         XCTAssertEqual(written["fades"] as? String, CartoucheText.homeFadesHint, "the first time")
 
@@ -270,7 +275,7 @@ final class PlayTests: HarnessCase {
         XCTAssertEqual(value(CartoucheGameTexts.playersVariable)?.components(separatedBy: "\n"),
                        ["{min} joueurs attendus", "Appuyez sur un bouton de chaque manette pour la faire rejoindre.",
                         "Joueurs : {joined} sur {min}", "Terminé", "Annuler"])
-        XCTAssertEqual(value(CartoucheGameTexts.menuVariable)?.components(separatedBy: "\n").count, 6)
+        XCTAssertEqual(value(CartoucheGameTexts.menuVariable)?.components(separatedBy: "\n").count, 7)
 
         // No file, nothing set: nxnative's English.
         variables.forEach { unsetenv($0) }
@@ -300,6 +305,31 @@ final class PlayTests: HarnessCase {
         XCTAssertNotNil(actions.notice?.report)
         XCTAssertEqual(CartoucheSetup.shared.certificateWorks, false, "the setup knows the certificate no longer works")
         XCTAssertEqual(HarnessLC.signed.count, 2, "LiveContainer signed it again first")
+        XCTAssertNil(CartoucheInPlaceStart.take(), "no game took Cartouche's place")
+    }
+
+    /// Deleted in Files, where the player made room: LiveContainer would
+    /// sign what is not there, and the certificate, which works, would be
+    /// blamed.
+    func testAGameDeletedInFilesSaysItIsNoLongerInstalled() async throws {
+        let game = HarnessGame.plain()
+        let deleted = try await installed(game)
+        // As Cartouche knows it by then: a certificate that works.
+        let setup = CartoucheSetup.shared
+        setup.refresh()
+        try await waitUntil("Cartouche knows whether the certificate works") { setup.certificateWorks != nil }
+        XCTAssertEqual(setup.certificateWorks, true)
+
+        try FileManager.default.removeItem(at: try bundle(of: deleted))
+        actions.play(deleted)
+        XCTAssertNil(actions.work, "nothing starts")
+        XCTAssertEqual(actions.notice?.title, CartoucheText.startFailed)
+        XCTAssertEqual(actions.notice?.message, CartoucheText.shortcutNotInstalled(deleted.displayName))
+        XCTAssertNotNil(actions.notice?.report)
+        XCTAssertNil(app(game.bundleIdentifier), "it leaves the list")
+        XCTAssertTrue(HarnessLC.launches.isEmpty)
+        XCTAssertEqual(HarnessLC.signed.count, 1, "signed at its install, not again")
+        XCTAssertEqual(setup.certificateWorks, true, "the certificate, which works, is not blamed")
     }
 
     func testAGameSignedWithAnOldCertificateIsSignedAgainAtItsStart() async throws {
@@ -394,5 +424,91 @@ final class PlayTests: HarnessCase {
         XCTAssertTrue(CartoucheReports.journal(last: 40).contains {
             $0.contains("not signed again whole (filesNotSigned): notSigned; fileKind framework, files 1, kind filesNotSigned")
         }, "the journal says why, in names")
+    }
+
+    // MARK: How the game ended, as Cartouche opens again
+
+    // The game's process is Cartouche's own: whatever stopped it, the player
+    // was back on the Home Screen, and Cartouche opened again without a word
+    // (CartoucheGameEndedInPlace.swift). The harness's Cartouche stays: it
+    // starts the game, writes what the game and LiveContainer leave, then
+    // does what the next opening does.
+
+    /// Cartouche opens again after APP, the last game that took its place.
+    private func openAgain(after app: LCAppModel, file: StaticString = #filePath, line: UInt = #line) throws {
+        let start = try XCTUnwrap(CartoucheInPlaceStart.take(), "the start is written down", file: file, line: line)
+        XCTAssertEqual(start.dataFolder, try dataFolder(of: app).lastPathComponent, file: file, line: line)
+        XCTAssertNil(CartoucheInPlaceStart.take(), "it is read once", file: file, line: line)
+        actions.tellEnd(of: app, inPlaceSince: start)
+    }
+
+    func testAGameThatCrashedInCartouchesPlaceSaysSoAsItOpensAgain() async throws {
+        let app = try await installed(.plain())
+        try await play(app)
+        try recordEnd(of: app, Self.crashEvent, log: Self.crashLine)
+        let reported = try await notifications(CartoucheReports.reported) { try openAgain(after: app) }
+        XCTAssertEqual(actions.notice?.title, CartoucheText.gameCrashedTitle(app.displayName))
+        XCTAssertEqual(actions.notice?.message, CartoucheText.gameCrashed)
+        let report = try XCTUnwrap(actions.notice?.report, "the player can copy a report")
+        XCTAssertEqual(report.facts.first { $0.name == "Crash" }?.value, "signal 11 at main+0x1a2b3c")
+        let after = report.facts.first { $0.name == "After" }?.value ?? ""
+        XCTAssertTrue(after.hasSuffix(" s, in Cartouche's place"), after)
+        XCTAssertTrue(reported.isEmpty, "the session's measurements tell the crash already")
+    }
+
+    func testAGameThatRanOutOfRoomInCartouchesPlaceSaysSoAsItOpensAgain() async throws {
+        let app = try await installed(.plain())
+        try await play(app)
+        try recordEnd(of: app, "\"outcome\":\"crash\",\"exit_code\":87",
+                      log: "[dm] [RED] [mem] guest file: 2.4 GB free on its disk (47.2 with what the system can purge), "
+                          + "1.8 GB of it still to be taken by dirty pages: under 2.0 GB left, stopping the game\n")
+        try openAgain(after: app)
+        XCTAssertEqual(actions.notice?.title, CartoucheText.gameStoppedTitle(app.displayName))
+        let amount = { (gigabytes: Double) in CartoucheText.storageAmount(bytes: Int64((gigabytes * 1_073_741_824).rounded())) }
+        XCTAssertEqual(actions.notice?.message, CartoucheText.gameStoppedSpace(free: amount(2.4), available: amount(47.2)))
+    }
+
+    /// LiveContainer keeps why a game did not open for its own page, which
+    /// shows dyld's words alone: Cartouche takes them, says what to do, and
+    /// gives them in the report.
+    func testAGameThatDidNotOpenInCartouchesPlaceSaysWhyAsItOpensAgain() async throws {
+        let game = HarnessGame.plain()
+        let app = try await installed(game)
+        try await play(app)
+        let dyld = "dlopen(/private/var/mobile/Containers/Data/Application/5D2C/Documents/Applications/Game.app/Game, 0x0009): "
+            + "tried: '/private/var/mobile/Containers/Data/Application/5D2C/Documents/Applications/Game.app/Game' "
+            + "(code signature invalid in <8E1F2A3B-0C4D-3E5F-9A6B-7C8D9E0F1A2B>)"
+        UserDefaults.standard.set(dyld, forKey: CartoucheGameActions.lastErrorKey)
+        let reported = try await notifications(CartoucheReports.reported) { try openAgain(after: app) }
+        XCTAssertEqual(actions.notice?.title, CartoucheText.gameStoppedTitle(app.displayName))
+        XCTAssertEqual(actions.notice?.message, CartoucheText.gameSignatureRefused)
+        XCTAssertEqual(actions.notice?.signAgain, game.bundleIdentifier)
+        XCTAssertEqual(actions.notice?.report?.facts.first { $0.name == "LiveContainer said" }?.value, dyld)
+        XCTAssertNil(UserDefaults.standard.string(forKey: CartoucheGameActions.lastErrorKey), "LiveContainer's page has nothing to show")
+        let failure = try XCTUnwrap(reported.compactMap { $0.userInfo?["failure"] as? CartoucheFailure }.last)
+        XCTAssertEqual(failure.cause, .notSigned)
+        XCTAssertEqual(failure.stage, "gameProcess")
+        XCTAssertNil(failure.seconds, "no one knows when it stopped")
+    }
+
+    /// Nothing to tell of a game the player quit, whatever its process left
+    /// as it ended, nor of one that says nothing: iOS stopped it, or the
+    /// player closed it. The session before, which crashed, is not this one.
+    func testAGameThatDidNotStopOnAnErrorLeavesNothingToTell() async throws {
+        let app = try await installed(.plain())
+        try await play(app)
+        try recordEnd(of: app, Self.crashEvent, log: Self.crashLine)
+        try await waitUntil("LiveContainer let go of the game") { !app.isAppRunning }
+        try await play(app)
+        try openAgain(after: app)
+        XCTAssertNil(actions.notice, "the session before had crashed, and was told")
+
+        try await waitUntil("LiveContainer let go of the game") { !app.isAppRunning }
+        try await play(app)
+        try recordQuit(of: app, why: "in-game quit")
+        UserDefaults.standard.set("App returned from its main function with code 0.", forKey: CartoucheGameActions.lastErrorKey)
+        try openAgain(after: app)
+        XCTAssertNil(actions.notice, "the player quit it")
+        XCTAssertNil(UserDefaults.standard.string(forKey: CartoucheGameActions.lastErrorKey))
     }
 }

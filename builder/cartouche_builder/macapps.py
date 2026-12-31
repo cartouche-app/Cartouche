@@ -32,6 +32,7 @@ the games folder, beside the game's IPA (Place):
 
 from __future__ import annotations
 
+import contextlib
 import os
 import re
 import shutil
@@ -550,20 +551,27 @@ def _run(args: list[str], stop, progress=None, measure=None, total: int = 0) -> 
                 break
             except subprocess.TimeoutExpired:
                 pass
-            if stop is not None and stop.is_set():
-                process.terminate()
-                process.communicate()
-                raise InterruptedError("stopped")
+            _check(stop)
             if progress and measure and total and time.monotonic() - told >= 2:
                 told = time.monotonic()
                 progress(min(measure(), total), total)
     finally:
         if process.poll() is None:
-            process.kill()
-            process.wait()
+            _end(process)
     if process.returncode != 0:
         words = said.decode("utf-8", "replace").strip().splitlines()
         raise OSError(f"{args[0]}: {words[-1] if words else f'exit {process.returncode}'}")
+
+
+def _end(process: subprocess.Popen, patience: float = 5) -> None:
+    """Ends PROCESS, waited for no longer than PATIENCE after each signal: one
+    that reads from a NAS that stopped answering ends only once the NAS
+    answers, whatever it is sent, and the player's Stop would wait with it."""
+    for end in (process.terminate, process.kill):
+        end()
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            process.communicate(timeout=patience)
+            return
 
 
 def _zip(app: Path, target: Path, stop) -> None:

@@ -44,6 +44,9 @@
 //                                        -GalleryWork log
 //        gamelog-sent                    what Send to Cartouche sends of that
 //                                        log, cleaned
+//        game-saving                     the card over a game, the sheet's,
+//                                        that saves before it ends, once
+//                                        quit (GalleryGameSaving)
 //        games                           the home
 //        guide                           Your first game
 //        home-in-place                   the Home button over a game in
@@ -53,6 +56,8 @@
 //                                        away (GalleryHomeInPlace)
 //        home-in-place-paused            the screen the button pauses the
 //                                        game under
+//        home-in-place-saving            that screen as the game saves
+//                                        before it ends
 //        library                         every game, open over the home
 //        mac-builds                      all the Mac's builds, as System
 //                                        opens them (work: mac-builds,
@@ -135,6 +140,12 @@
 //                                        size, where iOS gives another one
 //                                        than its width says: an iPhone 17
 //                                        Pro sideways is compact
+//      -GalleryTextSize XXXL             the player's text size, by the end of
+//                                        iOS's name for it: XXXL, the largest
+//                                        of the Text Size slider, or
+//                                        AccessibilityL, one of Larger Text's
+//                                        (none: iOS's default, L;
+//                                        GalleryTextSize)
 //      -GalleryOwned 0400C3F00006E000,…  the player's games; TITLEID:Name
 //                                        for one nxnative.json does not
 //                                        have, which IGDB has by its name
@@ -245,11 +256,14 @@
 //        erasing                         on Reset Cartouche's page, the reset
 //                                        under way
 //        folder-gone                     a folder of Files, the games folder,
-//                                        which iOS no longer finds, and a
+//                                        which iOS no longer opens, and a
 //                                        NAS's after it, the player's games
 //                                        there: Cartouche asks about it once,
 //                                        over the console
 //                                        (GalleryGamesFolders)
+//        folder-gone-both                the same of a folder of Files that
+//                                        holds the games and the saves, as
+//                                        after Cartouche was installed again
 //        frame-generation                the game's settings with 30 fps
 //                                        chosen, and Frame generation with
 //                                        it (GallerySettings)
@@ -333,6 +347,9 @@
 //        install-failed                  the install of the sheet's game,
 //                                        which the network dropped halfway,
 //                                        with its report to copy
+//        install-unfinished              an install that Cartouche closed in
+//                                        the middle of, told as it opens
+//                                        again
 //        installed                       the word an update leaves when
 //                                        What's new has no notes to show
 //                                        (GalleryUpdates)
@@ -343,6 +360,8 @@
 //                                        console
 //        installing-cable                the same from the MacBook Air, by
 //                                        cable, at 31 MB/s
+//        installing-elsewhere            the same, its file still in iCloud
+//                                        Drive: iOS downloads it first
 //        installing-mac                  the same on the Wi-Fi, the MacBook
 //                                        Air on its 2.4 GHz band, at 3.1 MB/s,
 //                                        with what would go faster
@@ -351,6 +370,8 @@
 //        installing-relay                the same from the NAS, through the
 //                                        Mac mini on its Ethernet, by cable,
 //                                        at 36 MB/s (decision 162)
+//        installing-stop                 the same, once the player tapped
+//                                        Stop: whether to stop it
 //        iphone-step                     a sign-in Apple accepted that
 //                                        stopped at the step that registers
 //                                        this iPhone, LocalDevVPN being off
@@ -376,6 +397,11 @@
 //                                        game it built that crashes as it
 //                                        starts, by the nxnative it was
 //                                        built from (GalleryMac.crashing)
+//        mac-folder-away                 that Mac, which no longer finds its
+//                                        games folder, on a NAS it lost: the
+//                                        last list stays, and the Storage
+//                                        page says what to do
+//                                        (GalleryGamesFolders)
 //        mac-cable                       two Macs nearby: the MacBook Air
 //                                        through the cable this iPhone is
 //                                        plugged into it by, the Mac mini
@@ -408,6 +434,11 @@
 //                                        every anisette machine, before the
 //                                        password, LocalDevVPN connected
 //                                        (GalleryAppleAnswer)
+//        microphone                      the player lets the sheet's game
+//                                        hear them, by nxnative's setting
+//                                        Microphone: it starts in
+//                                        Cartouche's place, and its sheet
+//                                        says so (decision 264)
 //        mods                            the saves of the sheet's game, as
 //                                        for saves, and its mods: two on, one
 //                                        off made for version 1.0.0, and one
@@ -458,6 +489,9 @@
 //        paused-controller               the same, paused as it lost its
 //                                        last controller, which the console
 //                                        says (decision 166)
+//        paused-saves                    the same as paused, and Quit, on
+//                                        the whole console, leaves it saving
+//                                        before it ends (GalleryGameSaving)
 //        provisioning-refused            a sign-in for which Apple refused a
 //                                        new machine for now, LocalDevVPN
 //                                        connected, with the wait under way
@@ -498,10 +532,20 @@
 //                                        version 1.2.0 of the game having
 //                                        written it, and this iPhone's being
 //                                        1.0.0
+//        saves-folder-gone               the saves folder alone in a folder of
+//                                        Files that iOS no longer opens, the
+//                                        games on a NAS: Cartouche asks about
+//                                        it once, over the console
+//                                        (GalleryGamesFolders)
 //        saves-offer                     no saves folder once the first game
 //                                        is over: the home offers one
 //                                        (decision 178), the only work it
 //                                        shows with
+//        saves-waiting                   the player's Mac out of reach, as
+//                                        with mac-offline, two games' saves
+//                                        waiting for it for five days, which
+//                                        the home says (decision 267), the
+//                                        only work it does with
 //        session-expired                 a sign-in whose session Apple says
 //                                        has expired, before any code,
 //                                        LocalDevVPN connected
@@ -552,6 +596,9 @@
 //                                        storage-smb), the NAS refusing the
 //                                        user name or the password the
 //                                        player signed in with
+//        start-not-installed             Play on the sheet's game, which the
+//                                        player deleted in Files
+//                                        (CartoucheGameActions isStillThere)
 //        starting                        on the TV (screen tv), the game
 //                                        starting
 //        tailscale                       Tailscale connected on this iPhone,
@@ -561,6 +608,10 @@
 //                                        ago by LocalDevVPN, which Cartouche
 //                                        connected to renew itself: the
 //                                        console's top bar says so
+//        stopped-newer-ios               the sheet's game's process ended as
+//                                        this iOS lacks something it needs
+//                                        (CartoucheGameActions
+//                                        stoppedOnError)
 //        stopped-on-error                the sheet's game's process ended on
 //                                        another error (CartoucheGameActions
 //                                        stoppedOnError)
@@ -727,6 +778,9 @@ struct GalleryScenario {
     var category: String?
     /// "iphone" or "installer": signed with the player's own certificate.
     var signing: String?
+    /// The end of iOS's name for the player's text size; nil: the
+    /// simulator's, iOS's default.
+    var textSize: String?
 
     static func fromArguments() -> GalleryScenario {
         let defaults = UserDefaults.standard
@@ -754,6 +808,7 @@ struct GalleryScenario {
         scenario.readyWithIOS = defaults.bool(forKey: "GalleryReadyWithIOS")
         scenario.category = defaults.string(forKey: "GalleryCategory")
         scenario.signing = defaults.string(forKey: "GallerySigning")
+        scenario.textSize = defaults.string(forKey: "GalleryTextSize")
         return scenario
     }
 

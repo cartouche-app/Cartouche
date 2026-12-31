@@ -184,14 +184,6 @@
   cursor: pointer;
 }
 
-.cert-item input {
-  pointer-events: none;
-}
-
-.cert-item label {
-  pointer-events: none;
-}
-
 .credentials-warning {
   margin: 0;
 }

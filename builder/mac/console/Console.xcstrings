@@ -494,6 +494,64 @@
         }
       }
     },
+    "home.savesWait.detail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seit %2$lld Tagen hat %1$@ die Spielstände der auf diesem Mac gespielten Spiele nicht bekommen. Klicke hier, um zu sehen, warum."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For %2$lld days, %1$@ has not received the saves of the games played on this Mac. Click to see why."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde hace %2$lld días, %1$@ no recibe las partidas guardadas de los juegos jugados en este Mac. Haz clic para ver por qué."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depuis %2$lld jours, %1$@ ne reçoit pas les sauvegardes des jeux joués sur ce Mac. Cliquez pour voir pourquoi."
+          }
+        }
+      }
+    },
+    "home.savesWait.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Spielstandordner antwortet nicht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your saves folder does not answer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu carpeta de partidas guardadas no responde"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre dossier des sauvegardes ne répond pas"
+          }
+        }
+      }
+    },
     "mac.album.finder" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2403,7 +2461,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Installer les mises à jour toute seule"
+            "value" : "Installer les mises à jour tout seul"
           }
         }
       }

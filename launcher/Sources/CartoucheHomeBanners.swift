@@ -2,14 +2,16 @@
 //  CartoucheHomeBanners.swift
 //  Cartouche
 //
-//  Two of the banners over the home's shelf, which shows one at most
+//  Three of the banners over the home's shelf, which shows one at most
 //  (CartoucheHomeView): the setup's while Cartouche is not set up, and
 //  once the first game is installed while the automation of every night is
-//  still to make (decision 159); and, once the first game is over, back on
-//  the console, the offer of a saves folder while the saves are on this
-//  device alone (CartoucheSavesOffer, decision 178). The last two have a ×
-//  that takes them off the home for good. On the iPhone and in the console
-//  of the Mac, as the home.
+//  still to make (decision 159); once the first game is over, back on the
+//  console, the offer of a saves folder while the saves are on this device
+//  alone (CartoucheSavesOffer, decision 178); and saves that have waited
+//  for days for the folder the player chose (CartoucheSavesWaiting,
+//  decision 267). A × takes the automation's and the offer off the home for
+//  good, and the last one until those saves went. On the iPhone and in the
+//  console of the Mac, as the home.
 //
 
 import Combine
@@ -90,20 +92,61 @@ struct CartoucheHomeSavesBanner: View {
     @ObservedObject private var offer = CartoucheSavesOffer.shared
 
     var body: some View {
+        CartoucheHomeSavesBannerLook(symbol: "externaldrive.badge.icloud", title: CartoucheText.savesOfferTitle,
+                                     detail: CartoucheText.savesOfferDetail, hideLabel: CartoucheText.savesOfferHide) {
+            offer.open()
+            action()
+        } hide: {
+            offer.hide()
+        }
+        .onAppear { offer.noteShown() }
+    }
+}
+
+/// Saves that have waited for days for the player's saves folder, over the
+/// home (CartoucheSavesWaiting): a tap opens the Storage page, which says
+/// why, and its × takes it off the home until they went.
+@available(iOS 17.0, *)
+struct CartoucheHomeSavesWaitBanner: View {
+    let notice: CartoucheSavesWaiting.Notice
+    let action: () -> Void
+    private let waits = CartoucheSaveBackups.shared.waits
+
+    var body: some View {
+        CartoucheHomeSavesBannerLook(symbol: "externaldrive.badge.xmark", title: CartoucheText.savesWaitTitle,
+                                     detail: CartoucheText.savesWaitDetail(notice.folder, days: notice.days),
+                                     hideLabel: CartoucheText.setupBannerNightlyHide) {
+            waits.open()
+            action()
+        } hide: {
+            waits.hide()
+        }
+    }
+}
+
+/// The look of the banners on the saves: what they say, which a tap opens,
+/// and a × beside it.
+@available(iOS 17.0, *)
+private struct CartoucheHomeSavesBannerLook: View {
+    let symbol: String
+    let title: String
+    let detail: String
+    let hideLabel: String
+    let open: () -> Void
+    let hide: () -> Void
+
+    var body: some View {
         HStack(spacing: 10) {
-            Button {
-                offer.open()
-                action()
-            } label: {
+            Button(action: open) {
                 HStack(spacing: 14) {
-                    Image(systemName: "externaldrive.badge.icloud")
+                    Image(systemName: symbol)
                         .font(.title3.weight(.semibold))
                         .frame(width: 42, height: 42)
                         .background(Color.white.opacity(0.2), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(CartoucheText.savesOfferTitle)
+                        Text(title)
                             .font(.headline)
-                        Text(CartoucheText.savesOfferDetail)
+                        Text(detail)
                             .font(.subheadline)
                             .opacity(0.85)
                             .fixedSize(horizontal: false, vertical: true)
@@ -114,7 +157,7 @@ struct CartoucheHomeSavesBanner: View {
             }
             .buttonStyle(.plain)
             Button {
-                withAnimation(.easeInOut(duration: 0.25)) { offer.hide() }
+                withAnimation(.easeInOut(duration: 0.25)) { hide() }
             } label: {
                 Image(systemName: "xmark")
                     .font(.subheadline.weight(.bold))
@@ -125,7 +168,7 @@ struct CartoucheHomeSavesBanner: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(CartoucheText.savesOfferHide)
+            .accessibilityLabel(hideLabel)
         }
         .foregroundStyle(Color.white)
         .padding(14)
@@ -133,7 +176,6 @@ struct CartoucheHomeSavesBanner: View {
             LinearGradient(colors: [CartoucheTheme.indigo, CartoucheTheme.pink.opacity(0.85)],
                            startPoint: .topLeading, endPoint: .bottomTrailing),
             in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .onAppear { offer.noteShown() }
     }
 }
 
@@ -274,6 +316,104 @@ final class CartoucheSavesOffer: ObservableObject {
         galleryShows = shows
         isHidden = false
         read()
+    }
+    #endif
+}
+
+/// Saves of the player's games that have waited for days for their saves
+/// folder, for the home to say so (CartoucheSavesWait, decision 267), on
+/// the iPhone and on the Mac's console: what keeps the saves in step with
+/// the folder (CartoucheSaveBackups, each has its own) tells it what each
+/// of its rounds left here.
+@MainActor
+final class CartoucheSavesWaiting: ObservableObject {
+    /// What the home says.
+    struct Notice: Equatable {
+        /// The name of the saves folder, or of the server it is on, as the
+        /// Storage page has it.
+        var folder: String
+        /// For how many days saves have waited for it.
+        var days: Int
+    }
+
+    /// Nil while the home says nothing.
+    @Published private(set) var notice: Notice?
+
+    private static let key = "Cartouche.saves.wait"
+    private let defaults: UserDefaults
+    private var wait: CartoucheSavesWait
+    /// The saves folder a round made since Cartouche opened left saves
+    /// waiting for, by its name. Until one did, the home says nothing of
+    /// the days before: when the server answers, they go within seconds.
+    private var folder: String?
+    #if CARTOUCHE_GALLERY || os(macOS)
+    /// For a gallery, which says what it shows: the rounds are not heard.
+    private var isInGallery = false
+    #endif
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        wait = defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(CartoucheSavesWait.self, from: $0) }
+            ?? CartoucheSavesWait()
+    }
+
+    /// What a round with the saves folder at PLACE, named FOLDER, did: the
+    /// saves of the games LEFT, changed since they were last there, did not
+    /// go; those of the games WENT did, or had nothing new.
+    func note(left: Set<String>, went: Set<String>, at place: String, named folder: String, now: Date = Date()) {
+        if !left.isEmpty { self.folder = folder }
+        change(at: now) { $0.note(left: left, went: went, at: place, now: now) }
+    }
+
+    /// The games installed are GAMES.
+    func keep(_ games: Set<String>) {
+        change { $0.keep(games) }
+    }
+
+    /// The player changed the saves folder, or no longer has one.
+    func forget() {
+        change { $0 = CartoucheSavesWait() }
+    }
+
+    /// The player tapped it: the Storage page opens, which says why.
+    func open() {
+        CartoucheReports.note("Saves that wait, told on the home: the player opens Storage")
+    }
+
+    /// The player tapped its ×.
+    func hide() {
+        CartoucheReports.note("Saves that wait, told on the home: the player took it off")
+        #if CARTOUCHE_GALLERY || os(macOS)
+        if isInGallery { notice = nil }
+        #endif
+        change { $0.hide() }
+    }
+
+    private func change(at now: Date = Date(), _ change: (inout CartoucheSavesWait) -> Void) {
+        #if CARTOUCHE_GALLERY || os(macOS)
+        if isInGallery { return }
+        #endif
+        var next = wait
+        change(&next)
+        if next != wait {
+            wait = next
+            defaults.set(try? JSONEncoder().encode(wait), forKey: Self.key)
+        }
+        if wait.since.isEmpty { folder = nil }
+        let notice = folder.flatMap { folder in wait.days(at: now).map { Notice(folder: folder, days: $0) } }
+        guard notice != self.notice else { return }
+        if let notice, self.notice == nil {
+            CartoucheReports.note("Saves have waited for the saves folder for \(notice.days) days: the home says so")
+        }
+        withAnimation(.easeInOut(duration: 0.25)) { self.notice = notice }
+    }
+
+    #if CARTOUCHE_GALLERY || os(macOS)
+    /// What the home says, as a gallery shows it (launcher/Gallery, the
+    /// Builder's): NOTICE from then on, whatever the rounds do.
+    func showForGallery(_ notice: Notice?) {
+        isInGallery = true
+        self.notice = notice
     }
     #endif
 }

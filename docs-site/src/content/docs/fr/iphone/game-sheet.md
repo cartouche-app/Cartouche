@@ -14,7 +14,7 @@ Chaque jeu a sa fiche : **Fiche** sur l'accueil, ou <kbd>X</kbd> sur une manette
 - **Jouer** et **Réglages du jeu** pour votre propre jeu ; **Reprendre**, **Réglages du jeu** et **Quitter** quand il est [en pause derrière la console](/fr/iphone/playing/).
 - **Installer depuis** votre dossier de jeux, pour un jeu qui s'y trouve sans être installé, ou **Importer ma copie** pour un jeu que vous n'avez pas.
 - **Mettre à jour depuis** votre dossier de jeux quand il contient une construction plus récente, avec la construction installée et la nouvelle.
-- Sous **Jouer**, pour un jeu qui [demande plus de mémoire qu'il n'en a derrière la console](/fr/iphone/playing/#un-jeu-qui-demande-plus-de-mémoire), une ligne dit qu'il démarre à la place de Cartouche, et que revenir à Cartouche le ferme.
+- Sous **Jouer**, pour un jeu qui [demande plus de mémoire qu'il n'en a derrière la console](/fr/iphone/playing/#un-jeu-qui-demande-plus-de-mémoire), ou dont le [**Micro**](/fr/iphone/game-settings/#le-micro) est activé, une ligne dit qu'il démarre à la place de Cartouche, et que revenir à Cartouche le ferme.
 
 ## Ce qu'elle vous dit
 
@@ -24,7 +24,7 @@ Chaque jeu a sa fiche : **Fiche** sur l'accueil, ou <kbd>X</kbd> sur une manette
 - **Les résultats des testeurs**, ceux de votre modèle d'abord : comment le jeu y tourne, d'après ce que d'autres joueurs ont mesuré. Leurs notes sont traduites aussi.
 - **Détails techniques :** les réglages conseillés, ce que nxnative dit du jeu, et la construction installée.
 
-Sur un iPhone dont la puce graphique ne lit pas les textures BC (iPhone 15 et plus anciens), la fiche dit que le jeu s'arrête avant sa première image, sauf si sa construction les convertit, comme les jeux construits avec nxnative-nobc : elle dit alors *Textures converties pour ce GPU par la construction de ce jeu*.
+Sur un iPhone dont la puce graphique ne lit pas les textures BC (iPhone 15 et plus anciens), un jeu se joue une fois construit pour lui, avec nxnative-nobc ([iPhone 11 à 15](/fr/start/requirements/#iphone-11-à-15)). La fiche d'un jeu dont vous n'avez pas de copie dit comment cette construction y tournerait, et qui la fait. Une copie construite ainsi dit *Textures converties pour ce GPU par la construction de ce jeu* ; toute autre s'arrête avant sa première image, et sa fiche le dit.
 
 ## Ce que vous pouvez faire
 
@@ -101,4 +101,4 @@ Un jeu construit avec un nxnative d'avant le 23 novembre 2026 n'enregistre aucun
 
 ## Les jeux hors de la liste de nxnative
 
-Un jeu pour lequel Cartouche n'a pas de fiche s'affiche quand même, avec *Pas encore de fiche*, et démarre : Cartouche ne peut simplement pas vérifier ce qu'il demande. Sa jaquette vient d'IGDB, par son identifiant de titre ou son nom.
+Un jeu pour lequel Cartouche n'a pas de fiche s'affiche quand même, avec *Pas encore de fiche*, et démarre : Cartouche ne peut simplement pas vérifier ce qu'il demande. Sa jaquette vient d'IGDB, par son ID du titre ou son nom.

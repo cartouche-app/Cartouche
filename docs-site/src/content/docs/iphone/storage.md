@@ -55,6 +55,8 @@ iOS keeps one VPN at a time: while Tailscale is on, WireGuard is off, and Cartou
 
 A server that does not answer from where the iPhone is, a NAS at home while you are away, is *offline*. Your installed games play as ever, your games folder keeps its last list, and your saves wait: Cartouche copies them as soon as the server answers again. It tries again each time the iPhone changes network, every minute while Cartouche is open, and when you ask.
 
+A **folder in Files** stops opening while its drive is unplugged or its server is not connected in Files, and after you delete Cartouche and install it again: iOS then wants you to pick it once more. Connect the drive or the server; if that is not enough, tap **Choose it again**, in Cartouche's message or under the folder on the Storage page, and Cartouche finds its games and your saves there again. For a NAS or a computer, prefer **Shared folder (SMB)**, which Cartouche connects to by itself.
+
 ## Google Drive
 
 Cartouche has no Google key of its own: it reaches your Drive through an OAuth client of yours, of the iOS type, made once for free in Google Cloud.

@@ -161,6 +161,10 @@ final class CartoucheStorageReach: ObservableObject {
     private var networkChange: Task<Void, Never>?
     private var rechecks: Task<Void, Never>?
     private var isInFront = true
+    /// How many times the player came back to Cartouche since it opened:
+    /// what a reading of their folders began before one may have been cut
+    /// by iOS meanwhile (CartoucheStoredGames.refresh).
+    private(set) var returns = 0
 
     init(settings: CartoucheStorageSettings = .shared) {
         self.settings = settings
@@ -233,6 +237,7 @@ final class CartoucheStorageReach: ObservableObject {
     /// Whether Cartouche is in front: the servers offline are tried again
     /// every minute only then.
     func setInFront(_ inFront: Bool) {
+        if inFront, !isInFront { returns += 1 }
         isInFront = inFront
         // The player may have turned Tailscale on meanwhile, or LocalDevVPN
         // turned it off.

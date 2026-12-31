@@ -9,7 +9,9 @@
 //  it, a controller's Home button or both its sticks held in pause the game
 //  as nxnative pauses it, under Cartouche's screen, which says that going
 //  back to Cartouche closes the game: Resume brings the game back, and Back
-//  to Cartouche ends it, once. A controller goes from one to the other.
+//  to Cartouche ends it, once, after it has saved if it is one of those
+//  that save as they end (docs/decisions/262.md, GameQuitTests). A
+//  controller goes from one to the other.
 //  Each pause goes in a record in the game's data folder, which Cartouche
 //  reads as it opens again (ControllerPauseTests,
 //  CartoucheHomeInPlaceTests).
@@ -39,12 +41,16 @@ final class InPlaceHomeTests: HarnessCase {
     private var pauses: [Bool] = []
     /// How many times the game was asked to end.
     private var left = 0
+    /// What the game answers as the player goes back to Cartouche: as most,
+    /// that it may end at once.
+    private var asks: HarnessHomeInPlace.Ask = { _, ends in ends() }
     /// Longer than the button stays, on a Mac of the CI that may be busy.
     private let fadeTimeout: TimeInterval = 8
 
     private let message = "En pause. Revenir à Cartouche ferme ce jeu."
     private let fades = "Le bouton Home s’efface : touchez juste en dessous."
     private let sticks = "Enfoncez les deux sticks et tenez-les."
+    private let saving = "Le jeu sauvegarde."
 
     override func setUp() async throws {
         try await super.setUp()
@@ -53,6 +59,7 @@ final class InPlaceHomeTests: HarnessCase {
         delegate = HarnessGameSceneDelegate()
         pauses = []
         left = 0
+        asks = { _, ends in ends() }
     }
 
     override func tearDown() async throws {
@@ -188,20 +195,116 @@ final class InPlaceHomeTests: HarnessCase {
         tap(try XCTUnwrap(HarnessHomeInPlace.button))
         let view = try XCTUnwrap(HarnessHomeInPlace.window?.rootViewController?.view)
         try XCTUnwrap(buttons(in: view).last).sendActions(for: .primaryActionTriggered)
-        XCTAssertEqual(left, 1, "the game is asked to end")
         XCTAssertEqual(texts(in: view), ["Plain", "Ouverture de Cartouche…"])
         XCTAssertEqual(buttons(in: view).count, 0, "nothing left to choose")
         XCTAssertEqual(spinners(in: view).map(\.isAnimating), [true])
-        XCTAssertEqual(record().map(\.ending), [.left])
+        try await waitUntil("the game is asked to end", timeout: 1) { left == 1 }
         XCTAssertEqual(pauses, [true, false], "the controllers are no longer read")
+        XCTAssertEqual(record().map(\.ending), [.left])
+        XCTAssertEqual(texts(in: view), ["Plain", "Ouverture de Cartouche…"])
 
         // Nothing brings the game back meanwhile, nor ends it twice.
         HarnessHomeInPlace.cameToFront()
         HarnessHomeInPlace.resume()
         HarnessHomeInPlace.take()
         HarnessHomeInPlace.controllerHome()
+        // Nor what Cartouche had for a game that would not answer.
+        try await pause(TimeInterval(CartoucheInPlaceHomeAnswer) + 0.5)
         XCTAssertEqual(left, 1)
         XCTAssertTrue(HarnessHomeInPlace.isPaused)
+        XCTAssertEqual(delegate.heard, ["resignActive", "enterBackground"], "the game stays paused until it ends")
+    }
+
+    // MARK: A game that saves as it ends
+
+    /// It saves only while it runs: it does, under the screen, which says
+    /// so, until it has saved; then it ends, once.
+    func testAGameThatSavesAsItEndsRunsUnderTheScreenUntilItHas() async throws {
+        var ends: (() -> Void)?
+        asks = { saves, then in
+            ends = then
+            saves()
+        }
+        let view = try backToCartouche()
+        try await waitUntil("it saves") { texts(in: view) == ["Plain", saving] }
+        XCTAssertEqual(delegate.heard, ["resignActive", "enterBackground", "enterForeground", "becomeActive"],
+                       "nxnative hears its scene come back to the front, where it lets the game run")
+        XCTAssertNotNil(HarnessHomeInPlace.window, "under Cartouche's screen, which takes every touch")
+        XCTAssertEqual(buttons(in: view).count, 0)
+        XCTAssertEqual(spinners(in: view).map(\.isAnimating), [true])
+        XCTAssertTrue(HarnessHomeInPlace.isPaused, "nothing gives the game back to the player")
+        HarnessHomeInPlace.controllerHome()
+        HarnessHomeInPlace.resume()
+        try await pause(TimeInterval(CartoucheInPlaceHomeAnswer) + 0.5)
+        XCTAssertEqual(left, 0, "it has not saved yet")
+        XCTAssertEqual(record().map(\.ending), [.ended], "a pause the game would end in, should it end now")
+
+        // On a thread of the game's.
+        let mayEnd = try XCTUnwrap(ends)
+        DispatchQueue.global().async(execute: mayEnd)
+        try await waitUntil("the game is asked to end", timeout: 1) { left == 1 }
+        XCTAssertEqual(texts(in: view), ["Plain", "Ouverture de Cartouche…"])
+        XCTAssertEqual(spinners(in: view).count, 1)
+        XCTAssertEqual(record().map(\.ending), [.left])
+        mayEnd()
+        try await pause(0.3)
+        XCTAssertEqual(left, 1)
+    }
+
+    /// Back to Cartouche shows again after five seconds, for a player who
+    /// does not want to wait for the game to save.
+    func testThePlayerMayGoBackToCartoucheWithoutWaitingForTheGameToSave() async throws {
+        asks = { saves, _ in saves() }
+        let view = try backToCartouche()
+        try await waitUntil("it saves") { texts(in: view) == ["Plain", saving] }
+        let saves = Date()
+        try await waitUntil("Back to Cartouche shows again", timeout: 10) { !buttons(in: view).isEmpty }
+        XCTAssertGreaterThan(Date().timeIntervalSince(saves), 4)
+        XCTAssertEqual(buttons(in: view).map { $0.configuration?.title }, ["Revenir à Cartouche"])
+        XCTAssertEqual(left, 0)
+        buttons(in: view).first?.sendActions(for: .primaryActionTriggered)
+        XCTAssertEqual(left, 1)
+        XCTAssertEqual(texts(in: view), ["Plain", "Ouverture de Cartouche…"])
+        XCTAssertEqual(buttons(in: view).count, 0)
+        XCTAssertEqual(record().map(\.ending), [.left])
+    }
+
+    /// With a controller too, which the screen takes a press of only once it
+    /// offers something.
+    func testAControllerGoesBackToCartoucheWithoutWaitingForTheGameToSave() async throws {
+        asks = { saves, _ in saves() }
+        let view = try backToCartouche()
+        try await waitUntil("it saves") { texts(in: view) == ["Plain", saving] }
+        HarnessHomeInPlace.take()
+        XCTAssertEqual(left, 0)
+        XCTAssertEqual(pauses, [true], "the controllers are still read")
+        try await waitUntil("Back to Cartouche shows again", timeout: 10) { filled(in: view) == ["Revenir à Cartouche"] }
+        HarnessHomeInPlace.take()
+        XCTAssertEqual(left, 1)
+        XCTAssertEqual(pauses, [true, false])
+        XCTAssertEqual(record().map(\.ending), [.left])
+    }
+
+    /// Horizon gives a game 15 seconds to save.
+    func testAGameThatNeverSaysItHasSavedEndsAllTheSame() async throws {
+        CartoucheInPlaceHomePatience = 2
+        defer { CartoucheInPlaceHomePatience = 16 }
+        asks = { saves, _ in saves() }
+        let view = try backToCartouche()
+        try await waitUntil("it saves") { texts(in: view) == ["Plain", saving] }
+        let saves = Date()
+        try await waitUntil("the game is asked to end", timeout: 6) { left == 1 }
+        XCTAssertGreaterThan(Date().timeIntervalSince(saves), 1.5)
+        XCTAssertEqual(record().map(\.ending), [.left])
+    }
+
+    func testAGameThatDoesNotAnswerEndsAllTheSame() async throws {
+        asks = { _, _ in }
+        let view = try backToCartouche()
+        let asked = Date()
+        try await waitUntil("the game is asked to end", timeout: 6) { left == 1 }
+        XCTAssertGreaterThan(Date().timeIntervalSince(asked), TimeInterval(CartoucheInPlaceHomeAnswer) - 0.5)
+        XCTAssertEqual(texts(in: view), ["Plain", "Ouverture de Cartouche…"])
         XCTAssertEqual(delegate.heard, ["resignActive", "enterBackground"], "the game stays paused until it ends")
     }
 
@@ -251,7 +354,7 @@ final class InPlaceHomeTests: HarnessCase {
         XCTAssertEqual(filled(in: view), ["Reprendre"], "each pause proposes to resume")
         HarnessHomeInPlace.next()
         HarnessHomeInPlace.take()
-        XCTAssertEqual(left, 1, "Back to Cartouche")
+        try await waitUntil("Back to Cartouche", timeout: 1) { left == 1 }
         XCTAssertEqual(record().map(\.ending), [.resume, .left])
     }
 
@@ -351,7 +454,17 @@ final class InPlaceHomeTests: HarnessCase {
 
     private func follow(_ scene: UIWindowScene) -> Bool {
         HarnessHomeInPlace.follow(scene, delegate: delegate, home: home, paused: { [weak self] in self?.pauses.append($0) },
-                                  leave: { [weak self] in self?.left += 1 })
+                                  ask: asks, leave: { [weak self] in self?.left += 1 })
+    }
+
+    /// The player pauses the game by its button and goes back to Cartouche:
+    /// the screen's view.
+    private func backToCartouche(file: StaticString = #filePath, line: UInt = #line) throws -> UIView {
+        _ = try following(file: file, line: line)
+        HarnessHomeInPlace.controllerHome()
+        let view = try XCTUnwrap(HarnessHomeInPlace.window?.rootViewController?.view, file: file, line: line)
+        try XCTUnwrap(buttons(in: view).last, file: file, line: line).sendActions(for: .primaryActionTriggered)
+        return view
     }
 
     /// The game started by Play, its scene followed; TOLD, the player was
@@ -359,7 +472,7 @@ final class InPlaceHomeTests: HarnessCase {
     private func following(told: Bool = false, file: StaticString = #filePath, line: UInt = #line) throws -> UIWindowScene {
         try CartoucheHomeInPlace.write(game: "Plain", words: .init(
             back: "Revenir à Cartouche", message: message, resume: "Reprendre", leaving: "Ouverture de Cartouche…",
-            sticks: sticks, fades: told ? nil : fades), home: home)
+            saving: saving, sticks: sticks, fades: told ? nil : fades), home: home)
         let scene = try gameScene(file: file, line: line)
         XCTAssertTrue(follow(scene), file: file, line: line)
         XCTAssertFalse(HarnessHomeInPlace.isPaused, file: file, line: line)

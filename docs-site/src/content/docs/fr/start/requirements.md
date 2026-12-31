@@ -26,6 +26,8 @@ Cartouche fait tourner les jeux que [nxnative](https://github.com/seedds/nxnativ
 
 nxnative demande une puce graphique qui lit les textures compressées en BC, ce que n'ont pas l'iPhone 15, l'iPhone 15 Plus et les modèles plus anciens. [nxnative-nobc](https://github.com/mianmuhammadse/nxnative-nobc), une fourche distincte de nxnative par mianmuhammadse, convertit ces textures pour un tel iPhone. Cartouche pour Mac construit à partir d'elle tout seul quand l'un de vos iPhone associés en a besoin ([Construire pour](/fr/mac/builder/#construire-pour-chacun-de-vos-iphone)), et la fiche d'un jeu dit quand sa construction les convertit. Cartouche Cloud construit à partir d'elle un jeu que vous envoyez pour un iPhone 11 à 15 ([Construire un jeu](/fr/cloud/#construire-un-jeu)).
 
+Associez l'iPhone et votre Mac avant de construire votre premier jeu : un jeu construit avant l'est avec nxnative, et le Builder le reconstruit une fois les deux associés. Quelques jeux, ceux dessinés avec OpenGL, demandent quand même la puce plus récente : leur fiche dit *Non pris en charge sur cet iPhone*.
+
 :::tip
 Vous ne savez pas si votre iPhone a ce qu'il faut pour un jeu ? La fiche de chaque jeu le vérifie pour vous : mémoire, version d'iOS et puce. Voir [La fiche d'un jeu](/fr/iphone/game-sheet/).
 :::

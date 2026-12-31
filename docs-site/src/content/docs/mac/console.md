@@ -15,7 +15,7 @@ sidebar:
 
 - **Game settings** opens the game's settings on its sheet, as on the iPhone, with the Mac's own: display mode, Fullscreen or a window, and controllers.
 - The game speaks your Mac's language when it has it, until you choose one.
-- A game your NAS keeps that is not on this Mac yet shows too: **Install from the NAS** installs it, then **Play** starts it. The menu beside **My library** shows them all, only those **Installed** on this Mac, or only those **Not installed**, as on the iPhone.
+- A game your NAS keeps that is not on this Mac yet shows too: **Install from the NAS** installs it, then **Play** starts it. **Stop**, on its card, ends an install: what was copied is erased, and the version you already had on this Mac stays playable. The menu beside **My library** shows them all, only those **Installed** on this Mac, or only those **Not installed**, as on the iPhone.
 - **Remove from this Mac** puts its app in the Trash; the game stays in your games folder.
 - When the last controller disconnects during a game, the game pauses 3 seconds later and Cartouche comes back in front, saying so. A controller connected again brings the game back; so do **Resume**, and the game brought to the front from the Dock. **System › While a game runs** turns it off.
 
@@ -24,6 +24,8 @@ The sheet also says how long you played the game on this Mac and whether it runs
 ## Your saves on the Mac
 
 The Mac keeps the saves of the games played there in step with your saves folder, as the iPhone does: the newest copy comes before a game starts, and the Mac's saves go a few seconds after the game saves. When both sides changed, the saves written last win and the others are kept as a copy. Every profile of the game goes with them, with the room the game made for each, and the shaders it prepared come back, as on the iPhone. The sheet shows them, with **Sync with … now** and **Put back a copy**, and brings in a save from your console as on the iPhone. **Put back a copy** also lists, under **On this Mac**, the copies each game makes of its saves as it starts, to go back to the start of a game ([Your saves](/iphone/saves/)).
+
+When your saves folder has been away for three days, such as a NAS that is off, the console's home says so, and opens the Storage page, which says why. The saves go as soon as it is there again.
 
 This Mac's copy of a game your NAS keeps stays out of Time Machine: it comes again from the NAS. The game's saves still go in.
 

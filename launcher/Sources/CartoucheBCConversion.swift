@@ -143,6 +143,13 @@ enum CartoucheBCConversion {
         }
     }
 
+    /// Whether nxnative-nobc, the fork that converts those textures, builds
+    /// a game drawn with GRAPHICS that a GPU without BC draws: with NVN,
+    /// NVN2 or Vulkan, never with OpenGL.
+    static func isConvertible(graphics: String?) -> Bool {
+        covers(graphics: graphics, by: [.nvn, .vulkan])
+    }
+
     // MARK: Mach-O
 
     private static let magic64: UInt32 = 0xfeed_facf

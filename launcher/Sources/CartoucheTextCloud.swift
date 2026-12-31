@@ -54,7 +54,7 @@ extension CartoucheText {
     // MARK: Linking this iPhone
 
     static var cloudLinkHeader: String { s("cloud.link.header", "Link this iPhone") }
-    static var cloudCodePlaceholder: String { s("cloud.code.placeholder", "Code from your account’s page") }
+    static var cloudCodePlaceholder: String { s("cloud.code.placeholder", "Code from the site") }
     static var cloudLink: String { s("cloud.link", "Link") }
     static var cloudGetCode: String { s("cloud.getCode", "Get a code on the site") }
     static var cloudLinkFooter: String { s("cloud.link.footer", "On the site, Link Cartouche on your account’s page gives a code valid ten minutes: type it here. Opened on this iPhone, that page fills it in for you with Open in Cartouche.") }

@@ -8,7 +8,7 @@ From nothing to your first game on your iPhone or iPad, in four steps. Cartouche
 
 ## What you need
 
-- **An iPhone or an iPad:** an iPhone 15 Pro or newer, or an iPad with an M1 chip or newer, on iOS or iPadOS 26 or later. The bigger games need a 12 GB iPhone.
+- **An iPhone or an iPad:** an iPhone 15 Pro or newer, or an iPad with an M1 chip or newer, on iOS or iPadOS 26 or later. The bigger games need a 12 GB iPhone. An iPhone 11 to 15 plays the games Cartouche for Mac and Cartouche Cloud build for it from [nxnative-nobc](https://github.com/mianmuhammadse/nxnative-nobc), a separate fork of nxnative by mianmuhammadse.
 - **A Mac or a Windows PC, once,** with a cable for the iPhone or iPad, to install Cartouche.
 - **A Mac with Apple silicon** (M1 or later) on macOS 26.6 or later, to build your games and to play them on the Mac too, with Xcode 27.2, free from Apple, and room for the builds. With no Mac, [Cartouche Cloud](https://build.cartouche.cloud/) builds them for you, from the copy you send it from a computer; a build that works is paid for in credits, one that fails costs nothing.
 - **An Apple account** (Apple ID): a free one is enough.
@@ -33,7 +33,7 @@ The guide's **Send the steps to my Mac** sends the Mac [the page of Cartouche fo
 3. Its setup assistant sets up the Mac with you, a step at a time. Nothing is chosen for you, and each choice can be changed later in the settings ([builder/README.md](../builder/README.md#install)):
    - **This Mac's tools:** **Get everything ready** installs what nxnative builds with. Xcode 27.2, free from Apple, comes from the App Store, which the app opens for you, or from [Apple's developer downloads](https://developer.apple.com/download/all/) while the App Store offers another version; Homebrew asks for your Mac's password; the rest installs in the background, while you go on to the next steps.
    - **Your dumps** and **Games folder:** the folder of your dumps, with their packages (`.nsp`, `.xci`, `.nsz`, `.xcz`, a Switch 2 game's `.nup`) or their dumps, loose or one folder per game, which the builder only reads; then where your games' IPAs go, on the Mac or on your NAS; and under **Keys**, `prod.keys`, your console's keys, for packages.
-   - **iPhone:** turn on **Share with Cartouche on the iPhone**, for Cartouche to install your games from the Mac.
+   - **iPhone:** turn on **Share with Cartouche on the iPhone**, for Cartouche to install your games from the Mac. With an iPhone 11 to 15, pair the two now ([below](#3-choose-your-games-folder-in-cartouche)): the Mac then builds from nxnative-nobc.
 4. Choose **Builder** at the top of the window, which opens on Cartouche's console the first time, then in **Library**, open your game and choose **Build**. A large game's first build takes hours; the next ones reuse its build folder. A game you follow is built again when nxnative improves it: **Rebuild what is due** builds them, and with **Build what is due every night**, in the settings, the Mac does it at night. Cartouche then offers you the update.
 5. Each game is built for the iPhone and iPad, and for this Mac too, unless you turn one of the two off under **Built for**. On its sheet, **Play on this Mac** starts it on the Mac, with your newest saves ([builder/README.md](../builder/README.md#playing-on-this-mac)). **Console**, at the top of the window or ⌘1, shows them in Cartouche's console, as on the iPhone, with **Play** too ([builder/README.md](../builder/README.md#cartouches-console)).
 

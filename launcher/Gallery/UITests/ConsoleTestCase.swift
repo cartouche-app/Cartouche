@@ -42,7 +42,7 @@ enum Words {
     static let signIn = "Sign In"                           // setup.appleID.signIn
     static let signedIn = "Signed in: "                     // setup.appleID.done
     static let signInTitle = "Sign in with your Apple ID"   // signIn.title
-    static let appleID = "Apple ID (email or phone number)" // signIn.appleID
+    static let appleID = "Email or phone number"            // signIn.appleID
     static let password = "Password"                        // signIn.password
     static let code = "6-digit code"                        // signIn.code.placeholder
     static let signInFailed = "The sign-in did not go through" // signIn.failed.title
@@ -86,6 +86,9 @@ enum Words {
     static let addFTP = "Add an FTP server"                 // storage.addFTP
     static let addFolder = "Add a folder in Files"          // storage.addFolder
     static let addDrive = "Add Google Drive"                // storage.drive.add
+    static let titleS3 = "S3 storage"                       // storage.title.s3
+    static let titleServer = "%@ server"                    // storage.title.server
+    static let titleDrive = "Google Drive"                  // storage.drive.title
     static let driveSignedOut = "Google ended Cartouche’s sign-in to %@" // storage.drive.signedOut
     static let driveSignedOutShort = "%@: sign in again"    // storage.drive.signedOut.short
     static let driveSignInAgain = "Sign in to Google again" // storage.drive.signInAgain
@@ -215,6 +218,9 @@ struct Launch {
     /// with each time the test posts GalleryWords.anotherAppOpens
     /// (GalleryOpenedFile, GalleryImportedFile.swift).
     var opensOnPost: String?
+    /// The player's text size (-GalleryTextSize), by the end of iOS's name
+    /// for it: "XXXL", "AccessibilityXXXL"; nil: iOS's default.
+    var textSize: String?
 
     var arguments: [String] {
         let locale = ["fr": "fr_FR", "es": "es_ES", "de": "de_DE"][language] ?? "en_US"
@@ -232,6 +238,7 @@ struct Launch {
         if let siriOnPost { arguments += ["-GalleryShortcutOnPost", siriOnPost] }
         if let opensOnPost { arguments += ["-GalleryOpensOnPost", opensOnPost] }
         if let model { arguments += ["-GalleryModel", model] }
+        if let textSize { arguments += ["-GalleryTextSize", textSize] }
         return arguments
     }
 }

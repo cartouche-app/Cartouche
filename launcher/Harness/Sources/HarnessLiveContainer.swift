@@ -85,6 +85,10 @@ enum HarnessLC {
     /// CartoucheInstallRoom): a test cannot fill its Mac's disk.
     static var diskRoom: Int?
     static var patience: TimeInterval = 10
+    /// The size of the files Cartouche installs when they are not on the
+    /// iPhone yet, as iCloud Drive lists them, nil for files that are: the
+    /// Simulator has none of the others (CartoucheGameInstallFile.swift).
+    static var sizeElsewhere: UInt64?
     /// The bundles zsign signed, in order.
     static var signed: [String] = []
     /// The files LiveContainer handed zsign, in order, by their whole path:
@@ -106,6 +110,13 @@ enum HarnessLC {
     /// Whether LiveContainer's extension says when the game's process has
     /// ended, which ends its scene.
     static var extensionReportsExit = true
+    /// Whether the game's process answers Cartouche as the player quits the
+    /// game (CartoucheGameQuit.m): one that is stuck does not. What it
+    /// answers is up to the game (HarnessGameExit.h).
+    static var gameAnswersQuit = true
+    /// How many seconds a game that saves as it ends has for it
+    /// (CartoucheGameSaving.patience).
+    static var savePatience = 16
     /// Whether LiveContainer opens a scene of the game's process on a TV
     /// (app/patches/livecontainer/0012): not on an iOS without the scene
     /// it opens there.
@@ -136,6 +147,9 @@ enum HarnessLC {
     static var localDevVPNConnects = true
     /// Whether Cartouche is in front: not while LocalDevVPN is.
     static var cartoucheInFront = true
+    /// How many times Cartouche had iOS ask whether it may find devices on
+    /// the local network (CartoucheLanPlay): the Simulator never asks.
+    static var networkQuestions = 0
     /// The URLs Cartouche opened, in order: LocalDevVPN's, or WireGuard's
     /// page of the App Store, as LocalDevVPN's is gone (decision 224).
     static var openedURLs: [URL] = []
@@ -250,7 +264,7 @@ enum HarnessLC {
             }
         }
         UserDefaults.standard.removePersistentDomain(forName: appGroupID)
-        for key in ["selected", "selectedContainer", "launchAppUrlScheme", "SigningInProgress", "LCDontSignApp",
+        for key in ["selected", "selectedContainer", "launchAppUrlScheme", "error", "SigningInProgress", "LCDontSignApp",
                     "LCLaunchInMultitaskMode", "LCCertificatePassword"] {
             UserDefaults.standard.removeObject(forKey: key)
         }
@@ -260,6 +274,7 @@ enum HarnessLC {
         readsBCTextures = true
         diskRoom = nil
         patience = 10
+        sizeElsewhere = nil
         signed = []
         signedFiles = []
         launches = []
@@ -270,6 +285,9 @@ enum HarnessLC {
         nextGameStart = .starts
         gameEndsOnTerminate = true
         extensionReportsExit = true
+        gameAnswersQuit = true
+        savePatience = 16
+        HarnessGameReset()
         gamesHaveATVScene = true
         soundGoesToADisplay = nil
         screenTurned = nil
@@ -280,6 +298,7 @@ enum HarnessLC {
         localDevVPNInstalled = true
         localDevVPNConnects = true
         cartoucheInFront = true
+        networkQuestions = 0
         openedURLs = []
         renewal = .renews(days: 7)
         renewalTime = 0.2

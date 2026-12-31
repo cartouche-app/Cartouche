@@ -26,6 +26,8 @@ Cartouche ejecuta los juegos que [nxnative](https://github.com/seedds/nxnative) 
 
 nxnative necesita un chip gráfico que lea texturas comprimidas en BC, que el iPhone 15, el iPhone 15 Plus y los modelos anteriores no tienen. [nxnative-nobc](https://github.com/mianmuhammadse/nxnative-nobc), una bifurcación distinta de nxnative de mianmuhammadse, convierte esas texturas para un iPhone así. Cartouche para Mac compila con ella por sí solo cuando uno de tus iPhone emparejados lo necesita ([Compilar para](/es/mac/builder/#compilar-para-cada-uno-de-tus-iphone)), y la ficha de un juego dice cuándo su compilación las convierte. Cartouche Cloud compila con ella un juego que envías para un iPhone 11 a 15 ([Compilar un juego](/es/cloud/#compilar-un-juego)).
 
+Empareja el iPhone con tu Mac antes de compilar tu primer juego: uno compilado antes viene de nxnative, y el Builder lo compila de nuevo una vez emparejados los dos. Unos pocos juegos, los dibujados con OpenGL, siguen necesitando el chip más reciente: su ficha dice *No compatible con este iPhone*.
+
 :::tip
 ¿No sabes si tu iPhone tiene lo que necesita un juego? La ficha de cada juego lo comprueba por ti: memoria, versión de iOS y chip. Mira [La ficha de un juego](/es/iphone/game-sheet/).
 :::

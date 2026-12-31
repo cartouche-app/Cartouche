@@ -41,7 +41,7 @@ Choisissez le dossier où Cartouche garde une copie de vos sauvegardes, un dossi
 
 ## Comment nommer vos jeux
 
-Cartouche reconnaît un jeu par son identifiant de titre, les 16 lettres et chiffres entre crochets dans son nom, comme `Celeste [01002B30028F6000].ipa`, et trouve la plupart des IPA même sans. **Comment nommer vos jeux**, sous le dossier de jeux, montre avec des exemples quels noms Cartouche trouve, lesquels il laisse de côté, et pourquoi.
+Cartouche reconnaît un jeu par son ID du titre, les 16 lettres et chiffres entre crochets dans son nom, comme `Celeste [01002B30028F6000].ipa`, et trouve la plupart des IPA même sans. **Comment nommer vos jeux**, sous le dossier de jeux, montre avec des exemples quels noms Cartouche trouve, lesquels il laisse de côté, et pourquoi.
 
 ![Comment nommer vos jeux](../../../../assets/screens/fr-iphone-storage-names.webp)
 
@@ -54,6 +54,8 @@ iOS ne garde qu'un VPN à la fois : tant que Tailscale est allumé, WireGuard es
 ## Quand un endroit ne répond pas
 
 Un serveur qui ne répond pas depuis là où se trouve l'iPhone, un NAS chez vous pendant que vous êtes ailleurs, est *hors ligne*. Vos jeux installés se jouent comme toujours, votre dossier de jeux garde sa dernière liste, et vos sauvegardes attendent : Cartouche les copie dès que le serveur répond de nouveau. Il réessaie à chaque changement de réseau de l'iPhone, chaque minute tant que Cartouche est ouvert, et quand vous le demandez.
+
+Un **dossier de Fichiers** ne s'ouvre plus tant que son disque est débranché ou que son serveur n'est pas connecté dans Fichiers, ni après que vous avez supprimé puis réinstallé Cartouche : iOS veut alors que vous le choisissiez une nouvelle fois. Connectez le disque ou le serveur ; si cela ne suffit pas, touchez **Le choisir à nouveau**, dans le message de Cartouche ou sous le dossier, sur la page Stockage, et Cartouche y retrouve ses jeux et vos sauvegardes. Pour un NAS ou un ordinateur, préférez **Dossier partagé (SMB)**, auquel Cartouche se connecte lui-même.
 
 ## Google Drive
 

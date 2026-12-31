@@ -249,7 +249,7 @@ struct CartoucheStorageDriveForm: View {
         // in a column of their own otherwise.
         .formStyle(.grouped)
         .cartoucheStageBackground()
-        .navigationTitle(isNew ? CartoucheText.storageAddDrive : server.name)
+        .navigationTitle(isNew ? CartoucheText.storageDriveTitle : server.name)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif

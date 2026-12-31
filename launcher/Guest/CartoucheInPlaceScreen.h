@@ -52,6 +52,10 @@ void CartoucheInPlaceViewFit(id view, double width);
 /// place of its choices.
 void CartoucheInPlaceViewWait(id view, NSString *message);
 
+/// VIEW, a screen's content that waits, has CHOICE under its spinner, for
+/// a player who does not want to: until it waits again.
+void CartoucheInPlaceViewOffer(id view, CartoucheInPlaceChoice *choice);
+
 /// From now on, follows the game whose own scene is SCENE, a UIWindowScene,
 /// whose delegate DELEGATE is nxnative's. NO when nothing is followed: this
 /// process lacks UIKit's calls a screen needs, or DELEGATE is of another
@@ -75,8 +79,13 @@ BOOL CartoucheInPlacePause(id view, NSString *record, NSDictionary<NSString *, i
 /// lasted, in seconds.
 NSTimeInterval CartoucheInPlaceComeBack(NSString *ending);
 
+/// The paused game runs again, where iOS says its scene is, under the
+/// screen, which stays: it saves before it ends. Its pause goes on in its
+/// record, until CartoucheInPlaceEndGame.
+void CartoucheInPlaceRunUnderScreen(void);
+
 /// The pause ends as ENDING says, in its record, and the game does not come
-/// back: it stays paused, the screen over it, until its process ends.
+/// back: it stays as it is, the screen over it, until its process ends.
 void CartoucheInPlaceEndGame(NSString *ending);
 
 /// Whether the game is paused, under a screen.

@@ -6,9 +6,12 @@
 //  iPhone's picked once (CartoucheStorageFolder.swift), as Cartouche uses
 //  any of the player's servers: the games it lists there
 //  (CartoucheStoredGames), a game installed from there, read where it sits
-//  (CartoucheGameActions install(stored:), CartoucheZip), a game copied
-//  there that installs again as it was, and a game's saves, which go there
-//  after a game and come back with its next install (CartoucheSaveBackups).
+//  (CartoucheGameActions install(stored:), CartoucheZip), the games that
+//  stay in the library when the folder cannot be read
+//  (CartoucheFolderReading), a game copied there that installs again as it
+//  was, and a game's saves, which go there after a game and come back with
+//  its next install (CartoucheSaveBackups), or once the player chose again
+//  the folder iOS no longer opens (CartoucheGoneFolderQuestion.swift).
 //  Several games folders at once: a game in two shows once, from one whose
 //  server answers, and an install goes on from its next copy when the one
 //  offered does not answer (CartoucheGameCopies.swift).
@@ -151,6 +154,20 @@ final class StorageTests: HarnessCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: unpackingFolder.path))
     }
 
+    /// Stop, on the card of a game that comes from there.
+    func testThePlayerStopsAnInstallFromTheGamesFolder() async throws {
+        let (_, folder) = try await HarnessStorage.folder("Jeux", for: [.games])
+        let game = HarnessGame.plain()
+        try put(game, in: folder, at: "\(game.name) [\(game.titleId)].ipa")
+        await stored.reload()
+        actions.install(stored: try XCTUnwrap(stored.games.first))
+        actions.stop()
+        XCTAssertEqual(actions.work?.stopping, true)
+        try await waitUntil("the install has stopped") { actions.work == nil }
+        XCTAssertNil(actions.notice)
+        assertNothingInstalled()
+    }
+
     /// As for an IPA picked in Files (InstallTests), in the words of an
     /// install from the games folder; iOS's own were what the player read.
     func testADiskThatFillsUpOnTheWaySaysTheRoomTheGameTakes() async throws {
@@ -258,6 +275,98 @@ final class StorageTests: HarnessCase {
         await stored.reload()
         XCTAssertTrue(stored.games.isEmpty)
         XCTAssertNil(stored.serverName)
+        XCTAssertNil(stored.problem)
+    }
+
+    // MARK: A games folder that does not list
+
+    /// A games folder in one of the player's, as the Mac's is in what it
+    /// shares, holding GAMES, with its place.
+    private func folder(named name: String, holding games: [HarnessGame]) async throws -> (place: CartoucheStoragePlace, url: URL) {
+        let (server, folder) = try await HarnessStorage.folder("NAS", for: [])
+        let place = CartoucheStoragePlace(server: server.id, path: name)
+        CartoucheStorageSettings.shared.setPlace(place, for: .games)
+        for game in games { try put(game, in: folder, at: name + "/" + fileName(of: game)) }
+        return (place, folder.appendingPathComponent(name))
+    }
+
+    private func fileName(of game: HarnessGame) -> String { "\(game.name) [\(game.titleId)].ipa" }
+
+    /// The names of the games of a Cartouche that opens now, before it reads
+    /// the games folders.
+    private var openedOn: Set<String> { Set(CartoucheStoredGames().games.map(\.fileName)) }
+
+    /// The Mac loses the drive its games are on, a NAS stops answering: the
+    /// games stay in the library, as Cartouche last found them. Once the
+    /// folder lists again, a game gone from it is gone from the library, the
+    /// list Cartouche opens on included.
+    func testAGamesFolderThatDoesNotListKeepsItsGames() async throws {
+        let games = [HarnessGame.plain(0), HarnessGame.plain(1)]
+        let (place, url) = try await folder(named: "Switch", holding: games)
+        await stored.reload()
+        XCTAssertNil(stored.problem)
+        let both = Set(games.map(fileName))
+        XCTAssertEqual(Set(stored.games.map(\.fileName)), both)
+
+        let away = url.deletingLastPathComponent().appendingPathComponent("Away")
+        try FileManager.default.moveItem(at: url, to: away)
+        await stored.reload()
+        XCTAssertNotNil(stored.problems[place])
+        XCTAssertEqual(Set(stored.games.map(\.fileName)), both, "the last list stays")
+        XCTAssertEqual(openedOn, both)
+
+        try FileManager.default.moveItem(at: away, to: url)
+        try FileManager.default.removeItem(at: url.appendingPathComponent(fileName(of: games[0])))
+        await stored.reload()
+        XCTAssertNil(stored.problem)
+        XCTAssertEqual(stored.games.map(\.fileName), [fileName(of: games[1])])
+        XCTAssertEqual(openedOn, [fileName(of: games[1])], "the game that is gone does not come back as Cartouche opens")
+    }
+
+    /// One of the folders in it that does not list, as when the connection
+    /// is cut halfway, keeps its games: the others are as they are now.
+    func testAFolderOneLevelDownThatDoesNotListKeepsItsGames() async throws {
+        let games = [HarnessGame.plain(2), HarnessGame.plain(3)]
+        let (_, url) = try await folder(named: "Switch", holding: games)
+        let other = HarnessGame.plain(4)
+        let inner = url.appendingPathComponent("Platformers")
+        try put(other, in: inner, at: fileName(of: other))
+        await stored.reload()
+        XCTAssertEqual(Set(stored.games.map(\.fileName)), Set((games + [other]).map(fileName)))
+
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: inner.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: inner.path) }
+        try FileManager.default.removeItem(at: url.appendingPathComponent(fileName(of: games[0])))
+        await stored.reload()
+        XCTAssertNil(stored.problem, "one folder in it that Cartouche cannot read is not told, as ever")
+        XCTAssertEqual(Set(stored.games.map(\.fileName)), Set([games[1], other].map(fileName)))
+        XCTAssertEqual(openedOn, Set([games[1], other].map(fileName)))
+    }
+
+    /// iOS cuts the connections of a Cartouche it suspends: a reading under
+    /// way as the player left fails once they are back, after the reading
+    /// that their return asks for was let go, and is done again at once.
+    func testAReadingCutAsThePlayerLeftIsDoneAgainOnceTheyAreBack() async throws {
+        let game = HarnessGame.plain(5)
+        let (place, url) = try await folder(named: "Switch", holding: [])
+        // Not there for the first reading, there for the one after it.
+        let isThere = HarnessBox(false)
+        let watching = stored.$problems.sink { [self] problems in
+            guard problems[place] != nil, !isThere.value else { return }
+            isThere.value = true
+            do { try put(game, in: url, at: fileName(of: game)) } catch { XCTFail("the game's IPA: \(error)") }
+        }
+        defer { watching.cancel() }
+
+        stored.refresh()
+        let reach = CartoucheStorageReach.shared
+        reach.setInFront(false)
+        reach.setInFront(true)
+        stored.refresh()
+        // The list may still be the one of the test before this one, until
+        // the first reading ends.
+        try await waitUntil("the folder is read again") { stored.games.map(\.fileName) == [fileName(of: game)] }
+        XCTAssertTrue(isThere.value, "the first reading failed")
         XCTAssertNil(stored.problem)
     }
 
@@ -398,6 +507,23 @@ final class StorageTests: HarnessCase {
         try assertInstalled(try XCTUnwrap(again), as: game)
     }
 
+    /// Stop, on the card of a copy to the games folder: nothing of it stays
+    /// there, and what was to come next, its uninstall, does not.
+    func testACopyThePlayerStopsLeavesNothing() async throws {
+        let (_, folder) = try await HarnessStorage.folder("Jeux", for: [.games])
+        let game = HarnessGame.plain(4)
+        let app = try await installed(game)
+        let next = HarnessBox(false)
+        actions.export(app, titleId: game.titleId) { next.value = true }
+        actions.stop()
+        XCTAssertEqual(actions.work?.stopping, true, "nothing is copied yet: it asks nothing")
+        try await waitUntil("the copy has stopped") { actions.work == nil }
+        XCTAssertNil(actions.notice, "the player knows")
+        XCTAssertEqual(listing(of: folder).filter { $0.contains(".ipa") }, [])
+        XCTAssertFalse(next.value)
+        XCTAssertEqual(model.apps.count, 1, "the game stays installed")
+    }
+
     // MARK: Saves
 
     /// The copies of GAME's saves in the saves folder FOLDER.
@@ -516,6 +642,99 @@ final class StorageTests: HarnessCase {
         XCTAssertNil(CartoucheSaveBackups.shared.problemReport)
     }
 
+    /// iOS no longer opens the saves folder, as any folder of Files the
+    /// player picked before Cartouche was installed again: the game
+    /// installs all the same, the console asks about the folder once, and
+    /// once the player has chosen it again, the saves come before the
+    /// game's first start (decision 266).
+    func testASavesFolderIOSNoLongerOpensIsAskedAboutOnceAndItsSavesComeOnceChosenAgain() async throws {
+        let backups = CartoucheSaveBackups.shared
+        let settings = CartoucheStorageSettings.shared
+        let (_, saves) = try await HarnessStorage.folder("Sauvegardes", for: [.saves])
+        let game = HarnessGame.plain(5)
+        let app = try await installed(game)
+        let progress = try dataFolder(of: app).appendingPathComponent("Documents/save/0000000000000001/progress.bin")
+        try FileManager.default.createDirectory(at: progress.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let save = Data((0..<4096).map { UInt8(truncatingIfNeeded: $0 &* 17) })
+        try save.write(to: progress)
+        actions.copySaves(of: [app])
+        try await waitUntil("the saves went to the saves folder") { !self.copies(of: game, in: saves).isEmpty }
+        await backups.finish()
+        XCTAssertNil(backups.goneToAsk, "the folder is there")
+
+        // Cartouche deleted, then installed again: no game left, and the
+        // saves folder of before, by a bookmark iOS opens no more.
+        actions.uninstall(app, erasingData: true)
+        try await waitUntil("the game is uninstalled") { actions.work == nil }
+        let (before, lost) = try await HarnessStorage.folder("Avant", for: [])
+        try FileManager.default.removeItem(at: lost)
+        let place = CartoucheStoragePlace(server: before.id, path: "")
+        settings.setPlace(place, for: .saves)
+
+        // The game installs, and the folder is asked about at once.
+        let again = try await installed(game)
+        XCTAssertEqual(backups.goneToAsk, place)
+        XCTAssertNotNil(backups.problemReport, "the Storage page says it too")
+        backups.noteAsked(place)
+        await actions.fetchSaves(of: again)
+        XCTAssertNil(backups.goneToAsk, "asked once")
+        XCTAssertNotNil(backups.problemReport)
+
+        // The player chooses it again.
+        CartoucheFolderChosenAgain.chooseAgain(place, saves)
+        try await waitUntil("the folder chosen is the saves folder") { settings.place(.saves) != place }
+        XCTAssertEqual(settings.location(.saves)?.server.name, "Sauvegardes")
+        XCTAssertNil(settings.server(before.id), "the one iOS opens no more goes")
+        XCTAssertNil(backups.problemReport, "what went wrong did with it")
+        XCTAssertEqual(copies(of: game, in: saves).count, 1)
+
+        // Its saves come before the game's first start.
+        actions.play(again)
+        try await waitUntil("the game runs") { actions.running != nil && actions.work == nil }
+        let back = try dataFolder(of: again).appendingPathComponent("Documents/save/0000000000000001/progress.bin")
+        XCTAssertTrue((try? Data(contentsOf: back)) == save, "the saves came back")
+        XCTAssertNil(backups.problemReport)
+        XCTAssertNil(backups.goneToAsk)
+    }
+
+    /// The saves folder lets nothing in, as a server that does not answer:
+    /// the saves wait, and once they have for days, the home says so, until
+    /// they went (decision 267).
+    func testSavesThatHaveWaitedForDaysAreToldOnTheHomeUntilTheyWent() async throws {
+        let backups = CartoucheSaveBackups.shared
+        let (server, saves) = try await HarnessStorage.folder("Sauvegardes", for: [.saves])
+        let game = HarnessGame.plain(5)
+        let app = try await installed(game)
+        let progress = try dataFolder(of: app).appendingPathComponent("Documents/save/0000000000000001/progress.bin")
+        try FileManager.default.createDirectory(at: progress.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data((0..<4096).map { UInt8(truncatingIfNeeded: $0 &* 19) }).write(to: progress)
+        XCTAssertNil(backups.waits.notice, "nothing has waited yet")
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: saves.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: saves.path) }
+        actions.copySaves(of: [app])
+        await backups.finish()
+        XCTAssertNotNil(backups.problemReport, "the saves did not go")
+        XCTAssertNil(backups.waits.notice, "they have waited for a moment")
+
+        // As if that round had been five days ago.
+        let target = try XCTUnwrap(actions.saves(of: app))
+        let location = try XCTUnwrap(CartoucheStorageSettings.shared.location(.saves))
+        backups.waits.note(left: [target.key], went: [], at: CartoucheSaveBackups.place(location), named: server.name,
+                           now: Date(timeIntervalSinceNow: -5 * 86_400 - 60))
+        actions.copySaves(of: [app])
+        await backups.finish()
+        XCTAssertEqual(backups.waits.notice, CartoucheSavesWaiting.Notice(folder: "Sauvegardes", days: 5))
+
+        // The folder lets them in again.
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: saves.path)
+        actions.copySaves(of: [app])
+        await backups.finish()
+        XCTAssertEqual(copies(of: game, in: saves).count, 1)
+        XCTAssertNil(backups.waits.notice, "nothing waits")
+        XCTAssertNil(backups.problemReport)
+    }
+
     func testWithoutASavesFolderNoSaveGoesAnywhere() async throws {
         let game = HarnessGame.plain(6)
         let app = try await installed(game)
@@ -524,5 +743,27 @@ final class StorageTests: HarnessCase {
         actions.copySaves(of: [app])
         await CartoucheSaveBackups.shared.finish()
         XCTAssertFalse(CartoucheSaveBackups.shared.isSyncing)
+    }
+
+    // MARK: A folder that moved
+
+    /// iOS still finds a folder that moved by the bookmark of before, and
+    /// gives a new one (CartoucheFolder.renewed): Cartouche opens the folder
+    /// by it at its next start.
+    func testTheNewBookmarkOfAFolderThatMovedIsTheOneOfTheNextStart() async throws {
+        let (server, url) = try await HarnessStorage.folder("Jeux", for: [.games])
+        let moved = url.deletingLastPathComponent().appendingPathComponent("Disque", isDirectory: true)
+        try FileManager.default.moveItem(at: url, to: moved)
+        try put(HarnessGame.plain(0), in: moved, at: "Game.ipa")
+        let renewed = try await HarnessStorage.bookmark(of: moved)
+        XCTAssertNotEqual(renewed, server.bookmark)
+        CartoucheStorageSettings.shared.renew(server, bookmark: renewed)
+
+        let next = CartoucheStorageSettings()
+        XCTAssertEqual(next.server(server.id)?.bookmark, renewed)
+        let (kept, path) = try XCTUnwrap(next.location(.games))
+        let remote = try await CartoucheStorage.connect(kept, settings: next)
+        let found = try await remote.list(path).map(\.name)
+        XCTAssertEqual(found, ["Game.ipa"])
     }
 }

@@ -33,7 +33,7 @@ struct CartoucheGuideCard: View {
                         Text(detail)
                             .font(.subheadline)
                             .opacity(0.85)
-                            .lineLimit(2)
+                            .lineLimit(3)
                     }
                     Spacer(minLength: 0)
                 }

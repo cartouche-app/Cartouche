@@ -65,6 +65,22 @@
       "why": "LiveContainer's steps (install, start, uninstall a game): the Mac starts the game's app through the app (MacGames), as the console's stand-in asks it.",
       "mac": "CartoucheConsole/Mac/ConsoleStandIns.swift"
     },
+    "CartoucheGameCrash.swift": {
+      "kind": "iphone",
+      "why": "Whether a game behind the console crashed, from what nxnative wrote before its process ended: on the Mac, the app reads it from the code the game's app exits with, and says that the game stopped unexpectedly, with its report (MacGameEnding, AppModel)."
+    },
+    "CartoucheGameCrashNotice.swift": {
+      "kind": "iphone",
+      "why": "What the iPhone's console says of a game that crashed, behind it or in its place, as a step of LiveContainer's games ends (CartoucheGameActions.swift): on the Mac, the app says it above its own page, with its report (AppModel)."
+    },
+    "CartoucheGameEndedInPlace.swift": {
+      "kind": "iphone",
+      "why": "How a game that took Cartouche's place on the iPhone ended, told as Cartouche opens again: on the Mac, a game is an app of its own, which Cartouche for Mac sees end beside it."
+    },
+    "CartoucheGameExit.swift": {
+      "kind": "iphone",
+      "why": "Whether a game behind the console quit, by its own button or by itself, from what nxnative wrote before its process ended: on the Mac, the console reads it from the code the game's app exits with (MacGameEnding)."
+    },
     "CartoucheGameExport.swift": {
       "kind": "iphone",
       "why": "The copy of a game LiveContainer installed to the games folder as an IPA, before it is uninstalled for one (CartoucheGameActions.swift): a Mac game is the app nxnative built for it, which the Builder installs (MacGames), and the Mac's console offers no copy of it (ConsoleView.swift)."
@@ -88,7 +104,7 @@
     },
     "CartoucheGameInstalled.swift": {
       "kind": "mac",
-      "why": "Where a game LiveContainer installed keeps its saves, logs and album, its folders for its size and play time, its settings page, its saves kept in step and its uninstall (CartoucheGameActions.swift): on the Mac, the console's stand-in finds the same in the folders of nxnative's apps, the game's settings page reads its app (ConsoleSettings.swift), the Builder keeps the saves in step (ConsoleSaves.swift) and uninstalls the game's app (ConsoleView's onUninstall).",
+      "why": "Where a game LiveContainer installed keeps its saves, logs and album, its folders for its size and play time, its settings page, its saves kept in step, its uninstall, and that the player deleted it in Files (CartoucheGameActions.swift): on the Mac, the console's stand-in finds the same in the folders of nxnative's apps, the game's settings page reads its app (ConsoleSettings.swift), the Builder keeps the saves in step (ConsoleSaves.swift) and uninstalls the game's app (ConsoleView's onUninstall), and reads which are there again each time the player is back from the Finder (AppModel.playerCameBack).",
       "mac": "CartoucheConsole/Mac/ConsoleStandIns.swift"
     },
     "CartoucheGameNames.swift": {
@@ -103,6 +119,10 @@
       "kind": "mac",
       "why": "Play on the iPhone asking for the newest prewarm list of nxnative's and putting it in the game's container, beside its saves: on the Mac, the Builder asks for it before each start, in the game's folder of nxnative's, through CartoucheCore (BuilderKit/MacGames.swift), not the console.",
       "mac": "BuilderKit/MacGames.swift"
+    },
+    "CartoucheGameSaving.swift": {
+      "kind": "iphone",
+      "why": "The card over a game that saves before the player's quit ends it, on the iPhone, where such a game has to run again to save (decision 262): on the Mac, the console asks it to quit as macOS does, in its own window, and leaves it as long (MacGames.quit)."
     },
     "CartoucheGameScreen.swift": {
       "kind": "iphone",
@@ -121,6 +141,15 @@
       "why": "What LiveContainer's start of a game puts in its data folder first (CartoucheGameActions.swift): the Mac starts the game's app through the app (MacGames), which writes the same lines in the game's folder before it. And the room on the iPhone's disk for a game whose memory nxnative keeps in files, which iOS frees late (decision 232): the Mac sets no memory limit, nxnative keeps a game's memory in files there only when the player turns it on, and its console says so after a stop for lack of room (MacGameEnding).",
       "mac": "CartoucheConsole/Mac/ConsoleStandIns.swift"
     },
+    "CartoucheGameStop.swift": {
+      "kind": "mac",
+      "why": "The install or the copy of a game LiveContainer makes on the iPhone, stopped from its card or outside Cartouche: on the Mac, the app installs the game nxnative built for it, and its card's Stop asks the app to end it.",
+      "mac": "CartoucheConsole/Mac/ConsoleInstall.swift"
+    },
+    "CartoucheGameUnfinished.swift": {
+      "kind": "iphone",
+      "why": "The install or the copy of a game on the iPhone that Cartouche's own end cut short, written down as it goes and told as Cartouche opens again (CartoucheUnfinishedInstall.swift): on the Mac, the Builder's engine installs a game, in a process of its own."
+    },
     "CartoucheGamesView.swift": {
       "kind": "mac",
       "why": "The Games tab that holds the console on the iPhone: the Mac's window holds the same screens.",
@@ -128,7 +157,7 @@
     },
     "CartoucheGoneFolderQuestion.swift": {
       "kind": "iphone",
-      "why": "The question about a games folder of Files that iOS no longer finds, over the iPhone's console (decision 234): the Mac has no folder of Files, and its console never reads a games folder itself, the Builder does (CartoucheStoredGames.showForMac)."
+      "why": "The question about a folder of Files, a games folder or the saves folder, that iOS no longer opens, over the iPhone's console, and the Files picker that chooses it again, on the Storage page too (decisions 234 and 266): the Mac has no folder of Files, and its console never reads a games folder nor syncs the saves itself, the Builder does (CartoucheStoredGames.showForMac, Mac/ConsoleSaves.swift)."
     },
     "CartoucheGuide.swift": {
       "kind": "mac",
@@ -172,6 +201,10 @@
     "CartoucheInstallQuestions.swift": {
       "kind": "iphone",
       "why": "The question an install asks on an iPhone whose GPU cannot read BC textures (A16 and older): every Mac Cartouche runs on reads them."
+    },
+    "CartoucheLanPlay.swift": {
+      "kind": "iphone",
+      "why": "The question iOS asks before anything looks around the local network, which Cartouche brings as the player turns a game's LAN play on, and as a game starts with it behind the console, whose process iOS may refuse without asking: a Mac game is an app of its own, for which macOS asks as it starts."
     },
     "CartoucheLinkShare.swift": {
       "kind": "iphone",
@@ -350,6 +383,10 @@
       "kind": "iphone",
       "why": "The words of that question, the iPhone's alone (CartoucheGoneFolderQuestion.swift)."
     },
+    "CartoucheTextQuitting.swift": {
+      "kind": "iphone",
+      "why": "The words of that card, the iPhone's alone (CartoucheGameSaving.swift)."
+    },
     "CartoucheTextReset.swift": {
       "kind": "iphone",
       "why": "The words of Reset Cartouche, the iPhone's alone (CartoucheReset.swift)."
@@ -365,6 +402,10 @@
     "CartoucheTunnelView.swift": {
       "kind": "iphone",
       "why": "The page of the tunnel the built-in SideStore reaches the iPhone through, LocalDevVPN's or WireGuard's, which the home opens while WireGuard's tunnel has never worked on the iPhone (decision 239): a Mac signs, renews and installs without either."
+    },
+    "CartoucheUnfinishedInstall.swift": {
+      "kind": "iphone",
+      "why": "The install or the copy of a game on the iPhone as it was when Cartouche ended (CartoucheGameUnfinished.swift): on the Mac, the Builder's engine installs a game, in a process of its own."
     },
     "CartoucheUpdateView.swift": {
       "kind": "mac",

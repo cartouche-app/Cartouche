@@ -43,11 +43,15 @@ Sous chaque erreur, Cartouche dit pourquoi et quoi faire, et **Copier le rapport
 
 **Un jeu ne s'installe pas : pas assez de place.** Cartouche dit combien le jeu prend et combien il reste. Libérez de la place, puis réinstallez-le.
 
+**L'installation n'est pas allée au bout.** Cartouche s'est fermé avant que le jeu soit installé, et ce qui en était copié est effacé. Relancez l'installation, sans fermer Cartouche dans le sélecteur d'apps avant la fin. Pour mettre fin vous-même à une installation, touchez **Arrêter** sous l'avancement.
+
 **L'IPA est abîmée.** Elle s'arrête trop tôt, ou un fichier a changé depuis sa création, comme quand une copie s'arrête avant la fin. Recopiez-la depuis là où elle a été construite.
 
 **Cartouche dit que le fichier est votre copie du jeu, ou n'est pas une IPA.** Cartouche installe un jeu depuis son IPA, que nxnative crée à partir de votre propre copie du jeu. Touchez **Comment avoir un jeu** dans le message : votre Mac la construit avec Cartouche ou, sans Mac, Cartouche Cloud s'en charge. Voir [Votre premier jeu](/fr/start/first-game/). Un ZIP qui contient une IPA se décompresse d'abord : touchez-le dans Fichiers, puis importez l'IPA.
 
 **Le jeu a été construit sans les fichiers du jeu.** Touchez **Choisir le romfs.img** dans le message et choisissez dans Fichiers le `romfs.img` que nxnative a écrit avec cette IPA : l'installation continue avec lui. Ou mettez-le à côté de son IPA dans votre dossier de jeux, puis installez le jeu depuis là.
+
+**Un jeu a planté.** Il s'est arrêté sur une erreur, la sienne ou celle de nxnative : relancez-le. Si cela se reproduit, reconstruisez-le avec le dernier nxnative, dans Cartouche pour Mac ([Quand nxnative améliore vos jeux](/fr/mac/builder/#quand-nxnative-améliore-vos-jeux)) ou sur Cartouche Cloud ([Construire un jeu](/fr/cloud/#construire-un-jeu)) : c'est souvent ce qui le répare. S'il plante encore, envoyez à qui vous aide le rapport, avec **Copier le rapport** dans le message, et le journal du jeu, avec **Partager le journal** sur sa fiche.
 
 **Le jeu se ferme au lancement depuis sa dernière construction.** Le nxnative de cette construction le fait peut-être planter. Dès que les parties des joueurs de Cartouche le montrent, Cartouche pour Mac écrit **Plante au démarrage** sur le jeu : reconstruisez-le là, puis mettez-le à jour sur votre iPhone. Voir [Quand nxnative améliore vos jeux](/fr/mac/builder/#quand-nxnative-améliore-vos-jeux).
 
@@ -70,6 +74,8 @@ Sous chaque erreur, Cartouche dit pourquoi et quoi faire, et **Copier le rapport
 **Google Drive demande de se reconnecter.** Tant que votre projet Google Cloud est en test, Google met fin à la connexion après 7 jours : **Se reconnecter à Google** sur la page Stockage.
 
 **Cartouche ne trouve pas votre Mac.** Sur le Mac, ouvrez Cartouche, avec **Partager avec Cartouche sur l'iPhone** activé. Sur l'iPhone, autorisez Cartouche dans **Réglages › Confidentialité et sécurité › Réseau local**. Soyez sur le même Wi-Fi, ou branchez l'iPhone au Mac.
+
+**Le Mac ne trouve pas son dossier des jeux.** Il est sur un disque qui n'est plus branché au Mac, ou sur un NAS que le Mac a perdu. Rebranchez le disque. Un NAS revient tout seul quand votre iPhone demande vos jeux au Mac ; sinon, vérifiez qu'il est allumé, puis cliquez sur **Reconnecter le NAS** dans la **Bibliothèque** du Builder. Si vous avez déplacé le dossier, choisissez-le à nouveau dans Cartouche sur le Mac, dans **Réglages › Dossiers**. Votre bibliothèque garde ses jeux en attendant.
 
 ## Cartouche pour Mac
 

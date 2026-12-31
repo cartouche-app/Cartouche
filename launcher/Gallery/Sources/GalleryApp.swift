@@ -129,6 +129,9 @@ extension GalleryScenario {
                 CartoucheStorageSettings.shared.showForGallery([], games: [], saves: nil)
             }
             CartoucheSavesOffer.shared.showForGallery(shows: work == "saves-offer")
+            // Saves that have waited for days, on their own work only too.
+            CartoucheSaveBackups.shared.waits.showForGallery(
+                work == "saves-waiting" ? .init(folder: GalleryMac.paired().name, days: 5) : nil)
             CartoucheSetup.shared.refresh()
             if let trial = signingTrial {
                 // The import the setup refused, as the player tried it.
@@ -147,12 +150,21 @@ extension GalleryScenario {
                 // iPhone with 12 GB, where Cartouche's place has 8,192 MiB.
                 CartoucheGameKeeping.shared.showForGallery(behindMiB: 6_144)
             }
-            if work == "installing" {
+            if work == "installing" || work == "installing-stop" {
                 let name = sheet.flatMap { CartoucheCatalog.shared.game(titleId: $0)?.name } ?? "Game"
                 // As from iOS 26, which goes on with it outside Cartouche.
                 CartoucheGameActions.shared.work = CartoucheGameWork(kind: .installing, name: name,
                                                                      step: CartoucheText.installUnpacking, fraction: 0.42,
-                                                                     outside: true)
+                                                                     stage: "unpacking", outside: true,
+                                                                     asksToStop: work == "installing-stop")
+            }
+            if work == "installing-elsewhere" {
+                // The checks of a file that is still in iCloud Drive, which
+                // iOS brings first (CartoucheGameInstallFile.swift).
+                let name = sheet.flatMap { CartoucheCatalog.shared.game(titleId: $0)?.name } ?? "Game"
+                CartoucheGameActions.shared.work = CartoucheGameWork(
+                    kind: .installing, name: name, step: CartoucheText.installElsewhere(CartoucheText.size(bytes: 7_240_000_000)),
+                    fraction: nil, stage: "checking")
             }
             if work == "starts-again" {
                 // A game behind the console that ended to start the program
@@ -199,6 +211,21 @@ extension GalleryScenario {
                 // says where it is (CartoucheGameActions.finishInstall).
                 CartoucheGameActions.shared.notice = CartoucheGameNotice(
                     title: CartoucheText.installDone, message: CartoucheText.installNotAGame(Self.otherApps[0].name))
+            }
+            if work == "install-unfinished" {
+                // The install Cartouche's end cut short, as it opens again
+                // (CartoucheGameActions.tellUnfinished): the game is not
+                // on the console.
+                let name = CartoucheCatalog.shared.game(titleId: "0400C3F00006E000")?.name ?? "Game"
+                let install = CartoucheUnfinishedInstall(name: name, from: "file",
+                                                         step: CartoucheText.installTitle(name) + ": " + CartoucheText.installUnpacking,
+                                                         stage: "unpacking", fraction: 0.42, started: Date(timeIntervalSinceNow: -400),
+                                                         seen: Date(timeIntervalSinceNow: -240), inFront: true, outside: true)
+                let message = CartoucheText.installUnfinishedMessage(name)
+                let report = CartoucheReports.make(.install, CartoucheText.installUnfinished, message: message, step: install.step,
+                                                   fraction: install.fraction, stage: install.stage, seconds: install.seconds,
+                                                   failure: install.failure, measures: install.measures)
+                CartoucheGameActions.shared.notice = CartoucheGameNotice(title: report.title, message: message, report: report)
             }
             if work == "install-failed" {
                 // An install the network dropped halfway, with its report.
@@ -373,6 +400,9 @@ extension GalleryScenario {
             if work == "frame-generation" {
                 GallerySettings.generateFrames()
             }
+            if work == "microphone" {
+                GallerySettings.hearPlayer()
+            }
             if work == "stretch" {
                 GallerySettings.stretchPicture()
             }
@@ -383,14 +413,16 @@ extension GalleryScenario {
                 CartoucheReset.shared.showForGallery(.erasing)
             }
             if ["mac", "mac-offline", "mac-builds", "mac-crashing", "mac-too-old", "mac-tailscale", "mac-tailscale-off",
-                "mac-gpu-no-bc", "mac-gpu-no-bc-converted"].contains(work) {
+                "mac-gpu-no-bc", "mac-gpu-no-bc-converted", "mac-folder-away", "saves-waiting"].contains(work) {
                 // The player's Mac, paired, with the games Cartouche Builder
                 // built in its Games folder; offline, away from home, the
-                // saves of two games wait for it; builds, Cartouche Builder
+                // saves of two games wait for it, and for days with
+                // saves-waiting; builds, Cartouche Builder
                 // at work, which the games' sheets and System show;
                 // crashing, a game it built that nxnative crashes; too
                 // old, a Cartouche Builder 0.5.0, which shares no builds;
-                // Tailscale, its addresses in the tailnet known.
+                // Tailscale, its addresses in the tailnet known; folder
+                // away, its games folder on a NAS it lost.
                 var mac = GalleryMac.paired()
                 if work == "mac-tailscale" || work == "mac-tailscale-off" {
                     mac.tailnet = GalleryMac.tailnet
@@ -398,10 +430,11 @@ extension GalleryScenario {
                 CartoucheStorageSettings.shared.showForGallery(mac, games: CartoucheBridge.gamesFolder,
                                                                saves: CartoucheBridge.savesFolder)
                 CartoucheStoredGames.shared.showForGallery(storedGames(in: CartoucheBridge.gamesFolder), server: mac.name)
-                if work == "mac-offline" || work == "mac-tailscale-off" {
+                if ["mac-offline", "mac-tailscale-off", "saves-waiting"].contains(work) {
                     CartoucheStorageReach.shared.showOfflineForGallery([mac.id])
                     CartoucheSaveBackups.shared.showWaitingForGallery(2)
                 }
+                if work == "mac-folder-away" { GalleryGamesFolders.showAway(on: mac) }
                 if work == "mac-builds" {
                     CartoucheMacBuildsWatch.gallery = (mac: mac.name, builds: GalleryMac.builds())
                 }
@@ -420,6 +453,12 @@ extension GalleryScenario {
             if work == "folder-gone" {
                 GalleryGamesFolders.prepareGone(owned: ownedTitles.compactMap { CartoucheCatalog.shared.game(titleId: $0) })
             }
+            if work == "folder-gone-both" {
+                GalleryGamesFolders.prepareBothGone()
+            }
+            if work == "saves-folder-gone" {
+                GalleryGamesFolders.prepareSavesGone(owned: ownedTitles.compactMap { CartoucheCatalog.shared.game(titleId: $0) })
+            }
             if work == "drive-signed-out" {
                 // The player's Google Drive, seven days after the sign-in:
                 // Google ended it, and the saves of two games wait for it.
@@ -436,9 +475,9 @@ extension GalleryScenario {
 
     /// The notice of the sheet's game, which LiveContainer did not sign
     /// whole, zsign failing on one of its libraries, or whose process ended
-    /// as iOS refused its signature or a library it needs was missing, as
-    /// CartoucheGameActions shows it (failSigning, stoppedOnError), with the
-    /// report to copy.
+    /// as iOS refused its signature, a library it needs was missing or iOS
+    /// was too old for it, as CartoucheGameActions shows it (failSigning,
+    /// stoppedOnError), with the report to copy.
     @MainActor
     private func signingNotice() -> CartoucheGameNotice? {
         let titleId = sheet ?? ownedTitles.first ?? ""
@@ -458,6 +497,12 @@ extension GalleryScenario {
             title = CartoucheText.notSignedTitle(name)
             message = CartoucheText.notSignedFiles + " " + CartoucheText.notSignedAtStart
             failure = CartoucheFailure(.notSigned, stage: "signing", details: unsigned.details)
+        case "start-not-installed":
+            // Deleted in Files since Cartouche opened (isStillThere).
+            title = CartoucheText.startFailed
+            message = CartoucheText.shortcutNotInstalled(name)
+            failure = CartoucheFailure(.fileMissing)
+            signAgain = false
         case "signature-refused":
             let stopped = CartoucheGameSigning.StartFailure(kind: .codeSignature)
             title = CartoucheText.gameStoppedTitle(name)
@@ -468,6 +513,12 @@ extension GalleryScenario {
             title = CartoucheText.gameStoppedTitle(name)
             message = CartoucheText.gameStoppedOnError
             failure = CartoucheFailure(stopped.cause, stage: "gameProcess", seconds: 1.4, details: stopped.details)
+            signAgain = false
+        case "stopped-newer-ios":
+            let stopped = CartoucheGameSigning.StartFailure(kind: .symbolMissing, needsNewerSystem: true)
+            title = CartoucheText.gameStoppedTitle(name)
+            message = CartoucheText.gameNeedsNewerIOS("26.2")
+            failure = CartoucheFailure(stopped.cause, stage: "gameProcess", seconds: 0.2, details: stopped.details)
             signAgain = false
         default:
             return nil
@@ -480,7 +531,8 @@ extension GalleryScenario {
     /// The notices of the sheet's game whose memory nxnative keeps in
     /// files, as CartoucheGameActions shows them (gameDidEnd, checkRoom):
     /// the game closed with no word of why, as up to 0.16.2 when nxnative
-    /// stopped it for lack of room; stopped for lack of room, with what was
+    /// stopped it for lack of room; crashed, with its report
+    /// (crashNotice); stopped for lack of room, with what was
     /// free and what iOS counted as available; and, before a start, that
     /// it may close, with Play anyway. The figures are made up: a 9 GB pool
     /// and nxnative's 2 GB minimum.
@@ -493,6 +545,12 @@ extension GalleryScenario {
         switch work ?? "" {
         case "stopped-closed":
             return CartoucheGameNotice(title: CartoucheText.gameStoppedTitle(name), message: CartoucheText.gameStopped)
+        case "crashed":
+            let title = CartoucheText.gameCrashedTitle(name)
+            let crash = CartoucheGameCrash(outcome: "crash", signal: 11, place: "main+0x1a2b3c")
+            let report = CartoucheReports.make(.start, title, message: CartoucheText.gameCrashed,
+                                               facts: [.init("Crash", crash.words)], telling: false)
+            return CartoucheGameNotice(title: title, message: CartoucheText.gameCrashed, report: report)
         case "stopped-space":
             return CartoucheGameNotice(title: CartoucheText.gameStoppedTitle(name),
                                        message: CartoucheText.gameStoppedSpace(free: free, available: available))
@@ -595,11 +653,14 @@ extension GalleryScenario {
 
     /// The sheet's game, or the first of the player's, paused behind the
     /// console (work: paused), or as it lost its last controller (work:
-    /// paused-controller).
+    /// paused-controller), or one that saves before it ends (work:
+    /// paused-saves).
     @MainActor
     func pause(among apps: [LCAppModel]) {
-        guard work == "paused" || work == "paused-controller" || work == "amiibo-running", let titleId = sheet ?? ownedTitles.first,
+        guard let work, ["paused", "paused-controller", "paused-saves", "amiibo-running"].contains(work),
+              let titleId = sheet ?? ownedTitles.first,
               let app = apps.first(where: { $0.appInfo.relativeBundlePath == titleId + ".app" }) else { return }
+        CartoucheGameActions.shared.savesAsItEnds = work == "paused-saves"
         CartoucheGameActions.shared.showRunningForGallery(app, forController: work == "paused-controller")
     }
 
@@ -782,6 +843,7 @@ struct CartoucheGalleryApp: App {
                     }
                 }
                 .onAppear {
+                    scenario.sizeText()
                     scenario.pause(among: model.apps)
                     scenario.settle()
                 }
@@ -899,9 +961,14 @@ struct CartoucheGalleryApp: App {
             if let entry = entries.owned.first(where: { $0.titleId == (scenario.sheet ?? scenario.ownedTitles.first) }) {
                 GalleryControllerPause(name: entry.name, tileKey: entry.tileKey)
             }
-        case "home-in-place", "home-in-place-paused":
+        case "game-saving":
             if let entry = entries.owned.first(where: { $0.titleId == (scenario.sheet ?? scenario.ownedTitles.first) }) {
-                GalleryHomeInPlace(name: entry.name, tileKey: entry.tileKey, paused: scenario.screen == "home-in-place-paused")
+                GalleryGameSaving(name: entry.name, tileKey: entry.tileKey, offers: true)
+            }
+        case "home-in-place", "home-in-place-paused", "home-in-place-saving":
+            if let entry = entries.owned.first(where: { $0.titleId == (scenario.sheet ?? scenario.ownedTitles.first) }) {
+                GalleryHomeInPlace(name: entry.name, tileKey: entry.tileKey, paused: scenario.screen != "home-in-place",
+                                   saves: scenario.screen == "home-in-place-saving")
             }
         case "console-files":
             // As System opens it.
@@ -1054,6 +1121,7 @@ struct CartoucheGalleryApp: App {
             }
         case "root":
             CartoucheRootView()
+                .overlay { GalleryGameSavingOverConsole() }
         case "tv":
             if #available(iOS 18.0, *) {
                 if let entry = entries.owned.first(where: { $0.titleId == (scenario.sheet ?? scenario.ownedTitles.first) }) {

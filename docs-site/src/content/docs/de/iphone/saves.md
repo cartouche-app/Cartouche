@@ -20,7 +20,9 @@ Mit einem unter **System › Speicher** gewählten Spielstandordner hält Cartou
 - **Die schon vorbereiteten Shader kommen wieder.** Die Liste dessen, was das Spiel beim Spielen vorbereitet hat, geht neben seine Kopien, mit dem, was deine anderen iPhones, iPads und Macs vorbereitet haben: Ein wieder installiertes Spiel, oder eines auf einem anderen Gerät, bereitet sie vor dem Start vor und ruckelt in seinen ersten Partien weniger. Sie macht allein keine Kopie.
 - **Mods und Cheats kommen mit.** Die Mods eines Spiels, in ihrer Reihenfolge und jeder an oder aus, und seine Cheats, angehakt, wie du sie gelassen hast, gehen neben seine Kopien und kommen, bevor du spielst. Sie kommen nie, während das Spiel läuft, und ein Mod, für den dein Gerät keinen Platz hat, wartet auf Platz. Sie machen allein keine Kopie.
 
-Ein Spielstandordner, der nicht antwortet, etwa ein NAS, während du unterwegs bist, lässt deine Spielstände warten: Cartouche kopiert sie, sobald er wieder antwortet.
+Ein Spielstandordner, der nicht antwortet, etwa ein NAS, während du unterwegs bist, lässt deine Spielstände warten: Cartouche kopiert sie, sobald er wieder antwortet. Warten welche seit drei Tagen, sagt es die Startseite: Tippe auf **Spielstände warten**, um die Seite „Speicher“ zu öffnen, die sagt, warum. Dein Mac antwortet, solange Cartouche auf ihm geöffnet ist.
+
+Ein Spielstandordner in „Dateien“ ist anders: Nachdem du Cartouche neu installiert hast, oder wenn iOS ihn nicht mehr öffnet, wählst du ihn noch einmal aus. Siehe [Dein Speicher](/de/iphone/storage/).
 
 ## Auf der Infoseite eines Spiels
 

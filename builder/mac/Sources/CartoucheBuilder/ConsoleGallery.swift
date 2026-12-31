@@ -104,6 +104,8 @@ enum ConsoleGallery {
            "level": "basic", "options": [["0", "Window"], ["1", "Fullscreen"]]},
           {"env": "DM_PAUSE_ON_FOCUS_LOSS", "kind": "toggle", "section": "Game", "label": "Pause when the game window loses focus",
            "note": "Suspends the game, graphics, and audio until its window is active again.", "default": "0", "on": "1", "off": "0"},
+          {"env": "DM_WINDOW_TOP", "kind": "toggle", "section": "Game", "label": "Keep the game window on top",
+           "note": "Stays above other apps' windows. Fullscreen still works.", "default": "0", "on": "1", "off": "0"},
           {"env": "DM_RUMBLE", "kind": "toggle", "section": "Controls", "label": "Game rumble", "note": "", "default": "1",
            "level": "basic", "on": "1", "off": "0"},
           {"env": "DM_RUMBLE_GAIN", "kind": "range", "section": "Controls", "label": "Rumble strength", "note": "", "default": "1.0",
@@ -133,13 +135,10 @@ enum ConsoleGallery {
            "note": "Finds other players on the same Wi-Fi. For Ethernet, enter peer addresses. The system asks for local network access when this is turned on. If a player does not appear, add their address.",
            "default": "off", "level": "basic", "on": "lan", "off": "off"},
           {"env": "DM_MIC", "kind": "toggle", "section": "Controls", "label": "Microphone",
-           "note": "Lets the game hear your microphone. macOS asks for access when you launch with this enabled.",
+           "note": "Lets the game hear your microphone. The system asks for access when you launch with this enabled.",
            "default": "0", "level": "basic", "on": "1", "off": "0"},
           {"env": "DM_MIC_GAIN", "kind": "range", "section": "Controls", "label": "Microphone gain", "note": "", "default": "1",
            "needs": "DM_MIC=1", "min": 1.0, "max": 8.0, "step": 0.5},
-          {"env": "DM_SCREEN_ASPECT", "kind": "choice", "section": "Game", "label": "Picture shape",
-           "note": "Taller shapes render more pixels and can increase GPU time and heat.", "default": "0",
-           "options": [["1.6", "MacBook (16:10)"], ["1.43", "iPhone Duo screen (1.43:1)"], ["0", "16:9 (Switch)"]]},
           {"env": "DM_PRESENT_SNAP", "kind": "toggle", "section": "Performance", "label": "Frame buffering",
            "note": "Up to one frame more display latency.", "default": "0", "on": "1", "off": "0"},
           {"env": "DM_PSO_MTL4", "kind": "toggle", "section": "Performance", "label": "Metal 4 pipelines",
@@ -261,11 +260,13 @@ enum ConsoleGallery {
     /// faded in, as its first page did (English, 25 November).
     /// With SAVESOFFER, the saves are in the builder's own folder, on this
     /// Mac alone, and the home offers a saves folder (decision 178), which
-    /// no other page shows. With OLDERCHEATS, the sheet's game has the cheat
+    /// no other page shows. With SAVESAWAY, the NAS has been away for five
+    /// days, which the home says (decision 267), as no other page does
+    /// either. With OLDERCHEATS, the sheet's game has the cheat
     /// file of an older build alone, which this Mac makes for the version
     /// installed (decision 215).
     static func prepare(language: String, newer: Bool = false, firstGame: Bool = false, savesOffer: Bool = false,
-                        languages: Languages? = nil, olderCheats: Bool = false) {
+                        savesAway: Bool = false, languages: Languages? = nil, olderCheats: Bool = false) {
         let covers = makeGames() ?? loadCovers()
         writeLanguages(languages)
         writeCheats(in: CartoucheMacConsole.shared.dataFolder.appendingPathComponent(sheetGame, isDirectory: true),
@@ -274,7 +275,7 @@ enum ConsoleGallery {
         while !covers.loaded && Date() < deadline {
             RunLoop.main.run(until: Date().addingTimeInterval(0.05))
         }
-        show(language: language, newer: newer, firstGame: firstGame, savesOffer: savesOffer)
+        show(language: language, newer: newer, firstGame: firstGame, savesOffer: savesOffer, savesAway: savesAway)
     }
 
     /// As prepare(language:newer:), from a task of the main actor: the
@@ -290,7 +291,7 @@ enum ConsoleGallery {
             }
         }
         writeCheats(in: CartoucheMacConsole.shared.dataFolder.appendingPathComponent(sheetGame, isDirectory: true), olderAlone: false)
-        show(language: language, newer: newer, firstGame: false, savesOffer: false)
+        show(language: language, newer: newer, firstGame: false, savesOffer: false, savesAway: false)
     }
 
     /// The games and the NAS's in the console, speaking LANGUAGE, the
@@ -298,22 +299,24 @@ enum ConsoleGallery {
     /// NEWER; the guide to a first game for a player who has played none of
     /// them yet when FIRSTGAME, its card on the home, and done otherwise;
     /// the saves in the builder's own folder when SAVESOFFER, and the
-    /// home's offer of a saves folder.
-    private static func show(language: String, newer: Bool, firstGame: Bool, savesOffer: Bool) {
+    /// home's offer of a saves folder; the NAS away for five days when
+    /// SAVESAWAY, which the home says.
+    private static func show(language: String, newer: Bool, firstGame: Bool, savesOffer: Bool, savesAway: Bool) {
         let console = CartoucheMacConsole.shared
         let nas = named(language, "the NAS", "le NAS", "el NAS", "dem NAS")
         console.show(games: apps, kept: kept, keptIn: nas)
         let saves = newer ? CartoucheMacGameSaves(lastSync: copies[0].date, newer: "1.2.0", game: "1.0.0")
-                          : CartoucheMacGameSaves(lastSync: copies[0].date, fetched: copies[1].date)
+                          : CartoucheMacGameSaves(lastSync: copies[0].date, fetched: copies[1].date, waiting: savesAway)
         // The saves on the NAS, or, for the offer of a saves folder, in the
         // folder the builder took by itself (BuilderHome.saves).
         let savesPath = savesOffer ? "/Users/joueur/Library/Application Support/Cartouche Builder/Saves"
                                    : "/Volumes/Partage/Cartouche/Saves"
         let savesName = savesOffer ? named(language, "the saves folder", "le dossier des sauvegardes",
                                            "la carpeta de partidas guardadas", "der Spielstandordner") : nas
-        console.showSaves(folder: CartoucheMacSavesFolder(name: savesName, path: savesPath, isBuilders: savesOffer),
+        console.showSaves(folder: CartoucheMacSavesFolder(name: savesName, path: savesPath, isAway: savesAway, isBuilders: savesOffer),
                           games: [sheetGame: saves])
         console.showSavesOfferForGallery(savesOffer)
+        console.showSavesWaitForGallery(days: savesAway ? 5 : nil, folder: named(language, "the NAS", "le NAS", "el NAS", "das NAS"))
         // The Storage page: the NAS's folders under This Mac, and made-up
         // connections, kept in memory only.
         console.showFolders(games: URL(fileURLWithPath: "/Volumes/Jeux", isDirectory: true),

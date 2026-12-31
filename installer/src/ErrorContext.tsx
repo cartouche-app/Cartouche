@@ -8,7 +8,6 @@ import React, {
 import { Modal } from "./components/Modal";
 import "./ErrorContext.css";
 import { toast } from "sonner";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { Trans, useTranslation } from "react-i18next";
 import { useStore } from "./StoreContext";
 import {
@@ -21,6 +20,7 @@ import {
 } from "./errors";
 import { usePlatform } from "./PlatformContext";
 import { copyForReport } from "./clipboard";
+import { link, pressable } from "./pressable";
 
 export const ErrorContext = createContext<{
   err: (msg: string, err: AppError) => string;
@@ -110,11 +110,11 @@ export const ErrorProvider: React.FC<{ children: React.ReactNode }> = ({
           {shortError && (
             <p
               className="error-more-details"
-              role="button"
-              tabIndex={0}
-              onClick={() => setMoreDetailsOpen(!moreDetailsOpen)}
+              aria-expanded={moreDetailsOpen}
+              {...pressable(() => setMoreDetailsOpen(!moreDetailsOpen))}
             >
-              {t("common.more_details")} {moreDetailsOpen ? "▲" : "▼"}
+              {t("common.more_details")}{" "}
+              <span aria-hidden="true">{moreDetailsOpen ? "▲" : "▼"}</span>
             </p>
           )}
           {shortError && !moreDetailsOpen && (
@@ -146,9 +146,8 @@ export const ErrorProvider: React.FC<{ children: React.ReactNode }> = ({
                           return (
                             <span
                               key={index}
-                              onClick={() => openUrl(url)}
-                              role="link"
                               className="error-link"
+                              {...link(url)}
                             >
                               {text}
                             </span>
@@ -166,11 +165,7 @@ export const ErrorProvider: React.FC<{ children: React.ReactNode }> = ({
                   i18nKey="error.support_message"
                   components={{
                     issues: (
-                      <span
-                        onClick={() => openUrl(ISSUES_URL)}
-                        role="link"
-                        className="error-link"
-                      />
+                      <span className="error-link" {...link(ISSUES_URL)} />
                     ),
                   }}
                 />

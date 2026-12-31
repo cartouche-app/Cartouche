@@ -25,7 +25,10 @@
 //  what going back costs: the game closes, and what is not saved is lost.
 //  Resume, a controller's B or its Home button bring the game back; Back to
 //  Cartouche ends it and opens Cartouche again. On the screen, a controller
-//  goes from one to the other and takes one with A.
+//  goes from one to the other and takes one with A. A game that keeps
+//  progress in memory until it ends saves it first, as it does when the
+//  player quits it on the console (CartoucheGameQuitRequest.m,
+//  docs/decisions/262.md): it runs again under the screen, which says so.
 //
 //  Each pause goes in a record in the game's data folder, with how the
 //  player asked for it and how it ended, which Cartouche reads as it opens
@@ -52,6 +55,9 @@ NSString *const CartoucheInPlaceHomeFile = @"Library/Cartouche/HomeInPlace.plist
 NSString *const CartoucheInPlaceHomeRecordFile = @"Library/Cartouche/HomesInPlace.plist";
 const NSTimeInterval CartoucheInPlaceHomeStays = 3;
 const NSTimeInterval CartoucheInPlaceHomeHoldDelay = 1;
+const int CartoucheInPlaceHomeAnswer = 2;
+int CartoucheInPlaceHomePatience = 16;
+const int CartoucheInPlaceHomeOffersToLeave = 5;
 
 /// How much of the button shows while it shows, and once it has faded
 /// away: more than UIKit's 0.01, below which a view takes no touch
@@ -68,6 +74,7 @@ static const double CartoucheInPlaceHomeFadedOpacity = 0.02;
 
 static BOOL following;
 static void (^pausedChanged)(BOOL);
+static void (^askGame)(void (^saves)(void), void (^ends)(void));
 static void (^leaveGame)(void);
 // The words Play wrote.
 static NSString *gameName;
@@ -75,6 +82,7 @@ static NSString *buttonLabel;
 static NSString *messageText;
 static NSString *resumeText;
 static NSString *leavingText;
+static NSString *savingText;
 /// Said once ever, as the button fades away, and once a start, with a
 /// controller: nil once said.
 static NSString *fadesText;
@@ -95,6 +103,9 @@ static BOOL pausedByHome;
 static BOOL leaving;
 static id homeView;
 static uint64_t holdGeneration;
+/// The way back to Cartouche under way, until the game ends: what comes
+/// after, for another, does nothing.
+static uint64_t leaveGeneration;
 /// A controller with two sticks to press in connected.
 static BOOL hasSticks;
 
@@ -302,15 +313,74 @@ id CartoucheInPlaceHomeView(NSString *game, NSString *message, NSString *resume,
     ]);
 }
 
-/// Back to Cartouche: the game ends, and Cartouche opens again.
+/// The game ends, and Cartouche opens again, once for the way back
+/// GENERATION.
+static void CartoucheInPlaceHomeEndGame(uint64_t generation) {
+    if (generation != leaveGeneration) return;
+    leaveGeneration++;
+    CartoucheInPlaceViewWait(homeView, leavingText);
+    if (pausedChanged) pausedChanged(NO);
+    CartoucheInPlaceEndGame(@"left");
+    NSLog(@"[Cartouche] the game ends, and Cartouche opens again");
+    if (leaveGame) leaveGame();
+}
+
+/// DO, on the main queue, SECONDS from now, unless the way back GENERATION
+/// is over.
+static void CartoucheInPlaceHomeAfter(int seconds, uint64_t generation, void (^does)(void)) {
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, seconds * (int64_t)NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+        if (generation == leaveGeneration) does();
+    });
+}
+
+/// The game has saved for SECONDS: every second that it is in front
+/// counts, since it sleeps behind another app.
+static void CartoucheInPlaceHomeSaveGoesOn(int seconds, uint64_t generation) {
+    if (seconds == CartoucheInPlaceHomePatience) {
+        NSLog(@"[Cartouche] the game has not saved in time");
+        CartoucheInPlaceHomeEndGame(generation);
+        return;
+    }
+    CartoucheInPlaceHomeAfter(1, generation, ^{
+        BOOL counts = CartoucheInPlaceIsInFront();
+        if (counts && seconds + 1 == CartoucheInPlaceHomeOffersToLeave) {
+            CartoucheInPlaceViewOffer(homeView, [CartoucheInPlaceChoice choiceWithTitle:buttonLabel action:^{
+                NSLog(@"[Cartouche] the player does not wait for the game to save");
+                CartoucheInPlaceHomeEndGame(generation);
+            }]);
+        }
+        CartoucheInPlaceHomeSaveGoesOn(counts ? seconds + 1 : seconds, generation);
+    });
+}
+
+/// Back to Cartouche: the game ends, once it has saved if it is one of
+/// those that save as they end, and Cartouche opens again.
 static void CartoucheInPlaceHomeLeave(void) {
     if (!pausedByHome || leaving) return;
     leaving = YES;
+    uint64_t generation = ++leaveGeneration;
+    NSLog(@"[Cartouche] the player goes back to Cartouche");
     CartoucheInPlaceViewWait(homeView, leavingText);
-    CartoucheInPlaceEndGame(@"left");
-    NSLog(@"[Cartouche] the player goes back to Cartouche: the game ends, and Cartouche opens again");
-    if (pausedChanged) pausedChanged(NO);
-    if (leaveGame) leaveGame();
+    __block BOOL saves = NO;
+    askGame(^{
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (generation != leaveGeneration || saves) return;
+            saves = YES;
+            // It saves only while it runs.
+            CartoucheInPlaceViewWait(homeView, savingText);
+            CartoucheInPlaceRunUnderScreen();
+            CartoucheInPlaceHomeSaveGoesOn(0, generation);
+        });
+    }, ^{
+        dispatch_async(dispatch_get_main_queue(), ^{
+            CartoucheInPlaceHomeEndGame(generation);
+        });
+    });
+    CartoucheInPlaceHomeAfter(CartoucheInPlaceHomeAnswer, generation, ^{
+        if (saves) return;
+        NSLog(@"[Cartouche] the game does not say whether it saves before it ends");
+        CartoucheInPlaceHomeEndGame(generation);
+    });
 }
 
 void CartoucheInPlaceHomeAsk(CartoucheInPlaceHomeWay way) {
@@ -361,12 +431,15 @@ void CartoucheInPlaceHomeHasSticks(void) {
 }
 
 void CartoucheInPlaceHomeMove(CartoucheInPlaceMove move) {
-    if (pausedByHome && !leaving) CartoucheInPlaceViewMove(homeView, move);
+    // Once the player goes back to Cartouche, only what the screen offers
+    // to one who does not wait: a screen that waits takes nothing.
+    if (pausedByHome) CartoucheInPlaceViewMove(homeView, move);
 }
 
 // MARK: The game followed
 
-BOOL CartoucheInPlaceHomeFollow(id scene, id delegate, NSString *home, void (^paused)(BOOL), void (^leave)(void)) {
+BOOL CartoucheInPlaceHomeFollow(id scene, id delegate, NSString *home, void (^paused)(BOOL),
+                                void (^ask)(void (^)(void), void (^)(void)), void (^leave)(void)) {
     CartoucheInPlaceHomeEnd();
     NSDictionary *plist = [NSDictionary dictionaryWithContentsOfFile:[home stringByAppendingPathComponent:CartoucheInPlaceHomeFile]];
     if (![plist isKindOfClass:NSDictionary.class]) plist = nil;
@@ -382,10 +455,12 @@ BOOL CartoucheInPlaceHomeFollow(id scene, id delegate, NSString *home, void (^pa
     messageText = text(@"message") ?: @"Paused. Going back to Cartouche closes this game: progress since it last saved will be lost.";
     resumeText = text(@"resume") ?: @"Resume";
     leavingText = text(@"leaving") ?: @"Opening Cartouche…";
+    savingText = text(@"saving") ?: @"The game is saving before it closes. This takes 15 seconds at most.";
     fadesText = text(@"fades");
     sticksText = text(@"sticks");
     recordPath = [home stringByAppendingPathComponent:CartoucheInPlaceHomeRecordFile];
     pausedChanged = [paused copy];
+    askGame = [ask copy];
     leaveGame = [leave copy];
     following = YES;
     // The button stays while VoiceOver or Switch Control runs.
@@ -434,6 +509,7 @@ void CartoucheInPlaceHomeEnd(void) {
     following = NO;
     fadeGeneration++;
     holdGeneration++;
+    leaveGeneration++;
     for (id observer in assistiveObservers) [NSNotificationCenter.defaultCenter removeObserver:observer];
     assistiveObservers = nil;
     [(id<CartoucheUIKit>)shownHint removeFromSuperview];
@@ -444,6 +520,7 @@ void CartoucheInPlaceHomeEnd(void) {
     touchBringsItBack = NO;
     hasSticks = NO;
     pausedChanged = nil;
+    askGame = nil;
     leaveGame = nil;
     fadesText = nil;
     sticksText = nil;

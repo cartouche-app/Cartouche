@@ -31,8 +31,11 @@ struct CartoucheRootView: View {
                 // The files Cartouche makes room for a game with, left by a
                 // Cartouche that ended meanwhile (CartoucheGameRoom).
                 CartoucheGameRoom.RoomFiles.removeLeftover(in: FileManager.default.temporaryDirectory)
-                // And what an install it did not end left.
+                // And what an install it did not end left, which it tells.
                 _ = CartoucheGameActions.leftoverGone
+                CartoucheGameActions.tellUnfinished()
+                // How the game that took its place ended, if it says.
+                CartoucheGameActions.tellEndInPlace(among: sharedModel.apps)
                 // The player's connections, the same on the paired Mac.
                 CartoucheConnectionsExchange.shared.cameForward()
                 // The player's Mac through the cable, once plugged into it.
@@ -44,6 +47,8 @@ struct CartoucheRootView: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
                 CartoucheRenewal.clearBadge()
+                // Back from Files, where a game may have been deleted.
+                CartoucheGameActions.shared.forgetGamesGone()
                 CartoucheConnectionsExchange.shared.cameForward()
                 // iOS may have closed it while Cartouche was away.
                 CartoucheCableListener.shared.startWithApp()

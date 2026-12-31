@@ -126,6 +126,7 @@ final class BridgeController: ObservableObject, BridgeServerDelegate {
         server?.builds = self
         server?.connections = self
         server?.relay = relay
+        server?.folders = self
         if enabled { start() }
     }
 
@@ -285,6 +286,16 @@ final class BridgeController: ObservableObject, BridgeServerDelegate {
         NSApp.activate()
         made.makeKeyAndOrderFront(nil)
         panel = made
+    }
+}
+
+// MARK: The games folder on a NAS
+
+/// The games folder gone when an iPhone asks for it (BridgeFolders.swift):
+/// macOS connects its share again.
+extension BridgeController: BridgeFoldersSource {
+    func bridgeConnectGames() async -> Bool {
+        await model?.connectGamesFolder() ?? false
     }
 }
 

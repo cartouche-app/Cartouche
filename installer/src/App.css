@@ -18,6 +18,8 @@
 
   color: #f2f2f7;
   background-color: #0b0b0d;
+  /* The scroll bar with it, which Windows draws beside the page: white, unless told. */
+  color-scheme: dark;
 
   --glass-surface: #1c1c1e;
   --glass-surface-alt: #2c2c2e;
@@ -68,6 +70,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 1rem;
   padding: 1.5rem 2rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   background: rgba(28, 28, 30, 0.9);
@@ -135,7 +138,20 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 130px;
+  width: 130px;
+  min-width: min-content;
+}
+
+/* As wide as the window opens, the Installer's name stands on one line in
+   every language: in Spanish, the buttons give it the room they can spare. */
+@media (min-width: 860px) {
+  .header-left {
+    flex-shrink: 0;
+  }
+
+  .header-actions {
+    min-width: 0;
+  }
 }
 
 .workspace-body {

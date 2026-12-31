@@ -14,7 +14,7 @@ Jedes Spiel hat eine Infoseite: **Details** auf dem Home-Bildschirm oder <kbd>X<
 - **Spielen** und **Spieleinstellungen** für dein eigenes Spiel; **Fortsetzen**, **Spieleinstellungen** und **Beenden**, während es [hinter der Konsole pausiert](/de/iphone/playing/).
 - **Installieren** aus deinem Spieleordner für ein Spiel, das dort liegt und noch nicht installiert ist, oder **Meine Kopie importieren** für ein Spiel, das du nicht hast.
 - **Aktualisieren** aus deinem Spieleordner, wenn er einen neueren Build hat, mit dem installierten und dem neueren Build.
-- Unter **Spielen** sagt eine Zeile bei einem Spiel, das [mehr Arbeitsspeicher braucht, als es hinter der Konsole hat](/de/iphone/playing/#ein-spiel-das-mehr-arbeitsspeicher-braucht), dass es anstelle von Cartouche startet und dass die Rückkehr zu Cartouche es schließt.
+- Unter **Spielen** sagt eine Zeile bei einem Spiel, das [mehr Arbeitsspeicher braucht, als es hinter der Konsole hat](/de/iphone/playing/#ein-spiel-das-mehr-arbeitsspeicher-braucht) oder dessen [**Mikrofon**](/de/iphone/game-settings/#mikrofon) eingeschaltet ist, dass es anstelle von Cartouche startet und dass die Rückkehr zu Cartouche es schließt.
 
 ## Was sie dir sagt
 
@@ -24,7 +24,7 @@ Jedes Spiel hat eine Infoseite: **Details** auf dem Home-Bildschirm oder <kbd>X<
 - **Ergebnisse der Tester**, die deines Modells zuerst: wie das Spiel dort läuft, nach den Messungen anderer Spieler. Ihre Notizen werden auch übersetzt.
 - **Technische Details:** die empfohlenen Einstellungen, was nxnative über das Spiel sagt, und der installierte Build.
 
-Auf einem iPhone, dessen Grafikchip keine BC-Texturen liest (iPhone 15 und älter), sagt die Infoseite, dass das Spiel vor seinem ersten Bild stoppt, außer sein Build wandelt sie um, wie es Spiele tun, die mit nxnative-nobc erstellt wurden: Dann sagt sie *Texturen vom Build dieses Spiels für diese GPU umgewandelt*.
+Auf einem iPhone, dessen Grafikchip keine BC-Texturen liest (iPhone 15 und älter), läuft ein Spiel, sobald es dafür erstellt ist, mit nxnative-nobc ([iPhone 11 bis 15](/de/start/requirements/#iphone-11-bis-15)). Die Infoseite eines Spiels, von dem du keine Kopie hast, sagt, wie dieser Build dort laufen würde und wer ihn erstellt. Eine so erstellte Kopie sagt *Texturen vom Build dieses Spiels für diese GPU umgewandelt*; jede andere stoppt vor ihrem ersten Bild, und ihre Infoseite sagt es.
 
 ## Was du tun kannst
 
@@ -101,4 +101,4 @@ Ein Spiel, das mit einem nxnative von vor dem 23. November 2026 gebaut wurde, si
 
 ## Spiele außerhalb der Liste von nxnative
 
-Ein Spiel, für das Cartouche keine Infoseite hat, erscheint trotzdem, als *Noch keine Infoseite*, und startet: Cartouche kann nur nicht prüfen, was es braucht. Sein Cover kommt von IGDB über seine Titel-ID oder seinen Namen.
+Ein Spiel, für das Cartouche keine Infoseite hat, erscheint trotzdem, als *Noch keine Infoseite*, und startet: Cartouche kann nur nicht prüfen, was es braucht. Sein Cover kommt von IGDB über seine Title-ID oder seinen Namen.

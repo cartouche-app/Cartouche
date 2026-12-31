@@ -43,11 +43,15 @@ Unter jedem Fehler sagt Cartouche, warum und was zu tun ist, und **Bericht kopie
 
 **Ein Spiel installiert sich nicht: nicht genug Platz.** Cartouche sagt, wie viel das Spiel belegt und wie viel frei ist. Gib Platz frei und installiere es dann erneut.
 
+**Die Installation wurde nicht abgeschlossen.** Cartouche wurde geschlossen, bevor das Spiel installiert war, und was davon schon kopiert war, wird gelöscht. Starte die Installation erneut, ohne Cartouche im App-Umschalter zu schließen, bevor sie fertig ist. Willst du eine Installation selbst abbrechen, tippe unter dem Fortschritt auf **Stoppen**.
+
 **Die IPA ist beschädigt.** Sie endet zu früh, oder eine Datei hat sich geändert, seit sie erstellt wurde, etwa wenn eine Kopie vor dem Ende abbricht. Kopiere sie erneut von dort, wo sie erstellt wurde.
 
 **Cartouche sagt, die Datei ist deine Kopie des Spiels oder keine IPA.** Cartouche installiert ein Spiel aus seiner IPA, die nxnative aus deiner eigenen Kopie des Spiels erstellt. Tippe in der Meldung auf **Wie bekomme ich ein Spiel**: Dein Mac erstellt sie mit Cartouche oder, ohne Mac, Cartouche Cloud. Siehe [Dein erstes Spiel](/de/start/first-game/). Ein ZIP, das eine IPA enthält, entpackst du zuerst: Tippe es in „Dateien“ an und importiere dann die IPA.
 
 **Das Spiel wurde ohne seine Spieldateien erstellt.** Tippe in der Meldung auf **romfs.img auswählen** und wähle in „Dateien“ die `romfs.img` aus, die nxnative mit dieser IPA geschrieben hat: Die Installation geht mit ihr weiter. Oder lege sie neben seine IPA in deinen Spieleordner und installiere das Spiel dann von dort.
+
+**Ein Spiel ist abgestürzt.** Es wurde durch einen Fehler beendet, seinen eigenen oder einen von nxnative: Starte es noch einmal. Passiert es wieder, erstelle es mit dem neuesten nxnative neu, in Cartouche für Mac ([Wenn nxnative deine Spiele verbessert](/de/mac/builder/#wenn-nxnative-deine-spiele-verbessert)) oder mit Cartouche Cloud ([Ein Spiel erstellen](/de/cloud/#ein-spiel-erstellen)): Das behebt es oft. Stürzt es weiter ab, schicke der Person, die dir hilft, den Bericht, mit **Bericht kopieren** in der Meldung, und das Protokoll des Spiels, mit **Protokoll teilen** auf seiner Infoseite.
 
 **Das Spiel schließt sich seit seinem letzten Build beim Start.** Vielleicht lässt es das nxnative abstürzen, mit dem es erstellt wurde. Sobald die Spielsitzungen der Cartouche-Spieler es zeigen, sagt Cartouche für Mac beim Spiel **Stürzt beim Start ab**: Erstelle es dort neu und aktualisiere es dann auf deinem iPhone. Siehe [Wenn nxnative deine Spiele verbessert](/de/mac/builder/#wenn-nxnative-deine-spiele-verbessert).
 
@@ -70,6 +74,8 @@ Unter jedem Fehler sagt Cartouche, warum und was zu tun ist, und **Bericht kopie
 **Google Drive fragt nach einer erneuten Anmeldung.** Solange dein Google-Cloud-Projekt im Test ist, beendet Google die Anmeldung nach 7 Tagen: **Erneut bei Google anmelden** auf der Seite „Speicher“.
 
 **Cartouche findet deinen Mac nicht.** Öffne auf dem Mac Cartouche, mit eingeschaltetem **Mit Cartouche auf dem iPhone teilen**. Erlaube Cartouche auf dem iPhone unter **Einstellungen › Datenschutz & Sicherheit › Lokales Netzwerk**. Sei im selben WLAN oder schließ das iPhone an den Mac an.
+
+**Der Mac findet seinen Spieleordner nicht.** Er liegt auf einem Laufwerk, das nicht mehr an den Mac angeschlossen ist, oder auf einem NAS, das der Mac verloren hat. Schließ das Laufwerk wieder an. Ein NAS kommt von selbst zurück, wenn dein iPhone den Mac nach deinen Spielen fragt; wenn nicht, prüfe, ob es eingeschaltet ist, und klicke dann in der **Bibliothek** des Builders auf **NAS erneut verbinden**. Hast du den Ordner verschoben, wähle ihn in Cartouche auf dem Mac erneut aus, unter **Einstellungen › Ordner**. Deine Bibliothek behält ihre Spiele so lange.
 
 ## Cartouche für Mac
 

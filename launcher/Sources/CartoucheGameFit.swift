@@ -10,7 +10,9 @@
 //  or an iPhone 15 saw their games close before their first image
 //  (docs/decisions.md, 67). A build of the game that converts those
 //  textures for such a GPU, which a fork of nxnative makes, lifts it
-//  (CartoucheBCConversion, docs/decisions/137.md and 145.md).
+//  (CartoucheBCConversion, docs/decisions/137.md and 145.md), and a game
+//  the player has no copy of yet can be built so: its sheet says how
+//  (needsBuild, docs/decisions/268.md).
 //
 //  Platform-independent: tested on its own by launcher/Package.swift.
 //
@@ -20,8 +22,8 @@ enum CartoucheGameFit {
     enum Reason: Hashable {
         /// This iOS is older than MINIMUM, which the game needs.
         case iOS(minimum: String)
-        /// The GPU cannot read BC-compressed textures, and the game's build
-        /// does not convert them.
+        /// The GPU cannot read BC-compressed textures, and the player's copy
+        /// of the game does not convert them, or no build of it can.
         case gpu
         /// The game needs Increased Memory Limit, which Cartouche's
         /// signature lacks.
@@ -48,18 +50,20 @@ enum CartoucheGameFit {
     /// which this iPhone runs, RUNSMINIMUMIOS, or not; READSBCTEXTURES,
     /// whether this iPhone's GPU reads BC-compressed textures, which the
     /// player's build of the game may convert for it, CONVERTSBCTEXTURES,
-    /// so that it needs none; NEEDSIML,
+    /// so that it needs none; TOBUILD, whether the player has no copy of it
+    /// yet and one can be built for this GPU (needsBuild), which the
+    /// verdict is then about; NEEDSIML,
     /// whether the game needs Increased Memory Limit, which Cartouche's
     /// signature has, HASIML, or not; PEAKMIB, the most the game used,
     /// against LIMITMIB, the memory it has here, where Play starts it;
     /// LATESTHERE, the status of the testers' last result on this model.
     static func verdict(minimumIOS: String, runsMinimumIOS: Bool, readsBCTextures: Bool,
-                        convertsBCTextures: Bool = false,
+                        convertsBCTextures: Bool = false, toBuild: Bool = false,
                         needsIML: Bool, hasIML: Bool, peakMiB: Int?, limitMiB: Int?,
                         latestHere: String?) -> Verdict {
         var blockers: [Reason] = []
         if !runsMinimumIOS { blockers.append(.iOS(minimum: minimumIOS)) }
-        if !readsBCTextures && !convertsBCTextures { blockers.append(.gpu) }
+        if !readsBCTextures && !convertsBCTextures && !toBuild { blockers.append(.gpu) }
         if !blockers.isEmpty { return .unsupported(blockers) }
 
         var warnings: [Reason] = []
@@ -80,11 +84,21 @@ enum CartoucheGameFit {
     }
 
     /// The verdict for a game without a sheet, of which nothing is known
-    /// but what this iPhone says, READSBCTEXTURES, and whether the player's
-    /// build converts those textures, CONVERTSBCTEXTURES: nil when that is
-    /// nothing against it.
-    static func verdictWithoutSheet(readsBCTextures: Bool, convertsBCTextures: Bool = false) -> Verdict? {
-        readsBCTextures || convertsBCTextures ? nil : .unsupported([.gpu])
+    /// but what this iPhone says, READSBCTEXTURES, whether the player's
+    /// build converts those textures, CONVERTSBCTEXTURES, and whether one is
+    /// still to build, TOBUILD: nil when that is nothing against it.
+    static func verdictWithoutSheet(readsBCTextures: Bool, convertsBCTextures: Bool = false, toBuild: Bool = false)
+        -> Verdict? {
+        readsBCTextures || convertsBCTextures || toBuild ? nil : .unsupported([.gpu])
+    }
+
+    /// Whether a game drawn with GRAPHICS, as nxnative's list says it, plays
+    /// here once it is built for this iPhone: its GPU reads no BC-compressed
+    /// texture, not READSBCTEXTURES, nxnative-nobc, a separate fork of
+    /// nxnative, converts the game's, and no build the player has does, not
+    /// CONVERTSBCTEXTURES. Its sheet then says who builds it.
+    static func needsBuild(graphics: String?, readsBCTextures: Bool, convertsBCTextures: Bool) -> Bool {
+        !readsBCTextures && !convertsBCTextures && CartoucheBCConversion.isConvertible(graphics: graphics)
     }
 
     /// The peak a sheet gives the game on DEVICE, a model identifier such

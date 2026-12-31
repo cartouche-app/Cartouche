@@ -3,10 +3,10 @@
 //  Cartouche
 //
 //  What Cartouche finds of an installed game, its saves, its logs, its
-//  album, its folders for its size and play time, its settings page, and
-//  its uninstall: steps of the game actions (CartoucheGameActions.swift),
-//  in a file of their own, as a file over 1,400 lines grows no longer
-//  (decision 198).
+//  album, its folders for its size and play time, its settings page, its
+//  uninstall, and that the player deleted it in Files: steps of the game
+//  actions (CartoucheGameActions.swift), in a file of their own, as a file
+//  over 1,400 lines grows no longer (decision 198).
 //
 
 import Foundation
@@ -69,11 +69,13 @@ extension CartoucheGameActions {
     func copySaves(of apps: [LCAppModel]) {
         let backups = CartoucheSaveBackups.shared
         guard backups.isOn, work == nil else { return }
+        let targets = apps.compactMap { app in saves(of: app).map { (app: app, saves: $0) } }
+        backups.waits.keep(Set(targets.map(\.saves.key)))
         // The game behind the console may be writing its saves: they go as
         // it makes them, from a copy made at one moment (watch), and what
         // did not go yet is tried again now.
         backups.retryPlaying()
-        backups.copyChanged(apps.filter { $0 !== running?.app }.compactMap { saves(of: $0) })
+        backups.copyChanged(targets.filter { $0.app !== running?.app }.map(\.saves))
     }
 
     /// Syncs the game's saves with the player's saves folder, if they chose
@@ -135,6 +137,35 @@ extension CartoucheGameActions {
             choices: choices)
     }
 
+    /// Whether the player lets the game hear them, with nxnative's setting
+    /// Microphone, among its choices in the data folder it plays with:
+    /// Cartouche's place is where iOS lets it (CartoucheGamePlace.inPlace).
+    func hearsPlayer(_ app: LCAppModel) -> Bool {
+        let start = startChoices(of: app)
+        return CartoucheGamePlace.hearsPlayer(choices: start.choices, fixed: start.fixed)
+    }
+
+    /// Whether the game starts looking for other players on the Wi-Fi, with
+    /// nxnative's setting LAN play, read as Microphone is (CartoucheLanPlay).
+    func looksForPlayers(_ app: LCAppModel) -> Bool {
+        let start = startChoices(of: app)
+        return CartoucheLanPlay.isOn(choices: start.choices, fixed: start.fixed)
+    }
+
+    /// What the game starts with, in the data folder it plays with: the
+    /// player's CHOICES, nil before its first start, and what its env files
+    /// set, FIXED, which nxnative keeps over them.
+    private func startChoices(of app: LCAppModel) -> (choices: CartoucheGameChoices?, fixed: [String: String]) {
+        let container = app.uiSelectedContainer ?? app.uiContainers.first
+        let choices = container.flatMap { container in
+            app.appInfo.bundleIdentifier().flatMap { CartoucheGamePreferences(domain: $0, home: Self.guestHome(of: container)) }
+        }
+        let fixed = app.appInfo.bundlePath().map {
+            CartoucheGameSetting.fixedValues(home: container?.containerURL, bundle: URL(fileURLWithPath: $0, isDirectory: true))
+        }
+        return (choices, fixed ?? [:])
+    }
+
     // MARK: Uninstall
 
     /// Removes the game. Its data folder stays, with the saves, unless
@@ -175,17 +206,56 @@ extension CartoucheGameActions {
 
     /// Off the main thread: a game's bundle holds gigabytes.
     nonisolated private static func remove(bundlePath: String, folders: [URL], erasingData: Bool) async throws {
-        let fileManager = FileManager.default
-        try fileManager.removeItem(atPath: bundlePath)
+        try removeIfThere(URL(fileURLWithPath: bundlePath, isDirectory: true))
         for folder in folders {
             if erasingData {
-                try fileManager.removeItem(at: folder)
+                try removeIfThere(folder)
             } else {
                 // The guest's memory files and caches; Documents keeps the saves.
                 for leftover in ["tmp", "Library/Caches", "Documents/temp"] {
-                    try? fileManager.removeItem(at: folder.appendingPathComponent(leftover))
+                    try? FileManager.default.removeItem(at: folder.appendingPathComponent(leftover))
                 }
             }
         }
+    }
+
+    /// What the player deleted in Files already is as good as removed: the
+    /// rest of the game goes too, rather than an uninstall that says it
+    /// failed.
+    nonisolated private static func removeIfThere(_ url: URL) throws {
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        try FileManager.default.removeItem(at: url)
+    }
+
+    // MARK: Deleted in Files
+
+    /// Takes off the list the games whose app is no longer on the iPhone,
+    /// as once the player deleted one in Files to make room: LiveContainer
+    /// reads which are there as Cartouche opens, and never again. Their
+    /// data folders stay, for their next install to take back (leftData).
+    func forgetGamesGone() {
+        // The one that plays behind the console stays until it ends.
+        let playing = running?.app
+        let isGone = { (app: LCAppModel) in app !== playing && !Self.isThere(app) }
+        let model = DataManager.shared.model
+        // Each change of the list draws the console again: none without one.
+        if model.apps.contains(where: isGone) { model.apps.removeAll(where: isGone) }
+        if model.hiddenApps.contains(where: isGone) { model.hiddenApps.removeAll(where: isGone) }
+    }
+
+    /// Whether APP is still on the iPhone, for Play. If not, it leaves the
+    /// list and the player reads why it does not start, TITLE above:
+    /// LiveContainer would sign what is not there, and blame a certificate
+    /// that works.
+    func isStillThere(_ app: LCAppModel, orElse title: String) -> Bool {
+        if Self.isThere(app) { return true }
+        fail(.start, title, message: CartoucheText.shortcutNotInstalled(app.displayName), cause: .fileMissing)
+        forgetGamesGone()
+        return false
+    }
+
+    private static func isThere(_ app: LCAppModel) -> Bool {
+        guard let path = app.appInfo.bundlePath() else { return false }
+        return FileManager.default.fileExists(atPath: path)
     }
 }

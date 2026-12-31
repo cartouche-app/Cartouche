@@ -31,7 +31,7 @@ Sur le Mac, Cartouche est une seule app : sa **console**, comme sur l'iPhone, et
 ![Choisir le dossier des jeux](../../../../assets/screens/fr-mac-assistant-games.webp)
 
 :::tip[Vos jeux sur un NAS]
-Pour un dossier sur votre NAS, tapez l'adresse de son partage dans l'assistant et le Finder le connecte, puis choisissez-y le dossier. macOS garde le mot de passe dans le trousseau, et Cartouche reconnecte le partage tout seul, la nuit aussi.
+Pour un dossier sur votre NAS, tapez l'adresse de son partage dans l'assistant et le Finder le connecte, puis choisissez-y le dossier. macOS garde le mot de passe dans le trousseau, et Cartouche reconnecte le partage tout seul, la nuit aussi, et quand votre iPhone demande vos jeux.
 :::
 
 ## Les outils du Mac
@@ -42,13 +42,13 @@ Pour un dossier sur votre NAS, tapez l'adresse de son partage dans l'assistant e
 
 ## Vos dumps
 
-Le Builder lit vos jeux en paquets de votre console (`.nsp`, `.xci`, `.nsz`, `.xcz`, avec leurs mises à jour et DLC, qui demandent `prod.keys`, ou `.nup`), en dumps, ou en `.zip` d'un dump. Ils peuvent être en vrac dans le dossier, un dossier par jeu, ou dans des dossiers de dossiers. Un jeu est reconnu par son identifiant de titre ; la bibliothèque dit ce qu'elle a laissé de côté, et pourquoi. La mise à jour et les DLC d'un jeu sont construits avec lui : voir [Mises à jour et DLC](/fr/mac/builder/#mises-à-jour-et-dlc).
+Le Builder lit vos jeux en paquets de votre console (`.nsp`, `.xci`, `.nsz`, `.xcz`, avec leurs mises à jour et DLC, qui demandent `prod.keys`, ou `.nup`), en dumps, ou en `.zip` d'un dump. Ils peuvent être en vrac dans le dossier, un dossier par jeu, ou dans des dossiers de dossiers. Un jeu est reconnu par son ID du titre ; la bibliothèque dit ce qu'elle a laissé de côté, et pourquoi. La mise à jour et les DLC d'un jeu sont construits avec lui : voir [Mises à jour et DLC](/fr/mac/builder/#mises-à-jour-et-dlc).
 
 **Nommer vos jeux**, sous **Dossiers** dans les réglages, montre avec des exemples ce que le Builder et Cartouche font de chaque nom.
 
 ## Les mises à jour
 
-Cartouche pour Mac cherche ses nouvelles versions à son ouverture et toutes les six heures. Une nouvelle version est téléchargée, vérifiée, et mise en place quand vous quittez l'app. Une fois prête, une ligne en bas de la fenêtre le dit, avec **Redémarrer Cartouche** pour la mettre en place aussitôt. **Installer les mises à jour toute seule**, dans les réglages, peut être désactivé : l'app propose alors chaque mise à jour.
+Cartouche pour Mac cherche ses nouvelles versions à son ouverture et toutes les six heures. Une nouvelle version est téléchargée, vérifiée, et mise en place quand vous quittez l'app. Une fois prête, une ligne en bas de la fenêtre le dit, avec **Redémarrer Cartouche** pour la mettre en place aussitôt. **Installer les mises à jour tout seul**, dans les réglages, peut être désactivé : l'app propose alors chaque mise à jour.
 
 ## Ensuite
 

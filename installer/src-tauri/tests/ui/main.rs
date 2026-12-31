@@ -32,6 +32,11 @@ use idevice::usbmuxd::UsbmuxdAddr;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Listener, Manager, Wry};
 
+mod cables;
+mod certificates;
+mod keyboard;
+mod page;
+
 const EMAIL: &str = "camille.testeur@example.com";
 const PASSWORD: &str = "Correct-Horse-7";
 const PAIRING_FILE: &str = "Documents/SideStore/Documents/ALTPairingFile.mobiledevicepairing";
@@ -72,6 +77,9 @@ const SCENARIOS: &[Scenario] = &[
     Scenario { name: "newer_installer_es", language: "es", prepare: newer_out, run: newer_installer, file_dialogs: false },
     Scenario { name: "newer_installer_de", language: "de", prepare: newer_out, run: newer_installer, file_dialogs: false },
     Scenario { name: "no_code_fr", language: "fr", prepare: code_never_typed, run: no_code, file_dialogs: false },
+    Scenario { name: "cables_fr", language: "fr", prepare: publish, run: cables::plugged_and_unplugged, file_dialogs: false },
+    Scenario { name: "certificates_fr", language: "fr", prepare: publish, run: certificates::asked_before_a_revocation, file_dialogs: false },
+    Scenario { name: "keyboard_fr", language: "fr", prepare: github_down, run: keyboard::without_a_mouse, file_dialogs: false },
 ];
 
 /// The version every scenario installs.
@@ -157,6 +165,9 @@ fn run_child(name: &str) -> bool {
     let started = Instant::now();
     loop {
         if let Some(status) = child.try_wait().expect("scenario status") {
+            if !status.success() {
+                eprintln!("ui scenario {name}: ended with {status}");
+            }
             return status.success();
         }
         if started.elapsed() > SCENARIO_TIMEOUT {
@@ -863,19 +874,35 @@ fn run_in_window(scenario: &Scenario) -> ! {
         let ui = Ui { handle: handle.clone(), answers, next: std::cell::Cell::new(0), texts, scenario: scenario_name };
         let outcome = std::panic::catch_unwind(AssertUnwindSafe(|| {
             ui.wait_ready();
+            ui.opened_well();
             run(&ui, &fakes);
         }));
         if outcome.is_err() {
             eprintln!("iPhone: {:#?}\nApple: {:#?}", fakes.iphone.log(), fakes.apple.log());
         }
         let _ = std::fs::remove_dir_all(&data_dir);
-        let _ = std::io::stderr().flush();
-        let _ = std::io::stdout().flush();
         // Not handle.exit(code): the event loop ends the process with 0.
-        std::process::exit(if outcome.is_ok() { 0 } else { 1 });
+        end_now(if outcome.is_ok() { 0 } else { 1 });
     });
     app.run(|_, _| {});
     unreachable!("the window's event loop returned");
+}
+
+/// Ends the process as it is. `exit` would first undo what the window, on
+/// the main thread, still uses: a scenario that had passed then crashed, now
+/// and again, under Linux.
+fn end_now(code: i32) -> ! {
+    let _ = std::io::stderr().flush();
+    let _ = std::io::stdout().flush();
+    #[cfg(unix)]
+    {
+        unsafe extern "C" {
+            fn _exit(code: i32) -> !;
+        }
+        unsafe { _exit(code) }
+    }
+    #[cfg(not(unix))]
+    std::process::exit(code)
 }
 
 /// The person's first time: picks the iPhone, taps Trust, signs in with a
@@ -1113,6 +1140,7 @@ fn own_certificate(ui: &Ui, f: &Fakes) {
     ui.click(&ui.t_with("install.button", &[("version", version)]));
     ui.wait_text(&ui.suggestion("profile_app_installed"));
     ui.wait_text(&format!("Signer already uses {one_app}"));
+    ui.error_lines_in_sight();
     ui.capture("own-certificate-one-app-installed", ".modal");
     ui.no_raw_keys();
     ui.close_dialog();
@@ -1182,6 +1210,7 @@ fn max_devices(ui: &Ui, f: &Fakes) {
     let apples_words_at_first = ui.has_text(refusal);
     ui.click(&ui.t("common.more_details"));
     ui.wait_text(&format!("Developer error 5405: {refusal}"));
+    ui.error_lines_in_sight();
     ui.capture("max-devices-details", ".modal");
 
     ui.wait_text(&ui.t_with("error.explanations.max_devices", &[("device", "iPhone")]));
@@ -1221,6 +1250,7 @@ fn machine_refused(ui: &Ui, f: &Fakes) {
     let report_at_first = ui.step("return !!document.querySelector('.modal .error-inner:not(.error-details-measure)');");
     ui.click(&ui.t("common.more_details"));
     ui.wait_text(&format!("Auth error -29004: {refusal}"));
+    ui.error_lines_in_sight();
     ui.capture("machine-refused-details", ".modal");
 
     ui.wait_text(&ui.t("error.explanations.machine_refused"));

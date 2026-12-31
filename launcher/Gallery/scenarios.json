@@ -4,6 +4,7 @@
     "A scenario is drawn as the iPhone of catalog/devices.json shows it (iPhone19,4), or as the model it names (iPad15,3, the 11-inch iPad Air), whose words then call it the iPad.",
     "A scenario with a width and a height is drawn at that size in points, with the safe area of that iPhone or iPad, on an iPad: the iPhone 17 Pro, and the iPhone Duo folded (466 x 678) and unfolded (626 x 890), from Apple's pixel sizes at 3x; the iPad mini (744 x 1133) and the 11-inch iPad Air (820 x 1180) upright, and a third of that iPad Air on its side, a window of Cartouche beside two others (375 x 820).",
     "A scenario with a device takes the whole screen of that simulator, with its own safe area, size classes and system bars, as on the iPhone Duo and the 13-inch iPad Pro; a landscape one turns the gallery sideways, as a game does, while the simulator stays upright.",
+    "A scenario with a textSize shows its screen in the text size the player set in the iPhone's settings, by the end of iOS's name for it: XXXL, the largest of the Text Size slider, or AccessibilityL, one of Larger Text's; the others, in iOS's default (Sources/GalleryTextSize.swift).",
     "An alert, such as a game's notice, stands in the middle of the simulator's whole screen, which a scenario drawn at a size on the iPad cuts off: a scenario that shows one takes a device, the iPhone Duo, folded."
   ],
   "language": "fr",
@@ -24,7 +25,63 @@
       ]
     },
     {
+      "name": "iphone-home-first-launch-text-xxxl",
+      "textSize": "XXXL",
+      "screen": "games",
+      "owned": [],
+      "setup": false,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-home",
+      "screen": "games",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": true,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-home-text-xxxl",
+      "textSize": "XXXL",
+      "screen": "games",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": true,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-home-text-accessibility-l",
+      "textSize": "AccessibilityL",
       "screen": "games",
       "owned": [
         "0400C3F00006E000",
@@ -146,6 +203,27 @@
       ]
     },
     {
+      "name": "iphone-home-landscape-text-xxxl",
+      "textSize": "XXXL",
+      "screen": "games",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": true,
+      "width": 874,
+      "height": 402,
+      "widthClass": "compact",
+      "insets": [
+        0,
+        62,
+        21,
+        62
+      ]
+    },
+    {
       "name": "iphone-library",
       "screen": "library",
       "owned": [
@@ -166,6 +244,27 @@
     },
     {
       "name": "iphone-sheet-mine",
+      "screen": "sheet",
+      "sheet": "0400C3F00006E000",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-sheet-mine-text-accessibility-l",
+      "textSize": "AccessibilityL",
       "screen": "sheet",
       "sheet": "0400C3F00006E000",
       "owned": [
@@ -946,7 +1045,7 @@
     },
     {
       "name": "iphone-sheet-gpu-no-bc",
-      "comment": "Breath of the Wild's sheet on an iPhone whose GPU reads no BC-compressed texture, an A16's, the game built by nxnative, which refuses that GPU: not supported, as before the conversion of the textures was read.",
+      "comment": "Breath of the Wild's sheet on an iPhone whose GPU reads no BC-compressed texture, an A16's, the game built by nxnative, which refuses that GPU: not supported, and what builds it for that iPhone, Cartouche on the paired Mac or Cartouche Cloud (decision 268).",
       "screen": "sheet",
       "sheet": "01007EF00011E000",
       "work": "gpu-no-bc",
@@ -1146,7 +1245,7 @@
     },
     {
       "name": "iphone-sheet-mac-gpu-no-bc",
-      "comment": "Breath of the Wild's sheet on an iPhone whose GPU reads no BC-compressed texture, the game on the paired Mac and not installed, built by nxnative: not supported, as every game not installed was before Cartouche read the build where its IPA sits.",
+      "comment": "Breath of the Wild's sheet on an iPhone whose GPU reads no BC-compressed texture, the game on the paired Mac and not installed, built by nxnative: not supported, which Cartouche read in the IPA where it sits, and what builds it for that iPhone.",
       "screen": "sheet",
       "sheet": "01007EF00011E000",
       "work": "mac-gpu-no-bc",
@@ -1190,7 +1289,7 @@
     },
     {
       "name": "iphone-sheet-cloud-gpu-no-bc",
-      "comment": "13 Sentinels' sheet on an iPhone whose GPU reads no BC-compressed texture, an A16's, the game built by Cartouche Cloud from nxnative, not installed: not supported.",
+      "comment": "13 Sentinels' sheet on an iPhone whose GPU reads no BC-compressed texture, an A16's, the game built by Cartouche Cloud from nxnative, not installed: not supported, and what builds it for that iPhone.",
       "screen": "sheet",
       "sheet": "01003FC01670C000",
       "work": "cloud-gpu-no-bc",
@@ -1231,6 +1330,20 @@
         34,
         0
       ]
+    },
+    {
+      "name": "iphone-sim-sheet-gpu-no-bc-to-build",
+      "comment": "Breath of the Wild's sheet on the same iPhone, the player having no copy of it yet: how a build for that iPhone would run, rather than not supported, and what makes one, Cartouche on the paired Mac or Cartouche Cloud, from nxnative-nobc, a separate fork of nxnative (decision 268). On the iPhone 17 Pro's own screen.",
+      "device": "iPhone 17 Pro",
+      "screen": "sheet",
+      "sheet": "01007EF00011E000",
+      "work": "gpu-no-bc",
+      "owned": [
+        "0400C3F00006E000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
     },
     {
       "name": "iphone-game-info",
@@ -1275,7 +1388,7 @@
     },
     {
       "name": "iphone-game-settings-whole",
-      "comment": "A game's whole Game section, down to Rotation and Picture shape, nxnative's newest rows (decision 173), with Mute sound (decision 227).",
+      "comment": "A game's whole Game section, down to Rotation and the frame-rate counter (decision 173), with Mute sound (decision 227).",
       "screen": "settings",
       "sheet": "0400C3F00006E000",
       "owned": [
@@ -1974,6 +2087,28 @@
       ]
     },
     {
+      "name": "iphone-installing-mac-landscape",
+      "comment": "The same on an iPhone held sideways, which is not as tall as the card.",
+      "screen": "games",
+      "sheet": "0400C3F00006E000",
+      "work": "installing-mac",
+      "owned": [
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 874,
+      "height": 402,
+      "widthClass": "compact",
+      "insets": [
+        0,
+        62,
+        21,
+        62
+      ]
+    },
+    {
       "name": "iphone-installing-cable",
       "comment": "The same game from the same Mac, this iPhone plugged into it: by cable, at 31 MB/s, and nothing to advise.",
       "screen": "games",
@@ -2077,6 +2212,28 @@
       ]
     },
     {
+      "name": "iphone-update-offer-landscape",
+      "comment": "The same on an iPhone held sideways, which is not as tall as the card.",
+      "screen": "games",
+      "work": "update",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": true,
+      "width": 874,
+      "height": 402,
+      "widthClass": "compact",
+      "insets": [
+        0,
+        62,
+        21,
+        62
+      ]
+    },
+    {
       "name": "iphone-update-offer-own-certificate",
       "comment": "Cartouche signed with the player's own certificate by a signing app on the iPhone, from the IPA for the player's own certificate (signing: iphone), with a new version on offer: to download, then sign again in that app.",
       "screen": "games",
@@ -2144,6 +2301,71 @@
     {
       "name": "iphone-update-revoked",
       "comment": "The update of Cartouche to 0.4.0, failed as Apple had revoked the certificate of its signature: what to do, in Cartouche's words, alone on the notice (work: update-revoked).",
+      "screen": "games",
+      "work": "update-revoked",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": true,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-update-revoked-landscape",
+      "comment": "The same on an iPhone held sideways, which is not as tall as the card.",
+      "screen": "games",
+      "work": "update-revoked",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": true,
+      "width": 874,
+      "height": 402,
+      "widthClass": "compact",
+      "insets": [
+        0,
+        62,
+        21,
+        62
+      ]
+    },
+    {
+      "name": "iphone-update-revoked-landscape-text-xxxl",
+      "textSize": "XXXL",
+      "screen": "games",
+      "work": "update-revoked",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": true,
+      "width": 874,
+      "height": 402,
+      "widthClass": "compact",
+      "insets": [
+        0,
+        62,
+        21,
+        62
+      ]
+    },
+    {
+      "name": "iphone-update-revoked-text-accessibility-l",
+      "textSize": "AccessibilityL",
       "screen": "games",
       "work": "update-revoked",
       "owned": [
@@ -2249,6 +2471,27 @@
     {
       "name": "iphone-whats-new",
       "comment": "What's new over the console, as after an update to the newest version the gallery carries notes for (app/releases), in the gallery's French: notes written in English only show in English.",
+      "screen": "games",
+      "work": "whats-new",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": true,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-whats-new-text-accessibility-l",
+      "textSize": "AccessibilityL",
       "screen": "games",
       "work": "whats-new",
       "owned": [
@@ -2455,6 +2698,27 @@
       "work": "paused-controller"
     },
     {
+      "name": "iphone-game-saving",
+      "comment": "Mario Kart World quit on the console, which keeps progress in memory and saves before it ends: its screen, a stand-in of its picture, comes back over the console, under a card that says so, with its name, for 15 seconds at most, and, once five have passed, Quit now (decision 262).",
+      "screen": "game-saving",
+      "sheet": "0400C3F00006E000",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-sheet-paused-controller",
       "comment": "The sheet of a game paused as it lost its last controller (decision 166).",
       "screen": "sheet",
@@ -2542,6 +2806,22 @@
         0
       ],
       "work": "in-place",
+      "category": "manage"
+    },
+    {
+      "name": "iphone-sim-sheet-microphone",
+      "comment": "Ocarina of Time's sheet opened on its management, once the player turned its Microphone on, to play the ocarina by humming (work: microphone): why the game starts in Cartouche's place, the only one where iOS lets it hear them, without Try behind Cartouche again, which would change nothing (decision 264). On the iPhone 17 Pro's own screen.",
+      "device": "iPhone 17 Pro",
+      "screen": "sheet",
+      "sheet": "0400486024DEC000",
+      "work": "microphone",
+      "owned": [
+        "0400486024DEC000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
       "category": "manage"
     },
     {
@@ -2639,6 +2919,22 @@
     },
     {
       "name": "iphone-setup",
+      "screen": "setup",
+      "owned": [],
+      "setup": false,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-setup-text-accessibility-l",
+      "textSize": "AccessibilityL",
       "screen": "setup",
       "owned": [],
       "setup": false,
@@ -3322,6 +3618,22 @@
       ]
     },
     {
+      "name": "iphone-guide-first-launch-text-accessibility-l",
+      "textSize": "AccessibilityL",
+      "screen": "guide",
+      "owned": [],
+      "setup": false,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
       "name": "iphone-guide-localdevvpn",
       "comment": "Your first game for a player who has LocalDevVPN (work: localdevvpn), which left the App Store on 9 December 2026: its first step connects LocalDevVPN, as before; every other new player's first step is WireGuard's, with Cartouche's tunnel (iphone-guide-first-launch).",
       "screen": "guide",
@@ -3485,6 +3797,23 @@
       "controller": false,
       "width": 402,
       "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ]
+    },
+    {
+      "name": "iphone-guide-build-gpu-no-bc",
+      "comment": "The guide's build step on an iPhone whose GPU reads no BC-compressed texture, an A16's: what its games need comes first, to pair it with the Mac before the first build (decision 268).",
+      "screen": "guide",
+      "owned": [],
+      "work": "gpu-no-bc",
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 1180,
       "insets": [
         62,
         0,
@@ -4875,6 +5204,36 @@
       "work": "confirm"
     },
     {
+      "name": "iphone-sim-game-saving-landscape",
+      "comment": "The same card on the iPhone 17 Pro's own screen, held sideways, where it is nearly as tall as the screen (decision 262).",
+      "device": "iPhone 17 Pro",
+      "orientation": "landscape",
+      "screen": "game-saving",
+      "sheet": "0400C3F00006E000",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "iphone-sim-home-in-place-saving",
+      "comment": "Cartouche's screen over the same game started in Cartouche's place, held sideways, once the player goes back to Cartouche: the game saves before it ends, and, after five seconds, Back to Cartouche leaves it without waiting (decision 262).",
+      "device": "iPhone 17 Pro",
+      "orientation": "landscape",
+      "screen": "home-in-place-saving",
+      "sheet": "0400C3F00006E000",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
       "name": "iphone-sim-cloud-replace",
       "comment": "The link of another account's page, opened while this iPhone is linked: Cartouche Cloud asks before it links the iPhone to that account, which the link alone no longer does (decision 237); on the iPhone 17 Pro's own screen: drawn at a size on the iPad, the alert would show in the middle of the iPad's screen, outside the frame.",
       "device": "iPhone 17 Pro",
@@ -5210,6 +5569,19 @@
       "controller": true
     },
     {
+      "name": "duo-sim-home-newer-build",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "owned": [
+        "040074A01BF12000",
+        "0400C3F00006E000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "work": "newer-build"
+    },
+    {
       "name": "duo-sim-library",
       "device": "iPhone Duo",
       "screen": "library",
@@ -5262,6 +5634,47 @@
       "controller": false
     },
     {
+      "name": "duo-sim-installing-stop",
+      "comment": "A game being installed, once the player tapped Stop on its card (work: installing-stop): what a stop loses, Go on, then Stop. On the iPhone Duo's own simulator, folded: the iPhone with the least height, for the tallest card of an install.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "sheet": "0400C3F00006E000",
+      "work": "installing-stop",
+      "owned": [
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "duo-sim-installing-elsewhere",
+      "comment": "A file picked in iCloud Drive that is not on this iPhone yet (work: installing-elsewhere): the install says that iOS downloads all of it first, and how large it is, where it said that Cartouche checked the IPA; and Stop.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "sheet": "0400C3F00006E000",
+      "work": "installing-elsewhere",
+      "owned": [
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "duo-sim-install-unfinished",
+      "comment": "Cartouche opened again after it closed in the middle of an install (work: install-unfinished): it says so, with its report, and what to do, where it showed its console without a word.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "work": "install-unfinished",
+      "owned": [
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
       "name": "duo-sim-start-not-signed",
       "device": "iPhone Duo",
       "screen": "games",
@@ -5304,6 +5717,21 @@
       "controller": false
     },
     {
+      "name": "duo-sim-game-stopped-newer-ios",
+      "comment": "A game iOS did not open, as it lacks a function the game uses, which came with a newer iOS: what Cartouche says then is to update iOS, and no longer to install the game again (duo-sim-game-stopped-on-error).",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "sheet": "01007EF00011E000",
+      "work": "stopped-newer-ios",
+      "owned": [
+        "01007EF00011E000",
+        "0400C3F00006E000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
       "name": "duo-sim-game-stopped-closed",
       "comment": "What the console said, up to 0.16.2, of a game nxnative stopped for lack of room on the iPhone for its memory kept in files (exit 87): only that it closed on its own (work: stopped-closed). The before of decision 169, and of decision 244: what it said too of a game that ended to start the program it asked for (duo-sim-game-starts-again). An alert, so on the iPhone Duo's own simulator.",
       "device": "iPhone Duo",
@@ -5319,12 +5747,42 @@
       "controller": false
     },
     {
+      "name": "duo-sim-game-crashed",
+      "comment": "A game that crashed behind the console, as nxnative says it (work: crashed): that it crashed, that building it again often helps, and Copy the report, where the console said that it had closed on its own (duo-sim-game-stopped-closed). An alert, so on the iPhone Duo's own simulator.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "sheet": "01007EF00011E000",
+      "work": "crashed",
+      "owned": [
+        "01007EF00011E000",
+        "0400C3F00006E000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
       "name": "duo-sim-game-starts-again",
       "comment": "A game behind the console that ended to start the program it asked for, as a collection's menu starts the game the player picked: it starts again at once, as Play starts it, where the console said it had closed on its own (duo-sim-game-stopped-closed). The after of decision 244 (work: starts-again). On the iPhone Duo's own simulator, as the alert it takes the place of.",
       "device": "iPhone Duo",
       "screen": "games",
       "sheet": "01007EF00011E000",
       "work": "starts-again",
+      "owned": [
+        "01007EF00011E000",
+        "0400C3F00006E000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "duo-sim-game-not-installed",
+      "comment": "Play on a game the player deleted in Files since Cartouche opened (work: start-not-installed): it says so, where it blamed the certificate and signed in to Apple again.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "sheet": "01007EF00011E000",
+      "work": "start-not-installed",
       "owned": [
         "01007EF00011E000",
         "0400C3F00006E000",
@@ -5365,7 +5823,7 @@
     },
     {
       "name": "duo-sim-games-folder-gone",
-      "comment": "A folder of Files, the games folder, which iOS no longer finds (work: folder-gone, decision 234): Cartouche asks once, over the console, whether to choose it again in Files or stop using it, with its report to copy. An alert, so on the iPhone Duo's own simulator.",
+      "comment": "A folder of Files, the games folder, which iOS no longer opens (work: folder-gone, decisions 234 and 266): Cartouche asks once, over the console, whether to choose it again in Files or stop using it, with its report to copy. An alert, so on the iPhone Duo's own simulator.",
       "device": "iPhone Duo",
       "screen": "games",
       "work": "folder-gone",
@@ -5376,6 +5834,72 @@
       ],
       "setup": true,
       "controller": false
+    },
+    {
+      "name": "duo-sim-games-and-saves-folder-gone",
+      "comment": "The same of a folder of Files that holds the games and the saves, as after Cartouche was installed again (work: folder-gone-both, decision 266): the question is of both, which come back together with the folder chosen again.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "work": "folder-gone-both",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "duo-sim-saves-folder-gone",
+      "comment": "The same of the saves folder alone, the games on a NAS (work: saves-folder-gone, decision 266): the saves no longer go there or come from there until the player chooses it again.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "work": "saves-folder-gone",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "iphone-sim-storage-folder-gone",
+      "comment": "The Storage page once the folder of Files that holds the games and the saves is gone (work: folder-gone-both, decision 266): under what keeps each from being read, Choose it again, then Copy the report.",
+      "device": "iPhone 17 Pro",
+      "screen": "storage",
+      "owned": [],
+      "work": "folder-gone-both",
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "iphone-sim-storage-mac-folder-away",
+      "comment": "The Storage page once the player's Mac no longer finds its games folder, on a NAS it lost (work: mac-folder-away): what to do about it, then Copy the report, the games of the last list staying in the library.",
+      "device": "iPhone 17 Pro",
+      "screen": "storage",
+      "work": "mac-folder-away",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false
+    },
+    {
+      "name": "duo-sim-home-saves-waiting",
+      "comment": "The home once saves of the player's games have waited five days for their Mac, which does not answer (work: saves-waiting, decision 267): it says so, a tap opens the Storage page, which says why, and its × takes it off until they went. Before, the home said nothing of it.",
+      "device": "iPhone Duo",
+      "screen": "games",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "work": "saves-waiting"
     },
     {
       "name": "duo-sim-installed-not-a-game",

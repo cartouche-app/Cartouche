@@ -88,7 +88,7 @@ enum Gallery {
         case consoleAlbum = "console-album"
         case consoleSystem = "console-system", consoleStorage = "console-storage", consoleMeasures = "console-measures"
         case consoleReport = "console-report", consoleGuide = "console-guide", consoleFirstGame = "console-first-game"
-        case consoleSavesOffer = "console-saves-offer"
+        case consoleSavesOffer = "console-saves-offer", consoleSavesWaiting = "console-saves-waiting"
         // The System page's files of the player's console: the Mii heads
         // of the Switch and 12 Miis in nxnative's own folder of them
         // (decision 182).
@@ -189,12 +189,11 @@ enum Gallery {
         // and the end of one that left every game aside, no prod.keys chosen.
         case gameKeys = "game-keys", gameUpdate = "game-update"
         case activityRefused = "activity-refused", activityKeys = "activity-keys"
-        // An error above the page, with its report: each is told of in
-        // GalleryBanners.swift. The library of a new Mac
-        // (GalleryNewMac.swift). In "-low", a game's sheet, the console and
-        // the setup assistant as the lowest screen of a Mac leaves them
-        // (Heights.swift).
-        case activityNight = "activity-night", libraryStopped = "library-stopped", storageStopped = "storage-stopped"
+        // An error above the page, with its report (GalleryBanners.swift);
+        // a game being installed on this Mac (GalleryInstall.swift); the
+        // library of a new Mac (GalleryNewMac.swift); and in "-low", a page
+        // as the lowest screen of a Mac leaves it (Heights.swift).
+        case activityNight = "activity-night", libraryStopped = "library-stopped", storageStopped = "storage-stopped", gameInstall = "game-install", consoleInstall = "console-install"
         case libraryUnreached = "library-unreached", libraryNew = "library-new", gameLow = "game-low", consoleLow = "console-low"
 
         /// Whether the page is the console's, which is always dark.
@@ -203,8 +202,8 @@ enum Gallery {
              .consoleSettingsControls, .consoleInfo, .consoleSheet, .consoleSheetNewer, .consoleSaves,
              .consoleSwitchSave, .consoleGameLog, .consoleMods, .consoleCheats, .consoleCheatsCarry, .consoleAmiibo, .consoleAlbum,
              .consoleSystem, .consoleStorage, .consoleMeasures,
-             .consoleReport, .consoleGuide, .consoleFirstGame, .consoleSavesOffer,
-             .consoleFiles, .consoleUpdate, .consoleLow].contains(self)
+             .consoleReport, .consoleGuide, .consoleFirstGame, .consoleSavesOffer, .consoleSavesWaiting,
+             .consoleFiles, .consoleUpdate, .consoleLow, .consoleInstall].contains(self)
         }
 
         /// Whether the page is a game's whole sheet, in a window as tall.
@@ -293,9 +292,9 @@ enum Gallery {
         }
 
         var inEnglish: Bool {
-            [.library, .libraryUpdate, .game, .gameQueue, .setup, .menubar, .assistantWelcome, .assistantGames, .console, .consoleStorage,
-             .consoleSavesOffer, .consoleUpdate, .activitySplit, .activityGone, .gameSplit, .gameHandmade, .gameCrashing, .gameKeys,
-             .activityRefused, .activityKeys, .libraryStopped, .libraryUnreached, .libraryNew].contains(self)
+            [.library, .libraryUpdate, .game, .gameQueue, .setup, .menubar, .assistantWelcome, .assistantGames, .assistantIPhone, .console, .consoleStorage,
+             .consoleSavesOffer, .consoleUpdate, .activitySplit, .activityGone, .gameSplit, .gameHandmade, .gameCrashing, .gameKeys, .activityRefused,
+             .activityKeys, .libraryStopped, .libraryUnreached, .libraryNew, .gameInstall, .consoleInstall, .consoleSavesWaiting].contains(self)
         }
 
         /// The window as the app opens it: the settings as the Settings
@@ -477,10 +476,10 @@ enum Gallery {
              .consoleSettingsControls, .consoleInfo, .consoleSheet, .consoleSheetNewer, .consoleSaves, .consoleSwitchSave,
              .consoleGameLog, .consoleMods, .consoleCheats, .consoleCheatsCarry, .consoleAmiibo, .consoleAlbum, .consoleSystem,
              .consoleStorage, .consoleMeasures, .consoleReport,
-             .consoleGuide, .consoleFirstGame, .consoleSavesOffer, .consoleFiles, .consoleUpdate, .consoleLow:
+             .consoleGuide, .consoleFirstGame, .consoleSavesOffer, .consoleSavesWaiting, .consoleFiles, .consoleUpdate, .consoleLow, .consoleInstall:
             ConsoleGallery.prepare(language: L10n.code, newer: page == .consoleSheetNewer,
                                    firstGame: page == .consoleGuide || page == .consoleFirstGame,
-                                   savesOffer: page == .consoleSavesOffer,
+                                   savesOffer: page == .consoleSavesOffer, savesAway: page == .consoleSavesWaiting,
                                    languages: page == .consoleSettingsLanguages ? .fromFiles
                                        : page == .consoleSettingsUnlisted ? .unlisted : nil,
                                    olderCheats: page == .consoleCheatsCarry)
@@ -799,7 +798,7 @@ enum Gallery {
                  .iphoneRenewalTeam, .iphoneRenewalDevices, .iphoneRenewalRefused:
                 model.section = .iphone
             case .libraryRoom, .libraryUpdate, .libraryGone, .libraryStopped, .libraryUnreached, .libraryNew, .game, .gameNarrow, .gameNewer, .gameQueue, .gameXcode,
-                 .gameUnbuilt, .gameAfterConsole, .gameSplit, .gameDamaged, .gameHandmade, .gameCrashing, .gameCrashingOlder, .gameCrashingKept, .gameKeys, .gameUpdate, .gameLow:
+                 .gameUnbuilt, .gameAfterConsole, .gameSplit, .gameDamaged, .gameHandmade, .gameCrashing, .gameCrashingOlder, .gameCrashingKept, .gameKeys, .gameUpdate, .gameLow, .gameInstall:
                 model.section = .library
             case .setup, .setupXcode, .setupFailed: model.section = .setup
             default: break
@@ -813,6 +812,7 @@ enum Gallery {
             if [.gameCrashing, .gameCrashingOlder, .gameCrashingKept].contains(page) { model.selection = Gallery.crashingTitleID }
             if page == .gameKeys || page == .gameUpdate { model.selection = Gallery.refusals(on: page).first?.titleID }
             model.banner = Gallery.banner(on: page)
+            Gallery.install(on: page, in: model)
             // A game up to date, while a batch runs: added to its queue.
             if page == .gameQueue { model.selection = "01006F8002326000" }
             if page == .setup || page == .assistantTools || page == .assistantToolsSource {
@@ -851,8 +851,8 @@ enum Gallery {
                 ], xcode: "/Applications/Xcode-27.2.app")
             }
             let now = Date()
-            // Each with its model, as Cartouche tells it (BuildFor); on
-            // settings-builds-no-bc, an iPhone 15 in the Duo's place.
+            // Each with its model, as Cartouche tells it (BuildFor): an iPhone 15
+            // in the Duo's place on settings-builds-no-bc; on assistant-iphone, none.
             let iphones = [
                 PairedDevice(id: "5D1C9A70-3E1B-4A7C-9D51-2F0E6B8A4C13", name: "iPhone 17 Pro", key: Data(repeating: 7, count: 32),
                              paired: now.addingTimeInterval(-6 * 86_400), seen: now.addingTimeInterval(-90), model: "iPhone18,1", readsBC: true),
@@ -868,9 +868,9 @@ enum Gallery {
             let sending = page == .iphoneSending
                 ? [iphones[0].id: BridgeSending(speed: 3_140_000, network: CartoucheMacNetwork(medium: CartoucheMacNetwork.wifi, band: "2.4"))]
                 : [:]
-            model.bridge.preview(devices: iphones, connected: [iphones[0].id], cabled: page == .iphoneCable ? [iphones[0].id] : [],
-                                 sending: sending, games: config.games, name: "MacBook Air", saves: saves,
-                                 tailnet: page == .iphoneTailscale ? ["100.101.102.103", "fd7a:115c:a1e0::1"] : [])
+            model.bridge.preview(devices: page == .assistantIPhone ? [] : iphones, connected: page == .assistantIPhone ? [] : [iphones[0].id],
+                                 cabled: page == .iphoneCable ? [iphones[0].id] : [], sending: sending, games: config.games, name: "MacBook Air",
+                                 saves: saves, tailnet: page == .iphoneTailscale ? ["100.101.102.103", "fd7a:115c:a1e0::1"] : [])
             // The copies of Cartouche on the iPhones this Mac reaches, with a
             // made-up account and team, never the project's.
             let team = "ABCDE12345"

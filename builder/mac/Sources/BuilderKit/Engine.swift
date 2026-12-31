@@ -391,8 +391,10 @@ public final class Engine: @unchecked Sendable {
         try await api(PlatformAnswer.self, ["platform", titleID, platform, on ? "on" : "off"], timeout: 60)
     }
 
-    public func mount() async throws -> Folders {
-        try await api(MountAnswer.self, ["mount"], timeout: 300).folders
+    /// Has macOS connect again the shares the player's folders are on, or
+    /// that of the GAMES folder alone.
+    public func mount(games: Bool = false) async throws -> Folders {
+        try await api(MountAnswer.self, ["mount"] + (games ? ["games"] : []), timeout: 300).folders
     }
 
     /// Adds GAMES to the batch running now, after its own, again even if up

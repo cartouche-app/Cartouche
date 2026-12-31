@@ -51,7 +51,9 @@
 //  wait: Cartouche finds the server offline within a few seconds
 //  (CartoucheStorageReach), leaves it alone while it stays so, and sends the
 //  saves waiting as soon as it answers again. Being offline is not a
-//  problem: no report is made of it.
+//  problem: no report is made of it. Once some have waited for three days,
+//  for that or for another reason, the home says so (CartoucheSavesWaiting,
+//  decision 267).
 //
 
 import Combine
@@ -80,12 +82,19 @@ final class CartoucheSaveBackups: ObservableObject {
     @Published private(set) var news: [String: CartoucheSaveNews]
     /// Why the last sync failed, if it did, and the report on it.
     @Published private(set) var problemReport: CartoucheReport?
+    /// The saves folder of Files found gone that Cartouche asks the player
+    /// about once (CartoucheGoneFolderQuestion): nothing goes there or
+    /// comes from there until they choose it again.
+    @Published private(set) var goneToAsk: CartoucheStoragePlace?
     /// The games whose saves wait for the saves folder's server, offline
     /// from here, by target key: they go once it answers again.
     @Published private(set) var waiting: Set<String> = []
     /// The games whose newest copy a newer version of the game wrote, which
     /// waits for the game's update, by target key.
     @Published private(set) var newer: [String: CartoucheSaveNewer]
+    /// Since when saves have waited for the saves folder, whatever keeps
+    /// them from it, for the home to say so after days.
+    let waits: CartoucheSavesWaiting
 
     private let settings: CartoucheStorageSettings
     private let defaults: UserDefaults
@@ -112,10 +121,19 @@ final class CartoucheSaveBackups: ObservableObject {
     private var playTold: [String: (sent: Int, failed: Int)] = [:]
     /// The syncs after the games that ended, which a start waits for.
     private var ending: [String: Task<Void, Never>] = [:]
+    /// Whether the saves folder, one of Files, was found gone, and how
+    /// often in a row, kept between Cartouche's starts, as the games
+    /// folders' are (CartoucheStoredGames): it reports it once and asks
+    /// about it once.
+    private var gone: CartoucheFolderRetry<CartoucheStoragePlace> {
+        didSet { defaults.set(try? JSONEncoder().encode(gone), forKey: Self.goneKey) }
+    }
+    private var watching: AnyCancellable?
     private static let basesKey = "Cartouche.saves.bases"
     private static let syncedKey = "Cartouche.saves.synced"
     private static let newsKey = "Cartouche.saves.news"
     private static let newerKey = "Cartouche.saves.newer"
+    private static let goneKey = "Cartouche.saves.gone"
     /// What Cartouche kept before it synced the saves: how each game's saves
     /// looked at their last copy, "<server ID>|<path>|<look>", and the date
     /// that named the copy.
@@ -125,13 +143,24 @@ final class CartoucheSaveBackups: ObservableObject {
     init(settings: CartoucheStorageSettings = .shared, defaults: UserDefaults = .standard) {
         self.settings = settings
         self.defaults = defaults
+        waits = CartoucheSavesWaiting(defaults: defaults)
         let decoder = JSONDecoder()
         bases = defaults.data(forKey: Self.basesKey).flatMap { try? decoder.decode([String: CartoucheSaveBase].self, from: $0) } ?? [:]
         news = defaults.data(forKey: Self.newsKey).flatMap { try? decoder.decode([String: CartoucheSaveNews].self, from: $0) } ?? [:]
         newer = defaults.data(forKey: Self.newerKey).flatMap { try? decoder.decode([String: CartoucheSaveNewer].self, from: $0) } ?? [:]
+        gone = defaults.data(forKey: Self.goneKey)
+            .flatMap { try? decoder.decode(CartoucheFolderRetry<CartoucheStoragePlace>.self, from: $0) } ?? CartoucheFolderRetry()
         let synced = (defaults.dictionary(forKey: Self.syncedKey) as? [String: Date]) ?? [:]
         let copied = (defaults.dictionary(forKey: Self.lastKey) as? [String: Date]) ?? [:]
         lastSync = synced.merging(copied) { synced, _ in synced }
+        // What went wrong did with the saves folder of then: once the
+        // player chose another, or the same one again, it goes.
+        watching = settings.$places.map { $0[.saves] }.removeDuplicates().dropFirst().sink { [weak self] _ in
+            self?.problemReport = nil
+            self?.goneToAsk = nil
+            self?.gone = CartoucheFolderRetry()
+            self?.waits.forget()
+        }
     }
 
     /// Whether the player chose a saves folder.
@@ -193,6 +222,14 @@ final class CartoucheSaveBackups: ObservableObject {
     /// update, for the launcher's gallery.
     func showNewerForGallery(_ key: String, _ held: CartoucheSaveNewer) {
         newer[key] = held
+    }
+
+    /// The saves folder at PLACE found gone, as Cartouche found it the
+    /// first time, with REPORT, for the launcher's gallery: the console
+    /// asks about it (CartoucheGoneFolderQuestion).
+    func showGoneForGallery(_ place: CartoucheStoragePlace, report: CartoucheReport) {
+        problemReport = report
+        goneToAsk = place
     }
     #endif
 
@@ -271,6 +308,8 @@ final class CartoucheSaveBackups: ObservableObject {
         }
         let place = Self.place(location)
         var due: [(target: CartoucheSaveTarget, base: CartoucheSaveBase?)] = []
+        // The games whose saves changed since they were last in step.
+        var changedHere: Set<String> = []
         // The player's amiibo changed since they were last in step, which go
         // with the first game whose kits go.
         var amiiboChanged = false
@@ -284,6 +323,7 @@ final class CartoucheSaveBackups: ObservableObject {
                 // (CartoucheKits), or the player's amiibo, with the first.
                 let look = await Self.look(of: target.documents)
                 var changed = look != nil && look != base?.look
+                if changed { changedHere.insert(target.key) }
                 if !changed && !playing {
                     changed = await Self.kitsChanged(in: target.documents, place: place)
                 }
@@ -299,6 +339,11 @@ final class CartoucheSaveBackups: ObservableObject {
         }
         defer {
             if let moment { tell(result, of: played == nil ? due.map { $0.target } : targets, at: moment, played: played) }
+            // Of a round of the saves that changed, those that did not go
+            // wait, and the others have nothing to send.
+            waits.note(left: changedHere.subtracting(result.outcomes.keys),
+                       went: Set(result.outcomes.keys).union(onlyChanged ? targets.map(\.key) : []),
+                       at: place, named: location.server.name)
         }
         guard !due.isEmpty else { return result }
         // The server was found offline from here: the saves to send wait for
@@ -377,6 +422,7 @@ final class CartoucheSaveBackups: ObservableObject {
             }
             if let failed { throw failed }
             problemReport = nil
+            noteRead(location)
         } catch let offline as CartoucheStorageOffline {
             // No problem: the saves wait for the server to answer again.
             if onlyChanged { wait(for: due.map { $0.target }.filter { result.outcomes[$0.key] == nil }) }
@@ -384,13 +430,14 @@ final class CartoucheSaveBackups: ObservableObject {
         } catch {
             // The syncs Cartouche makes by itself, each time it comes back,
             // can fail on the way too: their report is not kept.
+            let isNews = noteFailed(error, with: location)
             if reporting || problemReport == nil {
                 problemReport = CartoucheReports.make(.saves, CartoucheText.savesCopyFailed, message: error.localizedDescription,
                                                       error: error, step: "Syncing the saves with " + CartoucheReports.place(.saves),
                                                       stage: "savesSync",
                                                       facts: [.init("Games", String(due.count))]
                                                           + (playing ? [.init("While the game plays", "yes", own: true)] : []),
-                                                      inBackground: !byPlayer)
+                                                      inBackground: !byPlayer, telling: isNews || byPlayer)
             }
             NSLog("[Cartouche] saves not synced: %@", error.localizedDescription)
             result.failure = error
@@ -398,6 +445,35 @@ final class CartoucheSaveBackups: ObservableObject {
         note(result.outcomes, of: due.map { $0.target })
         await remote?.disconnect()
         return result
+    }
+
+    /// The saves went through with the saves folder at LOCATION: one of
+    /// Files is there, or came back by itself.
+    private func noteRead(_ location: (server: CartoucheStorageServer, path: String)) {
+        let place = CartoucheStoragePlace(server: location.server.id, path: location.path)
+        guard location.server.kind == .folder, settings.place(.saves) == place else { return }
+        if !gone.isRead(place) { gone.noteRead(place) }
+        goneToAsk = nil
+    }
+
+    /// ERROR kept the saves from going through with the saves folder at
+    /// LOCATION: one of Files found gone is counted, and asked about once
+    /// (goneToAsk). Whether the measurements hear of it: of a folder gone,
+    /// the first time only, until it reads again. One the player changed
+    /// meanwhile is no longer theirs to choose again.
+    private func noteFailed(_ error: Error, with location: (server: CartoucheStorageServer, path: String)) -> Bool {
+        let place = CartoucheStoragePlace(server: location.server.id, path: location.path)
+        guard location.server.kind == .folder, settings.place(.saves) == place, CartoucheStoredGames.isGone(error) else { return true }
+        let isFirst = gone.noteGone(place, at: Date())
+        goneToAsk = gone.toAsk(among: [place])
+        return isFirst
+    }
+
+    /// Cartouche asked the player about the saves folder at PLACE, found
+    /// gone: never again.
+    func noteAsked(_ place: CartoucheStoragePlace) {
+        gone.noteAsked(place)
+        goneToAsk = nil
     }
 
     /// Tells the telemetry what RESULT, a round at MOMENT, did with the
@@ -529,7 +605,7 @@ final class CartoucheSaveBackups: ObservableObject {
     }
 
     /// The saves folder, as a base names it: "<server ID>|<path>".
-    private static func place(_ location: (server: CartoucheStorageServer, path: String)) -> String {
+    static func place(_ location: (server: CartoucheStorageServer, path: String)) -> String {
         location.server.id.uuidString + "|" + location.path
     }
 
@@ -838,6 +914,7 @@ final class CartoucheSaveBackups: ObservableObject {
             let outcome = try await folder.putBack(CartoucheStoragePath.name(backup.path), of: target,
                                                    base: savedBase(of: target, place: place))
             record(outcome, of: target)
+            waits.note(left: [], went: [target.key], at: place, named: location.server.name)
             // The player put it back: no news to tell of it.
             news[target.key] = nil
             defaults.set(try? JSONEncoder().encode(news), forKey: Self.newsKey)

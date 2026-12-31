@@ -14,15 +14,26 @@ import Foundation
 final class CartoucheFolder: CartoucheRemote {
     private let root: URL
     private let accessing: Bool
+    /// A new bookmark of the folder, for Cartouche to keep in the place of
+    /// the one it has, when iOS still found the folder by that one but says
+    /// it is out of date, as after the folder was moved or renamed: with the
+    /// old one alone, the next change could lose the folder. Nil for one up
+    /// to date.
+    let renewed: Data?
 
     init(_ server: CartoucheStorageServer) throws {
         guard let bookmark = server.bookmark else { throw CartoucheStorageError(.folderGone, CartoucheText.storageFolderGone) }
         var stale = false
-        guard let url = try? URL(resolvingBookmarkData: bookmark, options: [], relativeTo: nil, bookmarkDataIsStale: &stale) else {
-            throw CartoucheStorageError(.folderGone, CartoucheText.storageFolderGone)
+        do {
+            root = try URL(resolvingBookmarkData: bookmark, options: [], relativeTo: nil, bookmarkDataIsStale: &stale)
+        } catch {
+            // iOS says why in its error, for the report: a bookmark it no
+            // longer accepts, as after Cartouche was installed again, a
+            // drive or a server that is not there, a folder deleted.
+            throw CartoucheStorageError(.folderGone, CartoucheText.storageFolderGone, underlying: error)
         }
-        root = url
-        accessing = url.startAccessingSecurityScopedResource()
+        accessing = root.startAccessingSecurityScopedResource()
+        renewed = stale ? Self.bookmarkThatOpens(root) : nil
     }
 
     deinit {
@@ -34,6 +45,32 @@ final class CartoucheFolder: CartoucheRemote {
         let accessing = url.startAccessingSecurityScopedResource()
         defer { if accessing { url.stopAccessingSecurityScopedResource() } }
         return try url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
+    }
+
+    /// Those of PATHS that are folders in the folder the player just
+    /// picked, at URL, for the places of Cartouche's that follow it there
+    /// (CartoucheStorageSettings.chooseAgain). On a server the Files app
+    /// reaches, each may take a moment: never on the main thread.
+    static func folders(_ paths: Set<String>, in url: URL) -> Set<String> {
+        let accessing = url.startAccessingSecurityScopedResource()
+        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+        return paths.filter { path in
+            var isFolder: ObjCBool = false
+            return FileManager.default.fileExists(atPath: url.appendingPathComponent(path).path, isDirectory: &isFolder)
+                && isFolder.boolValue
+        }
+    }
+
+    /// A new bookmark of URL, once iOS has shown that it finds the folder by
+    /// it; nil when it does not, or when Cartouche cannot read the folder
+    /// now, as a bookmark made then opens nothing later: the one it has
+    /// stays.
+    private static func bookmarkThatOpens(_ url: URL) -> Data? {
+        var stale = false
+        guard FileManager.default.isReadableFile(atPath: url.path),
+              let made = try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil),
+              (try? URL(resolvingBookmarkData: made, options: [], relativeTo: nil, bookmarkDataIsStale: &stale)) != nil else { return nil }
+        return made
     }
 
     private func url(_ path: String) -> URL {
