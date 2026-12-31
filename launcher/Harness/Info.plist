@@ -11,6 +11,11 @@
 	<string>https://source.harness.invalid/sidestore-source.json</string>
 	<key>CartoucheSecondSourceURL</key>
 	<string>https://second.harness.invalid/updates.json</string>
+	<!-- RFC 8032's first test key, never the project's: the versions the
+	     tests' source offers are signed with it
+	     (app/update-signing-vectors.json). -->
+	<key>CartoucheUpdateKey</key>
+	<string>11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=</string>
 	<key>CartoucheCoversURL</key>
 	<string>https://covers.harness.invalid/covers.json</string>
 	<key>CartoucheTelemetryURL</key>

@@ -28,6 +28,13 @@ import Foundation
 /// player's report showed 5 tries fail so in 11 seconds, and a renewal 3
 /// minutes later went through. Cartouche now asks again by itself, after
 /// each of `waits`, once no renewal is under way, as before its first call.
+///
+/// That was not always enough. From December 9 to 31, 2026, 16 updates went
+/// through at the first, second or third of those calls, none at the fourth,
+/// and 30, on 22 copies, had all five calls refused; yet the player's next
+/// try, nearly always without closing Cartouche, went through 19 times of 25,
+/// 15 of them at its first call. An update refused so now starts over by
+/// itself, once, whole, as that next try does (startsOver, decision 273).
 enum CartoucheBridgeRetry {
     /// How long Cartouche waits before it asks the bridge again, each time:
     /// four more calls, 30 seconds in all at most, which the player spends
@@ -49,6 +56,15 @@ enum CartoucheBridgeRetry {
     static func wait(after answer: String?, retries: Int) -> TimeInterval? {
         guard liveProcessDidNotStart(answer), waits.indices.contains(retries) else { return nil }
         return waits[retries]
+    }
+
+    /// Whether an update starts over by itself, whole, from the reading of
+    /// its source (CartoucheUpdates.run): the bridge gave ANSWER once Cartouche
+    /// had asked again after each of `waits`, LiveProcess still not started.
+    /// Once: not when it STARTED OVER already. Any other answer ends the
+    /// update, as before.
+    static func startsOver(after answer: String?, startedOver: Bool) -> Bool {
+        !startedOver && liveProcessDidNotStart(answer)
     }
 
     /// Hands the built-in SideStore an action through the bridge, which ASK
@@ -88,7 +104,13 @@ enum CartoucheBridgeRetry {
         what + ": LiveProcess did not start, asking again in " + String(format: "%g", seconds) + " s"
     }
 
+    /// What the journal says as WHAT starts over, after CALLS of the bridge.
+    static func journal(_ what: String, startsOverAfter calls: Int) -> String {
+        what + ": LiveProcess did not start after \(calls) calls, starting over by itself"
+    }
+
     /// The field the measurements send it in, with the action's end or its
-    /// error, when Cartouche asked again (telemetry/README.md).
+    /// error, when Cartouche asked again (telemetry/README.md): the calls of
+    /// an update that started over count with those before, 5 at its first.
     static let field = "liveProcessRetries"
 }

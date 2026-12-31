@@ -13,7 +13,8 @@
 //  Without LiveProcess in the app (HarnessLC.removeLiveProcess), the bridge
 //  answers at once with LiveContainer's words, SideStore never started; and
 //  so with LiveProcess in the app, when iOS did not start it
-//  (HarnessLC.liveProcessFailures).
+//  (HarnessLC.liveProcessFailures). And its update of Cartouche, through the
+//  class CartoucheUpdate, which installs nothing here.
 //
 
 import Foundation
@@ -145,5 +146,24 @@ final class HarnessRefresh: NSObject {
                 break
             }
         }
+    }
+}
+
+/// Updates Cartouche as HarnessLC says, as CartoucheUpdates asks SideStore
+/// through LiveContainer's bridge: nothing is installed, and SideStore
+/// answers at once.
+@objc(CartoucheUpdate)
+final class HarnessUpdate: NSObject {
+    /// `progress` counts to 100; `completion` runs on the main queue, with
+    /// nil or the error's text.
+    @objc(updateCartoucheWithProgress:completion:)
+    static func updateCartouche(progress: Progress, completion: @escaping (String?) -> Void) {
+        HarnessLC.updates.append(Date())
+        var answer = HarnessLC.updateFails
+        if HarnessLC.liveProcessFailures > 0 {
+            HarnessLC.liveProcessFailures -= 1
+            answer = HarnessSideStore.liveProcessNotStarted
+        }
+        DispatchQueue.main.async { completion(answer) }
     }
 }

@@ -5,7 +5,9 @@
 //  LiveContainer's bridge to the built-in SideStore asked again, by
 //  Cartouche itself, when LiveProcess did not start: up to 0.20.0, the
 //  sign-in, the registration of this iPhone and the update ended at once
-//  with LiveContainer's words, and the player tried again.
+//  with LiveContainer's words, and the player tried again. And the update
+//  that starts over once these calls are spent, as up to 0.26.0 the player
+//  started it again.
 //
 
 import Foundation
@@ -163,6 +165,19 @@ final class CartoucheBridgeRetryTests: XCTestCase {
         XCTAssertEqual(CartoucheBridgeRetry.journal("Renewal", asksAgainIn: 16), "Renewal: LiveProcess did not start, asking again in 16 s")
         XCTAssertEqual(CartoucheBridgeRetry.journal("Renewal", asksAgainIn: 0.2),
                        "Renewal: LiveProcess did not start, asking again in 0.2 s", "the harness's waits")
+    }
+
+    /// From December 9 to 31, 30 updates, on 22 copies, had their five calls
+    /// refused, and the player's next try went through 19 times of 25: the
+    /// update starts over by itself, once, and any other answer ends it.
+    func testAnUpdateStartsOverOnceLiveProcessNeverStarted() {
+        XCTAssertTrue(CartoucheBridgeRetry.startsOver(after: notStarted, startedOver: false))
+        XCTAssertFalse(CartoucheBridgeRetry.startsOver(after: notStarted, startedOver: true), "once")
+        for answer in [nil, "Built-in SideStore quit unexpectedly", "The certificate has been revoked."] {
+            XCTAssertFalse(CartoucheBridgeRetry.startsOver(after: answer, startedOver: false), answer ?? "nil")
+        }
+        XCTAssertEqual(CartoucheBridgeRetry.journal("Update", startsOverAfter: 5),
+                       "Update: LiveProcess did not start after 5 calls, starting over by itself")
     }
 
     /// A renewal is no other action's: it asks the bridge again in its own
