@@ -241,12 +241,18 @@ wait "$HEARTBEAT" 2>/dev/null
 set -e
 STATUS="${STATUSES[0]}"
 
-# What the app wrote to its standard error, from its container.
+# What the app wrote to its standard error, from its container. simctl says
+# where that is while the simulator runs. On the CI's Macs, xcodebuild boots
+# it for the tests, and once they are done simctl says nothing: no run kept a
+# console.txt. The container is still where the simulator keeps it, as the
+# heartbeat finds running.txt.
 rm -f "$OUT/console.txt"
 DATA="$(xcrun simctl get_app_container "$UDID" "$HARNESS_APP" data 2>/dev/null || true)"
-if [ -n "$DATA" ] && [ -f "$DATA/Library/Logs/console.txt" ]; then
-  cp "$DATA/Library/Logs/console.txt" "$OUT/console.txt"
-fi
+for data in "${DATA:-none}" "${SIMULATORS:-}/$UDID"/data/Containers/Data/Application/*; do
+  if cp "$data/Library/Logs/console.txt" "$OUT/console.txt" 2>/dev/null; then break; fi
+done
+[ -f "$OUT/console.txt" ] ||
+  echo "::warning::no console.txt: what the app wrote to its standard error is in no container of the simulator's"
 
 # The simulator off, as uitests.sh and capture.sh leave theirs: the iPad's
 # tests run next on the same Mac, which would otherwise hold this iPhone's

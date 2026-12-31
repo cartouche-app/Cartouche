@@ -109,11 +109,13 @@ class HarnessQuiet(unittest.TestCase):
         self.tool("ps", f'programs="$(cat "{self.programs}")"; {pass_by(2)}; echo "$programs"')
         (self.work / "booted").write_text(MACS + runs)
         (self.work / "off").write_text(MACS)
-        # The simulator boots, a test runs in it, then it is off.
+        # The simulator boots, a test runs in it, whose app writes what it
+        # has to say (test_harness_console.py), then it is off.
         self.tool("xcodebuild", "\n".join([
             f'if [ -f "{self.left_out}" ]; then echo "$1: quiet"; else echo "$1: as it comes"; fi >>"{found}"',
             '[ "$1" = test-without-building ] || exit 0',
             f'mv "{self.work}/booted" "{self.programs}"', pass_by(2),
+            f'echo "Cartouche: a line" >"{running.with_name("console.txt")}"',
             f'echo "-[SomeTests testSomething]" >"{running}"', pass_by(5),
             f'mv "{self.work}/off" "{self.programs}"']))
         self.tool("xcrun", "")
