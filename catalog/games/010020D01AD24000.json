@@ -10,6 +10,28 @@
   },
   "results": [
     {
+      "device": "iPad13,4",
+      "iOS": "27.3",
+      "date": "2026-12-27",
+      "engine": "nxnative 2944c8ef7189",
+      "status": "playable",
+      "notes": [
+        "Measured by Cartouche on 3 iPads, 28 sessions from 2026-12-19 to 2026-12-27: 60 fps for 60 (median), 60 fps in the slowest 5% of the time, 9.6 stutters a minute. None ended badly."
+      ],
+      "measured": {
+        "iPhones": 3,
+        "sessions": 28,
+        "from": "2026-12-19",
+        "to": "2026-12-27",
+        "fps": 60,
+        "slowestFps": 60,
+        "targetFps": 60,
+        "stuttersPerMinute": 9.6,
+        "endedBadlyPercent": 0,
+        "nxnative": "2944c8ef7189"
+      }
+    },
+    {
       "device": "iPhone18,3",
       "iOS": "27.2",
       "date": "2026-12-01",

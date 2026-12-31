@@ -11,44 +11,49 @@
   "results": [
     {
       "device": "iPhone18,2",
-      "iOS": "27.2",
-      "date": "2026-12-13",
-      "engine": "nxnative ddcc0f625ceb",
-      "status": "playable",
+      "iOS": "27.3.1",
+      "date": "2026-12-30",
+      "engine": "nxnative 1c623e9c0174 and 1 other build",
+      "status": "playable-with-issues",
+      "peakMemoryMiB": 2147,
       "notes": [
-        "Measured by Cartouche on 3 iPhones, 6 sessions from 2026-11-22 to 2026-12-13. None ended badly."
+        "Measured by Cartouche on 3 iPhones, 7 sessions from 2026-12-09 to 2026-12-30: 60 fps for 120 (median), 52.2 fps in the slowest 5% of the time, 5.4 stutters a minute. None ended badly."
       ],
       "measured": {
         "iPhones": 3,
-        "sessions": 6,
-        "from": "2026-11-22",
-        "to": "2026-12-13",
-        "targetFps": 60,
+        "sessions": 7,
+        "from": "2026-12-09",
+        "to": "2026-12-30",
+        "fps": 60,
+        "slowestFps": 52.2,
+        "targetFps": 120,
+        "stuttersPerMinute": 5.4,
         "endedBadlyPercent": 0,
-        "nxnative": "ddcc0f625ceb"
+        "nxnative": "1c623e9c0174",
+        "otherBuilds": 1
       }
     },
     {
       "device": "iPhone19,4",
       "iOS": "27.3",
-      "date": "2026-12-16",
-      "engine": "nxnative 72bec7ba4452 and 1 other build",
-      "status": "playable-with-issues",
+      "date": "2026-12-25",
+      "engine": "nxnative a8980282b96f and 3 other builds",
+      "status": "boots",
       "notes": [
-        "Measured by Cartouche on 3 iPhones, 12 sessions from 2026-11-29 to 2026-12-16: 60 fps for 120 (median), 56.4 fps in the slowest 5% of the time, 10 stutters a minute. None ended badly."
+        "Measured by Cartouche on 4 iPhones, 26 sessions from 2026-12-05 to 2026-12-25. 15 sessions ended badly: 15 crashes."
       ],
       "measured": {
-        "iPhones": 3,
-        "sessions": 12,
-        "from": "2026-11-29",
-        "to": "2026-12-16",
-        "fps": 60,
-        "slowestFps": 56.4,
+        "iPhones": 4,
+        "sessions": 26,
+        "from": "2026-12-05",
+        "to": "2026-12-25",
         "targetFps": 120,
-        "stuttersPerMinute": 10,
-        "endedBadlyPercent": 0,
-        "nxnative": "72bec7ba4452",
-        "otherBuilds": 1
+        "endedBadlyPercent": 57.7,
+        "endedBadly": {
+          "crashes": 15
+        },
+        "nxnative": "a8980282b96f",
+        "otherBuilds": 3
       }
     }
   ]
