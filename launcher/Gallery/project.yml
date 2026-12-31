@@ -79,6 +79,8 @@ targets:
       - path: Build/CartoucheReleases
         type: folder
         buildPhase: resources
+      - path: Build/CartoucheLicences.json
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.clabeuhtegrite.cartouche.gallery

@@ -23,9 +23,11 @@
 #
 # --prepared builds the sources prepare.sh left in build/app/work/src.
 # --sidestore-key prints the key of the SideStore they build: a digest of its
-# prepared sources (tree_digest.py), of this script, of Xcode's version and of
-# ldid. --sidestore-cache DIR takes DIR/SideStore.ipa when DIR/key is that
-# key, and otherwise builds SideStore and keeps it there with its key.
+# prepared sources (tree_digest.py), of this script, of what gathers the
+# licences (app/licences), of Xcode's version and of ldid. --sidestore-cache
+# DIR takes DIR/SideStore.ipa when DIR/key is that key, and otherwise builds
+# SideStore and keeps it there with its key; beside it, SideStore-licences.json,
+# the licences of what it is built with, which only its build's packages tell.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -74,6 +76,9 @@ done
   echo "app/tools/dylibify is empty: run git submodule update --init --recursive" >&2; exit 1; }
 
 WORK="$OUT/work"
+# The licences of what the app is built with, which its page Licences shows
+# (docs/decisions/271.md).
+LICENCES="$APP/licences"
 if [ "$PREPARED" = true ]; then
   for project in LiveContainer SideStore; do
     [ -d "$WORK/src/$project" ] || { echo "$WORK/src/$project is missing: run app/scripts/prepare.sh first" >&2; exit 1; }
@@ -84,11 +89,13 @@ else
 fi
 
 # The key of the SideStore the prepared sources build, before the build
-# below touches them: what goes into it, the recipe below, Xcode and ldid.
+# below touches them: what goes into it, the recipe below, what gathers its
+# licences, Xcode and ldid.
 sidestore_key() {
   {
     echo "Cartouche's built-in SideStore"
     shasum -a 256 < "$HERE/build.sh"
+    cat "$LICENCES"/*.py "$LICENCES/works.json" "$LICENCES"/texts/* "$LICENCES"/ready-built/* | shasum -a 256
     xcodebuild -version
     shasum -a 256 < "$(command -v ldid)"
     python3 "$HERE/tree_digest.py" "$WORK/src/SideStore"
@@ -108,6 +115,7 @@ KEY=""
 if [ -n "$KEY" ] && [ -s "$SIDESTORE_CACHE/SideStore.ipa" ] && [ "$(cat "$SIDESTORE_CACHE/key" 2>/dev/null)" = "$KEY" ]; then
   echo "== SideStore from $SIDESTORE_CACHE, built from these very sources (key $KEY)"
   cp "$SIDESTORE_CACHE/SideStore.ipa" "$WORK/src/SideStore/SideStore.ipa"
+  cp "$SIDESTORE_CACHE/SideStore-licences.json" "$WORK/SideStore-licences.json"
 else
   echo "== building SideStore"
   STARTED=$SECONDS
@@ -119,10 +127,12 @@ else
     make ipa
   )
   echo "== SideStore built in $((SECONDS - STARTED)) s"
+  python3 "$LICENCES/collect.py" --xcode "$WORK/src/SideStore/AltStore.xcodeproj" --out "$WORK/SideStore-licences.json"
   if [ -n "$KEY" ]; then
     mkdir -p "$SIDESTORE_CACHE"
     rm -f "$SIDESTORE_CACHE/key"
     cp "$WORK/src/SideStore/SideStore.ipa" "$SIDESTORE_CACHE/SideStore.ipa"
+    cp "$WORK/SideStore-licences.json" "$SIDESTORE_CACHE/SideStore-licences.json"
     echo "$KEY" > "$SIDESTORE_CACHE/key"
     echo "== SideStore kept in $SIDESTORE_CACHE (key $KEY)"
   fi
@@ -161,6 +171,10 @@ STARTED=$SECONDS
 )
 echo "== LiveContainer built in $((SECONDS - STARTED)) s"
 
+echo "== the licences of what it is built with"
+python3 "$LICENCES/collect.py" --app iphone --xcode "$WORK/src/LiveContainer/LiveContainer.xcodeproj" \
+  --with "$WORK/SideStore-licences.json" --out "$WORK/CartoucheLicences.json"
+
 echo "== packaging"
 COMMIT="$(git -C "$ROOT" rev-parse --short=7 HEAD 2>/dev/null || echo unknown)"
 "$HERE/package.sh" \
@@ -170,6 +184,7 @@ COMMIT="$(git -C "$ROOT" rev-parse --short=7 HEAD 2>/dev/null || echo unknown)"
   --resources "$WORK/src/LiveContainer/.github/sidelc" \
   --catalog "$ROOT/catalog" \
   --releases "$ROOT/app/releases" \
+  --licences "$WORK/CartoucheLicences.json" \
   --bundle-id "$CARTOUCHE_BUNDLE_ID" \
   --name "$CARTOUCHE_DISPLAY_NAME" \
   --url-scheme "$CARTOUCHE_URL_SCHEME" \

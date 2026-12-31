@@ -98,6 +98,10 @@ An IPA you installed that is not an nxnative game shows here, not on the console
 
 **Reset Cartouche** erases everything you put in Cartouche, your games and their saves here, your settings and your storage, signs you out of Apple and of Cartouche Cloud, then starts it again as it opened the first time, without a computer. Saves that are not in your saves folder are named first, with **Send them to the saves folder now**. What your storage holds, the certificate and the pairing file stay.
 
+## Licences
+
+Cartouche is free software, built with other people's free software. **System › Licences** shows its licence and leads to its source code, then lists each work it is built with: tap one to read its licence and find its project's page.
+
 ## Language
 
 Cartouche speaks English, French, Spanish or German: it follows your iPhone's language.

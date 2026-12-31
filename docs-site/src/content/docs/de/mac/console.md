@@ -60,7 +60,7 @@ Die Infoseite eines Spiels zeigt sein **Album** auch auf dem Mac, wie auf dem iP
 - **Dateien deiner Konsole:** die Mii-Köpfe und deine Miis, einmal von deiner Konsole hinzugefügt wie auf dem iPhone ([Die Seite „System“](/de/iphone/system/#die-dateien-deiner-konsole)), im eigenen Ordner von nxnative auf diesem Mac, den jedes Spiel liest.
 - **Dieser Mac:** sein Modell, sein Chip und sein macOS, und ob sein Grafikchip hat, was nxnative braucht.
 - **Updates:** die von Cartouche für Mac, mit **Nach Update suchen** und **Updates selbst installieren**.
-- **Spielmessungen** und **Problem melden**, wie auf dem iPhone.
+- **Spielmessungen**, **Lizenzen** und **Problem melden**, wie auf dem iPhone.
 
 ## Derselbe Speicher wie auf deinem iPhone
 

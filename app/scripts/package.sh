@@ -12,6 +12,7 @@
 #
 # usage: package.sh --archive LiveContainer.xcarchive --sidestore SideStore.ipa
 #                   --dylibify PATH --resources DIR --catalog DIR --releases DIR
+#                   --licences JSON
 #                   --bundle-id ID --name NAME --url-scheme SCHEME --version X.Y.Z
 #                   --source-url URL --second-source-url URL --covers-url URL
 #                   [--telemetry-url URL]
@@ -26,6 +27,7 @@ while [ $# -gt 0 ]; do
     --resources) RESOURCES="$2" ;;   # LiveContainer's .github/sidelc
     --catalog) CATALOG="$2" ;;       # Cartouche's catalog/
     --releases) RELEASES="$2" ;;     # app/releases/, each version's notes
+    --licences) LICENCES="$2" ;;     # what app/licences/collect.py wrote
     --bundle-id) BUNDLE_ID="$2" ;;
     --name) NAME="$2" ;;
     --url-scheme) URL_SCHEME="$2" ;;
@@ -43,7 +45,7 @@ while [ $# -gt 0 ]; do
   esac
   shift 2
 done
-: "${ARCHIVE:?} ${SIDESTORE_IPA:?} ${DYLIBIFY:?} ${RESOURCES:?} ${CATALOG:?} ${RELEASES:?} ${BUNDLE_ID:?} ${NAME:?} ${URL_SCHEME:?} ${VERSION:?} ${SOURCE_URL:?} ${SECOND_SOURCE_URL:?} ${COVERS_URL:?} ${UPDATE_KEY:?} ${UPDATE_BACKUP_KEY:?} ${UPDATE_SIGNATURES:?} ${COMMIT:?} ${OUT_IPA:?}"
+: "${ARCHIVE:?} ${SIDESTORE_IPA:?} ${DYLIBIFY:?} ${RESOURCES:?} ${CATALOG:?} ${RELEASES:?} ${LICENCES:?} ${BUNDLE_ID:?} ${NAME:?} ${URL_SCHEME:?} ${VERSION:?} ${SOURCE_URL:?} ${SECOND_SOURCE_URL:?} ${COVERS_URL:?} ${UPDATE_KEY:?} ${UPDATE_BACKUP_KEY:?} ${UPDATE_SIGNATURES:?} ${COMMIT:?} ${OUT_IPA:?}"
 # LiveContainer+SideStore's: iloader gives it, with the team identifier, to
 # any app that carries a com.SideStore.SideStore framework.
 APP_GROUP="group.com.SideStore.SideStore"
@@ -81,6 +83,10 @@ cp "$CATALOG"/games/*.json "$APP/CartoucheCatalog/games/"
 # System page lists them (launcher/Sources/CartoucheReleaseNotes.swift).
 mkdir -p "$APP/CartoucheReleases"
 cp "$RELEASES"/[0-9]*.md "$APP/CartoucheReleases/"
+
+# The free software the app is built with, with the text of each licence,
+# which the System page's Licences shows (launcher/Sources/CartoucheLicences.swift).
+cp "$LICENCES" "$APP/CartoucheLicences.json"
 
 # Names. iloader's Pairing page lists the apps it can place a pairing file
 # in by the CFBundleDisplayName of their Info.plist, and gives the one named

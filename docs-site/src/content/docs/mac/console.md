@@ -60,7 +60,7 @@ A game's sheet shows its **Album** on the Mac too, as on the iPhone ([A game's s
 - **Your console's files:** the Mii heads and your Miis, added once from your console as on the iPhone ([The System page](/iphone/system/#your-consoles-files)), in nxnative's own folder on this Mac, which every game reads.
 - **This Mac:** its model, chip and macOS, and whether its graphics chip has what nxnative needs.
 - **Updates:** Cartouche for Mac's, with **Check for an update** and **Install updates by itself**.
-- **Game measurements** and **Report a problem**, as on the iPhone.
+- **Game measurements**, **Licences** and **Report a problem**, as on the iPhone.
 
 ## The same storage as your iPhone
 

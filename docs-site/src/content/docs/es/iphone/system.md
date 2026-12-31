@@ -98,6 +98,10 @@ Una IPA que instalaste y que no es un juego de nxnative aparece aquí, no en la 
 
 **Restablecer Cartouche** borra todo lo que pusiste en Cartouche, tus juegos y sus partidas guardadas aquí, tus ajustes y tu almacenamiento, cierra tu sesión de Apple y de Cartouche Cloud, y luego lo abre de nuevo como la primera vez, sin ordenador. Las partidas guardadas que no están en tu carpeta de partidas guardadas se nombran antes, con **Enviarlas ahora a la carpeta de partidas guardadas**. Lo que guarda tu almacenamiento, el certificado y el archivo de emparejamiento se quedan.
 
+## Licencias
+
+Cartouche es software libre, hecho con el software libre de otros. **Sistema › Licencias** muestra su licencia y lleva a su código fuente, y después enumera cada componente con el que está hecho: toca uno para leer su licencia y encontrar la página de su proyecto.
+
 ## Idioma
 
 Cartouche habla español, inglés, francés o alemán: sigue el idioma de tu iPhone.

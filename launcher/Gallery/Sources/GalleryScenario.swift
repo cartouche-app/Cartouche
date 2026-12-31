@@ -59,6 +59,10 @@
 //        home-in-place-saving            that screen as the game saves
 //                                        before it ends
 //        library                         every game, open over the home
+//        licences                        the licences of what Cartouche is
+//                                        built with, from the System page,
+//                                        or that of the work whose name is
+//                                        -GalleryCategory
 //        mac-builds                      all the Mac's builds, as System
 //                                        opens them (work: mac-builds,
 //                                        mac-crashing, or mac-too-old)
@@ -680,6 +684,8 @@
 //      -GalleryCategory <category>       where the screen opens, one of these:
 //        <a section of nxnative's>       on a game's settings, that section,
 //                                        such as Controls
+//        <the name of a work>            on the licences (screen licences),
+//                                        that work's
 //        cartouche.saves                 on a game's settings, its cloud
 //                                        saves
 //        cloud                           on the System page, the page

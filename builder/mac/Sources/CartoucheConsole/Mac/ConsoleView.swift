@@ -380,8 +380,11 @@ public struct CartoucheMacConsoleView: View {
         /// the iPhone's too; how to name the games, from the Storage page;
         /// the guide to a first game on this Mac (ConsoleGuide.swift), from
         /// the System page or from its card on the home; the files of the
-        /// player's console, the iPhone's page (CartoucheConsoleFilesView).
-        case system, storage, telemetry, report, naming, guide, consoleFiles
+        /// player's console, the iPhone's page (CartoucheConsoleFilesView);
+        /// the licences of what the app is built with
+        /// (CartoucheLicencesView), and one of them.
+        case system, storage, telemetry, report, naming, guide, consoleFiles, licences
+        case licence(CartoucheLicences.Page)
     }
 
     /// The console on its home, or with every game open (SHOWINGLIBRARY),
@@ -394,14 +397,17 @@ public struct CartoucheMacConsoleView: View {
     /// its Game measurements page (SHOWINGMEASURES), or its Report a
     /// problem page (SHOWINGREPORT), or the guide to a first game on this
     /// Mac (SHOWINGGUIDE), or the page of the console's files
-    /// (SHOWINGCONSOLEFILES), as the app's gallery shows it.
+    /// (SHOWINGCONSOLEFILES), or the licences (SHOWINGLICENCES) and that of
+    /// the work named SHOWINGLICENCEOF, as the app's gallery shows it.
     public init(showingLibrary: Bool = false, showingSettings: Bool = false, settingsSection: String? = nil,
                 showingInfo: Bool = false, showingSheetOf titleID: String? = nil, showingSaves: CartoucheMacSavesPage? = nil,
                 showingSystem: Bool = false, showingStorage: Bool = false, showingMeasures: Bool = false,
-                showingReport: Bool = false, showingGuide: Bool = false, showingConsoleFiles: Bool = false) {
+                showingReport: Bool = false, showingGuide: Bool = false, showingConsoleFiles: Bool = false,
+                showingLicences: Bool = false, showingLicenceOf work: String? = nil) {
         _path = State(initialValue: showingLibrary ? [.library] : showingStorage ? [.system, .storage]
                         : showingMeasures ? [.system, .telemetry] : showingReport ? [.system, .report]
                         : showingGuide ? [.system, .guide] : showingConsoleFiles ? [.system, .consoleFiles]
+                        : showingLicences ? [.system, .licences] + Self.licence(of: work)
                         : showingSystem ? [.system] : [])
         opensSettings = showingSettings
         opensSettingsSection = settingsSection
@@ -409,6 +415,13 @@ public struct CartoucheMacConsoleView: View {
         opensSheetOf = titleID
         opensSavesPage = titleID == nil ? nil : showingSaves
         _showsSavesPage = State(initialValue: titleID != nil && showingSaves != nil)
+    }
+
+    /// The page of the licence of the work of that NAME, over the licences.
+    private static func licence(of name: String?) -> [Route] {
+        guard let name, let licences = CartoucheLicences.carried(),
+              let work = licences.works.first(where: { $0.name == name }) else { return [] }
+        return [.licence(licences.page(of: work))]
     }
 
     /// Nothing open beside the console or over it that takes the
@@ -528,6 +541,12 @@ public struct CartoucheMacConsoleView: View {
                     case .consoleFiles:
                         CartoucheConsoleFilesView()
                             .cartoucheConsolePage(CartoucheText.consoleFilesTitle, back: CartoucheText.systemTab)
+                    case .licences:
+                        CartoucheLicencesView()
+                            .cartoucheConsolePage(CartoucheText.licencesTitle, back: CartoucheText.systemTab)
+                    case .licence(let page):
+                        CartoucheLicenceView(page: page)
+                            .cartoucheConsolePage(page.work.name, back: CartoucheText.licencesTitle)
                     case .naming:
                         CartoucheNamingView()
                             .cartoucheConsolePage(CartoucheText.namingTitle, back: CartoucheText.storageTitle)

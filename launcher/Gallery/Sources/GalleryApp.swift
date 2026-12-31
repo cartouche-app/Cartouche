@@ -1032,6 +1032,17 @@ struct CartoucheGalleryApp: App {
                 CartoucheReleaseNotesView(notes: Array(CartoucheWhatsNew.carried.prefix(CartoucheWhatsNew.listed)))
             }
             .preferredColorScheme(.dark)
+        case "licences":
+            // As the System page opens them, or one of them as they do.
+            NavigationStack {
+                if let licences = scenario.category == nil ? nil : CartoucheLicences.carried(),
+                   let work = licences.works.first(where: { $0.name == scenario.category }) {
+                    CartoucheLicenceView(page: licences.page(of: work))
+                } else {
+                    CartoucheLicencesView()
+                }
+            }
+            .preferredColorScheme(.dark)
         case "reset", "reset-end":
             // As the System page opens it, or at its end.
             NavigationStack {

@@ -2,9 +2,10 @@
 # Makes Cartouche.app, the Mac's Cartouche, in DESTINATION (builder/mac/build by default):
 # the SwiftUI app built for Apple silicon, the builder's engine (the Python
 # package cartouche_builder, which the app runs) and the covers list in its
-# resources, with the catalogue and the words of Cartouche's console, its
-# icon, its Info.plist, cartouche-signer in its Helpers (signer/, which
-# renews Cartouche on the iPhone from this Mac), and its ad hoc signature.
+# resources, with the catalogue and the words of Cartouche's console, the
+# licences of what it is built with (app/licences), its icon, its Info.plist,
+# cartouche-signer in its Helpers (signer/, which renews Cartouche on the
+# iPhone from this Mac), and its ad hoc signature.
 #
 #   builder/mac/bundle.sh [DESTINATION]
 #
@@ -42,9 +43,9 @@ esac
 swift build -c release --arch arm64 --package-path "$here"
 binary="$(swift build -c release --arch arm64 --package-path "$here" --show-bin-path)/CartoucheBuilder"
 
-# cartouche-signer, for Apple silicon too (signer/build.sh); or the one
-# CARTOUCHE_SIGNER_BINARY names, built so already (the Builder workflow builds
-# it on a Mac of its own).
+# cartouche-signer, for Apple silicon too (signer/build.sh), with the licences
+# of its crates beside it; or the one CARTOUCHE_SIGNER_BINARY names, built so
+# already (the Builder workflow builds it on a Mac of its own).
 signer="${CARTOUCHE_SIGNER_BINARY:-}"
 if [ -z "$signer" ]; then
   signer="$("$here/signer/build.sh")"
@@ -75,6 +76,11 @@ cp "$root/catalog/devices.json" "$root/catalog/nxnative.json" "$root/catalog/cov
 cp "$root"/catalog/games/*.json "$app/Contents/Resources/CartoucheCatalog/games/"
 python3 "$here/console/strings.py" "$root/launcher/Sources/Cartouche.xcstrings" "$here/console/Console.xcstrings" \
   "$app/Contents/Resources" >/dev/null
+
+# The free software the app is built with, with the text of each licence,
+# which the System page's Licences shows (launcher/Sources/CartoucheLicences.swift).
+python3 "$root/app/licences/collect.py" --app mac --swift "$here/.build" \
+  --with "$(dirname "$signer")/cartouche-signer-licences.json" --out "$app/Contents/Resources/CartoucheLicences.json"
 
 # The icon, from macOS's variant of Cartouche's (app/icon/make_icon.py).
 icons=$(mktemp -d)

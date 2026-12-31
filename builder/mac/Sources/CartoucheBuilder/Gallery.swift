@@ -62,21 +62,20 @@ enum Gallery {
         // a few ticked, one of them writing the game's code, which a Mac
         // runs, in a window as tall as their page, and the file of an older
         // version alone, which this Mac makes for the version installed
-        // (decision 215), its amiibo, made-up
-        // files of the player's, one chosen, and its album, pictures
-        // drawn by the gallery, never a game's; its System page, and the Storage page
-        // that one opens, with the player's connections, its Game
-        // measurements page and its Report a problem page; the guide to a
-        // first game on this Mac, and its card on the home, for a player
-        // who has built games and played none yet; the home's offer of a
-        // saves folder once the first game is over, the saves in the
-        // builder's own folder, on this Mac alone (decision 178). A game's
-        // settings page, for a game nxnative found no list of languages
-        // for: its files listing four, an edition for Asia's, and none, as
-        // the console showed every such game before it read them (decision
-        // 184), with Mute sound (decision 227); and on its Controls, with
-        // Buttons by letter, the Mac's Keyboard mode and Controllers in the
-        // background and the sticks' dead zones, in the player's language
+        // (decision 215), its amiibo, made-up files of the player's, one
+        // chosen, and its album, pictures drawn by the gallery, never a
+        // game's; its System page, and the Storage page that one opens, with
+        // the player's connections, its Game measurements page and its Report
+        // a problem page; the guide to a first game on this Mac, and its card
+        // on the home, for a player who has built games and played none yet;
+        // the home's offer of a saves folder once the first game is over, the
+        // saves in the builder's own folder, on this Mac alone (decision 178).
+        // A game's settings page, for a game nxnative found no list of
+        // languages for: its files listing four, an edition for Asia's, and
+        // none, as the console showed every such game before it read them
+        // (decision 184), with Mute sound (decision 227); and on its Controls,
+        // with Buttons by letter, the Mac's Keyboard mode and Controllers in
+        // the background and the sticks' dead zones, in the player's language
         // (decisions 217 and 222).
         case console, consoleLibrary = "console-library", consoleSettings = "console-settings", consoleInfo = "console-info"
         case consoleSettingsLanguages = "console-settings-languages", consoleSettingsUnlisted = "console-settings-languages-unlisted"
@@ -89,10 +88,9 @@ enum Gallery {
         case consoleSystem = "console-system", consoleStorage = "console-storage", consoleMeasures = "console-measures"
         case consoleReport = "console-report", consoleGuide = "console-guide", consoleFirstGame = "console-first-game"
         case consoleSavesOffer = "console-saves-offer", consoleSavesWaiting = "console-saves-waiting"
-        // The System page's files of the player's console: the Mii heads
-        // of the Switch and 12 Miis in nxnative's own folder of them
-        // (decision 182).
-        case consoleFiles = "console-files"
+        // The System page's files of the player's console, the Mii heads of
+        // the Switch and 12 Miis (182), and its licences, then one (271).
+        case consoleFiles = "console-files", consoleLicences = "console-licences", consoleLicence = "console-licence"
         // The console's home above the app's own update, as the library.
         case consoleUpdate = "console-update"
         // What the window's height leaves out: the settings' Builds tab, and
@@ -201,7 +199,7 @@ enum Gallery {
             [.console, .consoleLibrary, .consoleSettings, .consoleSettingsLanguages, .consoleSettingsUnlisted,
              .consoleSettingsControls, .consoleInfo, .consoleSheet, .consoleSheetNewer, .consoleSaves,
              .consoleSwitchSave, .consoleGameLog, .consoleMods, .consoleCheats, .consoleCheatsCarry, .consoleAmiibo, .consoleAlbum,
-             .consoleSystem, .consoleStorage, .consoleMeasures,
+             .consoleSystem, .consoleStorage, .consoleMeasures, .consoleLicences, .consoleLicence,
              .consoleReport, .consoleGuide, .consoleFirstGame, .consoleSavesOffer, .consoleSavesWaiting,
              .consoleFiles, .consoleUpdate, .consoleLow, .consoleInstall].contains(self)
         }
@@ -475,7 +473,7 @@ enum Gallery {
         case .console, .consoleLibrary, .consoleSettings, .consoleSettingsLanguages, .consoleSettingsUnlisted,
              .consoleSettingsControls, .consoleInfo, .consoleSheet, .consoleSheetNewer, .consoleSaves, .consoleSwitchSave,
              .consoleGameLog, .consoleMods, .consoleCheats, .consoleCheatsCarry, .consoleAmiibo, .consoleAlbum, .consoleSystem,
-             .consoleStorage, .consoleMeasures, .consoleReport,
+             .consoleStorage, .consoleMeasures, .consoleReport, .consoleLicences, .consoleLicence,
              .consoleGuide, .consoleFirstGame, .consoleSavesOffer, .consoleSavesWaiting, .consoleFiles, .consoleUpdate, .consoleLow, .consoleInstall:
             ConsoleGallery.prepare(language: L10n.code, newer: page == .consoleSheetNewer,
                                    firstGame: page == .consoleGuide || page == .consoleFirstGame,
@@ -493,7 +491,9 @@ enum Gallery {
                                          showingSaves: page.savesPage,
                                          showingSystem: page == .consoleSystem, showingStorage: page == .consoleStorage,
                                          showingMeasures: page == .consoleMeasures, showingReport: page == .consoleReport,
-                                         showingGuide: page == .consoleGuide, showingConsoleFiles: page == .consoleFiles), model)
+                                         showingGuide: page == .consoleGuide, showingConsoleFiles: page == .consoleFiles,
+                                         showingLicences: page == .consoleLicences || page == .consoleLicence,
+                                         showingLicenceOf: page == .consoleLicence ? "SMBClient" : nil), model)
         case .gameAfterConsole:
             // The console first, in the window, as the player had it.
             ConsoleGallery.prepare(language: L10n.code)

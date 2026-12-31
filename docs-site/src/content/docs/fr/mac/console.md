@@ -60,7 +60,7 @@ La fiche d'un jeu montre aussi son **Album** sur le Mac, comme sur l'iPhone ([La
 - **Fichiers de votre console :** les têtes des Mii et vos Mii, ajoutés une fois depuis votre console comme sur l'iPhone ([La page Système](/fr/iphone/system/#les-fichiers-de-votre-console)), dans le dossier propre à nxnative sur ce Mac, que lit chaque jeu.
 - **Ce Mac :** son modèle, sa puce et macOS, et si sa puce graphique a ce dont nxnative a besoin.
 - **Mises à jour :** celles de Cartouche pour Mac, avec **Rechercher une mise à jour** et **Installer les mises à jour tout seul**.
-- **Mesures de jeu** et **Signaler un problème**, comme sur l'iPhone.
+- **Mesures de jeu**, **Licences** et **Signaler un problème**, comme sur l'iPhone.
 
 ## Le même stockage que votre iPhone
 

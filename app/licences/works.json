@@ -1,0 +1,86 @@
+{
+  "about": "The works collect.py cannot find by itself: see README.md, in this folder.",
+  "apps": {
+    "iphone": {
+      "app": {"name": "Cartouche", "licence": "AGPL-3.0", "url": "https://github.com/cartouche-app/Cartouche", "texts": ["LICENSE"]},
+      "works": [
+        {"name": "LiveContainer", "licence": "AGPL-3.0", "url": "https://github.com/LiveContainer/LiveContainer", "texts": ["app/LiveContainer/LICENSE"]},
+        {"name": "SideStore", "licence": "AGPL-3.0", "url": "https://github.com/SideStore/SideStore", "texts": ["app/SideStore/LICENSE"]},
+        {"name": "nxnative", "licence": "MIT", "url": "https://github.com/seedds/nxnative", "copyright": "Copyright (c) 2026 nxnative contributors", "texts": ["app/licences/texts/MIT.txt"]},
+        {"name": "litehook", "licence": "MIT", "url": "https://github.com/LiveContainer/litehook", "texts": ["app/LiveContainer/litehook/LICENSE"]},
+        {"name": "ElleKit", "licence": "BSD-3-Clause", "url": "https://github.com/tealbathingsuit/ellekit", "texts": ["app/LiveContainer/Resources/Frameworks/CydiaSubstrate.framework/LICENSE"]},
+        {"name": "zsign", "licence": "MIT", "url": "https://github.com/zhlynn/zsign", "copyright": "Copyright (c) zhlynn and the contributors of zsign", "texts": ["app/licences/texts/MIT.txt"]},
+        {"name": "CFastFind", "licence": "MIT", "url": "https://github.com/pinauten/PatchfinderUtils", "copyright": "Copyright (c) 2021 Linus Henze", "texts": ["app/licences/texts/MIT.txt"]},
+        {"name": "FrontBoardAppLauncher", "licence": "Apache-2.0", "url": "https://github.com/khanhduytran0/FrontBoardAppLauncher", "copyright": "Copyright (c) khanhduytran0 and the contributors of FrontBoardAppLauncher", "texts": ["app/licences/texts/Apache-2.0.txt"]},
+        {"name": "OpenSSL", "version": "3.6.5", "licence": "Apache-2.0", "url": "https://www.openssl.org", "copyright": "Copyright (c) 1998-2026 The OpenSSL Project Authors\nCopyright (c) 1995-1998 Eric A. Young, Tim J. Hudson", "texts": ["app/licences/texts/Apache-2.0.txt"]}
+      ]
+    },
+    "mac": {
+      "app": {"name": "Cartouche", "licence": "AGPL-3.0", "url": "https://github.com/cartouche-app/Cartouche", "texts": ["LICENSE"]},
+      "works": [
+        {"name": "nxnative", "licence": "MIT", "url": "https://github.com/seedds/nxnative", "copyright": "Copyright (c) 2026 nxnative contributors", "texts": ["app/licences/texts/MIT.txt"]}
+      ]
+    },
+    "installer": {
+      "app": {"name": "Cartouche Installer", "licence": "MIT", "url": "https://github.com/cartouche-app/Cartouche", "texts": ["installer/LICENSE"]},
+      "works": [
+        {"name": "iloader", "licence": "MIT", "url": "https://github.com/nab138/iloader", "copyright": "Copyright (c) 2025 nab138", "texts": ["app/licences/texts/MIT.txt"]},
+        {"name": "Font Awesome Free", "version": "6", "licence": "CC-BY-4.0", "url": "https://fontawesome.com", "texts": ["app/licences/texts/FontAwesome.txt"]},
+        {"name": "Microsoft Edge WebView2 loader", "licence": "BSD-3-Clause", "url": "https://www.nuget.org/packages/Microsoft.Web.WebView2", "texts": ["app/licences/texts/WebView2.txt"]}
+      ]
+    },
+    "gallery": {
+      "app": {"name": "Cartouche", "licence": "AGPL-3.0", "url": "https://github.com/cartouche-app/Cartouche", "texts": ["LICENSE"]},
+      "works": [
+        {"name": "LiveContainer", "licence": "AGPL-3.0", "url": "https://github.com/LiveContainer/LiveContainer", "texts": ["LICENSE"]},
+        {"name": "SideStore", "licence": "AGPL-3.0", "url": "https://github.com/SideStore/SideStore", "texts": ["LICENSE"]},
+        {"name": "nxnative", "licence": "MIT", "url": "https://github.com/seedds/nxnative", "copyright": "Copyright (c) 2026 nxnative contributors", "texts": ["app/licences/texts/MIT.txt"]}
+      ],
+      "crates": "app/licences/ready-built/SideStore-crates.json"
+    }
+  },
+  "rust": [
+    {"name": "Rust", "licence": "MIT OR Apache-2.0", "url": "https://www.rust-lang.org", "copyright": "Copyright (c) The Rust Project Contributors", "texts": ["app/licences/texts/MIT.txt", "app/licences/texts/Apache-2.0.txt"]}
+  ],
+  "ready_built": {
+    "IDevice": {
+      "of": "/v0.1.68-ss-3e55c84/",
+      "crates": "app/licences/ready-built/SideStore-crates.json"
+    },
+    "EMProxy": {
+      "of": "/v0.9.3/",
+      "crates": "app/licences/ready-built/SideStore-crates.json",
+      "works": [
+        {"name": "em_proxy", "version": "0.9.3", "licence": "AGPL-3.0", "url": "https://github.com/SideStore/em_proxy", "copyright": "Copyright (c) Jackson Coxson and the contributors of em_proxy", "texts": ["LICENSE"]}
+      ]
+    },
+    "OpenSSL": {
+      "of": "/3.6.2000/",
+      "works": [
+        {"name": "OpenSSL", "version": "3.6.2", "licence": "Apache-2.0", "url": "https://www.openssl.org", "copyright": "Copyright (c) 1998-2026 The OpenSSL Project Authors\nCopyright (c) 1995-1998 Eric A. Young, Tim J. Hudson", "texts": ["app/licences/texts/Apache-2.0.txt"]}
+      ]
+    },
+    "libimobiledevice": {
+      "of": "/1.4.0-ss-0f88f7b/",
+      "works": [
+        {"name": "libimobiledevice", "version": "1.4.0", "licence": "LGPL-2.1-or-later", "url": "https://libimobiledevice.org", "copyright": "Copyright (c) the libimobiledevice contributors", "texts": ["app/licences/texts/LGPL-2.1.txt"]},
+        {"name": "libimobiledevice-glue", "licence": "LGPL-2.1-or-later", "url": "https://github.com/libimobiledevice/libimobiledevice-glue", "copyright": "Copyright (c) the libimobiledevice contributors", "texts": ["app/licences/texts/LGPL-2.1.txt"]},
+        {"name": "libplist", "licence": "LGPL-2.1-or-later", "url": "https://github.com/libimobiledevice/libplist", "copyright": "Copyright (c) the libplist contributors", "texts": ["app/licences/texts/LGPL-2.1.txt"]},
+        {"name": "jsmn", "licence": "MIT", "url": "https://github.com/zserge/jsmn", "copyright": "Copyright (c) 2010 Serge A. Zaitsev", "texts": ["app/licences/texts/MIT.txt"]},
+        {"name": "libusbmuxd", "licence": "LGPL-2.1-or-later", "url": "https://github.com/libimobiledevice/libusbmuxd", "copyright": "Copyright (c) the libusbmuxd contributors", "texts": ["app/licences/texts/LGPL-2.1.txt"]}
+      ]
+    },
+    "Unicorn": {
+      "of": "/2.1.4-xcf-a53ddc9/",
+      "works": [
+        {"name": "Unicorn Engine", "version": "2.1.4", "licence": "GPL-2.0", "url": "https://www.unicorn-engine.org", "texts": ["app/licences/texts/Unicorn.txt", "app/licences/texts/GPL-2.0.txt", "app/licences/texts/LGPL-2.1.txt"]}
+      ]
+    }
+  },
+  "packages": {
+    "launcher": {"own": true},
+    "minimuxer": {"name": "minimuxer", "url": "https://github.com/SideStore/minimuxer"},
+    "sidesign": {"licence": "GPL-3.0", "url": "https://github.com/SideStore/SideSign", "copyright": "Copyright (c) the contributors of SideStore and SideSign", "texts": ["app/licences/texts/GPL-3.0.txt"]},
+    "smbclient": {"url": "https://github.com/kishikawakatsumi/SMBClient"}
+  }
+}

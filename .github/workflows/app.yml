@@ -97,11 +97,12 @@ jobs:
               # requests, which change only the source, and what the CI,
               # Storage, Launcher screens and Launcher harness workflows
               # check.
-              app/README.md|app/patches/README.md|app/releases/README.md|app/sidestore-source.json|app/sidestore-player-source.json|app/tests/*|launcher/README.md|launcher/StorageTests/*|launcher/Gallery/*|launcher/Harness/*) ;;
+              app/README.md|app/licences/README.md|app/patches/README.md|app/releases/README.md|app/sidestore-source.json|app/sidestore-player-source.json|app/tests/*|launcher/README.md|launcher/StorageTests/*|launcher/Gallery/*|launcher/Harness/*) ;;
               # What the app is built from (app/scripts/prepare.sh and
               # package.sh), each version's release notes included, which
-              # What's new shows.
-              app/*|.gitmodules|launcher/*|catalog/devices.json|catalog/nxnative.json|catalog/games/*)
+              # What's new shows, and Cartouche's own licence, which Licences
+              # shows.
+              app/*|.gitmodules|launcher/*|LICENSE|catalog/devices.json|catalog/nxnative.json|catalog/games/*)
                 BUILD=true ;;
             esac
           done < <(git diff --name-only HEAD^1 HEAD)

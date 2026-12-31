@@ -98,6 +98,10 @@ Une IPA que vous avez installée et qui n'est pas un jeu nxnative apparaît ici,
 
 **Réinitialiser Cartouche** efface tout ce que vous avez mis dans Cartouche, vos jeux et leurs sauvegardes ici, vos réglages et votre stockage, vous déconnecte d'Apple et de Cartouche Cloud, puis le relance comme à sa première ouverture, sans ordinateur. Les sauvegardes qui ne sont pas dans votre dossier des sauvegardes sont d'abord nommées, avec **Les envoyer maintenant dans le dossier des sauvegardes**. Ce que contient votre stockage, le certificat et le fichier de jumelage restent.
 
+## Licences
+
+Cartouche est un logiciel libre, construit avec d'autres logiciels libres. **Système › Licences** montre sa licence et mène à son code source, puis liste chacun des logiciels qui le composent : touchez-en un pour lire sa licence et trouver la page de son projet.
+
 ## Langue
 
 Cartouche parle anglais, français, espagnol ou allemand : il suit la langue de votre iPhone.

@@ -97,15 +97,16 @@ jobs:
           # key the app is built with, the check its updater makes through
           # CartoucheCore, and cartouche-signer's, the Installer's file; the
           # repository cartouche-signer reads Cartouche's source and IPA in,
-          # the Installer's file too (docs/decisions/203.md); and the anisette
+          # the Installer's file too (docs/decisions/203.md); the anisette
           # machines it signs in to Apple with, as the Installer does
-          # (docs/decisions/245.md).
+          # (docs/decisions/245.md); and what gathers the licences of what it
+          # is built with (docs/decisions/271.md).
           # shellcheck disable=SC2206
           FILES=(builder launcher/Package.swift $SHARED launcher/Sources/Cartouche.xcstrings
             app/SMBClient telemetry/test/builder-reports.json installer/src-tauri/fakes
             launcher/Sources/CartoucheReleaseSignature.swift app/update-signing.env app/update-signing-vectors.json
             installer/src-tauri/src/update_signature.rs app/repository.env installer/src-tauri/src/repository.rs
-            installer/src-tauri/src/anisette.rs .github/workflows/builder.yml)
+            installer/src-tauri/src/anisette.rs app/licences LICENSE .github/workflows/builder.yml)
           if git diff --quiet HEAD^1 HEAD -- "${FILES[@]}"; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "This pull request changes none of the files the Mac app is built from: nothing to build." >> "$GITHUB_STEP_SUMMARY"
@@ -152,7 +153,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: cartouche-signer
-          path: build/signer/cartouche-signer
+          path: |
+            build/signer/cartouche-signer
+            build/signer/cartouche-signer-licences.json
           retention-days: 1
           if-no-files-found: error
 
@@ -214,13 +217,15 @@ jobs:
         run: |
           signer="$(builder/mac/signer/build.sh)"
           mkdir -p build/signer
-          cp "$signer" build/signer/
+          cp "$signer" "$(dirname "$signer")/cartouche-signer-licences.json" build/signer/
           echo "key=signer-$(builder/mac/signer/build.sh --key)" >> "$GITHUB_OUTPUT"
       - name: Upload it
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: cartouche-signer
-          path: build/signer/cartouche-signer
+          path: |
+            build/signer/cartouche-signer
+            build/signer/cartouche-signer-licences.json
           retention-days: 1
           if-no-files-found: error
       # On main, for every pull request; in a pull request, for its next runs.
@@ -352,7 +357,8 @@ jobs:
           PYTHONDONTWRITEBYTECODE: "1"
         run: '"$CARTOUCHE_BUILDER_PYTHON" tests/parts.py'
       # cartouche-signer, as the job above built it or the first one found
-      # it, for bundle.sh to put in the app's Helpers.
+      # it, with the licences of its crates, for bundle.sh to put in the
+      # app's Helpers and in its list.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cartouche-signer

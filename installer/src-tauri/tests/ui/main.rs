@@ -35,6 +35,7 @@ use tauri::{AppHandle, Listener, Manager, Wry};
 mod cables;
 mod certificates;
 mod keyboard;
+mod licences;
 mod page;
 
 const EMAIL: &str = "camille.testeur@example.com";
@@ -80,6 +81,7 @@ const SCENARIOS: &[Scenario] = &[
     Scenario { name: "cables_fr", language: "fr", prepare: publish, run: cables::plugged_and_unplugged, file_dialogs: false },
     Scenario { name: "certificates_fr", language: "fr", prepare: publish, run: certificates::asked_before_a_revocation, file_dialogs: false },
     Scenario { name: "keyboard_fr", language: "fr", prepare: github_down, run: keyboard::without_a_mouse, file_dialogs: false },
+    Scenario { name: "licences_fr", language: "fr", prepare: publish, run: licences::read, file_dialogs: false },
 ];
 
 /// The version every scenario installs.
@@ -476,7 +478,7 @@ impl Ui {
         // innerText, which keeps the blocks apart: "…an app." then "Settings"
         // is not a key.
         let found = self.step(
-            r#"return document.body.innerText.match(/\b(common|dropdown|app|steps|install|apple_id|signing|device|operations?|certificates|app_ids|settings|dialog|error)\.[a-z_]+(\.[a-z_]+)*\b/gi);"#,
+            r#"return document.body.innerText.match(/\b(common|dropdown|app|steps|install|apple_id|signing|device|operations?|certificates|app_ids|settings|licences|dialog|error)\.[a-z_]+(\.[a-z_]+)*\b/gi);"#,
         );
         assert_eq!(found, Value::Null, "keys shown instead of texts");
     }

@@ -23,9 +23,10 @@ name: Installer
 on:
   # Not on main after a pull request: that one built the same files, and
   # Publish builds them again. With the key of the releases' signatures it is
-  # built with (update_signature.rs, docs/update-signing.md).
+  # built with (update_signature.rs, docs/update-signing.md), and what gathers
+  # the licences its window shows (docs/decisions/271.md).
   pull_request:
-    paths: ["installer/**", "app/update-signing.env", "app/update-signing-vectors.json", "app/repository.env", ".github/workflows/installer.yml"]
+    paths: ["installer/**", "app/licences/collect.py", "app/licences/works.json", "app/licences/texts/**", "app/update-signing.env", "app/update-signing-vectors.json", "app/repository.env", ".github/workflows/installer.yml"]
   workflow_dispatch:
     inputs:
       publish:
