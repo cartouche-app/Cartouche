@@ -32,6 +32,15 @@
 //  seen, and 52 sessions of 20 copies stopped so from 10 to 19 December
 //  2026 (the project's audit of 19 December, B1).
 //
+//  What the game may need is not all that goes while it plays: iOS and the
+//  other apps take room too. Of the 8 games played for ten minutes or more
+//  after iOS had freed enough, from 22 to 30 December 2026, 4 stopped for
+//  lack of room all the same, after 14 to 50 minutes. So Cartouche aims for
+//  a margin beyond, as far as iOS counts it, before a start found short and
+//  before one that has what the game may need with little more (isTight,
+//  docs/decisions/272.md). The margin never makes a start short: it changes
+//  neither what counts as enough nor the warning.
+//
 //  nxnative writes its sizes in GB of 2^30 bytes. Platform-independent:
 //  tested on its own by launcher/Package.swift.
 //
@@ -136,10 +145,27 @@ public enum CartoucheGameRoom {
     /// that iOS frees the rest too late.
     public static func countsPurgeable(free: Int64, available: Int64?) -> Bool {
         guard let available else { return false }
-        return available > free + (1 << 30)
+        return available > free + worthwhile
     }
 
+    /// What iOS has to have to free for Cartouche to fill the disk for it.
+    private static let worthwhile: Int64 = 1 << 30
+
     // MARK: Making room before a start
+
+    /// The room Cartouche aims for before a game that may need NEEDED
+    /// bytes: the margin more, as far as iOS counts as much AVAILABLE, and
+    /// never less than the slack more.
+    static func aim(needed: Int64, available: Int64?, pace: Pace = Pace()) -> Int64 {
+        max(needed + pace.slack, min(needed + pace.margin, available ?? 0))
+    }
+
+    /// Whether FREE covers the NEEDED bytes a game may take with so little
+    /// more that Cartouche makes room all the same: iOS, which counts
+    /// AVAILABLE, has over a gigabyte to add to it, up to the margin.
+    public static func isTight(_ free: Int64, needed: Int64, available: Int64?, pace: Pace = Pace()) -> Bool {
+        free >= needed && aim(needed: needed, available: available, pace: pace) > free + worthwhile
+    }
 
     /// What came of making room before a start (makeRoom).
     public enum Made: String, Sendable {
@@ -179,18 +205,24 @@ public enum CartoucheGameRoom {
     /// How Cartouche makes room: its file grows a STEP at a time, down to
     /// the FLOOR of what is left free, or by a step all the same at the
     /// floor, which iOS can give only by purging, and holds at most what
-    /// the game may need and the SLACK; it waits for iOS a TICK at a time,
-    /// PATIENCE without anything freed, the LIMIT in all, then for the
-    /// file's blocks to come back, SETTLE at most. A step is never under
-    /// SMALLEST, which leaves the floor alone.
+    /// the game may need and the SLACK, or the MARGIN as far as iOS counts
+    /// it; it waits for iOS a TICK at a time, PATIENCE without anything
+    /// freed, the LIMIT in all, then for the file's blocks to come back,
+    /// SETTLE at most. Once what the game may need is there, the margin
+    /// alone is worth less of the player's time: MARGINPATIENCE without
+    /// anything freed, MARGINLIMIT in all. A step is never under SMALLEST,
+    /// which leaves the floor alone.
     public struct Pace: Equatable, Sendable {
         public var step: Int64 = 1 << 30
         public var floor: Int64 = 256 << 20
         public var slack: Int64 = 256 << 20
+        public var margin: Int64 = 5 << 30
         public var smallest: Int64 = 16 << 20
         public var tick: TimeInterval = 0.25
         public var patience: TimeInterval = 3
         public var limit: TimeInterval = 15
+        public var marginPatience: TimeInterval = 2
+        public var marginLimit: TimeInterval = 5
         public var settle: TimeInterval = 2
 
         public init() {}
@@ -202,11 +234,13 @@ public enum CartoucheGameRoom {
     /// game's files reach too late. So DISK's files take what is free, a
     /// step at a time, down to a little above empty, where iOS purges, and
     /// more as iOS does, until what is free and what the files hold cover
-    /// what the game may need with the slack; then the files go, their
-    /// blocks free for the game. Nothing is tried when iOS counts nothing
-    /// it could purge, nor once the disk refuses Cartouche a file it has
-    /// room for. NOW and PAUSE are the clock's; STOP gives up at once, as
-    /// when the player leaves Cartouche. The files never stay.
+    /// what the game may need with the margin (aim); then the files go,
+    /// their blocks free for the game. Nothing is tried when the start has
+    /// as much already (isTight), when iOS counts nothing it could purge,
+    /// nor once the disk refuses Cartouche a file it has room for. What the
+    /// game may need is enough, with the margin or without. NOW and PAUSE
+    /// are the clock's; STOP gives up at once, as when the player leaves
+    /// Cartouche. The files never stay.
     public static func makeRoom(needed: Int64, available: Int64?, on disk: CartoucheRoomDisk, pace: Pace = Pace(),
                                 now: () -> Date = Date.init, pause: (TimeInterval) async -> Void,
                                 stop: () async -> Bool = { false }) async -> Making {
@@ -216,17 +250,25 @@ public enum CartoucheGameRoom {
             Making(made: made, freeBefore: before, freeAfter: after, seconds: now().timeIntervalSince(started))
         }
         guard let before = disk.free() else { return making(.failed, 0, 0) }
-        if before >= needed { return making(.enough, before, before) }
+        if before >= needed, !isTight(before, needed: needed, available: available, pace: pace) {
+            return making(.enough, before, before)
+        }
         guard countsPurgeable(free: before, available: available) else { return making(.nothing, before, before) }
+        let target = aim(needed: needed, available: available, pace: pace)
         var held: Int64 = 0
         var free = before
         var progressed = started
+        // Since when what the game may need is there: only the margin is
+        // still waited for.
+        var covered: Date? = before >= needed ? started : nil
         while now().timeIntervalSince(started) < pace.limit, !(await stop()) {
             let read = disk.free() ?? free
             if read > free { progressed = now() }
             free = read
-            let wanted = needed + pace.slack - free - held
+            let wanted = target - free - held
             if wanted <= 0 { break }
+            if covered == nil, free + held >= needed + pace.slack { covered = now() }
+            if let covered, now().timeIntervalSince(covered) >= pace.marginLimit { break }
             let room = free - pace.floor
             // Down to the floor, what the game may still want; at the
             // floor, a step all the same, which only a purge could give.
@@ -237,12 +279,16 @@ public enum CartoucheGameRoom {
                 continue
             }
             if held == 0, room >= pace.smallest { return making(.failed, before, disk.free() ?? free) }
-            if now().timeIntervalSince(progressed) >= pace.patience { break }
+            let patience = covered == nil ? pace.patience : pace.marginPatience
+            if now().timeIntervalSince(progressed) >= patience { break }
             await pause(pace.tick)
         }
         disk.release()
-        // The blocks the files held come back a moment after they go.
-        let back = min(needed, free + held - pace.smallest)
+        // The blocks the files held come back a moment after they go: those
+        // the game may need, and the margin's but for the slack, which
+        // something else may have taken meanwhile.
+        let coming = free + held
+        let back = max(min(needed, coming - pace.smallest), coming - pace.slack)
         var after = disk.free() ?? free
         var settled: TimeInterval = 0
         while after < back, settled < pace.settle, !(await stop()) {
@@ -255,21 +301,30 @@ public enum CartoucheGameRoom {
 
     /// The event of each start found short.
     public static let event = "game.roomShort"
+    /// The event of each start with little more than the game may need
+    /// (isTight).
+    public static let tightEvent = "game.roomTight"
 
-    /// Its fields, in gigabytes to a tenth: what the game may NEED, what
-    /// was FREE and what iOS counted as AVAILABLE as Cartouche found it
-    /// short; what making room did, and when it tried, what iOS freed and
-    /// how long it took; whether Cartouche WARNED the player rather than
-    /// start the game, and whether the game starts ANYWAY, short still, the
-    /// player warned before since Cartouche opened.
+    /// The fields of a start found short, those of any start Cartouche
+    /// made room before and two more: whether Cartouche WARNED the player
+    /// rather than start the game, and whether the game starts ANYWAY, short
+    /// still, the player warned before since Cartouche opened.
     static func fields(needed: Int64, free: Int64, available: Int64?, making: Making, warned: Bool,
                        anyway: Bool) -> [String: CartoucheTelemetryValue] {
+        fields(needed: needed, free: free, available: available, making: making)
+            .merging(["warned": .flag(warned), "anyway": .flag(anyway)]) { $1 }
+    }
+
+    /// The fields of a start with little more than the game may need, in
+    /// gigabytes to a tenth: what the game may NEED, what was FREE and what
+    /// iOS counted as AVAILABLE as Cartouche found it; what making room did,
+    /// and when it tried, what iOS freed and how long it took.
+    static func fields(needed: Int64, free: Int64, available: Int64?,
+                       making: Making) -> [String: CartoucheTelemetryValue] {
         var fields: [String: CartoucheTelemetryValue] = [
             "needed": .number(gigabytes(needed)),
             "free": .number(gigabytes(free)),
             "made": .text(making.made.rawValue),
-            "warned": .flag(warned),
-            "anyway": .flag(anyway),
         ]
         if let available { fields["available"] = .number(gigabytes(available)) }
         if making.made == .enough || making.made == .short {

@@ -213,6 +213,7 @@
         "signing.imported": "Certificat importé", "import.picker": "Sélecteur de fichiers d'un import", error: "Erreur",
         "saves.synced": "Sauvegardes synchronisées", "game.controllerPause": "Pause pour la manette déconnectée",
         "game.homeInPlace": "Bouton Home d'un jeu à la place de Cartouche", "game.roomShort": "Jeu lancé à court de place",
+        "game.roomTight": "Jeu lancé avec tout juste assez de place",
         "offer.shown": "Proposition affichée", "offer.tapped": "Bouton d'une proposition touché", "offer.taken": "Proposition suivie",
         "alerts.asked": "Autorisation des alertes demandée", "home.filtered": "Filtre de l'accueil changé",
         "check.done": "Installation vérifiée", "check.fix": "Bouton de Vérifier mon installation touché",
