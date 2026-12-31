@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "titleId": "0100ECD018EBE000",
+  "name": "Paper Mario: The Thousand-Year Door",
+  "platform": "switch",
+  "requirements": {
+    "minimumIOS": "26.0",
+    "bcTextureCompression": true,
+    "increasedMemoryLimit": false
+  },
+  "results": [
+    {
+      "device": "iPhone18,2",
+      "iOS": "27.2.1",
+      "date": "2026-12-28",
+      "engine": "nxnative d32d3d7ed81b",
+      "status": "playable",
+      "notes": [
+        "Measured by Cartouche on 3 iPhones, 3 sessions from 2026-12-17 to 2026-12-28: 8.5 stutters a minute. None ended badly."
+      ],
+      "measured": {
+        "iPhones": 3,
+        "sessions": 3,
+        "from": "2026-12-17",
+        "to": "2026-12-28",
+        "targetFps": 60,
+        "stuttersPerMinute": 8.5,
+        "endedBadlyPercent": 0,
+        "nxnative": "d32d3d7ed81b"
+      }
+    }
+  ]
+}
