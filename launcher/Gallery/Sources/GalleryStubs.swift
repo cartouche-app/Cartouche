@@ -204,7 +204,9 @@ final class CartoucheGameActions: ObservableObject {
     static let shared = CartoucheGameActions()
 
     @Published var work: CartoucheGameWork?
-    @Published var notice: CartoucheGameNotice?
+    /// As the app's, what the console tells and asks the player is said
+    /// again once it is there (sayChanged).
+    @Published var notice: CartoucheGameNotice? { didSet { sayChanged() } }
     @Published var installed: LCAppModel?
     /// The game paused behind the console (work: paused), which saves
     /// before it ends, or not (work: paused-saves), and as it does
@@ -212,9 +214,9 @@ final class CartoucheGameActions: ObservableObject {
     @Published var running: CartoucheRunningGame?
     var savesAsItEnds = false
     @Published var saving: CartoucheRunningGame?
-    @Published var switching: CartoucheGameSwitch?
-    @Published var quitQuestion: CartoucheRunningGame?
-    @Published var installQuestion: CartoucheInstallQuestion?
+    @Published var switching: CartoucheGameSwitch? { didSet { sayChanged() } }
+    @Published var quitQuestion: CartoucheRunningGame? { didSet { sayChanged() } }
+    @Published var installQuestion: CartoucheInstallQuestion? { didSet { sayChanged() } }
 
     /// The files another app opened Cartouche with (GalleryOpenedFile).
     @Published var openedFiles = CartoucheOpenedFiles()

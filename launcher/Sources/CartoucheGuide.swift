@@ -146,7 +146,7 @@ final class CartoucheGuide: ObservableObject {
     @Published private(set) var isCardHidden: Bool
     /// The System page asked for the guide, which opens over the console
     /// once the page has gone (CartoucheGamesView).
-    @Published private(set) var isOpenRequested = false
+    @Published private(set) var isOpenRequested = false { didSet { sayChanged() } }
 
     private let defaults: UserDefaults
     /// The player's storage, for the first games folder chosen after the

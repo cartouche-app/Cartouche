@@ -68,6 +68,7 @@
 //  update on offer (CartoucheWhatsNewView).
 //
 
+import Combine
 import SwiftUI
 
 @available(iOS 17.0, *)
@@ -985,4 +986,15 @@ struct CartoucheUninstallQuestion: ViewModifier {
         }
         return CartoucheText.uninstallMessage
     }
+}
+
+extension ObservableObject where ObjectWillChangePublisher == ObservableObjectPublisher {
+    /// Says once more that this object has changed, now that it has: for
+    /// what a touch asks of the console, or has it tell the player.
+    /// @Published says so before the change, and SwiftUI may draw the
+    /// console right then, in the midst of the touch: the console reads that
+    /// there is nothing to ask, and nothing tells it otherwise since. A
+    /// touch on the home's Quit brought no question so, one time in ten in
+    /// the UI tests, and the next touch did.
+    func sayChanged() { objectWillChange.send() }
 }

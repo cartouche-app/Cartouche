@@ -77,8 +77,9 @@ final class CartoucheGameActions: ObservableObject {
             if let work { CartoucheContinuedWork.shared.update(work) }
         }
     }
-    /// Why the last step failed, or what the player should know of it.
-    @Published var notice: CartoucheGameNotice?
+    /// Why the last step failed, or what the player should know of it. As
+    /// the questions below, it is said again once it is there (sayChanged).
+    @Published var notice: CartoucheGameNotice? { didSet { sayChanged() } }
     /// The game the last import installed: the console shows it.
     @Published var installed: LCAppModel?
     /// The files another app opened Cartouche with, each until the console,
@@ -88,12 +89,14 @@ final class CartoucheGameActions: ObservableObject {
     @Published private(set) var running: CartoucheRunningGame?
     /// Another game the player asked for while one runs: the console asks
     /// before it quits the one that runs.
-    @Published var switching: CartoucheGameSwitch?
+    @Published var switching: CartoucheGameSwitch? { didSet { sayChanged() } }
     /// The running game the player asked to quit: the console asks first.
-    @Published var quitQuestion: CartoucheRunningGame?
+    @Published var quitQuestion: CartoucheRunningGame? { didSet { sayChanged() } }
     /// The installs the console asks about first, on an iPhone whose GPU
     /// nxnative refuses (CartoucheInstallQuestions).
-    @Published private var installQuestions = CartoucheInstallQuestions<CartoucheInstallQuestion>()
+    @Published private var installQuestions = CartoucheInstallQuestions<CartoucheInstallQuestion>() {
+        didSet { sayChanged() }
+    }
     /// The one on screen: whether to install the game anyway.
     var installQuestion: CartoucheInstallQuestion? { installQuestions.asked }
 
