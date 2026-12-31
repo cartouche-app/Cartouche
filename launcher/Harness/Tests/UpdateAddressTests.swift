@@ -78,8 +78,8 @@ final class UpdateAddressTests: HarnessCase {
         XCTAssertNil(updates.checkProblem)
 
         // It does not: Cartouche tells of the version the second one lists.
-        // It offers it no more than it would from the first, the harness
-        // having no key to check its signature with.
+        // It offers it no more than it would from the first, the version
+        // carrying no signature.
         asked = try await check(first: down, second: newVersion)
         XCTAssertEqual(asked, [Self.first, Self.second])
         XCTAssertEqual(updates.checkProblem, CartoucheText.updateSignatureRefused("999.0.0"))

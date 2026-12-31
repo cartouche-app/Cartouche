@@ -166,10 +166,16 @@ enum HarnessLC {
     /// The renewal SideStore holds without answering
     /// (HarnessSideStore.Renewal.hangs).
     static var heldRenewal: (() -> Void)?
-    /// How many of the next renewals LiveContainer's bridge answers that it
-    /// could not start LiveProcess, which is in the app, before SideStore
-    /// renews as `renewal` says (HarnessSideStore.liveProcessNotStarted).
+    /// How many of its next calls, for a renewal or an update,
+    /// LiveContainer's bridge answers that it could not start LiveProcess,
+    /// which is in the app, before SideStore renews as `renewal` says, or
+    /// updates as `updateFails` does (HarnessSideStore.liveProcessNotStarted).
     static var liveProcessFailures = 0
+    /// When Cartouche asked SideStore to update it, in order.
+    static var updates: [Date] = []
+    /// SideStore's words as the update fails; nil for one it installs, which
+    /// leaves the harness as it is, still running.
+    static var updateFails: String?
 
     /// Cartouche opens URL (CartoucheLocalDevVPN): the harness notes it, and
     /// LocalDevVPN connects a moment later when `localDevVPNConnects` says
@@ -305,6 +311,8 @@ enum HarnessLC {
         renewals = []
         vpnAtRenewals = []
         liveProcessFailures = 0
+        updates = []
+        updateFails = nil
         installLiveProcess()
         HarnessScenes.reset()
         HarnessNetwork.reset()

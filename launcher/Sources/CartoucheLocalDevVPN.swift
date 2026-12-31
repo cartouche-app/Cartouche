@@ -82,7 +82,7 @@ final class CartoucheLocalDevVPN {
     }
 
     /// Whether Cartouche is in front.
-    private var isInFront: Bool {
+    var isInFront: Bool {
         #if CARTOUCHE_HARNESS
         return HarnessLC.cartoucheInFront
         #else

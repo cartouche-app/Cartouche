@@ -49,6 +49,10 @@
 //  it again by itself, once, as soon as the tunnel is up with Cartouche in
 //  front.
 //
+//  One that LiveContainer's bridge never found LiveProcess for, asked five
+//  times, starts over by itself, once, before the player reads that it
+//  failed (CartoucheBridgeRetry, decision 273).
+//
 
 import Foundation
 import UIKit
@@ -201,9 +205,11 @@ final class CartoucheUpdates: ObservableObject {
         kind == .memory ? reinstallSelector : updateSelector
     }
 
+    private typealias Bridge = (receiver: AnyObject, call: UpdateCartouche)
+
     /// CartoucheUpdate is in SideStoreSupport, which LiveContainer loads only
     /// when the app carries the built-in SideStore.
-    private static func bridge(_ selector: Selector) -> (receiver: AnyObject, call: UpdateCartouche)? {
+    private static func bridge(_ selector: Selector) -> Bridge? {
         guard let update = NSClassFromString("CartoucheUpdate"),
               let method = class_getClassMethod(update, selector) else { return nil }
         return (update as AnyObject, unsafeBitCast(method_getImplementation(method), to: UpdateCartouche.self))
@@ -556,17 +562,25 @@ final class CartoucheUpdates: ObservableObject {
         self.kind = kind
         CartoucheReports.note(kind == .memory ? "Reinstall of Cartouche " + release.version + " for Increased Memory Limit started"
                               : "Update to Cartouche " + release.version + " started")
-        let selector = Self.selector(for: kind)
-        guard let bridge = Self.bridge(selector) else {
+        guard let bridge = Self.bridge(Self.selector(for: kind)) else {
             failed(CartoucheText.updateUnavailable, version: release.version, step: nil, fraction: nil,
                    failure: CartoucheFailure(.bridgeMissing, stage: "start"))
             return
         }
-        let progress = Progress(totalUnitCount: 100)
-        self.progress = progress
         target = release
         phase = .preparing
         started = Date()
+        attempt(release, kind: kind, automatic: automatic, bridge: bridge)
+    }
+
+    /// The update to RELEASE, from the reading of its source to the end of
+    /// the built-in SideStore's action, through BRIDGE. CALLS: how many
+    /// times the bridge was called before, for one that starts over
+    /// (startOver).
+    private func attempt(_ release: CartoucheRelease, kind: Kind, automatic: Bool, bridge: Bridge, calls: Int = 0) {
+        let selector = Self.selector(for: kind)
+        let progress = Progress(totalUnitCount: 100)
+        self.progress = progress
         vpn = nil
         Task { [weak self] in
             guard let self else { return }
@@ -576,7 +590,7 @@ final class CartoucheUpdates: ObservableObject {
             do {
                 checked = try await self.checkedRelease(for: kind)
             } catch {
-                self.stoppedBeforeSideStore(error, version: release.version)
+                self.stoppedBeforeSideStore(error, version: release.version, liveProcessRetries: max(calls - 1, 0))
                 return
             }
             target = checked
@@ -599,8 +613,10 @@ final class CartoucheUpdates: ObservableObject {
             // SideStore takes one action at a time: a renewal under way, as
             // when Cartouche renews itself as it opens, ends first. When
             // LiveContainer's bridge could not start LiveProcess, Cartouche
-            // asks it again by itself (CartoucheBridgeRetry).
-            CartoucheRenewals.shared.callBridge("Update") { [weak self] retries, answered in
+            // asks it again by itself (CartoucheBridgeRetry), then starts the
+            // update over, once.
+            CartoucheRenewals.shared.callBridge("Update") { [weak self] again, answered in
+                let retries = calls + again
                 CartoucheStoreKeychain.remove(CartoucheSideStoreOutcome.account)
                 // What SideStore installs, and nothing else
                 // (app/patches/sidestore/0027).
@@ -612,9 +628,31 @@ final class CartoucheUpdates: ObservableObject {
                 }
                 Self.keepLiveProcessRetries(retries, installing: checked.version)
                 bridge.call(bridge.receiver, selector, progress) { message in answered(message.map { $0 as String }) }
-            } finished: { [weak self] text, retries in
-                self?.finished(text, liveProcessRetries: retries)
+            } finished: { [weak self] text, again in
+                let retries = calls + again
+                if CartoucheBridgeRetry.startsOver(after: text, startedOver: calls > 0) {
+                    self?.startOver(release, kind: kind, automatic: automatic, bridge: bridge, calls: retries + 1)
+                } else {
+                    self?.finished(text, liveProcessRetries: retries)
+                }
             }
+        }
+    }
+
+    /// The update to RELEASE starts over by itself, once, LiveProcess not
+    /// started after CALLS of BRIDGE (decision 273): the source read again,
+    /// the tunnel looked for again, then the bridge, as when the player
+    /// starts it again, which most often goes through. With Cartouche in
+    /// front, as an update starts: iOS installs the new version once
+    /// Cartouche has left the screen. The player sees the same step under way
+    /// meanwhile.
+    private func startOver(_ release: CartoucheRelease, kind: Kind, automatic: Bool, bridge: Bridge, calls: Int) {
+        CartoucheReports.note(CartoucheBridgeRetry.journal("Update", startsOverAfter: calls))
+        Task {
+            while !CartoucheLocalDevVPN.shared.isInFront {
+                try? await Task.sleep(for: .milliseconds(250))
+            }
+            attempt(release, kind: kind, automatic: automatic, bridge: bridge, calls: calls)
         }
     }
 
@@ -695,15 +733,24 @@ final class CartoucheUpdates: ObservableObject {
 
     /// The update to VERSION stopped before the built-in SideStore started,
     /// on ERROR: the source could not be read, no longer lists the version,
-    /// or its signature was refused.
-    private func stoppedBeforeSideStore(_ error: Error, version: String) {
+    /// or its signature was refused. LIVE PROCESS RETRIES: how many times
+    /// Cartouche had asked LiveContainer's bridge again, for an update that
+    /// started over.
+    private func stoppedBeforeSideStore(_ error: Error, version: String, liveProcessRetries: Int = 0) {
         let step = stepTitle(.preparing, version: version)
         let seconds = started.map { Date().timeIntervalSince($0) }
         phase = nil
         progress = nil
         target = nil
         started = nil
-        let failure = CartoucheSourceAddresses.failure(error, fraction: 0, seconds: seconds)
+        // What an update that started over had kept for Cartouche's next
+        // start, and left SideStore, before its first calls.
+        for key in [Self.pendingKey, Self.pendingKindKey, Self.retriesKey, Self.automaticKey, Self.secondAddressKey] {
+            defaults.removeObject(forKey: key)
+        }
+        CartoucheStoreKeychain.remove(CartoucheRelease.expectationAccount)
+        var failure = CartoucheSourceAddresses.failure(error, fraction: 0, seconds: seconds)
+        if liveProcessRetries > 0 { failure.details[CartoucheBridgeRetry.field] = .number(Double(liveProcessRetries)) }
         let error = CartoucheSourceAddresses.told(error)
         if failure.cause == .signature || failure.cause == .noUpdate {
             available = nil
