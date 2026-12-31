@@ -15,14 +15,21 @@ of 250 more: 200,000 objects that load in two seconds at most take about 50,
 by nxnative's own function on such a loop. The level seems to load without
 end, at 20 frames a second with Unity's longest share, of 50 ms.
 
+nxnative mended it in its commit df21d4ea of 31 December 2026: only the games
+whose profile asks for these sleeps have them (clock_poll), that one game for
+now, and the builder leaves a Unity game's loads to it. What follows is for a
+game built from a commit of the days between: by a Mac, or Cartouche Cloud,
+that has not moved on since, or because the newest commit does not build it
+(fallback.py).
+
 nxnative has a switch that leaves these sleeps out (DM_YIELD_CLOCK=0), which
 a game's app reads in its environment file (dm/env.txt, nxnative's option
 --env-file). The builder turns it on in the games made with Unity, on the
-iPhone and on the Mac, while the nxnative it builds from has that function
-(awake). What a game is made with, nxnative's table of games says of those it
-has a profile for (named), and for any other its own files do, once nxnative
-has unpacked them (made_with). The other games are built as before. The
-switch also has the threads that give way until a time wait as those that
+iPhone and on the Mac, while the nxnative it builds from adds them to every
+game (awake). What a game is made with, nxnative's table of games says of
+those it has a profile for (named), and for any other its own files do, once
+nxnative has unpacked them (made_with). The other games are built as before.
+The switch also has the threads that give way until a time wait as those that
 give way to another do: a little more work for the processor in a game that
 does so, and none of nxnative's notes on a Unity game says that it does.
 Decision 270.
@@ -37,8 +44,9 @@ from pathlib import Path
 
 from . import romfs
 
-# Where nxnative puts such a thread to sleep, and what keeps it from it.
-SOURCE, FUNCTION = "dm/host/hle_thread.c", "void dm_clock_poll("
+# Where nxnative puts such a thread to sleep, what is there too once it does so
+# in the games whose profile asks for it alone, and what keeps it from it.
+SOURCE, FUNCTION, ASKED = "dm/host/hle_thread.c", "void dm_clock_poll(", "DM_GAME_CLOCK_POLL"
 SWITCH = "DM_YIELD_CLOCK=0"
 
 # nxnative's table of the games it has a profile for, whose engine it names
@@ -61,8 +69,9 @@ SAID = f"this game is made with Unity, whose loads nxnative takes for a wait: bu
 
 def sleeps(engine_root: Path) -> bool:
     """Whether the nxnative at ENGINE_ROOT, its checkout as it is now, puts a
-    thread that reads the clock again and again to sleep."""
-    return FUNCTION in _text(engine_root / SOURCE)
+    thread that reads the clock again and again to sleep, whatever the game."""
+    source = _text(engine_root / SOURCE)
+    return FUNCTION in source and ASKED not in source
 
 
 def named(engine_root: Path, title_id: str) -> bool | None:
