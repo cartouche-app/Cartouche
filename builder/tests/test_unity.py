@@ -34,6 +34,15 @@ The **Engine** column names the game's, as its files say it.
 | [Transistor](0100BE500BEA2000/README.md) | `0100BE500BEA2000` | 1.0.2 (Mac opening verified) | 4.5.0 | Supergiant Games' engine on MonoGame, FMOD, Bink 2 | NVN | — |
 """
 FUNCTION = "void dm_clock_poll(uint64_t site, const uint64_t *regs) {\n    if (!g_yield_clock || !g_bo_cap) return;\n}\n"
+# The same since its commit df21d4ea of 31 December 2026, for the games whose
+# profile asks for it alone.
+MENDED = """    { const char *e = getenv("DM_CLOCK_POLL"); g_clock_poll = e && *e ? atoi(e) != 0 : DM_GAME_CLOCK_POLL; }
+void dm_clock_poll(uint64_t site, const uint64_t *regs) {
+    if (!g_clock_poll || !g_yield_clock || !g_bo_cap) return;
+}
+"""
+# Those that let a Unity game load.
+LETS_LOAD = {"since 31 December 2026": MENDED, "without the function, as before the 24th": "static int g_yield_clock = 2;\n"}
 LANGUAGE = "[20:31:44] game language: en-US (American English)"
 
 
@@ -49,9 +58,10 @@ class Sleeps(Home):
 
     def test_the_nxnative_that_puts_a_unity_game_to_sleep(self):
         self.assertTrue(unity.sleeps(self.engine))
-        # Before 24 December 2026, and any where the function is no more.
-        (self.engine / "dm/host/hle_thread.c").write_text("static int g_yield_clock = 2;\n")
-        self.assertFalse(unity.sleeps(self.engine))
+        for when, source in LETS_LOAD.items():
+            with self.subTest(when):
+                (self.engine / "dm/host/hle_thread.c").write_text(source)
+                self.assertFalse(unity.sleeps(self.engine))
         self.assertFalse(unity.sleeps(self.tmp / "nothing there"))
 
     def test_the_engine_nxnative_s_table_names(self):
@@ -157,10 +167,13 @@ class Awake(Sleeps):
         self.assertEqual((self.notes, [words for words in self.said if "Unity" in words]), ([], []))
 
     def test_an_nxnative_that_puts_no_game_to_sleep(self):
-        (self.engine / "dm/host/hle_thread.c").write_text("static int g_yield_clock = 2;\n")
-        for title_id in (UNITY, HOLLOW):
-            self.assertIsNone(self.build(title_id, ["Data/globalgamemanagers"]))
-        self.assertEqual(self.given, [([], {}), ([], {})])
+        for when, source in LETS_LOAD.items():
+            (self.engine / "dm/host/hle_thread.c").write_text(source)
+            for title_id in (UNITY, HOLLOW):
+                with self.subTest(when, game=title_id):
+                    self.assertIsNone(self.build(title_id, ["Data/globalgamemanagers"]))
+                    self.assertEqual(self.given[-1], ([], {}))
+        self.assertEqual(self.notes, [])
 
     def test_with_the_stand_ins_of_an_opengl_game(self):
         # nxnative takes one environment file: the last it is given.
@@ -266,10 +279,20 @@ class Batches(Home):
         self.assertEqual(self.app(), unity.HEAD + unity.LINES)
 
     def test_an_nxnative_that_lets_them_load(self):
-        # Its own repair: the function is no more.
-        commit(self.remote, "Clock waits: loads are none", {"dm/host/hle_thread.c": "int waits;\n"})
+        self.build(ODYSSEY)
+        self.assertEqual(self.ipa(ODYSSEY), unity.HEAD + unity.LINES)
+        commit(self.remote, "Clock waits: where a profile asks for them", {"dm/host/hle_thread.c": MENDED})
         self.build(ODYSSEY)
         self.assertIsNone(self.ipa(ODYSSEY))
+        self.assertNotIn(f"[RED] {unity.SAID}", self.messages)
+
+    def test_a_game_the_newest_does_not_build(self):
+        # From the last nxnative that built one (fallback.py), of the days when
+        # it put every game to sleep.
+        self.build(MKW)
+        commit(self.remote, "Clock waits: where a profile asks for them", {"dm/host/hle_thread.c": MENDED, "BROKEN": "x\n"})
+        self.build(ODYSSEY)
+        self.assertEqual(self.ipa(ODYSSEY), unity.HEAD + unity.LINES)
 
 
 if __name__ == "__main__":
