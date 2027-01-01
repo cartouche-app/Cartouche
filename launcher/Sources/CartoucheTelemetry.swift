@@ -447,7 +447,7 @@ final class CartoucheTelemetry: ObservableObject {
                     guard state.logs.needsReading(key: key, bytes: bytes) else { continue }
                     if details == nil {
                         details = (build: CartoucheInstalledBuilds.installedBuild(of: app),
-                                   settings: CartoucheGameActions.shared.settings(for: app, tileKey: "").values,
+                                   settings: CartoucheGameActions.shared.settings(for: app, tileKey: "").measured,
                                    bcTextures: CartoucheSessionReport.bcTextures(
                                        readsBCTextures: CartoucheDevice.supportsBCTextureCompression) {
                                            !CartoucheInstalledBuilds.bcConversion(of: app).isEmpty

@@ -191,6 +191,11 @@ final class MacPlayTests: XCTestCase {
         let events = documents.appendingPathComponent("session-events.jsonl")
         XCTAssertEqual(MacPlayEnvironment.make(app: app, keepsSaves: true, language: "en", events: events)["DM_EVENTS"], events.path)
         XCTAssertNil(MacPlayEnvironment.make(app: app, keepsSaves: true, language: "en")["DM_EVENTS"])
+        // What gives the game its motion, as the player chose in its
+        // settings (docs/decisions/276.md); automatic, nxnative's own.
+        XCTAssertEqual(MacPlayEnvironment.make(app: app, keepsSaves: false, language: "en", motion: .rightStick), ["DM_STICK_MOTION": "1"])
+        XCTAssertEqual(MacPlayEnvironment.make(app: app, keepsSaves: false, language: "en", motion: .off), ["DM_MOTION": "0"])
+        XCTAssertEqual(MacPlayEnvironment.make(app: app, keepsSaves: false, language: "en", motion: .automatic), [:])
     }
 
     /// The iPhone's prompt that waits for more players says the Mac's words,

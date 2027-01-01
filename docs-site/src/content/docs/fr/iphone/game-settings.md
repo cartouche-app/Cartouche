@@ -36,6 +36,18 @@ Le **ⓘ** à côté d'un réglage dit ce qu'il fait. Un réglage que les fichie
 
 **Étirer l'image**, dans la section **Jeu**, est un réglage de Cartouche, désactivé tant que vous ne l'activez pas. En paysage, l'image du jeu remplit alors tout l'écran, ou toute la fenêtre d'un iPad, étirée, sans bandes noires, et un doigt posé sur le jeu tombe là où l'image le montre. Le réglage vaut dès le prochain lancement du jeu. En portrait, avec **Cadrage personnalisé** activé et sur une TV, l'image garde sa forme. **Revenir aux réglages testés** le désactive. Cartouche pour Mac n'a pas ce réglage : la fenêtre du jeu y garde la forme de l'image.
 
+## Le mouvement
+
+**Mouvement**, dans la section **Commandes**, est un réglage de Cartouche. Il dit ce que le jeu suit quand vous visez ou inclinez par le mouvement :
+
+- **Automatique :** votre manette si elle a un gyroscope, sinon l'iPhone que vous tenez.
+- **L'iPhone seul**, même avec une manette qui a un gyroscope.
+- **La manette seule :** bouger ou secouer l'iPhone ne fait plus rien dans le jeu.
+- **Le stick droit**, pour une manette sans gyroscope, ou pour viser sans bouger : pendant la partie, le stick droit, ou un doigt à droite de l'écran, incline la manette au lieu de tourner la caméra. Il faut pour cela un jeu construit depuis le 27 novembre 2026.
+- **Désactivé :** le jeu ne reçoit aucun mouvement.
+
+Le réglage vaut dès le prochain lancement du jeu. **Revenir aux réglages testés** remet **Automatique**. Cartouche pour Mac l'a aussi, [sans l'iPhone](/fr/mac/console/#jouer-sur-le-mac).
+
 ## Le micro
 
 Un jeu qui vous écoute a le réglage **Micro**, dans la section **Commandes**, désactivé tant que vous ne l'activez pas. Au lancement suivant du jeu, iOS demande si Cartouche peut utiliser le micro. Derrière la console, iOS ne laisse aucun jeu vous entendre : avec **Micro** activé, le jeu démarre [à la place de Cartouche](/fr/iphone/playing/#un-jeu-qui-demande-plus-de-mémoire), et sa fiche le dit. Désactivez-le, et le jeu démarre de nouveau derrière la console. Il faut pour cela un jeu construit depuis le 27 décembre 2026.

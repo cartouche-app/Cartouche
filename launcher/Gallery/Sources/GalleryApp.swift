@@ -406,6 +406,9 @@ extension GalleryScenario {
             if work == "stretch" {
                 GallerySettings.stretchPicture()
             }
+            if work == "motion" {
+                GallerySettings.aimWithRightStick()
+            }
             if work == "log", let titleId = sheet ?? ownedTitles.first {
                 GalleryLogs.prepare(titleId: titleId)
             }

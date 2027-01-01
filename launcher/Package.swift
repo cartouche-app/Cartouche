@@ -85,6 +85,7 @@ let package = Package(
                 "CartoucheMods.swift",
                 "CartoucheModCode.swift",
                 "CartoucheMoment.swift",
+                "CartoucheMotion.swift",
                 "CartoucheNaming.swift",
                 "CartoucheOffers.swift",
                 "CartoucheOwnSignature.swift",

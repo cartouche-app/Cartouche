@@ -14,6 +14,7 @@ sidebar:
 **Spielen** startet das Spiel sofort, im Vollbild, mit dem Fenster von Cartouche dahinter, mit deinen neuesten Spielständen. <kbd>⌃</kbd><kbd>⌘</kbd><kbd>F</kbd> setzt es in ein Fenster. Wenn das Spiel endet, kommt Cartouche wieder nach vorn.
 
 - **Einstellungen des Spiels** öffnet die Einstellungen des Spiels auf seiner Infoseite, wie auf dem iPhone, mit den eigenen des Mac: Anzeigemodus, Vollbild oder Fenster, und Controller.
+- **Bewegung** in diesen Einstellungen sagt, wem das Spiel folgt, wenn du [mit Bewegung zielst oder kippst](/de/iphone/game-settings/#bewegung): **Automatisch**, deinem Controller, wenn er ein Gyroskop hat, **Der rechte Stick**, für einen ohne Gyroskop, oder **Aus**. Während du spielst, wechselt <kbd>⇧</kbd><kbd>⌘</kbd><kbd>G</kbd> im Fenster des Spiels den rechten Stick von der Kamera zur Bewegung und zurück.
 - Das Spiel spricht die Sprache deines Mac, wenn es sie hat, bis du eine wählst.
 - Ein Spiel, das dein NAS aufbewahrt und das noch nicht auf diesem Mac ist, erscheint auch: **Vom NAS installieren** installiert es, dann startet **Spielen** es. **Stoppen**, auf ihrer Karte, bricht eine Installation ab: Was schon kopiert ist, wird gelöscht, und die Version, die du schon auf diesem Mac hattest, bleibt spielbar. Das Menü neben **Meine Bibliothek** wählt **Alle**, **Installiert** (auf diesem Mac) oder **Nicht installiert**, wie auf dem iPhone.
 - **Von diesem Mac entfernen** legt seine App in den Papierkorb; das Spiel bleibt in deinem Spieleordner.

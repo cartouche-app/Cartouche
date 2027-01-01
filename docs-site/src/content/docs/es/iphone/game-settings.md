@@ -36,6 +36,18 @@ La **ⓘ** junto a un ajuste dice lo que hace. Un ajuste que fijan los archivos 
 
 **Estirar la imagen**, en la sección **Juego**, es un ajuste propio de Cartouche, desactivado hasta que lo actives. En horizontal, la imagen del juego llena entonces toda la pantalla, o toda la ventana de un iPad, estirada, sin bandas negras, y un dedo sobre el juego cae donde la imagen lo muestra. Se aplica desde el próximo inicio del juego. En vertical, con **Encuadre personalizado** activado y en una tele, la imagen conserva su forma. **Volver a los ajustes probados** lo desactiva. Cartouche para Mac no tiene este ajuste: allí la ventana del juego conserva la forma de la imagen.
 
+## Movimiento
+
+**Movimiento**, en la sección **Controles**, es un ajuste propio de Cartouche. Dice lo que sigue el juego cuando apuntas o inclinas con movimiento:
+
+- **Automático:** tu mando, si tiene giroscopio; si no, el iPhone que tienes en las manos.
+- **Solo el iPhone**, aunque el mando tenga giroscopio.
+- **Solo el mando:** mover o agitar el iPhone ya no hace nada en el juego.
+- **El joystick derecho**, para un mando sin giroscopio, o para apuntar sin moverte: mientras juegas, el joystick derecho, o un dedo a la derecha de la pantalla, inclina el mando en lugar de girar la cámara. Para eso hace falta un juego compilado desde el 27 de noviembre de 2026.
+- **Desactivado:** el juego no recibe ningún movimiento.
+
+Se aplica desde el próximo inicio del juego. **Volver a los ajustes probados** recupera **Automático**. Cartouche para Mac también lo tiene, [sin el iPhone](/es/mac/console/#jugar-en-el-mac).
+
 ## Micrófono
 
 Un juego que te escucha tiene el ajuste **Micrófono**, en la sección **Controles**, desactivado hasta que lo actives. La próxima vez que se abre el juego, iOS pregunta si Cartouche puede usar el micrófono. Detrás de la consola, iOS no deja que ningún juego te oiga: con **Micrófono** activado, el juego se abre [en lugar de Cartouche](/es/iphone/playing/#un-juego-que-necesita-más-memoria), y su ficha lo dice. Desactívalo, y el juego vuelve a abrirse detrás de la consola. Para eso hace falta un juego compilado desde el 27 de diciembre de 2026.

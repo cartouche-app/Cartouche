@@ -14,6 +14,7 @@ sidebar:
 **Play** starts the game at once, full screen, Cartouche's window behind it, with your newest saves. <kbd>⌃</kbd><kbd>⌘</kbd><kbd>F</kbd> puts it in a window. When the game ends, Cartouche comes back in front.
 
 - **Game settings** opens the game's settings on its sheet, as on the iPhone, with the Mac's own: display mode, Fullscreen or a window, and controllers.
+- **Motion**, in those settings, says what the game follows when you [aim or tilt by motion](/iphone/game-settings/#motion): **Automatic**, your controller if it has a gyroscope, **The right stick**, for one that has none, or **Off**. As you play, <kbd>⇧</kbd><kbd>⌘</kbd><kbd>G</kbd> in the game's window passes the right stick from the camera to the motion, and back.
 - The game speaks your Mac's language when it has it, until you choose one.
 - A game your NAS keeps that is not on this Mac yet shows too: **Install from the NAS** installs it, then **Play** starts it. **Stop**, on its card, ends an install: what was copied is erased, and the version you already had on this Mac stays playable. The menu beside **My library** shows them all, only those **Installed** on this Mac, or only those **Not installed**, as on the iPhone.
 - **Remove from this Mac** puts its app in the Trash; the game stays in your games folder.

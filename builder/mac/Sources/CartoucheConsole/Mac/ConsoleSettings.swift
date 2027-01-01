@@ -14,7 +14,9 @@
 //  starts its games filling the screen (MacPlay.swift in BuilderKit), where
 //  nxnative's default is a window. The game's language follows the Mac's
 //  until the player chooses one, which the Builder chooses again before
-//  each start (MacGameLanguage).
+//  each start (MacGameLanguage). Motion, Cartouche's own row, is written in
+//  the game's env.txt as the player chooses, for a start from the Dock or
+//  the Finder, and again before each start from here (CartoucheMotion).
 //
 //  Also the Mac's own words, those of what the iPhone does not have
 //  (builder/mac/console/Console.xcstrings, its keys the launcher has not).
@@ -90,11 +92,8 @@ extension CartoucheGameActions {
         let resources = app.appInfo.url.appendingPathComponent("Contents/Resources", isDirectory: true)
         // The player's env.txt, in nxnative's folder of the game, then the
         // app's own: the first that sets a variable wins.
-        var files: [URL] = []
-        if let titleId = titleId(of: app) {
-            files.append(dataRoot.appendingPathComponent(titleId, isDirectory: true).appendingPathComponent("env.txt"))
-        }
-        files.append(resources.appendingPathComponent("dm/env.txt"))
+        let folder = titleId(of: app).map { dataRoot.appendingPathComponent($0, isDirectory: true) }
+        let files = [folder?.appendingPathComponent("env.txt"), resources.appendingPathComponent("dm/env.txt")].compactMap { $0 }
         let domain = app.appInfo.bundleIdentifier()
         let choices: CartoucheGameChoices? = domain.map { domain -> CartoucheGameChoices in
             keepsChoicesInMemory ? CartoucheMemoryGamePreferences(domain: domain) : CartoucheMacGamePreferences(domain: domain)
@@ -104,7 +103,8 @@ extension CartoucheGameActions {
             tileKey: tileKey,
             settings: (CartoucheGameSetting.rows(inBundle: resources) ?? []).map(CartoucheGameSetting.onThisMac),
             fixed: CartoucheGameSetting.fixedValues(files: files),
-            choices: choices)
+            choices: choices,
+            envFolder: keepsChoicesInMemory ? nil : folder)
     }
 
     /// The game's title ID: its app's DMTitleID, else its bundle ID's.

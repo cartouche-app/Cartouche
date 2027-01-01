@@ -376,6 +376,12 @@ enum GallerySettings {
         CartoucheStretchedPicture.choose(true, in: choices)
     }
 
+    /// The player aims with the right stick, in place of a gyroscope
+    /// (CartoucheMotion).
+    static func aimWithRightStick() {
+        CartoucheMotion.choose(.rightStick, in: choices)
+    }
+
     static let list = """
     {"schema": 1, "settings": [
       {"env": "DM_FPS_TARGET", "kind": "choice", "section": "Game", "label": "Frame rate", "note": "", "default": "60",
