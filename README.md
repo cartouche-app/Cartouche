@@ -98,7 +98,7 @@ Once, to install Cartouche, from a Mac or a Windows PC: then it renews and updat
 <details>
 <summary><b>Can I sign Cartouche with another signing app on the iPhone?</b></summary>
 
-Not yet: Cartouche signs your games with the certificate the Installer gives it, so a copy another app signed starts no game, and Cartouche says so. With your own certificate, choose it instead of the Apple Account in the Installer's second step. Installing Cartouche with no computer, signed on the iPhone with your own certificate, came with 0.13.0, the version of November 15, and is still to be tried with a real certificate ([roadmap](docs/roadmap.md#next)).
+Not yet: Cartouche signs your games with the certificate the Installer gives it, so a copy another app signed starts no game, and Cartouche says so. With your own certificate, choose it instead of the Apple Account in the Installer's second step. Installing Cartouche with no computer, signed on the iPhone with your own certificate, came with 0.13.0, the version of November 15, 2026, and is still to be tried with a real certificate ([roadmap](docs/roadmap.md#next)).
 </details>
 
 <details>

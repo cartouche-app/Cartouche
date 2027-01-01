@@ -221,7 +221,7 @@
     // What renewed Cartouche's signature (signature.renewed's via).
     const RENEWAL_VIA = {
         update: "Une mise à jour de Cartouche", cartouche: "Cartouche lui-même", outside: "Une autre app ou un raccourci, Cartouche fermé",
-        reinstall: "Cartouche réinstallé", mac: "Cartouche pour Mac", unsaid: "Non dit (avant le 13 nov.)",
+        reinstall: "Cartouche réinstallé", mac: "Cartouche pour Mac", unsaid: "Non dit (avant le 13 nov. 2026)",
     };
     const RENEWAL_VIA_TONES = { update: "var(--s1)", cartouche: "var(--good)", outside: "var(--s3)", reinstall: "var(--warning)", mac: "var(--s2)", unsaid: "var(--other)" };
     // Why Cartouche for Mac could not renew Cartouche on an iPhone, or sign
