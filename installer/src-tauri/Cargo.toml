@@ -64,7 +64,7 @@ base64 = "0.23"
 # takes it.
 zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
 # The same local signing and PKCS#12 implementations already used by isideload.
-apple-codesign-quick = "=0.1.0"
+apple-codesign-quick = "=0.2.0"
 p12-keystore = { package = "isideload-p12-keystore", version = "=0.3.0-rc4" }
 rsa = "0.9.10"
 x509-cert = "0.3.0"
