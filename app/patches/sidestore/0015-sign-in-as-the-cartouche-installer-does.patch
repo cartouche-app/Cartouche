@@ -39,20 +39,24 @@ them. An account signed in before keeps SideStore's own way until it
 signs in again. Network errors with these servers count as anisette in
 Cartouche's measurements.
 
+SideStore's own way since December 2026, which tries other identities,
+clients and servers one after the other (SignInFailover), is left aside:
+Cartouche's sign-in goes its own way, as the Installer's does.
+
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01MzPJoskkGEWhmzA3iCNNsk
 ---
- AltStore/Core/Components/Keychain.swift       |   6 +
- .../Anisette/AnisetteDataManager.swift        |  35 +++
- .../Anisette/RemoteAnisetteDataProvider.swift |  74 ++++-
- .../DeveloperPortal/Authentication.swift      |  90 ++++--
- SideStore/AppConstants.swift                  |  19 ++
- .../Core/Anisette/AnisetteConfigManager.swift |   3 +-
- .../Core/Anisette/AnisetteProvider.swift      |  10 +-
- .../Core/Anisette/CartoucheAnisette.swift     | 256 ++++++++++++++++++
- .../SignInOperation.swift                     |  44 ++-
- SideStore/Intents/CartoucheOutcome.swift      |   2 +
- 10 files changed, 494 insertions(+), 45 deletions(-)
+ AltStore/Core/Components/Keychain.swift            |   6 +
+ .../Sources/Anisette/AnisetteDataManager.swift     |  35 +++
+ .../Anisette/RemoteAnisetteDataProvider.swift      |  74 +++++-
+ .../Sources/DeveloperPortal/Authentication.swift   |  91 +++++---
+ SideStore/AppConstants.swift                       |  19 ++
+ .../Core/Anisette/AnisetteConfigManager.swift      |   3 +-
+ SideStore/Core/Anisette/AnisetteProvider.swift     |  10 +-
+ SideStore/Core/Anisette/CartoucheAnisette.swift    | 256 +++++++++++++++++++++
+ .../StandaloneOperations/SignInOperation.swift     | 107 ++++-----
+ SideStore/Intents/CartoucheOutcome.swift           |   2 +
+ 10 files changed, 502 insertions(+), 101 deletions(-)
  create mode 100644 SideStore/Core/Anisette/CartoucheAnisette.swift
 
 diff --git a/AltStore/Core/Components/Keychain.swift b/AltStore/Core/Components/Keychain.swift
@@ -126,7 +130,7 @@ index 8c64485..3cb4e65 100644
          servers: [URL],
          startIndex: Int = 0,
 diff --git a/Dependencies/SideSign/Sources/Anisette/RemoteAnisetteDataProvider.swift b/Dependencies/SideSign/Sources/Anisette/RemoteAnisetteDataProvider.swift
-index 26c596a..2729893 100644
+index bce4c42..90f4cee 100644
 --- a/Dependencies/SideSign/Sources/Anisette/RemoteAnisetteDataProvider.swift
 +++ b/Dependencies/SideSign/Sources/Anisette/RemoteAnisetteDataProvider.swift
 @@ -12,7 +12,24 @@ import AnisetteKit
@@ -186,7 +190,7 @@ index 26c596a..2729893 100644
          let baseURL = serverURL.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
  
          // 1. If adiPb is present, attempt v3 /v3/get_headers
-@@ -105,6 +135,44 @@ public struct RemoteAnisetteDataProvider: AnisetteDataProvider, Sendable {
+@@ -111,6 +141,44 @@ public struct RemoteAnisetteDataProvider: AnisetteDataProvider, Sendable {
          return try AnisetteDataResponse(from: json)
      }
  
@@ -231,7 +235,7 @@ index 26c596a..2729893 100644
      public func startProvision(
          libDir: String,
          provisioningDir: String,
-@@ -124,7 +192,7 @@ public struct RemoteAnisetteDataProvider: AnisetteDataProvider, Sendable {
+@@ -130,7 +198,7 @@ public struct RemoteAnisetteDataProvider: AnisetteDataProvider, Sendable {
          let webSocketTask = URLSession.shared.webSocketTask(with: webSocketURL)
          webSocketTask.resume()
  
@@ -241,7 +245,7 @@ index 26c596a..2729893 100644
          do {
              while true {
 diff --git a/Dependencies/SideSign/Sources/DeveloperPortal/Authentication.swift b/Dependencies/SideSign/Sources/DeveloperPortal/Authentication.swift
-index 0b8e0f2..39a3c1f 100644
+index 302fa27..5223d40 100644
 --- a/Dependencies/SideSign/Sources/DeveloperPortal/Authentication.swift
 +++ b/Dependencies/SideSign/Sources/DeveloperPortal/Authentication.swift
 @@ -13,6 +13,15 @@ private enum PushedCodeState {
@@ -341,7 +345,7 @@ index 0b8e0f2..39a3c1f 100644
          let requestURL = Constants.URLs.grandSlamAuth
          let h = customHeaders
  
-@@ -317,13 +323,21 @@ public extension DeveloperPortal {
+@@ -317,14 +323,21 @@ public extension DeveloperPortal {
          request.httpMethod = "POST"
          request.httpBody = plistData
  
@@ -354,7 +358,8 @@ index 0b8e0f2..39a3c1f 100644
              "Content-Type": "text/x-xml-plist",
              "X-MMe-Client-Info": anisetteData.clientInfo,
 -            "Accept": "*/*",
--            "User-Agent": h.grandSlam.userAgent,
+-            // The client that signs in has to be the one the anisette identity was made as.
+-            "User-Agent": h.grandSlam.userAgent == Constants.GrandSlam.userAgent ? anisetteData.userAgent : h.grandSlam.userAgent,
 +            "Accept": "text/x-xml-plist",
 +            "User-Agent": anisetteData.userAgent,
 +            "X-Apple-App-Info": h.grandSlam.authApp,
@@ -365,8 +370,8 @@ index 0b8e0f2..39a3c1f 100644
 +        }
          headers.forEach { request.setValue($1, forHTTPHeaderField: $0) }
  
-         if let allHeaders = request.allHTTPHeaderFields {
-@@ -386,8 +400,8 @@ public extension DeveloperPortal {
+         // Apple answers a password exchange that does not name its app with -20970.
+@@ -398,8 +411,8 @@ public extension DeveloperPortal {
          let timeToLive: TimeInterval?
      }
  
@@ -377,7 +382,7 @@ index 0b8e0f2..39a3c1f 100644
  
          guard let encryptedToken = responseDictionary["et"] as? Data else {
              let payload = prettyJSONString(from: responseDictionary)
-@@ -668,7 +682,7 @@ public extension DeveloperPortal {
+@@ -680,7 +693,7 @@ public extension DeveloperPortal {
          debugLog("[SideSign] Requesting trusted device 2FA code...")
          verboseLog("[SideSign] sendTrustedDevice2FACodeRequest for dsid: \(context.dsid)")
  
@@ -386,7 +391,7 @@ index 0b8e0f2..39a3c1f 100644
          request.httpMethod = "GET"
  
          if let allHeaders = request.allHTTPHeaderFields {
-@@ -707,7 +721,7 @@ public extension DeveloperPortal {
+@@ -719,7 +732,7 @@ public extension DeveloperPortal {
              "phoneNumber.id": sanitizedPhoneID
          ]
  
@@ -395,7 +400,7 @@ index 0b8e0f2..39a3c1f 100644
          request.httpMethod = "POST"
          request.httpBody = try PropertyListSerialization.data(fromPropertyList: [
              "serverInfo": serverInfo
-@@ -797,7 +811,7 @@ public extension DeveloperPortal {
+@@ -809,7 +822,7 @@ public extension DeveloperPortal {
      }
  
      private func validateTrustedDevice2FACode(code: String, context: TwoFactorAuthContext) async throws -> TwoFactorAuthValidationResult {
@@ -404,7 +409,7 @@ index 0b8e0f2..39a3c1f 100644
          verifyRequest.setValue(code, forHTTPHeaderField: "security-code")
  
          if let allHeaders = verifyRequest.allHTTPHeaderFields {
-@@ -817,7 +831,7 @@ public extension DeveloperPortal {
+@@ -829,7 +842,7 @@ public extension DeveloperPortal {
                                        mode: String,
                                        context: TwoFactorAuthContext) async throws -> TwoFactorAuthValidationResult
      {
@@ -413,7 +418,7 @@ index 0b8e0f2..39a3c1f 100644
          verifyRequest.httpMethod = "POST"
          verifyRequest.httpBody = try PropertyListSerialization.data(fromPropertyList: [
              "securityCode.code": code,
-@@ -893,6 +907,27 @@ public extension DeveloperPortal {
+@@ -905,6 +918,27 @@ public extension DeveloperPortal {
          return .success
      }
  
@@ -441,7 +446,7 @@ index 0b8e0f2..39a3c1f 100644
      private func makeTwoFactorAuthRequest(url: URL, context: TwoFactorAuthContext) -> URLRequest {
          let identityToken = "\(context.dsid):\(context.idmsToken)"
          let encodedIdentityToken = Data(identityToken.utf8).base64EncodedString()
-@@ -904,7 +939,8 @@ public extension DeveloperPortal {
+@@ -916,7 +950,8 @@ public extension DeveloperPortal {
              "Accept": "application/x-buddyml",
              "Accept-Language": "en-us",
              "Content-Type": "application/x-plist",
@@ -452,7 +457,7 @@ index 0b8e0f2..39a3c1f 100644
              "X-Xcode-Version": context.xcodeVersion,
              "X-Apple-Identity-Token": encodedIdentityToken,
 diff --git a/SideStore/AppConstants.swift b/SideStore/AppConstants.swift
-index de03a9c..6c6267f 100644
+index 072c23f..d2e0bc3 100644
 --- a/SideStore/AppConstants.swift
 +++ b/SideStore/AppConstants.swift
 @@ -72,6 +72,25 @@ public enum AppConstants {
@@ -482,10 +487,10 @@ index de03a9c..6c6267f 100644
              public static let grandSlamLookup = Constants.Anisette.URLs.grandSlamLookup
          }
 diff --git a/SideStore/Core/Anisette/AnisetteConfigManager.swift b/SideStore/Core/Anisette/AnisetteConfigManager.swift
-index 161f608..a4ad359 100644
+index b8e9788..9a7d25f 100644
 --- a/SideStore/Core/Anisette/AnisetteConfigManager.swift
 +++ b/SideStore/Core/Anisette/AnisetteConfigManager.swift
-@@ -168,7 +168,8 @@ public actor AnisetteConfigManager {
+@@ -202,7 +202,8 @@ public actor AnisetteConfigManager {
      }
  
      public func resolvedXcodeVersion() async -> String {
@@ -496,7 +501,7 @@ index 161f608..a4ad359 100644
      
      public func saveConfig(_ config: AnisetteConfig) {
 diff --git a/SideStore/Core/Anisette/AnisetteProvider.swift b/SideStore/Core/Anisette/AnisetteProvider.swift
-index bd62860..c5bf3cf 100644
+index b2953ff..3cedeac 100644
 --- a/SideStore/Core/Anisette/AnisetteProvider.swift
 +++ b/SideStore/Core/Anisette/AnisetteProvider.swift
 @@ -10,7 +10,15 @@ import Foundation
@@ -779,39 +784,71 @@ index 0000000..8c3142f
 +    }
 +}
 diff --git a/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift b/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift
-index 1ff9135..c1d43b6 100644
+index 2820403..34afa92 100644
 --- a/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift
 +++ b/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift
-@@ -63,7 +63,7 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
+@@ -62,6 +62,9 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
+         """)
      }
  
-     private func getAnisetteData() async throws -> ALTAnisetteData {
--        try await AnisetteProvider.fetch(handler: self.anisetteServerHandler)
++    private func getAnisetteData() async throws -> ALTAnisetteData {
 +        try await AnisetteProvider.fetch(handler: self.anisetteServerHandler, signingIn: true)
-     }
++    }
      
      // Main Pipeline Execution
-@@ -150,19 +150,37 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
+     override func execute(parentProgress: Progress?) async throws -> SignInResult {
+@@ -143,81 +146,49 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
+     private func signIn(appleID: String, password: String) async throws -> (ALTAccount, ALTAppleAPISession) {
+         self.appleIDEmailAddress = appleID
          
-         let xcodeVersion = await AnisetteConfigManager.shared.resolvedXcodeVersion()
+-        let (account, session) = try await self.signInWithFailover(appleID: appleID, password: password)
+-
+-        AuthManager.shared.adsid = session.dsid
+-        AuthManager.shared.xcodeToken = session.authToken
+-        AuthManager.shared.currentAppleID = appleID
+-        AuthManager.shared.password = password
++        let anisetteData = try await self.getAnisetteData()
++        let handler = self.signInHandler
+         
+-        return (account, session)
+-    }
+-
+-    /// Apple refuses many anisette identities before it looks at the account, so one refusal is not the end.
+-    /// Tries other identities, clients and servers. Needs proper testing on a device.
+-    private func signInWithFailover(appleID: String, password: String) async throws -> (ALTAccount, ALTAppleAPISession) {
+-        let config = AnisetteConfigManager.shared
+-        let servers = await AnisetteProvider.signInServers()
+-        let customClient = await config.customClient()
+-
+-        var saved: (server: URL, client: SignInClient)?
+-        if config.anisetteAdiBlob != nil, let client = config.signInClient,
+-           let server = URL(string: UserDefaults.standard.menuAnisetteURL) {
+-            saved = (server, client)
+-        }
++        let xcodeVersion = await AnisetteConfigManager.shared.resolvedXcodeVersion()
  
--        let (account, session) = try await AuthManager.shared.signIn(
--            appleID: appleID,
--            password: password,
--            anisetteData: anisetteData,
--            xcodeVersion: xcodeVersion,
--            accountRepairHandler: { url, message in
--                await handler.accountRepair(url: url, message: message)
--            },
--            verificationHandler: { request in
--                try await handler.verificationCode(for: request)
 +        // Cartouche: what the sign-in sends for a verification code goes with
 +        // fresh anisette from the same machine, and a machine Apple refuses
 +        // before any code is typed is not signed in with again
-+        // (CartoucheAnisette).
++        // (CartoucheAnisette). SideStore's own failover
++        // (SignInFailover) is not used.
 +        let codeTyped = CartoucheAnisette.CodeTyped()
 +        let signedIn: (ALTAccount, ALTAppleAPISession)
-+        do {
+         do {
+-            return try await SignInFailover.run(
+-                servers: servers,
+-                saved: saved,
+-                clients: { advertised in
+-                    customClient.map { [$0] } ?? SignInFailover.defaultClients(advertised)
+-                }
+-            ) { attempt in
+-                try await self.checkSignInCancelled()
+-                await self.signInHandler.showSignInAttempt(attempt.number)
+-
+-                let (anisetteData, identity) = try await AnisetteProvider.fetchForSignIn(attempt)
+-                let result = try await self.authenticate(appleID: appleID, password: password, anisetteData: anisetteData)
+-                AnisetteProvider.save(identity, from: attempt)
+-                return result
 +            signedIn = try await AnisetteRefresh.$fetch.withValue({ try await AnisetteProvider.fetch() }) {
 +                try await AuthManager.shared.signIn(
 +                    appleID: appleID,
@@ -830,17 +867,54 @@ index 1ff9135..c1d43b6 100644
 +                    }
 +                )
              }
--        )
--        
-+        } catch {
+         } catch {
+-            guard UserDefaults.standard.useOnDeviceAnisette, SignInFailure.classify(error) != .stop else { throw error }
+-            try await self.checkSignInCancelled()
+-
+-            self.debugLog("[SignInOperation] No server signed in. Trying On-Device Anisette once...")
+-            do {
+-                let anisetteData = try await OnDeviceAnisetteManager.shared.fetchAnisetteData()
+-                return try await self.authenticate(appleID: appleID, password: password, anisetteData: anisetteData)
+-            } catch let onDeviceError {
+-                self.debugLog("[SignInOperation] On-Device Anisette failed: \(onDeviceError)")
+-                throw SignInFailure.classify(onDeviceError) == .stop ? onDeviceError : error
+-            }
 +            CartoucheAnisette.signInFailed(with: error, afterCode: codeTyped.value)
 +            throw error
-+        }
+         }
+-    }
+-
+-    private func checkSignInCancelled() async throws {
+-        let cancelled = await self.signInHandler.isSignInCancelled()
+-        if self.isCancelled || cancelled { throw CancellationError() }
+-    }
+-
+-    private func authenticate(appleID: String, password: String, anisetteData: ALTAnisetteData) async throws -> (ALTAccount, ALTAppleAPISession) {
+-        let handler = self.signInHandler
+-        let xcodeVersion = await AnisetteConfigManager.shared.resolvedXcodeVersion()
 +        let (account, session) = signedIn
-+
-         AuthManager.shared.adsid = session.dsid
-         AuthManager.shared.xcodeToken = session.authToken
-         AuthManager.shared.currentAppleID = appleID
+ 
+-        return try await AuthManager.shared.signIn(
+-            appleID: appleID,
+-            password: password,
+-            anisetteData: anisetteData,
+-            xcodeVersion: xcodeVersion,
+-            accountRepairHandler: { url, message in
+-                await handler.accountRepair(url: url, message: message)
+-            },
+-            verificationHandler: { request in
+-                try await handler.verificationCode(for: request)
+-            }
+-        )
++        AuthManager.shared.adsid = session.dsid
++        AuthManager.shared.xcodeToken = session.authToken
++        AuthManager.shared.currentAppleID = appleID
++        AuthManager.shared.password = password
++        
++        return (account, session)
+     }
+ 
+     private func provision(team: ALTTeam,
 diff --git a/SideStore/Intents/CartoucheOutcome.swift b/SideStore/Intents/CartoucheOutcome.swift
 index 16c14a2..f0d55cd 100644
 --- a/SideStore/Intents/CartoucheOutcome.swift

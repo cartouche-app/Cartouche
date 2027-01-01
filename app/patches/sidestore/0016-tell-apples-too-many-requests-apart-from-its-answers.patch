@@ -29,35 +29,44 @@ as http, and the service and the wait as service and retryAfter, for
 Cartouche to tell the player in its own words, wait before signing in
 again, and send them in its measurements.
 
+SideSign has since December 2026 a check of its own, which gives 429
+and 503 as codes of Apple's (underlyingError): this one takes its
+place, since Cartouche's anisette would take those for a machine Apple
+refused, and a 503 with no body stays the empty answer it was.
+
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01MzPJourhkKg92rekVbCy68
 ---
- .../DeveloperPortal/Authentication.swift      | 17 ++++
- .../DeveloperPortal/DeveloperPortalAPI.swift  | 13 +++
- .../SideSign/Sources/Models/Errors.swift      | 83 +++++++++++++++++++
- .../Core/Anisette/CartoucheAnisette.swift     |  6 +-
- SideStore/Intents/CartoucheOutcome.swift      | 12 +++
- 5 files changed, 130 insertions(+), 1 deletion(-)
+ .../Sources/DeveloperPortal/Authentication.swift   | 21 +++++-
+ .../DeveloperPortal/DeveloperPortalAPI.swift       | 13 ++++
+ Dependencies/SideSign/Sources/Models/Errors.swift  | 83 ++++++++++++++++++++++
+ SideStore/Core/Anisette/CartoucheAnisette.swift    |  6 +-
+ SideStore/Intents/CartoucheOutcome.swift           | 12 ++++
+ 5 files changed, 131 insertions(+), 4 deletions(-)
 
 diff --git a/Dependencies/SideSign/Sources/DeveloperPortal/Authentication.swift b/Dependencies/SideSign/Sources/DeveloperPortal/Authentication.swift
-index 39a3c1f..3b84691 100644
+index 5223d40..ce50efe 100644
 --- a/Dependencies/SideSign/Sources/DeveloperPortal/Authentication.swift
 +++ b/Dependencies/SideSign/Sources/DeveloperPortal/Authentication.swift
-@@ -355,6 +355,13 @@ public extension DeveloperPortal {
+@@ -361,9 +361,14 @@ public extension DeveloperPortal {
          let httpResponse = response as? HTTPURLResponse
          let statusCode = httpResponse?.statusCode ?? 0
  
+-        if statusCode == HTTPStatusCodes.serviceUnavailable || statusCode == HTTPStatusCodes.tooManyRequests {
+-            debugLog("[SideSign] Auth endpoint refused the request (HTTP \(statusCode))")
+-            throw ServerError.underlyingError(code: statusCode, message: HTTPStatusCodes.localizedDescription(for: statusCode))
 +        // Cartouche: Apple's page for an HTTP error, such as 429 when it
 +        // limits the sign-ins for now, is no answer to read (ServerError.httpFailure).
++        // SideSign's own check, which gave 429 and 503 as a code of Apple's
++        // (underlyingError), would have Cartouche take them for a machine
++        // Apple refused.
 +        if let failure = ServerError.httpFailure(response, body: data) {
 +            debugLog("[SideSign] Auth endpoint answered HTTP \(statusCode) without an answer: \(failure)")
 +            throw failure
-+        }
-+
+         }
+ 
          guard !data.isEmpty else {
-             debugLog("[SideSign] Auth endpoint returned 0 bytes (HTTP \(statusCode))")
-             throw ServerError.badServerResponse(reason: "Auth endpoint returned empty response (0 bytes)", jsonPayload: "0 bytes")
-@@ -695,6 +702,11 @@ public extension DeveloperPortal {
+@@ -706,6 +711,11 @@ public extension DeveloperPortal {
          try throwIfXMLUIErrorAlert(in: data, statusCode: statusCode, actionName: "sendTrustedDevice2FACodeRequest")
  
          guard statusCode == HTTPStatusCodes.ok else {
@@ -69,7 +78,7 @@ index 39a3c1f..3b84691 100644
              let rawStr = prettyJSONString(from: data)
              debugLog("[SideSign] sendTrustedDevice2FACodeRequest failed (HTTP \(statusCode)): \(rawStr)")
              throw ServerError.badServerResponse(reason: "Trusted device request failed (HTTP \(statusCode))", jsonPayload: rawStr)
-@@ -760,6 +772,11 @@ public extension DeveloperPortal {
+@@ -771,6 +781,11 @@ public extension DeveloperPortal {
          }
  
          guard statusCode == HTTPStatusCodes.ok else {
