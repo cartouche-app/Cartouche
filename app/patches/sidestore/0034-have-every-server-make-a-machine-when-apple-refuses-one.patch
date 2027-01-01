@@ -26,14 +26,14 @@ machine.
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01MzPJousvAckkfBX4MwXucp
 ---
- SideStore/AppConstants.swift                  |   2 +-
- .../Core/Anisette/AnisetteProvider.swift      |  12 +-
- .../Core/Anisette/CartoucheAnisette.swift     | 344 ++++++++++++------
- .../SignInOperation.swift                     |  18 +-
+ SideStore/AppConstants.swift                       |   2 +-
+ SideStore/Core/Anisette/AnisetteProvider.swift     |  12 +-
+ SideStore/Core/Anisette/CartoucheAnisette.swift    | 344 ++++++++++++++-------
+ .../StandaloneOperations/SignInOperation.swift     |  18 +-
  4 files changed, 252 insertions(+), 124 deletions(-)
 
 diff --git a/SideStore/AppConstants.swift b/SideStore/AppConstants.swift
-index 2d63a72..01db07b 100644
+index 59ac9b7..5fccc3f 100644
 --- a/SideStore/AppConstants.swift
 +++ b/SideStore/AppConstants.swift
 @@ -92,7 +92,7 @@ public enum AppConstants {
@@ -46,7 +46,7 @@ index 2d63a72..01db07b 100644
  
          public enum URLs {
 diff --git a/SideStore/Core/Anisette/AnisetteProvider.swift b/SideStore/Core/Anisette/AnisetteProvider.swift
-index c5bf3cf..ddf74ef 100644
+index 3cedeac..28a54f6 100644
 --- a/SideStore/Core/Anisette/AnisetteProvider.swift
 +++ b/SideStore/Core/Anisette/AnisetteProvider.swift
 @@ -10,13 +10,13 @@ import Foundation
@@ -542,7 +542,7 @@ index a535350..328452d 100644
                  GrandSlamAuthErrorCodes.tooManyCodesRequested,
                  GrandSlamAuthErrorCodes.rateLimited,
 diff --git a/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift b/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift
-index b961aaa..597286f 100644
+index bd3829a..c97da77 100644
 --- a/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift
 +++ b/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift
 @@ -62,10 +62,6 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
@@ -556,10 +556,10 @@ index b961aaa..597286f 100644
      // Main Pipeline Execution
      override func execute(parentProgress: Progress?) async throws -> SignInResult {
          let startTime = CFAbsoluteTimeGetCurrent()
-@@ -159,23 +155,23 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
-         // before any code is typed is not signed in with again: one it
+@@ -161,23 +157,23 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
          // refuses before the password is replaced at once, and the sign-in
-         // goes on (CartoucheAnisette).
+         // goes on (CartoucheAnisette). SideStore's own failover
+         // (SignInFailover) is not used.
 -        let signedIn: (ALTAccount, ALTAppleAPISession) = try await CartoucheAnisette.signIn(
 -            fetch: { try await self.getAnisetteData() },
 -            isCancelled: { self.isCancelled }

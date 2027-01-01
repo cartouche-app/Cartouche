@@ -25,14 +25,14 @@ refusedMachines (CartoucheOutcome).
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01MzPJousvAckkfBX4MwXucp
 ---
- SideStore/AppConstants.swift                  |   4 +
- .../Core/Anisette/CartoucheAnisette.swift     | 100 +++++++++++++++++-
- .../SignInOperation.swift                     |  18 ++--
- SideStore/Intents/CartoucheOutcome.swift      |  33 +++++-
+ SideStore/AppConstants.swift                       |   4 +
+ SideStore/Core/Anisette/CartoucheAnisette.swift    | 100 ++++++++++++++++++++-
+ .../StandaloneOperations/SignInOperation.swift     |  18 ++--
+ SideStore/Intents/CartoucheOutcome.swift           |  33 ++++++-
  4 files changed, 142 insertions(+), 13 deletions(-)
 
 diff --git a/SideStore/AppConstants.swift b/SideStore/AppConstants.swift
-index 5ef4548..2d63a72 100644
+index d2e0bc3..59ac9b7 100644
 --- a/SideStore/AppConstants.swift
 +++ b/SideStore/AppConstants.swift
 @@ -89,6 +89,10 @@ public enum AppConstants {
@@ -179,10 +179,10 @@ index 2fccfc5..a535350 100644
      /// account: a code of its own other than too many attempts, or a page
      /// instead of an answer. Not Apple's page for too many requests (429):
 diff --git a/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift b/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift
-index 990e362..b961aaa 100644
+index c5d5ab5..bd3829a 100644
 --- a/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift
 +++ b/SideStore/Core/Operations/StandaloneOperations/SignInOperation.swift
-@@ -150,19 +150,20 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
+@@ -151,20 +151,21 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
      private func signIn(appleID: String, password: String) async throws -> (ALTAccount, ALTAppleAPISession) {
          self.appleIDEmailAddress = appleID
          
@@ -194,14 +194,15 @@ index 990e362..b961aaa 100644
          // Cartouche: what the sign-in sends for a verification code goes with
          // fresh anisette from the same machine, and a machine Apple refuses
 -        // before any code is typed is not signed in with again
--        // (CartoucheAnisette).
+-        // (CartoucheAnisette). SideStore's own failover
++        // before any code is typed is not signed in with again: one it
++        // refuses before the password is replaced at once, and the sign-in
++        // goes on (CartoucheAnisette). SideStore's own failover
+         // (SignInFailover) is not used.
 -        let codeTyped = CartoucheAnisette.CodeTyped()
 -        let signedIn: (ALTAccount, ALTAppleAPISession)
 -        do {
 -            signedIn = try await AnisetteRefresh.$fetch.withValue({ try await AnisetteProvider.fetch() }) {
-+        // before any code is typed is not signed in with again: one it
-+        // refuses before the password is replaced at once, and the sign-in
-+        // goes on (CartoucheAnisette).
 +        let signedIn: (ALTAccount, ALTAppleAPISession) = try await CartoucheAnisette.signIn(
 +            fetch: { try await self.getAnisetteData() },
 +            isCancelled: { self.isCancelled }
@@ -210,7 +211,7 @@ index 990e362..b961aaa 100644
                  try await AuthManager.shared.signIn(
                      appleID: appleID,
                      password: password,
-@@ -180,9 +181,6 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
+@@ -182,9 +183,6 @@ final class SignInOperation: BaseStandaloneOperation<StandaloneOperationContext,
                      }
                  )
              }

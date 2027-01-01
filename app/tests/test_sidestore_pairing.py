@@ -6,15 +6,17 @@ the one the built-in SideStore reads (app/patches/sidestore/0023):
   SideStore keeps under its own names;
 - SideStore takes a file put in place under the legacy name before it reads
   any pairing file, for the boot of minimuxer, the sign-in's check of this
-  iPhone and every other read;
+  iPhone and every other read, and as it starts;
 - PairingFileManager itself, built and run with Swift where there is one:
   the first pairing file, a pairing file put in place again after SideStore
-  moved the first one to its own names, one of the other kind, none, and a
-  file that is no pairing file.
+  moved the first one to its own names, one of the other kind, none, a file
+  that is no pairing file, and one SideStore finds as it starts.
 
-SideStore moves a file it finds under the legacy name to its own names once,
-at its first launch (MaintenanceManager.migratePairingFiles), and read those
-first ever after: a pairing file put in place again was never read.
+SideStore moves a file it finds under the legacy name to its own names at its
+first launch (MaintenanceManager.migratePairingFiles), and since December
+2026 as it starts (migratePairingFilesIfNeeded), but keeps a file of the kind
+the new one does not hold; and a pairing file put in place again while it
+runs was never read.
 
 SideStore's sources are read as app/scripts/prepare.sh leaves them, every
 patch applied. Needs the SideStore submodule.
@@ -43,10 +45,11 @@ SETUP = ROOT / "launcher" / "Sources" / "CartoucheSetup.swift"
 METHODS = (
     "nonisolated func pairingFileURL(for mode: PairingProtocol)",
     "nonisolated func fetchPairingFile(for mode: PairingProtocol)",
-    "nonisolated func sanitizePairingFileFor(",
     "nonisolated func adoptPlacedPairingFile()",
     "nonisolated func fetchPairingFile(preferred: PairingProtocol? = nil)",
+    "nonisolated func migratePairingFilesIfNeeded()",
     "nonisolated func parse(content: String, preferred: PairingProtocol? = nil)",
+    "func savePairingFile(contents: String, preferred: PairingProtocol? = nil)",
 )
 
 
@@ -95,8 +98,21 @@ class SideStorePairingTest(unittest.TestCase):
         self.assertIn("!fileManager.fileExists(atPath: remoteURL.path)", moving)
         self.assertIn("try? fileManager.removeItem(at: legacyURL)", moving)
 
+    def test_sidestore_takes_it_as_it_starts_as_every_read_does(self):
+        # Since December 2026 SideStore also moves the file as it starts, but
+        # keeps SideStore's file of the kind the new one does not hold.
+        boot = patched("SideStore/AppBootManager.swift")
+        self.assertLess(boot.index("PairingFileManager.shared.migratePairingFilesIfNeeded()"),
+                        boot.index("guard let pf = PairingFileManager.shared.fetchPairingFile()"))
+        moving = block(self.manager, "nonisolated func migratePairingFilesIfNeeded()",
+                       "PairingFileManager.migratePairingFilesIfNeeded")
+        first = [line.strip() for line in moving.splitlines() if line.strip() and not line.strip().startswith("//")][0]
+        self.assertEqual(first, "adoptPlacedPairingFile()",
+                         "migratePairingFilesIfNeeded must take a file put in place as fetchPairingFile does")
+
     def test_every_read_takes_a_file_put_in_place_first(self):
-        reading = block(self.manager, METHODS[4], "PairingFileManager.fetchPairingFile(preferred:)")
+        reading = block(self.manager, "nonisolated func fetchPairingFile(preferred: PairingProtocol? = nil)",
+                        "PairingFileManager.fetchPairingFile(preferred:)")
         self.assertTrue(reading.strip().startswith("adoptPlacedPairingFile()"),
                         "fetchPairingFile(preferred:) must take a file put in place before it reads one")
         # The boot, the sign-in's check (0019) and hasPairingFile (0005) read
@@ -115,13 +131,20 @@ import Foundation
 
 public enum PairingProtocol: String, Sendable { case rppairing, lockdown, unknown }
 
-public protocol PairingFile { var mode: PairingProtocol { get } }
-struct ParsedPairingFile: PairingFile { let mode: PairingProtocol }
+public protocol PairingFile {
+    var mode: PairingProtocol { get }
+    var rawContent: String { get }
+}
+struct ParsedPairingFile: PairingFile {
+    let mode: PairingProtocol
+    let rawContent: String
+}
 
 enum PairingError: Error { case incomplete, ambiguous, invalid }
 
 /// minimuxer's PairingFileParser (Common/PairingFile.swift), by the keys of
-/// each kind.
+/// each kind: what it gives as the file's content holds those of its kind
+/// alone, and it refuses a file with both without a preferred kind.
 enum PairingFileParser {
     static let remoteKeys = ["private_key", "public_key", "identifier"]
     static let lockdownKeys = ["WiFiMACAddress", "SystemBUID", "RootPrivateKey", "HostPrivateKey", "HostID",
@@ -133,19 +156,24 @@ enum PairingFileParser {
         else { throw PairingError.invalid }
         let remote = remoteKeys.allSatisfy { plist[$0] != nil }
         let lockdown = lockdownKeys.allSatisfy { plist[$0] != nil }
+        func file(_ mode: PairingProtocol, _ keys: [String]) -> ParsedPairingFile {
+            let kept = plist.filter { keys.contains($0.key) }
+            let data = try! PropertyListSerialization.data(fromPropertyList: kept, format: .xml, options: 0)
+            return ParsedPairingFile(mode: mode, rawContent: String(data: data, encoding: .utf8)!)
+        }
         switch preferred {
         case .rppairing?:
             guard remote else { throw PairingError.incomplete }
-            return ParsedPairingFile(mode: .rppairing)
+            return file(.rppairing, remoteKeys)
         case .lockdown?:
             guard lockdown else { throw PairingError.incomplete }
-            return ParsedPairingFile(mode: .lockdown)
+            return file(.lockdown, lockdownKeys)
         case .unknown?:
             throw PairingError.invalid
         case nil:
             if remote && lockdown { throw PairingError.ambiguous }
-            if remote { return ParsedPairingFile(mode: .rppairing) }
-            if lockdown { return ParsedPairingFile(mode: .lockdown) }
+            if remote { return file(.rppairing, remoteKeys) }
+            if lockdown { return file(.lockdown, lockdownKeys) }
             throw PairingError.invalid
         }
     }
@@ -164,6 +192,14 @@ extension FileManager {
 }
 
 func debugLog(_ message: @autoclosure () -> String) {}
+
+extension UserDefaults {
+    /// SideStore's, true from the first launch until a pairing file is saved.
+    var isPairingReset: Bool {
+        get { bool(forKey: "isPairingReset") }
+        set { set(newValue, forKey: "isPairingReset") }
+    }
+}
 
 final class PairingFileManager: NSObject {
     static let shared = PairingFileManager()
@@ -205,7 +241,10 @@ func both(_ by: String) -> [String: String] {
 let documents = URL(fileURLWithPath: ProcessInfo.processInfo.environment["PAIRING_DOCUMENTS"]!, isDirectory: true)
 let manager = PairingFileManager.shared
 
-func url(_ mode: PairingProtocol) -> URL { manager.pairingFileURL(for: mode) }
+func url(_ mode: PairingProtocol) -> URL {
+    // .unknown: the legacy name, where Cartouche and the Installer put it.
+    mode == .unknown ? documents.appendingPathComponent(AppConstants.Pairing.legacyPairingFileName) : manager.pairingFileURL(for: mode)
+}
 
 func put(_ mode: PairingProtocol, _ values: [String: String]?) {
     try? FileManager.default.removeItem(at: url(mode))
@@ -235,33 +274,49 @@ func expect(_ condition: Bool, _ what: String) {
     }
 }
 
-func start(_ rp: [String: String]?, _ ld: [String: String]?, placed: [String: String]?) {
+/// What minimuxer starts with: it takes a pairing file without a preferred
+/// kind, and refuses one that holds both.
+func minimuxerReads(_ read: String?) -> Bool {
+    guard let read else { return false }
+    return (try? PairingFileParser.parse(content: read, preferred: nil)) != nil
+}
+
+func start(_ rp: [String: String]?, _ ld: [String: String]?, placed: [String: String]?, reset: Bool = false) {
     put(.rppairing, rp)
     put(.lockdown, ld)
     put(.unknown, placed)
-    PairingFileManager.persisted = nil
+    PairingFileManager.persisted = rp != nil ? .rppairing : (ld != nil ? .lockdown : nil)
     PairingFileManager.preferred = nil
+    UserDefaults.standard.isPairingReset = reset
 }
 
-// The first pairing file, as the Installer puts it, before SideStore moved it.
-start(nil, nil, placed: both("new"))
+// The first pairing file, as the Installer puts it, before SideStore moved it:
+// SideStore has none of its own yet.
+start(nil, nil, placed: both("new"), reset: true)
 expect(values(manager.fetchPairingFile()) == remote("new"), "the first pairing file is read, as Remote Pairing")
-expect(values(held(.rppairing)) == both("new") && values(held(.lockdown)) == both("new"),
-       "the first pairing file is kept under both of SideStore's names")
+expect(minimuxerReads(manager.fetchPairingFile()), "minimuxer reads the first pairing file")
+expect(values(held(.rppairing)) == remote("new") && values(held(.lockdown)) == lockdown("new"),
+       "the first pairing file is kept under both of SideStore's names, each kind alone")
 expect(held(.unknown) == nil, "the first pairing file leaves the legacy name")
 expect(PairingFileManager.persisted == .rppairing, "the first pairing file is recorded as Remote Pairing")
+expect(!UserDefaults.standard.isPairingReset, "the first pairing file is one SideStore has")
 
 // One put in place again, once SideStore had moved the first one: what 0023
 // is for.
-start(both("old"), both("old"), placed: both("new"))
+start(remote("old"), lockdown("old"), placed: both("new"))
 expect(values(manager.fetchPairingFile()) == remote("new"), "a pairing file put in place again is the one read")
-expect(values(held(.rppairing)) == both("new") && values(held(.lockdown)) == both("new"),
+expect(values(held(.rppairing)) == remote("new") && values(held(.lockdown)) == lockdown("new"),
        "a pairing file put in place again replaces both of SideStore's")
 expect(held(.unknown) == nil, "a pairing file put in place again leaves the legacy name")
 expect(values(manager.fetchPairingFile()) == remote("new"), "the next read reads it again")
+expect(minimuxerReads(manager.fetchPairingFile()), "minimuxer reads it")
+
+// One put in place after the player reset SideStore's pairing files.
+start(nil, nil, placed: remote("new"), reset: true)
+expect(values(manager.fetchPairingFile()) == remote("new"), "a pairing file put in place after a reset is read")
 
 // A Lockdown pairing file over a Remote Pairing one.
-start(both("old"), both("old"), placed: lockdown("new"))
+start(remote("old"), lockdown("old"), placed: lockdown("new"))
 expect(values(manager.fetchPairingFile()) == lockdown("new"), "a Lockdown pairing file put in place is read")
 expect(held(.rppairing) == nil, "the Remote Pairing file it replaces goes")
 expect(PairingFileManager.persisted == .lockdown, "it is recorded as Lockdown")
@@ -284,9 +339,25 @@ expect(values(manager.fetchPairingFile()) == remote("old"), "a file that is no p
 expect(held(.unknown) == "not a pairing file", "a file that is no pairing file stays")
 
 // A preferred kind the new file does not hold: the new file all the same.
-start(both("old"), both("old"), placed: lockdown("new"))
+start(remote("old"), lockdown("old"), placed: lockdown("new"))
 PairingFileManager.preferred = .rppairing
 expect(values(manager.fetchPairingFile()) == lockdown("new"), "a preferred kind the new file lacks reads the new file")
+
+// One SideStore finds as it starts: taken the same way, the other kind gone.
+start(remote("old"), lockdown("old"), placed: lockdown("new"))
+PairingFileManager.preferred = .rppairing
+manager.migratePairingFilesIfNeeded()
+expect(held(.unknown) == nil && held(.rppairing) == nil, "as it starts, SideStore drops the kind the new file lacks")
+expect(values(manager.fetchPairingFile()) == lockdown("new"), "as it starts, SideStore takes the new file")
+
+// One the player imports, holding both kinds as iloader's does (0009): kept
+// as Remote Pairing, with its credentials alone, which minimuxer reads.
+start(nil, nil, placed: nil, reset: true)
+let imported = try! manager.savePairingFile(contents: plist(both("imported")))
+expect(imported.mode == .rppairing, "a pairing file with both kinds is imported as Remote Pairing")
+expect(values(held(.rppairing)) == remote("imported"), "an imported pairing file keeps the credentials of its kind alone")
+PairingFileManager.persisted = imported.mode
+expect(minimuxerReads(manager.fetchPairingFile()), "minimuxer reads an imported pairing file that held both kinds")
 
 print("Pairing file checks passed")
 '''

@@ -193,6 +193,11 @@ class SideStoreAnisetteTest(unittest.TestCase):
         header = '"X-Apple-Client-App-Name": Constants.GrandSlam.appName,'
         for function in ("func sendAuthenticationRequest(", "func makeTwoFactorAuthRequest("):
             self.assertIn(header, block(authentication, function, function), function)
+        # And nothing names another app over it, as SideSign does since
+        # December 2026 for the password exchange (SideStore, with its bundle
+        # identifier), which the Installer does not.
+        self.assertEqual(authentication.count('"X-Apple-Client-App-Name"'), 2, "the app is named another way too")
+        self.assertNotIn("X-Apple-I-Client-Bundle-Id", authentication)
         self.assertEqual(authentication.count("URLRequest(url:"), 2, "a request of another function's")
 
     def test_cartouche_reads_what_its_measurements_call_those_servers(self):

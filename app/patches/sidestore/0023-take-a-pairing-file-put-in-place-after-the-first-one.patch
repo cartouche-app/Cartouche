@@ -17,41 +17,54 @@ fetchPairingFile now takes a file put in place under the legacy name first:
 each kind it holds is written over SideStore's own file of that kind, the
 kind it does not hold is removed, the protocol it is read with is recorded
 as importPairingFile does, and the file goes, as the migration does. A file
-that is not a pairing file stays where it is, read last, as before.
+that is not a pairing file stays where it is.
+
+Since December 2026 SideStore also moves such a file as it starts
+(migratePairingFilesIfNeeded), but keeps its own file of the kind the new
+one does not hold, and no longer reads a pairing file after a reset until
+it saves one, nor keeps to the credentials of one kind as it reads a file:
+the move as it starts takes the file the same way first, each kind is
+written with its own credentials alone, as SideStore's move writes them,
+since minimuxer refuses a file that holds both without a preferred kind,
+and a file taken is one SideStore has again (isPairingReset), as a saved
+one is.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01MzPJouaxDEHiaAYJRW7jTY
 ---
- .../Core/Pairing/PairingFileManager.swift     | 33 +++++++++++++++++++
- 1 file changed, 33 insertions(+)
+ SideStore/Core/Pairing/PairingFileManager.swift | 40 +++++++++++++++++++++++++
+ 1 file changed, 40 insertions(+)
 
 diff --git a/SideStore/Core/Pairing/PairingFileManager.swift b/SideStore/Core/Pairing/PairingFileManager.swift
-index b0c10da..41f7330 100644
+index 8fa12c6..ae1fe4e 100644
 --- a/SideStore/Core/Pairing/PairingFileManager.swift
 +++ b/SideStore/Core/Pairing/PairingFileManager.swift
-@@ -145,7 +145,40 @@ final class PairingFileManager: NSObject {
-         return String(data: try! PropertyListSerialization.data(fromPropertyList: ansDict, format: .xml, options: 0), encoding: .utf8)!
+@@ -94,7 +94,45 @@ final class PairingFileManager: NSObject {
+         return nil
      }
  
 +    /// Cartouche: a pairing file put in place under the legacy name, by the
 +    /// Cartouche Installer or Cartouche's own setup, replaces the ones
 +    /// SideStore keeps under its own names. SideStore moves such a file to
-+    /// its own names once, at its first launch
-+    /// (MaintenanceManager.migratePairingFiles), and reads those first ever
-+    /// after: a pairing file put in place again, to replace one the iPhone
-+    /// refuses, was never read. Each kind the file holds is written first,
-+    /// over the file before, so that a read meanwhile finds one or the other.
++    /// its own names as it starts (migratePairingFilesIfNeeded), but keeps a
++    /// file of the kind the new one does not hold, and a pairing file put in
++    /// place again while it runs, to replace one the iPhone refuses, was
++    /// never read. Each kind the file holds is written first, over the file
++    /// before, so that a read meanwhile finds one or the other.
 +    /// Needs proper testing on an iPhone whose pairing file was replaced.
 +    nonisolated func adoptPlacedPairingFile() {
 +        let fm = FileManager.default
-+        let placedURL = pairingFileURL(for: .unknown)
++        let placedURL = fm.documentsDirectory.appendingPathComponent(AppConstants.Pairing.legacyPairingFileName)
 +        guard let contents = try? String(contentsOf: placedURL), !contents.isEmpty else { return }
-+        let kinds: [PairingProtocol] = [.rppairing, .lockdown].filter { (try? parse(content: contents, preferred: $0)) != nil }
-+        // Not a pairing file SideStore reads: it stays, read last, as before.
++        // The credentials of each kind alone, as SideStore's move writes them:
++        // minimuxer refuses a file that holds both without a preferred kind.
++        let parsed = [PairingProtocol.rppairing, .lockdown].compactMap { try? parse(content: contents, preferred: $0) }
++        let kinds = parsed.map(\.mode)
++        // Not a pairing file SideStore reads: it stays where it is.
 +        guard let active = kinds.first else { return }
 +        do {
-+            for mode in kinds {
-+                try contents.write(to: pairingFileURL(for: mode), atomically: true, encoding: .utf8)
++            for file in parsed {
++                try file.rawContent.write(to: pairingFileURL(for: file.mode), atomically: true, encoding: .utf8)
 +            }
 +        } catch {
 +            debugLog("[PairingFile] Could not take the pairing file put in place: \(error)")
@@ -62,14 +75,25 @@ index b0c10da..41f7330 100644
 +        }
 +        persistedActiveProtocol = active
 +        try? fm.removeItem(at: placedURL)
++        // A pairing file in place again, as savePairingFile has it.
++        UserDefaults.standard.isPairingReset = false
 +        debugLog("[PairingFile] Took the pairing file put in place: \(kinds.map(\.rawValue))")
 +    }
 +
      nonisolated func fetchPairingFile(preferred: PairingProtocol? = nil) -> String? {
 +        adoptPlacedPairingFile()
+         guard !UserDefaults.standard.isPairingReset else { return nil }
          let targetPreferred = preferred ?? preferredProtocol
-         if let targetPreferred {
-             if let contents = fetchPairingFile(for: targetPreferred) {
+         if let targetPreferred, let contents = fetchPairingFile(for: targetPreferred) {
+@@ -107,6 +145,8 @@ final class PairingFileManager: NSObject {
+     }
+     
+     nonisolated func migratePairingFilesIfNeeded() {
++        // Cartouche: as fetchPairingFile takes it (adoptPlacedPairingFile).
++        adoptPlacedPairingFile()
+         let fileManager = FileManager.default
+         let lockdownURL = fileManager.documentsDirectory.appendingPathComponent(AppConstants.Pairing.lockdownPairingFileName)
+         let remoteURL = fileManager.documentsDirectory.appendingPathComponent(AppConstants.Pairing.remotePairingFileName)
 -- 
 2.43.0
 
