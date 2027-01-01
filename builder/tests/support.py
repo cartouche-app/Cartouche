@@ -587,23 +587,47 @@ if os.environ.get("FAKE_SLEEP") and os.environ.get("FAKE_SLEEP_ONLY", title_id) 
     for _ in range(int(os.environ["FAKE_SLEEP"]) * 10):
         time.sleep(0.1)
 ev(ev="stage", k=2, n=2, name="pack", step="")
-# The pipeline archive, for the GPUs --gpu names (pso_offline.py): metal-tt
-# fails for those FAKE_METAL_TT names ("<title ID>:g20p,g21p"), and the app
-# then has none at all, as build_ipa.sh packs it.
-archives = []
-if a.gpu:
-    gpus = ["applegpu_" + g.removeprefix("applegpu_") for g in a.gpu.split(",")]
+# The pipeline archive of an NVN game, for the GPUs --gpu names. Without it,
+# nxnative makes none; before its f7e37e30, whose table of settings has the
+# Metal 4 path follow the profile, it made one for a profile with pso_mtl4 on,
+# for its pso_gpu, else for g18p (dm/games/game.py). Each GPU in turn
+# (pso_offline.py): metal-tt fails for those FAKE_METAL_TT names ("<title
+# ID>:g20p,g21p"), and at the first of them the app has no archive at all, as
+# build_ipa.sh packs it. nxnative then says that it failed, and not for which
+# GPU: only its packer's log has that, as it has all that these two write.
+archives, packer, making = [], [], work / "ipa/build/ios/pso"
+settings, profile_says = repo / "dm/games/settings.tsv", dict(row.split("\t", 1) for row in tsv.read_text().splitlines() if "\t" in row) if tsv.is_file() else {}
+asked = a.gpu or "none"
+if not a.gpu and settings.is_file() and "DM_GAME_PSO_MTL4" in settings.read_text() and profile_says.get("pso_mtl4") == "on":
+    asked = ",".join(profile_says.get("pso_gpu", "g18p").split())
+if asked != "none" and not gl:
+    import shutil
+    (making / "work").mkdir(parents=True, exist_ok=True)
+    (making / "work" / "bases.mtl4-json").write_text("{}")
     who, _, unknown = os.environ.get("FAKE_METAL_TT", "").partition(":")
-    failing = [g for g in gpus if who == title_id and g.removeprefix("applegpu_") in unknown.split(",")]
-    ev(ev="say", msg=f"pipeline archive: {a.gpu} (made on this Mac with metal-tt; --gpu none leaves it out)")
-    for g in sorted(gpus):
-        if g in failing:
-            ev(ev="say", msg=f"[RED] pso_offline: metal-tt failed for {g} (exit 1): applegpu-nt: error: unknown target {g}")
-            ev(ev="say", msg="[RED] pipeline archive: pso_offline.py failed (its output is above); the app is built without one and the device builds its pipeline bases on its first start (DM_PSO_GPUS=none skips this step)")
+    ev(ev="say", msg=f"pipeline archive: {asked} (made on this Mac with metal-tt, target iOS SDK major; omit --gpu or pass --gpu none to leave it out)")
+    packer.append(f"[12:00:01] pipeline archive for {asked} (metal-tt; minutes when its inputs changed)")
+    for g in dict.fromkeys("applegpu_" + g.removeprefix("applegpu_") for g in asked.split(",")):
+        packer.append(f"[12:00:02] pso_offline: {g}: metal-tt, 15767 bases, 68 compute pipelines (minutes) ...")
+        if who == title_id and g.removeprefix("applegpu_") in unknown.split(","):
+            failed = "[RED] pipeline archive: pso_offline.py failed (its output is above); the app is built without one and the device builds its pipeline bases on its first start (DM_PSO_GPUS=none skips this step)"
+            packer += [f"[RED] pso_offline: metal-tt failed for {g} (exit 1): applegpu-nt: error: unknown target {g}", "[12:00:03] " + failed]
+            ev(ev="say", msg=failed)
             archives = []
             break
         archives.append(g)
-        ev(ev="say", msg=f"pso_offline: {g}: 650 MB in 240 s")
+        packer.append(f"[12:00:04] pso_offline: {g}: 653 MB in 252 s")
+    shutil.rmtree(making / "bundle", ignore_errors=True)
+    if archives:
+        (making / "bundle").mkdir()
+        for g in archives:
+            (making / "bundle" / f"{g}.mtl4a").write_bytes(b"archive of " + g.encode())
+    if os.environ.get("FAKE_NO_SPACE_FOR_ARCHIVE") == title_id and full():
+        # The disk fills up as the IPA takes the archive too.
+        ev(ev="say", msg=f"[RED] less than 5 GB free on the volume of {work}")
+        sys.exit(1)
+(work / "logs").mkdir(exist_ok=True)
+(work / "logs" / "build_ipa.log").write_text("".join(line + "\n" for line in [*packer, "[12:00:05] xcodebuild (Release, unsigned, iPhone + iPad)"]))
 # The commit the IPA says it was built from, as nxnative's packer reads it:
 # the checkout's at the end of the build, as at its start, unless something
 # moved the checkout while the game built.
@@ -620,7 +644,7 @@ with zipfile.ZipFile(out, "w") as archive:
         "CFBundleDisplayName": name}))
     archive.writestr("Payload/Game.app/Game", b"binary " + commit.encode())
     for g in archives:
-        archive.writestr(f"Payload/Game.app/pso/{g}.mtl4a", b"archive of " + g.encode())
+        archive.write(making / "bundle" / f"{g}.mtl4a", f"Payload/Game.app/pso/{g}.mtl4a")
     if library:
         archive.writestr("Payload/Game.app/msl/gl/gl_shaders.tsv", "\n".join(library))
     if a.env_file:
@@ -695,7 +719,7 @@ def out_of_reach(said: str = NO_NETWORK):
 # the one a NUP is named after.
 FAKES = ("FAKE_FAIL", "FAKE_SLEEP", "FAKE_SLEEP_ONLY", "FAKE_HOLD", "FAKE_NO_IPA", "FAKE_NO_SPACE", "FAKE_NO_SPACE_WHILE", "FAKE_NO_SPACE_SAYS",
          "FAKE_DAMAGED", "FAKE_METAL", "FAKE_XCODE", "FAKE_CRASH", "FAKE_APP_BUILD", "FAKE_BROKEN_ONLY", "FAKE_MAC_FAIL", "FAKE_MAC_NO_SPACE",
-         "FAKE_MAC_SLEEP", "FAKE_MAC_NO_APP", "FAKE_METAL_TT", "FAKE_GL", "FAKE_PROGRAMS", "FAKE_FILES", "FAKE_HEARD")
+         "FAKE_MAC_SLEEP", "FAKE_MAC_NO_APP", "FAKE_METAL_TT", "FAKE_NO_SPACE_FOR_ARCHIVE", "FAKE_GL", "FAKE_PROGRAMS", "FAKE_FILES", "FAKE_HEARD")
 
 
 class _ListedOtherwise:

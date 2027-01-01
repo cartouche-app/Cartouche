@@ -18,7 +18,10 @@
         "failure": {},
         "fallback": false,
         "split": false,
-        "gpus": [],
+        "gpus": [
+          "g18p",
+          "g19p"
+        ],
         "gpus_added": 0,
         "frac": 1.0,
         "ipa": "",

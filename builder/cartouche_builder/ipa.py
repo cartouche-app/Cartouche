@@ -6,7 +6,8 @@ nxnative writes into each app's Info.plist the commit it was built from
 chain it carries (DMChain) and the game's title ID (DMTitleID). Its packer
 gives each entry its source file's modification time, so the Info.plist
 entry's time is when the app was made. Cartouche reads the same values to
-tell a newer IPA of a game from the one installed.
+tell a newer IPA of a game from the one installed. The names of the files in
+it say which GPUs its pipeline archive is for (pipelines.held).
 """
 
 from __future__ import annotations
@@ -19,12 +20,12 @@ import subprocess
 import sys
 import unicodedata
 import zipfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from functools import cached_property
 from pathlib import Path
 
-from . import disks, news, plists, titles
+from . import disks, news, pipelines, plists, titles
 from .i18n import t
 
 INFO_PLIST = re.compile(r"^Payload/[^/]+\.app/Info\.plist$")
@@ -41,6 +42,7 @@ class IpaInfo:
     bundle_id: str | None
     name: str | None
     built: datetime | None  # the Info.plist entry's time (local time)
+    gpus: list[str] = field(default_factory=list)  # those it holds a pipeline archive for ("g18p")
 
     @property
     def short_commit(self) -> str | None:
@@ -61,6 +63,7 @@ def read_info(path: Path) -> IpaInfo | None:
                 return None
             entry = entries[0]
             data = plists.loads(archive.read(entry))
+            gpus = pipelines.held(archive.namelist())
     except (OSError, zipfile.BadZipFile, zipfile.LargeZipFile, ValueError, EOFError, NotImplementedError, RuntimeError):
         # An archive another tool made: damaged, compressed in a way
         # Python cannot read, or encrypted.
@@ -95,6 +98,7 @@ def read_info(path: Path) -> IpaInfo | None:
         bundle_id=bundle_id,
         name=text("CFBundleDisplayName") or text("CFBundleName"),
         built=built,
+        gpus=gpus,
     )
 
 

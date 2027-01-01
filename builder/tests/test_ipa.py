@@ -31,6 +31,16 @@ class Info(Home):
         path = make_ipa(self.tmp / "game.ipa", {"CFBundleIdentifier": "org.nxnative.0400c3f00006e000"})
         self.assertEqual(ipa.read_info(path).title_id, MKW)
 
+    def test_the_gpus_its_pipeline_archive_is_for(self):
+        """By the names of its files, as nxnative's packer writes them: what
+        the IPA holds, whatever the builder asked for."""
+        path = make_ipa(self.tmp / "game.ipa", {"DMTitleID": MKW})
+        self.assertEqual(ipa.read_info(path).gpus, [])
+        with zipfile.ZipFile(path, "a") as archive:
+            for name in ("applegpu_g19p.mtl4a", "applegpu_g19p.keys", "applegpu_g17p-part-01-of-02.mtl4a", "applegpu_g17p-part-02-of-02.mtl4a", "prebuilt.tsv"):
+                archive.writestr(f"Payload/Game.app/pso/{name}", b"archive")
+        self.assertEqual(ipa.read_info(path).gpus, ["g17p", "g19p"])
+
     def test_not_an_ipa(self):
         path = self.tmp / "nope.ipa"
         path.write_bytes(b"not a zip")
