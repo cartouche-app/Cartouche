@@ -111,7 +111,7 @@ index 9fcd19c..f6a6cfa 100644
          
          // we prefer app groups with "Apps" in it, which indicate this app group is actually used by the store.
 diff --git a/LiveContainerSwiftUI/Utilities/Shared.swift b/LiveContainerSwiftUI/Utilities/Shared.swift
-index 4ba0b70..971c8eb 100644
+index 0f3e883..4270e38 100644
 --- a/LiveContainerSwiftUI/Utilities/Shared.swift
 +++ b/LiveContainerSwiftUI/Utilities/Shared.swift
 @@ -27,7 +27,7 @@ struct LCPath {
@@ -124,11 +124,11 @@ index 4ba0b70..971c8eb 100644
          } else {
              return docPath
 diff --git a/LiveContainerSwiftUI/Views/LCTabView.swift b/LiveContainerSwiftUI/Views/LCTabView.swift
-index 9473825..c1af8d0 100644
+index e54a3ae..744b8e5 100644
 --- a/LiveContainerSwiftUI/Views/LCTabView.swift
 +++ b/LiveContainerSwiftUI/Views/LCTabView.swift
-@@ -108,6 +108,10 @@ struct LCTabView: View {
-         // built-in SideStore's certificate to LiveContainer on its own.
+@@ -109,6 +109,10 @@ struct LCTabView: View {
+         // LiveContainer on its own.
          if url.isFileURL, CartouchePairing.openedFile(url) {
              sharedModel.selectedTab = .initial
 +        } else if CartoucheSideStoreInstall.opened(url) {
@@ -139,10 +139,10 @@ index 9473825..c1af8d0 100644
              // The link of a Cartouche Cloud account's page: the System page,
              // on Cartouche Cloud, links this iPhone with its code.
 diff --git a/SideStoreSupport/SideStoreHooks.m b/SideStoreSupport/SideStoreHooks.m
-index f9932ae..ae98d5c 100644
+index 8541a3a..f447113 100644
 --- a/SideStoreSupport/SideStoreHooks.m
 +++ b/SideStoreSupport/SideStoreHooks.m
-@@ -79,7 +79,10 @@ static id SSSceneObserver;
+@@ -80,7 +80,10 @@ static id SSSceneObserver;
  }
  
  + (NSString*)hook_baseAltStoreAppGroupID {
@@ -154,7 +154,7 @@ index f9932ae..ae98d5c 100644
  }
  
  + (NSBundle*)hook_activeBundle {
-@@ -99,7 +102,17 @@ NSURL* SideStoreSource_hook_altStoreSourceURL(id self, SEL cmd) {
+@@ -100,7 +103,17 @@ NSURL* SideStoreSource_hook_altStoreSourceURL(id self, SEL cmd) {
      static NSURL* sourceURL = nil;
      static dispatch_once_t onceToken;
      dispatch_once(&onceToken, ^{

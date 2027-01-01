@@ -174,7 +174,7 @@ enum CartoucheImportedSigning {
         return (status, identities)
     }
 
-    /// What the signer LiveContainer signs the games with, zsign's OpenSSL,
+    /// What the signer LiveContainer signs the games with, its LCPKCS12Parser,
     /// answers MATERIAL's .p12 and password, which iOS did not open
     /// (app/patches/livecontainer/0020): its answer, and the certificate
     /// when it opened it with its private key.

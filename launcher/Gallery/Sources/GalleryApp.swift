@@ -477,7 +477,7 @@ extension GalleryScenario {
     }
 
     /// The notice of the sheet's game, which LiveContainer did not sign
-    /// whole, zsign failing on one of its libraries, or whose process ended
+    /// whole, its signer failing on one of its libraries, or whose process ended
     /// as iOS refused its signature, a library it needs was missing or iOS
     /// was too old for it, as CartoucheGameActions shows it (failSigning,
     /// stoppedOnError), with the report to copy.

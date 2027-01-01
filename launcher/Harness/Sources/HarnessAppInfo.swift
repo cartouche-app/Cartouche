@@ -7,20 +7,22 @@
 //  LCAppInfo.plist say, read and written as LiveContainer does, line for
 //  line, and its signing (patchExecAndSignIfNeed), with the same steps and
 //  the same messages: the executable is read as a Mach-O file
-//  (LCParseMachO), and zsign and iOS's check of the signature are the
+//  (LCParseMachO), and the signer and iOS's check of the signature are the
 //  harness's (HarnessLC.sign, HarnessLC.signatureIsValid).
 //
 
 import Foundation
 import UIKit
 
-enum LCOrientationLock: Int {
+// Objective-C's, as LCAppModel keeps them in properties Objective-C sees
+// (dynamic), as LiveContainer declares them.
+@objc enum LCOrientationLock: Int {
     case disabled = 0
     case landscape = 1
     case portrait = 2
 }
 
-enum MultitaskSpecified: Int {
+@objc enum MultitaskSpecified: Int {
     case `default` = 0
     case no = 1
     case yes = 2
@@ -622,14 +624,24 @@ enum HarnessMachO {
         return nil
     }
 
-    /// What zsign says of the file at PATH as it signs it, when it cannot
-    /// (ZSign/zsign.mm, signMachOPathArr): a file that is no Mach-O, it
-    /// cannot read; a Mach-O of Apple's GPU, alone or as a slice of a
-    /// universal file, such as the Metal pipeline archive an nxnative game
-    /// may bundle, has no room for a signature. Nil for a file it signs.
-    static func zsignFailure(_ path: String) -> String? {
-        guard let cpuTypes = cpuTypes(path) else { return "Invalid mach-o file! " + path }
-        return cpuTypes.contains(cpuTypeAppleGPU) ? "Failed to Sign " + path : nil
+    /// What LiveContainer's signer says of the file at PATH as it signs it,
+    /// when it cannot (LiveContainerSwiftUI/codesign/CodeSigner.m,
+    /// signFiles): a file that is no Mach-O, it cannot open as code; a
+    /// Mach-O of Apple's GPU, alone or as a slice of a universal file, such
+    /// as the Metal pipeline archive an nxnative game may bundle, has no
+    /// room for a signature. Nil for a file it signs.
+    static func signerFailure(_ path: String) -> String? {
+        guard let cpuTypes = cpuTypes(path) else {
+            return signerLine(path, "Could not open the executable for signing (The code object is not signed at all.)")
+        }
+        return cpuTypes.contains(cpuTypeAppleGPU)
+            ? signerLine(path, "Could not sign the executable (The operation couldn’t be completed. (OSStatus error -67030.))") : nil
+    }
+
+    /// The signer's line for the file at PATH it could not sign, and WHY:
+    /// its path, then why (CodeSigner.m, "%@: %@").
+    static func signerLine(_ path: String, _ why: String) -> String {
+        path + ": " + why
     }
 
     /// The processors of the Mach-O file at PATH: that of a thin file, or

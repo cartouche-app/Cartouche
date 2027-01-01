@@ -358,10 +358,32 @@ class WorksFile(unittest.TestCase):
                 with self.subTest(entry["name"]):
                     self.assertNotIn("<copyright>", "\n".join(texts))
 
-    def test_the_openssl_it_names_is_the_one_the_app_links(self):
-        pinned = re.search(r'^OPENSSL_URL="[^"]*/(\d+)\.(\d+)\.(\d)\d{3}/', (APP / "scripts" / "build.sh").read_text(encoding="utf-8"), re.MULTILINE)
-        named = next(work for work in KNOWN["apps"]["iphone"]["works"] if work["name"] == "OpenSSL")
-        self.assertEqual(named["version"], ".".join(pinned.groups()))
+    def test_the_iphone_names_no_openssl_the_build_does_not_download(self):
+        # LiveContainer signs with iOS's own signer since January 2027, and
+        # links no OpenSSL; should build.sh download one again, it is named
+        # with its version (app/tests/test_openssl.py).
+        named = [work for work in KNOWN["apps"]["iphone"]["works"] if work["name"] == "OpenSSL"]
+        self.assertNotIn("OPENSSL_URL", (APP / "scripts" / "build.sh").read_text(encoding="utf-8"))
+        self.assertEqual(named, [])
+
+    def test_the_works_livecontainer_says_it_adapted_are_named(self):
+        # Its signer's reader of a .p12 says "Adapted from CodeSignKit by
+        # Magesh K (AGPL-3.0)": each work a file of LiveContainer says it
+        # adapted is in the iPhone's works.
+        livecontainer = ROOT / "app" / "LiveContainer"
+        if not (livecontainer / "LiveContainerSwiftUI").is_dir():
+            self.skipTest("app/LiveContainer is not checked out: git submodule update --init app/LiveContainer")
+        adapted = {}
+        for path in sorted((livecontainer / "LiveContainerSwiftUI").rglob("*")):
+            if path.suffix in {".swift", ".m", ".h", ".c"} and path.is_file():
+                for name, licence in re.findall(r"Adapted from (\w+) by [^(\n]+\(([\w.-]+)\)", path.read_text(encoding="utf-8", errors="replace")):
+                    adapted[name] = licence
+        self.assertIn("CodeSignKit", adapted)
+        named = {work["name"]: work for work in KNOWN["apps"]["iphone"]["works"]}
+        for name, licence in adapted.items():
+            with self.subTest(name):
+                self.assertIn(name, named, f"LiveContainer carries {name}: name it in works.json")
+                self.assertEqual(named[name]["licence"], licence)
 
 
 class Builds(unittest.TestCase):

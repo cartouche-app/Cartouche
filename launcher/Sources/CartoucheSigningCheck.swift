@@ -44,7 +44,7 @@ enum CartoucheSigningTrouble: String, CaseIterable, Equatable, Sendable {
     case notCertificate
 
     // Its password and its key, as iOS opens the .p12 (SecPKCS12Import),
-    // then LiveContainer's signer (zsign, LCUtils.getCertTeamId).
+    // then LiveContainer's signer (LCPKCS12Parser, LCUtils.getCertTeamId).
 
     /// No password typed, and the .p12 has one.
     case passwordNeeded
@@ -199,7 +199,7 @@ extension CartoucheSigningTrouble {
     }
 }
 
-/// What the signer LiveContainer signs the games with, zsign's OpenSSL,
+/// What the signer LiveContainer signs the games with, its LCPKCS12Parser,
 /// answers a .p12 that iOS does not open (app/patches/livecontainer/0020):
 /// the raw values are those signing.imported sends, as `signer`.
 enum CartoucheSignerAnswer: String, Equatable, Sendable {
@@ -211,10 +211,12 @@ enum CartoucheSignerAnswer: String, Equatable, Sendable {
     case password
     /// It opened it, without a certificate and its private key.
     case noKey
-    /// The signer did not load.
+    /// The signer did not load: zsign, a library of its own, until
+    /// LiveContainer read the .p12 itself (January 2027).
     case unavailable
 
-    /// What ZSigner's certificateWithCert:pass:status: answered, in STATUS.
+    /// What LCPKCS12Parser's cartoucheCertificateWithData:password:status:
+    /// answered, in STATUS.
     init(status: Int32) {
         switch status {
         case 0: self = .opened

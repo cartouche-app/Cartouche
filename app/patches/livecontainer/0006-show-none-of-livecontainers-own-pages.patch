@@ -17,110 +17,150 @@ installer, as before. The links that led to the app list or the
 settings, to install an app from a link, open a web page, launch an app
 or take a certificate from another SideStore, are dropped: Cartouche
 downloads no app, starts its games itself and takes the built-in
-SideStore's certificate on its own.
+SideStore's certificate on its own. So is the app list LiveContainer
+opened over the window, with its tab hidden, for an app to install.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01MzPJorvBGmBB88WUcRVhE7
 ---
- LiveContainerSwiftUI/Views/LCTabView.swift | 76 +++++-----------------
- 1 file changed, 18 insertions(+), 58 deletions(-)
+ LiveContainerSwiftUI/Views/LCTabView.swift | 89 ++++++------------------------
+ 1 file changed, 18 insertions(+), 71 deletions(-)
 
 diff --git a/LiveContainerSwiftUI/Views/LCTabView.swift b/LiveContainerSwiftUI/Views/LCTabView.swift
-index 6df405c..542251c 100644
+index f75d025..76dc951 100644
 --- a/LiveContainerSwiftUI/Views/LCTabView.swift
 +++ b/LiveContainerSwiftUI/Views/LCTabView.swift
-@@ -22,34 +22,16 @@ struct LCTabView: View {
+@@ -9,7 +9,6 @@ import Foundation
+ import SwiftUI
+ 
+ struct LCTabView: View {
+-    @State private var showHiddenAppsPage = false
+     @State var errorShow = false
+     @State var crashReportShow = false
+     @State var errorInfo = ""
+@@ -19,19 +18,19 @@ struct LCTabView: View {
+     @State var shouldToggleMainWindowOpen = false
+     @Environment(\.scenePhase) var scenePhase
+     @StateObject var downloadHelper = DownloadHelper()
+-    @StateObject private var addOnControllers = LCTabControllerStore()
+ 
      let pub = NotificationCenter.default.publisher(for: UIScene.didDisconnectNotification)
      
      var body: some View {
--        // Cartouche: its games first, and its system page, in place of
--        // LiveContainer's Sources and Tweaks. Cartouche downloads no app.
 -        TabView(selection: $sharedModel.selectedTab) {
+-            ForEach(sharedModel.visibleTabs) { tab in
+-                tabContent(tab)
+-                    .tabItem {
+-                        Label(tab.title, systemImage: tab.systemImage)
+-                    }
+-                    .badge(sharedModel.tabBadges[tab.id].map { Text(verbatim: $0) })
+-                    .tag(tab.id)
 +        // Cartouche: its own screens only, the console and its System page
 +        // (CartoucheRootView), with no tab bar. It drives LiveContainer and
 +        // the built-in SideStore without showing any page of theirs, and its
 +        // screens need iOS 17.
 +        Group {
-             if #available(iOS 17.0, *) {
--                CartoucheGamesView()
--                    .tabItem {
--                        Label(CartoucheText.gamesTab, systemImage: "gamecontroller.fill")
--                    }
--                    .tag(LCTabIdentifier.games)
--            }
--            LCAppListView()
--                .tabItem {
--                    Label("lc.tabView.apps".loc, systemImage: "square.stack.3d.up.fill")
--                }
--                .tag(LCTabIdentifier.apps)
--            if #available(iOS 17.0, *) {
--                CartoucheSystemView()
--                    .tabItem {
--                        Label(CartoucheText.systemTab, systemImage: "cpu")
--                    }
--                    .tag(LCTabIdentifier.system)
++            if #available(iOS 17.0, *) {
 +                CartoucheRootView()
 +            } else {
 +                CartoucheNeedsNewerIOSView()
              }
--            
--            LCSettingsView()
--                .tabItem {
--                    Label("lc.tabView.settings".loc, systemImage: "gearshape.fill")
--                }
--                .tag(LCTabIdentifier.settings)
          }
          .downloadAlert(helper: downloadHelper)
-         .environmentObject(downloadHelper)
-@@ -117,38 +99,16 @@ struct LCTabView: View {
+@@ -45,11 +44,6 @@ struct LCTabView: View {
+         } message: {
+             Text(errorInfo)
+         }
+-        .sheet(isPresented: $showHiddenAppsPage) {
+-            LCAppListView()
+-                .downloadAlert(helper: downloadHelper)
+-                .environmentObject(downloadHelper)
+-        }
+         .sheet(isPresented: $crashReportShow) {
+             NavigationView {
+                 ScrollView {
+@@ -99,72 +93,25 @@ struct LCTabView: View {
+                 }
+             }
+         }
+-        .onReceive(NotificationCenter.default.publisher(for: NSNotification.InstallAppNotification)) { notification in
+-            if let info = notification.object as? [String: Any], let url = info["url"] as? URL {
+-                openAppsPage(.install(url))
+-            }
+-        }
+         .onOpenURL { url in
+             dispatchURL(url: url)
+         }
      }
      
-     func dispatchURL(url: URL) {
--        repeat {
--            if url.isFileURL {
--                // Cartouche: a pairing file opened from AirDrop or Files goes
--                // to Cartouche's setup, not to the app installer.
--                if CartouchePairing.openedFile(url) {
--                    sharedModel.selectedTab = .initial
--                    return
--                }
--                sharedModel.selectedTab = .apps
--                break
+-    @ViewBuilder
+-    private func tabContent(_ tab: LCTab) -> some View {
+-        switch tab.id {
+-        case .games:
+-            // Cartouche: its games and its system page, where iOS can show them.
+-            if #available(iOS 17.0, *) {
+-                CartoucheGamesView()
 -            }
--            if url.scheme?.lowercased() == "sidestore" {
--                sharedModel.selectedTab = .apps
--                break
+-        case .system:
+-            if #available(iOS 17.0, *) {
+-                CartoucheSystemView()
 -            }
--            
--            guard let host = url.host?.lowercased() else {
--                return
+-        case "apps":
+-            LCAppListView()
+-                .ignoresSafeArea(.container)
+-        case "settings":
+-            LCSettingsView()
+-        default:
+-            if let item = tab.addOnItem {
+-                LCTabBarItemView(item: item, controllers: addOnControllers)
+-                    .ignoresSafeArea(.container)
 -            }
--            
--            switch host {
--            case "livecontainer-launch", "install", "open-web-page", "open-url":
--                sharedModel.selectedTab = .apps
--            case "certificate":
--                sharedModel.selectedTab = .settings
--            default:
--                return
--            }
--            
--        } while(false)
+-        }
+-    }
 -
--        sharedModel.deepLink = url
+     func dispatchURL(url: URL) {
+-        // Cartouche: a pairing file opened from AirDrop or Files goes
+-        // to Cartouche's setup, not to the app installer.
 +        // Cartouche: a link opens one of its screens or nothing. A pairing
 +        // file or an IPA opened from AirDrop or Files goes to Cartouche,
 +        // which checks the pairing file or installs the game itself. The
 +        // links that led to LiveContainer's own pages, to install an app,
-+        // open a web page, launch an app or take a certificate, are dropped:
-+        // Cartouche downloads no app, starts its games itself and hands the
-+        // built-in SideStore's certificate to LiveContainer on its own.
-+        if url.isFileURL, CartouchePairing.openedFile(url) {
-+            sharedModel.selectedTab = .initial
-+        }
++        // open a web page, launch an app or take a certificate, and those
++        // of its add-ons, are dropped: Cartouche downloads no app, starts its
++        // games itself and hands the built-in SideStore's certificate to
++        // LiveContainer on its own.
+         if url.isFileURL, CartouchePairing.openedFile(url) {
+             sharedModel.selectedTab = .initial
+-            return
+-        }
+-        if url.isFileURL || url.scheme?.lowercased() == "sidestore" {
+-            openAppsPage(.open(url))
+-            return
+-        }
+-        switch url.host?.lowercased() {
+-        case "livecontainer-launch", "install", "open-web-page", "open-url":
+-            openAppsPage(.open(url))
+-        case "certificate":
+-            sharedModel.selectedTab = "settings"
+-            sharedModel.settingsDeepLink = url
+-        default:
+-            LCUITweakHelper.handle(url)
+         }
      }
-     
+-
+-    private func openAppsPage(_ request: SharedModel.AppRequest) {
+-        sharedModel.appRequest = request
+-        if sharedModel.tabLayout.isVisible("apps") {
+-            sharedModel.selectedTab = "apps"
+-        } else {
+-            showHiddenAppsPage = true
+-        }
+-    }
+-
++    
      func closeDuplicatedWindow() {
+         if let session = sceneDelegate.window?.windowScene?.session, DataManager.shared.model.mainWindowOpened {
+             UIApplication.shared.requestSceneSessionDestruction(session, options: nil) { e in
 -- 
 2.43.0
 

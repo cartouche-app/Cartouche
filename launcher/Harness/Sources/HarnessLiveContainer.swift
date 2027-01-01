@@ -13,7 +13,7 @@
 //  reads as it starts (LiveContainerSwiftUIApp.swift) and where it keeps
 //  its certificate (LCUtils.m, LCSharedUtils.m). What the Simulator cannot
 //  do, the harness does its own way and records for the tests: signing
-//  with zsign, the start of a game in Cartouche's place (which quits the
+//  with its signer, the start of a game in Cartouche's place (which quits the
 //  app), and the game's own process behind the console
 //  (HarnessScenes.swift).
 //
@@ -30,17 +30,19 @@ import UniformTypeIdentifiers
 /// The harness's LiveContainer: what it does next, which the tests set, and
 /// what it did, which they read. Reset before each test (HarnessCase).
 enum HarnessLC {
-    /// How zsign signs the next apps.
+    /// How LiveContainer's signer, iOS's own (SecuritySigner) since
+    /// January 2027, signs the next apps.
     enum Signing: Equatable {
         /// Signed, with the installed certificate.
         case signs
-        /// zsign fails with this message.
+        /// The signer fails with this message.
         case fails(String)
-        /// Signed, but zsign could not sign some files, which it names.
+        /// Signed, but some files were not, which LiveContainer names, as
+        /// zsign could.
         case signsPartly(String)
-        /// zsign cannot sign these files, by their path in the bundle, if
-        /// it gets them: it signs the others, then fails, with "Failed to
-        /// Sign" and each one's path, as it does.
+        /// The signer cannot sign these files, by their path in the bundle,
+        /// if it gets them: it signs the others, then fails, with a line for
+        /// each, its path, then why, as it does (HarnessMachO.signerLine).
         case cannotSign([String])
     }
 
@@ -71,7 +73,7 @@ enum HarnessLC {
     }
 
     static var signing: Signing = .signs
-    /// How long zsign takes.
+    /// How long the signer takes.
     static var signingTime: TimeInterval = 0.05
     /// iOS no longer runs what the installed certificate signs: Apple
     /// revoked it.
@@ -89,9 +91,9 @@ enum HarnessLC {
     /// iPhone yet, as iCloud Drive lists them, nil for files that are: the
     /// Simulator has none of the others (CartoucheGameInstallFile.swift).
     static var sizeElsewhere: UInt64?
-    /// The bundles zsign signed, in order.
+    /// The bundles the signer signed, in order.
     static var signed: [String] = []
-    /// The files LiveContainer handed zsign, in order, by their whole path:
+    /// The files LiveContainer handed its signer, in order, by their whole path:
     /// those Cartouche lists (app/patches/livecontainer/0013).
     static var signedFiles: [String] = []
     static var launches: [Launch] = []
@@ -431,14 +433,14 @@ enum HarnessLC {
     // MARK: Signing
 
     /// What LiveContainer's signing does with BUNDLE (LCUtils
-    /// signAppBundleWithZSign, with Cartouche's patch 0013): it hands zsign
-    /// the files Cartouche lists (CartoucheSignedFiles), which zsign signs
-    /// with the installed certificate, as the signature and profile it
-    /// writes, or fails, as SIGNING says, on a queue of its own. Should it
-    /// get a file it cannot sign, a Mach-O of Apple's GPU, which has no
-    /// room for a signature, or a file that is no Mach-O, it signs the
-    /// others and fails, in its own words, as zsign does
-    /// (HarnessMachO.zsignFailure). Returns its progress at once.
+    /// signAppBundleWithURL, with Cartouche's patch 0013): it hands its
+    /// signer the files Cartouche lists (CartoucheSignedFiles), which the
+    /// signer signs with the installed certificate, as the signature and
+    /// profile it writes, or fails, as SIGNING says, on a queue of its own.
+    /// Should it get a file it cannot sign, a Mach-O of Apple's GPU, which
+    /// has no room for a signature, or a file that is no Mach-O, it signs
+    /// the others and fails, in its own words, as the signer does
+    /// (HarnessMachO.signerFailure). Returns its progress at once.
     static func sign(bundle: String, completion: @escaping (Bool, Error?) -> Void) -> Progress {
         let files = CartoucheSignedFiles.paths(inBundle: bundle)
         let progress = Progress(totalUnitCount: 100)
@@ -454,13 +456,14 @@ enum HarnessLC {
                 Thread.sleep(forTimeInterval: time / 10)
                 progress.completedUnitCount = Int64(step * 10)
             }
-            var refused = files.compactMap(HarnessMachO.zsignFailure)
+            var refused = files.compactMap(HarnessMachO.signerFailure)
             if case .cannotSign(let paths) = plan {
-                refused += files.filter { file in paths.contains { file.hasSuffix("/" + $0) } }.map { "Failed to Sign " + $0 }
+                refused += files.filter { file in paths.contains { file.hasSuffix("/" + $0) } }
+                    .map { HarnessMachO.signerLine($0, "Could not sign the executable (The specified item could not be found in the keychain.)") }
             }
             switch plan {
             case .fails(let message):
-                completion(false, NSError(domain: "zsign", code: 1, userInfo: [NSLocalizedDescriptionKey: message]))
+                completion(false, NSError(domain: NSOSStatusErrorDomain, code: -50, userInfo: [NSLocalizedDescriptionKey: message]))
             case .signs, .signsPartly, .cannotSign:
                 let folder = URL(fileURLWithPath: bundle, isDirectory: true)
                 let signature = folder.appendingPathComponent("_CodeSignature", isDirectory: true)
@@ -469,10 +472,11 @@ enum HarnessLC {
                 (resources as NSDictionary).write(to: signature.appendingPathComponent("CodeResources"), atomically: true)
                 try? Data("harness provisioning profile".utf8).write(to: folder.appendingPathComponent("embedded.mobileprovision"))
                 if !refused.isEmpty {
-                    completion(false, NSError(domain: "Failed to Sign", code: -1,
+                    // errSecCSUnsigned, as the signer ends.
+                    completion(false, NSError(domain: NSOSStatusErrorDomain, code: -67062,
                                               userInfo: [NSLocalizedDescriptionKey: refused.joined(separator: "\n")]))
                 } else if case .signsPartly(let message) = plan {
-                    completion(true, NSError(domain: "zsign", code: 2, userInfo: [NSLocalizedDescriptionKey: message]))
+                    completion(true, NSError(domain: NSOSStatusErrorDomain, code: 0, userInfo: [NSLocalizedDescriptionKey: message]))
                 } else {
                     completion(true, nil)
                 }
@@ -590,6 +594,21 @@ class SharedModel: ObservableObject {
     var mainWindowOpened = false
 
     public static let keychainAccessGroupCount = 128
+
+    /// What LCAppModel asks as an app is hidden or shown again, as
+    /// LiveContainer does (LCAppManagement.swift): it moves between the
+    /// lists.
+    @MainActor
+    func updateVisibility(of app: LCAppModel) {
+        guard apps.contains(app) || hiddenApps.contains(app) else { return }
+        if app.uiIsHidden {
+            apps.removeAll { $0 === app }
+            if !hiddenApps.contains(app) { hiddenApps.append(app) }
+        } else {
+            hiddenApps.removeAll { $0 === app }
+            if !apps.contains(app) { apps.append(app) }
+        }
+    }
 
     func updateMultiLCStatus() {
         // "livecontainer" in LiveContainer, which brand.py renames.

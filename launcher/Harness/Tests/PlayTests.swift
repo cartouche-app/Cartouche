@@ -404,19 +404,19 @@ final class PlayTests: HarnessCase {
         XCTAssertEqual(HarnessLC.launches.count, 1)
     }
 
-    func testZsignFailingAtTheStartSaysWhy() async throws {
+    func testTheSignerFailingAtTheStartSaysWhy() async throws {
         let app = try await installed(.plain())
         HarnessLC.installCertificate(HarnessCertificate(team: "HARNESS001", password: "harness", serial: 78))
-        HarnessLC.signing = .fails("zsign: the certificate's private key does not open")
+        HarnessLC.signing = .fails("The signer: the certificate's private key does not open")
         try await play(app)
         XCTAssertTrue(HarnessLC.launches.isEmpty)
         XCTAssertEqual(actions.notice?.title, CartoucheText.startFailed)
-        XCTAssertEqual(actions.notice?.message, "zsign: the certificate's private key does not open")
+        XCTAssertEqual(actions.notice?.message, "The signer: the certificate's private key does not open")
     }
 
     // MARK: A game LiveContainer did not sign whole
 
-    /// A game zsign did not sign whole as it was installed, its executable
+    /// A game the signer did not sign whole as it was installed, its executable
     /// signed all the same, as Breath of the Wild's were: LiveContainer
     /// would start it as it is, iOS running its executable. Play signs it
     /// again, whole, once, then starts it.
@@ -457,7 +457,7 @@ final class PlayTests: HarnessCase {
         XCTAssertEqual(actions.notice?.signAgain, game.bundleIdentifier)
         XCTAssertEqual(app.appInfo.cartoucheSigningFailure, "filesNotSigned")
         let said = actions.notice?.report?.facts.first { $0.name == "LiveContainer said" }?.value ?? ""
-        XCTAssertTrue(said.hasPrefix("Failed to Sign /") && said.hasSuffix("/" + game.executable), said)
+        XCTAssertTrue(said.hasPrefix("/") && said.contains("/" + game.executable + ": Could not sign the executable ("), said)
 
         HarnessLC.signing = .signs
         let signed = HarnessLC.signed.count

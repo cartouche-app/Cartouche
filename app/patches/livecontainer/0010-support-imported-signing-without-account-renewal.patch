@@ -2,15 +2,15 @@ From: Cartouche contributors
 Subject: [PATCH] Support imported signing with keychain credentials and no account renewal
 
 ---
- LiveContainer/LCBootstrap.m              | 12 ++++--
+ LiveContainer/LCBootstrap.m              | 10 +++--
  LiveContainer/LCSharedUtils.h            |  3 ++
  LiveContainer/LCSharedUtils.m            | 64 ++++++++++++++++++++++++++++++++
  LiveContainerSwiftUI/Utilities/LCUtils.m |  1 +
  SideStoreSupport/SideStore.swift         |  6 +++
- 5 files changed, 82 insertions(+), 4 deletions(-)
+ 5 files changed, 81 insertions(+), 3 deletions(-)
 
 diff --git a/LiveContainer/LCBootstrap.m b/LiveContainer/LCBootstrap.m
-index aba3061..0aa2333 100644
+index fe16999..e5b0b4a 100644
 --- a/LiveContainer/LCBootstrap.m
 +++ b/LiveContainer/LCBootstrap.m
 @@ -369,7 +369,7 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
@@ -38,15 +38,6 @@ index aba3061..0aa2333 100644
      isLiveProcess = [lcAppUrlScheme isEqualToString:@"liveprocess"];
      setenv("LC_HOME_PATH", getenv("HOME"), 0);
  
-@@ -941,7 +945,7 @@ int LiveContainerMain(int argc, char *argv[]) {
-     if ([lcUserDefaults boolForKey:@"LCLoadTweaksToSelf"]) {
-         NSString *tweakFolder = nil;
-         if (isSharedBundle) {
--            NSURL *appGroupPath = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:[LCSharedUtils appGroupID]];
-+            NSURL *appGroupPath = [LCSharedUtils appGroupPath];
-             tweakFolder = [appGroupPath.path stringByAppendingPathComponent:@"LiveContainer/Tweaks"];
-         } else {
-             NSString *docPath = [NSFileManager.defaultManager URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].lastObject.path;
 diff --git a/LiveContainer/LCSharedUtils.h b/LiveContainer/LCSharedUtils.h
 index 35e6997..8d4d6e2 100644
 --- a/LiveContainer/LCSharedUtils.h
@@ -165,7 +156,7 @@ index 222316d..9fcd19c 100644
      return [nud objectForKey:@"LCCertificatePassword"];
  }
 diff --git a/LiveContainerSwiftUI/Utilities/LCUtils.m b/LiveContainerSwiftUI/Utilities/LCUtils.m
-index 1acd8d0..297248a 100644
+index b00e829..36066c2 100644
 --- a/LiveContainerSwiftUI/Utilities/LCUtils.m
 +++ b/LiveContainerSwiftUI/Utilities/LCUtils.m
 @@ -24,6 +24,7 @@
@@ -177,7 +168,7 @@ index 1acd8d0..297248a 100644
      if(!nud) {
          nud = NSUserDefaults.standardUserDefaults;
 diff --git a/SideStoreSupport/SideStore.swift b/SideStoreSupport/SideStore.swift
-index 5e157f8..d92d4a9 100644
+index 38282b6..c0f309f 100644
 --- a/SideStoreSupport/SideStore.swift
 +++ b/SideStoreSupport/SideStore.swift
 @@ -11,6 +11,12 @@ import UserNotifications

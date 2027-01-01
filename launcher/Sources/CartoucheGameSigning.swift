@@ -2,24 +2,25 @@
 //  CartoucheGameSigning.swift
 //  Cartouche
 //
-//  Signing a game for this iPhone, as LiveContainer does with zsign, and
-//  why a game did not sign or did not start, in names only.
+//  Signing a game for this iPhone, as LiveContainer does with its signer,
+//  iOS's own (SecuritySigner) since January 2027 and zsign before, and why
+//  a game did not sign or did not start, in names only.
 //
-//  The files zsign signs. LiveContainer handed it every 64-bit Mach-O of the
-//  game's bundle (zsign's is_64bit_macho), whatever its processor: a GPU's
-//  too. nxnative bundles the Metal pipeline archives it made offline for a
-//  game (CartouchePipelineArchive), pso/applegpu_<GPU>.mtl4a, each a Mach-O
-//  of Apple's GPU: zsign cannot sign one, as it has no room for a
-//  signature, and failed the whole signing. Every install of The Legend of
-//  Zelda: Breath of the Wild, then the only game with one, ended
-//  "Installed, but not signed", its executable signed all the same.
-//  LiveContainer now hands zsign the files iOS loads code from only
-//  (filesToSign, which app/patches/livecontainer/0013 calls): an
+//  The files the signer signs. LiveContainer handed zsign every 64-bit
+//  Mach-O of the game's bundle (zsign's is_64bit_macho), whatever its
+//  processor: a GPU's too. nxnative bundles the Metal pipeline archives it
+//  made offline for a game (CartouchePipelineArchive),
+//  pso/applegpu_<GPU>.mtl4a, each a Mach-O of Apple's GPU: zsign cannot sign
+//  one, as it has no room for a signature, and failed the whole signing.
+//  Every install of The Legend of Zelda: Breath of the Wild, then the only
+//  game with one, ended "Installed, but not signed", its executable signed
+//  all the same. LiveContainer now hands its signer the files iOS loads code
+//  from only (filesToSign, which app/patches/livecontainer/0013 calls): an
 //  executable, a library or a bundle of the iPhone's processor, alone or as
 //  a slice of a universal file. Nothing else needs a signature for a game
 //  to start.
 //
-//  Why signing failed. LiveContainer and zsign say it in their own words,
+//  Why signing failed. LiveContainer and its signer say it in their own words,
 //  in English, with the path of each file: Cartouche tells the player in
 //  theirs, keeps the words for the report, and sends only the reason it
 //  tells from them, with the kind of file and how many (Failure.details).
@@ -35,7 +36,7 @@
 import Foundation
 
 enum CartoucheGameSigning {
-    // MARK: The files zsign signs
+    // MARK: The files the signer signs
 
     /// CPU_TYPE_ARM64: the iPhone's processor, arm64 and arm64e alike.
     static let arm64: UInt32 = 0x0100_000C
@@ -43,9 +44,9 @@ enum CartoucheGameSigning {
     /// library (MH_DYLIB) and a bundle (MH_BUNDLE).
     static let loadedFileTypes: Set<UInt32> = [0x2, 0x6, 0x8]
 
-    /// The files of the app at BUNDLE that zsign signs: among its regular
-    /// files, the hidden ones left out, as zsign went through them, those
-    /// iOS loads code from (isSignable).
+    /// The files of the app at BUNDLE that the signer signs: among its
+    /// regular files, the hidden ones left out, as the signer goes through
+    /// them, those iOS loads code from (isSignable).
     static func filesToSign(inBundle bundle: URL) -> [URL] {
         let keys: [URLResourceKey] = [.isRegularFileKey]
         guard let walk = FileManager.default.enumerator(at: bundle, includingPropertiesForKeys: keys,
@@ -58,10 +59,10 @@ enum CartoucheGameSigning {
         return files
     }
 
-    /// Whether the file at URL is one iOS loads code from, which zsign
+    /// Whether the file at URL is one iOS loads code from, which the signer
     /// signs: a 64-bit Mach-O of the iPhone's processor, of a type iOS
-    /// loads, or a universal file with such a slice, in the form zsign reads
-    /// (offsets of 32 bits). Never a Mach-O of another processor's, such as
+    /// loads, or a universal file with such a slice, in the form the signer
+    /// reads (offsets of 32 bits). Never a Mach-O of another processor's, such as
     /// a Metal pipeline archive, the GPU's.
     static func isSignable(at url: URL) -> Bool {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
@@ -82,7 +83,7 @@ enum CartoucheGameSigning {
             // MH_MAGIC_64: a Mach-O of one processor.
             return isLoadedARM64(at: 0, end: size, read: read)
         case 0xBEBA_FECA:
-            // FAT_MAGIC, its bytes big-endian, as zsign takes it: a
+            // FAT_MAGIC, its bytes big-endian, as the signer takes it: a
             // universal file, its slices listed after its header. A Java
             // class starts the same way, with a version where the number
             // of slices is: 45 and more.
@@ -130,13 +131,15 @@ enum CartoucheGameSigning {
         /// Signed, but iOS refuses the certificate: revoked, or expired
         /// (lc.signer.latestCertificateInvalidErr).
         case certificateRefused = "latestCertificateInvalid"
-        /// zsign could not open the certificate with its password.
+        /// The signer could not open the certificate with its password.
         case certificateUnreadable
-        /// zsign could not be loaded.
+        /// The signer could not be loaded: zsign, a library of its own,
+        /// until LiveContainer signed with iOS's signer (January 2027).
         case signerMissing
-        /// zsign could not sign one file or more.
+        /// The signer could not sign one file or more.
         case filesNotSigned
-        /// zsign was handed a file that is no Mach-O it reads.
+        /// The signer found no Mach-O to sign; zsign, before, was handed a
+        /// file that is no Mach-O it reads.
         case notMachO
         /// The app is encrypted, as the App Store delivers it: no copy of
         /// LiveContainer can run it.
@@ -172,11 +175,11 @@ enum CartoucheGameSigning {
     /// Why a game did not sign, in names and numbers.
     struct Failure: Equatable, Sendable {
         var reason: Reason
-        /// The kind of the file zsign could not sign, the most needed first:
+        /// The kind of the file the signer could not sign, the most needed first:
         /// "executable", the game's own; "framework", "library", "plugIn",
         /// or "other".
         var fileKind: String?
-        /// How many files zsign could not sign.
+        /// How many files the signer could not sign.
         var files: Int?
         /// LiveContainer said the game was signed all the same
         /// (lc.appList.signSuccessWithError).
@@ -201,7 +204,7 @@ enum CartoucheGameSigning {
     ]
 
     /// Why LiveContainer did not sign a game, from its MESSAGE: one of its
-    /// keys, or its or zsign's words, as LCAppInfo's
+    /// keys, or its or its signer's words, as LCAppInfo's
     /// patchExecAndSignIfNeed passes them on, or as LOCALIZED gives a key in
     /// the player's language. SIGNED: LiveContainer said the game was signed
     /// all the same. EXECUTABLE: the name of the game's executable
@@ -212,27 +215,24 @@ enum CartoucheGameSigning {
         if let known = keys.first(where: { text == $0.key || text == localized($0.key) }) {
             return Failure(reason: known.reason, signedAnyway: signed)
         }
-        // zsign's own: a line for each file it could not sign or read.
-        var unsigned: [String] = []
-        var unread: [String] = []
-        for line in text.components(separatedBy: .newlines) {
-            if line.hasPrefix("Failed to Sign ") {
-                unsigned.append(String(line.dropFirst("Failed to Sign ".count)))
-            } else if line.hasPrefix("Invalid mach-o file! ") {
-                unread.append(String(line.dropFirst("Invalid mach-o file! ".count)))
-            }
+        // The signer's (SecuritySigner, LCPKCS12Parser): the certificate it
+        // could not open, in words that all name it.
+        if text.contains("PKCS#12") {
+            return Failure(reason: .certificateUnreadable, signedAnyway: signed)
         }
-        if !unsigned.isEmpty || !unread.isEmpty {
-            let paths = unsigned + unread
-            let kinds = paths.map { fileKind(of: $0, executable: executable) }
-            return Failure(reason: unsigned.isEmpty ? .notMachO : .filesNotSigned,
-                           fileKind: fileKinds.first(where: kinds.contains), files: paths.count, signedAnyway: signed)
+        // A line for each file it could not sign: its path, then why.
+        let unsigned = text.components(separatedBy: .newlines).compactMap { line -> String? in
+            guard line.hasPrefix("/"), let colon = line.range(of: ": ") else { return nil }
+            return String(line[..<colon.lowerBound])
+        }
+        if !unsigned.isEmpty {
+            let kinds = unsigned.map { fileKind(of: $0, executable: executable) }
+            return Failure(reason: .filesNotSigned, fileKind: fileKinds.first(where: kinds.contains),
+                           files: unsigned.count, signedAnyway: signed)
         }
         let reason: Reason
-        if text.hasPrefix("Failed to load ZSign") {
-            reason = .signerMissing
-        } else if text.contains("zSignAsset") {
-            reason = .certificateUnreadable
+        if text.hasPrefix("No Mach-O executables found") {
+            reason = .notMachO
         } else if text.hasPrefix("The app you tried to install is encrypted") {
             reason = .encrypted
         } else if text == "Info.plist not found" {
@@ -373,7 +373,7 @@ enum CartoucheGameSigning {
 }
 
 #if canImport(ObjectiveC)
-/// LiveContainer's signing asks Cartouche which files of a game zsign signs
+/// LiveContainer's signing asks Cartouche which files of a game its signer signs
 /// (app/patches/livecontainer/0013): CartoucheGameSigning.filesToSign.
 @objc(CartoucheSignedFiles)
 public final class CartoucheSignedFiles: NSObject {

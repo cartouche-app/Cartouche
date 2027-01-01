@@ -14,7 +14,7 @@ The licences of the free software each app of Cartouche is built with, gathered 
 
 [`works.json`](works.json) has it:
 
-- **`apps`**: the app itself, and the works inside its sources or that it downloads ready built, such as zsign inside LiveContainer's. `gallery` is the launcher's gallery, whose screenshots the documentation and each pull request show.
+- **`apps`**: the app itself, and the works inside its sources or that it downloads ready built, such as litehook inside LiveContainer's. `gallery` is the launcher's gallery, whose screenshots the documentation and each pull request show.
 - **`rust`**: Rust's own library, in each program written in it.
 - **`ready_built`**: the libraries a Swift package brings already built, by the name of each. `of` is a part of the address of the build that was looked at, and `works` what it is made of.
 - **`packages`**: a Swift package whose licence `collect.py` cannot find by itself, under its identity: its `licence`, and its `texts` when the package has none. `own` is the project's own package, which is no other work.

@@ -20,22 +20,22 @@ Claude-Session: https://claude.ai/code/session_01MzPJorvBGmBB88WUcRVhE7
  1 file changed, 6 insertions(+)
 
 diff --git a/LiveContainerSwiftUI/Views/LCTabView.swift b/LiveContainerSwiftUI/Views/LCTabView.swift
-index f78102c..6df405c 100644
+index baec8f6..f75d025 100644
 --- a/LiveContainerSwiftUI/Views/LCTabView.swift
 +++ b/LiveContainerSwiftUI/Views/LCTabView.swift
-@@ -119,6 +119,12 @@ struct LCTabView: View {
+@@ -135,6 +135,12 @@ struct LCTabView: View {
+     }
+ 
      func dispatchURL(url: URL) {
-         repeat {
-             if url.isFileURL {
-+                // Cartouche: a pairing file opened from AirDrop or Files goes
-+                // to Cartouche's setup, not to the app installer.
-+                if CartouchePairing.openedFile(url) {
-+                    sharedModel.selectedTab = .initial
-+                    return
-+                }
-                 sharedModel.selectedTab = .apps
-                 break
-             }
++        // Cartouche: a pairing file opened from AirDrop or Files goes
++        // to Cartouche's setup, not to the app installer.
++        if url.isFileURL, CartouchePairing.openedFile(url) {
++            sharedModel.selectedTab = .initial
++            return
++        }
+         if url.isFileURL || url.scheme?.lowercased() == "sidestore" {
+             openAppsPage(.open(url))
+             return
 -- 
 2.43.0
 

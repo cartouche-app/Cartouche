@@ -20,11 +20,11 @@ Claude-Session: https://claude.ai/code/session_01MzPJosokqk1kiiFViHn8Gx
  1 file changed, 4 insertions(+)
 
 diff --git a/LiveContainerSwiftUI/Views/LCTabView.swift b/LiveContainerSwiftUI/Views/LCTabView.swift
-index 542251c..9473825 100644
+index 76dc951..e54a3ae 100644
 --- a/LiveContainerSwiftUI/Views/LCTabView.swift
 +++ b/LiveContainerSwiftUI/Views/LCTabView.swift
-@@ -108,6 +108,10 @@ struct LCTabView: View {
-         // built-in SideStore's certificate to LiveContainer on its own.
+@@ -109,6 +109,10 @@ struct LCTabView: View {
+         // LiveContainer on its own.
          if url.isFileURL, CartouchePairing.openedFile(url) {
              sharedModel.selectedTab = .initial
 +        } else if #available(iOS 17.0, *), CartoucheCloudLink.opened(url) {

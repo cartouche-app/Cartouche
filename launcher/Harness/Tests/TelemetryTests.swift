@@ -319,7 +319,7 @@ final class TelemetryTests: HarnessCase {
         XCTAssertFalse(text.contains(HarnessIPA.folder.path), "never a path of the iPhone")
 
         // A game LiveContainer did not sign whole: why, the kind of the
-        // files zsign could not sign and how many, never zsign's words nor
+        // files the signer could not sign and how many, never its words nor
         // a file's name or path, which the report the player copies has.
         HarnessLC.signing = .cannotSign(["Frameworks/MoltenVK.framework/MoltenVK"])
         _ = try await install(try HarnessIPA.game(.plain(1)))
@@ -333,7 +333,7 @@ final class TelemetryTests: HarnessCase {
         XCTAssertEqual(unsignedFields["fileKind"] as? String, "framework")
         XCTAssertEqual((unsignedFields["files"] as? NSNumber)?.intValue, 1)
         let unsignedText = String(decoding: try JSONSerialization.data(withJSONObject: unsigned), as: UTF8.self)
-        XCTAssertFalse(unsignedText.contains("Failed to Sign"), "never zsign's words")
+        XCTAssertFalse(unsignedText.contains("Could not sign the executable"), "never the signer's words")
         XCTAssertFalse(unsignedText.contains("MoltenVK"), "never a file's name")
         XCTAssertFalse(unsignedText.contains(LCPath.bundlePath.path), "never a path of the iPhone")
     }

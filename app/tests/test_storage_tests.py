@@ -17,7 +17,11 @@ import re
 import unittest
 from pathlib import Path
 
+from test_sidestore_outcome import patched
+
 ROOT = Path(__file__).resolve().parents[2]
+LIVECONTAINER = ROOT / "app" / "LiveContainer"
+LIVECONTAINER_PATCHES = ROOT / "app" / "patches" / "livecontainer"
 LAUNCHER = ROOT / "launcher" / "Sources"
 PACKAGE = ROOT / "launcher" / "StorageTests"
 SOURCES = PACKAGE / "Sources" / "CartoucheStorage"
@@ -26,20 +30,14 @@ STUBS = "CartoucheStorageTestsStubs.swift"
 
 
 def added_file(suffix: str) -> str:
-    """The file the patch adds or changes at a path ending with SUFFIX: its
-    added lines."""
-    lines = []
-    inside = False
+    """The file the patch adds or changes at a path ending with SUFFIX, as
+    app/scripts/prepare.sh leaves it: LiveContainer's, with every patch of
+    its applied. LiveContainer has its own Package.resolved since January
+    2027, which the patch completes."""
     for line in PATCH.read_text(encoding="utf-8").splitlines():
-        if line.startswith("+++ "):
-            inside = line.endswith(suffix)
-        elif line.startswith("diff --git") or line == "-- ":
-            inside = False
-        elif inside and line.startswith("+"):
-            lines.append(line[1:])
-    if not lines:
-        raise AssertionError(f"{PATCH.name} adds no {suffix}")
-    return "\n".join(lines)
+        if line.startswith("+++ b/") and line.endswith(suffix):
+            return patched(line[len("+++ b/"):], LIVECONTAINER, LIVECONTAINER_PATCHES)
+    raise AssertionError(f"{PATCH.name} changes no {suffix}")
 
 
 def pins(resolved: dict) -> dict:

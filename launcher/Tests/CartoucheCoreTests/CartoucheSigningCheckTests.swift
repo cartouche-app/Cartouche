@@ -101,23 +101,30 @@ final class CartoucheSigningCheckTests: XCTestCase {
 
     func testTheSignersAnswerIsItsStatus() {
         // app/patches/livecontainer/0020: 0 opened, 1 unreadable, 2 the MAC
-        // refuses the password, 3 no certificate with its key; -1 when
-        // LiveContainer could not load the signer.
+        // refuses the password, 3 no certificate with its key; -1, what
+        // Cartouche's call starts from, when LiveContainer did not answer.
         let answers: [Int32: CartoucheSignerAnswer] = [0: .opened, 1: .unreadable, 2: .password, 3: .noKey,
                                                         -1: .unavailable, 4: .unavailable]
         for (status, answer) in answers {
             XCTAssertEqual(CartoucheSignerAnswer(status: status), answer, "\(status)")
         }
-        let patch = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-            .appendingPathComponent("../../../app/patches/livecontainer").standardizedFileURL
+        let here = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        let patch = here.appendingPathComponent("../../../app/patches/livecontainer").standardizedFileURL
         let names = (try? FileManager.default.contentsOfDirectory(atPath: patch.path)) ?? []
         let file = names.first { $0.hasPrefix("0020-") }
         XCTAssertNotNil(file, "the signer's reader is LiveContainer's patch 0020")
         if let file, let text = try? String(contentsOf: patch.appendingPathComponent(file), encoding: .utf8) {
-            for status in ["status = 1", "status = 2", "status = 3", "*status = -1"] {
+            // Up to December 2026 zsign's OpenSSL answered, in C (status = N,
+            // *status = -1 when zsign did not load); since January 2027
+            // LiveContainer's own parser answers, in Swift.
+            for status in ["status.pointee = 0", "status.pointee = 1", "status.pointee = 2", "status.pointee = 3"] {
                 XCTAssertTrue(text.contains(status), status)
             }
         }
+        let call = here.appendingPathComponent("../../Sources/CartoucheImportedSigning.swift").standardizedFileURL
+        let source = (try? String(contentsOf: call, encoding: .utf8)) ?? ""
+        XCTAssertTrue(source.contains("var status: Int32 = -1\n        let certificate: Data? = LCUtils.getCertificate(withKeyData:"),
+                      "Cartouche's call starts from -1, unavailable, which a LiveContainer that did not answer leaves")
     }
 
     func testTheOutcomesAreTheTelemetrysNames() throws {

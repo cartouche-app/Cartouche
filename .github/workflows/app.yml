@@ -152,10 +152,14 @@ jobs:
       # they read, the LiveContainer patches and the launcher's sources,
       # builds the app; a change to the tests alone runs them in the Full
       # test pass.
+      # test_p12_signer.py builds LiveContainer's reader of .p12 files and
+      # runs it on files OpenSSL 3 makes: macOS's own openssl is LibreSSL's.
       - name: App tests on macOS
         run: |
+          brew list openssl@3 >/dev/null 2>&1 || brew install openssl@3
           python3 -m unittest discover -s app/tests -p 'test_imported_signing.py' -v
           python3 -m unittest discover -s app/tests -p 'test_game_background_locks.py' -v
+          python3 -m unittest discover -s app/tests -p 'test_p12_signer.py' -v
       - name: Prepare the sources
         run: app/scripts/prepare.sh
       # Before the build, which changes the prepared sources.
