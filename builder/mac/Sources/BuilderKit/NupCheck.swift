@@ -9,7 +9,9 @@
 //  library and the game's sheet say so, the iPhone reads it as a failure in
 //  the Mac's words (BridgeBuilds.swift), and the measurements learn it once
 //  (builder.skipped, cause damaged, at the step "check"): the numbers, never
-//  a name or a path.
+//  a name or a path. Each .nup of a game split over several (nups.py,
+//  decision 277) is read on its own, and the check told is the one that
+//  matters most, with the file it is of.
 //
 
 import Foundation
@@ -39,8 +41,12 @@ public struct NupCheck: Codable, Equatable {
     public var log: String?
     /// The check's name, which says neither the file's name nor its path.
     public var key: String?
+    /// Of a game split over several .nup files, the one this check is of, its
+    /// path: "" of a game in one. Shown to the player, never sent.
+    public var nup: String?
 
-    public init(state: State, files: Int = 0, damaged: Int = 0, at: String? = nil, commit: String? = nil, log: String? = nil, key: String? = nil) {
+    public init(state: State, files: Int = 0, damaged: Int = 0, at: String? = nil, commit: String? = nil, log: String? = nil, key: String? = nil,
+                nup: String? = nil) {
         self.state = state
         self.files = files
         self.damaged = damaged
@@ -48,9 +54,10 @@ public struct NupCheck: Codable, Equatable {
         self.commit = commit
         self.log = log
         self.key = key
+        self.nup = nup
     }
 
-    enum CodingKeys: String, CodingKey { case state, files, damaged, at, commit, log, key }
+    enum CodingKeys: String, CodingKey { case state, files, damaged, at, commit, log, key, nup }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -61,11 +68,14 @@ public struct NupCheck: Codable, Equatable {
         commit = try? c.decodeIfPresent(String.self, forKey: .commit)
         log = try? c.decodeIfPresent(String.self, forKey: .log)
         key = try? c.decodeIfPresent(String.self, forKey: .key)
+        nup = try? c.decodeIfPresent(String.self, forKey: .nup)
     }
 
     public var date: Date? { at.flatMap { $0.isEmpty ? nil : ISODate.parse($0) } }
     /// Waiting for its check, or being read.
     public var pending: Bool { state == .waiting || state == .checking }
+    /// The name of the file it is of; nil of a game in one .nup.
+    public var nupName: String? { nup.flatMap { $0.isEmpty ? nil : ($0 as NSString).lastPathComponent } }
 
     /// The events for the NUPs of LIBRARY found damaged that were not told
     /// yet (SENT, by their keys): builder.skipped, its cause damaged, at the
@@ -81,4 +91,9 @@ public struct NupCheck: Codable, Equatable {
             return (key, BatchEvent("builder.skipped", game: game.titleID, fields: fields))
         }
     }
+}
+
+extension Game {
+    /// Built from several .nup files: its base game, its updates, its DLC.
+    public var inSeveralNups: Bool { (nups ?? 0) > 1 }
 }

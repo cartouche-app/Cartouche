@@ -88,6 +88,7 @@
         "reason": ""
       },
       "name": "Hollow Knight",
+      "nups": 0,
       "platforms": {
         "ios": true,
         "mac": true
@@ -172,6 +173,7 @@
         "reason": "up_to_date"
       },
       "name": "Mario Kart World",
+      "nups": 0,
       "platforms": {
         "ios": true,
         "mac": true
@@ -251,6 +253,7 @@
         "reason": ""
       },
       "name": "Super Mario Odyssey",
+      "nups": 0,
       "platforms": {
         "ios": true,
         "mac": false

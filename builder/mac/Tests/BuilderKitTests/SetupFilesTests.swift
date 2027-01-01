@@ -41,6 +41,29 @@ final class SetupFilesTests: XCTestCase {
         XCTAssertNil(unreadable)
     }
 
+    /// A game split over several .nup files (cartouche_builder/nups.py): its
+    /// base game, its update and its DLC each in a file of their own, known
+    /// by the title IDs in their names or in their folder's.
+    func testTheNupsOfAGameCountOnce() async throws {
+        try write("Mario Kart World [09D00E8A5D61A000]/Base.nup")
+        try write("Mario Kart World [09D00E8A5D61A000]/Update.nup")
+        try write("Zelda/Zelda [0100F2C0115B6000].nup")
+        try write("Zelda/Zelda [0100F2C0115B6800].nup")
+        try write("Zelda/Expansion.nup")
+        let two = await SetupFiles.countGames(at: folder.path)
+        XCTAssertEqual(two, 2)
+        // Those of two games in one folder, or loose at the top, each by its
+        // name; and one beside packages.
+        try write("Others/Metroid [010093801237C000].nup")
+        try write("Others/Kirby [01004D300C5AE000].nup")
+        try write("Others/Smash.nup")
+        try write("Loose.nup")
+        try write("Mario Odyssey [0100000000010000]/Odyssey.nsp")
+        try write("Mario Odyssey [0100000000010000]/Another.nup")
+        let eight = await SetupFiles.countGames(at: folder.path)
+        XCTAssertEqual(eight, 8)
+    }
+
     func testWhatNxnativeBuiltIsNoGameButIsFound() async throws {
         // As the player's folder: an IPA built without its game files and
         // its romfs.img, beside a folder nxnative built a game in.

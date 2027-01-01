@@ -485,7 +485,7 @@ def library(ctx: batch.Context, update: bool = False) -> dict:
         handmade.start(ctx.paths)
     # Each NUP new or changed is read whole in the background, while no
     # batch runs: one found damaged is built no longer (checks.py).
-    data["nup_checks"] = sum(1 for c in checked.values() if c["state"] in ("waiting", "checking"))
+    data["nup_checks"] = sum(c["left"] for c in checked.values())
     if data["nup_checks"] and not running:
         checks.start(ctx.paths)
     data["games"] += ipa_only(ctx, {e.title_id for e in plan.entries}, plan, place, copies)
@@ -608,6 +608,8 @@ def game_json(ctx: batch.Context, entry, running: dict | None, profiles: dict, p
         "kind": game.kind,
         "source": str(game.source),
         "source_size": game.size,
+        # How many .nup files it is built from (nups.py), 0 for another kind.
+        "nups": len(game.inputs) if game.kind == "nup" else 0,
         "followed": entry.selected,
         "profile": entry.title_id in profiles,
         "state": state_of(entry, running),
@@ -789,6 +791,7 @@ def ipa_only(ctx: batch.Context, known: set[str], plan: Plan | None = None,
             "kind": "ipa",
             "source": "",
             "source_size": 0,
+            "nups": 0,
             "followed": ctx.config.selected(title_id),
             "profile": title_id in profiles,
             "state": "no_source",

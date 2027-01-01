@@ -16,7 +16,7 @@ import threading
 import time
 from pathlib import Path
 
-from cartouche_builder import api, batch, checks, config as configs
+from cartouche_builder import api, batch, checks, config as configs, toolchain
 from cartouche_builder.paths import Paths
 
 from support import POKOPIA, Home, commit, make_engine_remote, make_nup
@@ -230,6 +230,18 @@ class NupChecks(Home):
         hold.unlink()
         self.check_now()
         self.assertEqual(self.game(self.call("library"))["check"]["state"], "damaged")
+
+    def test_read_as_cartouche_cloud_reads_it(self):
+        """Cartouche Cloud builds with the engine of Cartouche's main branch,
+        and reads a game's one NUP whole with these, called so: a change to
+        them reaches it as it is merged."""
+        self.write(b"DAMAGED DAMAGED")
+        paths = Paths.default()
+        self.assertTrue(checks.ready(paths, paths.engine))
+        log = checks.log_of(paths, POKOPIA)
+        found = checks.check(toolchain.venv_python(paths), paths.engine, self.nup, log, env=toolchain.environment(paths))
+        self.assertEqual((found["result"], found["files"], found["damaged"]), ("damaged", 3, 2))
+        self.assertIn("romfs/f1.bin", log.read_text())
 
     def test_an_nxnative_without_its_check_checks_nothing(self):
         commit(self.remote, "Before b635080f", {"scripts/pack_nup.py": OLD_PACK_NUP})

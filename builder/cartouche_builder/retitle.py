@@ -2,7 +2,7 @@
 
 The builder keeps what it knows of a game under its title ID: its builds and
 what kept it from building (state.py), what the player chose for it, its
-icon, its NUP's check. A NUP's game may take another ID with nothing new in
+icon, its NUPs' checks. A NUP's game may take another ID with nothing new in
 the file (library._nup_id): a Switch 2 Edition went by the Switch game's ID,
 or by one no game has, until Cartouche for Mac named it as nxnative does; and
 one whose name and table say another ID than its code takes nxnative's once
@@ -79,10 +79,9 @@ def _move(ctx, record: Record, new: str) -> Record:
         record.mac_attempt = None
     ctx.store.save(record)
     ctx.store.path(old).unlink(missing_ok=True)
-    kept = [(icon, new + icon.suffix) for icon in ctx.paths.icons.glob(f"{old}.*")]
-    for path, name in [*kept, (checks.log_of(ctx.paths, old), f"{new}.log")]:
+    for path in [*ctx.paths.icons.glob(f"{old}.*"), *checks.logs_of(ctx.paths, old)]:
         try:
-            path.replace(path.with_name(name))
+            path.replace(path.with_name(new + path.name.removeprefix(old)))
         except OSError:
             pass  # none, or made again: the icon by its next build, the log by its next check
     return record

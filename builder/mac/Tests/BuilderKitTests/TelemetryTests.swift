@@ -467,7 +467,9 @@ final class TelemetryTests: XCTestCase {
         }
         let damaged = NupCheck(state: .damaged, files: 214, damaged: 3, at: "2026-12-01T09:00:00+00:00", commit: "b635080f1e2d3c4b",
                                log: "/Users/player/Library/Application Support/Cartouche Builder/logs/checks/0100A3D008C5C000.log", key: "5f0e3b2a91c4d7e8")
-        let cut = NupCheck(state: .damaged, files: 0, damaged: 0, commit: "not a commit", key: "77aa00bb11cc22dd")
+        // Of a game split over several, the file it is of is never sent.
+        let cut = NupCheck(state: .damaged, files: 0, damaged: 0, commit: "not a commit", key: "77aa00bb11cc22dd",
+                           nup: "/Users/player/Games/Its update.nup")
         let library = Library(games: [
             game("0100A3D008C5C000", .damaged, damaged),
             game("0100152000022000", .damaged, cut),
@@ -492,7 +494,7 @@ final class TelemetryTests: XCTestCase {
             let event = try XCTUnwrap(TelemetryEvent(id: "6a1d9e3c-0000-4000-8000-00000000020\(index)", seq: index + 1, context: context,
                                                      name: told.event.name, game: told.event.game, fields: told.event.fields))
             let body = try TelemetryFormat.json(event)
-            for word in ["Game", "Users", "player", "Damaged file", ".log", ".nup"] {
+            for word in ["Game", "Users", "player", "Damaged file", "update", ".log", ".nup"] {
                 XCTAssertFalse(body.contains(word), word)
             }
         }

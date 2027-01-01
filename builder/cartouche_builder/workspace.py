@@ -42,12 +42,15 @@ class Workspace:
     def output(self, title_id: str, name: str) -> Path:
         return self.build_folder(title_id) / "out" / name
 
-    def link_sources(self, title_id: str, files: list[Path]) -> Path:
-        """A folder of links to FILES, a game's packages, made anew: what
-        nxnative takes for a game whose packages lie beside another game's,
-        or in several folders. The packages themselves stay where they are."""
-        folder = self.root / NOTES / "sources" / title_id.upper()
-        remove_tree(folder)
+    def link_sources(self, title_id: str, files: list[Path], name: str = "") -> Path:
+        """A folder of links to FILES, a game's packages or its .nup files,
+        made anew: what nxnative takes for a game whose files lie beside
+        another game's, or in several folders. The files themselves stay
+        where they are. NAME: the folder's, in the game's own, for a game
+        that nxnative may have to name after the folder it is given."""
+        own = self.root / NOTES / "sources" / title_id.upper()
+        remove_tree(own)
+        folder = own / name
         folder.mkdir(parents=True)
         taken: set[str] = set()
         for index, path in enumerate(files, 1):

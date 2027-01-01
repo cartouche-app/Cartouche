@@ -609,6 +609,8 @@ public struct Game: Codable, Equatable, Identifiable {
     /// Its NUP's check, read whole in the background before it is built:
     /// nil for a game of another kind, or from an engine without it.
     public var check: NupCheck?
+    /// How many .nup files it is built from (nups.py), 0 for another kind.
+    public var nups: Int?
     /// What nxnative's commands built beside its files (Handmade.swift).
     public var handmade: GameHandmade?
     /// Its builds or nxnative's newest commit crash as it starts (Crashing.swift); nil when none does.
@@ -617,7 +619,7 @@ public struct Game: Codable, Equatable, Identifiable {
     public var id: String { titleID }
 
     enum CodingKeys: String, CodingKey {
-        case name, kind, source, followed, profile, state, due, reasons, detail, ipa, build, attempt, changes, aliases, icon, progress, platforms, mac, check, handmade, crashing
+        case name, kind, source, followed, profile, state, due, reasons, detail, ipa, build, attempt, changes, aliases, icon, progress, platforms, mac, check, nups, handmade, crashing
         case titleID = "title_id"
         case sourceSize = "source_size"
         case changeCounts = "change_counts"
@@ -676,6 +678,7 @@ public struct Game: Codable, Equatable, Identifiable {
         platforms = try? c.decodeIfPresent(GamePlatforms.self, forKey: .platforms)
         mac = try? c.decodeIfPresent(GameMac.self, forKey: .mac)
         check = try? c.decodeIfPresent(NupCheck.self, forKey: .check)
+        nups = try? c.decodeIfPresent(Int.self, forKey: .nups)
         handmade = try? c.decodeIfPresent(GameHandmade.self, forKey: .handmade)
         crashing = try? c.decodeIfPresent(GameCrashing.self, forKey: .crashing)
     }

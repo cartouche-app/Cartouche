@@ -107,6 +107,8 @@ class Refusals(unittest.TestCase):
         for advice in ("pack the base game and its update into one NUP", "add the NUP with the base game"):
             nup = f"/dumps/Ocarina of Time.nup: no base game: {advice}, or use updates marked standalone_update with complete exefs/ and romfs/"
             self.assertEqual(self.refused(nup), ("no_base", t("cause.no_base")), advice)
+        changes = "An update.nup (update 65536): its romfs/ holds only what changed since the version below it: add the NUP with that version"
+        self.assertEqual(self.refused(changes), ("no_base", t("cause.no_base")))
         # What it says of a NUP whose update is the whole game is no refusal.
         self.assertEqual(self.refused("no base game in this NUP: its update is taken as the whole game", "KeyError: 'icon'")[0], "nxnative")
 

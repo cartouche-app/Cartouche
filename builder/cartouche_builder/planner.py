@@ -123,6 +123,15 @@ class Plan:
         return [e for e in self.entries if e.build]
 
 
+def _damaged(found: dict) -> str:
+    """Why a game whose NUP was FOUND damaged (checks.damaged) is not built,
+    and what to do; of a game split over several, which one it is."""
+    text = "plan.damaged_nup" if "nup" in found else "plan.damaged"
+    if not found.get("damaged"):
+        return t(f"{text}_container", nup=found.get("nup", ""))
+    return t(text, count=found["damaged"], files=found.get("files") or 0, nup=found.get("nup", ""))
+
+
 def plan(
     games: list[Game],
     engine: Engine,
@@ -183,9 +192,7 @@ def plan(
             continue
         if game.title_id in damaged and game.title_id not in force:
             # nxnative would stop on its files, after the night's minutes.
-            found = damaged[game.title_id]
-            entry.reasons = ["damaged"]
-            entry.detail = t("plan.damaged", count=found.get("damaged") or 0, files=found.get("files") or 0) if found.get("damaged") else t("plan.damaged_container")
+            entry.reasons, entry.detail = ["damaged"], _damaged(damaged[game.title_id])
             continue
 
         build: Build | MacBuild | None

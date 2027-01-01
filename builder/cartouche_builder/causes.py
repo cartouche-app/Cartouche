@@ -116,9 +116,12 @@ WRONG_KEYS = re.compile(r"Unable to decrypt NCA header|header key is incorrect",
 # The same of a NUP (scripts/pack_nup.py): "<nup>: no base game: add the NUP
 # with the base game, ..." since it builds a game from several (its commit
 # a4a3c237, 28 December 2026), "pack the base game and its update into one
-# NUP, ..." before; and of a dump that has not both the game's code and its
+# NUP, ..." before, and, of an update that only says what it changes, "its
+# romfs/ holds only what changed since the version below it: add the NUP with
+# that version"; and of a dump that has not both the game's code and its
 # files (scripts/pack_dump.py).
-NO_BASE_NUP = re.compile(r": no base game: (?:add the NUP with the base game|pack the base game and its update into one NUP)")
+NO_BASE_NUP = re.compile(r": no base game: (?:add the NUP with the base game|pack the base game and its update into one NUP)|"
+                         r": its romfs/ holds only what changed since the version below it: ")
 NO_DUMP = re.compile(r"no base/exefs/main\.npdm with a RomFS in base/")
 # "more than one NUP in <folder>" up to that commit too.
 SEVERAL_GAMES = re.compile(r"more than one game in the folder: |more than one NUP in |: packages of different applications: ")

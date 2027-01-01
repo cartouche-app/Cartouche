@@ -88,6 +88,7 @@
         "reason": ""
       },
       "name": "Hollow Knight",
+      "nups": 0,
       "platforms": {
         "ios": true,
         "mac": true
@@ -182,6 +183,7 @@
         "reason": "with_ipa"
       },
       "name": "Mario Kart World",
+      "nups": 0,
       "platforms": {
         "ios": true,
         "mac": true
@@ -341,6 +343,7 @@
         "reason": "after_ipa"
       },
       "name": "Super Mario Odyssey",
+      "nups": 0,
       "platforms": {
         "ios": true,
         "mac": true

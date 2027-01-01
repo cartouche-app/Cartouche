@@ -41,7 +41,8 @@ class NewsTests(Home):
         self.remote = make_engine_remote(self.tmp / "remote", {MKW: "Mario Kart World", ODYSSEY: "Super Mario Odyssey"})
         self.sources, self.games = self.tmp / "Sources", self.tmp / "Games"
         make_dump(self.sources / "Switch" / "Kart", MKW)
-        make_nup(self.sources / "Pokopia" / "game.nup", [(POKOPIA, 0)])
+        # Smaller than the dump, without files: the smallest game comes first.
+        make_nup(self.sources / "Pokopia" / "game.nup", [(POKOPIA, 0, 0, {})])
         make_ipa(self.games / f"Hollow Knight [{HOLLOW}].ipa", {"DMTitleID": HOLLOW, "DMCommit": "0" * 40})
         configs.save(Paths.default(), configs.Config(sources=str(self.sources), games=str(self.games), engine_url=f"file://{self.remote}", min_free_gb=0))
         self.answer = None

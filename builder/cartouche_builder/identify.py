@@ -5,11 +5,13 @@ names ("Game [0100000000010000][v0].nsp"), and library.py reads the names
 first. A file named without it is read here, the way nxnative reads it at the
 build:
 
-- a NUP (a Switch 2 game in one container, https://github.com/a55uka/nup,
-  SPEC v1): its table of contents lists each package with its title ID, in
-  the clear. nxnative goes by the code of each package instead: the title ID
-  it gave the game as it built it is kept too, and is the game's from then
-  on, whatever the file's name and its table say (Reader.remember);
+- a NUP (a Switch 2 game in one container, or split over several,
+  https://github.com/a55uka/nup, SPEC v1): its table of contents lists each
+  package with its title ID, in the clear, and what it is: the base game, an
+  update of some version, a DLC (nup_contents). nxnative goes by the code of
+  each package instead: the title ID it gave the game as it built it is kept
+  too, and is the game's from then on, whatever the file's name and its
+  table say (Reader.remember);
 - an NSP or an NSZ: a ticket's name is its rights ID, which starts with the
   title ID; without a ticket, the header of its content meta NCA;
 - an XCI or an XCZ (a cartridge dump): the header of the content meta NCAs
@@ -34,7 +36,8 @@ import os
 import re
 import struct
 import tempfile
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from dataclasses import astuple, dataclass
 from pathlib import Path
 
 from . import news, titles
@@ -204,7 +207,26 @@ def header_key(keys: Path | None) -> bytes | None:
 _NUP_SUPER = struct.Struct("<4sHHQQ32sQQII16s32s")  # 0x80
 _NUP_TOC = struct.Struct("<4sIQQQQQ")  # 0x30
 _NUP_PACKAGE = struct.Struct("<QIIIIBBHIQI20x")  # 0x40
+_NUP_FOLDER = struct.Struct("<IIIIQ")  # 0x18
+_NUP_FILE = struct.Struct("<IIQQQ32sBBH12x")  # 0x50
 _NUP_BASE, _NUP_UPDATE, _NUP_ADDON, _NUP_ADDON_UPDATE = 0, 1, 2, 3
+_NUP_STANDALONE = 1  # a package's flag: an update that holds the whole game
+# What an update that holds only the files that changed has beside its exefs/
+# and romfs/ (nupmngr's diff): the lists of those changed and of those gone.
+_NUP_CHANGES = (b"CHANGED-FILES.txt", b"REMOVED-FILES.txt")
+
+
+@dataclass(frozen=True)
+class NupPackage:
+    """What one package of a NUP is, as nxnative tells it (the classes Nup
+    and Package of its scripts/pack_nup.py)."""
+
+    title_id: str  # "" when its record names none
+    kind: int  # _NUP_BASE, _NUP_UPDATE, _NUP_ADDON or _NUP_ADDON_UPDATE
+    version: int = 0
+    standalone: bool = False  # an update made to be packed without a base game
+    changes: bool = False  # an update that holds only what changed since the version below it
+    empty: bool = False  # a base game's record without a file: no base game
 
 
 def nup_title_ids(path: Path) -> list[str]:
@@ -220,27 +242,116 @@ def nup_lists_dlc(path: Path) -> bool:
     return any(kind == _NUP_ADDON for _, kind in _nup_packages(path))
 
 
+def nup_contents(path: Path) -> list[NupPackage]:
+    """What each package of a NUP is: the game's base, its updates, whole or
+    of what changed alone, and its DLC. Of its table of contents, which takes
+    15 MB for a game of many files, only the packages' own records are read,
+    and a few of the folders and files right under them."""
+    with open(path, "rb") as f:
+        records, tree = _nup_table(f)
+        found = []
+        for title_id, root, _, _, version, kind, flags, *_ in records:
+            if kind not in (_NUP_BASE, _NUP_UPDATE, _NUP_ADDON, _NUP_ADDON_UPDATE):
+                continue
+            changes = empty = False
+            if kind in (_NUP_BASE, _NUP_UPDATE):
+                changes = tree.has_file(root, _NUP_CHANGES)
+                if kind == _NUP_BASE and version and changes:
+                    # nupmngr writes a package's place in its file as its kind:
+                    # an update in a file of its own says it is a base game.
+                    kind = _NUP_UPDATE
+                changes = changes and kind == _NUP_UPDATE
+                empty = kind == _NUP_BASE and not tree.holds_bytes(root)
+            found.append(NupPackage(f"{title_id:016X}" if title_id else "", kind, version, bool(flags & _NUP_STANDALONE), changes, empty))
+    return found
+
+
 def _nup_packages(path: Path) -> list[tuple[str, int]]:
     """(title ID, kind) of each package a NUP's table of contents lists."""
     with open(path, "rb") as f:
-        head = f.read(_NUP_SUPER.size)
-        if len(head) < _NUP_SUPER.size or head[:3] != b"NUP":
-            raise Unreadable(t("identify.not_nup"))
-        magic, header_size, _, toc_offset, toc_size, _, _, file_size, count, _, _, _ = _NUP_SUPER.unpack(head)
-        if magic[3] != 1:
-            raise Unreadable(t("identify.nup_version", version=magic[3]))
-        if not 0 < count <= MAX_ENTRIES or toc_offset < _NUP_SUPER.size or toc_size < _NUP_TOC.size + count * _NUP_PACKAGE.size:
-            raise Unreadable(t("identify.damaged"))
-        f.seek(toc_offset)
-        toc = f.read(_NUP_TOC.size + count * _NUP_PACKAGE.size)
+        records, _ = _nup_table(f)
+    return [(f"{title_id:016X}", kind) for title_id, _, _, _, _, kind, *_ in records
+            if title_id and kind in (_NUP_BASE, _NUP_UPDATE, _NUP_ADDON, _NUP_ADDON_UPDATE)]
+
+
+def _nup_table(f) -> tuple[list[tuple], "_NupTree"]:
+    """The record of each package that the table of contents of the NUP F
+    lists, and the folders and files it lists, to be read from it."""
+    head = f.read(_NUP_SUPER.size)
+    if len(head) < _NUP_SUPER.size or head[:3] != b"NUP":
+        raise Unreadable(t("identify.not_nup"))
+    magic, _, _, toc_offset, toc_size, _, _, _, count, _, _, _ = _NUP_SUPER.unpack(head)
+    if magic[3] != 1:
+        raise Unreadable(t("identify.nup_version", version=magic[3]))
+    if not 0 < count <= MAX_ENTRIES or toc_offset < _NUP_SUPER.size or toc_size < _NUP_TOC.size + count * _NUP_PACKAGE.size:
+        raise Unreadable(t("identify.damaged"))
+    f.seek(toc_offset)
+    toc = f.read(_NUP_TOC.size + count * _NUP_PACKAGE.size)
     if len(toc) < _NUP_TOC.size + count * _NUP_PACKAGE.size or toc[:4] != b"TOC\x01":
         raise Unreadable(t("identify.cut_short"))
-    found = []
-    for i in range(count):
-        title_id, _, _, _, _, kind, *_ = _NUP_PACKAGE.unpack_from(toc, _NUP_TOC.size + i * _NUP_PACKAGE.size)
-        if title_id and kind in (_NUP_BASE, _NUP_UPDATE, _NUP_ADDON, _NUP_ADDON_UPDATE):
-            found.append((f"{title_id:016X}", kind))
-    return found
+    return list(_NUP_PACKAGE.iter_unpack(toc[_NUP_TOC.size :])), _NupTree(f, toc_offset, toc_size, toc)
+
+
+class _NupTree:
+    """The folders and the files that a NUP's table of contents lists, each
+    record read from the file F as it is asked for."""
+
+    def __init__(self, f, offset: int, size: int, head: bytes):
+        _, packages, self._folders, self._files, pool, pool_size, _ = _NUP_TOC.unpack_from(head)
+        self._f = f
+        self._size = size
+        self._offset = offset
+        self._folders_at = _NUP_TOC.size + packages * _NUP_PACKAGE.size
+        self._files_at = self._folders_at + self._folders * _NUP_FOLDER.size
+        self._entries_at = self._files_at + self._files * _NUP_FILE.size
+        self._pool, self._pool_size = pool, pool_size
+
+    def _read(self, at: int, size: int, end: int) -> bytes:
+        """SIZE bytes of the table, AT from its start; Unreadable when they
+        go past END, as a damaged one's do."""
+        if at + size > min(end, self._size):
+            raise Unreadable(t("identify.damaged"))
+        self._f.seek(self._offset + at)
+        data = self._f.read(size)
+        if len(data) < size:
+            raise Unreadable(t("identify.cut_short"))
+        return data
+
+    def _inside(self, folder: int) -> Iterator[tuple[bool, int, int, int, int]]:
+        """What is right in FOLDER: whether it is a folder, its number among
+        the folders, where its name is and its length, and a file's size."""
+        if folder >= self._folders:
+            raise Unreadable(t("identify.damaged"))
+        record = self._read(self._folders_at + folder * _NUP_FOLDER.size, _NUP_FOLDER.size, self._files_at)
+        _, _, first, count, _ = _NUP_FOLDER.unpack(record)
+        entries = self._read(self._entries_at + 4 * first, 4 * count, self._pool)
+        for (entry,) in struct.iter_unpack("<I", entries):
+            if entry < self._folders:
+                name, length, *_ = _NUP_FOLDER.unpack(self._read(self._folders_at + entry * _NUP_FOLDER.size, _NUP_FOLDER.size, self._files_at))
+                yield True, entry, name, length, 0
+            else:
+                at = self._files_at + (entry - self._folders) * _NUP_FILE.size
+                name, length, size, *_ = _NUP_FILE.unpack(self._read(at, _NUP_FILE.size, self._entries_at))
+                yield False, 0, name, length, size
+
+    def has_file(self, folder: int, names: tuple[bytes, ...]) -> bool:
+        """Whether a file right in FOLDER has one of NAMES."""
+        sizes = {len(name) for name in names}
+        return any(self._read(self._pool + name, length, self._pool + self._pool_size) in names
+                   for is_folder, _, name, length, _ in self._inside(folder) if not is_folder and length in sizes)
+
+    def holds_bytes(self, folder: int) -> bool:
+        """Whether a file under FOLDER, at any depth, has a byte: the first
+        one met says so."""
+        waiting, seen = [folder], {folder}
+        while waiting:
+            for is_folder, number, _, _, size in self._inside(waiting.pop()):
+                if size:
+                    return True
+                if is_folder and number not in seen:
+                    seen.add(number)
+                    waiting.append(number)
+        return False
 
 
 # ---- NSP, NSZ, XCI and XCZ -----------------------------------------------------
@@ -417,6 +528,24 @@ class Reader:
         except (OSError, ValueError, struct.error) as error:
             raise Unreadable(str(error)) from error
         self._keep(name, {"size": info.st_size, "mtime": info.st_mtime_ns, "ids": found})
+        return found
+
+    def contents(self, nup: Path) -> list[NupPackage]:
+        """What each package of NUP is (nup_contents), kept beside its title
+        IDs for as long as the file is the same. Unreadable says why it
+        cannot be read."""
+        self.ids(nup)
+        entry = self._load()[str(nup)]
+        kept = entry.get("packages")
+        try:
+            return [NupPackage(*package) for package in kept]
+        except TypeError:
+            pass  # not read yet
+        try:
+            found = nup_contents(nup)
+        except (OSError, ValueError, struct.error) as error:
+            raise Unreadable(str(error)) from error
+        self._keep(str(nup), {**entry, "packages": [list(astuple(package)) for package in found]})
         return found
 
     def built_as(self, title_id: str) -> str:
