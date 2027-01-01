@@ -10,12 +10,12 @@
     "test": "node --test test/dist.test.js test/deploy.test.js test/words.test.js test/privacy.test.js test/playing.test.js"
   },
   "dependencies": {
-    "@astrojs/starlight": "0.43.2",
-    "astro": "7.4.13",
+    "@astrojs/starlight": "0.43.4",
+    "astro": "7.5.3",
     "sharp": "0.35.6"
   },
   "devDependencies": {
-    "wrangler": "4.168.0"
+    "wrangler": "4.177.0"
   },
   "overrides": {
     "css-what": "^8.1.0",
