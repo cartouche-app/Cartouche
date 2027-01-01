@@ -236,6 +236,9 @@
 //                                        a 32-bit version to send again with
 //                                        its update, what the build ended
 //                                        with, a damaged NUP (GalleryCloud)
+//        cloud-queued                    on Cartouche Cloud, or in System, a
+//                                        game of the account in the queue,
+//                                        its turn to come (GalleryCloud)
 //        cloud-late                      on Cartouche Cloud, or in System, a
 //                                        game of the account in the queue
 //                                        while no Mac builds: the page says

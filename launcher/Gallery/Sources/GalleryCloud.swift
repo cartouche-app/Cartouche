@@ -75,14 +75,15 @@ enum GalleryCloud {
     /// takes its games (decision 274): Animal Crossing in the queue, at its
     /// place, which may wait 41 hours more for one; and Mario Kart World,
     /// built the day before, on this iPhone since. None is being built, nor
-    /// left to install: System says what waits.
-    static func lateAccount(now: Date = Date()) -> CartoucheCloudAccount {
+    /// left to install: System says what waits. In cloud-queued, the same
+    /// while the service is on: the game's turn comes by itself.
+    static func queuedAccount(late: Bool, now: Date = Date()) -> CartoucheCloudAccount {
         let hour: TimeInterval = 3_600
         let games = [
             CartoucheCloudGame(id: "c81e4b07f2a94d3c9e6b5a1d0f8c7e23", title: "01006f8002326000",
                                name: "Animal Crossing: New Horizons", state: .queued, price: 250,
                                expiresAt: now.addingTimeInterval(47 * hour), stage: 0, usual: 1_800, behind: false,
-                               place: 1, until: now.addingTimeInterval(41 * hour)),
+                               place: 1, until: late ? now.addingTimeInterval(41 * hour) : nil),
             CartoucheCloudGame(id: "9b4e2c7a0d1f4b8e93a6c5d2e1f0a7b4", title: "0400c3f00006e000",
                                name: "Mario Kart World", state: .built, price: 250,
                                expiresAt: now.addingTimeInterval(20 * hour), bytes: 24_418_369_536,
@@ -91,7 +92,7 @@ enum GalleryCloud {
         return CartoucheCloudAccount(games: games,
                                      credits: CartoucheCloudCredits(balance: 1_250, held: 250, available: 1_000, price: 250,
                                                                     prices: prices),
-                                     idle: nil, state: CartoucheCloudState(state: "late"))
+                                     idle: nil, state: CartoucheCloudState(state: late ? "late" : "on"))
     }
 
     /// The account of cloud-failed, as the platform says its games not
@@ -128,12 +129,12 @@ enum GalleryCloud {
     }
 
     /// What WORK shows of Cartouche Cloud, or the page of SCREEN cloud: the
-    /// account's games (cloud-games), one that waits for a Mac while none
-    /// builds (cloud-late), or its games not built (cloud-failed), on an
-    /// iPhone whose GPU reads no
-    /// BC-compressed texture (cloud-gpu-no-bc), 13 Sentinels built from
-    /// nxnative-nobc there (cloud-gpu-no-bc-converted), one of them being
-    /// installed from it (cloud-installing), the code of the account's page linking this
+    /// account's games (cloud-games), one in the queue (cloud-queued), which
+    /// waits for a Mac while none builds (cloud-late), or its games not
+    /// built (cloud-failed), on an iPhone whose GPU reads no BC-compressed
+    /// texture (cloud-gpu-no-bc), 13 Sentinels built from nxnative-nobc
+    /// there (cloud-gpu-no-bc-converted), one of them being installed from
+    /// it (cloud-installing), the code of the account's page linking this
     /// iPhone (cloud-linking) or refused (cloud-refused); the link of
     /// another account's page, opened while this iPhone is linked, which
     /// asks first (cloud-replacing), said yes to (cloud-replace-linking),
@@ -151,7 +152,9 @@ enum GalleryCloud {
         case "cloud-failed":
             link.showForGallery(linked: true, service: service, account: failedAccount())
         case "cloud-late":
-            link.showForGallery(linked: true, service: service, account: lateAccount())
+            link.showForGallery(linked: true, service: service, account: queuedAccount(late: true))
+        case "cloud-queued":
+            link.showForGallery(linked: true, service: service, account: queuedAccount(late: false))
         case "cloud-linking":
             link.showForGallery(linked: false, service: service, account: nil, pendingCode: code, busy: .linking)
         case "cloud-refused":
