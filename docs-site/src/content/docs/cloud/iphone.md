@@ -22,6 +22,8 @@ Already linked to an account, your iPhone asks before **Open in Cartouche** link
 
 Cartouche shows each game of your account with its cover, where it is, each step of its build and the time left, and your credits.
 
+When no Mac is available to build, or builds are stopped, Cartouche says so, and until when your game can wait in the queue. If no Mac takes it by then, it is not built, and nothing is taken from your credits.
+
 ![Your games on Cartouche Cloud, from the iPhone](../../../assets/screens/iphone-cloud-games.webp)
 
 ## Install it

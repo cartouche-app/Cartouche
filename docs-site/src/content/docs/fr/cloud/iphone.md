@@ -22,6 +22,8 @@ Déjà lié à un compte, votre iPhone demande avant qu'**Ouvrir dans Cartouche*
 
 Cartouche montre chaque jeu de votre compte avec sa jaquette, où il en est, chaque étape de sa construction et le temps restant, et vos crédits.
 
+Quand aucun Mac n'est disponible pour construire, ou que les constructions sont arrêtées, Cartouche le dit, et jusqu'à quand votre jeu peut attendre dans la file. Si aucun Mac ne le prend d'ici là, il n'est pas construit, et rien n'est débité de vos crédits.
+
 ![Vos jeux sur Cartouche Cloud, depuis l'iPhone](../../../../assets/screens/fr-iphone-cloud-games.webp)
 
 ## L'installer
