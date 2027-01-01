@@ -14,6 +14,7 @@ sidebar:
 **Jugar** abre el juego enseguida, a pantalla completa, con la ventana de Cartouche detrás, y con tus partidas guardadas más recientes. <kbd>⌃</kbd><kbd>⌘</kbd><kbd>F</kbd> lo pone en una ventana. Cuando el juego termina, Cartouche vuelve delante.
 
 - **Ajustes del juego** abre los ajustes del juego en su ficha, como en el iPhone, con los propios del Mac: modo de pantalla, pantalla completa o ventana, y mandos.
+- **Movimiento**, en esos ajustes, dice lo que sigue el juego cuando [apuntas o inclinas con movimiento](/es/iphone/game-settings/#movimiento): **Automático**, tu mando si tiene giroscopio, **El joystick derecho**, para uno que no lo tiene, o **Desactivado**. Mientras juegas, <kbd>⇧</kbd><kbd>⌘</kbd><kbd>G</kbd>, en la ventana del juego, pasa el joystick derecho de la cámara al movimiento, y al revés.
 - El juego habla el idioma de tu Mac cuando lo tiene, hasta que elijas uno.
 - Un juego que guarda tu NAS y que aún no está en este Mac también aparece: **Instalar desde el NAS** lo instala, y luego **Jugar** lo abre. **Detener**, en su tarjeta, interrumpe una instalación: lo que ya se ha copiado se borra, y la versión que ya tenías en este Mac se puede seguir jugando. El menú junto a **Mi biblioteca** los muestra todos, solo los **Instalados** en este Mac, o solo los que están **Sin instalar**, como en el iPhone.
 - **Quitar de este Mac** manda su app a la Papelera; el juego se queda en tu carpeta de juegos.

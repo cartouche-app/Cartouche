@@ -267,9 +267,13 @@ final class EndToEndTests: XCTestCase {
         let root = try XCTUnwrap(folder)
         let games = root.appendingPathComponent("nxnative", isDirectory: true)
         let logs = root.appendingPathComponent("Logs", isDirectory: true)
-        // The amiibo of the world too, never those of the Mac the tests run on.
+        // The amiibo of the world too, never those of the Mac the tests run
+        // on, nor the choices its preferences keep.
+        var chosen: [String: String] = [:]
         let macGames = MacGames(store: home.macSaves, scratch: home.savesScratch, games: games, logs: logs,
-                                amiibo: root.appendingPathComponent("Amiibo", isDirectory: true))
+                                amiibo: root.appendingPathComponent("Amiibo", isDirectory: true),
+                                preference: { key, domain in chosen[domain + " " + key] },
+                                keep: { key, value, domain in chosen[domain + " " + key] = value })
         macGames.environment = ["NXSIM_LOGS": logs.path, "NXSIM_EXIT": "0"]
         macGames.language = "fr"
         var heard: [String] = []
@@ -298,10 +302,12 @@ final class EndToEndTests: XCTestCase {
         }
         XCTAssertEqual(heard, ["saves \(titleID) before fetch false", "started \(titleID) builder", "ended \(titleID) quit 0",
                                "saves \(titleID) after send false"])
-        // What the game found: no settings window, the whole screen, nxnative's cloud saves off, its prompt in French,
-        // the iPhone's progress.
-        let played = try String(contentsOf: games.appendingPathComponent("\(titleID)/played.txt"), encoding: .utf8)
-        XCTAssertEqual(played, "window=0\nfullscreen=1\nsave_sync=0\nquit_title=Quitter \(app.name) ?\nfound=iPhone 1\n")
+        // What the game found: no settings window, the whole screen, nxnative's cloud saves off, its motion as nxnative
+        // has it, its prompt in French, the iPhone's progress.
+        let documents = games.appendingPathComponent(titleID, isDirectory: true)
+        let played = { try String(contentsOf: documents.appendingPathComponent("played.txt"), encoding: .utf8) }
+        XCTAssertEqual(try played(), "window=0\nfullscreen=1\nsave_sync=0\nstick_motion=unset\nquit_title=Quitter \(app.name) ?\n"
+            + "found=iPhone 1\n")
         // The newest copy is the Mac's, as the iPhone reads it.
         let copies = try FileManager.default.contentsOfDirectory(atPath: gameFolder.path).filter { $0.hasSuffix(".zip") }.sorted()
         XCTAssertEqual(copies.count, 2)
@@ -319,8 +325,20 @@ final class EndToEndTests: XCTestCase {
         // launcher, a script, does not answer macOS's request, and is stopped.
         macGames.environment["NXSIM_PLAY"] = "120"
         heard.removeAll()
+        // In its settings, its player has the right stick give it its motion.
+        let dm = app.url.appendingPathComponent("Contents/Resources/dm", isDirectory: true)
+        try FileManager.default.createDirectory(at: dm, withIntermediateDirectories: true)
+        try Data("""
+        {"schema": 1, "settings": [{"env": "DM_RUMBLE", "kind": "toggle", "section": "Controls", "label": "Game rumble", "note": "",
+                                    "default": "1", "on": "1", "off": "0"}]}
+        """.utf8).write(to: dm.appendingPathComponent("launcher.json"))
+        chosen[app.bundleID + " cartouche.motion"] = "rightStick"
         _ = try await macGames.play(titleID)
         try await eventually("the game playing", timeout: 30) { macGames.isPlaying(titleID) }
+        // This start says so, and its env.txt, for one from the Dock.
+        try await eventually("the right stick giving its motion", timeout: 30) { (try? played())?.contains("\nstick_motion=1\n") == true }
+        let env = try String(contentsOf: documents.appendingPathComponent("env.txt"), encoding: .utf8)
+        XCTAssertTrue(env.contains("\nDM_STICK_MOTION=1\n"), env)
         // Meanwhile its saves are its own: what the console's sheet asks of
         // them waits for it to end.
         do {

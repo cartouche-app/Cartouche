@@ -6,11 +6,11 @@
 //  what turns the motion sensor a game reads as the player aims or tilts.
 //  Left alone (automatic), nxnative gives the game the controller's own
 //  motion while it sends some, else the iPhone's: the camera of a game that
-//  aims by motion then follows the iPhone in the player's hands, which
-//  nothing in the game stops. The player may keep the iPhone's motion
-//  alone, or the controller's alone, have the right stick turn the sensor,
-//  for a controller that has none, or turn motion off; on the Mac, which
-//  has no motion of its own, the right stick or off
+//  aims by motion then follows the iPhone in the player's hands, unless the
+//  game has an option of its own against it. The player may keep the
+//  iPhone's motion alone, or the controller's alone, have the right stick
+//  turn the sensor, for a controller that has none, or turn motion off; on
+//  the Mac, which has no motion of its own, the right stick or off
 //  (docs/decisions/276.md).
 //
 //  nxnative has a variable for each (its docs/env_switches.tsv), but none

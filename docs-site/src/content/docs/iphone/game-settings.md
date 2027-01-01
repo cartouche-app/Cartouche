@@ -36,6 +36,18 @@ The **ⓘ** beside a setting says what it does. A setting a game's files fix sho
 
 **Stretch the picture**, in the **Game** section, is Cartouche's own setting, off until you turn it on. In landscape, the game's picture then fills the whole screen, or an iPad's whole window, stretched, with no black bars, and a finger on the game lands where the picture shows it. It applies from the game's next start. In portrait, with **Custom viewport** on, and on a TV, the picture keeps its shape. **Reset to tested defaults** turns it off. Cartouche for Mac has no such setting: the game's window there keeps the picture's shape.
 
+## Motion
+
+**Motion**, in the **Controls** section, is Cartouche's own setting. It says what the game follows when you aim or tilt by motion:
+
+- **Automatic:** your controller, if it has a gyroscope, otherwise the iPhone in your hands.
+- **Only the iPhone**, even with a controller that has a gyroscope.
+- **Only the controller:** moving or shaking the iPhone does nothing in the game.
+- **The right stick**, for a controller without a gyroscope, or to aim without moving: as you play, the right stick, or a finger on the right of the screen, tilts the controller instead of turning the camera. This takes a game built since 27 November 2026.
+- **Off:** the game receives no motion.
+
+It applies from the game's next start. **Reset to tested defaults** brings back **Automatic**. Cartouche for Mac has it too, [without the iPhone](/mac/console/#playing-on-the-mac).
+
 ## Microphone
 
 A game that listens to you has **Microphone**, in the **Controls** section, off until you turn it on. The next time the game starts, iOS asks whether Cartouche may use the microphone. Behind the console, iOS lets no game hear you: with **Microphone** on, the game starts [in Cartouche's place](/iphone/playing/#a-game-that-needs-more-memory), and its sheet says so. Turn it off, and the game starts behind the console again. This takes a game built since 27 December 2026.

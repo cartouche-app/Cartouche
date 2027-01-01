@@ -245,7 +245,8 @@ final class CartoucheGameSettingsModel: ObservableObject, Hashable {
     }
 
     var changed: Bool {
-        if stretchesPicture || (motion != .automatic && !isMotionFixed) { return true }
+        if stretchesPicture { return true }
+        if motion != .automatic && !isMotionFixed { return true }
         let language = languageRow?.env
         return settings.contains { setting in
             guard !isFixed(setting) else { return false }
@@ -265,8 +266,8 @@ final class CartoucheGameSettingsModel: ObservableObject, Hashable {
             choices.set(nil, forKey: "launcher." + setting.env)
         }
         followIPhoneLanguage()
-        stretchPicture(false)
         chooseMotion(.automatic)
+        stretchPicture(false)
     }
 
     // MARK: Stretch the picture
