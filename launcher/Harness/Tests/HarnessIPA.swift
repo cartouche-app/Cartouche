@@ -67,6 +67,10 @@ struct HarnessGame {
     /// pso/applegpu_g18p.mtl4a, a universal Mach-O of Apple's GPU, which
     /// zsign cannot sign, and the list of its pipelines.
     var pipelineArchive = false
+    /// Made for other iPhones too, as Cartouche Builder asks nxnative for
+    /// each of the player's (decision 275): beside that archive, those of
+    /// two other GPUs, one of them in parts, with their keys.
+    var archivesOfOtherGPUs = false
     /// Built by a fork of nxnative that converts BC-compressed textures for
     /// a GPU that reads none, as nxnative-nobc does: its executable's C
     /// strings name the conversion's setting (CartoucheBCConversion).
@@ -181,11 +185,17 @@ struct HarnessGame {
             .folder(app + "romfs_programs/"),
             .file(app + "romfs_programs/0.img", HarnessRomFS.image(bytes: 16 << 10, seed: titleId + " program 0"), method: .store),
         ] : []
-        let pipelines: [HarnessZip.Entry] = pipelineArchive ? [
+        var pipelines: [HarnessZip.Entry] = pipelineArchive ? [
             .folder(app + "pso/"),
             .file(app + "pso/applegpu_g18p.mtl4a", HarnessMachOFile.pipelineArchive()),
             .file(app + "pso/prebuilt.tsv", Data("chain\tharness\n".utf8)),
         ] : []
+        if archivesOfOtherGPUs {
+            for archive in ["applegpu_g17p-part-01-of-02", "applegpu_g17p-part-02-of-02", "applegpu_g19p"] {
+                pipelines.append(.file(app + "pso/" + archive + ".mtl4a", HarnessMachOFile.pipelineArchive()))
+                pipelines.append(.file(app + "pso/" + archive + ".keys", Data("keys\tharness\n".utf8)))
+            }
+        }
         return [
             .folder("Payload/"),
             .folder(app),

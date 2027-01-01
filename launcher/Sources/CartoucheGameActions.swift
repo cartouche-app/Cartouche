@@ -303,7 +303,8 @@ final class CartoucheGameActions: ObservableObject {
                         CartoucheGameActions.shared.work?.stage = "reading"
                     }
                 }
-                let entries = try await CartoucheZip.entries(of: source)
+                let entries = CartouchePipelineArchive.entries(try await CartoucheZip.entries(of: source),
+                                                               for: CartoucheDevice.gpuArchitecture)
                 // An IPA built without its game files: their image comes from
                 // the games folder too, unless the installed copy of the game
                 // holds it already.

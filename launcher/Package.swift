@@ -90,6 +90,7 @@ let package = Package(
                 "CartoucheOwnSignature.swift",
                 "CartoucheP12Shape.swift",
                 "CartouchePickerMeasures.swift",
+                "CartouchePipelineArchive.swift",
                 "CartouchePlayTime.swift",
                 "CartouchePlayerInfo.swift",
                 "CartouchePrewarmList.swift",

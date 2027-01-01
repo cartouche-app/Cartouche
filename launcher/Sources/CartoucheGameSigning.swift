@@ -7,16 +7,17 @@
 //
 //  The files zsign signs. LiveContainer handed it every 64-bit Mach-O of the
 //  game's bundle (zsign's is_64bit_macho), whatever its processor: a GPU's
-//  too. nxnative bundles the Metal pipeline archive it made offline for a
-//  game built with pso_mtl4 on, pso/applegpu_<GPU>.mtl4a, which is a
-//  Mach-O of Apple's GPU: zsign cannot sign it, as it has no room for a
+//  too. nxnative bundles the Metal pipeline archives it made offline for a
+//  game (CartouchePipelineArchive), pso/applegpu_<GPU>.mtl4a, each a Mach-O
+//  of Apple's GPU: zsign cannot sign one, as it has no room for a
 //  signature, and failed the whole signing. Every install of The Legend of
-//  Zelda: Breath of the Wild, the only such game, ended "Installed, but not
-//  signed", its executable signed all the same. LiveContainer now hands
-//  zsign the files iOS loads code from only (filesToSign, which
-//  app/patches/livecontainer/0013 calls): an executable, a library or a
-//  bundle of the iPhone's processor, alone or as a slice of a universal
-//  file. Nothing else needs a signature for a game to start.
+//  Zelda: Breath of the Wild, then the only game with one, ended
+//  "Installed, but not signed", its executable signed all the same.
+//  LiveContainer now hands zsign the files iOS loads code from only
+//  (filesToSign, which app/patches/livecontainer/0013 calls): an
+//  executable, a library or a bundle of the iPhone's processor, alone or as
+//  a slice of a universal file. Nothing else needs a signature for a game
+//  to start.
 //
 //  Why signing failed. LiveContainer and zsign say it in their own words,
 //  in English, with the path of each file: Cartouche tells the player in

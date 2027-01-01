@@ -135,6 +135,25 @@ final class StorageTests: HarnessCase {
         XCTAssertEqual(model.apps.count, 1, "the copy from the games folder takes the place of the other")
     }
 
+    /// The Mac keeps one IPA in the games folder for all the player's
+    /// iPhones, with the pipeline archive of each one's GPU: this iPhone
+    /// takes its own alone (decision 278).
+    func testAGameMadeForSeveralIPhonesInstallsFromTheGamesFolderWithTheArchiveOfThisOne() async throws {
+        let (_, folder) = try await HarnessStorage.folder("Jeux", for: [.games])
+        var game = HarnessGame.plain(5)
+        game.pipelineArchive = true
+        let forThisOne = game
+        game.archivesOfOtherGPUs = true
+        try put(game, in: folder, at: "\(game.name) [\(game.titleId)].ipa")
+        await stored.reload()
+        let result = try await install(stored: try XCTUnwrap(stored.games.first))
+        XCTAssertNil(actions.notice, "\(String(describing: actions.notice))")
+        let app = try XCTUnwrap(result)
+        try assertInstalled(app, as: forThisOne)
+        XCTAssertEqual(listing(of: try bundle(of: app)).filter { $0.hasPrefix("pso/") },
+                       ["pso/", "pso/applegpu_g18p.mtl4a", "pso/prebuilt.tsv"])
+    }
+
     func testADamagedIPAInTheGamesFolderIsRefusedAndSaysWhichFile() async throws {
         let (_, folder) = try await HarnessStorage.folder("Jeux", for: [.games])
         let game = HarnessGame.plain()
