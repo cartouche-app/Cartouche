@@ -573,6 +573,52 @@ final class CartoucheGameLogTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(CartoucheGameLogReader.version, 9, "before 9, prewarmLists was absent whatever the game read")
     }
 
+    /// The shaders the game asked for that its build does not have, such as
+    /// those a mod brings, from the line nxnative writes for each, in the
+    /// three ways it draws a game (nvn_mtl.m, hle_vk.m and hle_gl.m at
+    /// nxnative 7ee2867f): how many, each once however often the game asks
+    /// for it, never which.
+    func testTheShadersTheGamesBuildDoesNotHave() throws {
+        let nvn = """
+        [dm] [nvn-mtl] [RED] shader 00a1b2c3d4e5f607 is not in the shader map (DM_NVN_SHDUMP=directory saves its control section and code area)
+        [dm] [nvn-mtl] [RED] shader f0a1b2c3d4e5f607 is not in the shader map (DM_NVN_SHDUMP=directory saves its control section and code area)
+        [dm] [nvn-mtl] [RED] shader 00a1b2c3d4e5f607 is not in the shader map (DM_NVN_SHDUMP=directory saves its control section and code area)
+        """
+        let measures = measures(nvn + "\n" + session)
+        XCTAssertEqual(measures.missingShaders, 2)
+        let json = String(decoding: try JSONEncoder().encode(measures), as: UTF8.self)
+        XCTAssertFalse(json.contains("a1b2c3d4e5f607"), json)
+        // With Vulkan, the device tries to translate it itself first, and
+        // may say why it could not.
+        let vulkan = """
+        [dm] [vk] [RED] shader 10a1b2c3d4e5f607 (2188 bytes of SPIR-V) is not in the library
+        [dm] [vk] [RED] shader 20a1b2c3d4e5f607 (960 bytes of SPIR-V) is not in the library (runtime compile failed: program_source:12:9: error: use of undeclared identifier)
+        [dm] [vk] [RED] draws skipped: the pipeline of shaders 10a1b2c3d4e5f607 30a1b2c3d4e5f607 was not built
+        """
+        XCTAssertEqual(self.measures(vulkan).missingShaders, 2)
+        let openGL = """
+        [dm] [gl] [RED] vertex shader 40a1b2c3d4e5f607 (552 bytes of GLSL) is not in the library (DM_GL_CAPTURE collects it)
+        [dm] [gl] [RED] fragment shader 50a1b2c3d4e5f607 (1310 bytes of GLSL) is not in the library (DM_GL_CAPTURE collects it)
+        [dm] [gl] [RED] fragment shader 60a1b2c3d4e5f607 (98 bytes of GLSL) is not in the library (DM_GL_CAPTURE collects it)
+        """
+        XCTAssertEqual(self.measures(openGL).missingShaders, 3)
+
+        // Not the rows of a prewarm list made with another version of the
+        // game, nor a shader its build knows and left out, as one built for
+        // a Mac with --seen-shaders does, nor a line whose key is none.
+        let others = """
+        [dm] [nvn-mtl] pipeline prewarm done: shaders 12405 / render pipelines 11665 (specialized fragment skipped 0) / compute pipelines 61, background time 158.2 ms; shader keys not in the shader map (another game version) 13
+        [dm] [nvn-mtl] [RED] failed to load shader 70a1b2c3d4e5f607_b: cannot open
+        [dm] [nvn-mtl] [RED] shader 70a1b2c3d4e5f607 (fragment) failed to load: build the shaders with dm/gfx/tools/dmsh_build.py first
+        [dm] [nvn-mtl] [RED] shader 70a1b2c3 is not in the shader map (DM_NVN_SHDUMP=directory saves its control section and code area)
+        [dm] [nvn-mtl] [RED] shader the-key-of-none! is not in the shader map (DM_NVN_SHDUMP=directory saves its control section and code area)
+        """
+        XCTAssertNil(self.measures(others).missingShaders)
+        // A build that has every shader the game asked for.
+        XCTAssertNil(self.measures(session).missingShaders)
+        XCTAssertGreaterThanOrEqual(CartoucheGameLogReader.version, 12, "before 12, missingShaders was absent whatever the game's build lacked")
+    }
+
     /// nxnative's frame generation, for a game held at 30 fps with Frame
     /// generation on (nvn_fg.inc and nvn_mtl.m at nxnative b9191435): the
     /// frames it made and showed, as its last count on the display link

@@ -333,6 +333,14 @@ test("a session's prewarm lists keep the lines of the list the game read beside 
   }
 });
 
+test("a session's missing shaders keep how many the game's build does not have, never which", () => {
+  assert.equal(clean(sessionReport({ missingShaders: 4 })).missingShaders, 4);
+  // None is absent, and a key, a list of keys or what is not a count is dropped.
+  for (const missingShaders of [0, -1, 1.5, "4", "00a1b2c3d4e5f607", ["00a1b2c3d4e5f607"], { count: 4 }, 1e9]) {
+    assert.equal(clean(sessionReport({ missingShaders })).missingShaders, undefined, JSON.stringify(missingShaders));
+  }
+});
+
 test("a session's frame generation keeps whether nxnative made frames, its counts and its GPU time, never the picture's size", () => {
   assert.deepEqual(clean(sessionReport({ frameGeneration: { state: "on", shown: 3600, skipped: 20, paused: 56, gpuMs: 4.95 } })).frameGeneration,
     { state: "on", shown: 3600, skipped: 20, paused: 56, gpuMs: 4.95 });

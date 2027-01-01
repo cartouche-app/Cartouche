@@ -68,6 +68,7 @@ final class CartoucheTelemetryReportTests: XCTestCase {
         measures.pipelineArchive = "otherGPU"
         measures.prebuild = .init(seconds: 412.3, built: 15_700, archived: 0)
         measures.prewarmLists = .init(downloaded: 16_412, skipped: 12_544)
+        measures.missingShaders = 4
         measures.cpu = .init(watts: 4.1, percent: 230, performanceCoresPercent: 85)
         measures.gpuBusyMsPerSecond = 610
         measures.thermal = .init(nominal: 18, fair: 9, serious: 8.2, critical: 0, seriousAfterMinutes: 24)

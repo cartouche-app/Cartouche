@@ -12,8 +12,9 @@
 //  pipelines and textures it waited for; the pipeline preparation before
 //  the first frame, the pipeline archive the game was built with and the
 //  pipeline bases the device built itself, and memory readings
-//  (nvn_mtl.m); the frames its frame generation made, and their GPU time
-//  (nvn_fg.inc); the iPhone's thermal
+//  (nvn_mtl.m); the shaders the game asked for that its build does not have
+//  (nvn_mtl.m, hle_vk.m, hle_gl.m); the frames its frame generation made,
+//  and their GPU time (nvn_fg.inc); the iPhone's thermal
 //  state and Low Power Mode as they change, and the layout of the picture
 //  and the controls (front_ios.m); audio underruns (hle_audio.c); and the
 //  crash line of a game that crashed (crash.c). A game nxnative draws with
@@ -218,6 +219,12 @@ struct CartoucheGameMeasures: Codable, Equatable {
     var prebuild: Prebuild?
     /// The prewarm lists of the start (CartouchePrewarmList).
     var prewarmLists: PrewarmLists?
+    /// How many shaders the game asked for that its build does not have,
+    /// each counted once (CartoucheGameLogReader.version 12): nxnative
+    /// translates a game's shaders as it builds it, and draws without one it
+    /// never saw, such as one a mod brings. Absent when the build has them
+    /// all. Never which.
+    var missingShaders: Int?
     var cpu: CPU?
     var gpuBusyMsPerSecond: Double?
     var thermal: Thermal?
@@ -304,7 +311,10 @@ struct CartoucheGameLogReader {
     /// (nxnative's 9143b6ff6), and memory.peakMiB with it where nothing else
     /// tells it, on a Mac and in Cartouche's place; and pipelineArchive for
     /// most games built since 15 December (its 2ef7b9c57).
-    static let version = 11
+    /// 12 counts the shaders the game asked for that its build does not
+    /// have (missingShaders): before it, absent, whatever the build lacked
+    /// (decision 279).
+    static let version = 12
     /// A frame this long is a pause, not a slow frame: the game left behind
     /// the console, Cartouche in the background, or a freeze. nxnative
     /// times each stretch of 300 frames by the clock (power_line,
@@ -371,6 +381,9 @@ struct CartoucheGameLogReader {
     private var pipelineArchive: String?
     private var prebuild: CartoucheGameMeasures.Prebuild?
     private var prewarmLists = CartoucheGameMeasures.PrewarmLists()
+    /// The shaders nxnative said the game's build does not have, by their
+    /// keys: a log may name one many times.
+    private var missingShaders: Set<UInt64> = []
     private var gpuAllocatedPeak: Int?
     private var headroomLowest: Int?
     private var lastHeadroom: Int?
@@ -516,6 +529,8 @@ struct CartoucheGameLogReader {
             album.read(Substring(line))
         } else if line.contains("[RED] boot: ") {
             bootProblem = true
+        } else if line.contains(" is not in the ") {
+            readMissingShader(line)
         }
     }
 
@@ -742,6 +757,23 @@ struct CartoucheGameLogReader {
         }
     }
 
+    /// A shader the game asked for that its build does not have, and that
+    /// nxnative draws without, in the three ways it draws a game:
+    /// nvn_mtl.m's prog_get_ref, "[RED] shader <key> is not in the shader
+    /// map", again for each program that has it; hle_vk.m's
+    /// vkCreateShaderModule, "[RED] shader <key> (<n> bytes of SPIR-V) is not
+    /// in the library", since its 1b7ed330 once the device could not
+    /// translate it itself either; and hle_gl.m's glCompileShader, "[RED]
+    /// vertex shader <key> (<n> bytes of GLSL) is not in the library", 50
+    /// times at most. Not one the build knows and left out, as a partial one
+    /// for a Mac does (--seen-shaders): that one "failed to load".
+    private mutating func readMissingShader(_ line: String) {
+        let key = Self.groups(Self.missingShader, line)?[0] ?? Self.groups(Self.missingVulkanShader, line)?[0]
+            ?? Self.groups(Self.missingOpenGLShader, line)?[1]
+        guard let key, key.count == 16, let shader = UInt64(key, radix: 16) else { return }
+        missingShaders.insert(shader)
+    }
+
     private mutating func readPipelineArchive(_ line: String) {
         guard pipelineArchive == nil else { return }
         if line.contains("pipeline archive bundled with the app: none for this GPU (") {
@@ -885,6 +917,9 @@ struct CartoucheGameLogReader {
         measures.prebuild = prebuild
         if prewarmLists != CartoucheGameMeasures.PrewarmLists() {
             measures.prewarmLists = prewarmLists
+        }
+        if !missingShaders.isEmpty {
+            measures.missingShaders = missingShaders.count
         }
         let cpu = CartoucheGameMeasures.CPU(watts: Self.median(watts).map { Self.rounded($0, 2) },
                                             percent: Self.median(cpuPercent).map { Self.rounded($0, 0) },
@@ -1119,6 +1154,10 @@ struct CartoucheGameLogReader {
     private static let addOnContents = expression(#"aoc: reporting ([0-9]+) add-on contents"#)
     private static let prewarmList = expression(#"pipeline prewarm list (.+): ([0-9]+) lines"#)
     private static let prewarmCapped = expression(#"pipeline prewarm: capped at [0-9]+ rows \(([0-9]+) more skipped"#)
+    private static let missingShader = expression(#"\[RED\] shader ([^ ]+) is not in the shader map"#)
+    private static let missingVulkanShader = expression(#"\[RED\] shader ([^ ]+) \([0-9]+ bytes of SPIR-V\) is not in the library"#)
+    private static let missingOpenGLShader = expression(
+        #"\[RED\] (vertex|fragment) shader ([^ ]+) \([0-9]+ bytes of GLSL\) is not in the library"#)
     private static let prebuildDone = expression(
         #"pipeline prebuild done: [0-9]+ pairs, ([0-9]+) bases built, ([0-9]+) already archived, [0-9]+ left to the draws, [0-9]+ failed, ([0-9.]+) s"#)
     private static let present = expression(
