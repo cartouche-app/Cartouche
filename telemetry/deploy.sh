@@ -147,6 +147,7 @@ call POST "/d1/database/$database/query" -H "Content-Type: application/json" \
 # to curl and jq in files too.
 echo '[]' >"$WORK/problems.json"
 problems="the server keeps the problems players send: there is no CARTOUCHE_REPORTS_TOKEN"
+ending=""
 if [ -n "${CARTOUCHE_REPORTS_TOKEN:-}" ] && [ -n "${CARTOUCHE_REPORTS_REPOSITORY:-}" ]; then
   repository="$CARTOUCHE_REPORTS_REPOSITORY"
   printf 'Authorization: Bearer %s\n' "$CARTOUCHE_REPORTS_TOKEN" >"$WORK/github-authorization"
@@ -154,7 +155,7 @@ if [ -n "${CARTOUCHE_REPORTS_TOKEN:-}" ] && [ -n "${CARTOUCHE_REPORTS_REPOSITORY
   # A repository moved to another owner answers at its old name with a
   # redirect, which curl follows on the same host with the token: the Worker
   # gets the name GitHub gives it now.
-  curl -sSL --max-redirs 3 --max-time 20 -o "$WORK/repository.json" -H @"$WORK/github-authorization" \
+  curl -sSL --max-redirs 3 --max-time 20 -o "$WORK/repository.json" -D "$WORK/repository.headers" -H @"$WORK/github-authorization" \
     -H "Accept: application/vnd.github+json" "${GITHUB_API_URL:-https://api.github.com}/repos/$repository" 2>/dev/null || true
   visibility="$(jq -r 'if (type == "object" and has("private")) then (if .private then "private" else "public" end) else empty end' \
     "$WORK/repository.json" 2>/dev/null || true)"
@@ -175,6 +176,20 @@ if [ -n "${CARTOUCHE_REPORTS_TOKEN:-}" ] && [ -n "${CARTOUCHE_REPORTS_REPOSITORY
       {type: "plain_text", name: "PROBLEMS_REPOSITORY", text: $repository},
       {type: "secret_text", name: "PROBLEMS_TOKEN", text: $token}
     ]' >"$WORK/problems.json"
+  fi
+  # The token ends on the day its owner chose as they made it, and GitHub
+  # says which with each answer. The deploy says it too, and warns in the
+  # last thirty: from that day on, the server keeps the problems players
+  # send, and files none.
+  ends="$(awk 'tolower($1) == "github-authentication-token-expiration:" { day = $2 } END { print day }' "$WORK/repository.headers" 2>/dev/null || true)"
+  if [[ "$ends" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+    ending="The token the server files them with, CARTOUCHE_REPORTS_TOKEN, ends on $ends."
+    if [ "$(jq -n --arg ends "$ends" '($ends + "T00:00:00Z" | fromdateiso8601) - now < 30 * 86400')" = true ]; then
+      ending="$ending Before that day, regenerate it on GitHub (Settings › Developer settings › Fine-grained tokens), put it in the secret of that name of the environment cloudflare, and run this workflow (telemetry/README.md#deploy): without it, the server keeps the problems players send and files none."
+      echo "::warning::$ending"
+    else
+      echo "$ending"
+    fi
   fi
 fi
 case "$problems" in
@@ -371,7 +386,7 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   {
     if [ "$answered" = access ]; then echo "**$server.**"; fi
     echo "The telemetry server is at $URL: \`CARTOUCHE_TELEMETRY_URL=$URL\` in app/config.env."
-    echo "Problems: $problems."
+    echo "Problems: $problems.${ending:+ $ending}"
     echo "IGDB: $igdb."
     echo "Dashboard: $dashboard."
   } >>"$GITHUB_STEP_SUMMARY"

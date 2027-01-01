@@ -17,6 +17,8 @@
   to file problems in, by the name GitHub gives it now when it moved to
   another owner, never one GitHub says is public, and the token is never
   printed; the workflow names the organization's repository;
+- it says the day that token ends, as GitHub gives it, and warns with what
+  to do in its last thirty days;
 - with a Twitch application's ID and secret, the server has them to find on
   IGDB the covers of the games Cartouche does not know, never the dashboard,
   and neither is printed; without them, the deploy says so;
@@ -45,6 +47,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from standin import ACCOUNT, GITHUB_TOKEN, PREFIX, TOKEN, ZONE_ID, Cloudflare, environment, serve
@@ -164,10 +167,11 @@ class DeployTest(unittest.TestCase):
         self.assertIn("10021: Uncaught SyntaxError", result.stderr)
         self.assertEqual(self.cloudflare.domains, [])
 
-    def deploy_with_problems(self, repository="cartouche-app/cartouche-reports", token=GITHUB_TOKEN):
+    def deploy_with_problems(self, repository="cartouche-app/cartouche-reports", token=GITHUB_TOKEN, summary=None):
         github = f"http://127.0.0.1:{self.server.server_port}/github"
         return self.deploy(CLOUDFLARE_WORKERS_TOKEN=TOKEN, GITHUB_API_URL=github,
-                           CARTOUCHE_REPORTS_TOKEN=token, CARTOUCHE_REPORTS_REPOSITORY=repository)
+                           CARTOUCHE_REPORTS_TOKEN=token, CARTOUCHE_REPORTS_REPOSITORY=repository,
+                           **({"GITHUB_STEP_SUMMARY": str(summary)} if summary else {}))
 
     def bindings(self):
         return self.cloudflare.scripts["cartouche-telemetry"]["metadata"]["bindings"]
@@ -212,6 +216,31 @@ class DeployTest(unittest.TestCase):
         self.assertEqual([binding["name"] for binding in self.bindings()], ["DB", "PROBLEMS_REPOSITORY", "PROBLEMS_TOKEN"])
         self.assertIn("::warning::Problems: the token cannot read cartouche-app/cartouche-reports", result.stdout)
         self.assertNotIn("github_pat_expired", result.stdout + result.stderr)
+
+    def test_it_says_the_day_the_problems_token_ends_and_warns_in_its_last_thirty(self):
+        self.cloudflare.repositories["cartouche-app/cartouche-reports"] = True
+        self.cloudflare.moved["clabeuhtegrite/cartouche-reports"] = "cartouche-app/cartouche-reports"
+
+        def deployed(days):
+            """What a deploy says, its output and its summary, with a token
+            that ends in so many days; None for one that has no end."""
+            end = None if days is None else datetime.now(timezone.utc) + timedelta(days=days)
+            self.cloudflare.token_ends = end and end.strftime("%Y-%m-%d %H:%M:%S UTC")
+            with tempfile.TemporaryDirectory() as folder:
+                summary = Path(folder) / "summary.md"
+                result = self.deploy_with_problems(repository="clabeuhtegrite/cartouche-reports", summary=summary)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                return end and end.strftime("%Y-%m-%d"), result.stdout, summary.read_text()
+
+        words = "The token the server files them with, CARTOUCHE_REPORTS_TOKEN, ends on "
+        day, output, summary = deployed(200)
+        self.assertIn(f"\n{words}{day}.\n", output)
+        self.assertIn(f"(GitHub moved it from clabeuhtegrite/cartouche-reports). {words}{day}.\n", summary)
+        day, output, summary = deployed(20)
+        self.assertIn(f"\n::warning::{words}{day}. Before that day, regenerate it on GitHub", output)
+        self.assertIn(f"{words}{day}. Before that day, regenerate it on GitHub", summary)
+        _, output, summary = deployed(None)
+        self.assertNotIn(words, output + summary)
 
     def test_a_public_repository_gets_no_problem(self):
         self.cloudflare.repositories["cartouche-app/Cartouche"] = False
