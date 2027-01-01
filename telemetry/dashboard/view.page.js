@@ -807,7 +807,7 @@
                     ["Plusieurs dossiers de jeux", st.foldersKnown ? percent(st.folders.filter((row) => row.key !== "0" && row.key !== "1").reduce((all, row) => all + row.count, 0) / st.foldersKnown) : DASH],
                 ]),
                 st.savesKind.length ? h("p", { class: "foot", text: "Sauvegardes : " + st.savesKind.map((row) => (STORAGE[row.key] || row.key) + " " + count(row.count)).join(", ") + "." }) : null),
-            card("Sauvegardes synchronisées", sv.count ? plural(sv.count, "synchronisation", "synchronisations") + (sv.iphones ? " de " + plural(sv.iphones, "iPhone", "iPhones") : "") + (sv.macs ? (sv.iphones ? " et " : " de ") + plural(sv.macs, "Mac", "Macs") : "") + "." : "Les iPhones le disent à partir de la version qui suit la 0.15.1 ; les Macs depuis le 19 nov.",
+            card("Sauvegardes synchronisées", sv.count ? plural(sv.count, "synchronisation", "synchronisations") + (sv.iphones ? " de " + plural(sv.iphones, "iPhone", "iPhones") : "") + (sv.macs ? (sv.iphones ? " et " : " de ") + plural(sv.macs, "Mac", "Macs") : "") + "." : "Les iPhones le disent à partir de la version qui suit la 0.15.1 ; les Macs depuis le 19 nov. 2026.",
                 segmented(sv.steps.map((row) => ({ label: SAVE_STEPS[row.key] || row.key, value: row.count, tone: SAVE_TONES[row.key] || "var(--other)", figure: count(row.count) })), { empty: "Aucune synchronisation sur cette période." }),
                 facts([
                     ["Envoyées en jouant", count(sv.during), sv.duringFailed ? count(sv.duringFailed) + " ratées" : ""],
