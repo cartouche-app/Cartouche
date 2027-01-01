@@ -92,6 +92,92 @@ final class CartoucheCloudTests: XCTestCase {
         XCTAssertTrue(asked.allSatisfy { $0.method == "GET" && $0.authorization == nil })
     }
 
+    // MARK: The state of the service
+
+    /// What the platform says of its state, and the word IDLE its answers
+    /// keep for the versions of Cartouche from before it said one.
+    private func says(_ state: String?, _ why: String? = nil, idle: String? = nil) {
+        let quoted = { (word: String?) in word.map { "\"\($0)\"" } ?? "null" }
+        let said = state.map { #","service":{"state":"\#($0)","why":\#(quoted(why))}"# } ?? ""
+        standIn.service = #"{"signup":"open","idle":\#(quoted(idle)),"price":250\#(said)}"#
+        standIn.idle = idle
+        standIn.standing = state.map { ["state": $0, "why": why ?? NSNull()] }
+    }
+
+    /// Why no game is built for now (decision 274), to an iPhone linked or
+    /// not: a service that is late, stopped, and why, or on.
+    func testSaysWhyNoGameIsBuiltForNow() async throws {
+        let token = try await linked()
+        func standstill(_ state: String?, _ why: String? = nil, idle: String? = nil,
+                        line: UInt = #line) async throws -> CartoucheCloudIdle? {
+            says(state, why, idle: idle)
+            let anyone = try await client.service().standstill
+            let account = try await client.account(token: token).standstill
+            XCTAssertEqual(anyone, account, line: line)
+            return account
+        }
+        // As the platform answers, the word for earlier versions beside it.
+        for (state, why, idle, expected) in [
+            ("on", nil, nil, nil), ("late", nil, nil, .late), ("stopped", nil, "paused", .stopped),
+            ("stopped", "paused", "paused", .paused), ("stopped", "unset", "unset", .unset),
+            ("stopped", "failing", nil, .failing),
+        ] as [(String, String?, String?, CartoucheCloudIdle?)] {
+            let said = try await standstill(state, why, idle: idle)
+            XCTAssertEqual(said, expected, "\(state) \(why ?? "")")
+        }
+        // A reason, then a state, this Cartouche does not know.
+        let moved = try await standstill("stopped", "moving", idle: "paused")
+        XCTAssertEqual(moved, .stopped)
+        let newer = try await standstill("resting", "spring", idle: "paused")
+        XCTAssertNil(newer)
+        // A platform from before it said its state.
+        for (idle, expected) in [(nil, nil), ("paused", .paused), ("unset", .unset)] as [(String?, CartoucheCloudIdle?)] {
+            let said = try await standstill(nil, idle: idle)
+            XCTAssertEqual(said, expected, idle ?? "null")
+        }
+    }
+
+    /// A game in the queue says until when it may wait for a Mac while none
+    /// takes it, and only then: what until means of a game that failed is
+    /// another thing.
+    func testAGameInTheQueueSaysUntilWhenItWaitsForAMac() throws {
+        let until = CartoucheCloudStandIn.moment("2026-11-19T06:00:00Z")
+        func game(_ said: [String: Any]) throws -> CartoucheCloudGame {
+            let words: [String: Any] = ["id": String(repeating: "a", count: 32), "title": "0100152000022000",
+                                        "name": "Mario Kart 8 Deluxe", "price": 250, "expires_at": "2026-11-19T12:00:00Z"]
+            return try CartoucheCloudClient.decoder.decode(
+                CartoucheCloudGame.self, from: JSONSerialization.data(withJSONObject: words.merging(said) { $1 }))
+        }
+        let moment = "2026-11-19T06:00:00Z"
+        XCTAssertEqual(try game(["state": "queued", "behind": false, "place": 1, "until": moment]).waitsUntil, until)
+        // Its turn comes by itself, or after its account's own build; or a
+        // platform from before it said so.
+        XCTAssertNil(try game(["state": "queued", "behind": false, "place": 1, "until": NSNull()]).waitsUntil)
+        XCTAssertNil(try game(["state": "queued", "behind": true, "place": NSNull(), "until": NSNull()]).waitsUntil)
+        XCTAssertNil(try game(["state": "queued", "behind": false, "place": 1]).waitsUntil)
+        XCTAssertNil(try game(["state": "building", "step": "build"]).waitsUntil)
+        XCTAssertNil(try game(["state": "failed", "cause": "mac", "left": "again", "until": moment]).waitsUntil)
+    }
+
+    /// System says that the account's games are in the queue, and not that
+    /// one is being built, while none is and no Mac takes them.
+    func testTheAccountWaitsWhileNoMacTakesItsGames() async throws {
+        says("late")
+        var account = try await client.account(token: try await linked())
+        let (queued, building, built, failed, open) =
+            (account.games[0], account.games[1], account.games[2], account.games[3], account.games[4])
+        for (games, waits) in [([queued], true), ([queued, built, failed], true), ([queued, building], false),
+                               ([queued, open], false), ([built, failed], false), ([], false)] {
+            account.games = games
+            XCTAssertEqual(account.isWaiting, waits, "\(games.map(\.state))")
+        }
+        // Its turn comes: the service builds.
+        account.games = [queued]
+        account.state = CartoucheCloudState(state: "on")
+        XCTAssertFalse(account.isWaiting)
+        XCTAssertTrue(account.isBusy)
+    }
+
     // MARK: What a build costs
 
     /// Since prices went by the size of the game (4 December 2026), the
@@ -162,7 +248,7 @@ final class CartoucheCloudTests: XCTestCase {
         let account = try await client.account(token: token)
         XCTAssertEqual(account.credits, CartoucheCloudCredits(balance: 2500, held: 500, available: 2000, price: 250,
                                                               prices: CartoucheCloudPrices(from: 150, to: 500)))
-        XCTAssertNil(account.idle)
+        XCTAssertNil(account.standstill)
         XCTAssertEqual(account.games.map(\.state), [.queued, .building, .built, .failed, .open, .other])
         let (queued, building, built, failed) = (account.games[0], account.games[1], account.games[2], account.games[3])
         XCTAssertEqual(queued.behind, true)
@@ -366,7 +452,9 @@ final class CartoucheCloudTests: XCTestCase {
     }
 
     func testKeepsWhatItReadAsItWasRead() async throws {
+        says("late")
         let account = try await client.account(token: try await linked())
+        XCTAssertEqual(account.standstill, .late)
         let kept = try CartoucheCloudClient.encoder.encode(account)
         XCTAssertEqual(try CartoucheCloudClient.decoder.decode(CartoucheCloudAccount.self, from: kept), account)
     }
@@ -551,6 +639,10 @@ final class CartoucheCloudStandIn: URLProtocol {
         /// Its clock, which the tests move on: the IPA's addresses expire by it.
         var now = Date()
         var service = #"{"signup":"invitation","idle":null,"price":250,"prices":{"from":150,"to":500}}"#
+        /// What it tells an account of its state, and the word of a service
+        /// that builds nothing for the earlier versions of Cartouche.
+        var standing: [String: Any]? = ["state": "on", "why": NSNull()]
+        var idle: String?
         var codes: [String: (expires: Date, used: Bool)] = [:]
         /// The iPhones linked, by token: when each was.
         var devices: [String: Date] = [:]
@@ -678,7 +770,10 @@ final class CartoucheCloudStandIn: URLProtocol {
             }
             switch url.path {
             case "/api/app/games":
-                return json(200, Self.account)
+                var account = Self.account
+                account["service"] = state.standing
+                account["idle"] = state.idle ?? NSNull()
+                return json(200, account)
             case "/api/app/ipa":
                 guard state.storage else { return json(503, ["error": "storage"]) }
                 guard sent?["id"] as? String == Self.builtGame else { return json(404, ["error": "missing"]) }
@@ -724,7 +819,7 @@ final class CartoucheCloudStandIn: URLProtocol {
             "games": [
                 ["id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "title": "0100152000022000", "name": "Mario Kart 8 Deluxe",
                  "state": "queued", "price": 250, "expires_at": expires, "stage": 0, "usual": NSNull(), "behind": true,
-                 "place": NSNull()],
+                 "place": NSNull(), "until": NSNull()],
                 ["id": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2", "title": "0100152000022000", "name": "Mario Kart 8 Deluxe",
                  "state": "building", "price": 250, "expires_at": expires, "stage": 4, "usual": 2700, "step": "build",
                  "launched_at": "2026-11-17T12:01:00Z", "phase": "shaders", "phased_at": "2026-11-17T12:02:00Z",
@@ -744,7 +839,6 @@ final class CartoucheCloudStandIn: URLProtocol {
             ],
             "credits": ["balance": 2500, "held": 500, "available": 2000, "price": 250,
                         "prices": ["from": 150, "to": 500]],
-            "idle": NSNull(),
         ]
     }
 }

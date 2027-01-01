@@ -16,8 +16,10 @@
 //  itself (CartoucheCloudPhases), built with the day the service deletes
 //  them and Install, which brings the game here as a game of the games
 //  folder comes (CartoucheGameActions.install(cloud:)), or On this iPhone
-//  for a game installed already, or not built, and why. While the page
-//  shows, the account is read every few seconds (CartoucheCloud.pause).
+//  for a game installed already, or not built, and why. While no Mac builds
+//  the games, the page says so, linked or not, and a game in the queue says
+//  until when it may wait for one (decision 274). While the page shows, the
+//  account is read every few seconds (CartoucheCloud.pause).
 //  Sending a game, the credits and the account stay on the site, which the
 //  page opens in Safari; Unlink, last, undoes the link, here and on the
 //  site.
@@ -120,8 +122,8 @@ struct CartoucheCloudPage: View {
                 if service.signup == .invitation {
                     note(CartoucheText.cloudInvitation, systemImage: "envelope")
                 }
-                if let idle = service.idle {
-                    note(CartoucheText.cloudIdle(idle), systemImage: "pause.circle")
+                if let standstill = service.standstill {
+                    note(standstill)
                 }
             } else if let problem = link.problem {
                 note(CartoucheText.cloudRefused(problem.kind), systemImage: "wifi.slash", color: .orange)
@@ -210,7 +212,8 @@ struct CartoucheCloudPage: View {
         }
     }
 
-    /// The account's credits, and why no build starts, when none does.
+    /// The account's credits, and why no game is built for now, when none
+    /// is.
     @ViewBuilder
     private var accountSection: some View {
         if link.account != nil || link.problem != nil {
@@ -224,8 +227,8 @@ struct CartoucheCloudPage: View {
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if let idle = account.idle {
-                        note(CartoucheText.cloudIdle(idle), systemImage: "pause.circle")
+                    if let standstill = account.standstill {
+                        note(standstill)
                     }
                 }
                 if let problem = link.problem {
@@ -327,9 +330,9 @@ struct CartoucheCloudPage: View {
     }
 
     /// What there is to know of GAME at NOW, as the site says it
-    /// (games.js): where it waits, the time it has left, the day its IPA
-    /// goes, or why it was not built, or what to do instead, and what is
-    /// left to do.
+    /// (games.js): where it waits, and until when, while no Mac takes it;
+    /// the time it has left, the day its IPA goes, or why it was not built,
+    /// or what to do instead, and what is left to do.
     static func lines(of game: CartoucheCloudGame, at now: Date = Date()) -> [String] {
         let kept = CartoucheText.dateAndTime(game.expiresAt)
         switch game.state {
@@ -341,6 +344,9 @@ struct CartoucheCloudPage: View {
                 lines.append(CartoucheText.cloudGameBehind)
             } else if let place = game.place {
                 lines.append(CartoucheText.cloudGamePlace(place))
+            }
+            if let until = game.waitsUntil {
+                lines.append(CartoucheText.cloudGameWaits(CartoucheText.dateAndTime(until)))
             }
             if let usual = game.usual {
                 lines.append(CartoucheText.cloudGameUsual(CartoucheText.duration(seconds: Double(usual))))
@@ -424,6 +430,18 @@ struct CartoucheCloudPage: View {
     }
 
     // MARK: Parts
+
+    /// Why no game is built for now: a service that waits for a Mac, one
+    /// stopped or paused, or one whose Macs fail the builds.
+    private func note(_ standstill: CartoucheCloudIdle) -> some View {
+        let symbol: String
+        switch standstill {
+        case .late: symbol = "clock"
+        case .paused, .unset, .stopped: symbol = "pause.circle"
+        case .failing: symbol = "exclamationmark.triangle.fill"
+        }
+        return note(CartoucheText.cloudIdle(standstill), systemImage: symbol, color: .orange)
+    }
 
     private func note(_ text: String, systemImage: String, color: Color = .secondary) -> some View {
         Label(text, systemImage: systemImage)

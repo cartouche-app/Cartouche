@@ -10,6 +10,10 @@
 //  as LiveContainer hands it to Cartouche (GalleryCloud, cloud-replacing),
 //  and never asks the platform.
 //
+//  And what the player reads while no Mac builds their game
+//  (docs/decisions/274.md): System says that it is in the queue, and the
+//  page of Cartouche Cloud why, and until when it may wait.
+//
 
 import XCTest
 
@@ -19,6 +23,9 @@ extension Words {
     static let cloudReplaceKeep = "Keep the current account"      // cloud.replace.keep
     static let cloudReplaceLinking = "Linking this iPhone to the other account" // cloud.replace.linking
     static let cloudCredits = "Credits"                           // cloud.credits
+    static let cloudQueued = "In the queue"                       // cloud.game.state.queued
+    static let cloudLate = "No Mac is available to build for now" // cloud.idle.late
+    static let cloudWaits = "It waits for a Mac until"            // cloud.game.waits
 }
 
 final class CloudUITests: ConsoleTestCase {
@@ -76,6 +83,29 @@ final class CloudUITests: ConsoleTestCase {
                "The question was not over the page of Cartouche Cloud", in: app)
         expect(linking(in: app).waitForExistence(timeout: 10),
                "\(Words.cloudReplaceConfirm) did not link this iPhone to the other account", in: app)
+        closeSystem(from: Words.cloud, in: app)
+        expectMainThreadAnswered(app)
+    }
+
+    /// While no Mac builds the account's game, System says that it is in
+    /// the queue, not that it is being built, and the page of Cartouche
+    /// Cloud says why, and until when the game may wait for a Mac.
+    @MainActor
+    func testWhileNoMacBuildsThePageSaysSoAndUntilWhenTheGameMayWait() {
+        let app = openConsole(Launch(work: "cloud-late"))
+        tap(app.buttons[Words.system], "System in the dock", in: app)
+        expect(app.navigationBars[Words.system].waitForExistence(timeout: 15), "System did not open", in: app)
+        let row = element(in: app.collectionViews.buttons, beginningWith: Words.cloud)
+        scrollTo(row, "Cartouche Cloud in System", in: app)
+        let said = [row.label, (row.value as? String) ?? ""].joined(separator: " ")
+        expect(said.contains(Words.cloudQueued), "System says of a game that no Mac builds: \(said)", in: app)
+        tap(row, "Cartouche Cloud in System", in: app)
+        expect(app.navigationBars[Words.cloud].waitForExistence(timeout: 15),
+               "Cartouche Cloud in System did not open its page", in: app)
+        expect(element(beginningWith: Words.cloudLate, in: app).waitForExistence(timeout: 10),
+               "The page does not say that no Mac builds", in: app)
+        expect(element(beginningWith: Words.cloudWaits, in: app).waitForExistence(timeout: 10),
+               "The game in the queue does not say until when it may wait", in: app)
         closeSystem(from: Words.cloud, in: app)
         expectMainThreadAnswered(app)
     }

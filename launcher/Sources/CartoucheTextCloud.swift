@@ -43,11 +43,14 @@ extension CartoucheText {
     static var cloudSignIn: String { s("cloud.signIn", "Sign in on the site") }
     static var cloudUnlinkedElsewhere: String { s("cloud.unlinkedElsewhere", "Cartouche Cloud no longer knows this iPhone: it was unlinked on the site, or its account deleted. Link it again with a new code.") }
 
-    /// Why no build starts now, whatever the queue holds.
+    /// Why no game is built for now, as the site says it above the games.
     static func cloudIdle(_ idle: CartoucheCloudIdle) -> String {
         switch idle {
         case .paused: return s("cloud.idle.paused", "Builds are paused for now: the games in the queue wait.")
         case .unset: return s("cloud.idle.unset", "This copy of Cartouche Cloud builds no game yet: a game you send waits in the queue.")
+        case .late: return s("cloud.idle.late", "No Mac is available to build for now: the games in the queue keep their place, and the first Mac back takes them.")
+        case .stopped: return s("cloud.idle.stopped", "Builds are stopped for now: no Mac can be started. The games in the queue wait, at their place.")
+        case .failing: return s("cloud.idle.failing", "The last builds failed because of Cartouche Cloud’s Macs, not of the games. A game you send now may fail the same way: nothing is then taken from your credits.")
         }
     }
 
@@ -121,6 +124,7 @@ extension CartoucheText {
 
     static func cloudGameOpen(_ moment: String) -> String { f("cloud.game.open", "Give the same file again on the site before %@ to go on sending it.", moment) }
     static func cloudGamePlace(_ place: Int) -> String { f("cloud.game.place", "Place %lld in the queue.", place) }
+    static func cloudGameWaits(_ moment: String) -> String { f("cloud.game.waits", "It waits for a Mac until %@ at the latest. If none takes it by then, it is not built, and nothing is taken from your credits.", moment) }
     static var cloudGameBehind: String { s("cloud.game.behind", "It is built after your game being built now: one build at a time for an account.") }
     static func cloudGameUsual(_ time: String) -> String { f("cloud.game.usual", "A build of this game usually takes about %@.", time) }
     static func cloudGameLeft(_ time: String) -> String { f("cloud.game.left", "About %@ to go.", time) }

@@ -48,8 +48,8 @@ final class CartoucheCloudLink: ObservableObject {
 
     /// Whether this iPhone is linked to an account: it has a token.
     @Published private(set) var isLinked = false
-    /// What the service says to anyone: how one gets an account, why no
-    /// build starts, and the price of a build. Nil until it answered.
+    /// What the service says to anyone: how one gets an account, its state,
+    /// and the price of a build. Nil until it answered.
     @Published private(set) var service: CartoucheCloudService?
     /// The account's games and credits, as last read; nil before, and once
     /// unlinked.

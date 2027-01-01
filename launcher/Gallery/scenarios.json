@@ -688,6 +688,27 @@
       "work": "cloud-failed"
     },
     {
+      "name": "iphone-cloud-late",
+      "comment": "This iPhone linked while no Mac is there to build: the page says so under the account's credits, and the game in the queue, at its place, says until when it may wait for one, and that nothing is taken from the credits if none comes (decision 274).",
+      "screen": "cloud",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ],
+      "work": "cloud-late"
+    },
+    {
       "name": "iphone-system-cloud",
       "comment": "The System page down to Cartouche Cloud's row, linked, with the game built to install: 1, not counting the one built that this iPhone has installed already.",
       "screen": "system",
@@ -707,6 +728,28 @@
         0
       ],
       "work": "cloud-games",
+      "category": "cloud"
+    },
+    {
+      "name": "iphone-system-cloud-late",
+      "comment": "The same row while no Mac takes the account's game: In the queue, and not that it is being built (decision 274).",
+      "screen": "system",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ],
+      "work": "cloud-late",
       "category": "cloud"
     },
     {
