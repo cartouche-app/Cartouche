@@ -150,6 +150,7 @@ export const SESSION = [
   "prebuild.archived",
   "prewarmLists.downloaded",
   "prewarmLists.skipped",
+  "missingShaders",
   "cpu.watts",
   "cpu.percent",
   "cpu.performanceCoresPercent",

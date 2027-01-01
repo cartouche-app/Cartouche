@@ -244,6 +244,10 @@ const session = object(
     // (launcher/Sources/CartouchePrewarmList.swift, from reader 9, decision
     // 200): numbers only, never a path.
     prewarmLists: object({ downloaded: integer(0, 1e9), skipped: integer(0, 1e9) }),
+    // How many shaders the game asked for that its build does not have, such
+    // as a mod's own (launcher/Sources/CartoucheGameLog.swift, from reader
+    // 12, decision 279): never which.
+    missingShaders: integer(1, 1e6),
     cpu: object({ watts: number(0, 100), percent: number(0, 1e4), performanceCoresPercent: number(0, 100) }),
     gpuBusyMsPerSecond: number(0, 1000),
     thermal: object(
