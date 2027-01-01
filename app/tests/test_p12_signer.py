@@ -1,14 +1,20 @@
-"""The reader zsign opens a .p12 with when iOS does not
-(app/patches/livecontainer/0020): ZSign/zsign.mm's cartouche_certificate_of,
-as app/scripts/prepare.sh leaves it, built with this machine's C compiler and
-OpenSSL, and run on .p12 files the openssl command makes: OpenSSL 3's own
-(AES, PBKDF2), the legacy one (3DES, RC2), one in 3DES alone, one without a
-password, and files it must not take. Its status is the one Cartouche reads
-(CartoucheSignerAnswer, launcher/Sources/CartoucheSigningCheck.swift), and
-the certificate it gives is the .p12's, in DER.
+"""The reader LiveContainer's signer opens a .p12 with when iOS does not
+(app/patches/livecontainer/0020). Since January 2027 LiveContainer signs
+with iOS's own signer and reads the .p12 itself, legacy encryptions included:
+LiveContainerSwiftUI/codesign's PKCS12Parser.swift and PKCS12Crypto.swift,
+as app/scripts/prepare.sh leaves them, whose LCPKCS12Parser
+cartoucheCertificateWithData:password:status: Cartouche asks. zsign read it
+with OpenSSL before.
 
-Needs the LiveContainer submodule, a C compiler, the openssl command and
-OpenSSL's headers (libssl-dev), which the CI's Ubuntu has.
+On macOS, the reader is built with Apple's Swift compiler, in a package
+with swift-asn1 at the version LiveContainer asks for, and run on .p12 files
+OpenSSL 3's openssl command makes: OpenSSL 3's own (AES, PBKDF2), the legacy
+one (3DES, RC2), one in 3DES alone, one without a password, and files it
+must not take. Its status is the one Cartouche reads (CartoucheSignerAnswer,
+launcher/Sources/CartoucheSigningCheck.swift), and the certificate it gives
+is the .p12's, in DER. It needs Security, CommonCrypto and CryptoKit, which
+only macOS has: the App workflow runs it on its Mac (App tests on macOS),
+with Homebrew's openssl@3. Everywhere, the rest reads the sources.
 
 Run from the repository root: python3 -m unittest discover -s app/tests -v
 """
@@ -16,6 +22,7 @@ Run from the repository root: python3 -m unittest discover -s app/tests -v
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -32,70 +39,85 @@ IMPORTED = ROOT / "launcher" / "Sources" / "CartoucheImportedSigning.swift"
 STUBS = [ROOT / "launcher" / "Gallery" / "Sources" / "GalleryStubs.swift",
          ROOT / "launcher" / "Harness" / "Sources" / "HarnessLiveContainer.swift",
          ROOT / "app" / "tests" / "test_imported_signing.py"]
-
-HEADERS = """#include <openssl/err.h>
-#include <openssl/pkcs12.h>
-#include <openssl/provider.h>
-#include <openssl/x509.h>
-#include <stdio.h>
-"""
+CODESIGN = "LiveContainerSwiftUI/codesign"
+READER_SOURCES = [f"{CODESIGN}/PKCS12Parser.swift", f"{CODESIGN}/PKCS12Crypto.swift"]
 
 # Reads the file of argv[1] with the password of argv[2], prints the status,
 # and writes the certificate it gives to argv[3].
-MAIN = r"""
-int main(int argc, char **argv) {
-    static unsigned char bytes[1 << 20];
-    FILE *file = fopen(argv[1], "rb");
-    if (file == NULL) return 9;
-    long length = (long)fread(bytes, 1, sizeof bytes, file);
-    fclose(file);
-    unsigned char *certificate = NULL;
-    int size = 0;
-    int status = cartouche_certificate_of(bytes, length, argv[2], &certificate, &size);
-    printf("%d\n", status);
-    if (certificate != NULL) {
-        FILE *out = fopen(argv[3], "wb");
-        fwrite(certificate, 1, (size_t)size, out);
-        fclose(out);
-        OPENSSL_free(certificate);
-    }
-    return 0;
+MAIN = """import Foundation
+
+let arguments = CommandLine.arguments
+let data = (try? Data(contentsOf: URL(fileURLWithPath: arguments[1]))) ?? Data()
+var status: Int32 = -1
+let certificate = PKCS12Parser.cartoucheCertificate(with: data, password: arguments[2], status: &status)
+print(status)
+if let certificate {
+    try certificate.write(to: URL(fileURLWithPath: arguments[3]))
 }
 """
 
 
-def reader_source() -> str:
-    """cartouche_certificate_of, between its markers in zsign.mm."""
-    source = patched("ZSign/zsign.mm", LIVECONTAINER, LIVECONTAINER_PATCHES)
-    found = re.search(r"// BEGIN cartouche_certificate_of\n(.*?)// END cartouche_certificate_of", source, re.S)
+def asn1_version() -> str:
+    """The version of swift-asn1 LiveContainer's project asks for."""
+    project = patched("LiveContainer.xcodeproj/project.pbxproj", LIVECONTAINER, LIVECONTAINER_PATCHES)
+    found = re.search(r'repositoryURL = "https://github\.com/apple/swift-asn1\.git";\s*requirement = \{\s*'
+                      r'kind = exactVersion;\s*version = ([0-9.]+);', project)
     if not found:
-        raise AssertionError("ZSign/zsign.mm has no cartouche_certificate_of")
+        raise AssertionError("LiveContainer's project no longer asks for an exact version of swift-asn1")
     return found.group(1)
 
 
-def can_build(folder: Path) -> bool:
-    """Whether this machine builds a program with OpenSSL's headers."""
-    if not (shutil.which("cc") and shutil.which("openssl")):
-        return False
-    probe = folder / "probe.c"
-    probe.write_text("#include <openssl/pkcs12.h>\nint main(void) { return 0; }\n")
-    return subprocess.run(["cc", str(probe), "-o", str(folder / "probe"), "-lcrypto"],
-                          capture_output=True).returncode == 0
+def openssl3() -> str | None:
+    """OpenSSL 3's openssl command: Homebrew's openssl@3, or the one on the
+    PATH if it is OpenSSL 3. macOS's own is LibreSSL's."""
+    candidates = []
+    if shutil.which("brew"):
+        prefix = subprocess.run(["brew", "--prefix", "openssl@3"], capture_output=True, text=True).stdout.strip()
+        if prefix:
+            candidates.append(str(Path(prefix) / "bin" / "openssl"))
+    if shutil.which("openssl"):
+        candidates.append(shutil.which("openssl"))
+    for candidate in candidates:
+        if Path(candidate).exists():
+            version = subprocess.run([candidate, "version"], capture_output=True, text=True).stdout
+            if version.startswith("OpenSSL 3"):
+                return candidate
+    return None
 
 
+@unittest.skipUnless(sys.platform == "darwin" and shutil.which("swift"),
+                     "Needs macOS's Security, CommonCrypto and CryptoKit, and Apple's Swift")
 class P12SignerTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls.openssl_command = openssl3()
+        if cls.openssl_command is None:
+            raise AssertionError("needs OpenSSL 3's openssl command: brew install openssl@3")
         cls.temporary = tempfile.TemporaryDirectory()
         cls.folder = Path(cls.temporary.name)
-        if not can_build(cls.folder):
-            cls.temporary.cleanup()
-            raise unittest.SkipTest("needs cc, openssl and OpenSSL's headers (libssl-dev)")
-        source = cls.folder / "reader.c"
-        source.write_text(HEADERS + reader_source() + MAIN)
-        cls.reader = cls.folder / "reader"
-        subprocess.run(["cc", "-Wall", "-Werror", str(source), "-o", str(cls.reader), "-lcrypto"],
-                       check=True, capture_output=True)
+        package = cls.folder / "reader"
+        sources = package / "Sources" / "reader"
+        sources.mkdir(parents=True)
+        (package / "Package.swift").write_text(f"""// swift-tools-version:5.9
+import PackageDescription
+
+let package = Package(
+    name: "reader",
+    platforms: [.macOS(.v13)],
+    dependencies: [.package(url: "https://github.com/apple/swift-asn1.git", exact: "{asn1_version()}")],
+    targets: [.executableTarget(name: "reader", dependencies: [.product(name: "SwiftASN1", package: "swift-asn1")])]
+)
+""")
+        for source in READER_SOURCES:
+            (sources / Path(source).name).write_text(patched(source, LIVECONTAINER, LIVECONTAINER_PATCHES))
+        (sources / "main.swift").write_text(MAIN)
+        built = subprocess.run(["swift", "build", "--package-path", str(package), "-c", "release"],
+                               capture_output=True, text=True)
+        if built.returncode != 0:
+            raise AssertionError("the reader does not build:\n" + built.stdout[-4000:] + built.stderr[-4000:])
+        binary = subprocess.run(["swift", "build", "--package-path", str(package), "-c", "release", "--show-bin-path"],
+                                capture_output=True, text=True, check=True).stdout.strip()
+        cls.reader = Path(binary) / "reader"
         cls.make_files()
 
     @classmethod
@@ -104,7 +126,7 @@ class P12SignerTest(unittest.TestCase):
 
     @classmethod
     def openssl(cls, *arguments: str):
-        subprocess.run(["openssl", *arguments], cwd=cls.folder, check=True, capture_output=True)
+        subprocess.run([cls.openssl_command, *arguments], cwd=cls.folder, check=True, capture_output=True)
 
     @classmethod
     def make_files(cls):
@@ -114,8 +136,7 @@ class P12SignerTest(unittest.TestCase):
         export = ["pkcs12", "-export", "-inkey", "key.pem", "-in", "certificate.pem"]
         # OpenSSL 3's own: AES-256 and PBKDF2 with HMAC-SHA256.
         cls.openssl(*export, "-passout", "pass:cartouche", "-out", "modern.p12")
-        # What OpenSSL 1 wrote, and iOS has always read: RC2-40 needs
-        # OpenSSL's legacy provider, which the reader loads as zsign does.
+        # What OpenSSL 1 wrote, and iOS has always read: RC2-40 and 3DES.
         cls.openssl(*export, "-legacy", "-passout", "pass:cartouche", "-out", "legacy.p12")
         cls.openssl(*export, "-keypbe", "PBE-SHA1-3DES", "-certpbe", "PBE-SHA1-3DES", "-macalg", "sha1",
                     "-passout", "pass:cartouche", "-out", "3des.p12")
@@ -143,14 +164,16 @@ class P12SignerTest(unittest.TestCase):
                 self.assertEqual(self.read(name, "cartouche"), (0, certificate))
         with self.subTest("nopassword.p12"):
             self.assertEqual(self.read("nopassword.p12", ""), (0, certificate))
+        # A password typed for a .p12 that has none: the signer tries none
+        # after it, and signs with it (copyPKCS12Identity).
+        with self.subTest("nopassword.p12, a password typed"):
+            self.assertEqual(self.read("nopassword.p12", "cartouche"), (0, certificate))
 
-    def test_a_password_the_mac_refuses_is_two(self):
+    def test_a_password_the_file_refuses_is_two(self):
         for name in ["modern.p12", "legacy.p12", "3des.p12"]:
             for password in ["Cartouche", ""]:
                 with self.subTest(name, password=password):
                     self.assertEqual(self.read(name, password), (2, None))
-        with self.subTest("nopassword.p12"):
-            self.assertEqual(self.read("nopassword.p12", "cartouche"), (2, None))
 
     def test_without_a_certificate_and_its_key_it_is_three(self):
         for name in ["nokey.p12", "nocertificate.p12"]:
@@ -162,6 +185,11 @@ class P12SignerTest(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(self.read(name, "cartouche"), (1, None))
 
+
+class P12SignerSourcesTest(unittest.TestCase):
+    """What meets between Cartouche, the patch and LiveContainer's signer,
+    read in the sources, on any machine."""
+
     def test_cartouche_reads_each_status_as_the_reader_means_it(self):
         # CartoucheSignerAnswer(status:): 0 opened, 1 unreadable, 2 the
         # password, 3 no key; anything else, -1 included, unavailable.
@@ -170,16 +198,32 @@ class P12SignerTest(unittest.TestCase):
         cases = dict(re.findall(r"case (\d+): self = \.(\w+)", answer.group(1)))
         self.assertEqual(cases, {"0": "opened", "1": "unreadable", "2": "password", "3": "noKey"})
         self.assertIn("default: self = .unavailable", answer.group(1))
+        parser = patched(f"{CODESIGN}/PKCS12Parser.swift", LIVECONTAINER, LIVECONTAINER_PATCHES)
+        found = re.search(r"static func cartoucheCertificate\(with data: Data, password: String, "
+                          r"status: UnsafeMutablePointer<Int32>\) -> Data\? \{(.*?)\n    \}\n", parser, re.S)
+        self.assertIsNotNone(found, "PKCS12Parser.cartoucheCertificate(with:password:status:) not found")
+        body = found.group(1)
+        self.assertIn("case PKCS12Error.authenticationFailed: status.pointee = 2", body)
+        self.assertIn("case PKCS12Error.noMatchingIdentity: status.pointee = 3", body)
+        self.assertIn("default: status.pointee = 1", body)
+        self.assertIn("status.pointee = 0", body)
 
-    def test_livecontainer_answers_minus_one_when_zsign_does_not_load(self):
+    def test_it_reads_the_password_as_the_signer_does(self):
+        # The password typed, then none, as the signer signs with it.
+        signer = patched(f"{CODESIGN}/CodeSigner.m", LIVECONTAINER, LIVECONTAINER_PATCHES)
+        self.assertRegex(signer, r"if \(!identity && password\.length\) \{[^}]*identityWithData:data password:@\"\" error:nil\];")
+        parser = patched(f"{CODESIGN}/PKCS12Parser.swift", LIVECONTAINER, LIVECONTAINER_PATCHES)
+        self.assertIn('guard !password.isEmpty, let withNone = try? self.identity(with: data, password: "") else { return nil }', parser)
+        self.assertIn('@objc(cartoucheCertificateWithData:password:status:)', parser)
+
+    def test_livecontainer_asks_its_parser(self):
         utilities = patched("LiveContainerSwiftUI/Utilities/LCUtils.m", LIVECONTAINER, LIVECONTAINER_PATCHES)
         found = re.search(r"\+ \(NSData\*\)getCertificateWithKeyData:.*?\n\}\n", utilities, re.S)
         self.assertIsNotNone(found, "LCUtils getCertificateWithKeyData:password:status: not found")
         body = found.group(0)
-        self.assertLess(body.index("*status = -1;"), body.index("loadStoreFrameworksWithError2"))
-        self.assertIn("respondsToSelector:@selector(certificateWithCert:pass:status:)", body)
-        header = patched("ZSign/zsigner.h", LIVECONTAINER, LIVECONTAINER_PATCHES)
-        self.assertIn("+ (NSData*)certificateWithCert:(NSData *)cert pass:(NSString *)pass status:(int *)status;", header)
+        self.assertLess(body.index("*status = 1;"), body.index("if (!keyData.length) return nil;"))
+        self.assertIn("return [LCPKCS12Parser cartoucheCertificateWithData:keyData password:password ?: @\"\" status:status];", body)
+        self.assertIn('#import "LiveContainerSwiftUI-Swift.h"', utilities)
 
     def test_cartouche_calls_livecontainer_by_the_name_its_header_gives(self):
         # Left to itself, Swift calls getCertificateWithKeyData:password:status:

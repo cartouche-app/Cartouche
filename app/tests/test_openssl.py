@@ -1,7 +1,9 @@
-"""LiveContainer's OpenSSL, which app/scripts/build.sh downloads as
-LiveContainer's own build does since f7965ef8 (November 2026): the address
-build.sh pins is the one the pinned LiveContainer names, and the file is
-checked against a SHA-256 before the build takes it.
+"""LiveContainer builds without OpenSSL since January 2027: it signs with
+iOS's own signer and reads a .p12 itself (LiveContainerSwiftUI/codesign),
+where zsign and the OpenSSL its build downloaded did before. This build
+downloads none, as app/scripts/build.sh did from f7965ef8 (November 2026)
+to 9e6197dd: should the pinned LiveContainer ask for OpenSSL again, its
+project names it, and this fails before a build on a Mac does.
 
 Run from the repository root: python3 -m unittest discover -s app/tests -v
 """
@@ -12,30 +14,21 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BUILD = ROOT / "app" / "scripts" / "build.sh"
-NAMED_BY = ROOT / "app" / "LiveContainer" / ".github" / "prepare_dependencies.sh"
-
-
-def pinned(name: str) -> str:
-    match = re.search(rf'^{name}="([^"]+)"$', BUILD.read_text(), re.M)
-    assert match, f"build.sh pins no {name}"
-    return match.group(1)
+LIVECONTAINER = ROOT / "app" / "LiveContainer"
 
 
 class OpenSSLTest(unittest.TestCase):
-    def test_build_takes_the_openssl_the_pinned_livecontainer_names(self):
-        if not NAMED_BY.is_file():
+    def test_livecontainer_asks_for_no_openssl(self):
+        if not (LIVECONTAINER / "LiveContainer.xcodeproj").is_dir():
             self.skipTest("app/LiveContainer is not checked out: git submodule update --init app/LiveContainer")
-        named = re.findall(r"https://\S+/OpenSSL\.xcframework\.zip", NAMED_BY.read_text())
-        self.assertEqual(named, [pinned("OPENSSL_URL")],
-                         "LiveContainer downloads another OpenSSL: pin its address and SHA-256 in build.sh")
+        project = (LIVECONTAINER / "LiveContainer.xcodeproj" / "project.pbxproj").read_text(encoding="utf-8")
+        self.assertNotIn("OpenSSL", project, "LiveContainer links OpenSSL again: build.sh must provide it")
+        self.assertFalse((LIVECONTAINER / ".github" / "prepare_dependencies.sh").exists(),
+                         "LiveContainer downloads its dependencies again: build.sh must take them, pinned")
+        self.assertFalse((LIVECONTAINER / "ZSign").exists(), "zsign is back in LiveContainer")
 
-    def test_the_file_is_checked_before_the_build_takes_it(self):
-        self.assertRegex(pinned("OPENSSL_SHA256"), r"^[0-9a-f]{64}$")
-        script = BUILD.read_text()
-        check = script.index('shasum -a 256 -c -')
-        self.assertLess(script.index('curl -fsSL --retry 3 -o "$WORK/openssl/OpenSSL.xcframework.zip"'), check)
-        self.assertLess(check, script.index('unzip -q "$WORK/openssl/OpenSSL.xcframework.zip"'))
-        self.assertLess(script.index("== LiveContainer's OpenSSL"), script.index("== building LiveContainer"))
+    def test_the_build_downloads_no_openssl(self):
+        self.assertIsNone(re.search(r"openssl", BUILD.read_text(), re.I))
 
 
 if __name__ == "__main__":

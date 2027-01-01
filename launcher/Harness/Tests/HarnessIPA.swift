@@ -65,7 +65,7 @@ struct HarnessGame {
     /// Built with pso_mtl4 on, as The Legend of Zelda: Breath of the Wild
     /// is: its app holds the Metal pipeline archive nxnative made offline,
     /// pso/applegpu_g18p.mtl4a, a universal Mach-O of Apple's GPU, which
-    /// zsign cannot sign, and the list of its pipelines.
+    /// the signer cannot sign, and the list of its pipelines.
     var pipelineArchive = false
     /// Made for other iPhones too, as Cartouche Builder asks nxnative for
     /// each of the player's (decision 275): beside that archive, those of

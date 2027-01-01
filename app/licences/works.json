@@ -13,7 +13,7 @@
         {"name": "zsign", "licence": "MIT", "url": "https://github.com/zhlynn/zsign", "copyright": "Copyright (c) zhlynn and the contributors of zsign", "texts": ["app/licences/texts/MIT.txt"]},
         {"name": "CFastFind", "licence": "MIT", "url": "https://github.com/pinauten/PatchfinderUtils", "copyright": "Copyright (c) 2021 Linus Henze", "texts": ["app/licences/texts/MIT.txt"]},
         {"name": "FrontBoardAppLauncher", "licence": "Apache-2.0", "url": "https://github.com/khanhduytran0/FrontBoardAppLauncher", "copyright": "Copyright (c) khanhduytran0 and the contributors of FrontBoardAppLauncher", "texts": ["app/licences/texts/Apache-2.0.txt"]},
-        {"name": "OpenSSL", "version": "3.6.5", "licence": "Apache-2.0", "url": "https://www.openssl.org", "copyright": "Copyright (c) 1998-2026 The OpenSSL Project Authors\nCopyright (c) 1995-1998 Eric A. Young, Tim J. Hudson", "texts": ["app/licences/texts/Apache-2.0.txt"]}
+        {"name": "CodeSignKit", "licence": "AGPL-3.0", "url": "https://github.com/mahee96/CodeSignKit", "copyright": "Copyright (c) Magesh K", "texts": ["app/LiveContainer/LICENSE"]}
       ]
     },
     "mac": {

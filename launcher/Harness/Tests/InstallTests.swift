@@ -496,14 +496,14 @@ final class InstallTests: HarnessCase {
         actions.notice?.report?.facts.first { $0.name == "LiveContainer said" }?.value
     }
 
-    func testAGameZsignCannotSignInstallsWithTheReason() async throws {
-        HarnessLC.signing = .fails("zsign: the provisioning profile does not match the certificate")
+    func testAGameTheSignerCannotSignInstallsWithTheReason() async throws {
+        HarnessLC.signing = .fails("The signer: the provisioning profile does not match the certificate")
         let appResult = try await install(try HarnessIPA.game(.plain()))
         let app = try XCTUnwrap(appResult)
         XCTAssertEqual(actions.notice?.title, CartoucheText.installSignWarning)
         XCTAssertEqual(actions.notice?.message, CartoucheText.notSignedFiles + " " + CartoucheText.notSignedAtInstall)
         XCTAssertNotNil(actions.notice?.report)
-        XCTAssertEqual(liveContainerSaid(), "zsign: the provisioning profile does not match the certificate")
+        XCTAssertEqual(liveContainerSaid(), "The signer: the provisioning profile does not match the certificate")
         XCTAssertEqual(actions.notice?.signAgain, app.appInfo.bundleIdentifier(), "the player may sign it again and play")
         XCTAssertEqual(app.appInfo.cartoucheSigningFailure, "other", "marked, for Play to sign it again whole")
         XCTAssertTrue(model.apps.contains(app), "installed even so, as the Apps tab leaves it")
@@ -518,11 +518,11 @@ final class InstallTests: HarnessCase {
         XCTAssertEqual(liveContainerSaid(), "lc.appList.signSuccessWithError".loc + "\n\nFrameworks/libharness.dylib: cannot sign")
     }
 
-    /// zsign's own words, a line a file it could not sign, with its path:
-    /// the player reads that files were not signed, the report has zsign's
-    /// words, and the measurements the reason, the kind of file and how
-    /// many, never a path.
-    func testAFileZsignCannotSignIsCountedByItsKind() async throws {
+    /// The signer's own words, a line a file it could not sign, its path,
+    /// then why: the player reads that files were not signed, the report
+    /// has the signer's words, and the measurements the reason, the kind of
+    /// file and how many, never a path.
+    func testAFileTheSignerCannotSignIsCountedByItsKind() async throws {
         HarnessLC.signing = .cannotSign(["Frameworks/MoltenVK.framework/MoltenVK"])
         let reported = try await notifications(CartoucheReports.reported) {
             _ = try await install(try HarnessIPA.game(.plain()))
@@ -531,8 +531,8 @@ final class InstallTests: HarnessCase {
         XCTAssertEqual(actions.notice?.title, CartoucheText.installSignWarning)
         XCTAssertEqual(actions.notice?.message, CartoucheText.notSignedFiles + " " + CartoucheText.notSignedAtInstall)
         let said = try XCTUnwrap(liveContainerSaid())
-        XCTAssertTrue(said.hasPrefix("Failed to Sign /"), said)
-        XCTAssertTrue(said.hasSuffix("/Frameworks/MoltenVK.framework/MoltenVK"), said)
+        XCTAssertTrue(said.hasPrefix("/"), said)
+        XCTAssertTrue(said.contains("/Frameworks/MoltenVK.framework/MoltenVK: Could not sign the executable ("), said)
         let failure = try XCTUnwrap(reported.compactMap { $0.userInfo?["failure"] as? CartoucheFailure }.last)
         XCTAssertEqual(failure.cause, .notSigned)
         XCTAssertEqual(failure.details["kind"], .text("filesNotSigned"))
@@ -557,7 +557,7 @@ final class InstallTests: HarnessCase {
         XCTAssertEqual(signed.sorted(), ["Frameworks/MoltenVK.framework/MoltenVK", game.executable].sorted())
         let archive = try bundle(of: app).appendingPathComponent("pso/applegpu_g18p.mtl4a")
         XCTAssertTrue(installedFile(archive, holds: HarnessMachOFile.pipelineArchive()), "the archive as nxnative made it")
-        XCTAssertNotNil(HarnessMachO.zsignFailure(archive.path), "a file zsign cannot sign")
+        XCTAssertNotNil(HarnessMachO.signerFailure(archive.path), "a file the signer cannot sign")
     }
 
     /// An IPA made for each of the player's iPhones has the archive of each

@@ -4,9 +4,9 @@
 //
 //  What Cartouche does with a game, on its own screens: install the
 //  player's IPA, start the game, open its settings, uninstall it. Each step
-//  is the one LiveContainer's Apps tab takes (LCAppListView.installIpaFile,
-//  LCAppModel.runApp, the container's Preferences page,
-//  LCAppBannerViewController.uninstall), without its questions:
+//  is the one LiveContainer's Apps tab takes (LCAppListOperations.swift's
+//  installIpaFile, LCAppModel.runApp, the container's Preferences page,
+//  LCAppActions.uninstall), without its questions:
 //
 //  - an IPA comes from the Files picker, read in place, or from the player's
 //    games folder (CartoucheStoredGames), unpacked as it arrives, so that
@@ -699,7 +699,7 @@ final class CartoucheGameActions: ObservableObject {
             destination = LCPath.bundlePath.appendingPathComponent(relativePath)
         }
         if takesPlace, renamex_np(unpacked.path, destination.path, UInt32(RENAME_SWAP)) == 0 {
-            // In one go, and the former copy goes: zsign needs its room.
+            // In one go, and the former copy goes: the signer needs its room.
             try? fileManager.removeItem(at: unpacked)
         } else {
             if takesPlace { try fileManager.removeItem(at: destination) }
@@ -1366,9 +1366,10 @@ final class CartoucheGameActions: ObservableObject {
 // MARK: Questions from runApp
 
 extension CartoucheGameActions: LCAppModelDelegate {
-    nonisolated func closeNavigationView() {}
+    // Cartouche follows the game's start itself, as runApp returns.
+    nonisolated func appDidLaunch() {}
 
-    nonisolated func changeAppVisibility(app: LCAppModel) {}
+    nonisolated func closeNavigationView() {}
 
     // Play never asks for JIT (forceJIT: false): nxnative games run without.
     nonisolated func jitLaunch(appName: String, classicMode: UInt) async {}
@@ -1379,5 +1380,5 @@ extension CartoucheGameActions: LCAppModelDelegate {
 
     /// An app runs in a window of its own: the player pressed Play, so it
     /// closes, as the Apps tab's Continue does.
-    nonisolated func showRunWhenMultitaskAlert() async -> Bool? { true }
+    nonisolated func showRunWhenMultitaskAlert() async -> Bool { true }
 }

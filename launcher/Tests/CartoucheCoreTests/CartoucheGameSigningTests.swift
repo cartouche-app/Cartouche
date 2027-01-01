@@ -93,7 +93,7 @@ final class CartoucheGameSigningTests: XCTestCase {
         try write(Data("MTLB".utf8) + Data(repeating: 1, count: 4092), "Game.app/msl/game.metallib")
         try write(Data("DMROMFS1".utf8) + Data(repeating: 2, count: 4088), "Game.app/romfs.img")
         // Code iOS never loads: another processor's, an object file, 32
-        // bits, a universal file zsign cannot read (64-bit offsets).
+        // bits, a universal file the signer does not read (64-bit offsets).
         try write(Self.machO(cpu: Self.x86_64, fileType: 2), "Game.app/tools/helper")
         try write(Self.machO(cpu: Self.arm64, fileType: 1), "Game.app/tools/part.o")
         var thin32 = Data()
@@ -105,7 +105,7 @@ final class CartoucheGameSigningTests: XCTestCase {
                   "Game.app/tools/fat64.dylib")
         // A Java class starts as a universal file does.
         try write(Data([0xCA, 0xFE, 0xBA, 0xBE, 0x00, 0x00, 0x00, 0x34]) + Data(repeating: 7, count: 2040), "Game.app/Lib/Main.class")
-        // Hidden, or a link: zsign never went through them.
+        // Hidden, or a link: the signer never goes through them.
         try write(Self.machO(cpu: Self.arm64, fileType: 6), "Game.app/.hidden.dylib")
         try FileManager.default.createSymbolicLink(atPath: folder.appendingPathComponent("Game.app/GameLink").path,
                                                    withDestinationPath: "Game")
@@ -114,20 +114,20 @@ final class CartoucheGameSigningTests: XCTestCase {
 
     /// The files of makeBundle iOS loads code from, in each place a game's
     /// bundle holds code: its executable, a framework, a library and a
-    /// plug-in, thin or universal. zsign must get every one of them.
+    /// plug-in, thin or universal. The signer must get every one of them.
     private static let codeFiles = ["Game", "Frameworks/MoltenVK.framework/MoltenVK", "Frameworks/libextra.dylib",
                                     "PlugIns/Widget.appex/Widget"]
 
-    /// The files zsign gets, by their path in the bundle.
+    /// The files the signer gets, by their path in the bundle.
     private func signedFiles(in bundle: URL) -> [String] {
         CartoucheGameSigning.filesToSign(inBundle: bundle).map { $0.path.components(separatedBy: "/Game.app/").last! }.sorted()
     }
 
-    func testZsignSignsTheFilesIOSLoadsCodeFromOnly() throws {
+    func testTheSignerSignsTheFilesIOSLoadsCodeFromOnly() throws {
         XCTAssertEqual(signedFiles(in: try makeBundle()), Self.codeFiles.sorted())
     }
 
-    /// What zsign gets is what a file's Mach-O header says, thin or
+    /// What the signer gets is what a file's Mach-O header says, thin or
     /// universal, never its name or its folder: code under any name,
     /// anywhere in the bundle, and never a file named or put as code that
     /// holds none of the iPhone's.
@@ -151,7 +151,7 @@ final class CartoucheGameSigningTests: XCTestCase {
         XCTAssertFalse(CartoucheGameSigning.isSignable(at: archive))
         XCTAssertFalse(CartoucheGameSigning.isSignable(at: try write(Self.machO(cpu: Self.gpu, fileType: 2), "gpu.mtl4a")))
         // A universal file with a slice of the iPhone's among others is
-        // signed, every slice with it, as zsign does.
+        // signed, every slice with it, as the signer does.
         XCTAssertTrue(CartoucheGameSigning.isSignable(at: try write(Self.universal([
             (Self.gpu, Self.machO(cpu: Self.gpu, fileType: 6)), (Self.arm64, Self.machO(cpu: Self.arm64, fileType: 6)),
         ]), "mixed.dylib")))
@@ -208,28 +208,31 @@ final class CartoucheGameSigningTests: XCTestCase {
         XCTAssertEqual(CartoucheGameSigning.failure("lc.signer.crashDuringSignErr").reason.cause, .notSigned)
     }
 
-    /// What every install of Breath of the Wild said, its kind now.
-    func testZsignsLinesGiveTheFilesAndTheirKindNeverTheirPath() {
-        let archive = CartoucheGameSigning.failure("Failed to Sign " + bundle + "/pso/applegpu_g18p.mtl4a", executable: "BreathoftheWild")
+    /// What every install of Breath of the Wild said, its kind now, in the
+    /// words of the signer LiveContainer signs with: a line for each file
+    /// it could not sign, its path, then why.
+    func testTheSignersLinesGiveTheFilesAndTheirKindNeverTheirPath() {
+        let why = ": Could not sign the executable (The specified item could not be found in the keychain.)"
+        let archive = CartoucheGameSigning.failure(bundle + "/pso/applegpu_g18p.mtl4a" + why, executable: "BreathoftheWild")
         XCTAssertEqual(archive, CartoucheGameSigning.Failure(reason: .filesNotSigned, fileKind: "other", files: 1))
         XCTAssertEqual(archive.reason.cause, .notSigned)
         XCTAssertTrue(archive.reason.signingAgainHelps)
 
-        // Several files, in the order zsign finished them: the kind of the
-        // one most needed to start.
+        // Several files, in the order the signer went through them, the
+        // deepest first: the kind of the one most needed to start.
         let several = CartoucheGameSigning.failure([
-            "Failed to Sign " + bundle + "/PlugIns/Widget.appex/Widget",
-            "Failed to Sign " + bundle + "/Frameworks/MoltenVK.framework/MoltenVK",
-            "Failed to Sign " + bundle + "/BreathoftheWild",
-            "Invalid mach-o file! " + bundle + "/lib/libz.dylib",
+            bundle + "/PlugIns/Widget.appex/Widget" + why,
+            bundle + "/Frameworks/MoltenVK.framework/MoltenVK" + why,
+            bundle + "/lib/libz.dylib: The operation couldn’t be completed. (OSStatus error -67030.)",
+            bundle + "/BreathoftheWild" + why,
         ].joined(separator: "\n"), executable: "BreathoftheWild")
         XCTAssertEqual(several, CartoucheGameSigning.Failure(reason: .filesNotSigned, fileKind: "executable", files: 4))
-        XCTAssertEqual(CartoucheGameSigning.failure("Failed to Sign " + bundle + "/Frameworks/MoltenVK.framework/MoltenVK\n"
-                                                    + "Failed to Sign " + bundle + "/PlugIns/Widget.appex/Widget").fileKind, "framework")
-        XCTAssertEqual(CartoucheGameSigning.failure("Invalid mach-o file! " + bundle + "/lib/libz.dylib"),
-                       CartoucheGameSigning.Failure(reason: .notMachO, fileKind: "library", files: 1))
+        XCTAssertEqual(CartoucheGameSigning.failure(bundle + "/Frameworks/MoltenVK.framework/MoltenVK" + why + "\n"
+                                                    + bundle + "/PlugIns/Widget.appex/Widget" + why).fileKind, "framework")
+        XCTAssertEqual(CartoucheGameSigning.failure(bundle + "/lib/libz.dylib" + why),
+                       CartoucheGameSigning.Failure(reason: .filesNotSigned, fileKind: "library", files: 1))
         // Signed all the same, as LiveContainer may say.
-        XCTAssertEqual(CartoucheGameSigning.failure("Failed to Sign " + bundle + "/PlugIns/Widget.appex/Widget", signed: true),
+        XCTAssertEqual(CartoucheGameSigning.failure(bundle + "/PlugIns/Widget.appex/Widget" + why, signed: true),
                        CartoucheGameSigning.Failure(reason: .filesNotSigned, fileKind: "plugIn", files: 1, signedAnyway: true))
 
         // Nothing of the path leaves the iPhone: names and numbers, which
@@ -251,10 +254,13 @@ final class CartoucheGameSigningTests: XCTestCase {
         XCTAssertEqual(CartoucheGameSigning.fileKind(of: bundle + "/Frameworks/libc++.dylib", executable: "Game"), "library")
     }
 
-    func testLiveContainersAndZsignsWordsGiveTheirReason() {
+    func testLiveContainersAndItsSignersWordsGiveTheirReason() {
         let cases: [(String, CartoucheGameSigning.Reason)] = [
-            ("Failed to load ZSign: dlopen(@executable_path/Frameworks/ZSign.dylib, 0x0008): tried: '/x' (no such file)", .signerMissing),
-            ("Failed to initialize zSignAsset. Maybe wrong password?", .certificateUnreadable),
+            ("The PKCS#12 password is incorrect or the file is damaged.", .certificateUnreadable),
+            ("Could not parse the PKCS#12 signing identity (Unable to decode the provided data.)", .certificateUnreadable),
+            ("Missing PKCS#12 data (-50)", .certificateUnreadable),
+            ("PKCS#12 cryptographic operation failed (status -4301).", .certificateUnreadable),
+            ("No Mach-O executables found (The code object has no main executable.)", .notMachO),
             ("The app you tried to install is encrypted. Please provide decrypted app.", .encrypted),
             ("Info.plist not found", .infoPlistMissing),
             ("Failed to map " + bundle + "/Game: Operation not permitted", .executableUnreadable),
@@ -295,7 +301,7 @@ final class CartoucheGameSigningTests: XCTestCase {
         }
     }
 
-    // MARK: What LiveContainer, LiveProcess and zsign say
+    // MARK: What LiveContainer, its signer and LiveProcess say
 
     /// launcher/Tests/livecontainer-words.json: what they say, each format
     /// with a message of theirs, which app/tests/test_game_signing.py finds
@@ -326,7 +332,7 @@ final class CartoucheGameSigningTests: XCTestCase {
         return try JSONDecoder().decode(Words.self, from: Data(contentsOf: url))
     }
 
-    func testWhatLiveContainerAndZsignSayAsTheyFailToSignGivesItsReason() throws {
+    func testWhatLiveContainerAndItsSignerSayAsTheyFailToSignGivesItsReason() throws {
         let words = try livecontainerWords()
         XCTAssertFalse(words.signing.isEmpty)
         for said in words.signing {

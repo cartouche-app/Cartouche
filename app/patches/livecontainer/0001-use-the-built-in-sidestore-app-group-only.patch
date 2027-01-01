@@ -9,22 +9,21 @@ entitlements of the app and its extensions, from the app group
 candidates and from the groups that are stripped of their team
 identifier when another copy is archived.
 
-Store detection and isAppGroupAltStoreLike now test for the built-in
-SideStore's group by prefix instead of looking for "SideStore" or
-"AltStore" in the group's name.
+Store detection now tests for the built-in SideStore's group by prefix
+instead of looking for "SideStore" or "AltStore" in the group's name.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01MzPJorvBGmBB88WUcRVhE7
 ---
  LaunchAppExtension/LaunchAppExtension.entitlements | 1 -
  LiveContainer/LCSharedUtils.m                      | 3 +--
- LiveContainerSwiftUI/Utilities/LCUtils.m           | 8 +++-----
+ LiveContainerSwiftUI/Utilities/LCUtils.m           | 6 ++----
  LiveProcess/LiveProcess.entitlements               | 1 -
  ShareExtension/ShareExtension.entitlements         | 1 -
  entitlements.catalyst.xml                          | 1 -
  entitlements.xml                                   | 1 -
  xcconfigs/Global.xcconfig                          | 1 -
- 8 files changed, 4 insertions(+), 13 deletions(-)
+ 8 files changed, 3 insertions(+), 12 deletions(-)
 
 diff --git a/LaunchAppExtension/LaunchAppExtension.entitlements b/LaunchAppExtension/LaunchAppExtension.entitlements
 index 41a83f3..9f82818 100644
@@ -53,10 +52,10 @@ index 902ea83..c2b024b 100644
          
          // we prefer app groups with "Apps" in it, which indicate this app group is actually used by the store.
 diff --git a/LiveContainerSwiftUI/Utilities/LCUtils.m b/LiveContainerSwiftUI/Utilities/LCUtils.m
-index 9cb1f16..1acd8d0 100644
+index aa41fb5..b00e829 100644
 --- a/LiveContainerSwiftUI/Utilities/LCUtils.m
 +++ b/LiveContainerSwiftUI/Utilities/LCUtils.m
-@@ -228,9 +228,8 @@
+@@ -180,9 +180,8 @@
              return;
          }
          
@@ -68,16 +67,7 @@ index 9cb1f16..1acd8d0 100644
              ans = SideStore;
          } else if (![[LCSharedUtils appGroupID] containsString:@"Unknown"] ) {
              ans = ADP;
-@@ -246,7 +245,7 @@
- }
- 
- + (BOOL)isAppGroupAltStoreLike {
--    return [LCSharedUtils.appGroupID containsString:@"SideStore"] || [LCSharedUtils.appGroupID containsString:@"AltStore"];
-+    return [LCSharedUtils.appGroupID hasPrefix:@"group.com.SideStore.SideStore"];
- }
- 
- + (void)changeMainExecutableTo:(NSString *)exec error:(NSError **)error {
-@@ -364,7 +363,6 @@
+@@ -312,7 +311,6 @@
      infoDict[@"PrimaryLiveContainerTeamId"] = teamId;
      NSArray* appGroupsToFind = @[
          @"group.com.SideStore.SideStore",

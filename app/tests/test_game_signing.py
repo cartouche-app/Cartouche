@@ -4,13 +4,15 @@ pinned sources and the harness, so that a rename fails here, on Linux,
 rather than on an iPhone (launcher/Sources/CartoucheGameSigning.swift,
 docs/decisions.md, 89):
 
-- LiveContainer hands zsign the files Cartouche lists, through the
-  Objective-C class the launcher declares, never zsign's own list, which
-  took every 64-bit Mach-O, a GPU's too (app/patches/livecontainer/0013);
-  the harness signs the same files;
-- zsign, LiveContainer and LiveProcess still say what Cartouche reads, in
-  the formats of launcher/Tests/livecontainer-words.json: the line zsign
-  writes for each file it could not sign or read, the certificate it could
+- LiveContainer hands its signer, iOS's own since January 2027
+  (SecuritySigner), the files Cartouche lists, through the Objective-C
+  class the launcher declares, never the signer's own list, which takes
+  any Mach-O of the iPhone's processor and any universal file; zsign's,
+  before, took every 64-bit Mach-O, a GPU's too
+  (app/patches/livecontainer/0013); the harness signs the same files;
+- the signer, LiveContainer and LiveProcess still say what Cartouche reads,
+  in the formats of launcher/Tests/livecontainer-words.json: the line the
+  signer writes for each file it could not sign, the certificate it could
   not open, LiveContainer's sentences and keys, and LiveProcess's error as
   it ends a game's process. What the launcher makes of each message, its
   tests say, as they run it (CartoucheGameSigningTests.swift): nothing
@@ -39,7 +41,7 @@ PATCHES = ROOT / "app" / "patches" / "livecontainer"
 LIVECONTAINER = ROOT / "app" / "LiveContainer"
 # The telemetry dashboard, whose page's scripts name what it shows.
 DASHBOARD = ROOT / "telemetry" / "dashboard"
-# What LiveContainer, LiveProcess and zsign say, which the launcher's tests
+# What LiveContainer, its signer and LiveProcess say, which the launcher's tests
 # give CartoucheGameSigning too.
 WORDS = ROOT / "launcher" / "Tests" / "livecontainer-words.json"
 
@@ -88,15 +90,24 @@ class GameSigningTest(unittest.TestCase):
         cls.sign_patch = patch_named("sign-only-the-files-ios-loads-code-from")
         cls.exit_patch = patch_named("say-why-an-apps-process-ended-on-an-error-as-it-ends")
 
-    # MARK: The files zsign signs
+    # MARK: The files the signer signs
 
-    def test_livecontainer_hands_zsign_the_files_cartouche_lists(self):
+    def test_livecontainer_hands_its_signer_the_files_cartouche_lists(self):
         added = "\n".join(changed_lines(self.sign_patch, "LiveContainerSwiftUI/Utilities/LCUtils.m", "+"))
         removed = "\n".join(changed_lines(self.sign_patch, "LiveContainerSwiftUI/Utilities/LCUtils.m", "-"))
-        self.assertIn("signWithAppPath:", removed, "zsign's own list goes")
-        self.assertNotIn("signWithAppPath:", added)
-        self.assertIn("NSArray<NSString *> *files = [CartoucheSignedFiles pathsInBundle:path.path];", added)
-        self.assertIn('[NSClassFromString(@"ZSigner") signMachOPathArr:files ', added)
+        own_list = "return [SecuritySigner signWithAppURL:url key:self.certificateData pass:LCSharedUtils.certificatePassword completionHandler:completionHandler];"
+        self.assertIn(own_list, removed, "the signer's own list goes")
+        self.assertIn("for (NSString *file in [CartoucheSignedFiles pathsInBundle:url.path]) {", added)
+        self.assertIn("return [SecuritySigner signWithFileURLs:files key:self.certificateData pass:LCSharedUtils.certificatePassword "
+                      "completionHandler:completionHandler];", added)
+        # The deepest first, as the signer's own list goes, so that a
+        # bundle's code is signed before the bundle that holds it.
+        codesigner = (LIVECONTAINER / "LiveContainerSwiftUI" / "codesign" / "CodeSigner.m").read_text(encoding="utf-8")
+        depth = "NSComparisonResult depthOrder = [@(right.pathComponents.count) compare:@(left.pathComponents.count)];"
+        self.assertIn(depth, added)
+        self.assertIn(depth, codesigner, "the signer's own order is still the deepest first")
+        # Its own list only when Cartouche lists nothing: its error then.
+        self.assertIn("if (!files.count) {", added)
         # The class and its call, under the Objective-C names the patch
         # calls them by, public, as LiveContainerSwiftUI is a framework,
         # whose Swift header has only what is public.
@@ -106,36 +117,45 @@ class GameSigningTest(unittest.TestCase):
         # LCUtils.m sees the launcher's Swift through that header.
         lcutils = (LIVECONTAINER / "LiveContainerSwiftUI" / "Utilities" / "LCUtils.m").read_text(encoding="utf-8")
         self.assertIn('#import "LiveContainerSwiftUI-Swift.h"', lcutils)
-        self.assertIn("[NSClassFromString(@\"ZSigner\") signWithAppPath:[path path] ", lcutils,
-                      "the line the patch replaces is still LiveContainer's")
+        self.assertIn(own_list, lcutils, "the line the patch replaces is still LiveContainer's")
 
-    def test_zsign_still_signs_a_list_as_cartouche_calls_it(self):
-        zsigner = (LIVECONTAINER / "ZSign" / "zsigner.h").read_text(encoding="utf-8")
-        self.assertIn("+ (NSProgress*)signMachOPathArr:(NSArray<NSString*>*)machoPathArr bundleId:(NSString *)bundleId "
-                      "cert:(NSData *)key", re.sub(r"\s+", " ", zsigner))
+    def test_the_signer_still_signs_a_list_as_cartouche_calls_it(self):
+        header = (LIVECONTAINER / "LiveContainerSwiftUI" / "codesign" / "CodeSigner.h").read_text(encoding="utf-8")
+        self.assertIn("+ (NSProgress *)signWithFileURLs:(NSArray<NSURL *> *)fileURLs key:(nullable NSData *)key "
+                      "pass:(nullable NSString *)pass completionHandler:", re.sub(r"\s+", " ", header))
 
     def test_the_harness_signs_the_files_cartouche_lists(self):
         harness = (HARNESS / "HarnessLiveContainer.swift").read_text(encoding="utf-8")
         sign = re.search(r"static func sign\(bundle: String, completion:.*?\n    \}\n", harness, re.S)
         self.assertIsNotNone(sign, "HarnessLC.sign(bundle:completion:) is gone")
         self.assertIn("let files = CartoucheSignedFiles.paths(inBundle: bundle)", sign.group(0))
-        self.assertIn("HarnessMachO.zsignFailure", sign.group(0), "zsign fails on a file it cannot sign, as the real one")
+        self.assertIn("HarnessMachO.signerFailure", sign.group(0), "the signer fails on a file it cannot sign, as the real one")
 
     # MARK: The words Cartouche reads
 
-    def test_livecontainer_zsign_and_liveprocess_still_say_what_cartouche_reads(self):
+    def test_livecontainer_its_signer_and_liveprocess_still_say_what_cartouche_reads(self):
         words = json.loads(WORDS.read_text(encoding="utf-8"))
         self.assertTrue(words["signing"] and words["ending"] and words["keys"])
         for said in words["signing"] + words["ending"]:
             with self.subTest(said["format"]):
                 source = (LIVECONTAINER / said["file"]).read_text(encoding="utf-8")
-                self.assertTrue(f'@"{said["format"]}"' in source, f"{said['file']} no longer says {said['format']!r}")
-                # The message the launcher's tests read is one in that format.
-                self.assertIsNotNone(format_pattern(said["format"]).fullmatch(said["message"]), said["message"])
+                # A string of Objective-C's, or of Swift's.
+                literal = f'"{said["format"]}"' if said["file"].endswith(".swift") else f'@"{said["format"]}"'
+                self.assertTrue(literal in source, f"{said['file']} no longer says {said['format']!r}")
+                # The message the launcher's tests read is one in that format,
+                # in the one the signer wraps it in, if it does ("in", whose
+                # first %@ is the format, and which its file says too).
+                wrapper = said.get("in", "%@")
+                self.assertTrue(wrapper == "%@" or f'@"{wrapper}"' in source, f"{said['file']} no longer says {wrapper!r}")
+                full = format_pattern(wrapper.replace("%@", "\x00", 1))
+                pattern = re.compile(full.pattern.replace("\x00", format_pattern(said["format"]).pattern, 1), re.S)
+                self.assertIsNotNone(pattern.fullmatch(said["message"]), said["message"])
 
-    def test_zsign_still_says_a_line_for_each_file(self):
-        zsign = (LIVECONTAINER / "ZSign" / "zsign.mm").read_text(encoding="utf-8")
-        self.assertIn('[errorList componentsJoinedByString:@"\\n"]', zsign, "a line for each file")
+    def test_the_signer_still_says_a_line_for_each_file(self):
+        signer = (LIVECONTAINER / "LiveContainerSwiftUI" / "codesign" / "CodeSigner.m").read_text(encoding="utf-8")
+        self.assertIn('[failures addObject:[NSString stringWithFormat:@"%@: %@", url.path, fileError.localizedDescription]];', signer,
+                      "its path, then why")
+        self.assertIn('[failures componentsJoinedByString:@"\\n"]', signer, "a line for each file")
 
     def test_livecontainers_keys_are_still_its_own(self):
         keys = [key["key"] for key in json.loads(WORDS.read_text(encoding="utf-8"))["keys"]]

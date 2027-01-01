@@ -134,7 +134,7 @@
     },
     "CartoucheGameSigning.swift": {
       "kind": "iphone",
-      "why": "Which files zsign signs for a game on the iPhone, and why a game did not sign or start there, in LiveContainer's and LiveProcess's words: a Mac game is signed by nxnative's build and started by the Builder, which says itself why one did not start."
+      "why": "Which files the signer signs for a game on the iPhone, and why a game did not sign or start there, in LiveContainer's and LiveProcess's words: a Mac game is signed by nxnative's build and started by the Builder, which says itself why one did not start."
     },
     "CartoucheGameStart.swift": {
       "kind": "mac",
