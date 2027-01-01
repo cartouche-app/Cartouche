@@ -403,6 +403,8 @@ struct CartoucheSystemView: View {
         // Those on this iPhone already are installed.
         let built = cloud.toInstall(installed: catalog.installedTitles(among: sharedModel.apps)).count
         if built > 0 { return CartoucheText.cloudBuiltCount(built) }
+        // In the queue while no Mac takes the games: none is being built.
+        if cloud.account?.isWaiting == true { return CartoucheText.cloudGameState(.queued) }
         if cloud.account?.isBusy == true { return CartoucheText.cloudUnderWay }
         return CartoucheText.cloudLinked
     }

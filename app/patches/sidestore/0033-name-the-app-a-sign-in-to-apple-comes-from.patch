@@ -14,29 +14,37 @@ The sign-in's requests now name the app as the Cartouche Installer does,
 client (cpd), and the header X-Apple-Client-App-Name. So do those of the
 verification code, in the header.
 
+SideSign names the app itself since December 2026, as SideStore, with
+SideStore's bundle identifier, in the headers of the password exchange
+alone, over these: that naming is left out, so that every request names
+Xcode alone, as the Installer's do.
+
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01MzPJousvAckkfBX4MwXucp
 ---
- Dependencies/SideSign/Sources/Constants.swift          |  3 +++
- .../Sources/DeveloperPortal/Authentication.swift       | 10 ++++++++--
- 2 files changed, 11 insertions(+), 2 deletions(-)
+ Dependencies/SideSign/Sources/Constants.swift            |  6 ++++--
+ .../Sources/DeveloperPortal/Authentication.swift         | 16 ++++++++--------
+ 2 files changed, 12 insertions(+), 10 deletions(-)
 
 diff --git a/Dependencies/SideSign/Sources/Constants.swift b/Dependencies/SideSign/Sources/Constants.swift
-index 53d3070..af155d2 100644
+index 0f6ae8c..a01012c 100644
 --- a/Dependencies/SideSign/Sources/Constants.swift
 +++ b/Dependencies/SideSign/Sources/Constants.swift
-@@ -15,6 +15,9 @@ public enum Constants {
+@@ -15,8 +15,10 @@ public enum Constants {
          public static let service        = "iCloud"
          public static let headerVersion  = "1.0.1"
          public static let authApp        = "com.apple.gs.xcode.auth"
+-        public static let clientBundleID = "com.SideStore.SideStore"
+-        public static let clientAppName  = "SideStore"
 +        /// Cartouche: the app a sign-in says it comes from, as the Cartouche
-+        /// Installer's does (APP, in its anisette.rs).
++        /// Installer's does (APP, in its anisette.rs), in place of SideSign's
++        /// SideStore (clientAppName) and its bundle identifier.
 +        public static let appName        = "Xcode"
          public static let userAgent      = "AuthKit/1 (Macintosh; OS X 26.6) (com.apple.dt.Xcode/26.0)"
      }
  
 diff --git a/Dependencies/SideSign/Sources/DeveloperPortal/Authentication.swift b/Dependencies/SideSign/Sources/DeveloperPortal/Authentication.swift
-index d04a230..1b55931 100644
+index 07432a2..2c362ec 100644
 --- a/Dependencies/SideSign/Sources/DeveloperPortal/Authentication.swift
 +++ b/Dependencies/SideSign/Sources/DeveloperPortal/Authentication.swift
 @@ -36,10 +36,14 @@ public extension DeveloperPortal {
@@ -64,7 +72,20 @@ index d04a230..1b55931 100644
              "Connection": "close"
          ]
          if let xcodeVersion {
-@@ -965,6 +970,7 @@ public extension DeveloperPortal {
+@@ -340,12 +345,6 @@ public extension DeveloperPortal {
+         }
+         headers.forEach { request.setValue($1, forHTTPHeaderField: $0) }
+ 
+-        // Apple answers a password exchange that does not name its app with -20970.
+-        if let operation = requestParameters["o"] as? String, operation == "init" || operation == "complete" {
+-            request.setValue(Constants.GrandSlam.clientBundleID, forHTTPHeaderField: "X-Apple-I-Client-Bundle-Id")
+-            request.setValue(Constants.GrandSlam.clientAppName, forHTTPHeaderField: "X-Apple-Client-App-Name")
+-        }
+-
+         if let allHeaders = request.allHTTPHeaderFields {
+             verboseLog("[SideSign] sendAuthenticationRequest HTTP headers: \(prettyJSONString(from: sanitizeHeadersForLogging(allHeaders)))")
+         }
+@@ -974,6 +973,7 @@ public extension DeveloperPortal {
              // Cartouche: the anisette's own, as for the sign-in (-80046 otherwise).
              "User-Agent": a.userAgent,
              "X-Apple-App-Info": h.grandSlam.authApp,

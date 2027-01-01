@@ -22,16 +22,16 @@ Cartouche to show.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01MzPJorvBGmBB88WUcRVhE7
 ---
- SideStore/Intents/CartoucheSignInIntent.swift | 367 ++++++++++++++++++
- 1 file changed, 367 insertions(+)
+ SideStore/Intents/CartoucheSignInIntent.swift | 376 ++++++++++++++++++++++++++
+ 1 file changed, 376 insertions(+)
  create mode 100644 SideStore/Intents/CartoucheSignInIntent.swift
 
 diff --git a/SideStore/Intents/CartoucheSignInIntent.swift b/SideStore/Intents/CartoucheSignInIntent.swift
 new file mode 100644
-index 0000000..bfbce53
+index 0000000..e2fc00f
 --- /dev/null
 +++ b/SideStore/Intents/CartoucheSignInIntent.swift
-@@ -0,0 +1,367 @@
+@@ -0,0 +1,376 @@
 +//
 +//  CartoucheSignInIntent.swift
 +//  SideStore
@@ -389,6 +389,15 @@ index 0000000..bfbce53
 +    func showDeviceRegistrationSkipAcknowledgment() async {}
 +
 +    func complete() async {}
++
++    func showSignInAttempt(_ number: Int) async {}
++
++    // Nothing to cancel: a failed sign-in ends with its error at the next
++    // credentials().
++    func isSignInCancelled() async -> Bool
++    {
++        false
++    }
 +
 +    // MARK: - AnisetteServerHandler
 +

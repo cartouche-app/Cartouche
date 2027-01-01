@@ -22,6 +22,8 @@ Si tu iPhone ya está vinculado a una cuenta, pregunta antes de que **Open in Ca
 
 Cartouche muestra cada juego de tu cuenta con su portada, dónde está, cada paso de su compilación y el tiempo restante, y tus créditos.
 
+Cuando no hay ningún Mac disponible para compilar, o las compilaciones están detenidas, Cartouche lo dice, y hasta cuándo puede esperar tu juego en la cola. Si ningún Mac se encarga de él antes, no se compila, y no se cobra nada de tus créditos.
+
 ![Tus juegos en Cartouche Cloud, desde el iPhone](../../../../assets/screens/es-iphone-cloud-games.webp)
 
 ## Instalarlo

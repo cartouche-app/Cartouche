@@ -7048,6 +7048,35 @@
         }
       }
     },
+    "cloud.game.waits" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wartet bis spätestens %@ auf einen Mac. Übernimmt es bis dahin keiner, wird es nicht erstellt, und von deinen Credits wird nichts abgebucht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It waits for a Mac until %@ at the latest. If none takes it by then, it is not built, and nothing is taken from your credits."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espera un Mac hasta el %@ como máximo. Si ninguno lo toma antes, no se compila y no se cobra nada de tus créditos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il attend un Mac jusqu’au %@ au plus tard. Si aucun ne le prend d’ici là, il n’est pas construit, et rien n’est débité de vos crédits."
+          }
+        }
+      }
+    },
     "cloud.games.footer" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7222,6 +7251,64 @@
         }
       }
     },
+    "cloud.idle.failing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die letzten Builds sind wegen der Macs von Cartouche Cloud fehlgeschlagen, nicht wegen der Spiele. Ein Spiel, das du jetzt sendest, kann genauso fehlschlagen: Von deinen Credits wird dann nichts abgebucht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The last builds failed because of Cartouche Cloud’s Macs, not of the games. A game you send now may fail the same way: nothing is then taken from your credits."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las últimas compilaciones fallaron por los Mac de Cartouche Cloud, no por los juegos. Un juego que envíes ahora puede fallar igual: en ese caso no se cobra nada de tus créditos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les dernières constructions ont échoué à cause des Mac de Cartouche Cloud, et non des jeux. Un jeu envoyé maintenant peut échouer de même : rien n’est alors débité de vos crédits."
+          }
+        }
+      }
+    },
+    "cloud.idle.late" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Derzeit ist kein Mac zum Erstellen verfügbar: Die Spiele in der Warteschlange behalten ihren Platz, und der erste Mac, der zurückkommt, übernimmt sie."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Mac is available to build for now: the games in the queue keep their place, and the first Mac back takes them."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay ningún Mac disponible para compilar por ahora: los juegos de la cola conservan su puesto, y el primer Mac que vuelva se encarga de ellos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun Mac n’est disponible pour construire en ce moment : les jeux de la file gardent leur place, et le premier Mac de retour les prend."
+          }
+        }
+      }
+    },
     "cloud.idle.paused" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7247,6 +7334,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les constructions sont en pause pour l’instant : les jeux de la file attendent."
+          }
+        }
+      }
+    },
+    "cloud.idle.stopped" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Builds sind vorerst gestoppt: Es lässt sich kein Mac starten. Die Spiele in der Warteschlange warten auf ihrem Platz."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Builds are stopped for now: no Mac can be started. The games in the queue wait, at their place."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las compilaciones están detenidas por ahora: no se puede iniciar ningún Mac. Los juegos de la cola esperan en su puesto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les constructions sont arrêtées pour l’instant : aucun Mac ne peut être lancé. Les jeux de la file attendent, à leur place."
           }
         }
       }

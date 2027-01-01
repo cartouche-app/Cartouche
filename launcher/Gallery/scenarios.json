@@ -688,6 +688,48 @@
       "work": "cloud-failed"
     },
     {
+      "name": "iphone-cloud-queued",
+      "comment": "This iPhone linked, with one game of the account in the queue: its place, and the time a build of it usually takes.",
+      "screen": "cloud",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ],
+      "work": "cloud-queued"
+    },
+    {
+      "name": "iphone-cloud-late",
+      "comment": "The same while no Mac is there to build: the page says so under the account's credits, and the game in the queue, at its place, says until when it may wait for one, and that nothing is taken from the credits if none comes (decision 274).",
+      "screen": "cloud",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ],
+      "work": "cloud-late"
+    },
+    {
       "name": "iphone-system-cloud",
       "comment": "The System page down to Cartouche Cloud's row, linked, with the game built to install: 1, not counting the one built that this iPhone has installed already.",
       "screen": "system",
@@ -707,6 +749,50 @@
         0
       ],
       "work": "cloud-games",
+      "category": "cloud"
+    },
+    {
+      "name": "iphone-system-cloud-queued",
+      "comment": "The System page down to Cartouche Cloud's row while the account has a game on its way: Building.",
+      "screen": "system",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ],
+      "work": "cloud-queued",
+      "category": "cloud"
+    },
+    {
+      "name": "iphone-system-cloud-late",
+      "comment": "The same while no Mac takes the game: In the queue, and not Building (decision 274).",
+      "screen": "system",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ],
+      "work": "cloud-late",
       "category": "cloud"
     },
     {

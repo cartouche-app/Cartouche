@@ -659,12 +659,11 @@ class Runner(Trials, Room):
                     out.unlink(missing_ok=True)
                     out.with_name(out.name + ".idx").unlink(missing_ok=True)
                 before = _identity(out)
-                # The GPUs of its pipeline archive, and what nxnative said of it.
-                archive = [pipelines.Choice(), pipelines.Watch()]
+                archive = pipelines.Archive(ctx.paths, title_id, identity, work)
                 follow = self._following(workspace, work, title_id)
 
                 def heard(message: str) -> None:
-                    archive[1].read(message)
+                    archive.read(message)
                     self.on_event("message", title_id, message)
 
                 def build_ipa() -> builds.Result:
@@ -675,9 +674,13 @@ class Runner(Trials, Room):
                     # A game also built for this Mac keeps them: its app, built
                     # next, is made of them (macapps.py).
                     keep_extracted = (ctx.config.keep_extracted or entry.mac) if ctx.engine.supports("--keep-extracted") else None
-                    archive[:] = [self._gpus(ctx, title_id, identity, log_path), pipelines.Watch()]
+                    gpus = archive.ask(ctx.engine, build_for.gpu_of(ctx.config.build_for), build_for.paired(ctx.paths),
+                                       lambda: toolchain.ios_sdk(toolchain.environment(ctx.paths)))
+                    self.on_event("gpus", title_id, {"gpus": gpus.gpus, "added": len(gpus.added)})
+                    if words := gpus.words():
+                        note(words)
                     args = builds.command(self.python, ctx.engine.build_script, source, work, out, keys, ctx.config.game_language, keep_extracted,
-                                          aoc=self._aoc(title_id, aoc), gpus=archive[0].option)
+                                          aoc=self._aoc(title_id, aoc), gpus=gpus.option)
 
                     def once(on_message, options: list[str], switches: dict[str, str]) -> builds.Result:
                         return builds.run(
@@ -697,7 +700,7 @@ class Runner(Trials, Room):
                     # without the sleeps nxnative adds to a Unity game's loads.
                     return glcapture.build(unity.awake(once, title_id, work, ctx.engine.root, note), work, ctx.engine.root, keep_extracted, heard, note)
 
-                nxnative = partial(self._with_room, build_ipa, entry, workspace, work, stop, note)
+                nxnative = partial(self._with_room, build_ipa, entry, workspace, work, stop, note, archive.give_up)
                 result = nxnative()
                 if not result.ok and result.cause == "app_build" and not stop.is_set():
                     trial = self._fall_back(title_id, stop)
@@ -718,13 +721,15 @@ class Runner(Trials, Room):
                     # Its shaders split otherwise than its profile says: from
                     # the commit before nxnative's splitter changed, alone.
                     result, commit, split = self._split_walk(entry, commit, nxnative, result, print_, identity, stop)
-                refused = archive[1].refused(archive[0]) if result.ok and not stop.is_set() else []
-                if refused:
-                    # metal-tt does not know a paired iPhone's GPU, and the
-                    # app has no archive at all: built again without it, as
-                    # the next builds are until Apple's tools change.
-                    pipelines.refuse(ctx.paths, identity, refused)
-                    result = nxnative()
+                while result.ok and not stop.is_set() and archive.again():
+                    # metal-tt failed for a GPU, and the app has no archive at
+                    # all: again at once, for the others. Should that fail,
+                    # the app is there all the same.
+                    again = nxnative()
+                    if not again.ok:
+                        break
+                    again.duration += result.duration
+                    result = again
                 if not result.ok:
                     if result.stopped:
                         raise _Stopped(result.error)
@@ -743,6 +748,7 @@ class Runner(Trials, Room):
                     raise _Failed(t("batch.no_ipa", path=out), "no_ipa")
                 name = entry.ipa_name or ipas.file_name(result.game.get("name") or game.display_name, title_id)
                 self.on_event("message", title_id, t("batch.delivering", name=name))
+                self.on_event("gpus", title_id, archive.kept(info.gpus))
                 writing = games_folder
                 self._deliver(partial(ipas.deliver, out, games_folder, name, stop=stop, progress=lambda done, total: self.on_event("deliver", title_id, done / total)),
                               games_folder, stop, log_path)
@@ -759,7 +765,7 @@ class Runner(Trials, Room):
                     duration=result.duration,
                     dirty=info.dirty,
                     engine=ctx.source_key,
-                    gpus=[] if archive[1].archive_failed else list(archive[0].gpus),
+                    gpus=info.gpus,
                 )
                 ctx.store.built(title_id, build)
                 if split is not None:
@@ -1114,28 +1120,6 @@ class Runner(Trials, Room):
         # Out of Time Machine, as the copy the player installed was.
         macapps.leave_out_of_backups(target)
         return MacCopy(app=target.name, folder=str(place.installs), built_at=built_at, installed_at=now_iso(), size=macapps.size(target), commit=commit)
-
-    # ---- The GPUs of a game's pipeline archive (pipelines.py) --------------
-
-    def _gpus(self, ctx: Context, title_id: str, identity: str, log_path: Path) -> pipelines.Choice:
-        """The GPUs of TITLE_ID's pipeline archive, as the checkout asks for
-        one now: its profile's, and those of the paired iPhones, when its
-        script takes --gpu (pipelines.py). Said in the game's log when an
-        iPhone adds one, or would, never by the iPhone's name."""
-        default = pipelines.profile_default(ctx.engine.root, title_id)
-        if default and ctx.engine.supports("--gpu"):
-            sdk = toolchain.ios_sdk(toolchain.environment(ctx.paths))
-            choice = pipelines.choose(default, build_for.paired(ctx.paths), sdk, pipelines.refused(ctx.paths, identity))
-        else:
-            choice = pipelines.Choice(gpus=default)
-        self.on_event("gpus", title_id, {"gpus": choice.gpus, "added": len(choice.added)})
-        if choice.added or choice.left_out:
-            why = {"ios": "on another major version of iOS than the archive's", "refused": "metal-tt of this Xcode does not know it",
-                   "most": f"{pipelines.MOST} GPUs already"}
-            line = f"pipeline archive for {', '.join(choice.gpus)}: {', '.join(choice.added) or 'no GPU'} for the paired iPhones"
-            line += "".join(f"; {name} left out, {why[reason]}" for name, reason in choice.left_out)
-            _note(log_path, line)
-        return choice
 
     def _record(self, title_id: str, attempt: Attempt, mac: bool = False) -> None:
         try:

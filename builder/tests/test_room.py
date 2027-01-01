@@ -98,6 +98,16 @@ class Rooms(BatchHome):
         self.assertEqual((len(summary.built), self.freed()), (1, []))
         self.assertTrue((old / "extract").is_dir())
 
+    def test_the_pipeline_archive_takes_room_too(self):
+        """The same 14 GB of files, and the 3 GB of the archive nxnative made
+        for the player's iPhones, which the IPA holds beside them."""
+        old = self.left(ODYSSEY)
+        self.disk(lambda: 20.0 if old.exists() and (self.work / "extract").exists() else 50.0)
+        with mock.patch.object(batch_room, "walk_size", return_value=14 << 30), mock.patch.object(batch_room.pipelines, "weight", return_value=3 << 30):
+            plan, summary = self.run_due(only={MKW})
+        self.assertEqual((len(summary.built), self.runs()), (1, 1))
+        self.assertFalse(old.exists())
+
     def test_what_builds_again_in_minutes_goes_first(self):
         """The files nxnative extracted, that a game which failed left, before
         any game's shaders, though its folder was used last."""
@@ -203,6 +213,21 @@ class Rooms(BatchHome):
         plan, summary = self.run_due(only={MKW})
         self.assertEqual((self.game()["state"], self.game()["cause"], self.runs()), ("skipped", "no_space", 1))
         self.assertTrue(summary.failed[0][1].startswith("nxnative needs 32 GB free on your Mac's disk to build this game, and "), summary.failed[0][1])
+
+    def test_nothing_to_remove_but_the_games_own_archive(self):
+        """The disk holds the game and not its pipeline archive: it is built
+        once more, without it, for the archive only spares a wait."""
+        self.disk(lambda: 6.0)
+        os.environ["FAKE_NO_SPACE_FOR_ARCHIVE"] = MKW
+        plan, summary = self.run_due(only={MKW})
+        self.assertEqual((len(summary.built), summary.failed, self.runs(), self.game()["gpus"]), (1, [], 2, []))
+
+    def test_another_games_folder_goes_before_the_archive(self):
+        old = self.left(ODYSSEY)
+        self.disk(lambda: 6.0 if old.exists() else 50.0)
+        os.environ.update(FAKE_NO_SPACE_FOR_ARCHIVE=MKW, FAKE_NO_SPACE_WHILE=str(old))
+        plan, summary = self.run_due(only={MKW})
+        self.assertEqual((len(summary.built), self.runs(), old.exists(), self.game()["gpus"]), (1, 2, False, ["g18p", "g19p"]))
 
     def test_the_room_macos_frees_builds_the_game_again(self):
         """macOS says it can free 90 GB, and had not yet when the disk was

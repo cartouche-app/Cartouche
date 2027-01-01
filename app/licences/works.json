@@ -6,6 +6,7 @@
       "works": [
         {"name": "LiveContainer", "licence": "AGPL-3.0", "url": "https://github.com/LiveContainer/LiveContainer", "texts": ["app/LiveContainer/LICENSE"]},
         {"name": "SideStore", "licence": "AGPL-3.0", "url": "https://github.com/SideStore/SideStore", "texts": ["app/SideStore/LICENSE"]},
+        {"name": "BariStore", "licence": "MIT", "url": "https://github.com/barismd/BariStore", "copyright": "Copyright (c) 2026 BariStore contributors", "texts": ["app/licences/texts/MIT.txt"]},
         {"name": "nxnative", "licence": "MIT", "url": "https://github.com/seedds/nxnative", "copyright": "Copyright (c) 2026 nxnative contributors", "texts": ["app/licences/texts/MIT.txt"]},
         {"name": "litehook", "licence": "MIT", "url": "https://github.com/LiveContainer/litehook", "texts": ["app/LiveContainer/litehook/LICENSE"]},
         {"name": "ElleKit", "licence": "BSD-3-Clause", "url": "https://github.com/tealbathingsuit/ellekit", "texts": ["app/LiveContainer/Resources/Frameworks/CydiaSubstrate.framework/LICENSE"]},

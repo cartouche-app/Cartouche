@@ -601,9 +601,9 @@ public final class BuilderTelemetry: ObservableObject {
             if game.fallback == true { fields["fallback"] = .flag(true) }
             if game.split == true { fields["split"] = .flag(true) }
             if game.crashing == true { fields["crashing"] = .flag(true) }
-            // Its pipeline archive (decision 174): how many GPUs it is made
-            // for, and how many of them the paired iPhones added; never
-            // which.
+            // Its pipeline archive (decisions 174 and 275): how many GPUs
+            // it is for, and how many of them are the player's iPhones';
+            // never which.
             if let gpus = game.gpus, !gpus.isEmpty {
                 fields["gpus"] = .count(gpus.count)
                 fields["gpusAdded"] = .count(min(max(game.gpusAdded ?? 0, 0), gpus.count))
