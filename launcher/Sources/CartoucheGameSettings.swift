@@ -685,6 +685,12 @@ struct CartoucheSettingMenu<Value: Hashable, Options: View, Name: View>: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.menu)
+                #if os(iOS)
+                // A menu's button keeps 7 points over and under its words,
+                // which made this row higher than the menus around it, the
+                // list's own. With a line under it, they set the two apart.
+                .padding(.vertical, line == nil ? -7 : 0)
+                #endif
                 .layoutPriority(2)
             }
             if let line {
