@@ -675,6 +675,13 @@ public final class MacGames: ObservableObject {
         // in its env.txt, for a start from the Dock too, and in this
         // start's environment. Without it, the game starts all the same.
         let events = try? CartoucheSessionEvents.prepareStart(macFolder: documents)
+        // What gives it its motion, as the player chose in its settings
+        // (CartoucheMotion): in its env.txt, for a start from the Dock,
+        // and in this start's environment, as its cheats.
+        let motion = CartoucheMotion.starting(choices: MacGameChoices(domain: app.bundleID, read: preference, write: keep),
+                                              documents: documents,
+                                              bundle: app.url.appendingPathComponent("Contents/Resources", isDirectory: true), on: .mac)
+        try? motion.write(documents: documents, on: .mac)
         // Its sending of its shader list, as the measurements switch says.
         followShaderLists([app])
         if let prewarmList { await CartouchePrewarmList.wait(for: prewarmList, upTo: CartouchePrewarmList.wait) }
@@ -684,7 +691,8 @@ public final class MacGames: ObservableObject {
         var environment = MacPlayEnvironment.make(app: app, keepsSaves: keeps, language: language,
                                                   fullscreen: MacPlayEnvironment.fullscreen(settings: settings, of: app, preference: preference),
                                                   documents: own ? nil : games.appendingPathComponent(titleID, isDirectory: true),
-                                                  cheats: cheats, amiibo: amiibo, amiiboReader: amiiboReader, events: events)
+                                                  cheats: cheats, amiibo: amiibo, amiiboReader: amiiboReader, events: events,
+                                                  motion: motion)
         environment.merge(self.environment) { _, extra in extra }
         configuration.environment = environment
         configuration.activates = true

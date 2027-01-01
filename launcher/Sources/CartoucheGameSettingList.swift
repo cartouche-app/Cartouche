@@ -155,7 +155,9 @@ public struct CartoucheGameSetting: Decodable, Identifiable, Hashable {
     }
 
     /// The variables an env file sets (Documents/env.txt, then the bundle's
-    /// dm/env.txt), which nxnative keeps over the player's choices.
+    /// dm/env.txt), which nxnative keeps over the player's choices; not
+    /// those of the motion the player chose, which Cartouche writes there
+    /// (CartoucheMotion).
     static func fixedValues(home: URL?, bundle: URL) -> [String: String] {
         let files = [home?.appendingPathComponent("Documents/env.txt"), bundle.appendingPathComponent("dm/env.txt")]
         return fixedValues(files: files.compactMap { $0 })
@@ -168,7 +170,7 @@ public struct CartoucheGameSetting: Decodable, Identifiable, Hashable {
         var found: [String: String] = [:]
         for file in files {
             guard let text = try? String(contentsOf: file, encoding: .utf8) else { continue }
-            for raw in text.components(separatedBy: .newlines) {
+            for raw in CartoucheMotion.linesOfOthers(in: text) {
                 let line = raw.trimmingCharacters(in: .whitespaces)
                 guard !line.hasPrefix("#"), let equal = line.firstIndex(of: "="), equal != line.startIndex else { continue }
                 let key = String(line[..<equal])

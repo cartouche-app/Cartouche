@@ -5,9 +5,10 @@
 //  Play, in Cartouche's place, as LiveContainer's Run does
 //  (CartoucheGameActions.play, LCAppModel.runApp): the game's data folder
 //  on its first start, nxnative's switch for its settings screen, the
-//  game's language, other apps' sound, the stretch of its picture,
-//  nxnative's texts in Cartouche's language, the pause for its controller,
-//  the signature, and what the player reads when the game cannot start.
+//  game's language, what gives it its motion, other apps' sound, the
+//  stretch of its picture, nxnative's texts in Cartouche's language, the
+//  pause for its controller, the signature, and what the player reads when
+//  the game cannot start.
 //  LiveContainer then quits Cartouche for the game: the harness records
 //  what it would open (HarnessLC.launches). And what the player reads as
 //  Cartouche opens again after a game that took its place.
@@ -153,10 +154,11 @@ final class PlayTests: HarnessCase {
         XCTAssertFalse(settings.stretchesPicture, "off until the player turns it on")
         XCTAssertFalse(settings.changed)
         // In the Game section, after nxnative's rows: the harness's game
-        // has no Custom viewport to show it before.
+        // has no Custom viewport to show it before. Nor has it Controls,
+        // where Motion shows, which then comes last there.
         XCTAssertEqual(settings.stretchSection, "Game")
         XCTAssertEqual(settings.items(in: "Game").map(\.id),
-                       settings.rows(in: "Game").map(\.env) + ["cartouche.stretchPicture"])
+                       settings.rows(in: "Game").map(\.env) + ["cartouche.stretchPicture", "cartouche.motion"])
         XCTAssertEqual(settings.items(in: "Graphics").map(\.id), settings.rows(in: "Graphics").map(\.env), "once")
         try await play(app)
         let folder = try dataFolder(of: app)
@@ -179,6 +181,67 @@ final class PlayTests: HarnessCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
         XCTAssertFalse(HarnessStretchedPicture.isOn(home: folder))
         XCTAssertEqual(HarnessLC.launches.count, 3)
+    }
+
+    /// Motion, among the game's settings (docs/decisions/276.md): automatic
+    /// until the player chooses, and kept in the game's preferences. Play
+    /// writes the choice in the game's env.txt, where nxnative reads it, and
+    /// the game measurements say it among its settings; automatic, nothing
+    /// is written or said. Reset brings it back with nxnative's settings.
+    func testPlayTellsTheGameWhatGivesItsMotion() async throws {
+        var game = HarnessGame.plain()
+        game.hasLANPlay = true
+        let app = try await installed(game)
+        let settings = actions.settings(for: app, tileKey: "")
+        XCTAssertEqual(settings.motion, .automatic, "until the player chooses")
+        XCTAssertFalse(settings.changed)
+        XCTAssertEqual(settings.motions, CartoucheMotion.allCases, "the iPhone moves too")
+        XCTAssertEqual(settings.items(in: "Controls").map(\.id), ["DM_NETWORK", "cartouche.motion"], "with what the player holds")
+        XCTAssertFalse(settings.items(in: "Game").map(\.id).contains("cartouche.motion"), "once")
+        try await play(app)
+        let started = CartoucheStartSwitch.note + "\nDM_LAUNCHER=0\n" + events
+        XCTAssertEqual(try env(of: app), started, "automatic is nxnative's own")
+        XCTAssertEqual(settings.measured, settings.values)
+
+        settings.chooseMotion(.controller)
+        XCTAssertTrue(settings.changed, "Reset can bring it back")
+        XCTAssertEqual(try env(of: app), started, "the game takes it at its next start")
+        try await play(app)
+        XCTAssertEqual(try env(of: app), started + CartoucheMotion.note + "\nDM_PHONE_MOTION=0\nDM_SHAKE_G=1000\n")
+        let again = actions.settings(for: app, tileKey: "")
+        XCTAssertEqual(again.motion, .controller, "kept in the game's preferences")
+        XCTAssertFalse(again.isMotionFixed, "what Play wrote leaves the choice to the player")
+        XCTAssertEqual(again.measured, again.values.merging(["DM_PHONE_MOTION": "0"]) { _, new in new })
+        XCTAssertNil(again.values["DM_PHONE_MOTION"], "no setting of nxnative's list")
+
+        again.reset()
+        XCTAssertEqual(again.motion, .automatic)
+        XCTAssertFalse(again.changed)
+        XCTAssertEqual(actions.settings(for: app, tileKey: "").motion, .automatic)
+        try await play(app)
+        XCTAssertEqual(try env(of: app), started)
+        XCTAssertEqual(HarnessLC.launches.count, 3)
+    }
+
+    /// A line the player wrote in env.txt wins over the choice, as over
+    /// nxnative's settings: the page shows what it gives, fixed, and Play
+    /// writes nothing beside it.
+    func testAMotionThePlayerWroteInEnvIsShownFixedAndStays() async throws {
+        let app = try await installed(.plain())
+        actions.settings(for: app, tileKey: "").chooseMotion(.off)
+        try write("DM_PHONE_MOTION=1\n", in: try dataFolder(of: app), at: "Documents/env.txt")
+        let settings = actions.settings(for: app, tileKey: "")
+        XCTAssertTrue(settings.isMotionFixed)
+        XCTAssertEqual(settings.motion, .iPhone)
+        XCTAssertFalse(settings.changed, "nothing Reset could change")
+        settings.chooseMotion(.rightStick)
+        XCTAssertEqual(settings.motion, .iPhone)
+        try await play(app)
+        XCTAssertEqual(try env(of: app), "DM_PHONE_MOTION=1\n" + CartoucheStartSwitch.note + "\nDM_LAUNCHER=0\n" + events)
+
+        // The line gone, the choice made before it holds again.
+        try write("", in: try dataFolder(of: app), at: "Documents/env.txt")
+        XCTAssertEqual(actions.settings(for: app, tileKey: "").motion, .off)
     }
 
     /// The pause as the game's last controller disconnects, in Cartouche's

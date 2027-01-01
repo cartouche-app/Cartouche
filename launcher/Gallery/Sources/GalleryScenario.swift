@@ -448,6 +448,10 @@
 //                                        off made for version 1.0.0, and one
 //                                        copied in by hand without a romfs
 //                                        folder (GalleryMods.swift)
+//        motion                          the game's settings with the right
+//                                        stick chosen for Motion, Cartouche's
+//                                        own among nxnative's
+//                                        (GallerySettings)
 //        newer-build                     a newer build of the sheet's game,
 //                                        or of the first of the player's, in
 //                                        the games folder

@@ -3394,6 +3394,64 @@
         }
       }
     },
+    "settings.motion.note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wem das Spiel folgt, wenn du mit Bewegung zielst oder kippst. Automatisch: dem Controller, wenn er ein Gyroskop hat. Ab dem nächsten Start des Spiels."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What the game follows when you aim or tilt by motion. Automatic: the controller, if it has a gyroscope. From the game’s next start."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que sigue el juego cuando apuntas o inclinas con movimiento. Automático: el mando, si tiene giroscopio. Desde el próximo inicio del juego."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que le jeu suit quand vous visez ou inclinez par le mouvement. Automatique : la manette, si elle a un gyroscope. Dès le prochain lancement du jeu."
+          }
+        }
+      }
+    },
+    "settings.motion.rightStick.note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Während du spielst, kippt der rechte Stick den Controller, statt die Kamera zu drehen; ⇧⌘G im Fenster des Spiels wechselt zwischen beidem. Ein Spiel, das vor dem 27. November 2026 erstellt wurde, tut das nicht: Erstelle es neu."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "While you play, the right stick tilts the controller instead of turning the camera; ⇧⌘G in the game’s window goes from one to the other. A game built before 27 November 2026 does not do it: build it again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mientras juegas, el joystick derecho inclina el mando en lugar de girar la cámara; ⇧⌘G, en la ventana del juego, pasa de lo uno a lo otro. Un juego compilado antes del 27 de noviembre de 2026 no lo hace: vuelve a compilarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pendant la partie, le stick droit incline la manette au lieu de tourner la caméra ; ⇧⌘G, dans la fenêtre du jeu, passe de l’un à l’autre. Un jeu construit avant le 27 novembre 2026 ne le fait pas : construisez-le à nouveau."
+          }
+        }
+      }
+    },
     "settings.nxnativeScreen" : {
       "extractionState" : "manual",
       "localizations" : {

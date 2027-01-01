@@ -6,11 +6,12 @@
 //  the console or in Cartouche's place (CartoucheGameActions.swift, which
 //  calls prepareStart): nxnative's switch for its settings screen, the file
 //  of its session events, the mods, the cheats and the amiibo of its
-//  sheet, its language, other apps' sound, the stretch of its picture, the
-//  pause for its controller and its Home button in Cartouche's place,
-//  nxnative's texts, the player's console files, its sending of its shader
-//  list and the newest list of nxnative's (CartoucheGamePrewarm.swift); and
-//  the data folder it starts with, and its home as LiveContainer sets it.
+//  sheet, its language, what gives it its motion, other apps' sound, the
+//  stretch of its picture, the pause for its controller and its Home button
+//  in Cartouche's place, nxnative's texts, the player's console files, its
+//  sending of its shader list and the newest list of nxnative's
+//  (CartoucheGamePrewarm.swift); and the data folder it starts with, and its
+//  home as LiveContainer sets it.
 //  Before it all, the room on the disk of a game whose memory nxnative
 //  keeps in files (checkRoom, docs/decisions/232.md). Apart from the game
 //  actions, which grow no longer (decision 198).
@@ -23,13 +24,13 @@ extension CartoucheGameActions {
     /// nxnative's switch for its settings screen, in the data folder the
     /// game starts with, the file of its session events, the mods the
     /// player turned on in its sheet, the cheats ticked there and the
-    /// amiibo chosen there, the game's language, other apps' sound, the
-    /// stretch of its picture, the pause for its controller and its Home
-    /// button in Cartouche's place, nxnative's texts in Cartouche's
-    /// language, its sending of the game's shader list, as the measurements
-    /// switch says, the player's console files, and the newest list of the
-    /// pipelines it prepares before its first image, waited for a few
-    /// seconds at most.
+    /// amiibo chosen there, the game's language, what gives it its motion,
+    /// other apps' sound, the stretch of its picture, the pause for its
+    /// controller and its Home button in Cartouche's place, nxnative's texts
+    /// in Cartouche's language, its sending of the game's shader list, as
+    /// the measurements switch says, the player's console files, and the
+    /// newest list of the pipelines it prepares before its first image,
+    /// waited for a few seconds at most.
     static func prepareStart(of app: LCAppModel, showingSettings: Bool) async throws {
         let container = dataFolder(of: app)
         // Only an nxnative game reads it.
@@ -67,6 +68,7 @@ extension CartoucheGameActions {
             CartoucheReports.note(app.displayName + ": starts with an amiibo on the reader")
         }
         chooseLanguage(of: app, bundle: URL(fileURLWithPath: bundle, isDirectory: true), container: container)
+        chooseMotion(of: app, bundle: URL(fileURLWithPath: bundle, isDirectory: true), container: container)
         keepOtherAudio(of: app, container: container)
         stretchPicture(of: app, container: container)
         pauseForController(of: app, container: container)
@@ -256,6 +258,25 @@ extension CartoucheGameActions {
         // list (CartoucheGameFileLanguages).
         let listed = row.fromGameFiles ? "; its languages, as its files list them: " + offered.joined(separator: " ") : ""
         CartoucheReports.note(app.displayName + ": starts in " + language + ", " + source + listed)
+    }
+
+    /// What gives the game its motion, as the player chose in the game's
+    /// settings, which its preferences keep: written in its env.txt, where
+    /// nxnative reads it (CartoucheMotion.swift). Preferences that cannot be
+    /// opened, or a file that cannot be written, leave the game the motion
+    /// of its last start: it starts all the same.
+    private static func chooseMotion(of app: LCAppModel, bundle: URL, container: LCContainer) {
+        guard let domain = app.appInfo.bundleIdentifier(),
+              let choices = CartoucheGamePreferences(domain: domain, home: guestHome(of: container)) else { return }
+        let documents = container.containerURL.appendingPathComponent("Documents", isDirectory: true)
+        let motion = CartoucheMotion.starting(choices: choices, documents: documents, bundle: bundle, on: .iPhone)
+        do {
+            try motion.write(documents: documents, on: .iPhone)
+            if motion != .automatic { CartoucheReports.note(app.displayName + ": starts with its motion from: " + motion.rawValue) }
+        } catch {
+            CartoucheReports.note(app.displayName + ": its motion left as it was, its env.txt could not be written: "
+                + error.localizedDescription)
+        }
     }
 
     /// nxnative's Rotation the game starts with behind the console, where

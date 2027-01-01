@@ -676,18 +676,24 @@ public enum CartoucheModsLine {
 /// line of the file stays.
 enum CartoucheEnvLine {
     static func write(_ value: String?, key: String, note: String, documents: URL) throws {
+        try write(value.map { [note, key + "=" + $0] } ?? [], documents: documents) { text in
+            text.components(separatedBy: .newlines).filter { line in
+                let trimmed = line.trimmingCharacters(in: .whitespaces)
+                return !trimmed.hasPrefix(key + "=") && trimmed != note
+            }
+        }
+    }
+
+    /// Writes OWN, Cartouche's lines, at the end of the env.txt of
+    /// DOCUMENTS, after those OTHERS keeps of what it holds.
+    static func write(_ own: [String], documents: URL, after others: (String) -> [String]) throws {
         let file = documents.appendingPathComponent("env.txt")
         let old = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
-        var lines = old.components(separatedBy: .newlines).filter { line in
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            return !trimmed.hasPrefix(key + "=") && trimmed != note
-        }
+        var lines = others(old)
         while lines.last?.isEmpty == true {
             lines.removeLast()
         }
-        if let value {
-            lines += [note, key + "=" + value]
-        }
+        lines += own
         let text = lines.isEmpty ? "" : lines.joined(separator: "\n") + "\n"
         guard text != old else { return }
         if text.isEmpty {

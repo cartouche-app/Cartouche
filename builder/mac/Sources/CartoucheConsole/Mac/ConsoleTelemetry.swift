@@ -408,7 +408,7 @@ final class CartoucheMacSessions {
                 guard read.needsReading(key: key, bytes: bytes) else { continue }
                 if details == nil {
                     details = (build: CartoucheInstalledBuilds.installedBuild(of: app),
-                               settings: actions.settings(for: app, tileKey: "").values,
+                               settings: actions.settings(for: app, tileKey: "").measured,
                                bcTextures: CartoucheSessionReport.bcTextures(
                                    readsBCTextures: CartoucheDevice.supportsBCTextureCompression) {
                                        !CartoucheInstalledBuilds.bcConversion(of: app).isEmpty

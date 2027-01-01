@@ -5,7 +5,8 @@
 //  A game's settings page in the console on the Mac (ConsoleSettings.swift),
 //  the iPhone's own page on the rows of the game's app: Display mode
 //  Fullscreen unless the player chose a window, what an env.txt sets shown
-//  fixed, the game's language following the Mac's; how a game fits this
+//  fixed, the game's language following the Mac's, what gives the game its
+//  motion, written in its env.txt as the player chooses; how a game fits this
 //  Mac, by the iPhone's rule; and what the console reads of a game's app
 //  and of its folder of nxnative's: its title ID whatever its bundle ID,
 //  the macOS it needs, and the play time the Builder counts there, which
@@ -124,6 +125,62 @@ final class ConsoleSettingsTests: XCTestCase {
         XCTAssertNil(model.languageRow, "a language an env.txt sets does not follow the Mac's")
         model.choose(try row("DM_SW2", of: model), "0")
         XCTAssertEqual(model.value(try row("DM_SW2", of: model)), "1")
+    }
+
+    /// Motion, Cartouche's own row (docs/decisions/276.md): the right stick
+    /// or nothing in place of the controller, which a Mac, without motion of
+    /// its own, leaves automatic. Among nxnative's controls, before Game
+    /// rumble; Stretch the picture is the iPhone's and the iPad's alone.
+    func testTheRightStickOrNothingCanTakeTheControllersPlace() throws {
+        let app = try makeApp()
+        let model = CartoucheGameActions.shared.settings(for: app, tileKey: "mk8")
+        XCTAssertEqual(model.items(in: "Controls").map(\.id), ["cartouche.motion", "DM_RUMBLE", "DM_SW2"])
+        XCTAssertEqual(model.items(in: "Game").map(\.id), ["DM_FPS_TARGET", "DM_LANG", "DM_FULLSCREEN"])
+        XCTAssertEqual(model.motions, [.automatic, .rightStick, .off])
+        XCTAssertEqual(model.motion, .automatic)
+        XCTAssertEqual(model.measured, model.values)
+        model.chooseMotion(.rightStick)
+        XCTAssertTrue(model.changed)
+        let kept = CartoucheMemoryGamePreferences(domain: try XCTUnwrap(app.appInfo.bundleIdentifier()))
+        XCTAssertEqual(kept.string(forKey: "cartouche.motion"), "rightStick")
+        let again = CartoucheGameActions.shared.settings(for: app, tileKey: "mk8")
+        XCTAssertEqual(again.motion, .rightStick)
+        XCTAssertEqual(again.measured["DM_STICK_MOTION"], "1")
+        again.reset()
+        XCTAssertNil(kept.string(forKey: "cartouche.motion"))
+        // What the player's env.txt says holds.
+        let folder = CartoucheGameActions.shared.dataRoot.appendingPathComponent("0100152000022000", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("DM_MOTION=0\n".utf8).write(to: folder.appendingPathComponent("env.txt"))
+        let fixed = CartoucheGameActions.shared.settings(for: app, tileKey: "mk8")
+        XCTAssertTrue(fixed.isMotionFixed)
+        XCTAssertEqual(fixed.motion, .off)
+    }
+
+    /// As the player chooses, the choice is in the game's env.txt, in
+    /// nxnative's folder of the game: a start from the Dock takes it too.
+    /// The gallery, which keeps its choices in memory, writes nothing.
+    func testTheMotionIsWrittenForAStartFromTheDock() throws {
+        let app = try makeApp()
+        let actions = CartoucheGameActions.shared
+        let folder = actions.dataRoot.appendingPathComponent("0100152000022000", isDirectory: true)
+        XCTAssertNil(actions.settings(for: app, tileKey: "mk8").envFolder)
+        actions.keepsChoicesInMemory = false
+        XCTAssertEqual(actions.settings(for: app, tileKey: "mk8").envFolder?.path, folder.path)
+        actions.keepsChoicesInMemory = true
+
+        let env = folder.appendingPathComponent("env.txt")
+        let model = CartoucheGameSettingsModel(name: app.displayName, tileKey: "mk8",
+                                               settings: actions.settings(for: app, tileKey: "mk8").settings, fixed: [:],
+                                               choices: CartoucheMemoryGamePreferences(domain: "com.example.mk8.\(UUID().uuidString.lowercased())"),
+                                               envFolder: folder)
+        model.chooseMotion(.rightStick)
+        XCTAssertEqual(try String(contentsOf: env, encoding: .utf8), CartoucheMotion.note + "\nDM_STICK_MOTION=1\n")
+        XCTAssertFalse(actions.settings(for: app, tileKey: "mk8").isMotionFixed, "the player can still change it")
+        model.chooseMotion(.off)
+        XCTAssertEqual(try String(contentsOf: env, encoding: .utf8), CartoucheMotion.note + "\nDM_MOTION=0\n")
+        model.reset()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: env.path), "automatic leaves no line")
     }
 
     func testTheGamesLanguageFollowsTheMacsUntilThePlayerChoosesOne() throws {

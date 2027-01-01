@@ -14,10 +14,10 @@
 //  changes the same ones. A setting an env file sets wins over a choice
 //  (nxnative's main.m): it shows, but does not change here. The game's
 //  language follows the iPhone's until the player chooses one
-//  (CartoucheGameLanguage.swift). Among nxnative's rows, the page shows one
-//  of Cartouche's own on the iPhone and the iPad, Stretch the picture, kept
-//  in the game's preferences beside nxnative's choices
-//  (CartoucheStretchedPicture.swift).
+//  (CartoucheGameLanguage.swift). Among nxnative's rows, the page shows two
+//  of Cartouche's own, kept in the game's preferences beside nxnative's
+//  choices: Motion (CartoucheMotion.swift), and on the iPhone and the iPad,
+//  Stretch the picture (CartoucheStretchedPicture.swift).
 //
 //  Cartouche's console on the Mac shows the same page for a game's app
 //  (builder/mac, ConsoleSettings.swift): the rows of its
@@ -64,15 +64,35 @@ final class CartoucheGameSettingsModel: ObservableObject, Hashable {
     /// in landscape: Cartouche's own choice, beside nxnative's
     /// (CartoucheStretchedPicture.swift). On the iPhone and the iPad only.
     @Published private(set) var stretchesPicture = false
+    /// What gives the game its motion: Cartouche's own choice too
+    /// (CartoucheMotion.swift).
+    @Published private(set) var motion = CartoucheMotion.automatic
+    /// Whether an env file says it: shown, not changed.
+    let isMotionFixed: Bool
+    /// The folder of the game's env.txt, where the choice of its motion is
+    /// written at once: on the Mac, for a start from the Dock. Nil on the
+    /// iPhone, where Play writes it before each start, as it does on the
+    /// Mac too.
+    let envFolder: URL?
 
     static let cloudKey = "cloudSavesBookmark"
 
-    init(name: String, tileKey: String, settings: [CartoucheGameSetting], fixed: [String: String], choices: CartoucheGameChoices?) {
+    #if os(iOS)
+    private static let platform = CartoucheGameTexts.Platform.iPhone
+    #else
+    private static let platform = CartoucheGameTexts.Platform.mac
+    #endif
+
+    init(name: String, tileKey: String, settings: [CartoucheGameSetting], fixed: [String: String], choices: CartoucheGameChoices?,
+         envFolder: URL? = nil) {
         self.name = name
         self.tileKey = tileKey
         self.settings = settings
         self.fixed = fixed
         self.choices = choices
+        self.envFolder = envFolder
+        let fixedMotion = CartoucheMotion.fixed(by: fixed, on: Self.platform)
+        isMotionFixed = fixedMotion != nil
         for setting in settings {
             if let value = fixed[setting.env] {
                 values[setting.env] = value
@@ -91,6 +111,9 @@ final class CartoucheGameSettingsModel: ObservableObject, Hashable {
         #if os(iOS)
         stretchesPicture = choices.map { CartoucheStretchedPicture.isChosen(in: $0) } ?? false
         #endif
+        if motionSection != nil {
+            motion = fixedMotion ?? choices.map { CartoucheMotion.chosen(in: $0, on: Self.platform) } ?? .automatic
+        }
     }
 
     nonisolated static func == (lhs: CartoucheGameSettingsModel, rhs: CartoucheGameSettingsModel) -> Bool { lhs === rhs }
@@ -186,8 +209,8 @@ final class CartoucheGameSettingsModel: ObservableObject, Hashable {
     @Published var category: String?
 
     var categories: [String] {
-        let stretch = stretchSection
-        return sections.filter { !rows(in: $0).isEmpty || $0 == stretch }
+        let own = [stretchSection, motionSection]
+        return sections.filter { !rows(in: $0).isEmpty || own.contains($0) }
             + (canChange && Self.offersCloudSaves ? [Self.savesCategory] : [])
     }
 
@@ -222,7 +245,7 @@ final class CartoucheGameSettingsModel: ObservableObject, Hashable {
     }
 
     var changed: Bool {
-        if stretchesPicture { return true }
+        if stretchesPicture || (motion != .automatic && !isMotionFixed) { return true }
         let language = languageRow?.env
         return settings.contains { setting in
             guard !isFixed(setting) else { return false }
@@ -243,6 +266,7 @@ final class CartoucheGameSettingsModel: ObservableObject, Hashable {
         }
         followIPhoneLanguage()
         stretchPicture(false)
+        chooseMotion(.automatic)
     }
 
     // MARK: Stretch the picture
@@ -258,11 +282,15 @@ final class CartoucheGameSettingsModel: ObservableObject, Hashable {
         #endif
     }
 
-    /// The rows of a category on screen: nxnative's, and in its section,
-    /// Stretch the picture among them, before Custom viewport.
+    /// The rows of a category on screen: nxnative's, and in their sections,
+    /// Cartouche's own among them: Motion before Game rumble, Stretch the
+    /// picture before Custom viewport.
     func items(in category: String) -> [CartoucheGameSettingsItem] {
         let rows = rows(in: category)
         var items = rows.map { CartoucheGameSettingsItem.setting($0) }
+        if category == motionSection {
+            items.insert(.motion, at: CartoucheMotion.index(among: rows))
+        }
         #if os(iOS)
         if category == stretchSection {
             items.insert(.stretch, at: CartoucheStretchedPicture.index(among: rows))
@@ -279,6 +307,35 @@ final class CartoucheGameSettingsModel: ObservableObject, Hashable {
         stretchesPicture = stretching
         CartoucheStretchedPicture.choose(stretching, in: choices)
         #endif
+    }
+
+    // MARK: Motion
+
+    /// The section of nxnative's settings that Motion shows in: Controls,
+    /// else the first; none for a game without settings, nor for one whose
+    /// list has a row of nxnative's own for it.
+    var motionSection: String? { CartoucheMotion.section(among: settings) }
+
+    /// What can give this game its motion: on the Mac, neither the iPhone
+    /// nor a choice without it.
+    var motions: [CartoucheMotion] { CartoucheMotion.offered(on: Self.platform) }
+
+    /// Saved at once, in the game's preferences; the game takes it at its
+    /// next start, as Play writes it in its env.txt. A file that cannot be
+    /// written here is written then.
+    func chooseMotion(_ motion: CartoucheMotion) {
+        guard let choices, motionSection != nil, !isMotionFixed, motion != self.motion else { return }
+        self.motion = motion
+        CartoucheMotion.choose(motion, in: choices)
+        if let envFolder { try? motion.write(documents: envFolder, on: Self.platform) }
+    }
+
+    /// The settings the game has, by nxnative's variables, as the game
+    /// measurements say them: its rows', and that of the motion, which has
+    /// no row, unless it is automatic.
+    var measured: [String: String] {
+        guard let source = motion.variables(on: Self.platform).first else { return values }
+        return values.merging([source.name: source.value]) { value, _ in value }
     }
 
     // MARK: Cloud saves
@@ -428,6 +485,8 @@ struct CartoucheGameSettingsView: View {
                 CartoucheGameSettingRow(setting: setting, model: model)
             case .stretch:
                 CartoucheStretchedPictureRow(model: model)
+            case .motion:
+                CartoucheMotionRow(model: model)
             }
         }
     }
@@ -527,34 +586,6 @@ struct CartoucheGameSettingRow: View {
         }
     }
 
-    /// The game's language: its menu beside its name, as the other
-    /// settings' are, and the language the game starts in under both. Under
-    /// the name, that line would push the menu onto a line of its own.
-    private var languageMenu: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            // The menu takes its width first, then the name, then the space
-            // between them: an equal share each put "iPhone language" on
-            // two lines.
-            HStack(alignment: .firstTextBaseline) {
-                label
-                    .layoutPriority(1)
-                Spacer(minLength: 8)
-                Picker(title, selection: choice) {
-                    options
-                }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .layoutPriority(2)
-            }
-            if let languageLine {
-                Text(languageLine)
-                    .font(.footnote)
-                    .foregroundStyle(CartoucheTheme.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
     private var label: some View {
         CartoucheSettingLabel(title: title, note: note, lockedNote: isLocked ? lockedNote : nil)
     }
@@ -581,7 +612,11 @@ struct CartoucheGameSettingRow: View {
             switch setting.kind {
             case "choice":
                 if isLanguage {
-                    languageMenu
+                    CartoucheSettingMenu(title: title, selection: choice, line: languageLine) {
+                        options
+                    } label: {
+                        label
+                    }
                 } else {
                     Picker(selection: choice) {
                         options
@@ -620,6 +655,44 @@ struct CartoucheGameSettingRow: View {
             }
         }
         .disabled(isLocked)
+    }
+}
+
+/// A setting's menu beside its name, as the other settings' are, and under
+/// both, a line on what is chosen: under the name, that line would push the
+/// menu onto a line of its own.
+@available(iOS 17.0, *)
+struct CartoucheSettingMenu<Value: Hashable, Options: View, Name: View>: View {
+    let title: String
+    let selection: Binding<Value>
+    /// What the choice made means, when it needs saying.
+    let line: String?
+    @ViewBuilder let options: () -> Options
+    @ViewBuilder let label: () -> Name
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            // The menu takes its width first, then the name, then the space
+            // between them: an equal share each put "iPhone language" on
+            // two lines.
+            HStack(alignment: .firstTextBaseline) {
+                label()
+                    .layoutPriority(1)
+                Spacer(minLength: 8)
+                Picker(title, selection: selection) {
+                    options()
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .layoutPriority(2)
+            }
+            if let line {
+                Text(line)
+                    .font(.footnote)
+                    .foregroundStyle(CartoucheTheme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 }
 
@@ -682,16 +755,18 @@ struct CartoucheSettingLabel: View {
     }
 }
 
-/// A row of a game's settings page: one of nxnative's settings, or Stretch
-/// the picture, Cartouche's own.
+/// A row of a game's settings page: one of nxnative's settings, or one of
+/// Cartouche's own, Stretch the picture and Motion.
 enum CartoucheGameSettingsItem: Identifiable {
     case setting(CartoucheGameSetting)
     case stretch
+    case motion
 
     var id: String {
         switch self {
         case .setting(let setting): return setting.env
         case .stretch: return "cartouche.stretchPicture"
+        case .motion: return CartoucheMotion.choiceKey
         }
     }
 }
@@ -709,6 +784,34 @@ struct CartoucheStretchedPictureRow: View {
                                   lockedNote: model.canChange ? nil : CartoucheText.stretchPictureNote)
         }
         .disabled(!model.canChange)
+    }
+}
+
+/// Motion, among nxnative's settings, a menu as theirs: what the game
+/// follows as the player aims or tilts, from its next start
+/// (CartoucheMotion.swift). With the right stick, a line under it says what
+/// becomes of the camera.
+@available(iOS 17.0, *)
+struct CartoucheMotionRow: View {
+    @ObservedObject var model: CartoucheGameSettingsModel
+
+    /// What shows under the name while the choice cannot change.
+    private var lockedNote: String? {
+        if model.isMotionFixed { return CartoucheText.motionNote + " · " + CartoucheText.settingFixed }
+        return model.canChange ? nil : CartoucheText.motionNote
+    }
+
+    var body: some View {
+        CartoucheSettingMenu(title: CartoucheText.motion,
+                             selection: Binding(get: { model.motion }, set: { model.chooseMotion($0) }),
+                             line: model.motion == .rightStick && lockedNote == nil ? CartoucheText.motionRightStickNote : nil) {
+            ForEach(model.motions, id: \.self) { motion in
+                Text(CartoucheText.motionName(motion)).tag(motion)
+            }
+        } label: {
+            CartoucheSettingLabel(title: CartoucheText.motion, note: CartoucheText.motionNote, lockedNote: lockedNote)
+        }
+        .disabled(lockedNote != nil)
     }
 }
 

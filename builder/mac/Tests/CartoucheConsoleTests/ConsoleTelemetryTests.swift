@@ -243,6 +243,21 @@ final class ConsoleTelemetryTests: XCTestCase {
         XCTAssertEqual(next["seq"] as? Int, 35)
     }
 
+    /// What gives the game its motion, Cartouche's own choice among its
+    /// settings (docs/decisions/276.md), is said among them by nxnative's
+    /// variable; automatic, as in the session above, nothing says it.
+    func testASessionSaysWhatGaveTheGameItsMotion() async throws {
+        CartoucheMacConsole.shared.keepSessions(in: sessions, logs: logs)
+        try showGame()
+        let app = try XCTUnwrap(CartoucheMacConsole.shared.apps.first)
+        CartoucheGameActions.shared.settings(for: app, tileKey: "").chooseMotion(.rightStick)
+        try newRun(at: started)
+        await read()
+        let settings = try XCTUnwrap(try object(try XCTUnwrap(reports.first))["settings"] as? [String: String])
+        XCTAssertEqual(settings["DM_STICK_MOTION"], "1")
+        XCTAssertEqual(settings["DM_LANG"], "fr", "beside nxnative's")
+    }
+
     /// A game playing still writes its log: the run before is read, its
     /// own once it ended, under one session whatever was read before.
     func testTheLogOfAGamePlayingWaitsForItsEnd() async throws {

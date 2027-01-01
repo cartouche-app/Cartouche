@@ -168,10 +168,12 @@ public enum MacPlayEnvironment {
     /// through which the console places one on its reader while it runs
     /// (DM_CTL); EVENTS, the file nxnative tells
     /// how the game started and ended in (CartoucheSessionEvents), named
-    /// there too.
+    /// there too; MOTION, what gives the game its motion, as the player
+    /// chose in its settings (CartoucheMotion), written there too.
     public static func make(app: MacGameApp, keepsSaves: Bool, language: String, fullscreen: Bool = false,
                             documents: URL? = nil, cheats: URL? = nil, amiibo: URL? = nil,
-                            amiiboReader: URL? = nil, events: URL? = nil) -> [String: String] {
+                            amiiboReader: URL? = nil, events: URL? = nil,
+                            motion: CartoucheMotion = .automatic) -> [String: String] {
         var environment = texts(game: app.name, language: language)
         if keepsSaves {
             environment["DM_SAVE_SYNC"] = "0"
@@ -193,6 +195,9 @@ public enum MacPlayEnvironment {
         }
         if let events {
             environment[CartoucheSessionEvents.key] = events.path
+        }
+        for variable in motion.variables(on: .mac) {
+            environment[variable.name] = variable.value
         }
         return environment
     }
