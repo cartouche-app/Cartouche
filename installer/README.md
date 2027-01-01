@@ -41,7 +41,7 @@ The crates are the ones of iloader's `Cargo.lock`, less those of its updater and
 
 ## Developing
 
-With Node.js 22, Rust stable, Python 3, and on Linux the WebKitGTK libraries (`libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev`):
+With Node.js 24, Rust stable, Python 3, and on Linux the WebKitGTK libraries (`libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev`):
 
 ```
 cd installer

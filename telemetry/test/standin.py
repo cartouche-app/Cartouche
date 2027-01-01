@@ -88,6 +88,9 @@ class Cloudflare:
         # Repositories moved to another owner: old name -> new name. GitHub
         # answers the old name with a redirect to the repository's ID.
         self.moved = {}
+        # When the token ends, as GitHub writes it: "2027-11-25 22:21:04 UTC";
+        # None for a token without an end, of which GitHub says nothing.
+        self.token_ends = None
         # What each Worker's workers.dev address answers: the server its
         # name, the dashboard its closed page until Access protects it.
         self.workers_dev = {
@@ -130,13 +133,16 @@ class Cloudflare:
                 name = names[int(number)] if number.isdigit() and int(number) < len(names) else None
             else:
                 name = path[len("/github/repos/"):]
+            # When the token ends, as GitHub says it with each answer.
+            ends = {"GitHub-Authentication-Token-Expiration": self.token_ends} if self.token_ends else {}
             if method == "GET" and self.moved.get(name) in self.repositories:
                 place = f"/github/repositories/{names.index(self.moved[name])}"
-                return 301, Raw({"Content-Type": "application/json", "Location": place},
+                return 301, Raw({"Content-Type": "application/json", "Location": place, **ends},
                                 json.dumps({"message": "Moved Permanently", "url": place}).encode())
             if method != "GET" or name not in self.repositories:
                 return 404, {"message": "Not Found"}
-            return 200, {"full_name": name, "private": self.repositories[name]}
+            return 200, Raw({"Content-Type": "application/json", **ends},
+                            json.dumps({"full_name": name, "private": self.repositories[name]}).encode())
         authorization = headers.get("Authorization")
         if (method, path) == ("GET", "/client/v4/zones"):
             if authorization not in (f"Bearer {TOKEN}", f"Bearer {FORMER_TOKEN}"):
