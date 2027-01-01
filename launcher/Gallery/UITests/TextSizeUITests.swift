@@ -52,7 +52,7 @@ final class TextSizeUITests: ConsoleTestCase {
     /// sideways: Continue was out of the screen, and the console under it.
     @MainActor
     func testWhatsNewsButtonIsOnTheScreenInTheLargestText() {
-        let app = launchGallery(Launch(work: "updated", textSize: Self.largest))
+        let app = launchGallery(Launch(work: "updated", textSize: Self.largest, turns: true))
         let title = element(labelled: String(format: Words.whatsNewTitle, "0.3.0"), in: app)
         expect(title.waitForExistence(timeout: Self.firstLaunch), "No What's new over the console after the update", in: app)
         expectOnTheScreen([Words.whatsNewContinue], "in the largest text", in: app)
@@ -71,7 +71,7 @@ final class TextSizeUITests: ConsoleTestCase {
     /// to copy under it.
     @MainActor
     private func openFailedUpdate(textSize: String? = nil) -> XCUIApplication {
-        let app = launchGallery(Launch(work: "update-revoked", textSize: textSize))
+        let app = launchGallery(Launch(work: "update-revoked", textSize: textSize, turns: true))
         expect(element(beginningWith: Words.certificateRevoked, in: app).waitForExistence(timeout: Self.firstLaunch),
                "No card of the update that failed over the console", in: app)
         return app
@@ -88,14 +88,7 @@ final class TextSizeUITests: ConsoleTestCase {
         expectMainThreadAnswered(app)
     }
 
-    // MARK: The iPhone and its screen
-
-    @MainActor
-    private func turn(_ app: XCUIApplication, sideways: Bool, file: StaticString = #filePath, line: UInt = #line) {
-        XCUIDevice.shared.orientation = sideways ? .landscapeLeft : .portrait
-        expect(waitUntil(15) { (app.frame.width > app.frame.height) == sideways }, "The console did not turn with the iPhone",
-               in: app, file: file, line: line)
-    }
+    // MARK: The screen
 
     /// Fails unless each of BUTTONS is whole on the screen, over the home bar,
     /// which takes the last 21 points of an iPhone held sideways, 34 upright.

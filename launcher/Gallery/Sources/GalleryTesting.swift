@@ -27,6 +27,9 @@
 //    GalleryKeyboard below): its first showing in a process holds the
 //    main thread for seconds on a simulator of a CI Mac, as iOS loads it,
 //    which says nothing of Cartouche's own code;
+//  - for a test that turns the iPhone, UIKit's animations off
+//    (-GalleryTurns 1, GalleryTest.prepared below): the iPhone turns at
+//    once, and leaves no animation that XCTest then waits for;
 //  - an IPA to pick, Test Game.ipa in the gallery's Documents, which the
 //    Files picker shows under On My iPhone › Gallery, as uitests.sh puts
 //    one in On My iPhone: the stand-in install says over the console which
@@ -102,6 +105,16 @@ enum GalleryTest {
     @MainActor
     static func prepared() {
         guard isOn else { return }
+        // Before each tap and after it, XCTest waits 60 s at most for the
+        // gallery's animations to end. On 1 January 2027, an animation that
+        // a turn had left never ended for it, though nothing moved any more
+        // on the screen, in 3 of 17 runs of the tests that turn the iPhone:
+        // three minutes lost each time, and the button that says for two
+        // seconds that the report is copied looked at a minute too late
+        // (Launcher screens, run 53152084022). The keyboard had left one
+        // too (GalleryKeyboard). What these tests look at is where the
+        // buttons are once the iPhone has turned.
+        if defaults.bool(forKey: "GalleryTurns") { UIView.setAnimationsEnabled(false) }
         if defaults.bool(forKey: "GalleryPairing") {
             // Where the scenario puts it once the setup is done.
             let folder = CartouchePairing.storeDocuments
@@ -620,8 +633,9 @@ enum GalleryKeyboard {
         let field = UITextField(frame: CGRect(x: -400, y: -400, width: 200, height: 44))
         field.isAccessibilityElement = false
         window.addSubview(field)
+        let animated = UIView.areAnimationsEnabled
         UIView.setAnimationsEnabled(false)
-        defer { UIView.setAnimationsEnabled(true) }
+        defer { UIView.setAnimationsEnabled(animated) }
         let shown = await wait(for: UIResponder.keyboardDidShowNotification, atMost: 15) { _ = field.becomeFirstResponder() }
         let hidden = await wait(for: UIResponder.keyboardDidHideNotification, atMost: 5) { _ = field.resignFirstResponder() }
         field.removeFromSuperview()
