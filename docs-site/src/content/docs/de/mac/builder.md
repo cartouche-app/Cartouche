@@ -32,7 +32,8 @@ Die Infoseite eines Spiels zeigt, was nxnative seit seinem Build dafür geänder
 Lege das Update und die DLCs eines Spiels mit ihm in deinen Dump-Ordner: Der Builder erstellt sie mit dem Spiel, das neueste Update und jedes DLC.
 
 - **Pakete** (`.nsp`, `.xci`, `.nsz`, `.xcz`) können neben dem Spiel liegen, in einem eigenen Ordner wie `Zelda/Update/` oder irgendwo sonst im Dump-Ordner: Der Builder erkennt ihr Spiel an seiner Title-ID. Sie brauchen `prod.keys`, gewählt im Einrichtungsassistenten oder in den Einstellungen.
-- **Ein Dump** hat sie in `updates/<version>/` und `dlc/`; die `.nup` eines Switch-2-Spiels enthält die, die in ihr verpackt sind.
+- **Ein Dump** hat sie in `updates/<version>/` und `dlc/`.
+- **Die `.nup` eines Switch-2-Spiels** enthält die, die in ihr verpackt sind. Sein Update und seine DLCs können auch in eigenen `.nup`-Dateien sein, neben der des Spiels oder irgendwo sonst im Dump-Ordner: Der Builder macht aus allen ein einziges Spiel. Ein Update, das nur die geänderten Dateien enthält, braucht auch die Version, von der es ausgeht.
 - **Eine `.nup` ohne ihre DLCs** nimmt sie als Bilder: Lege das Bild jedes DLC, `1.img`, `2.img` … nach seiner Nummer, in einen Ordner namens `aoc` neben der `.nup`, im Ordner des Spiels. nxnative macht ein solches Bild von jedem DLC, mit dem es ein Spiel erstellt, im Ordner `aoc` des Build-Ordners des Spiels. Eine `.nup` mit eigenen DLCs behält diese.
 - **Ein neues Update oder DLC** im Dump-Ordner lässt das Spiel neu erstellen. Cartouche auf dem iPhone bietet dann das Update auf der Infoseite des Spiels an, die Spielstände bleiben.
 
@@ -73,7 +74,7 @@ Jedes Spiel behält einen Build-Ordner, der seinen nächsten Build schnell macht
 
 ## Wenn ein Build nicht durchgeht
 
-Der Fehler unter einem Spiel in **Builds** sagt, was zu tun ist, wenn du etwas tun kannst: eine volle Festplatte, beschädigte Spieldateien, die du erneut von deiner Konsole kopierst, `prod.keys`, die älter als das Spiel sind, ein Update oder das Basisspiel, das in deinen Dumps fehlt, oder ein Xcode, das aktualisiert werden muss. Liegt es an deinen Schlüsseln, nimmt **prod.keys auswählen …** auf der Infoseite des Spiels oder am Ende des Durchlaufs andere, und die Spiele, die an ihnen gescheitert sind, werden beim nächsten Build erneut versucht. Die NUP eines Switch-2-Spiels wird vor dem Build im Hintergrund ganz gelesen: Ist sie beschädigt, zeigt die Bibliothek **Beschädigte Datei**, und das Spiel wird erst wieder erstellt, wenn du es erneut kopierst oder seine NUP neu erstellst. Wenn die neueste Änderung von nxnative den Build eines Spiels kaputt macht, erstellt der Builder es von selbst mit einer früheren Änderung, die funktioniert hat.
+Der Fehler unter einem Spiel in **Builds** sagt, was zu tun ist, wenn du etwas tun kannst: eine volle Festplatte, beschädigte Spieldateien, die du erneut von deiner Konsole kopierst, `prod.keys`, die älter als das Spiel sind, ein Update oder das Basisspiel, das in deinen Dumps fehlt, oder ein Xcode, das aktualisiert werden muss. Liegt es an deinen Schlüsseln, nimmt **prod.keys auswählen …** auf der Infoseite des Spiels oder am Ende des Durchlaufs andere, und die Spiele, die an ihnen gescheitert sind, werden beim nächsten Build erneut versucht. Die NUP eines Switch-2-Spiels wird vor dem Build im Hintergrund ganz gelesen: Ist sie beschädigt, zeigt die Bibliothek **Beschädigte Datei**, und das Spiel wird erst wieder erstellt, wenn du es erneut kopierst oder seine NUP neu erstellst. Besteht ein Spiel aus mehreren `.nup`-Dateien, sagt seine Infoseite, welche. Wenn die neueste Änderung von nxnative den Build eines Spiels kaputt macht, erstellt der Builder es von selbst mit einer früheren Änderung, die funktioniert hat.
 
 ## Was er nie tut
 

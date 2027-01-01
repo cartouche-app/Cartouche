@@ -32,7 +32,8 @@ Open a game and choose **Build**. A large game's first build takes hours; the ne
 Put a game's update and DLC in your dumps folder with the game: the Builder builds them into it, the newest update and every DLC.
 
 - **Packages** (`.nsp`, `.xci`, `.nsz`, `.xcz`) can be beside the game, in a folder of their own, such as `Zelda/Update/`, or anywhere else in the dumps folder: the Builder knows their game by its title ID. They need `prod.keys`, chosen in the setup assistant or in the settings.
-- **A dump** holds them in `updates/<version>/` and `dlc/`; a Switch 2 game's `.nup` holds those packed in it.
+- **A dump** holds them in `updates/<version>/` and `dlc/`.
+- **A Switch 2 game's `.nup`** holds those packed in it. Its update and its DLC can also be in `.nup` files of their own, beside the game's or anywhere else in the dumps folder: the Builder builds one game from them all. An update that holds only the files it changes also needs the version it was made from.
 - **A `.nup` without its DLC** takes them as images: put each DLC's image, `1.img`, `2.img`… by its number, in a folder named `aoc` beside the `.nup`, in the game's own folder. nxnative makes such an image of each DLC it builds a game with, in the `aoc` folder of the game's build folder. A `.nup` that holds DLC of its own keeps those.
 - **A new update or DLC** in the dumps folder builds the game again. Cartouche on the iPhone then offers the update on the game's sheet, saves kept.
 
@@ -73,7 +74,7 @@ Each game keeps a build folder that makes its next build fast. The Builder keeps
 
 ## When a build does not go through
 
-The error under a game in **Builds** says what to do when you can act on it: a full disk, damaged game files to copy again from your console, `prod.keys` older than the game, an update or the base game missing from your dumps, or an Xcode to update. When your keys are at fault, **Choose prod.keys…**, on the game's sheet or at the end of the batch, takes others, and the games they stopped are tried again at the next build. A Switch 2 game's NUP is read whole in the background before it is built: one found damaged says **Damaged file** in the library, and the game is not built until you copy it again or make its NUP again. When nxnative's newest change breaks a game's build, the Builder builds it from an earlier change that worked, by itself.
+The error under a game in **Builds** says what to do when you can act on it: a full disk, damaged game files to copy again from your console, `prod.keys` older than the game, an update or the base game missing from your dumps, or an Xcode to update. When your keys are at fault, **Choose prod.keys…**, on the game's sheet or at the end of the batch, takes others, and the games they stopped are tried again at the next build. A Switch 2 game's NUP is read whole in the background before it is built: one found damaged says **Damaged file** in the library, and the game is not built until you copy it again or make its NUP again. When a game is in several `.nup` files, its sheet says which one. When nxnative's newest change breaks a game's build, the Builder builds it from an earlier change that worked, by itself.
 
 ## What it never does
 

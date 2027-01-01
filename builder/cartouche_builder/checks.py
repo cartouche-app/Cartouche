@@ -15,13 +15,15 @@ damaged file and ends with 1 when there is one. The builder runs it on each
 NUP of the sources folder that is new or changed (its size, its modification
 time, and its change time, which a copy made again in the Finder changes
 even when it keeps the other two), one at a time, in a process of its own,
-`cartouche-builder check`. The app's look at the library starts it (api.py)
-while no batch runs, and it stops as soon as one starts, which then has the
-disk to itself. What it found is kept in checks.json, by the NUP's path:
+`cartouche-builder check`: each of its own, for a game split over several
+(nups.py), whose update may come months after it. The app's look at the
+library starts it (api.py) while no batch runs, and it stops as soon as one
+starts, which then has the disk to itself. What it found is kept in
+checks.json, by the NUP's path:
 
   sound    every file matches its size and SHA-256
   damaged  some do not, or the container itself is cut short or damaged:
-           the game is not built (planner.py, "damaged") until its NUP
+           the game is not built (planner.py, "damaged") until that NUP
            changes, unless the player asks for it
   unknown  the check could not tell (the zstd module missing, a disk that
            went away, a NUP of a newer format): tried again with another
@@ -231,60 +233,100 @@ def _end(process: subprocess.Popen) -> None:
 
 # ---- What the library and the plan read -----------------------------------------
 
+# Of a game's NUPs, the one the app shows the check of is the first in this
+# order: what keeps the game from being built, then what is not known (UNREAD:
+# never checked, where NUPs cannot be now).
+UNREAD = "unread"
+FIRST = ("damaged", "checking", "waiting", UNREAD, "unknown", "sound")
+
 
 def damaged(paths: Paths, games) -> dict[str, dict]:
-    """Of GAMES, those whose NUP was found damaged as it is now, by title ID:
-    the plan builds them no longer (planner.py)."""
+    """Of GAMES, those with a NUP found damaged as it is now, by title ID:
+    the plan builds them no longer (planner.py). Of a game split over several
+    (nups.py), "nup" names it."""
     checks = Checks.load(paths)
     found = {}
     for game in games:
-        if game.kind != "nup":
-            continue
-        entry = checks.verdict(game.inputs[0], stamp(game.inputs[0]))
-        if entry and entry.get("result") == "damaged":
-            found[game.title_id] = entry
+        for nup in _nups(game):
+            entry = checks.verdict(nup, stamp(nup))
+            if entry and entry.get("result") == "damaged":
+                found[game.title_id] = {**entry, "nup": nup.name} if len(game.inputs) > 1 else entry
+                break
     return found
 
 
 def states(paths: Paths, engine: Path, games, head: str) -> dict[str, dict]:
-    """What the app shows of each NUP's check, by title ID: its state
+    """What the app shows of each game's NUP's check, by title ID: its state
     (waiting, checking, sound, damaged, unknown), how many files it holds and
     how many are damaged, when it was checked, its log and its key. None for
     a game of another kind; while NUPs cannot be checked here (ready), none
-    waits, and those checked keep their verdict, as the plan does (damaged)."""
+    waits, and those checked keep their verdict, as the plan does (damaged).
+    Of a game split over several NUPs, the state of the first in the order
+    of FIRST, and its path ("nup"); once all are sound, the files of all.
+    "left": how many of its NUPs are still to be read."""
     can = ready(paths, engine)
     checks = Checks.load(paths)
     shown = {}
     for game in games:
-        if game.kind != "nup":
+        found = []
+        for nup in _nups(game):
+            mark = stamp(nup)
+            if mark is None:
+                continue
+            entry = checks.verdict(nup, mark)
+            if checks.reading(nup):
+                state = "checking"
+            elif can and (entry is None or checks.due(nup, mark, head)):
+                state = "waiting"
+            else:
+                state = entry.get("result", "unknown") if entry else UNREAD
+                state = state if state in FIRST else "unknown"
+            found.append((state, nup, mark, entry or {}))
+        state, nup, mark, entry = min(found, key=lambda one: FIRST.index(one[0]), default=(UNREAD, None, "", {}))
+        if state == UNREAD:
             continue
-        nup = game.inputs[0]
-        mark = stamp(nup)
-        if mark is None:
-            continue
-        entry = checks.verdict(nup, mark)
-        if checks.reading(nup):
-            state = "checking"
-        elif can and (entry is None or checks.due(nup, mark, head)):
-            state = "waiting"
-        elif entry is None:
-            continue
-        else:
-            state = entry.get("result", "unknown")
+        files = int(entry.get("files") or 0)
+        if state == "sound":
+            # All of them are: the files of each, and the last one checked.
+            files = sum(int(one[3].get("files") or 0) for one in found)
+            _, nup, mark, entry = max(found, key=lambda one: one[3].get("at", ""))
         shown[game.title_id] = {
             "state": state,
-            "files": int((entry or {}).get("files") or 0),
-            "damaged": int((entry or {}).get("damaged") or 0),
-            "at": (entry or {}).get("at", ""),
-            "commit": (entry or {}).get("commit", ""),
-            "log": str(log_of(paths, game.title_id)) if entry else "",
+            "files": files,
+            "damaged": int(entry.get("damaged") or 0),
+            "at": entry.get("at", ""),
+            "commit": entry.get("commit", ""),
+            "log": _log(paths, game.title_id, nup) if entry else "",
             "key": key(nup, mark),
+            "nup": str(nup) if len(game.inputs) > 1 else "",
+            "left": sum(one[0] in ("waiting", "checking") for one in found),
         }
     return shown
 
 
-def log_of(paths: Paths, title_id: str) -> Path:
-    return paths.logs / "checks" / f"{title_id}.log"
+def _nups(game) -> list[Path]:
+    """The NUPs of GAME, the one it is built from first; none of a game of
+    another kind."""
+    return game.inputs if game.kind == "nup" else []
+
+
+def log_of(paths: Paths, title_id: str, nup: Path | None = None) -> Path:
+    """Where what nxnative says of NUP, of the game TITLE_ID, is kept: in a
+    log of its own, which does not say the file's name. Without NUP, in the
+    game's: as its one NUP's was named until January 2027, and as Cartouche
+    Cloud, which builds a game from one NUP, still asks for it."""
+    own = f"-{hashlib.sha256(os.fsencode(nup)).hexdigest()[:8]}" if nup else ""
+    return paths.logs / "checks" / f"{title_id}{own}.log"
+
+
+def logs_of(paths: Paths, title_id: str) -> list[Path]:
+    """The logs of the game's NUPs: each NUP's, and the game's (log_of)."""
+    return sorted((paths.logs / "checks").glob(f"{title_id}*.log"))
+
+
+def _log(paths: Paths, title_id: str, nup: Path) -> str:
+    """The log of NUP's check; "" when it is no longer there."""
+    return next((str(log) for log in (log_of(paths, title_id, nup), log_of(paths, title_id)) if log.is_file()), "")
 
 
 # ---- The process that checks them --------------------------------------------------
@@ -352,30 +394,30 @@ def run(ctx, log=None) -> int:
         if not head or not ready(paths, engine) or sources is None or not os.path.isdir(sources):
             log(t("nupcheck.unavailable"))
             return 0
-        found = library.discover(sources, {}, keys=ctx.config.path("keys"), cache=paths.identified)
-        nups = sorted((g for g in found.games if g.kind == "nup"), key=lambda g: g.size)
+        found = library.discover(sources, {}, keys=ctx.config.path("keys"), cache=paths.identified, join_nups=ctx.engine.joins_nups)
+        nups = sorted(((game, nup) for game in found.games for nup in _nups(game)), key=lambda one: library.size_of(one[1]))
         checks = Checks.load(paths)
-        checks.forget_others({str(g.inputs[0]) for g in nups})
+        checks.forget_others({str(nup) for _, nup in nups})
         python = toolchain.venv_python(paths)
         env = toolchain.environment(paths)
-        for game in nups:
+        for game, nup in nups:
             if batch_running(paths):
                 log(t("nupcheck.batch"))
                 break
-            nup = game.inputs[0]
             before = stamp(nup)
             if before is None or not checks.due(nup, before, head):
                 continue
-            log(t("nupcheck.reading", name=game.display_name))
+            name = game.display_name + (f" ({nup.name})" if len(game.inputs) > 1 else "")
+            log(t("nupcheck.reading", name=name))
             checks.now = {"path": str(nup), "pid": os.getpid(), "since": now_iso()}
             checks.save()
-            found_now = check(python, engine, nup, log_of(paths, game.title_id), env=env, stop=lambda: batch_running(paths))
+            found_now = check(python, engine, nup, log_of(paths, game.title_id, nup), env=env, stop=lambda: batch_running(paths))
             checks.now = None
             # A file that changed while it was read is read again next time.
             if found_now is not None and stamp(nup) == before:
                 checks.keep(nup, before, {**found_now, "commit": head[:12], "at": now_iso(), "time": time.time()})
                 said = found_now["result"] + ("_container" if found_now["result"] == "damaged" and not found_now["damaged"] else "")
-                log(t(f"nupcheck.{said}", name=game.display_name, count=found_now["damaged"], files=found_now["files"]))
+                log(t(f"nupcheck.{said}", name=name, count=found_now["damaged"], files=found_now["files"]))
             checks.save()
         checks.save()
     return 0

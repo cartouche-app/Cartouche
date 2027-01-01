@@ -708,6 +708,32 @@ final class EngineAnswerTests: XCTestCase {
         XCTAssertNil(library.games[3].check)
         // An engine without the check: none, and no NUP waiting.
         XCTAssertNil(try JSONDecoder().decode(Library.self, from: Data(#"{"games": []}"#.utf8)).nupChecks)
+        // Nor one that builds a game from several NUPs.
+        XCTAssertNil(damaged.nups)
+        XCTAssertFalse(damaged.inSeveralNups)
+        XCTAssertNil(damaged.check?.nupName)
+    }
+
+    /// A game split over several .nup files (cartouche_builder/nups.py): how
+    /// many, and the one its check is of, by its name; a game in one NUP,
+    /// whose check names none, and one of another kind.
+    func testAGameSplitOverSeveralNups() throws {
+        let json = #"""
+            {"nup_checks": 1, "games": [
+              {"title_id": "0100A3D008C5C000", "name": "A game", "kind": "nup", "nups": 3, "state": "damaged", "reasons": ["damaged"],
+               "check": {"state": "damaged", "files": 52, "damaged": 3, "at": "2026-12-01T09:00:00+00:00", "commit": "b635080f1e2d",
+                         "log": "/tmp/logs/checks/0100A3D008C5C000-5f0e3b2a.log", "key": "5f0e3b2a91c4d7e8",
+                         "nup": "/Games/A game/Its update [v131072].nup", "left": 1}},
+              {"title_id": "0100152000022000", "name": "Another", "kind": "nup", "nups": 1, "state": "due", "reasons": ["new"],
+               "check": {"state": "waiting", "files": 0, "damaged": 0, "at": "", "commit": "", "log": "", "key": "", "nup": "", "left": 1}},
+              {"title_id": "0100000000010000", "name": "Packages", "kind": "packages", "nups": 0, "state": "due", "check": null}]}
+            """#
+        let games = try JSONDecoder().decode(Library.self, from: Data(json.utf8)).games
+        XCTAssertEqual(games.map(\.nups), [3, 1, 0])
+        XCTAssertEqual(games.map(\.inSeveralNups), [true, false, false])
+        XCTAssertEqual(games[0].check?.nup, "/Games/A game/Its update [v131072].nup")
+        XCTAssertEqual(games[0].check?.nupName, "Its update [v131072].nup")
+        XCTAssertNil(games[1].check?.nupName)
     }
 
     /// Builds made with nxnative's commands beside a game's files

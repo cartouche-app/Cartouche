@@ -8,9 +8,10 @@ of the tests' own, in a temporary folder.
   packages in a folder of their own or loose, named with their title IDs or
   without (a ticket, or the NCAs' headers with the keys, tell the game), a
   cartridge holding two games, a dump folder, a zipped dump, a Switch 2
-  game's NUP; and as players have them damaged: a .zs file that is no zstd
-  stream, a NUP cut short, an NCA failing its hash. No game is involved, not
-  a byte of one: the titles are the tests' own.
+  game's NUP, or its base game, its updates and its DLC in a NUP each; and
+  as players have them damaged: a .zs file that is no zstd stream, a NUP cut
+  short, an NCA failing its hash. No game is involved, not a byte of one: the
+  titles are the tests' own.
 - nxnative's repository, a git repository laid out as nxnative's, whose
   build script is simulated_nxnative.py (what Cartouche Builder sees of
   nxnative), with the history the tests write in it: a profile changed,
@@ -55,7 +56,7 @@ for folder in (str(HERE), str(BUILDER)):
 
 from cartouche_builder import toolchain  # noqa: E402
 
-from support import GIT_ENV, commit, git, make_nsp, make_xci, nca, npdm, write_keys  # noqa: E402
+from support import GIT_ENV, commit, git, make_nsp, make_xci, nca, npdm, nup_container, write_keys  # noqa: E402
 
 SIMULATED = HERE / "simulated_nxnative.py"
 CHAIN = "d403eb0683df"  # the shader translation chain of the tests' nxnative
@@ -170,33 +171,39 @@ def zipped_dump(path: Path, title_id: str, root: str = "Game") -> Path:
 
 
 def nup(path: Path, title_id: str, update: int = 0, dlc: int = 0, damaged: str = "", cut: int = 0) -> Path:
-    """A Switch 2 game's NUP: its superblock and table of contents as the
-    format has them (identify.py reads them), then the tests' own index of
-    each package's files and their bytes (simulated_nxnative.scan_nup). Its
-    base game, its update (version UPDATE), its DLC; DAMAGED names the
+    """A Switch 2 game's NUP, as the format has it (support.nup_container):
+    its base game, its update (version UPDATE), its DLC; DAMAGED names the
     version whose .zs file is zeros ("v131072"); CUT bytes cut from its end,
     as a copy that stopped before its end."""
-    entries: list[tuple[str, int, int, dict[str, bytes]]] = [(title_id, 0, 0, _nup_files(damaged == "v0"))]
-    if update:
-        entries.append((update_id(title_id), 1, update, _nup_files(damaged == f"v{update}")))
-    entries += [(dlc_id(title_id, i), 2, 0, {"bonus.bin": b"DLC of the tests' own"}) for i in range(1, dlc + 1)]
-    count = len(entries)
-    toc = b"TOC\x01" + struct.pack("<IQQQQQ", count, 0, 0, 0x30 + 0x40 * count, 0, 0)
-    for held, kind, _version, _files in entries:
-        toc += struct.pack("<QIIIIBBHIQI20x", int(held, 16), 0, 0xFFFFFFFF, 0xFFFFFFFF, 0, kind, 0, 0, 0, 0, 0)
-    index = json.dumps([{"kind": kind, "version": version, "files": [[name, len(data)] for name, data in files.items()]}
-                        for _held, kind, version, files in entries]).encode()
-    body = struct.pack("<I", len(index)) + index + b"".join(data for *_, files in entries for data in files.values())
-    size = 0x80 + len(toc) + len(body)
-    head = struct.pack("<4sHHQQ32sQQII16s32s", b"NUP\x01", 0x80, 0, 0x80, len(toc), bytes(32), 0x80 + len(toc), size, count, 0, bytes(16), bytes(32))
-    data = head + toc + body
+    data = nup_container([package for _, package in _nup_packages(title_id, [update] if update else [], dlc, damaged)])
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data[: len(data) - cut] if cut else data)
     return path
 
 
-def _nup_files(damaged: bool) -> dict[str, bytes]:
-    return {"romfs/Data/level.bin": b"level of the tests' own " * 8, "romfs/Model/kart.zs": bytes(64) if damaged else ZSTD + b"\x00" * 60}
+def nups(folder: Path, title_id: str, name: str, updates: tuple[int, ...] = (), dlc: int = 0) -> list[Path]:
+    """The same game split over several NUPs in FOLDER, its base game, each
+    of its UPDATES and its DLC in their own: "<name>.nup", "<name>
+    v65536.nup", "<name> DLC 1.nup"."""
+    made = []
+    for part, package in _nup_packages(title_id, updates, dlc):
+        made.append(folder / f"{name}{part}.nup")
+        folder.mkdir(parents=True, exist_ok=True)
+        made[-1].write_bytes(nup_container([package]))
+    return made
+
+
+def _nup_packages(title_id: str, updates, dlc: int, damaged: str = "") -> list[tuple[str, tuple]]:
+    """The packages of a game's NUP, each with what its file's name adds to
+    the game's when it has one of its own."""
+    made = [("", (title_id, 0, 0, _nup_files(title_id, damaged == "v0")))]
+    made += [(f" v{update}", (update_id(title_id), 1, update, _nup_files(title_id, damaged == f"v{update}"))) for update in updates]
+    return made + [(f" DLC {i}", (dlc_id(title_id, i), 2, 0, {"romfs/bonus.bin": b"DLC of the tests' own"})) for i in range(1, dlc + 1)]
+
+
+def _nup_files(title_id: str, damaged: bool) -> dict[str, bytes]:
+    return {"exefs/main": b"code of the tests' own", "exefs/main.npdm": npdm(title_id),
+            "romfs/Data/level.bin": b"level of the tests' own " * 8, "romfs/Model/kart.zs": bytes(64) if damaged else ZSTD + b"\x00" * 60}
 
 
 def cartridge(path: Path, title_ids: list[str]) -> Path:

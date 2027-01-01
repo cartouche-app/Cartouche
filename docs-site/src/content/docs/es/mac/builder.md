@@ -32,7 +32,8 @@ Abre un juego y elige **Compilar**. La primera compilación de un juego grande l
 Pon la actualización y los DLC de un juego con él en tu carpeta de dumps: el Builder los compila con el juego, la actualización más reciente y cada DLC.
 
 - **Los paquetes** (`.nsp`, `.xci`, `.nsz`, `.xcz`) pueden estar junto al juego, en una carpeta propia, como `Zelda/Update/`, o en cualquier otro sitio de la carpeta de dumps: el Builder reconoce su juego por su ID de título. Necesitan `prod.keys`, elegido en el asistente de configuración o en los ajustes.
-- **Un dump** los guarda en `updates/<version>/` y `dlc/`; el `.nup` de un juego de Switch 2 lleva los que contiene.
+- **Un dump** los guarda en `updates/<version>/` y `dlc/`.
+- **El `.nup` de un juego de Switch 2** lleva los que contiene. Su actualización y sus DLC también pueden estar en archivos `.nup` propios, junto al del juego o en cualquier otro sitio de la carpeta de dumps: el Builder hace con todos un solo juego. Una actualización que solo lleva los archivos modificados necesita también la versión de la que parte.
 - **Un `.nup` sin sus DLC** los toma como imágenes: pon la imagen de cada DLC, `1.img`, `2.img`… según su número, en una carpeta llamada `aoc` junto al `.nup`, en la carpeta del juego. nxnative hace una imagen así de cada DLC con el que compila un juego, en la carpeta `aoc` de la carpeta de compilación del juego. Un `.nup` que lleva sus propios DLC conserva esos.
 - **Una actualización o un DLC nuevo** en la carpeta de dumps hace que el juego se vuelva a compilar. Cartouche en el iPhone ofrece entonces la actualización en la ficha del juego, conservando las partidas guardadas.
 
@@ -73,7 +74,7 @@ Cada juego conserva una carpeta de compilación que acelera su siguiente compila
 
 ## Cuando una compilación no sale
 
-El error bajo un juego en **Compilaciones** dice qué hacer cuando puedes actuar: un disco lleno, archivos del juego dañados que volver a copiar desde tu consola, unas `prod.keys` más antiguas que el juego, una actualización o el juego base que falta en tus dumps, o un Xcode que actualizar. Cuando el problema son tus claves, **Elegir prod.keys…**, en la ficha del juego o al final de la tanda, toma otras, y los juegos que detenían se vuelven a intentar en la próxima compilación. El NUP de un juego de Switch 2 se lee entero en segundo plano antes de compilarse: si está dañado, la biblioteca dice **Archivo dañado**, y el juego no se compila hasta que lo vuelvas a copiar o vuelvas a hacer su NUP. Cuando el último cambio de nxnative rompe la compilación de un juego, el Builder lo compila con un cambio anterior que funcionaba, por sí solo.
+El error bajo un juego en **Compilaciones** dice qué hacer cuando puedes actuar: un disco lleno, archivos del juego dañados que volver a copiar desde tu consola, unas `prod.keys` más antiguas que el juego, una actualización o el juego base que falta en tus dumps, o un Xcode que actualizar. Cuando el problema son tus claves, **Elegir prod.keys…**, en la ficha del juego o al final de la tanda, toma otras, y los juegos que detenían se vuelven a intentar en la próxima compilación. El NUP de un juego de Switch 2 se lee entero en segundo plano antes de compilarse: si está dañado, la biblioteca dice **Archivo dañado**, y el juego no se compila hasta que lo vuelvas a copiar o vuelvas a hacer su NUP. Cuando un juego está en varios archivos `.nup`, su ficha dice cuál. Cuando el último cambio de nxnative rompe la compilación de un juego, el Builder lo compila con un cambio anterior que funcionaba, por sí solo.
 
 ## Lo que nunca hace
 

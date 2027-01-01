@@ -18,11 +18,11 @@ public enum SetupFiles {
     static let depth = 4
 
     /// How many games the dumps folder at PATH holds, as the engine finds
-    /// them (library.py), loose or in folders of folders: each .nup, each
-    /// dump folder and zipped dump, and the packages of each game, known by
-    /// the title ID in their names or their folder's; nil when it cannot be
-    /// read. The engine reads a file named without its ID in the file
-    /// itself: here each counts as a game.
+    /// them (library.py), loose or in folders of folders: each dump folder
+    /// and zipped dump, and the packages or the .nup files of each game,
+    /// known by the title ID in their names or their folder's; nil when it
+    /// cannot be read. The engine reads a file named without its ID in the
+    /// file itself: here each counts as a game.
     public static func countGames(at path: String) async -> Int? {
         let url = URL(fileURLWithPath: path, isDirectory: true)
         return await Task.detached(priority: .utility) { () -> Int? in
@@ -48,21 +48,16 @@ public enum SetupFiles {
         }
         let packages = files.filter { SetupFiles.packageExtensions.contains($0.pathExtension.lowercased()) }
         let nups = files.filter { $0.pathExtension.lowercased() == "nup" }
-        if !packages.isEmpty {
-            let folderID = top ? nil : SetupFiles.baseTitleID(in: folder.lastPathComponent)
-            let ids = Set(packages.compactMap { SetupFiles.baseTitleID(in: $0.lastPathComponent) })
-            if !top, let id = folderID ?? (ids.count == 1 ? ids.first : nil), ids.isSubset(of: [id]) {
+        // A folder's packages are one game's when its name or theirs say so,
+        // and so are its .nup files, each of the game's in a file of its own
+        // (nups.py); a .nup beside packages is known by its own name alone.
+        for (found, together) in [(packages, !top), (nups, !top && packages.isEmpty)] where !found.isEmpty {
+            let ids = Set(found.compactMap { SetupFiles.baseTitleID(in: $0.lastPathComponent) })
+            if together, let id = SetupFiles.baseTitleID(in: folder.lastPathComponent) ?? (ids.count == 1 ? ids.first : nil), ids.isSubset(of: [id]) {
                 named.insert(id)
             } else {
                 named.formUnion(ids)
-                unnamed += packages.filter { SetupFiles.baseTitleID(in: $0.lastPathComponent) == nil }.count
-            }
-        }
-        for nup in nups {
-            if let id = SetupFiles.baseTitleID(in: nup.lastPathComponent) ?? (nups.count == 1 && packages.isEmpty && !top ? SetupFiles.baseTitleID(in: folder.lastPathComponent) : nil) {
-                named.insert(id)
-            } else {
-                unnamed += 1
+                unnamed += found.filter { SetupFiles.baseTitleID(in: $0.lastPathComponent) == nil }.count
             }
         }
         if packages.isEmpty && nups.isEmpty {

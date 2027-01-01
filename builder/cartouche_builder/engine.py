@@ -470,11 +470,23 @@ class Engine:
 
     def supports(self, option: str) -> bool:
         """Whether this checkout's build script takes OPTION ("--keep-extracted")."""
-        try:
-            text = self.build_script.read_text(encoding="utf-8", errors="replace")
-        except OSError:
-            return False
+        text = self._build_script_text()
         return f"'{option}'" in text or f'"{option}"' in text
+
+    @property
+    def joins_nups(self) -> bool:
+        """Whether this checkout builds one game from the .nup files of a
+        folder, its base game, its updates and its DLC each in a file of
+        their own: nxnative since its commit a4a3c237 (28 December 2026),
+        whose build script lists them with nup_files. Before it, a folder
+        with two .nup files stopped the build."""
+        return "def nup_files(" in self._build_script_text()
+
+    def _build_script_text(self) -> str:
+        try:
+            return self.build_script.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return ""
 
     @property
     def requirements(self) -> Path:

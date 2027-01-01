@@ -4,9 +4,10 @@ nxnative's build script takes one game at a time:
 
 - its packages (``.nsp``, ``.xci``, ``.nsz``, ``.xcz``: the base game, its update
   and DLC), which need the player's ``prod.keys``;
-- a Switch 2 game's ``.nup`` container, and, for one that holds no DLC of
-  its own, the images of its DLC in an ``aoc`` folder beside it, as nxnative
-  names them (``1.img``, ``2.img``…: its --aoc-dir);
+- a Switch 2 game's ``.nup`` container, or several, its base game, its
+  updates and its DLC each in their own (nups.py), and, for a game whose
+  containers hold no DLC, the images of its DLC in an ``aoc`` folder beside
+  them, as nxnative names them (``1.img``, ``2.img``…: its --aoc-dir);
 - a dump folder, as ``scripts/pack_dump.py`` lays it out (``base/exefs``,
   ``base/romfs``, ``updates/<version>/``, ``dlc/``, or ``exefs/`` and ``romfs/``);
 - or a ``.zip`` holding such a dump, which the builder unpacks first.
@@ -18,8 +19,8 @@ folder's or its files' names carry ("[0100000000010000]"), else the one its
 files hold (identify.py: a NUP's table of contents, a ticket's name, or with
 prod.keys the header of its NCAs). The packages of one game in several
 folders, or beside another game's, are built from a folder of links to them
-alone (batch.py); a game's folder that holds only its own packages is given
-to nxnative as it is. What keeps a file or a folder out is said in plain
+alone (batch.py), and so are its .nup files; a game's folder that holds only
+its own is given to nxnative as it is. What keeps a file or a folder out is said in plain
 words (Discovery.issues), and the app shows it: also what nxnative built
 already, an IPA, the image of a game's files (romfs.img) or the folder it
 builds in, which are no dumps and go in the games folder, where Cartouche
@@ -42,7 +43,7 @@ import zipfile
 from dataclasses import asdict, dataclass, field
 from pathlib import Path, PurePosixPath
 
-from . import disks, identify, news, romfs, titles
+from . import disks, identify, news, nups, romfs, titles
 from .config import write_json
 from .i18n import t
 
@@ -77,11 +78,12 @@ class Game:
     label: str
     zip_root: str = ""  # the dump's folder inside a ZIP, "" for its root
     name: str = ""  # nxnative's name for the game, when it has a profile
-    # Its packages are not the only ones of their folder, or are in several
-    # folders: it is built from a folder of links to them (batch.py).
+    # Its packages, or its .nup files, are not the only ones of their folder,
+    # or are in several folders: it is built from a folder of links to them
+    # (batch.py).
     shared: bool = False
     base: bool = True  # holds the base game, not only an update or DLC
-    # A NUP's DLC images, from the aoc folder beside it, by their number.
+    # The DLC images of a NUP's game, from the aoc folder beside it, by their number.
     aoc: list[Path] = field(default_factory=list)
     # A dump's files as the look found them (DumpWalks): the plan takes its
     # fingerprint from there, without a walk of its own through them.
@@ -98,7 +100,8 @@ class Game:
     @property
     def source(self) -> Path:
         """What the player sees of it in the Finder: its folder, or its file."""
-        return self.inputs[0] if self.kind in ("nup", "zip") or self.shared else self.folder
+        one_file = self.kind == "zip" or self.kind == "nup" and len(self.inputs) == 1
+        return self.inputs[0] if one_file or self.shared else self.folder
 
     def fingerprint(self) -> str:
         """What the game's files are, by name, size and modification time.
@@ -124,20 +127,23 @@ class Discovery:
 
 
 def discover(sources: Path, profiles: dict[str, str] | None = None, keys: Path | None = None, cache: Path | None = None,
-             walks: DumpWalks | None = None) -> Discovery:
+             walks: DumpWalks | None = None, join_nups: bool = False) -> Discovery:
     """The games of SOURCES, sorted by size, and what kept other files out.
 
     PROFILES maps the title IDs nxnative has a profile for to the game's name.
     KEYS is the player's prod.keys, which tells the game of a package named
     without its title ID; CACHE keeps what files were found to hold
     (identify.Reader); WALKS, the dumps' walks through their files (none
-    kept, each dump walked, without it).
+    kept, each dump walked, without it). JOIN_NUPS: nxnative builds one game
+    from several .nup files (Engine.joins_nups), which are then one game here
+    (nups.py); without it, each is a copy of its game.
     """
     profiles = profiles or {}
     if not os.path.isdir(sources):
         raise FileNotFoundError(t("library.no_sources", path=sources))
-    look = _Look(sources, profiles, identify.Reader(keys, cache), walks or DumpWalks())
+    look = _Look(sources, profiles, identify.Reader(keys, cache), walks or DumpWalks(), join_nups)
     look.folder(sources, 0)
+    look.join_nups()
     look.reader.save()
     look.walks.save()
     found = Discovery(issues=look.issues)
@@ -171,14 +177,20 @@ def discover(sources: Path, profiles: dict[str, str] | None = None, keys: Path |
 class _Look:
     """One look through the sources folder, folder after folder."""
 
-    def __init__(self, sources: Path, profiles: dict[str, str], reader: identify.Reader, walks: DumpWalks):
+    def __init__(self, sources: Path, profiles: dict[str, str], reader: identify.Reader, walks: DumpWalks, joins_nups: bool = False):
         self.sources = sources
         self.profiles = profiles
         self.reader = reader
         self.walks = walks
+        self.joins_nups = joins_nups
         self.games: list[Game] = []
         self.issues: list[str] = []
         self._visited: set[tuple[int, int]] = set()
+        # The .nup files of each folder that holds no packages, and, of one
+        # with several, the folder of DLC images beside them: their game's
+        # when they are one game's (join_nups).
+        self._nups: dict[Path, list[Path]] = {}
+        self._images: dict[Path, Path] = {}
 
     def shown(self, path: Path) -> str:
         """PATH as the player finds it in their sources folder."""
@@ -222,11 +234,15 @@ class _Look:
         packages = [p for p in files if p.suffix.lower() in PACKAGE_SUFFIXES]
         nups = [p for p in files if p.suffix.lower() == NUP_SUFFIX]
         top = folder == self.sources
+        if nups and not packages:
+            self._nups[folder] = nups
         # A folder of DLC images: a NUP's when it is the one game beside it.
         aoc = next((f for f in folders if f.name.casefold() == AOC_FOLDER and _images_in(f)), None)
         if aoc is not None:
             folders = [f for f in folders if f != aoc]
-            if len(nups) != 1 or packages:
+            if self.joins_nups and len(nups) > 1 and not packages:
+                self._images[folder], aoc = aoc, None
+            elif len(nups) != 1 or packages:
                 self.issues.append(t("library.aoc_alone", name=self.shown(aoc)))
                 aoc = None
         if packages:
@@ -333,20 +349,98 @@ class _Look:
         except OSError as error:
             self.issues.append(t("library.unreadable", name=self.shown(nup), error=error))
             return
-        images = self._aoc(aoc, nup) if aoc is not None else []
-        size += sum(_size_of(p) for p in images)
-        self.games.append(Game(title_id, folder, "nup", [nup], size, titles.label(folder.name if alone else nup.name), aoc=images))
+        images = self._aoc(aoc, [nup]) if aoc is not None else []
+        self.games.append(Game(title_id, folder, "nup", [nup], size + _size(images), titles.label(folder.name if alone else nup.name), aoc=images))
 
-    def _aoc(self, folder: Path, nup: Path) -> list[Path]:
-        """The DLC images of FOLDER that nxnative takes beside NUP, by their
-        number: none when the NUP holds DLC of its own, which nxnative builds
-        instead (it refuses --aoc-dir then). What is left out is said."""
+    def join_nups(self) -> None:
+        """Makes one game of the .nup files nxnative builds as one (nups.py),
+        in one folder or in several, when it does. Those it would refuse
+        beside them are left out, which is said; the others stay as they
+        were found."""
+        applications: dict[str, list[Game]] = {}
+        for game in self.games if self.joins_nups else []:
+            if game.kind == "nup":
+                applications.setdefault(titles.application_id(game.title_id), []).append(game)
+        for application, games in applications.items():
+            if len(games) < 2:
+                continue
+            found = {game.inputs[0]: game for game in games}
+            for one in nups.together([nup for game in games if (nup := self._held(game, application)) is not None]):
+                self._join(one, found)
+        for folder, aoc in self._images.items():
+            game = next((g for g in self.games if g.kind == "nup" and set(self._nups[folder]) <= set(g.inputs)), None)
+            if game is None:
+                self.issues.append(t("library.aoc_alone", name=self.shown(aoc)))
+            else:
+                self._add_images(game, self._aoc(aoc, game.inputs))
+
+    def _held(self, game: Game, application: str) -> nups.Nup | None:
+        """What the .nup file of GAME holds of it; None when its table of
+        contents does not tell, or tells of another game than its name."""
+        path = game.inputs[0]
         try:
-            own = identify.nup_lists_dlc(nup)
-        except (OSError, identify.Unreadable):
-            own = False  # nxnative says what it cannot read
-        if own:
-            self.issues.append(t("library.aoc_in_nup", name=self.shown(folder), nup=self.shown(nup)))
+            packages = self.reader.contents(path)
+        except identify.Unreadable:
+            return None
+        if any(titles.application_id(p.title_id) != application if p.title_id else not p.empty for p in packages):
+            return None
+        return nups.Nup(path, game.title_id, game.size - _size(game.aoc), nups.Held.of(packages))
+
+    def _join(self, one: nups.Together, found: dict[Path, Game]) -> None:
+        """Gives the game of ONE's first .nup file its others; FOUND, the
+        game of each, as the look found them."""
+        game = found[one.first.path]
+        for nup in one.copies:
+            self.games.remove(found[nup.path])
+            self.issues.append(t("library.duplicate", name=self.shown(nup.path), title_id=game.title_id, other=self.shown(one.instead_of(nup).path)))
+        for nup in one.others:
+            other = found[nup.path]
+            self.games.remove(other)
+            game.inputs.append(nup.path)
+            game.size += nup.size
+            self._add_images(game, other.aoc)
+        beside = set(self._nups.get(game.folder, [])) if game.folder != self.sources else set()
+        if beside and beside <= {nup.path for nup in (one.first, *one.others, *one.copies)}:
+            game.label = titles.label(game.folder.name)
+        if one.others:
+            game.shared = beside != set(game.inputs)
+            if game.aoc and (own := self._with_dlc(game.inputs)) is not None:
+                for folder in dict.fromkeys(image.parent for image in game.aoc):
+                    self.issues.append(t("library.aoc_in_nup", name=self.shown(folder), nup=self.shown(own)))
+                game.size -= _size(game.aoc)
+                game.aoc = []
+
+    def _add_images(self, game: Game, images: list[Path]) -> None:
+        """Gives GAME the DLC images IMAGES of a folder, but one of a number
+        it has from another, which is said."""
+        taken = {int(image.stem): image for image in game.aoc}
+        for image in images:
+            kept = taken.setdefault(int(image.stem), image)
+            if kept is image:
+                game.size += size_of(image)
+            else:
+                self.issues.append(t("library.aoc_twice", name=self.shown(image), other=self.shown(kept)))
+        game.aoc = [taken[number] for number in sorted(taken)]
+
+    def _with_dlc(self, files: list[Path]) -> Path | None:
+        """The first of FILES, a game's .nup files, that holds DLC of its
+        own; nxnative says what it cannot read."""
+        for nup in files:
+            try:
+                if identify.nup_lists_dlc(nup):
+                    return nup
+            except (OSError, identify.Unreadable):
+                continue
+        return None
+
+    def _aoc(self, folder: Path, files: list[Path]) -> list[Path]:
+        """The DLC images of FOLDER that nxnative takes beside FILES, a
+        game's .nup files, by their number: none when one holds DLC of its
+        own, which nxnative builds instead (it refuses --aoc-dir then). What
+        is left out is said."""
+        own = self._with_dlc(files)
+        if own is not None:
+            self.issues.append(t("library.aoc_in_nup", name=self.shown(folder), nup=self.shown(own)))
             return []
         taken: dict[int, Path] = {}
         for image in _images_in(folder):
@@ -567,10 +661,10 @@ def _size(paths: list[Path]) -> int:
     measured counts for nothing, so that the player moving a file away, or
     another program writing and removing one, as the look goes through the
     folder, does not end the whole look on it."""
-    return sum(_size_of(p) for p in paths)
+    return sum(size_of(p) for p in paths)
 
 
-def _size_of(path: Path) -> int:
+def size_of(path: Path) -> int:
     try:
         return path.stat().st_size
     except OSError:

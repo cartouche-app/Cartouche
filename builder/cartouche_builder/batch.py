@@ -36,7 +36,7 @@ import zipfile
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cached_property, partial
 from pathlib import Path
 from typing import Callable
@@ -246,7 +246,8 @@ def survey(ctx: Context, update: bool = True, force: set[str] | None = None, log
         raise Blocked(t("batch.no_engine"))
     profiles = ctx.engine.profiles()
     try:
-        found = library.discover(ctx.config.path("sources"), {tid: p.name for tid, p in profiles.items()}, keys=ctx.config.path("keys"), cache=ctx.paths.identified, walks=library.DumpWalks(ctx.paths.dumps, trust=trust))
+        found = library.discover(ctx.config.path("sources"), {tid: p.name for tid, p in profiles.items()}, keys=ctx.config.path("keys"), cache=ctx.paths.identified, walks=library.DumpWalks(ctx.paths.dumps, trust=trust),
+                                 join_nups=ctx.engine.joins_nups)
         if not trust:
             retitle.follow(ctx, found.games)
         news.at("toolchain.identity")
@@ -362,6 +363,9 @@ class Runner(Trials, Room):
         # The title ID nxnative gave the game of a NUP it built, when it is
         # not the batch's: that of the program it holds (_heard).
         self._given: dict[str, str] = {}
+        # The fingerprint of the one .nup file a game was built from, when
+        # nxnative took no other of its own (_nups).
+        self._one_nup: dict[str, str] = {}
         self._turns = threading.Condition()
         self._ready = False
         self._started = False
@@ -628,12 +632,12 @@ class Runner(Trials, Room):
                 if library.dump_title_id(dump) != title_id:
                     raise _Failed(t("batch.zip_other_game"), "zip")
                 source = dump
-            elif game.kind == "nup":
+            elif game.kind == "nup" and len(game.inputs) == 1:
                 source = game.inputs[0]
             elif game.shared:
-                # Beside other games' packages, or in several folders: nxnative
+                # Beside another game's files, or in several folders: nxnative
                 # takes a folder of one game, so it gets one of links to them.
-                source = workspace.link_sources(title_id, game.inputs)
+                source = workspace.link_sources(title_id, game.inputs, game.label if game.kind == "nup" else "")
             else:
                 source = game.folder
             work = writing = workspace.build_folder(title_id)
@@ -679,7 +683,7 @@ class Runner(Trials, Room):
                     self.on_event("gpus", title_id, {"gpus": gpus.gpus, "added": len(gpus.added)})
                     if words := gpus.words():
                         note(words)
-                    args = builds.command(self.python, ctx.engine.build_script, source, work, out, keys, ctx.config.game_language, keep_extracted,
+                    args = builds.command(self.python, ctx.engine.build_script, self._nups(game, source), work, out, keys, ctx.config.game_language, keep_extracted,
                                           aoc=self._aoc(title_id, aoc), gpus=gpus.option)
 
                     def once(on_message, options: list[str], switches: dict[str, str]) -> builds.Result:
@@ -758,7 +762,7 @@ class Runner(Trials, Room):
                     ipa=name,
                     size=(games_folder / name).stat().st_size,
                     chain=info.chain or "",
-                    fingerprint=print_,
+                    fingerprint=self._one_nup.get(title_id, print_),
                     toolchain=identity,
                     version=info.version or str(result.game.get("version") or ""),
                     name=str(result.game.get("name") or info.name or ""),
@@ -951,6 +955,22 @@ class Runner(Trials, Room):
 
     # ---- The game's Mac app (macapps.py) -----------------------------------
 
+    def _nups(self, game: library.Game, source: Path) -> Path:
+        """SOURCE, what nxnative is given of GAME, when it takes a game split
+        over several .nup files (Engine.joins_nups), with a word of it either
+        way; else the one the game is built from, alone, and the game is built
+        again once nxnative takes them all. Asked of the checkout as it is
+        now, as the commit it builds from may have moved (fallback.py)."""
+        if game.kind != "nup" or len(game.inputs) == 1:
+            return source
+        if not self.ctx.engine.joins_nups:
+            self.on_event("message", game.title_id, t("batch.nups_unsupported", name=game.inputs[0].name))
+            self._one_nup[game.title_id] = fingerprint(replace(game, inputs=game.inputs[:1], aoc=[]))
+            return game.inputs[0]
+        self.on_event("message", game.title_id, t("batch.nups", count=len(game.inputs)))
+        self._one_nup.pop(game.title_id, None)
+        return source
+
     def _aoc(self, title_id: str, aoc: Path | None) -> Path | None:
         """AOC, the folder of a NUP's DLC images, when this checkout of
         nxnative takes it (--aoc-dir, from 21 November 2026), with a word
@@ -999,7 +1019,7 @@ class Runner(Trials, Room):
             # The app's files are clones of the extracted ones: nxnative keeps
             # them whatever it is asked.
             keep_extracted = True if ctx.engine.supports("--keep-extracted") else None
-            args = builds.command(self.python, ctx.engine.build_script, source, work, out, keys, ctx.config.game_language, keep_extracted, platform="mac-app",
+            args = builds.command(self.python, ctx.engine.build_script, self._nups(entry.game, source), work, out, keys, ctx.config.game_language, keep_extracted, platform="mac-app",
                                   aoc=self._aoc(title_id, aoc))
 
             def once(on_message, options: list[str], switches: dict[str, str]) -> builds.Result:
@@ -1077,7 +1097,7 @@ class Runner(Trials, Room):
                 size=size,
                 packed=place.packed,
                 chain=info.chain or "",
-                fingerprint=print_,
+                fingerprint=self._one_nup.get(title_id, print_),
                 toolchain=identity,
                 version=info.version or str(result.game.get("version") or ""),
                 name=str(result.game.get("name") or info.name or ""),

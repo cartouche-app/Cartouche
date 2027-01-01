@@ -32,7 +32,8 @@ Ouvrez un jeu et choisissez **Construire**. La première construction d'un gros 
 Mettez la mise à jour et les DLC d'un jeu avec lui dans votre dossier des dumps : le Builder les construit avec le jeu, la mise à jour la plus récente et chaque DLC.
 
 - **Les paquets** (`.nsp`, `.xci`, `.nsz`, `.xcz`) peuvent être à côté du jeu, dans un dossier à eux, comme `Zelda/Update/`, ou n'importe où ailleurs dans le dossier des dumps : le Builder reconnaît leur jeu à son ID du titre. Ils demandent `prod.keys`, choisi dans l'assistant de configuration ou dans les réglages.
-- **Un dump** les range dans `updates/<version>/` et `dlc/` ; le `.nup` d'un jeu Switch 2 contient ceux qui y ont été mis.
+- **Un dump** les range dans `updates/<version>/` et `dlc/`.
+- **Le `.nup` d'un jeu Switch 2** contient ceux qui y ont été mis. Sa mise à jour et ses DLC peuvent aussi être dans des fichiers `.nup` à eux, à côté de celui du jeu ou n'importe où ailleurs dans le dossier des dumps : le Builder en fait un seul jeu. Une mise à jour qui ne contient que les fichiers modifiés a aussi besoin de la version dont elle part.
 - **Un `.nup` sans ses DLC** les prend en images : mettez l'image de chaque DLC, `1.img`, `2.img`… selon son numéro, dans un dossier nommé `aoc` à côté du `.nup`, dans le dossier du jeu. nxnative fait une telle image de chaque DLC avec lequel il construit un jeu, dans le dossier `aoc` du dossier de construction du jeu. Un `.nup` qui contient ses propres DLC garde ceux-là.
 - **Une nouvelle mise à jour ou un nouveau DLC** dans le dossier des dumps fait reconstruire le jeu. Cartouche sur l'iPhone propose ensuite la mise à jour sur la fiche du jeu, sauvegardes gardées.
 
@@ -73,7 +74,7 @@ Chaque jeu garde un dossier de construction qui rend sa prochaine construction r
 
 ## Quand une construction n'aboutit pas
 
-L'erreur sous un jeu, dans **Constructions**, dit quoi faire quand vous pouvez agir : un disque plein, des fichiers du jeu abîmés à recopier depuis votre console, des `prod.keys` plus anciennes que le jeu, une mise à jour ou le jeu de base qui manque à vos dumps, ou un Xcode à mettre à jour. Quand vos clés sont en cause, **Choisir prod.keys…**, sur la fiche du jeu ou à la fin de la série, en prend d'autres, et les jeux qu'elles arrêtaient sont réessayés à la prochaine construction. Le NUP d'un jeu Switch 2 est relu en entier en tâche de fond avant d'être construit : s'il est abîmé, la bibliothèque dit **Fichier abîmé**, et le jeu n'est plus construit tant que vous ne l'avez pas recopié ou n'avez pas refait son NUP. Quand le dernier changement de nxnative casse la construction d'un jeu, le Builder le construit tout seul à partir d'un changement antérieur qui marchait.
+L'erreur sous un jeu, dans **Constructions**, dit quoi faire quand vous pouvez agir : un disque plein, des fichiers du jeu abîmés à recopier depuis votre console, des `prod.keys` plus anciennes que le jeu, une mise à jour ou le jeu de base qui manque à vos dumps, ou un Xcode à mettre à jour. Quand vos clés sont en cause, **Choisir prod.keys…**, sur la fiche du jeu ou à la fin de la série, en prend d'autres, et les jeux qu'elles arrêtaient sont réessayés à la prochaine construction. Le NUP d'un jeu Switch 2 est relu en entier en tâche de fond avant d'être construit : s'il est abîmé, la bibliothèque dit **Fichier abîmé**, et le jeu n'est plus construit tant que vous ne l'avez pas recopié ou n'avez pas refait son NUP. Quand un jeu est en plusieurs fichiers `.nup`, sa fiche dit lequel. Quand le dernier changement de nxnative casse la construction d'un jeu, le Builder le construit tout seul à partir d'un changement antérieur qui marchait.
 
 ## Ce qu'il ne fait jamais
 

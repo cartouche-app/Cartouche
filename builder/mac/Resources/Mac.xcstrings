@@ -7367,35 +7367,6 @@
         }
       }
     },
-    "gallery.damagedFileCopyTheGame" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beschädigte Datei: Kopiere das Spiel erneut oder erstelle seine NUP neu. 3 der 214 Dateien in seiner NUP sind nicht die, die sie angibt, und nxnative würde daran abbrechen. Sie wird erneut geprüft, sobald sich die Datei ändert, und dann erstellt"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Damaged file: copy the game again or make its NUP again. 3 of the 214 files in its NUP are not the ones it says it holds, and nxnative would stop on them. It is checked again once the file changes, then built"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Archivo dañado: copia de nuevo el juego o vuelve a hacer su NUP. 3 de los 214 archivos de su NUP no son los que dice contener, y nxnative se detendría en ellos. Se vuelve a comprobar cuando el archivo cambie, y luego se compila"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fichier abîmé : recopiez le jeu ou refaites son NUP. 3 des 214 fichiers de son NUP ne sont pas ceux qu'il annonce, et nxnative s'arrêterait dessus. Il sera vérifié de nouveau quand le fichier changera, puis construit"
-          }
-        }
-      }
-    },
     "gallery.downloadsPikmin4NspNot" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8001,6 +7972,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une copie a été remise %@, depuis la console de Cartouche : c’est maintenant la plus récente du dossier des sauvegardes."
+          }
+        }
+      }
+    },
+    "gameDetail.dumpInNups" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, in %@ .nup-Dateien"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, in %@ .nup files"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, en %@ archivos .nup"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, en %@ fichiers .nup"
           }
         }
       }
@@ -13979,6 +13979,35 @@
         }
       }
     },
+    "nupCheckCard.copyItAgain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beschädigte Datei: Kopiere %@ erneut oder erstelle sie neu"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Damaged file: copy %@ again or make it again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivo dañado: copia de nuevo %@ o vuelve a hacerlo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichier abîmé : recopiez %@ ou refaites-le"
+          }
+        }
+      }
+    },
     "nupCheckCard.couldNotBeChecked" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14182,6 +14211,35 @@
         }
       }
     },
+    "nupCheckCard.itIsCutShort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie ist unvollständig oder ihr Inhaltsverzeichnis passt nicht zu ihr (nur teilweise kopiert oder heruntergeladen?), und nxnative würde daran abbrechen. "
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is cut short, or its table of contents does not match it (copied or downloaded partly?), and nxnative would stop on it. "
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Está incompleto, o su tabla de contenido no corresponde (¿copiado o descargado en parte?), y nxnative se detendría en él. "
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il est incomplet, ou sa table des matières ne lui correspond pas (copié ou téléchargé en partie ?), et nxnative s’arrêterait dessus. "
+          }
+        }
+      }
+    },
     "nupCheckCard.itsNup" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14236,6 +14294,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Son NUP est incomplet, ou sa table des matières ne lui correspond pas (copié ou téléchargé en partie ?), et nxnative s’arrêterait dessus. "
+          }
+        }
+      }
+    },
+    "nupCheckCard.itsNups" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seine NUPs"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its NUPs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sus NUP"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses NUP"
           }
         }
       }

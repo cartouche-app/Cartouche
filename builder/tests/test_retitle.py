@@ -49,7 +49,7 @@ class SwitchTwoEditions(BatchHome):
             mac_attempt=Attempt(at=now_iso(), result="failed", error="nxnative ended without a Mac app", cause="no_app", **made),
         ))
         make_ipa(self.games / f"{SWITCH} [{WONDER}].ipa", {"DMTitleID": WONDER_2, "DMCommit": made["commit"], "CFBundleName": SWITCH_2})
-        for path in (ctx.paths.icons / f"{WONDER}.jpg", checks.log_of(ctx.paths, WONDER)):
+        for path in (ctx.paths.icons / f"{WONDER}.jpg", ctx.paths.logs / "checks" / f"{WONDER}.log", checks.log_of(ctx.paths, WONDER, self.nup)):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(WONDER)
         return ctx
@@ -82,8 +82,9 @@ class SwitchTwoEditions(BatchHome):
         self.assertEqual((config.only, config.skip, config.skip_ios, config.skip_mac), ([WONDER, WONDER_2, MKW], [WONDER, WONDER_2], [WONDER, WONDER_2], [MKW]))
         self.assertEqual(config.aliases, {WONDER: ["smbw"], WONDER_2: ["smbw"]})
         self.assertEqual([p.name for p in ctx.paths.icons.iterdir()], [f"{WONDER_2}.jpg"])
-        self.assertFalse(checks.log_of(ctx.paths, WONDER).exists())
-        self.assertEqual(checks.log_of(ctx.paths, WONDER_2).read_text(), WONDER)
+        # Its file's log, and the one an earlier version named after the game.
+        self.assertEqual(checks.logs_of(ctx.paths, WONDER), [])
+        self.assertEqual(checks.logs_of(ctx.paths, WONDER_2), [checks.log_of(ctx.paths, WONDER_2, self.nup), ctx.paths.logs / "checks" / f"{WONDER_2}.log"])
 
     def test_its_mac_app_alone_is_built(self):
         # Refused by the earlier version once built, at this same commit.

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import contextlib
 import errno
+import hashlib
 import os
 import plistlib
 import struct
@@ -228,15 +229,79 @@ def make_xci(path: Path, title_ids: list[str], key: bytes = HEADER_KEY) -> Path:
     return path
 
 
-def make_nup(path: Path, packages: list[tuple[str, int]]) -> Path:
-    """A NUP's superblock and table of contents: (title ID, kind) per package
-    (0 base, 1 update, 2 DLC), with no files."""
-    toc = b"TOC\x01" + struct.pack("<IQQQQQ", len(packages), 0, 0, 0x30 + 0x40 * len(packages), 0, 0)
-    for title_id, kind in packages:
-        toc += struct.pack("<QIIIIBBHIQI20x", int(title_id, 16), 0, 0xFFFFFFFF, 0xFFFFFFFF, 0, kind, 0, 0, 0, 0, 0)
-    head = struct.pack("<4sHHQQ32sQQII16s32s", b"NUP\x01", 0x80, 0, 0x80, len(toc), bytes(32), 0x80 + len(toc), 0x80 + len(toc), len(packages), 0, bytes(16), bytes(32))
+def nup_container(packages: list[tuple]) -> bytes:
+    """A NUP as its format has it (https://github.com/a55uka/nup, SPEC v1):
+    its superblock, its table of contents and the bytes of its files. Each of
+    PACKAGES is its title ID and its kind (0 base, 1 update, 2 DLC), then,
+    when they are given, its version, its files by their paths, and its
+    flags (1: an update made to do without its base game)."""
+    records: list[tuple] = []
+    folders: list[tuple] = []
+    files: list[tuple] = []
+    inside: list[tuple[bool, int]] = []
+    names, data = bytearray(), bytearray()
+
+    def name(text: str) -> tuple[int, int]:
+        at = len(names)
+        names.extend(text.encode())
+        return at, len(text.encode())
+
+    def file(text: str, content: bytes) -> int:
+        at = len(data) if content else 0
+        data.extend(content + bytes(-len(content) % 16))
+        files.append((*name(text), len(content), at, len(content), hashlib.sha256(content).digest(), bool(content)))
+        return len(files) - 1
+
+    def folder(text: str, held: dict) -> int:
+        number = len(folders)
+        folders.append(())
+        entries = [(True, folder(child, what)) if isinstance(what, dict) else (False, file(child, what)) for child, what in sorted(held.items())]
+        folders[number] = (*name(text), len(inside), len(entries), 0)
+        inside.extend(entries)
+        return number
+
+    for title_id, kind, *more in packages:
+        version, held, flags = (*more, *(0, None, 0)[len(more):])
+        tree: dict = {}
+        for path, content in (nup_files(title_id, kind) if held is None else held).items():
+            *above, last = path.split("/")
+            here = tree
+            for part in above:
+                here = here.setdefault(part, {})
+            here[last] = content
+        root = folder("", tree)
+        right_in = {part: number for part, number in zip(sorted(tree), (n for _, n in inside[folders[root][2] :])) if isinstance(tree[part], dict)}
+        records.append((int(title_id, 16), root, right_in.get("exefs", 0xFFFFFFFF), right_in.get("romfs", 0xFFFFFFFF), version, kind, flags, 0, 0, 0, 0))
+    pool = 0x30 + 0x40 * len(records) + 0x18 * len(folders) + 0x50 * len(files) + 4 * len(inside)
+    size = pool + len(names)
+    blob = 0x80 + size + (-size % 16)
+    toc = b"TOC\x01" + struct.pack("<IQQQQQ", len(records), len(folders), len(files), pool, len(names), 0)
+    toc += b"".join(struct.pack("<QIIIIBBHIQI20x", *record) for record in records)
+    toc += b"".join(struct.pack("<IIIIQ", *record) for record in folders)
+    toc += b"".join(struct.pack("<IIQQQ32sBBH12x", at, length, whole, blob + extent if there else 0, held, digest, 0, 0, 0)
+                    for at, length, whole, extent, held, digest, there in files)
+    toc += b"".join(struct.pack("<I", number if is_folder else len(folders) + number) for is_folder, number in inside) + names
+    head = struct.pack("<4sHHQQ32sQQII16s32s", b"NUP\x01", 0x80, 0, 0x80, len(toc), hashlib.sha256(toc).digest(),
+                       blob, blob + len(data), len(records), 0, bytes(16), bytes(32))
+    return (head + toc).ljust(blob, b"\0") + data
+
+
+def nup_files(title_id: str, kind: int) -> dict[str, bytes]:
+    """The files of a NUP's package, a few bytes: the code and the files of a
+    base game or an update, the files of a DLC; none for a record that names
+    no game."""
+    if not int(title_id, 16):
+        return {}
+    if kind > 1:
+        return {"romfs/bonus.bin": f"files of {title_id}".encode()}
+    program = f"{int(title_id, 16) & ~0x800:016X}"
+    return {"exefs/main": b"code", "exefs/main.npdm": npdm(program), "romfs/data.bin": f"files of {title_id}".encode()}
+
+
+def make_nup(path: Path, packages: list[tuple]) -> Path:
+    """The NUP of PACKAGES (nup_container) at PATH."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(head + toc)
+    path.write_bytes(nup_container(packages))
     return path
 
 

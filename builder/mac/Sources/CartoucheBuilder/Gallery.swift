@@ -166,8 +166,10 @@ enum Gallery {
         case activityGone = "activity-gone", libraryGone = "library-gone"
         // A game whose NUP, read whole before its build, was found damaged
         // (decision 202): its tile in the library, and its sheet, which
-        // says first what to do, in a window as tall as the sheet.
-        case gameDamaged = "game-damaged"
+        // says first what to do, in a window as tall as the sheet; and the
+        // same game split over several NUPs (decision 277), the sheet down to
+        // how many, one of them damaged, which it names (GalleryNups.swift).
+        case gameDamaged = "game-damaged", gameNups = "game-nups"
         // A game nxnative has no profile for, which the player surveyed and
         // built with nxnative's commands, in Terminal, beside its files
         // (decision 209): its IPA in the games folder already, its Mac app
@@ -211,7 +213,7 @@ enum Gallery {
         /// as the page, which AppKit would fit to the screen.
         var isTall: Bool {
             isWholeSheet || [.storageMac, .storageNAS, .iphoneGames, .iphoneCable, .iphoneSending, .consoleSystem, .consoleStorage, .consoleMeasures, .consoleReport,
-                             .consoleCheats, .activitySplit, .activityRefused, .gameSplit, .gameDamaged, .gameHandmade, .gameKeys,
+                             .consoleCheats, .activitySplit, .activityRefused, .gameSplit, .gameDamaged, .gameNups, .gameHandmade, .gameKeys,
                              .gameUpdate].contains(self)
         }
 
@@ -274,6 +276,8 @@ enum Gallery {
             case .gameSplit: return CGSize(width: 1024, height: 1150)
             // The sheet down to why: its NUP's check first.
             case .gameDamaged: return CGSize(width: 1024, height: 1000)
+            // And down to its dump, in how many files.
+            case .gameNups: return CGSize(width: 1024, height: 1360)
             // The sheet down to its Mac app: where its build was made, and its copy.
             case .gameHandmade: return CGSize(width: 1024, height: 1400)
             // The sheet down to why it was refused, and what to do.
@@ -745,12 +749,7 @@ enum Gallery {
             if split || page == .gameSplit {
                 library.games.append(Gallery.splitGame)
             }
-            // First in the library, its tile beside its sheet.
-            if page == .gameDamaged, let index = library.games.firstIndex(where: { $0.titleID == Gallery.damagedTitleID }) {
-                var damaged = library.games.remove(at: index)
-                Gallery.damage(&damaged)
-                library.games.insert(damaged, at: 0)
-            }
+            Gallery.damage(&library, on: page)
             if page == .gameHandmade, let index = library.games.firstIndex(where: { $0.titleID == Gallery.handmadeTitleID }) {
                 Gallery.handmade(&library.games[index])
             }
@@ -798,7 +797,7 @@ enum Gallery {
                  .iphoneRenewalTeam, .iphoneRenewalDevices, .iphoneRenewalRefused:
                 model.section = .iphone
             case .libraryRoom, .libraryUpdate, .libraryGone, .libraryStopped, .libraryUnreached, .libraryNew, .game, .gameNarrow, .gameNewer, .gameQueue, .gameXcode,
-                 .gameUnbuilt, .gameAfterConsole, .gameSplit, .gameDamaged, .gameHandmade, .gameCrashing, .gameCrashingOlder, .gameCrashingKept, .gameKeys, .gameUpdate, .gameLow, .gameInstall:
+                 .gameUnbuilt, .gameAfterConsole, .gameSplit, .gameDamaged, .gameNups, .gameHandmade, .gameCrashing, .gameCrashingOlder, .gameCrashingKept, .gameKeys, .gameUpdate, .gameLow, .gameInstall:
                 model.section = .library
             case .setup, .setupXcode, .setupFailed: model.section = .setup
             default: break
@@ -807,7 +806,7 @@ enum Gallery {
             if page == .gameXcode { model.selection = "01004D300C5AE000" }
             if page == .gameUnbuilt { model.selection = Gallery.unbuilt.titleID }
             if page == .gameSplit { model.selection = Gallery.splitTitleID }
-            if page == .gameDamaged { model.selection = Gallery.damagedTitleID }
+            if page == .gameDamaged || page == .gameNups { model.selection = Gallery.damagedTitleID }
             if page == .gameHandmade { model.selection = Gallery.handmadeTitleID }
             if [.gameCrashing, .gameCrashingOlder, .gameCrashingKept].contains(page) { model.selection = Gallery.crashingTitleID }
             if page == .gameKeys || page == .gameUpdate { model.selection = Gallery.refusals(on: page).first?.titleID }
@@ -1045,22 +1044,6 @@ enum Gallery {
                               "size": 18_600_000_000] as [String: Any]] as [String: Any],
         ]
         return decoded(Game.self, game)
-    }
-
-    /// Super Smash Bros. Ultimate, its NUP copied again since its build and
-    /// read whole before the next (decision 202): 3 of its 214 files are
-    /// not the ones it says it holds, as the engine says it (checks.py,
-    /// Engine.xcstrings), and it is not built until the file changes. Its numbers
-    /// are made up.
-    static let damagedTitleID = "01006A800016E000"
-
-    static func damage(_ game: inout Game) {
-        game.state = .damaged
-        game.due = false
-        game.reasons = ["damaged"]
-        game.detail = tr("gallery.damagedFileCopyTheGame", "Damaged file: copy the game again or make its NUP again. 3 of the 214 files in its NUP are not the ones it says it holds, and nxnative would stop on them. It is checked again once the file changes, then built")
-        game.check = NupCheck(state: .damaged, files: 214, damaged: 3, at: ISO8601DateFormatter().string(from: Date().addingTimeInterval(-2 * 3_600)),
-                              commit: String(head.prefix(12)), log: "/tmp/smash-check.log", key: "5f0e3b2a91c4d7e8")
     }
 
     /// Xenoblade Chronicles 3, which nxnative has no profile for: the player

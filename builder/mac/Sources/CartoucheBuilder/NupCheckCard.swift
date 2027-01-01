@@ -7,7 +7,8 @@
 //  SHA-256, by nxnative's pack_nup.py. Waiting, being read, sound, damaged
 //  (not built until the file changes: what to do, how many files, its log
 //  and the file in the Finder) or not told (built anyway, read again
-//  later).
+//  later). Of a game split over several (decision 277), the one that
+//  matters most, named: each is read on its own.
 //
 
 import BuilderKit
@@ -19,7 +20,8 @@ struct NupCheckCard: View {
     let check: NupCheck
 
     var body: some View {
-        GameDetailView.SheetPart(title: tr("nupCheckCard.itsNup", "Its NUP"), trailing: check.date.map { Format.relative($0) } ?? "") {
+        GameDetailView.SheetPart(title: game.inSeveralNups ? tr("nupCheckCard.itsNups", "Its NUPs") : tr("nupCheckCard.itsNup", "Its NUP"),
+                                 trailing: check.date.map { Format.relative($0) } ?? "") {
             VStack(alignment: .leading, spacing: 8) {
                 Label {
                     Text(headline)
@@ -32,6 +34,14 @@ struct NupCheckCard: View {
                     }
                 }
                 .font(.callout.weight(.medium))
+                // Which one it is of: the headline of a damaged one says it.
+                if let name = check.nupName, check.state != .damaged, check.state != .sound {
+                    Text(name)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if !explanation.isEmpty {
                     Text(explanation)
                         .font(.callout)
@@ -75,8 +85,8 @@ struct NupCheckCard: View {
             Button(tr("common.openItsLog", "Open its log")) { model.open(log) }
                 .fixedSize()
         }
-        if check.state == .damaged, let source = game.source, !source.isEmpty {
-            Button(tr("common.showInTheFinder", "Show in the Finder")) { model.reveal(source) }
+        if check.state == .damaged, let file = [check.nup, game.source].compactMap({ $0 }).first(where: { !$0.isEmpty }) {
+            Button(tr("common.showInTheFinder", "Show in the Finder")) { model.reveal(file) }
                 .fixedSize()
         }
     }
@@ -86,7 +96,9 @@ struct NupCheckCard: View {
         case .waiting: return tr("nupCheckCard.readBeforeItIsBuilt", "Read before it is built")
         case .checking: return tr("nupCheckCard.beingReadNow", "Being read now…")
         case .sound: return tr("nupCheckCard.everyFileMatches", "Every file matches")
-        case .damaged: return reasonText("damaged")
+        case .damaged:
+            guard let name = check.nupName else { return reasonText("damaged") }
+            return trf("nupCheckCard.copyItAgain", "Damaged file: copy %@ again or make it again", "\(name)")
         case .unknown: return tr("nupCheckCard.couldNotBeChecked", "Could not be checked")
         }
     }
@@ -100,6 +112,9 @@ struct NupCheckCard: View {
         case .damaged:
             let again = tr("nupCheckCard.itIsCheckedAgainOnce", "It is checked again once the file changes, then built.")
             guard check.files > 0, check.damaged > 0 else {
+                guard check.nupName == nil else {
+                    return tr("nupCheckCard.itIsCutShort", "It is cut short, or its table of contents does not match it (copied or downloaded partly?), and nxnative would stop on it. ") + again
+                }
                 return tr("nupCheckCard.itsNupIsCutShort", "Its NUP is cut short, or its table of contents does not match it (copied or downloaded partly?), and nxnative would stop on it. ") + again
             }
             guard check.damaged > 1 else {

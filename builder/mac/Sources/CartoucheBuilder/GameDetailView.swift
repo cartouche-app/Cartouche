@@ -291,7 +291,8 @@ struct GameDetailView: View {
                 // Made with nxnative's commands, on its way to the games folder (HandmadeBuild.swift).
                 if let made = game.handmade?.ipaDue { HandmadeTakeIn(made: made, copying: game.handmade?.now == "ipa", app: false) }
                 if let size = game.sourceSize, size > 0 {
-                    Fact(tr("gameDetail.itsDump", "Its dump"), Format.size(size))
+                    Fact(tr("gameDetail.itsDump", "Its dump"),
+                         game.inSeveralNups ? trf("gameDetail.dumpInNups", "%@, in %@ .nup files", "\(Format.size(size))", "\(game.nups ?? 0)") : Format.size(size))
                 }
             }
         }

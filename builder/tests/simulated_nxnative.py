@@ -19,7 +19,8 @@ describes it (docs/frontends.md) and its script does it (seedds/nxnative
 - what it reads, as nxnative reads it: a folder of one game's packages (the
   base game, its update, its DLC; prod.keys needed), a dump
   (base/exefs/main.npdm, updates/<version>/, dlc/), or a NUP, the file or a
-  folder holding it;
+  folder holding it, or several, one game's (from seedds/nxnative a4a3c237,
+  28 December 2026);
 - what it refuses of a folder of packages, before anything else is said
   (seedds/nxnative 26a80504, 27 December 2026): each file it leaves out, and
   why, on a line of its own ("skipping an empty file: ...", "[RED] skipping
@@ -138,6 +139,8 @@ LANGUAGES = ("ja", "en-US", "en", "fr", "de", "it", "es", "zh-Hans", "ko", "nl",
 NUP_SUPER = struct.Struct("<4sHHQQ32sQQII16s32s")
 NUP_TOC = struct.Struct("<4sIQQQQQ")
 NUP_PACKAGE = struct.Struct("<QIIIIBBHIQI20x")
+NUP_FOLDER = struct.Struct("<IIIIQ")
+NUP_FILE = struct.Struct("<IIQQQ32sBBH12x")
 
 
 class BuildError(Exception):
@@ -486,55 +489,86 @@ def scan_dump(folder: Path) -> Family:
     return family
 
 
-def scan_nup(path: Path) -> Family:
-    """A NUP: its superblock and table of contents as the format has them,
-    then, in the tests' NUPs, each package's files (world.make_nup)."""
+def nup_files(path: Path) -> list[Path]:
+    """The NUPs of one game: PATH when it is one, else every one of the
+    folder when no package is beside them (from seedds/nxnative a4a3c237, 28
+    December 2026: a folder that held two was refused before)."""
+    if path.is_file():
+        return [path] if path.suffix.lower() == ".nup" else []
+    inside = [p for p in sorted(path.iterdir()) if not p.name.startswith(".")]
+    return [] if any(p.suffix.lower() in PACKAGES for p in inside) else [p for p in inside if p.suffix.lower() == ".nup"]
+
+
+def nup_packages(path: Path) -> list[tuple[str, int, int, dict[str, bytes]]]:
+    """The packages of a NUP, as the format has them: the title ID of each,
+    its kind, its version and its files by their paths."""
     data = path.read_bytes()
     if len(data) < NUP_SUPER.size or data[:3] != b"NUP":
         raise BuildError(f"{path}: not a NUP")
-    _magic, _head, _, toc_offset, toc_size, _, _, file_size, count, _, _, _ = NUP_SUPER.unpack_from(data)
-    if len(data) < file_size:
+    _, _, _, toc, _, _, _, file_size, *_ = NUP_SUPER.unpack_from(data)
+    if len(data) != file_size:
         raise BuildError(f"{path.name}: {len(data):,} bytes, its header says {file_size:,} (copied or downloaded partly?)")
-    packages = [NUP_PACKAGE.unpack_from(data, toc_offset + NUP_TOC.size + i * NUP_PACKAGE.size) for i in range(count)]
-    bases = [p for p in packages if p[5] == 0]
+    _, count, folders, files, pool, _, _ = NUP_TOC.unpack_from(data, toc)
+    packages = toc + NUP_TOC.size
+    folder_at = packages + count * NUP_PACKAGE.size
+    file_at = folder_at + folders * NUP_FOLDER.size
+    children = file_at + files * NUP_FILE.size
+
+    def named(at: int, length: int) -> str:
+        return data[toc + pool + at : toc + pool + at + length].decode()
+
+    def held(folder: int, above: str = "") -> dict[str, bytes]:
+        _, _, first, number, _ = NUP_FOLDER.unpack_from(data, folder_at + folder * NUP_FOLDER.size)
+        found: dict[str, bytes] = {}
+        for (child,) in struct.iter_unpack("<I", data[children + 4 * first : children + 4 * (first + number)]):
+            if child < folders:
+                at, length, *_ = NUP_FOLDER.unpack_from(data, folder_at + child * NUP_FOLDER.size)
+                found.update(held(child, f"{above}{named(at, length)}/"))
+            else:
+                at, length, size, start, *_ = NUP_FILE.unpack_from(data, file_at + (child - folders) * NUP_FILE.size)
+                found[above + named(at, length)] = data[start : start + size]
+        return found
+
+    found = [NUP_PACKAGE.unpack_from(data, packages + i * NUP_PACKAGE.size) for i in range(count)]
+    return [(f"{title_id:016X}", kind, version, held(root)) for title_id, root, _, _, version, kind, *_ in found]
+
+
+def scan_nups(files: list[Path], name: str) -> Family:
+    """A game's NUPs, read as one (pack_nup.py, Game and scan): its base
+    game, its updates and its DLC, in whichever file each is."""
+    packages = [package for path in files for package in nup_packages(path)]
+    where = files[0] if len(files) == 1 else files[0].parent
+    bases = [title_id for title_id, kind, _, _ in packages if kind == 0]
     if not bases:
-        raise BuildError(f"{path.name}: no base game in the NUP")
-    family = Family(f"{bases[0][0]:016X}", "nup")
-    family.files = [path]
-    family.name = re.sub(r"\s*\[[^\]]*\]", "", path.stem).strip()
-    end = toc_offset + toc_size
-    index_size = struct.unpack_from("<I", data, end)[0] if len(data) >= end + 4 else 0
-    index = json.loads(data[end + 4 : end + 4 + index_size]) if index_size else []
-    cursor = end + 4 + index_size
-    for package in index:
-        files: dict[str, bytes] = {}
-        for name, size in package["files"]:
-            files[name] = data[cursor : cursor + size]
-            cursor += size
-        version = int(package.get("version", 0))
-        if package.get("kind", 0) == 1:
+        raise BuildError(f"{where}: no base game: add the NUP with the base game, or use updates marked standalone_update with complete exefs/ and romfs/")
+    if len(bases) > 1:
+        raise BuildError(f"{where}: {len(bases)} base packages of program {bases[0]}")
+    family = Family(bases[0], "nup")
+    family.files, family.name = files, name
+    for title_id, kind, version, held in packages:
+        if kind == 2 and title_id in family.dlc:
+            raise BuildError(f"{where}: DLC {title_id} more than once")
+        if kind == 2:
+            family.dlc.append(title_id)
+        elif f"v{version}" in family.contents:
+            raise BuildError(f"{where}: two updates of version {version}")
+        else:
+            family.contents[f"v{version}"] = held
             family.version = max(family.version, version)
-        if package.get("kind", 0) in (0, 1):
-            family.contents[f"v{version}"] = files
-    family.dlc = [f"{p[0]:016X}" for p in packages if p[5] == 2]
     return family
 
 
 def scan(source: Path, keys: Path | None, want: str | None) -> Family:
     if source.is_file():
-        if source.suffix.lower() == ".nup":
-            return scan_nup(source)
+        if nup_files(source):
+            return scan_nups([source], re.sub(r"\s*\[[^\]]*\]", "", source.stem).strip())
         raise BuildError(f"{source}: give the folder that holds the game's files")
     if not source.is_dir():
         raise BuildError(f"{source}: no such folder")
     if (source / "base" / "exefs").is_dir() or (source / "exefs").is_dir():
         return scan_dump(source)
-    nups = sorted(p for p in source.iterdir() if p.suffix.lower() == ".nup" and not p.name.startswith("."))
-    if nups and not any(p.suffix.lower() in PACKAGES for p in source.iterdir()):
-        if len(nups) > 1:
-            raise BuildError(f"more than one NUP in {source}: give the one to pack")
-        return scan_nup(nups[0])
-    return scan_packages(source, keys, want)
+    nups = nup_files(source)
+    return scan_nups(nups, source.name) if nups else scan_packages(source, keys, want)
 
 
 def other_metal(selected: str) -> str:
