@@ -2,13 +2,14 @@
 
 import json
 import os
+import re
 import sys
 import time
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from cartouche_builder import api, batch, build_for, library
+from cartouche_builder import api, batch, build_for, library, pipelines
 from cartouche_builder import config as configs
 from cartouche_builder.engine import EngineError
 from cartouche_builder.paths import Paths
@@ -69,6 +70,40 @@ class Models(unittest.TestCase):
     def test_a_mac_or_an_unknown_name_reads_bc(self):
         for model in ("Mac16,12", "", "iPhone", "iPhone15", "x86_64"):
             self.assertTrue(build_for.reads_bc(model), model)
+
+
+    def test_their_gpus_as_metal_names_them(self):
+        """What a game's pipeline archive is made for (pipelines.py): those of
+        the chips below, as nxnative and Apple's metal-tt know them."""
+        for gpu, models in {
+            "g12p": ("iPhone12,1", "iPhone12,8"),  # A13
+            "g13p": ("iPhone13,1", "iPhone13,4", "iPad13,1", "iPad13,2", "iPad13,18", "iPad13,19"),  # A14
+            "g14p": ("iPhone14,5", "iPhone14,6", "iPhone14,7", "iPad14,1", "iPad14,2"),  # A15
+            "g15p": ("iPhone15,2", "iPhone15,4", "iPad15,7", "iPad15,8"),  # A16
+            "g16p": ("iPhone16,1", "iPhone16,2", "iPad16,1", "iPad16,2"),  # A17 Pro
+            "g17p": ("iPhone17,1", "iPhone17,3", "iPhone17,5"),  # A18, A18 Pro
+            "g18p": ("iPhone18,1", "iPhone18,3", "iPhone18,4"),  # A19, A19 Pro
+            "g19p": ("iPhone19,1", "iPhone19,4"),  # A20, A20 Pro
+            "g13g": ("iPad13,4", "iPad13,8", "iPad13,16"),  # M1
+            "g14g": ("iPad14,3", "iPad14,5", "iPad14,8", "iPad14,10"),  # M2
+            "g15g": ("iPad15,3", "iPad15,5"),  # M3
+            "g16g": ("iPad16,3", "iPad16,5"),  # M4
+            "g17g": ("iPad17,1",),  # M5
+            # One that does not say, an older iPad or one made since.
+            "": ("", "iPad12,1", "iPad19,1", "Mac16,12", "iPhone", "iPhone 15,4"),
+        }.items():
+            for model in models:
+                self.assertEqual(build_for.gpu_of(model), gpu, model)
+
+    def test_each_model_the_app_offers_has_one(self):
+        offered = re.findall(r'Model\(id: "([^"]+)"', (FIXTURE.parents[3] / "Sources" / "BuilderKit" / "BuildFor.swift").read_text(encoding="utf-8"))
+        self.assertGreater(len(offered), 30)
+        self.assertEqual([model for model in offered if not pipelines.is_architecture(build_for.gpu_of(model))], [])
+
+    def test_what_cartouche_says_of_the_gpu_wins_over_the_model(self):
+        self.assertEqual(build_for.Device("iPad", "iPad17,1", gpu="applegpu_g17x").architecture, "applegpu_g17x")
+        self.assertEqual(build_for.Device("iPhone", "iPhone18,1").architecture, "g18p")
+        self.assertEqual(build_for.Device("iPhone").architecture, "")
 
 
 class Sources(unittest.TestCase):

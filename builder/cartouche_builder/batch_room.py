@@ -13,10 +13,12 @@ A build now makes its room as it goes, from what other games left in the
 builder's own folders (Room._clear):
 
 - as each of nxnative's stages begins, for the IPA, from the size of the
-  files extracted (Room._following);
+  files extracted and of the game's pipeline archive (Room._following);
 - when the disk fills up all the same, or nxnative finds too little room
   before it starts: the game is then built again at once, from what its build
-  folder holds, its shaders among it (Room._with_room).
+  folder holds, its shaders among it (Room._with_room), and without its
+  pipeline archive, which it can do without, when there is nothing else to
+  remove.
 
 Runner, in batch.py, takes these steps from Room as its own.
 """
@@ -27,7 +29,7 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable
 
-from . import causes, disks, freespace
+from . import causes, disks, freespace, pipelines
 from .i18n import t
 from .library import walk_size
 from .workspace import Workspace, drop_extracted, free_gb
@@ -106,8 +108,9 @@ class Room:
     def _following(self, workspace: Workspace, work: Path, title_id: str) -> Callable[["builds.Progress"], None]:
         """What follows the progress of TITLE_ID's build in WORK
         (build.run's ON_PROGRESS). As each of nxnative's stages begins, room
-        is made for the IPA, which holds the files extracted: before the disk
-        is full, which stops more than a build."""
+        is made for the IPA, which holds the files extracted and the game's
+        pipeline archive: before the disk is full, which stops more than a
+        build."""
         stage, versions, size = "", None, 0
 
         def follow(progress: "builds.Progress") -> None:
@@ -121,21 +124,27 @@ class Room:
                 found = sorted(os.listdir(work / "extract"))
                 if found != versions:
                     versions, size = found, walk_size(work / "extract")
-                self._make_room(workspace, size / 2**30 + MARGIN_GB, title_id)
+                self._make_room(workspace, (size + pipelines.weight(work)) / 2**30 + MARGIN_GB, title_id)
             except OSError:
                 pass  # nothing extracted yet, or a disk that nxnative finds full too
 
         return follow
 
     def _with_room(self, build: Callable[[], "builds.Result"], entry: "Entry", workspace: Workspace, work: Path, stop: "_Stop",
-                   note: Callable[[str], None]) -> "builds.Result":
+                   note: Callable[[str], None], do_without: Callable[[], bool] = lambda: False) -> "builds.Result":
         """The result of BUILD, which builds ENTRY's game in WORK, run once
         more each time it ended on a full disk that has room again
-        (_room_again), with the time of all of them. NOTE writes a line in
-        the game's log."""
+        (_room_again), or that has more of it once the build does without
+        something (DO_WITHOUT, which says whether it does from now on), with
+        the time of all of them. NOTE writes a line in the game's log."""
         result, again = build(), False
-        while result.cause == "no_space" and not stop.is_set() and self._room_again(workspace, work, entry, result, again):
-            note("the disk was full and has room again: built once more, from what the build folder holds")
+        while result.cause == "no_space" and not stop.is_set():
+            if self._room_again(workspace, work, entry, result, again):
+                note("the disk was full and has room again: built once more, from what the build folder holds")
+            elif do_without():
+                note("the disk is full: built once more, without the game's pipeline archive")
+            else:
+                break
             duration = result.duration
             result, again = build(), True
             result.duration += duration
@@ -156,6 +165,7 @@ class Room:
             return False  # another disk than the build folders'
         asked = disks.NEEDED.search(said)
         needed = max(float(asked.group(1)) if asked else 0.0, walk_size(work / "extract") / 2**30, entry.game.size / 2**30) + MARGIN_GB
+        needed += pipelines.weight(work) / 2**30
         try:
             usable, free = free_gb(root), _free_now_gb(root)
             if not again and usable >= needed:
