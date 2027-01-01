@@ -329,10 +329,10 @@
             // The counts of the catalog, as the filters count them: On iPhone has
             // the games nxnative plays there, and those a sheet's result says
             // play there (catalog/games, CartoucheEntry.playsOnIPhone).
-            '<div class="filters"><span class="filter is-on">' + ic("grid") + t("screens.all") + " <b>615</b></span>" +
+            '<div class="filters"><span class="filter is-on">' + ic("grid") + t("screens.all") + " <b>783</b></span>" +
             '<span class="filter">' + ic("check") + t("screens.myLibrary") + " <b>" + mine + "</b></span>" +
             '<span class="filter">' + ic("iphone") + t("screens.onIphone") + " <b>84</b></span>" +
-            '<span class="filter">' + ic("laptop") + t("screens.onMac") + " <b>421</b></span></div>" +
+            '<span class="filter">' + ic("laptop") + t("screens.onMac") + " <b>575</b></span></div>" +
             '<div class="ggrid">' + tiles + "</div></div>" +
             '<div class="hints glass" aria-hidden="true">' + glyph("A") + t("screens.play") + glyph("X") + t("screens.details") +
             '<i class="ushoulder">L1</i><i class="ushoulder">R1</i>' + t("screens.filter") + glyph("B") + t("screens.back") + "</div>" +
