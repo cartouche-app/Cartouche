@@ -202,7 +202,10 @@
         "failure": {},
         "fallback": false,
         "frac": null,
-        "gpus": [],
+        "gpus": [
+          "g18p",
+          "g19p"
+        ],
         "gpus_added": 0,
         "ipa": "",
         "k": 2,

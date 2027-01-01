@@ -11,17 +11,22 @@ that holds both is now read as Remote Pairing, as fetchPairingFile
 already reads a file of unknown kind; a file that holds one kind, or
 none, is read as before.
 
+Since December 2026 SideStore no longer keeps to the credentials of one
+kind as it reads a pairing file, and minimuxer refuses a file that holds
+both without a preferred kind: an imported file is saved with those of
+its kind alone, as SideStore's move of a file put in place saves them.
+
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01MzPJorvBGmBB88WUcRVhE7
 ---
- SideStore/Core/Pairing/PairingFileManager.swift | 14 +++++++++++++-
- 1 file changed, 13 insertions(+), 1 deletion(-)
+ SideStore/Core/Pairing/PairingFileManager.swift | 20 ++++++++++++++++++--
+ 1 file changed, 18 insertions(+), 2 deletions(-)
 
 diff --git a/SideStore/Core/Pairing/PairingFileManager.swift b/SideStore/Core/Pairing/PairingFileManager.swift
-index 1f8736a..b0c10da 100644
+index a28cee1..8fa12c6 100644
 --- a/SideStore/Core/Pairing/PairingFileManager.swift
 +++ b/SideStore/Core/Pairing/PairingFileManager.swift
-@@ -172,7 +172,19 @@ final class PairingFileManager: NSObject {
+@@ -149,7 +149,19 @@ final class PairingFileManager: NSObject {
      
      @discardableResult
      nonisolated func parse(content: String, preferred: PairingProtocol? = nil) throws -> any PairingFile {
@@ -42,6 +47,19 @@ index 1f8736a..b0c10da 100644
      }
  
      @discardableResult
+@@ -160,7 +172,11 @@ final class PairingFileManager: NSObject {
+         if fm.fileExists(atPath: destinationURL.path) {
+             try? fm.removeItem(at: destinationURL)
+         }
+-        try contents.write(to: destinationURL, atomically: true, encoding: .utf8)
++        // Cartouche: the credentials of its kind alone (rawContent), as the
++        // move of a file put in place writes them: SideStore no longer keeps
++        // to them as it reads a pairing file, and minimuxer refuses one that
++        // holds both kinds, as iloader's does, without a preferred kind.
++        try parsed.rawContent.write(to: destinationURL, atomically: true, encoding: .utf8)
+         debugLog("[PairingFile] Saved \(parsed.mode.rawValue) pairing file to: \(destinationURL.path)")
+         UserDefaults.standard.isPairingReset = false
+         return parsed
 -- 
 2.43.0
 

@@ -139,15 +139,49 @@ enum CartoucheCloudOpening: Equatable {
 
 // MARK: What the platform answers
 
-/// Why no build starts now, whatever the queue holds: the service paused,
-/// or a copy of the platform that builds nothing. A word this Cartouche
-/// does not know reads as paused.
+/// Why no game is built for now, as the page tells it. A word this
+/// Cartouche does not know reads as paused.
 enum CartoucheCloudIdle: String, Codable, Equatable {
+    /// The service paused, or a copy of the platform that builds nothing:
+    /// all that a platform from before it said its state says.
     case paused, unset
+    /// No Mac takes the games for now: they keep their place, and the first
+    /// Mac back takes them.
+    case late
+    /// No Mac can be started, until whoever runs the service mends it.
+    case stopped
+    /// The Macs failed the last builds themselves, for no fault of the
+    /// games.
+    case failing
 
     init(from decoder: Decoder) throws {
         let word = try decoder.singleValueContainer().decode(String.self)
         self = CartoucheCloudIdle(rawValue: word) ?? .paused
+    }
+}
+
+/// The state of the service, as the platform says it since January 2027
+/// (decision 274): "on", a Mac started for each game of the queue; "late",
+/// no Mac takes them for now, and the platform tries again by itself;
+/// "stopped", nothing is built until whoever runs the service mends it, and
+/// why, when there is more to say of it than that ("paused", "unset",
+/// "failing").
+struct CartoucheCloudState: Codable, Equatable {
+    var state: String
+    var why: String? = nil
+
+    /// Why no game is built for now; nil while the service is on. A reason
+    /// this Cartouche does not know reads as the state alone, and a state it
+    /// does not know as a service that is on: each game says where it is.
+    var idle: CartoucheCloudIdle? {
+        switch (state, why) {
+        case ("late", _): return .late
+        case ("stopped", "paused"): return .paused
+        case ("stopped", "unset"): return .unset
+        case ("stopped", "failing"): return .failing
+        case ("stopped", _): return .stopped
+        default: return nil
+        }
     }
 }
 
@@ -171,7 +205,7 @@ struct CartoucheCloudPrices: Codable, Equatable {
 }
 
 /// What the service says to anyone who asks, linked or not: how one gets
-/// an account, why no build starts now, and what a build costs.
+/// an account, its state, and what a build costs.
 struct CartoucheCloudService: Codable, Equatable {
     /// Whether anyone may make an account, or only those invited: a word
     /// this Cartouche does not know reads as an invitation.
@@ -192,9 +226,20 @@ struct CartoucheCloudService: Codable, Equatable {
     /// From the cheapest build to the dearest: nil from a platform from
     /// before prices went by size.
     var prices: CartoucheCloudPrices? = nil
+    /// Its state: nil from a platform from before it said one.
+    var state: CartoucheCloudState? = nil
+
+    enum CodingKeys: String, CodingKey {
+        case signup, idle, price, prices
+        case state = "service"
+    }
 
     /// What a build costs, as the page says it.
     var costs: CartoucheCloudPrices { CartoucheCloudPrices.said(prices, or: price) }
+
+    /// Why no game is built for now, as the page says it: by its state,
+    /// else by the word of a platform from before it said one.
+    var standstill: CartoucheCloudIdle? { state == nil ? idle : state?.idle }
 }
 
 /// A phase of the build of the game itself, at the Mac's build step, as the
@@ -302,7 +347,8 @@ struct CartoucheCloudGame: Codable, Hashable, Identifiable {
     var engine: String? = nil
     /// Failed: why (cause.* of the site), what is left to its player
     /// ("again", "mended", "held", "over"), and until when it may be built
-    /// again from the site.
+    /// again from the site. In the queue, while no Mac takes the games:
+    /// until when it may wait for one (waitsUntil).
     var cause: String? = nil
     var left: String? = nil
     var until: Date? = nil
@@ -349,6 +395,14 @@ struct CartoucheCloudGame: Codable, Hashable, Identifiable {
     /// asks of it more often.
     var isUnderWay: Bool {
         state == .open || state == .queued || state == .building
+    }
+
+    /// In the queue while no Mac takes the games, as the platform says it
+    /// (decision 274): until when it waits for one, before the service gives
+    /// up on it, and takes nothing for it. Nil while its turn comes by
+    /// itself, and for a game that waits for the account's own first.
+    var waitsUntil: Date? {
+        state == .queued && behind != true ? until : nil
     }
 
     /// Failed: what its player is told, as the site's page of their games
@@ -442,6 +496,17 @@ struct CartoucheCloudAccount: Codable, Equatable {
     var games: [CartoucheCloudGame]
     var credits: CartoucheCloudCredits
     var idle: CartoucheCloudIdle?
+    /// The state of the service, as it says it to anyone
+    /// (CartoucheCloudService).
+    var state: CartoucheCloudState? = nil
+
+    enum CodingKeys: String, CodingKey {
+        case games, credits, idle
+        case state = "service"
+    }
+
+    /// Why no game is built for now, as the page says it.
+    var standstill: CartoucheCloudIdle? { state == nil ? idle : state?.idle }
 
     /// Its games whose IPA is there to fetch at NOW, the latest built first.
     func built(at now: Date = Date()) -> [CartoucheCloudGame] {
@@ -450,6 +515,12 @@ struct CartoucheCloudAccount: Codable, Equatable {
     }
 
     var isBusy: Bool { games.contains(where: \.isUnderWay) }
+
+    /// Whether its games under way are all in the queue while none is built
+    /// for now: System says so, rather than that one is being built.
+    var isWaiting: Bool {
+        standstill != nil && isBusy && games.allSatisfy { $0.state == .queued || !$0.isUnderWay }
+    }
 
     /// How far the account has gone towards a game, as the game
     /// measurements hear it once for each (buildCloud's `offer.taken`,
@@ -592,7 +663,7 @@ final class CartoucheCloudClient: @unchecked Sendable {
         return encoder
     }()
 
-    /// How one gets an account, why no build starts, and the price of a
+    /// How one gets an account, the state of the service, and the price of a
     /// build: asked without a token.
     func service() async throws -> CartoucheCloudService {
         try await call("GET", "service")
@@ -603,7 +674,7 @@ final class CartoucheCloudClient: @unchecked Sendable {
         try await call("POST", "link", body: ["code": code])
     }
 
-    /// The account's games, its credits, and why no build starts.
+    /// The account's games, its credits, and the state of the service.
     func account(token: String) async throws -> CartoucheCloudAccount {
         try await call("GET", "games", token: token)
     }

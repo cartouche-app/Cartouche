@@ -77,8 +77,8 @@ class Game:
     fallback: bool = False  # from an older commit, the newest not building
     split: bool = False  # from the commit before nxnative's splitter changed, for this game alone (fallback.py)
     crashing: bool = False  # from the last commit it runs from, the newest crashing it as it starts (crashing.py)
-    # The GPUs its IPA's pipeline archive is made for, and how many of them
-    # the paired iPhones added to its profile's (pipelines.py).
+    # The GPUs its IPA's pipeline archive is made for, those it holds once it
+    # is built, and how many of them are the player's iPhones' (pipelines.py).
     gpus: list[str] = field(default_factory=list)
     gpus_added: int = 0
     cause: str = ""  # why it was not built (causes.py)

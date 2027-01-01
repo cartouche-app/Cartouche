@@ -110,8 +110,8 @@ def command(python: Path, script: Path, source: Path, work: Path, out: Path, key
     keeps the files; a Mac app always keeps them, as it is made of them).
     AOC: the folder of a NUP's DLC images (Workspace.link_aoc), which
     nxnative builds in with --aoc-dir. GPUS: the GPUs of the IPA's
-    pipeline archive ("g18p,g19p", pipelines.py), None for nxnative's
-    own."""
+    pipeline archive ("g18p,g19p", or "none", pipelines.py), None for
+    nxnative's own."""
     args = [str(python), "-u", str(script), str(source)]
     if keys is not None:
         args += ["-k", str(keys)]

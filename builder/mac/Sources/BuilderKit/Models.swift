@@ -749,10 +749,10 @@ public struct GameProgress: Codable, Equatable {
     public var fallback: Bool?
     public var split: Bool?
     public var crashing: Bool?
-    /// The GPUs its pipeline archive is made for ("g18p"), the profile's
-    /// default first, and how many of them the paired iPhones added
-    /// (cartouche_builder/pipelines.py, decision 174); nil for a game whose
-    /// profile asks for none, and from an older engine.
+    /// The GPUs its pipeline archive is made for ("g18p"), those its IPA
+    /// has once it is built, and how many of them are the player's iPhones'
+    /// (cartouche_builder/pipelines.py, decision 275); empty for a game that
+    /// has none, and nil from an older engine.
     public var gpus: [String]?
     public var gpusAdded: Int?
     /// Why it was not built, as a name (cartouche_builder/causes.py:

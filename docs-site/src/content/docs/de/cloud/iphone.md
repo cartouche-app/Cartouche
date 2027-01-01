@@ -22,6 +22,8 @@ Ist dein iPhone schon mit einem Account verknüpft, fragt es, bevor **Open in Ca
 
 Cartouche zeigt jedes Spiel deines Accounts mit seinem Cover, wo es steht, jeden Schritt seines Builds und die verbleibende Zeit, und dein Guthaben.
 
+Ist kein Mac zum Erstellen verfügbar oder sind die Builds gestoppt, sagt Cartouche es dir, und auch, bis wann dein Spiel in der Warteschlange warten kann. Übernimmt es bis dahin kein Mac, wird es nicht erstellt, und von deinem Guthaben wird nichts abgebucht.
+
 ![Deine Spiele bei Cartouche Cloud, vom iPhone aus](../../../../assets/screens/de-iphone-cloud-games.webp)
 
 ## Es installieren

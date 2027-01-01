@@ -15,10 +15,11 @@ The settings say whom the games are for (config.build_for): the iPhones
 paired with this Mac, as Cartouche tells each its model and whether its GPU
 reads BC when it connects (bridge.json, BridgeDevices.swift), or a model the
 player chose. Each also tells its GPU's architecture and its iOS, which a
-game's pipeline archive is made for (pipelines.py). The games are built from the fork when one of them reads no
-BC, from nxnative otherwise. A repository or branch the player chose under
-Advanced (config.engine_url, engine_branch) wins over both. The games of the
-iPhone are built again when the nxnative they were built from is no longer
+game's pipeline archive is made for (pipelines.py), as it is for the GPU of
+the model chosen (gpu_of). The games are built from the fork when one of them
+reads no BC, from nxnative otherwise. A repository or branch the player chose
+under Advanced (config.engine_url, engine_branch) wins over both. The games of
+the iPhone are built again when the nxnative they were built from is no longer
 the one in use (planner.py).
 """
 
@@ -50,6 +51,11 @@ IPADS_WITHOUT_BC = frozenset({
     "iPad15,7", "iPad15,8",  # iPad (A16)
 })
 FIRST_IPAD = 13
+# The iPads whose GPU is an iPhone's, those with an A chip; an M chip's has
+# another name.
+IPADS_WITH_AN_A_CHIP = IPADS_WITHOUT_BC | {"iPad16,1", "iPad16,2"}  # iPad mini (A17 Pro)
+# The last iPads whose GPU is known: the M5's.
+LAST_IPAD = 17
 
 
 def is_model(value: str) -> bool:
@@ -66,6 +72,21 @@ def reads_bc(model: str) -> bool:
     if kind == "iPhone":
         return major > LAST_IPHONE_WITHOUT_BC
     return major >= FIRST_IPAD and model not in IPADS_WITHOUT_BC
+
+
+def gpu_of(model: str) -> str:
+    """The architecture of MODEL's GPU ("iPhone18,1": "g18p"), "" for a
+    model this does not know. Apple numbers the two alike: the A19 of an
+    iPhone18,x has the g18p, and the M4 of an iPad16,x the g16g."""
+    found = MODEL.match(model or "")
+    if not found:
+        return ""
+    kind, major = found.group(1), int(found.group(2))
+    if kind == "iPhone":
+        return f"g{major}p"
+    if not FIRST_IPAD <= major <= LAST_IPAD:
+        return ""
+    return f"g{major}{'p' if model in IPADS_WITH_AN_A_CHIP else 'g'}"
 
 
 @dataclass(frozen=True)
@@ -88,6 +109,12 @@ class Device:
         if self.said is not None:
             return self.said
         return reads_bc(self.model) if is_model(self.model) else None
+
+    @property
+    def architecture(self) -> str:
+        """Its GPU's architecture, as it told it, or as its model has it;
+        "" when neither is known."""
+        return self.gpu or gpu_of(self.model)
 
 
 def paired(paths: Paths) -> list[Device]:
