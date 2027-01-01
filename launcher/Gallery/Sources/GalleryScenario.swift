@@ -765,6 +765,9 @@
 //      -GalleryKeyboard 1                for a test that types: the
 //                                        keyboard shown and put away once,
 //                                        before the watch counts
+//      -GalleryTurns 1                   for a test that turns the iPhone:
+//                                        UIKit's animations off, so that it
+//                                        turns at once
 //      -GalleryShortcut <title ID>       Siri asks for that game as the
 //                                        gallery opens, before its console
 //                                        shows

@@ -221,6 +221,14 @@ struct Launch {
     /// The player's text size (-GalleryTextSize), by the end of iOS's name
     /// for it: "XXXL", "AccessibilityXXXL"; nil: iOS's default.
     var textSize: String?
+    /// A test that turns the iPhone (turn(_:sideways:)): UIKit's animations
+    /// off, as a turn left one now and then that never ended for XCTest,
+    /// which waits for it a minute around each tap (-GalleryTurns,
+    /// GalleryTesting.swift).
+    var turns = false
+
+    /// What opens the gallery for a test that turns the iPhone.
+    static let turning = "-GalleryTurns"
 
     var arguments: [String] {
         let locale = ["fr": "fr_FR", "es": "es_ES", "de": "de_DE"][language] ?? "en_US"
@@ -239,6 +247,7 @@ struct Launch {
         if let opensOnPost { arguments += ["-GalleryOpensOnPost", opensOnPost] }
         if let model { arguments += ["-GalleryModel", model] }
         if let textSize { arguments += ["-GalleryTextSize", textSize] }
+        if turns { arguments += [Self.turning, "1"] }
         return arguments
     }
 }
@@ -426,6 +435,18 @@ class ConsoleTestCase: XCTestCase {
             Thread.sleep(forTimeInterval: 0.5)
         }
         return true
+    }
+
+    /// Turns the iPhone on its side, or back upright, and waits for the
+    /// console to have turned with it: for a gallery opened for that
+    /// (Launch.turns).
+    @MainActor
+    func turn(_ app: XCUIApplication, sideways: Bool, file: StaticString = #filePath, line: UInt = #line) {
+        expect(app.launchArguments.contains(Launch.turning),
+               "This test turns the iPhone: it opens the gallery with Launch(turns: true)", in: app, file: file, line: line)
+        XCUIDevice.shared.orientation = sideways ? .landscapeLeft : .portrait
+        expect(waitUntil(15) { (app.frame.width > app.frame.height) == sideways }, "The console did not turn with the iPhone",
+               in: app, file: file, line: line)
     }
 
     /// Whether ELEMENT has gone within TIMEOUT seconds.
