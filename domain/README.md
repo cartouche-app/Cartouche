@@ -33,6 +33,10 @@ Two settings of the zone hold for every name Cloudflare stands in front of, thos
 
 The site is not behind Cloudflare ([above](#the-site)): GitHub Pages sends HTTP on to HTTPS there itself, by **Enforce HTTPS** in the repository's **Settings › Pages**.
 
+## No audience measurement
+
+[Web Analytics](https://developers.cloudflare.com/web-analytics/), Cloudflare's measure of the visits of a site it stands in front of, is off for the zone since 2027-01-01, by the owner's choice. Until then Cloudflare added its script to the pages of `docs.cartouche.cloud` and `build.cartouche.cloud` on their way to the reader. Their Content Security Policies, there since each site began, let no script of another site run: browsers refused it and nothing was sent, but it stood in the source of the documentation, which says that it measures nothing, and of Cartouche Cloud, which says that it has no tracker. This too is a setting in Cloudflare's dashboard, under **[Web Analytics](https://dash.cloudflare.com/?to=/:account/web-analytics) › Manage site**, and not a record: the file does not hold it, and no workflow changes it. While it is off, `curl -s https://docs.cartouche.cloud/ | grep -c cloudflareinsights` answers `0`.
+
 ## Certificates
 
 Any certificate authority could certify a name of the zone until its CAA records said which may: an authority they do not name now refuses to, whoever asks ([RFC 8659](https://www.rfc-editor.org/rfc/rfc8659)). They stand at the apex, and hold for every name under it:
