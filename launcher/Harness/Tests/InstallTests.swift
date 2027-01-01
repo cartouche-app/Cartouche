@@ -560,6 +560,27 @@ final class InstallTests: HarnessCase {
         XCTAssertNotNil(HarnessMachO.zsignFailure(archive.path), "a file zsign cannot sign")
     }
 
+    /// An IPA made for each of the player's iPhones has the archive of each
+    /// one's GPU: this one installs its own alone, with the rest of the
+    /// game (decision 278). It neither unpacks the others nor counts their
+    /// room: one here says it takes more than the Mac of the test has.
+    func testAGameMadeForSeveralIPhonesInstallsTheArchiveOfThisOne() async throws {
+        var game = HarnessGame.plain()
+        game.pipelineArchive = true
+        let first = try await installed(game)
+        let alone = listing(of: try bundle(of: first))
+        let archives = ["pso/", "pso/applegpu_g18p.mtl4a", "pso/prebuilt.tsv"]
+        XCTAssertEqual(alone.filter { $0.hasPrefix("pso/") }, archives)
+
+        game.archivesOfOtherGPUs = true
+        let ipa = try HarnessIPA.claiming(1 << 50, for: "pso/applegpu_g19p.mtl4a", of: game, named: "Several iPhones.ipa")
+        let result = try await install(ipa)
+        XCTAssertNil(actions.notice, "installed without a word: \(String(describing: actions.notice))")
+        let app = try XCTUnwrap(result)
+        XCTAssertEqual(listing(of: try bundle(of: app)), alone, "the same files as from the IPA made for this iPhone alone")
+        XCTAssertNil(app.appInfo.cartoucheSigningFailure)
+    }
+
     func testWithoutACertificateLiveContainerSignsNothing() async throws {
         HarnessLC.installCertificate(nil)
         _ = try await installed(.plain())

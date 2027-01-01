@@ -208,12 +208,13 @@ extension CartoucheGameActions {
         (error as? CartoucheZipError).map { CartoucheInstallError($0, name: name) } ?? error
     }
 
-    /// The entries of the IPA NAME, open in SOURCE; throws for an archive
-    /// that is none, before anything of it is unpacked.
+    /// The entries of the IPA NAME, open in SOURCE, that an install unpacks
+    /// (CartouchePipelineArchive); throws for an archive that is none,
+    /// before anything of it is unpacked.
     nonisolated private static func entries(of source: CartoucheByteSource, name: String) async throws -> [CartoucheZipEntry] {
         let entries = try await CartoucheZip.entries(of: source)
         if let file = CartoucheImportedFile(entries: entries) { throw CartoucheInstallError(file, name: name) }
-        return entries
+        return CartouchePipelineArchive.entries(entries, for: CartoucheDevice.gpuArchitecture)
     }
 
     /// The APIs whose BC-compressed textures the build of the IPA at URL, on

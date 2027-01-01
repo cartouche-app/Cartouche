@@ -70,7 +70,8 @@ extension CartoucheGameActions {
                         CartoucheGameActions.shared.work?.stage = "reading"
                     }
                 }
-                let entries = try await CartoucheZip.entries(of: source)
+                let entries = CartouchePipelineArchive.entries(try await CartoucheZip.entries(of: source),
+                                                               for: CartoucheDevice.gpuArchitecture)
                 let gameFiles = try await planGameFiles(ofIPA: source, entries: entries, model: model) { _ in nil }
                 let room = CartoucheInstallRoom(for: entries)
                 try await check(room)

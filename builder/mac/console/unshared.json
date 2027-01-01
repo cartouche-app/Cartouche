@@ -240,6 +240,10 @@
       "kind": "iphone",
       "why": "What Cartouche can measure of iOS's Files picker."
     },
+    "CartouchePipelineArchive.swift": {
+      "kind": "iphone",
+      "why": "Which of an IPA's pipeline archives an iPhone installs, its own GPU's alone of those made for each of the player's iPhones (decision 278): the console installs no IPA, and a Mac game's app has one archive, made on that Mac for its GPU."
+    },
     "CartouchePrewarmList.swift": {
       "kind": "mac",
       "why": "The newest prewarm list of nxnative's, asked for at most once a day and checked before it is put beside a game's saves: on the iPhone, Play does it; on the Mac, the Builder does it before each start through CartoucheCore (BuilderKit/MacGames.swift), not the console.",
