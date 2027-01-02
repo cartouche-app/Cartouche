@@ -25,6 +25,8 @@ extension Words {
     static let lastSession = "Last session"                 // gameLog.last
     static let endedInACrash = "Ended in a crash"           // gameLog.crashed
     static let sendTheLog = "Send the log…"                 // gameLog.share
+    static let wentWrongCrash = "Crash"                     // gameLog.trouble.crash
+    static let wentWrongFreeze = "Freeze or endless loading" // gameLog.trouble.freeze
     static let sendToCartouche = "Send to Cartouche"        // report.sendToCartouche
     static let whatCartoucheReceives = "What Cartouche receives" // gameLog.whatIsSent
 }
@@ -169,8 +171,10 @@ final class GameUITests: ConsoleTestCase {
 
     /// A game's log, from its sheet: its page shows the game's last
     /// session, which ended in a crash, offers to send the log as the game
-    /// wrote it, once the zip is made, or to Cartouche, and shows what
-    /// Cartouche would receive: cleaned, the device's paths taken out.
+    /// wrote it, once the zip is made, or to Cartouche, which waits for the
+    /// player to touch what went wrong, one answer at a time, and shows
+    /// what Cartouche would receive: that answer, and the log cleaned, the
+    /// device's paths taken out.
     @MainActor
     func testAGamesLogIsSharedFromItsSheet() {
         let app = openConsole(Launch(work: "log"))
@@ -183,11 +187,27 @@ final class GameUITests: ConsoleTestCase {
                in: app)
         expect(app.buttons[Words.sendTheLog].waitForExistence(timeout: 15), "The log's page does not offer to send the log",
                in: app)
-        expect(app.buttons[Words.sendToCartouche].exists, "The log's page does not offer to send it to Cartouche", in: app)
+        // Down to the last row: Send to Cartouche, just over it, is on the
+        // screen with the answers.
+        let received = app.buttons[Words.whatCartoucheReceives]
+        scrollTo(received, "\(Words.whatCartoucheReceives) on the log's page", in: app)
+        let send = app.buttons[Words.sendToCartouche]
+        expect(send.exists, "The log's page does not offer to send it to Cartouche", in: app)
+        expect(!send.isEnabled, "Send to Cartouche does not wait for what went wrong", in: app)
+        let freeze = app.buttons[Words.wentWrongFreeze], crash = app.buttons[Words.wentWrongCrash]
+        scrollAndTap(freeze, Words.wentWrongFreeze, in: app)
+        expect(waitUntil(10) { freeze.isSelected && send.isEnabled },
+               "\(Words.wentWrongFreeze) is touched, and Send to Cartouche still waits", in: app)
+        scrollAndTap(crash, Words.wentWrongCrash, in: app)
+        expect(waitUntil(10) { crash.isSelected && !freeze.isSelected },
+               "\(Words.wentWrongCrash) did not take the place of \(Words.wentWrongFreeze)", in: app)
+        expect(send.isEnabled, "Send to Cartouche waits again once the answer changed", in: app)
 
-        scrollAndTap(app.buttons[Words.whatCartoucheReceives], "What Cartouche receives", in: app)
+        scrollAndTap(received, Words.whatCartoucheReceives, in: app)
         let sent = element(containing: "Cartouche game log", in: app)
         expect(sent.waitForExistence(timeout: 15), "No page of what Cartouche receives", in: app)
+        expect(sent.label.contains("What went wrong: crash"), "What Cartouche receives does not say what went wrong: "
+               + "\(sent.label.prefix(300))", in: app)
         expect(element(containing: "boot: game files <container>/", in: app).exists,
                "What Cartouche receives does not show the log cleaned: \(sent.label.prefix(300))", in: app)
         expect(!element(containing: "/private/var", in: app).exists, "What Cartouche receives holds the device's paths",

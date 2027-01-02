@@ -230,6 +230,16 @@ extension View {
         modifier(CartoucheLineLimit(lines: lines))
     }
 
+    /// One of several to choose from, as a tile: in Cartouche's indigo once
+    /// CHOSEN.
+    func cartoucheTile(chosen: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        return foregroundStyle(chosen ? Color.white : CartoucheTheme.secondaryText)
+            .background(shape.fill(chosen ? CartoucheTheme.indigo.opacity(0.5) : Color.white.opacity(0.06)))
+            .overlay(shape.strokeBorder(Color.white.opacity(chosen ? 0.35 : 0.08), lineWidth: 1))
+            .animation(.bouncy(duration: 0.3), value: chosen)
+    }
+
     /// The main action of a screen: glass in Cartouche's colours on iOS 26
     /// and later, a filled button before.
     @ViewBuilder

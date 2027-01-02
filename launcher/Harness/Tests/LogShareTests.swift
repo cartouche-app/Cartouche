@@ -7,7 +7,8 @@
 //  the game plays with, once it has played; the zip the share sheet
 //  shares, with the logs in it as the game wrote them; and what Send to
 //  Cartouche would send of them, cleaned of the device's paths and the
-//  player's nickname.
+//  player's nickname, with what went wrong as the player touched it
+//  (decision 280).
 //
 
 import XCTest
@@ -69,13 +70,20 @@ final class LogShareTests: HarnessCase {
         XCTAssertEqual(zipped["log.prev.txt"], before)
         XCTAssertEqual(zipped["about.txt"], share.summary)
 
-        // Send to Cartouche: the same logs, cleaned.
-        let submission = try XCTUnwrap(share.submission(id: CartoucheProblemSubmission.newID()))
+        // Send to Cartouche: the same logs, cleaned, once the player touched
+        // what went wrong, which it says in English.
+        XCTAssertFalse(share.saysWhatWentWrong, "nothing is said before the player does")
+        var answered = share
+        answered.trouble = .crash
+        XCTAssertTrue(answered.saysWhatWentWrong)
+        let submission = try XCTUnwrap(answered.submission(id: CartoucheProblemSubmission.newID()))
         XCTAssertFalse(submission.logs.contains(folder.path), submission.logs)
         XCTAssertFalse(submission.logs.contains("DM_NICK=Lou"), submission.logs)
         XCTAssertFalse(submission.logs.contains("6c6c6548206f6c6c"), submission.logs)
         XCTAssertTrue(submission.logs.contains("boot: env DM_NICK=<name> (env.txt)"), submission.logs)
         XCTAssertTrue(submission.logs.contains("[dm] CRASH sig=11 addr=0x10 pc=main+0x1a2b3c"), submission.logs)
-        XCTAssertTrue(submission.title.hasPrefix(app.displayName + " log, Cartouche "), submission.title)
+        XCTAssertTrue(submission.logs.contains("\nWhat went wrong: crash\n"), submission.logs)
+        XCTAssertTrue(submission.title.hasPrefix(app.displayName + " log, crash, Cartouche "), submission.title)
+        XCTAssertEqual(submission.what, "Crash")
     }
 }

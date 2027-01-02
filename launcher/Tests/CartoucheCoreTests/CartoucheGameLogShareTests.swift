@@ -464,6 +464,62 @@ final class CartoucheGameLogShareTests: XCTestCase {
                                              + CartoucheReport.timestamp(exact) + "\n"), share.summary)
     }
 
+    /// What the player touched before Send to Cartouche goes in the
+    /// report's own words, English whatever the language of the page: in
+    /// the summary before what they wrote, in the issue's title, and first
+    /// in what the issue says happened, which said "_No response_" of a log
+    /// that came without a word (telemetry/worker.js).
+    func testWhatWentWrongIsInTheSummaryTheTitleAndTheIssue() throws {
+        var share = share(lines: [20, 10])
+        XCTAssertFalse(share.summary.contains("What went wrong"), share.summary)
+        XCTAssertEqual(try XCTUnwrap(share.submission(id: CartoucheProblemSubmission.newID())).what, "")
+
+        share.trouble = .freeze
+        XCTAssertTrue(share.summary.contains("\nWhat went wrong: freeze or endless loading\nCartouche: 0.12.1"), share.summary)
+        let touched = try XCTUnwrap(share.submission(id: CartoucheProblemSubmission.newID()))
+        XCTAssertEqual(touched.title, "Mario Kart World log, freeze or endless loading, Cartouche 0.12.1 on iPhone19,4, iOS 27.1")
+        XCTAssertEqual(touched.what, "Freeze or endless loading")
+        XCTAssertTrue(touched.logs.contains("\nWhat went wrong: freeze or endless loading\nCartouche: 0.12.1"), touched.logs)
+
+        share.what = " At the second race, saves on 192.168.1.2\nEvery time\n"
+        let written = try XCTUnwrap(share.submission(id: CartoucheProblemSubmission.newID()))
+        XCTAssertEqual(written.title, "Mario Kart World log, freeze or endless loading: At the second race, saves on <address>")
+        XCTAssertEqual(written.what, "Freeze or endless loading\n\nAt the second race, saves on <address>\nEvery time")
+        XCTAssertTrue(written.logs.contains("\nWhat went wrong: freeze or endless loading\n"
+                                            + "What happened: At the second race, saves on <address>\n    Every time\n"), written.logs)
+
+        // Both together, no longer than the server takes.
+        share.what = String(repeating: "Ça gèle encore\n", count: 1_100)
+        let long = try XCTUnwrap(share.submission(id: CartoucheProblemSubmission.newID()))
+        XCTAssertEqual(long.what.utf16.count, CartoucheProblemReport.submissionWhatLimit)
+        XCTAssertTrue(long.what.hasPrefix("Freeze or endless loading\n\nÇa gèle encore\n"), String(long.what.prefix(60)))
+        XCTAssertTrue(long.what.hasSuffix("…"))
+    }
+
+    /// The words the reports are looked up by.
+    func testEachAnswerHasItsWordsInAReport() {
+        XCTAssertEqual(CartoucheGameTrouble.allCases.map(\.rawValue),
+                       ["crash", "freeze or endless loading", "picture", "sound", "slowness", "all is well"])
+        for trouble in CartoucheGameTrouble.allCases {
+            var share = share(lines: [10])
+            share.trouble = trouble
+            XCTAssertEqual(share.title, "Mario Kart World log, \(trouble.rawValue), Cartouche 0.12.1 on iPhone19,4, iOS 27.1")
+            XCTAssertEqual(share.cleaned().trouble, trouble)
+        }
+    }
+
+    /// Send to Cartouche waits for what went wrong: one touch says it, and
+    /// so does a word, when none of the answers fits.
+    func testSendToCartoucheWaitsForWhatWentWrong() {
+        var share = share(lines: [10], what: " \n")
+        XCTAssertFalse(share.saysWhatWentWrong)
+        share.trouble = .allIsWell
+        XCTAssertTrue(share.saysWhatWentWrong)
+        share.trouble = nil
+        share.what = "The stick turns the wrong way"
+        XCTAssertTrue(share.saysWhatWentWrong)
+    }
+
     func testWhatSendToCartoucheSendsIsCleaned() {
         let share = share(lines: [50, 30], what: "Freezes, my NAS is at 192.168.1.2\nsaves in /private/var/mobile/Library/Mobile Documents/Lou")
         // The zip's summary says what the player wrote as they wrote it.

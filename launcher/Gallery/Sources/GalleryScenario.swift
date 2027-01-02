@@ -42,6 +42,8 @@
 //                                        game
 //        gamelog                         the log of the sheet's game, with
 //                                        -GalleryWork log
+//        gamelog-answered                that page once the player touched
+//                                        what went wrong, a crash
 //        gamelog-sent                    what Send to Cartouche sends of that
 //                                        log, cleaned
 //        game-saving                     the card over a game, the sheet's,

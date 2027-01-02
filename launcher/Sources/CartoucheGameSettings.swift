@@ -874,16 +874,9 @@ struct CartoucheSettingsCategoryBar: View {
                     .lineLimit(1)
                     .minimumScaleFactor(fills ? 0.8 : 1)
             }
-            .foregroundStyle(selected ? Color.white : CartoucheTheme.secondaryText)
             .padding(.horizontal, fills ? 4 : 8)
             .frame(minWidth: 64, maxWidth: fills ? CGFloat.infinity : nil, minHeight: 58)
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(selected ? CartoucheTheme.indigo.opacity(0.5) : Color.white.opacity(0.06)))
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(Color.white.opacity(selected ? 0.35 : 0.08), lineWidth: 1))
-            .animation(.bouncy(duration: 0.3), value: selected)
+            .cartoucheTile(chosen: selected)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])

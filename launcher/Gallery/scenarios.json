@@ -2976,7 +2976,7 @@
     },
     {
       "name": "iphone-gamelog",
-      "comment": "The page that shares those logs (screen: gamelog): the last session and the one before, Send the log… as the game wrote them, and Send to Cartouche, cleaned.",
+      "comment": "The page that shares those logs (screen: gamelog): the last session and the one before, Send the log… as the game wrote them, and Send to Cartouche, cleaned, which waits for the player to touch what went wrong (decision 280).",
       "screen": "gamelog",
       "sheet": "0400C3F00006E000",
       "owned": [
@@ -2997,8 +2997,30 @@
       "work": "log"
     },
     {
+      "name": "iphone-gamelog-answered",
+      "comment": "That page once the player touched what went wrong, a crash (screen: gamelog-answered): Send to Cartouche is ready, without a word to write.",
+      "screen": "gamelog-answered",
+      "sheet": "0400C3F00006E000",
+      "owned": [
+        "0400C3F00006E000",
+        "040074A01BF12000",
+        "01006BB00C6F0000"
+      ],
+      "setup": true,
+      "controller": false,
+      "width": 402,
+      "height": 874,
+      "insets": [
+        62,
+        0,
+        34,
+        0
+      ],
+      "work": "log"
+    },
+    {
       "name": "iphone-gamelog-sent",
-      "comment": "What Send to Cartouche sends of those logs, cleaned (screen: gamelog-sent): without the paths of the player's folders, addresses, names or identifiers.",
+      "comment": "What Send to Cartouche sends of those logs, cleaned (screen: gamelog-sent): what went wrong, as the player touched it and in English, in the title and the summary, and nothing of the paths of their folders, addresses, names or identifiers.",
       "screen": "gamelog-sent",
       "sheet": "0400C3F00006E000",
       "owned": [

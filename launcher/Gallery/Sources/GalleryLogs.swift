@@ -4,8 +4,9 @@
 //
 //  A game's logs for the gallery's screens of the log a game wrote
 //  (CartoucheGameLogView, decision 101): -GalleryWork log, with
-//  -GalleryScreen gamelog and gamelog-sent, and the sheet opened on the
-//  game's management (-GalleryCategory manage), where its row shows.
+//  -GalleryScreen gamelog, gamelog-answered and gamelog-sent, and the
+//  sheet opened on the game's management (-GalleryCategory manage), where
+//  its row shows.
 //
 
 import Foundation
@@ -56,12 +57,14 @@ enum GalleryLogs {
                                       documents: documents)
     }
 
-    /// The logs of FOLDER, read, as Send to Cartouche sends them.
+    /// The logs of FOLDER, read, as Send to Cartouche sends them once the
+    /// player touched what went wrong, and wrote a word of it.
     @MainActor
     static func share(of folder: CartoucheGameLogFolder) -> CartoucheGameLogShare {
         let logs = folder.files.compactMap { CartoucheGameLogDigest.read($0, name: $0.lastPathComponent) }
         var share = CartoucheGameLogView.share(of: folder, logs: logs)
-        share.what = "Crashes at the start of the second race."
+        share.trouble = .crash
+        share.what = "At the start of the second race."
         return share
     }
 

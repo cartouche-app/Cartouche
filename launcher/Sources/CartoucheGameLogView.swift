@@ -9,8 +9,10 @@
 //  picks. Send to Cartouche sends Cartouche's server the summary and the
 //  start and the end of each log, cleaned, which the player can see first
 //  (CartoucheGameLogSentView); the server files them in the project's
-//  private repository, as a problem report. Nothing leaves until the
-//  player taps one or the other (CartoucheGameLogShare.swift).
+//  private repository, as a problem report. It first asks what went wrong,
+//  in one touch, or in words when none of the answers says it (decision
+//  280). Nothing leaves until the player taps one or the other
+//  (CartoucheGameLogShare.swift).
 //
 //  The console on the Mac has the same page, from the sheet of a game
 //  played there: the logs nxnative's app for the Mac writes of the game,
@@ -25,17 +27,20 @@ struct CartoucheGameLogView: View {
     /// The game's colours, as its sheet has them.
     let tileKey: String
     @State private var loaded: Loaded?
+    /// What went wrong, once the player touched it.
+    @State private var trouble: CartoucheGameTrouble?
     @State private var what = ""
     @State private var sending = CartoucheReportView.Sending.ready
     /// The number of what Send to Cartouche sends: the same when it tries
     /// again, a new one once it is sent.
     @State private var submissionID = CartoucheProblemSubmission.newID()
 
-    // Written out: the private state above would make the synthesized
-    // initializer private.
-    init(folder: CartoucheGameLogFolder, tileKey: String) {
+    /// The page with TROUBLE touched already, for the gallery's screenshot;
+    /// nothing is, when the player opens it.
+    init(folder: CartoucheGameLogFolder, tileKey: String, trouble: CartoucheGameTrouble? = nil) {
         self.folder = folder
         self.tileKey = tileKey
+        _trouble = State(initialValue: trouble)
     }
 
     /// What the page reads when it opens.
@@ -95,6 +100,8 @@ struct CartoucheGameLogView: View {
 
             if let endpoint = CartoucheTelemetry.endpoint {
                 CartoucheSection {
+                    CartoucheGameTroubleChoice(trouble: $trouble)
+                        .disabled(sending == .sending)
                     TextField(CartoucheText.gameLogWhatPrompt, text: $what, axis: .vertical)
                         .lineLimit(2...8)
                     Button {
@@ -102,7 +109,7 @@ struct CartoucheGameLogView: View {
                     } label: {
                         sendLabel
                     }
-                    .disabled(loaded == nil || sending == .sending || sending == .sent)
+                    .disabled(toSend?.saysWhatWentWrong != true || sending == .sending || sending == .sent)
                     if case .failed(let reason) = sending {
                         Text(reason)
                             .font(.footnote)
@@ -120,6 +127,8 @@ struct CartoucheGameLogView: View {
                         Label(CartoucheText.gameLogWhatIsSent, systemImage: "doc.text.magnifyingglass")
                     }
                     .disabled(loaded == nil)
+                } header: {
+                    Text(CartoucheText.gameLogTrouble)
                 } footer: {
                     Text(CartoucheText.gameLogSendFooter)
                 }
@@ -133,10 +142,14 @@ struct CartoucheGameLogView: View {
         .cartoucheConsolePage(CartoucheText.gameLogTitle)
         #endif
         .task { await load() }
-        .onChange(of: what) {
-            if sending != .sending {
-                sending = .ready
-            }
+        .onChange(of: trouble) { readyAgain() }
+        .onChange(of: what) { readyAgain() }
+    }
+
+    /// Something else to send than what went, or did not.
+    private func readyAgain() {
+        if sending != .sending {
+            sending = .ready
         }
     }
 
@@ -187,12 +200,20 @@ struct CartoucheGameLogView: View {
             Label(CartoucheText.reportSent, systemImage: "checkmark.circle.fill")
         case .ready, .failed:
             Label(CartoucheText.reportSendToCartouche, systemImage: "paperplane")
+                #if os(iOS)
+                // Faded until the player says what went wrong: in a list,
+                // iOS shows a button that is disabled as the row under it,
+                // its words white and its icon blue. macOS fades it.
+                .opacity(toSend?.saysWhatWentWrong == true ? 1 : 0.35)
+                #endif
         }
     }
 
-    /// What Send to Cartouche sends: the logs, with what the player wrote.
+    /// What Send to Cartouche sends: the logs, with what the player touched
+    /// and wrote of what went wrong.
     private var toSend: CartoucheGameLogShare? {
         guard var share = loaded?.share else { return nil }
+        share.trouble = trouble
         share.what = what
         return share
     }
@@ -261,6 +282,99 @@ struct CartoucheGameLogView: View {
                 CartoucheReports.note("Game log sent to Cartouche")
                 submissionID = CartoucheProblemSubmission.newID()
             }
+        }
+    }
+}
+
+/// What went wrong, for the player to touch before Send to Cartouche: one
+/// answer at a time, two beside each other, or each under the last where
+/// two do not fit, on a narrow screen or at a large size of text.
+@available(iOS 17.0, *)
+struct CartoucheGameTroubleChoice: View {
+    @Binding var trouble: CartoucheGameTrouble?
+    /// What two answers beside each other ask for: with less, the longest,
+    /// "Blocage ou chargement infini" in French, is cut on its two lines.
+    @ScaledMetric(relativeTo: .subheadline) private var widthOfTwo: CGFloat = 310
+    /// The same for each answer's symbol, so that their words start under
+    /// each other: the tortoise, wider, goes over its edges.
+    @ScaledMetric(relativeTo: .subheadline) private var symbolWidth: CGFloat = 22
+
+    #if os(macOS)
+    private static let font = Font.body
+    private static let height: CGFloat = 32
+    #else
+    private static let font = Font.subheadline
+    /// Room for two lines of words, which the longest takes.
+    private static let height: CGFloat = 48
+    #endif
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            answers(across: 2)
+                .frame(idealWidth: widthOfTwo, maxWidth: .infinity)
+            answers(across: 1)
+        }
+        // The line under them starts where the next row's does, not under
+        // the first answer's words.
+        #if os(macOS)
+        .padding(.vertical, 4)
+        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
+        #else
+        // As far from the row's edges as keeps the tiles out of its
+        // corners, which iOS 26 makes rounder than theirs.
+        .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
+        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + 8 }
+        #endif
+    }
+
+    private func answers(across: Int) -> some View {
+        let all = CartoucheGameTrouble.allCases
+        return VStack(spacing: 8) {
+            ForEach(Array(stride(from: 0, to: all.count, by: across)), id: \.self) { first in
+                HStack(spacing: 8) {
+                    ForEach(all[first..<min(first + across, all.count)], id: \.self) { answer in
+                        button(answer)
+                    }
+                }
+                // Each as high as the one beside it.
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func button(_ answer: CartoucheGameTrouble) -> some View {
+        Button {
+            trouble = answer
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: Self.symbol(answer))
+                    .frame(width: symbolWidth)
+                    .accessibilityHidden(true)
+                Text(CartoucheText.gameTrouble(answer))
+                    .cartoucheLineLimit(2)
+                    .minimumScaleFactor(0.85)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .font(Self.font)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: .infinity)
+            .cartoucheTile(chosen: trouble == answer)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(trouble == answer ? .isSelected : [])
+    }
+
+    private static func symbol(_ answer: CartoucheGameTrouble) -> String {
+        switch answer {
+        // As the session that ended in one shows it, above.
+        case .crash: return "exclamationmark.octagon"
+        case .freeze: return "hourglass"
+        case .picture: return "photo"
+        case .sound: return "speaker.wave.2"
+        case .slowness: return "tortoise"
+        case .allIsWell: return "hand.thumbsup"
         }
     }
 }
