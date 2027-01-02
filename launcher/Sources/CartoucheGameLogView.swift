@@ -200,6 +200,12 @@ struct CartoucheGameLogView: View {
             Label(CartoucheText.reportSent, systemImage: "checkmark.circle.fill")
         case .ready, .failed:
             Label(CartoucheText.reportSendToCartouche, systemImage: "paperplane")
+                #if os(iOS)
+                // Faded until the player says what went wrong: in a list,
+                // iOS shows a button that is disabled as the row under it,
+                // its words white and its icon blue. macOS fades it.
+                .opacity(toSend?.saysWhatWentWrong == true ? 1 : 0.35)
+                #endif
         }
     }
 
@@ -281,28 +287,52 @@ struct CartoucheGameLogView: View {
 }
 
 /// What went wrong, for the player to touch before Send to Cartouche: one
-/// answer at a time, two beside each other, or each under the last at the
-/// text sizes of Accessibility.
+/// answer at a time, two beside each other, or each under the last where
+/// two do not fit, on a narrow screen or at a large size of text.
 @available(iOS 17.0, *)
 struct CartoucheGameTroubleChoice: View {
     @Binding var trouble: CartoucheGameTrouble?
-    @Environment(\.dynamicTypeSize) private var textSize
+    /// What two answers beside each other ask for: with less, the longest,
+    /// "Blocage ou chargement infini" in French, is cut on its two lines.
+    @ScaledMetric(relativeTo: .subheadline) private var widthOfTwo: CGFloat = 310
+    /// The same for each answer's symbol, so that their words start under
+    /// each other: the tortoise, wider, goes over its edges.
+    @ScaledMetric(relativeTo: .subheadline) private var symbolWidth: CGFloat = 22
 
     #if os(macOS)
     private static let font = Font.body
     private static let height: CGFloat = 32
     #else
     private static let font = Font.subheadline
-    private static let height: CGFloat = 44
+    /// Room for two lines of words, which the longest takes.
+    private static let height: CGFloat = 48
     #endif
 
     var body: some View {
-        let answers = CartoucheGameTrouble.allCases
-        let across = textSize.isAccessibilitySize ? 1 : 2
-        VStack(spacing: 8) {
-            ForEach(Array(stride(from: 0, to: answers.count, by: across)), id: \.self) { first in
+        ViewThatFits(in: .horizontal) {
+            answers(across: 2)
+                .frame(idealWidth: widthOfTwo, maxWidth: .infinity)
+            answers(across: 1)
+        }
+        // The line under them starts where the next row's does, not under
+        // the first answer's words.
+        #if os(macOS)
+        .padding(.vertical, 4)
+        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
+        #else
+        // As far from the row's edges as keeps the tiles out of its
+        // corners, which iOS 26 makes rounder than theirs.
+        .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
+        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + 8 }
+        #endif
+    }
+
+    private func answers(across: Int) -> some View {
+        let all = CartoucheGameTrouble.allCases
+        return VStack(spacing: 8) {
+            ForEach(Array(stride(from: 0, to: all.count, by: across)), id: \.self) { first in
                 HStack(spacing: 8) {
-                    ForEach(answers[first..<min(first + across, answers.count)], id: \.self) { answer in
+                    ForEach(all[first..<min(first + across, all.count)], id: \.self) { answer in
                         button(answer)
                     }
                 }
@@ -310,13 +340,6 @@ struct CartoucheGameTroubleChoice: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
-        #if os(macOS)
-        .padding(.vertical, 4)
-        #else
-        // As far from the row's edges as keeps the tiles out of its
-        // corners, which iOS 26 makes rounder than theirs.
-        .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
-        #endif
     }
 
     private func button(_ answer: CartoucheGameTrouble) -> some View {
@@ -325,7 +348,7 @@ struct CartoucheGameTroubleChoice: View {
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: Self.symbol(answer))
-                    .frame(minWidth: 22)
+                    .frame(width: symbolWidth)
                     .accessibilityHidden(true)
                 Text(CartoucheText.gameTrouble(answer))
                     .cartoucheLineLimit(2)
