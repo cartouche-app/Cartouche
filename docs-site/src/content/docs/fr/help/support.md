@@ -14,7 +14,7 @@ Le [serveur Discord de Cartouche](https://discord.gg/wG3DZjdAeF) a de l'aide pou
 - **Copier le rapport**, sous chaque erreur, copie ce qu'il faut pour la comprendre, sans vos mots de passe ni vos adresses. Collez-le dans votre message.
 - **Système › Vérifier mon installation**, sur l'iPhone et l'iPad, passe en revue tout ce dont Cartouche a besoin : **Copier le rapport**, en bas, dit où en est chaque point.
 - **Système › Signaler un problème** montre un rapport complet : ce que vous avez fait, et les dernières étapes et erreurs de Cartouche. **Envoyer à Cartouche** l'envoie au projet, en privé ; ou envoyez-le par Messages, Mail ou AirDrop à qui vous aide.
-- **Partager le journal**, sur la fiche d'un jeu, partage ce que le jeu a écrit pendant qu'il tournait. **Envoyer à Cartouche** retire d'abord vos chemins, adresses et noms, et vous montre ce qui part.
+- **Partager le journal**, sur la fiche d'un jeu, partage ce que le jeu a écrit pendant qu'il tournait. **Envoyer à Cartouche** demande ce qui ne va pas, en un toucher, puis retire vos chemins, adresses et noms, et vous montre ce qui part.
 
 Sur le Mac, **Système › Signaler un problème** de la console et **Partager le journal** d'un jeu font de même.
 

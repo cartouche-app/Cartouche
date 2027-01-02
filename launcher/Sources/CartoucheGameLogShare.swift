@@ -9,9 +9,11 @@
 //  nothing leaves until the player takes one. The share sheet shares both
 //  logs as the game wrote them, in a zip with a summary, to whoever the
 //  player picks (CartoucheGameLogZip.swift). Send to Cartouche sends
-//  Cartouche's server the summary and the start and the end of each log,
-//  cleaned first (CartoucheLogCleaning), which it files as an issue of the
-//  project's private repository (telemetry/worker.js, POST /v1/problems).
+//  Cartouche's server the summary, which has what went wrong as the player
+//  touched it first (CartoucheGameTrouble), and the start and the end of
+//  each log, cleaned first (CartoucheLogCleaning), which it files as an
+//  issue of the project's private repository (telemetry/worker.js,
+//  POST /v1/problems).
 //
 //  Platform-independent: tested on its own by launcher/Package.swift.
 //
@@ -480,6 +482,22 @@ struct CartoucheGameLogDigest: Equatable, Sendable {
 
 // MARK: What the player shares
 
+/// What went wrong in a game, as its player says it in one touch before
+/// Send to Cartouche (CartoucheGameLogView, decision 280). The log does not
+/// say it by itself: a wrong picture, a sound that is missing or a loading
+/// that never ends may leave no line in it. Each has its words in the
+/// summary and in the issue's title, in English whatever the language the
+/// page asks it in (CartoucheText.gameTrouble(_:)).
+enum CartoucheGameTrouble: String, CaseIterable, Sendable {
+    case crash
+    case freeze = "freeze or endless loading"
+    case picture
+    case sound
+    case slowness
+    /// Nothing: the log of a game that runs well.
+    case allIsWell = "all is well"
+}
+
 /// A game's logs as the player shares them: the summary, which goes first
 /// either way, and what Send to Cartouche sends, cleaned.
 struct CartoucheGameLogShare {
@@ -488,6 +506,8 @@ struct CartoucheGameLogShare {
     var titleId: String?
     /// The build installed.
     var build: CartoucheGameBuild?
+    /// What went wrong, once the player touched it on the page.
+    var trouble: CartoucheGameTrouble?
     /// What the player wrote of what happened, as they wrote it.
     var what: String
     /// Cartouche and the device (CartoucheReports.environment()).
@@ -501,12 +521,13 @@ struct CartoucheGameLogShare {
     /// Whether they are cleaned already (cleaned()).
     private(set) var isCleaned = false
 
-    init(game: String, titleId: String? = nil, build: CartoucheGameBuild? = nil, what: String = "",
-         environment: CartoucheReport.Environment, logs: [CartoucheGameLogDigest], date: Date = Date(),
+    init(game: String, titleId: String? = nil, build: CartoucheGameBuild? = nil, trouble: CartoucheGameTrouble? = nil,
+         what: String = "", environment: CartoucheReport.Environment, logs: [CartoucheGameLogDigest], date: Date = Date(),
          cleaning: CartoucheLogCleaning = CartoucheLogCleaning()) {
         self.game = game
         self.titleId = titleId
         self.build = build
+        self.trouble = trouble
         self.what = what
         self.environment = environment
         self.logs = logs
@@ -547,19 +568,28 @@ struct CartoucheGameLogShare {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// Whether the player said what went wrong, which Send to Cartouche
+    /// waits for: in one touch, or in words when none of the answers says
+    /// it.
+    var saysWhatWentWrong: Bool { trouble != nil || !words.isEmpty }
+
     private static func cleaned(_ text: String, by clean: (String) -> String) -> String {
         text.split(separator: "\n", omittingEmptySubsequences: false).map { clean(String($0)) }.joined(separator: "\n")
     }
 
     /// What the logs hold, first in the zip and in what Send to Cartouche
-    /// sends: the game, its build, what the player wrote, Cartouche and the
-    /// device, each log's dates and size, its crash line, and the lines
-    /// nxnative marks as problems. Labels in English, as in a report.
+    /// sends: the game, its build, what the player touched and wrote of what
+    /// went wrong, Cartouche and the device, each log's dates and size, its
+    /// crash line, and the lines nxnative marks as problems. Labels in
+    /// English, as in a report.
     var summary: String {
         var lines = ["Cartouche game log, " + CartoucheReport.timestamp(date)]
         lines.append(Self.line("Game", game + (titleId.map { " (" + $0 + ")" } ?? "")))
         if let build, let described = Self.describe(build) {
             lines.append(Self.line("Build", described))
+        }
+        if let trouble {
+            lines.append(Self.line("What went wrong", trouble.rawValue))
         }
         let words = self.words
         if !words.isEmpty {
@@ -704,15 +734,17 @@ struct CartoucheGameLogShare {
         return lines.joined(separator: "\n")
     }
 
-    /// The issue's title: the first line the player wrote, cleaned, else
-    /// the game, Cartouche, the model and iOS.
+    /// The issue's title: the game and what went wrong, as the player
+    /// touched it, then the first line they wrote, cleaned, else Cartouche,
+    /// the model and iOS.
     var title: String {
         let words = isCleaned ? self.words : Self.cleaned(self.words, by: cleaning.cleaner())
         let firstLine = words.split(whereSeparator: \.isNewline).first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
+        let log = game + " log" + (trouble.map { ", " + $0.rawValue } ?? "")
         let title = firstLine.isEmpty
-            ? "\(game) log, \(environment.appShown) \(Self.short(environment.cartouche)) on \(Self.short(environment.device)), "
+            ? "\(log), \(environment.appShown) \(Self.short(environment.cartouche)) on \(Self.short(environment.device)), "
                 + "\(environment.systemShown) \(Self.short(environment.system))"
-            : "\(game) log: \(firstLine)"
+            : "\(log): \(firstLine)"
         guard title.count > 120 else { return title }
         // The server takes 256 UTF-16 code units: emoji take several.
         var kept = ""
@@ -728,7 +760,10 @@ struct CartoucheGameLogShare {
     /// middle until it fits; nil when even the summary alone does not.
     func submission(id: String, limit: Int = CartoucheProblemReport.submissionLimit) -> CartoucheProblemSubmission? {
         let share = cleaned()
-        var words = share.words
+        // What the issue says happened: what the player touched, then what
+        // they wrote.
+        var words = [share.trouble.map { Self.sentence($0.rawValue) } ?? "", share.words]
+            .filter { !$0.isEmpty }.joined(separator: "\n\n")
         if words.utf16.count > CartoucheProblemReport.submissionWhatLimit {
             var kept = ""
             for character in words {
@@ -773,6 +808,11 @@ struct CartoucheGameLogShare {
     private static func line(_ name: String, _ value: String) -> String {
         let lines = value.split(separator: "\n", omittingEmptySubsequences: true)
         return name + ": " + lines.joined(separator: "\n    ")
+    }
+
+    /// "Freeze or endless loading" of "freeze or endless loading".
+    private static func sentence(_ text: String) -> String {
+        text.prefix(1).uppercased() + text.dropFirst()
     }
 
     /// "1,234", the same in every language.

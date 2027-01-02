@@ -894,14 +894,15 @@ struct CartoucheGalleryApp: App {
                     CartoucheGameInfoView(entry: entry, onClose: {})
                 }
             }
-        case "gamelog", "gamelog-sent":
+        case "gamelog", "gamelog-answered", "gamelog-sent":
             if let entry = entries.owned.first(where: { $0.titleId == scenario.sheet }), let app = entry.app,
                let folder = CartoucheGameActions.shared.logs(of: app) {
                 NavigationStack {
-                    if scenario.screen == "gamelog" {
-                        CartoucheGameLogView(folder: folder, tileKey: entry.tileKey)
-                    } else {
+                    if scenario.screen == "gamelog-sent" {
                         CartoucheGameLogSentView(share: GalleryLogs.share(of: folder), tileKey: entry.tileKey)
+                    } else {
+                        CartoucheGameLogView(folder: folder, tileKey: entry.tileKey,
+                                             trouble: scenario.screen == "gamelog-answered" ? .crash : nil)
                     }
                 }
             }
