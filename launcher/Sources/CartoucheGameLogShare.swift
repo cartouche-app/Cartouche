@@ -8,12 +8,12 @@
 //  it to at the game's next start (dm/ios/Sources/main.m). Two ways, and
 //  nothing leaves until the player takes one. The share sheet shares both
 //  logs as the game wrote them, in a zip with a summary, to whoever the
-//  player picks (CartoucheGameLogZip.swift). Send to Cartouche sends
-//  Cartouche's server the summary, which has what went wrong as the player
-//  touched it first (CartoucheGameTrouble), and the start and the end of
-//  each log, cleaned first (CartoucheLogCleaning), which it files as an
-//  issue of the project's private repository (telemetry/worker.js,
-//  POST /v1/problems).
+//  player picks (CartoucheGameLogZip.swift). Send to Cartouche asks the
+//  player what went wrong, in one touch (CartoucheGameTrouble), then sends
+//  Cartouche's server the summary, with their answer, and the start and
+//  the end of each log, cleaned first (CartoucheLogCleaning), which it
+//  files as an issue of the project's private repository
+//  (telemetry/worker.js, POST /v1/problems).
 //
 //  Platform-independent: tested on its own by launcher/Package.swift.
 //

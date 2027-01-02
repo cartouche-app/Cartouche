@@ -187,9 +187,12 @@ final class GameUITests: ConsoleTestCase {
                in: app)
         expect(app.buttons[Words.sendTheLog].waitForExistence(timeout: 15), "The log's page does not offer to send the log",
                in: app)
-        // The last rows, on the screen with the answers above them.
+        // Down to the last row: Send to Cartouche, just over it, is on the
+        // screen with the answers.
+        let received = app.buttons[Words.whatCartoucheReceives]
+        scrollTo(received, "\(Words.whatCartoucheReceives) on the log's page", in: app)
         let send = app.buttons[Words.sendToCartouche]
-        scrollTo(send, "\(Words.sendToCartouche) on the log's page", in: app)
+        expect(send.exists, "The log's page does not offer to send it to Cartouche", in: app)
         expect(!send.isEnabled, "Send to Cartouche does not wait for what went wrong", in: app)
         let freeze = app.buttons[Words.wentWrongFreeze], crash = app.buttons[Words.wentWrongCrash]
         scrollAndTap(freeze, Words.wentWrongFreeze, in: app)
@@ -200,7 +203,7 @@ final class GameUITests: ConsoleTestCase {
                "\(Words.wentWrongCrash) did not take the place of \(Words.wentWrongFreeze)", in: app)
         expect(send.isEnabled, "Send to Cartouche waits again once the answer changed", in: app)
 
-        scrollAndTap(app.buttons[Words.whatCartoucheReceives], "What Cartouche receives", in: app)
+        scrollAndTap(received, Words.whatCartoucheReceives, in: app)
         let sent = element(containing: "Cartouche game log", in: app)
         expect(sent.waitForExistence(timeout: 15), "No page of what Cartouche receives", in: app)
         expect(sent.label.contains("What went wrong: crash"), "What Cartouche receives does not say what went wrong: "
